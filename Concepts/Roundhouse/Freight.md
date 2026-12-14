@@ -26,7 +26,11 @@ Fifty concrete piers carry the nine stalls. The front of each stall has a deep l
 
 ## Building from eye level
 
-Press **B** while on foot. Look at a site and walk closer for a better view. The ghost follows your aim. The strip at the bottom shows the cost and grid forecast. The workshop opens on the well while the yard is cold and on defenses once the pilot is running.
+These two views show the same spot at the default 76° field of view. Press **B** to bring up the workshop without changing the zoom.
+
+![On foot at the approach to the concrete shed](yard-on-foot.jpg)
+
+Look at a site and walk closer for a better view. The ghost follows your aim. The strip at the bottom shows the cost and grid forecast. The workshop opens on the well while the yard is cold and on defenses once the pilot is running.
 
 ![The east well site in the standalone first-person workshop](new-workshop.jpg)
 

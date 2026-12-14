@@ -24,7 +24,12 @@ local spawnpoint=add(workspace,"Arrival","SpawnLocation")
 spawnpoint.Size=V(7,.4,7) spawnpoint.CFrame=CFrame.new(0,0,36) spawnpoint.Anchored=true
 spawnpoint.CanCollide=false spawnpoint.CanQuery=false spawnpoint.Transparency=1 spawnpoint.Duration=0 spawnpoint.Neutral=true
 function s.int(n,lo,hi) return type(n)=="number" and n>=lo and n<=hi and n%1==0 end
-function s.root(pl) return pl and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") end
+function s.root(pl)
+ local char=pl and pl.Character
+ local h=char and char:FindFirstChildOfClass("Humanoid")
+ if not h or h.Health<=0 then return nil end
+ return char:FindFirstChild("HumanoidRootPart")
+end
 function s.emit(pl,kind,data) remote:FireClient(pl,kind,data) end
 function s.all(kind,data)
  if kind~="Shot" then remote:FireAllClients(kind,data) return end
@@ -160,12 +165,23 @@ local function join(pl)
  end
  profile(pl)
  if not s.leader then s.leader=pl end
+ -- Roblox character resets bypass the ordinary downed-player path. Retire
+ -- transient input on death or replacement, before the next state tick.
+ local function retire(char)
+  local q=s.runtime[pl]
+  if not q or pl.Character~=char then return end
+  q.sprint=false q.crouch=false
+  q.reloading=nil q.refillSlot=nil
+  if q.car then s.exitCar(pl,q.car) end
+ end
+ pl.CharacterRemoving:Connect(retire)
  local function spawn(char)
   local root=char:WaitForChild("HumanoidRootPart",8)
   local h=char:WaitForChild("Humanoid",6)
   local q=s.runtime[pl]
-  if not root or not h or not q then return end
-  if q.car then s.exitCar(pl,q.car) end
+  if not root or not h or not q or pl.Character~=char then return end
+  h.Died:Once(function() retire(char) end)
+  retire(char)
   if q.down then s.revive(pl,true) end
   char:PivotTo(origin()) h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
   h:SetStateEnabled(Enum.HumanoidStateType.Seated,false)
@@ -241,7 +257,7 @@ remote.OnServerEvent:Connect(function(pl,action,d)
   if s.deploy(pl,d) then s.leader=Party.elect(s.runtime,s.leader) end
   return sendState(pl)
  end
- if not q.deployed or q.down then return end
+ if not q.deployed or q.down or not s.root(pl) then return end
  if s.t.won and action~="Import" and action~="Export" then return end
  if action=="Reply" then return s.reply(pl,d) end
  if q.car then

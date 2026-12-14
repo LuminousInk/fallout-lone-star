@@ -29,16 +29,18 @@ From day 3, secure the district and meet the leader with the matching attribute 
 
 With two pacts and a staffed, powered equipment forge, the leader can open Yard at home and spend 60 scrap on the Alloy Core. On day 45 or later the next upgrade costs 90 scrap. The build radius grows from 25 to 45, 70, 95 and finally 120. The entire building has to fit inside the ring.
 
-**Power.** No. 6 serves buildings within 44 m of the turntable center. Open Build to place a 5-scrap relay pole. A pole in range extends service by 36 m. Its two upgrades extend that to 44 and 52 m. Follow the colored lines before placing a workshop. The workshop estimates both the current and night loads. Solar panels stop at night and battery banks come on. Yard shows which buildings need power, a connection or a worker.
+**Power.** No. 6 serves buildings within 44 m of the turntable center. Press B to place a 5-scrap relay pole. A pole in range extends service by 36 m. Its two upgrades extend that to 44 and 52 m. Follow the colored lines before placing a workshop. The workshop estimates both the current and night loads. Solar panels stop at night and battery banks come on. Yard shows which buildings need power, a connection or a worker.
 
 A broken or disabled relay can strand a whole branch. Build a second route or replace the pole to reconnect it. The manual well still works during an outage. Towns from earlier versions keep their buildings and may need new relays for distant workshops.
 
 Daylight lasts seven minutes and dusk lasts 90 seconds. Unanimous readiness skips either phase. Siege arrivals span three minutes. The crew has to clear the last hostile before dawn.
 
-Tab opens the wrist device. M shows the map, T the yard, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out of the wrist device. X toggles equipment inspection.
+Tab opens the wrist device. M shows the map, T the yard, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out of the wrist device. X toggles equipment inspection. You can keep walking while inspecting. Switching equipment, aiming or sprinting returns it to the ready position.
 
 **Saving** — In Studio, export a code from Guide and keep it before stopping play. Restore from that same panel after signing on. Roundhouse codes begin with FLS2. New mid-raid codes keep the remaining enemies and original party scaling. Older mid-raid codes return to dusk on that day because they lack a record of the remaining wave. The alpha uses a separate format. Published sessions have a separate datastore which has not yet been tested against a live Roblox backend.
 
 ## Local build
 
 With Node.js on PATH, run `./scripts/setup.ps1` in a fresh checkout to prepare the project tools, then `./scripts/release.ps1`. The release command compiles Luau, runs the rules and randomized tests, uses Rojo to build a place and uses Lune to add the edit preview. The server regenerates that world at play time. Binary place files stay local. [Progress and test limits](PROGRESS.md) are tracked with the source.
+
+For a first-person control test, open the private disposable `LoneStarQA.rbxl` in Studio Edit mode. From the project root, run `node scripts/sync.cjs` and then `node scripts/input-probe.cjs`. The test stages five slots in a temporary Studio session, sends keyboard and mouse input, checks the camera, moving models, loaded sounds and expiring effects, then stops play. It writes [the samples](reports/roundhouse-input.json) only after the checks pass.

@@ -82,7 +82,7 @@ protect(function()
 		local char = player.Character
 		local h = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local uid,visible,well,off=0,false,0,false
+		local uid,visible,well,off,extension=0,false,0,false,0
 		local freight,cargo=0,nil
 		local assigned,dawns=false,0
 		for _,b in s.buildings do
@@ -92,6 +92,7 @@ protect(function()
 			end
 			if b.id==8 then well=b.uid off=b.off==true assigned=b.assigned==true dawns=b.dawns or 0 end
 			if b.id==1 and b.x==18 and b.z==11 and b.r==1 then uid=b.uid end
+			if b.id==1 and b.x==27 and b.z==13 and b.r==0 then extension=b.uid end
 		end
 		local built = workspace:FindFirstChild("Construction")
 		if built and uid>0 then
@@ -125,7 +126,7 @@ protect(function()
 			skinned=face~=nil and face:IsA("Bone") and mesh:IsA("MeshPart") and not mesh.CanQuery and mesh:GetAttribute("Triangles")>6000,agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
 			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings-freight,freight=freight,cargo=cargo,
-			assigned=assigned,dawns=dawns,spare=s.grid.staff,uid=uid, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
+			assigned=assigned,dawns=dawns,spare=s.grid.staff,uid=uid, extension=extension, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
 			off=off,wellSnapshot=wellSnapshot,dropSnapshot=dropSnapshot,coreTier=s.town.reactorTier,beds=s.grid.beds,
 			pool=poolCheck,clock=s.clock,relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,ack=s.equipAck,
@@ -350,8 +351,8 @@ local function exercise()
 	all("Cold ring rejects the old outer site without spending",6,function(s)
 		return s.count==0 and s.scrap==first.scrap and s.coreTier==0 and s.power==0 and s.beds==0
 	end)
-	signal:FireClient(leader,"Build",{id=1,x=18,z=11,r=1})
-	all("Shared construction and exact cost",9,function(s)
+	command("Build",{id=1,x=18,z=11,r=1})
+	all("Simultaneous construction on the same footprint has one UID and one cost",9,function(s)
 		return s.uid>0 and s.uid==reports[leader].uid and s.visible and s.count==first.count+1 and s.scrap==first.scrap-cost
 	end)
 	local builtUid=reports[leader].uid
@@ -486,10 +487,53 @@ local function exercise()
 	task.wait(.6)
 	assert(reports[away].shots==n,"Distant event leak")
 	table.insert(checks,"Distant client excluded from both endpoints")
-	away:LoadCharacterAsync()
-	await("Respawn with retained loadout and working optics",12,function()
+	-- The distant participant receives the shared edit but cannot spend the
+	-- settlement's stock remotely. The remaining local players can race for it.
+	local extension={id=1,x=27,z=13,r=0}
+	local funds=reports[leader].scrap
+	notices[away]=nil
+	signal:FireClient(away,"Build",extension)
+	await("Player on the road cannot spend yard stock",5,function()
+		return notices[away]=="Return to the roundhouse" and every(function(s)
+			return s.count==2 and s.extension==0 and s.scrap==funds
+		end)
+	end)
+	task.wait(.35)
+	command("Build",extension)
+	all("One new wall and charge replicated to the road and every builder",6,function(s)
+		return s.count==3 and s.uid==builtUid and s.extension>0 and s.extension==reports[leader].extension
+			and s.scrap==funds-cost
+	end)
+	task.wait(.35)
+	signal:FireClient(leader,"Service",{id=reports[leader].extension,mode="Remove"})
+	all("Remote player sees removal and single partial refund",6,function(s)
+		return s.count==2 and s.uid==builtUid and s.extension==0 and s.scrap==funds-cost+math.floor(cost*.5)
+	end)
+	-- Exercise a real Roblox death, which skips the campaign's down timer.
+	local reserve=reports[away].reserve
+	signal:FireClient(away,"Crouch",{on=true})
+	signal:FireClient(away,"Fire",{slot=2})
+	await("Distant crouched player spends one charge",5,function()
 		local s=reports[away]
-		return away.Character and away.Character~=char and s.home and s.optics and s.relic==2 and s.weapon==2 and s.ammo==clip
+		return s.speed>0 and s.speed<11 and s.ammo==clip-1
+	end)
+	signal:FireClient(away,"Reload",{})
+	await("Refill pending before character death",4,function() return reports[away].reloading end)
+	char.Humanoid.Health=0
+	signal:FireClient(away,"Reload",{})
+	await("Death cancels pending refill",4,function()
+		local s=reports[away]
+		return not s.reloading and s.ammo==clip-1 and s.reserve==reserve
+	end)
+	await("Automatic respawn restores movement and optics with no extra charge",15,function()
+		local s=reports[away]
+		return away.Character and away.Character~=char and s.home and s.speed>12 and s.speed<20
+			and s.optics and s.relic==2 and s.weapon==2 and s.ammo==clip-1 and s.reserve==reserve
+	end)
+	signal:FireClient(away,"Reload",{})
+	await("First refill after respawn costs exactly one charge",6,function()
+		local s=reports[away]
+		return s.ammo==clip and not s.reloading and s.reserve==reserve-1
 	end)
 	for i,f in catalog.factions do
 		local rig=workspace.Interactives:FindFirstChild(f.leader)

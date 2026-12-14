@@ -56,7 +56,7 @@ local cycle, effort, floorShock, oldFall, swapAt = 0, 0, 0, 0, 0
 local hpPulse, confirmAt, kill, emptyAt = 0, -100, false, -100
 local lastAmmo, expected, reloadAck, reloadStage = 0, 0, false, 0
 local wall, wallRequest, wheel, displayCharge = 0, 0, 0, -1
-local locked = false
+local locked, placing = false, false
 local sourceCam, baseCam, appliedCam
 local initialSensitivity, initialFov = 1, 76
 local prefs = {fov=76,sensitivity=1,shake=1,volume=1}
@@ -325,23 +325,27 @@ local function controls(input,processed)
 		end
 		return
 	end
-	showKit(false)
+	-- Ordinary movement and unrelated keys leave the inspection pose alone.
 	local step=if code==key.ButtonR1 then 1 elseif code==key.ButtonL1 then -1 else 0
 	if slots[code] or step~=0 then
 		local request=Intent.request(selection,slot,s.owned or 1,slots[code],step,os.clock())
 		if request then
+			showKit(false)
 			trigger,buffered,swapAt=false,0,selection.started
 			ctx.send("Equip",request)
 		end
 	elseif kind==Enum.UserInputType.MouseButton1 or code==key.ButtonR2 then
+		showKit(false)
 		trigger=true
-		buffered=os.clock()+(if selection.target then .36 else .105)
+		buffered=os.clock()+(if selection.target then .36 elseif inspect.Value>.08 then .25 else .105)
 	elseif kind==Enum.UserInputType.MouseButton2 or code==key.ButtonL2 then
+		showKit(false)
 		shoulder=true
 		sprintKey=false
 	elseif code==key.R or code==key.ButtonX then
 		local t=os.clock()
 		if not selection.target and config and expected<config.capacity and (s.reserve or 0)>0 and not s.reloading and reloadAt<=0 then
+			showKit(false)
 			ctx.send("Reload",{})
 			reloadAt,reloadStage,reloadAck=t,0,false
 			sprintKey=false
@@ -349,6 +353,7 @@ local function controls(input,processed)
 			sound(thud,.31,1.37)
 		end
 	elseif code==key.LeftShift or code==key.RightShift or code==key.ButtonL3 then
+		showKit(false)
 		sprintKey=true
 		crouchKey=false
 	elseif code==key.C or code==key.ButtonB then
@@ -363,23 +368,37 @@ local function release(input)
 	if code==key.LeftShift or code==key.RightShift or code==key.ButtonL3 then sprintKey=false end
 end
 
-local function cameraMode(on,camera,hum)
-	if locked==on then return end
-	locked=on
-	hud.gui.Enabled=on
-	if on then
+local function cameraMode(on,camera,hum,workshop)
+	-- Walking and building share one first-person camera. Only release its
+	-- original sensitivity and framing when another view actually takes over.
+	workshop=workshop==true
+	if locked==on and placing==workshop then return end
+	if (on or workshop) and not (locked or placing) then
 		initialSensitivity=Input.MouseDeltaSensitivity
 		initialFov=camera.FieldOfView
-		player.CameraMode=Enum.CameraMode.LockFirstPerson
-		Input.MouseIconEnabled=false
-		Input.MouseBehavior=Enum.MouseBehavior.LockCenter
+	end
+	locked,placing=on,workshop
+	hud.gui.Enabled=on
+	if on then
 		swapAt=os.clock()
 	else
 		clearButtons()
 		setMovement(false,false)
 		ads,dash,duck,shove,bounce,roll,effort=0,0,0,0,0,0,0
+		aimDrift,oldFall,floorShock=Vector2.zero,0,0
 		if hum then hum.CameraOffset=Vector3.zero end
 		if rig then rig.folder.Parent=nil end
+	end
+	if on or workshop then
+		player.CameraMode=Enum.CameraMode.LockFirstPerson
+		Input.MouseIconEnabled=false
+		Input.MouseBehavior=Enum.MouseBehavior.LockCenter
+		if workshop then
+			prefs=(ctx.settings and ctx.settings()) or prefs
+			camera.FieldOfView=clamp(prefs.fov or 76,55,105)
+			Input.MouseDeltaSensitivity=clamp(initialSensitivity*(prefs.sensitivity or 1),.04,4)
+		end
+	else
 		player.CameraMode=Enum.CameraMode.Classic
 		Input.MouseBehavior=Enum.MouseBehavior.Default
 		Input.MouseIconEnabled=true
@@ -487,8 +506,9 @@ local function draw(rawDt)
 	local camera=workspace.CurrentCamera
 	local hum=currentHumanoid()
 	local s=state()
-	local on=active(s) and hum and hum.Health>0 and camera~=nil and hum.SeatPart==nil
-	cameraMode(on==true,camera,hum)
+	local walkingView=hum and hum.Health>0 and camera~=nil and hum.SeatPart==nil
+	local on=walkingView and active(s)
+	cameraMode(on==true,camera,hum,walkingView and ctx.workshop and ctx.workshop())
 	if not on then return end
 	-- Story, survey, introduction and car cameras own their scriptable
 	-- frames while blocked. Reclaim only live on-foot play after a handoff.
@@ -576,7 +596,7 @@ local function draw(rawDt)
 	wheel=approach(wheel,0,10,dt)
 	rig.spin:PivotTo(pose*rig.wheel*A(0,0,wheel))
 	if rig.folder.Parent~=camera then rig.folder.Parent=camera end
-	if t>=nextShot and (t<buffered or (trigger and config.auto)) and not busy and t-swapAt>.125 then
+	if inspect.Value<=.08 and t>=nextShot and (t<buffered or (trigger and config.auto)) and not busy and t-swapAt>.125 then
 		fire(camera,t)
 	end
 	rig.light.Brightness=math.max(0,1-(t-shotAt)/.086)*2.84
@@ -606,6 +626,8 @@ function FPS.start(context)
 	lifecycle:Add(Input.InputBegan:Connect(controls))
 	lifecycle:Add(Input.InputEnded:Connect(release))
 	lifecycle:Add(Input.WindowFocusReleased:Connect(clearButtons))
+	lifecycle:Add(Input.TextBoxFocused:Connect(clearButtons))
+	lifecycle:Add(game:GetService("GuiService").MenuOpened:Connect(clearButtons))
 	lifecycle:Add(player.CharacterAdded:Connect(function()
 		clearButtons()
 		stamina,fatigued=100,false

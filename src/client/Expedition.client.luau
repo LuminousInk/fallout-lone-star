@@ -252,7 +252,7 @@ local function toggle(page)
 	if desk.page==page then close() else desk.open(page) desk.refresh(state) end
 end
 Placement.start({state=current,send=send,notify=notify,close=close})
-FPS.start({owner=script,state=current,send=send,blocked=blocked,settings=function() return settings end})
+FPS.start({owner=script,state=current,send=send,blocked=blocked,workshop=Placement.active,settings=function() return settings end})
 local function workshop()
 	if not state or intro or state.down or state.town.won or talking() or car or Placement.active() then return end
 	close()
