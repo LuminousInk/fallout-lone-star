@@ -67,7 +67,8 @@ end
 function Story.install(s)
  s.identity=identity
  function s.outfit(pl)
-  if pl.Character and s.people[pl] then OriginRig.apply(pl.Character,s.people[pl].class) end
+  local p=s.people[pl]
+  if pl.Character and p then OriginRig.apply(pl.Character,p.class,if p.armor then s.t.frameTier else 0) end
  end
  function s.deploy(pl,d)
   local p,q,t=s.people[pl],s.runtime[pl],s.t

@@ -1,6 +1,7 @@
 --!strict
 -- A removable cosmetic shell for R6 and R15. The avatar's joints, movement,
 -- body proportions, equipment, health and collision bodies are left intact.
+local Atlas = require(script.Parent.Atlas)
 local OriginRig = {}
 local v, cf, hex = Vector3.new, CFrame.new, Color3.fromHex
 local function r(x: number, y: number, z: number): CFrame
@@ -8,8 +9,7 @@ local function r(x: number, y: number, z: number): CFrame
 end
 local face, rod = r(0, 90, 0), r(0, 0, 90)
 local M = Enum.Material
-local steel, iron, enamel, glow, cloth, hide =
-	M.Metal, M.CorrodedMetal, M.SmoothPlastic, M.Neon, M.Fabric, M.Leather
+local steel, iron, enamel, glow, cloth, hide = M.Metal, M.CorrodedMetal, M.SmoothPlastic, M.Neon, M.Fabric, M.Leather
 local rubber = M.Rubber
 local black, coal, tin, navy = hex("171C20"), hex("393B3D"), hex("8E9D96"), hex("2B363B")
 local brass, copper, amber, ice = hex("DC9A42"), hex("A54F30"), hex("FFB341"), hex("70FFE9")
@@ -21,6 +21,7 @@ type Shape = (string, Vector3, CFrame, Color3, Enum.Material, string?) -> BasePa
 type State = {
 	folder: Folder,
 	classId: number,
+	tier: number,
 	hidden: { [Instance]: number },
 	fitted: { [BasePart]: RBXScriptConnection },
 	signals: { RBXScriptConnection },
@@ -51,7 +52,7 @@ local function skin(root: Folder, part: BasePart, origin: CFrame, scale: number)
 		p.Name = name
 		p.Size = size * scale
 		p.Color = color
-		p.Material = if shape=="b" and material==cloth then enamel else material
+		p.Material = if shape == "b" and material == cloth then enamel else material
 		p.CFrame = part.CFrame * localPose
 		p.Anchored = false
 		p.Massless = true
@@ -93,14 +94,7 @@ local function drifter(add: Shape)
 			add("Pupil", v(0.039, 0.086, 0.035), cf(x, 0.023, -0.617), black, enamel)
 		end
 		add("Salt brow", v(0.373, 0.097, 0.145), cf(x, 0.133, -0.547) * r(-6, -s * 11, s * 13), grey, cloth, "b")
-		add(
-			"Cheek",
-			v(0.282, 0.157, 0.249),
-			cf(s * 0.35, -0.133, -0.421) * r(7, -s * 17, s * 19),
-			sunburn,
-			hide,
-			"b"
-		)
+		add("Cheek", v(0.282, 0.157, 0.249), cf(s * 0.35, -0.133, -0.421) * r(7, -s * 17, s * 19), sunburn, hide, "b")
 		add("Laugh line", v(0.055, 0.212, 0.04), cf(0.278 * s, -0.196, -0.526) * r(0, -s * 11, s * 25), shade, hide)
 		add("Ears", v(0.117, 0.299, 0.226), cf(s * 0.533, -0.055, 0.039) * r(7, 0, s * 6), bark, hide, "b")
 		add("Temple", v(0.155, 0.511, 0.406), cf(s * 0.475, 0.091, 0.177) * r(16, 0, s * 6), grey, cloth, "b")
@@ -132,24 +126,10 @@ local function drifter(add: Shape)
 	add("Crease", v(0.664, 0.115, 0.136), hat * cf(0.05, 0.471, 0) * r(0, 86, 0), coal, hide)
 	add("Brim", v(0.084, 1.837, 1.907), hat * rod, earth, hide, "c")
 	for _, s in { -1, 1 } do
-		add(
-			"Rolled lip",
-			v(0.069, 0.459, 1.041),
-			hat * cf(0.83 * s, 0.055, 0) * r(0, 0, 90 + s * 17),
-			earth,
-			hide,
-			"c"
-		)
+		add("Rolled lip", v(0.069, 0.459, 1.041), hat * cf(0.83 * s, 0.055, 0) * r(0, 0, 90 + s * 17), earth, hide, "c")
 	end
 	add("Hat cord", v(0.123, 1.319, 1.378), hat * cf(0, 0.133, 0) * rod, bloodwood, cloth, "c")
-	add(
-		"Toll token",
-		v(0.07, 0.191, 0.191),
-		hat * cf(0.245, 0.152, -0.647) * r(0, -24, 0) * face,
-		brass,
-		steel,
-		"c"
-	)
+	add("Toll token", v(0.07, 0.191, 0.191), hat * cf(0.245, 0.152, -0.647) * r(0, -24, 0) * face, brass, steel, "c")
 	add("Ticket stub", v(0.162, 0.305, 0.04), hat * cf(-0.404, 0.226, -0.54) * r(3, 27, 13), linen, cloth)
 end
 
@@ -242,14 +222,7 @@ local function chest(add: Shape, machine: boolean)
 		add("Hand", v(0.026, 0.156, 0.022), cf(0.313, -0.38, -0.862) * r(0, 0, -34), coal, enamel)
 		add("Bedroll", v(2.151, 0.58, 0.592), cf(0, 0.413, 0.721) * r(0, 0, -7), dust, cloth, "c")
 		for _, s in { -1, 1 } do
-			add(
-				"Loop",
-				v(0.164, 0.625, 0.627),
-				cf(0.657 * s, 0.413 - 0.079 * s, 0.721) * r(0, 0, -7),
-				earth,
-				hide,
-				"c"
-			)
+			add("Loop", v(0.164, 0.625, 0.627), cf(0.657 * s, 0.413 - 0.079 * s, 0.721) * r(0, 0, -7), earth, hide, "c")
 		end
 		add("Satchel", v(1.58, 0.901, 0.581), cf(0, -0.279, 0.665), earth, hide, "b")
 		add("Satchel lip", v(1.483, 0.391, 0.103), cf(0, -0.151, 0.96), dust, hide, "b")
@@ -257,14 +230,7 @@ local function chest(add: Shape, machine: boolean)
 end
 
 local function waist(add: Shape, machine: boolean)
-	add(
-		"Girdle",
-		v(1.875, 0.47, 1.019),
-		cf(),
-		if machine then navy else coal,
-		if machine then rubber else cloth,
-		"t"
-	)
+	add("Girdle", v(1.875, 0.47, 1.019), cf(), if machine then navy else coal, if machine then rubber else cloth, "t")
 	add("Belt", v(1.935, 0.215, 1.103), cf(), if machine then tin else umber, if machine then steel else hide, "t")
 	add("Catch", v(0.39, 0.301, 0.146), cf(0.052, 0, -0.58), brass, steel)
 	add(
@@ -318,13 +284,7 @@ local function segment(add: Shape, machine: boolean, arm: boolean, section: numb
 					iron,
 					"b"
 				)
-				add(
-					"Reflector",
-					v(0.618, 0.075, 0.069),
-					cf(0.103 * s, 0.496, -0.621) * r(0, 0, -s * 9),
-					amber,
-					glow
-				)
+				add("Reflector", v(0.618, 0.075, 0.069), cf(0.103 * s, 0.496, -0.621) * r(0, 0, -s * 9), amber, glow)
 			end
 		elseif section == 2 then
 			add("Sleeve", v(1.01, 0.701, 1.023), cf(0, -0.149, 0), jade, iron, "t")
@@ -416,14 +376,7 @@ local function travelerChest(add: Shape, id: number, native: boolean)
 	if tailored then
 		-- Formal split tails and a round back clasp instead of a travel pack.
 		for _, s in { -1, 1 } do
-			add(
-				"Coat tail",
-				v(0.748, 1.81, 0.287),
-				cf(0.369 * s, -0.412, 0.508) * r(-9, 0, 9 * s),
-				coat,
-				cloth,
-				"b"
-			)
+			add("Coat tail", v(0.748, 1.81, 0.287), cf(0.369 * s, -0.412, 0.508) * r(-9, 0, 9 * s), coat, cloth, "b")
 			add("Fastener", v(0.072, 0.126, 0.126), cf(s * 0.161, -0.317, -0.541) * face, brass, steel, "c")
 		end
 		add("Half belt", v(1.226, 0.151, 0.116), cf(0, -0.285, 0.666), umber, hide, "b")
@@ -462,13 +415,7 @@ local function travelerChest(add: Shape, id: number, native: boolean)
 		if id == 5 then
 			add("Reader", v(0.634, 0.387, 0.186), cf(0.157, -0.13, -0.652), navy, steel)
 			for i = 1, 3 do
-				add(
-					"Trace",
-					v(0.198 + i * 0.068, 0.047, 0.025),
-					cf(0.157, -0.13 + (i - 2) * 0.085, -0.754),
-					ice,
-					glow
-				)
+				add("Trace", v(0.198 + i * 0.068, 0.047, 0.025), cf(0.157, -0.13 + (i - 2) * 0.085, -0.754), ice, glow)
 			end
 		else
 			add("Shoulder guard", v(0.974, 0.651, 1.198), cf(-0.871, 0.519, 0.045) * r(0, 0, 22), primer, iron, "b")
@@ -558,7 +505,25 @@ local function fit(state: State, anchor: BasePart, mount: Mount, native: boolean
 	local size = anchor.Size
 	-- Preserve coverage on slim and broad avatars independently along each axis.
 	local function layer(y: number, w: number, h: number, d: number, base: Vector3): Shape
-		local draw = skin(state.folder, anchor, cf(0, y, 0), 1)
+		-- A slim R15 lower leg or hand can be less than half the width
+		-- of the reference casting. Preserve the exterior diameter and
+		-- move the arm sections out to clear the edge of the chest.
+		local offset = 0
+		if state.tier > 0 then
+			if mount.body == "chest" then
+				w = math.max(w, 2.05)
+				d = math.max(d, 1.05)
+			elseif mount.body == "Arm" then
+				local diameter = if mount.segment == 1 then 1.09 else 0.92
+				offset = mount.side * math.clamp((1.01 - w) * 0.61, 0, 0.24)
+				w = math.max(w, diameter)
+				d = math.max(d, diameter)
+			else
+				w = math.max(w, 0.9)
+				d = math.max(d, 0.94)
+			end
+		end
+		local draw = skin(state.folder, anchor, cf(offset, y, 0), 1)
 		local mult = v(w, h, d) / base
 		return function(name, dimensions, pose, color, mat, shape)
 			local axes = pose.Rotation
@@ -572,7 +537,9 @@ local function fit(state: State, anchor: BasePart, mount: Mount, native: boolean
 	if mount.body == "head" then
 		local scale = math.clamp(math.max(size.Y, size.Z), 0.8, 1.44)
 		local add = skin(state.folder, anchor, cf(), scale)
-		if machine then
+		if state.tier > 0 then
+			Atlas.head(add, state.tier)
+		elseif machine then
 			bucket(add)
 		else
 			drifter(add)
@@ -587,28 +554,34 @@ local function fit(state: State, anchor: BasePart, mount: Mount, native: boolean
 				size.Z,
 				v(2, 1.55, 1)
 			)
-			if traveler then
+			if state.tier > 0 then
+				Atlas.chest(jacket, state.tier)
+			elseif traveler then
 				travelerChest(jacket, state.classId, native)
 			else
 				chest(jacket, machine)
 			end
 		end
 		if mount.segment ~= 1 then
-			waist(
-				layer(
-					if both then -0.3875 * size.Y else 0,
-					size.X,
-					size.Y * (if both then 0.225 else 1),
-					size.Z,
-					v(2, 0.45, 1)
-				),
-				machine
+			local belt = layer(
+				if both then -0.3875 * size.Y else 0,
+				size.X,
+				size.Y * (if both then 0.225 else 1),
+				size.Z,
+				v(2, 0.45, 1)
 			)
+			if state.tier > 0 then
+				Atlas.waist(belt, state.tier)
+			else
+				waist(belt, machine)
+			end
 		end
 	else
 		local arm = mount.body == "Arm"
 		local function lower(add: Shape, index: number)
-			if traveler then
+			if state.tier > 0 then
+				Atlas.limb(add, state.tier, arm, index, mount.side)
+			elseif traveler then
 				travelerLeg(add, state.classId, native, index, mount.side)
 			else
 				segment(add, machine, arm, index, mount.side)
@@ -695,9 +668,10 @@ local function clear(character: Model)
 	end
 end
 
-function OriginRig.apply(character: Model, classId: number)
+function OriginRig.apply(character: Model, classId: number, armorTier: number?)
+	local tier = armorTier or 0
 	local existing = active[character]
-	if existing and existing.classId == classId and existing.folder.Parent == character then
+	if existing and existing.classId == classId and existing.tier == tier and existing.folder.Parent == character then
 		return
 	end
 	clear(character)
@@ -707,9 +681,10 @@ function OriginRig.apply(character: Model, classId: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "OriginAppearance"
 	folder:SetAttribute("Origin", classId)
-	local state: State = { folder = folder, classId = classId, hidden = {}, fitted = {}, signals = {} }
+	folder:SetAttribute("AtlasTier", tier)
+	local state: State = { folder = folder, classId = classId, tier = tier, hidden = {}, fitted = {}, signals = {} }
 	active[character] = state
-	local traveler = classId ~= 3 and classId ~= 9
+	local traveler = tier == 0 and classId ~= 3 and classId ~= 9
 
 	local function undress(anchor: BasePart)
 		for _, piece in folder:GetChildren() do

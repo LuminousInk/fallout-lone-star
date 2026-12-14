@@ -26,6 +26,9 @@ function Frontier.install(s)
    local rp=s.root(pl)
    local q=s.runtime[pl]
    if s.t.won or not rp or not q or not q.deployed or q.car or q.down or not p.Enabled or not root:IsDescendantOf(workspace) then return end
+   -- Floor separation matters at the Sinkhole. The prompt tolerance
+   -- must never allow a locker or Atlas pickup from the upper deck.
+   if root.Position.Y< -6 and rp.Position.Y> -4 then return end
    if (rp.Position-mouth.WorldPosition).Magnitude>p.MaxActivationDistance+3 then return end
    callback(pl,p)
   end)

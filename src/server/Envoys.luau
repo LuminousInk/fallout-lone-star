@@ -1533,150 +1533,48 @@ local function outrider(add: Add, root: BasePart)
 	end
 end
 
--- A broad miner's lamp, spring needle and copper sampling flask distinguish
--- the water surveyor even among other workers in the settlement.
-local function surveyor(add: Add, root: BasePart)
-	local denim, indigo, blue = hex("436179"), hex("253C53"), hex("1AB4B8")
-	local skin, hair = hex("824831"), hex("342825")
-	local b = base(add, root, 7, brick, denim, skin)
-	local c, h = b.chest, b.head
-	portrait(add, b, false, skin, hair, 8)
-	local streak = hex("998578")
-	add("Rolled bandana",h,v(1.116,.294,1.124),cf(0,5.36,.031),brick,enamel,"B")
-	add("Low knot",h,v(.883,.546,.651),cf(.322,4.905,.412),hair,enamel,"B")
+-- Winona's low-memory silhouette shares the high-detail portrait's
+-- ivory brim, cloudy eye, brooch, charcoal lapels and split earrings.
+local function dealer(add: Add, root: BasePart)
+	local suit, vest, skin = hex("273039"), hex("373538"), hex("AA795E")
+	local b = base(add,root,7,suit,vest,skin)
+	local c,h=b.chest,b.head
+	local hat=cf(-.031,5.483,0)*rot(-5,4,-3)
+	brim(add,h,hat,paper,bronze)
+	disc(add,h,hat*cf(0,.23,-.718),.268,black)
+	add("Diamond",h,v(.13,.13,.038),hat*cf(0,.23,-.77)*rot(0,0,45),brick,enamel)
+	add("Mouth",h,v(.284,.052,.087),cf(0,4.871,-.569)*rot(0,0,-6),bloodwood,enamel,"B")
+	add("Nasal bridge",h,v(.122,.143,.05),cf(0,5.007,-.581),walnut,enamel,"B")
+	add("Belt",b.hips,v(1.387,.281,1.09),cf(0,2.826,.03),walnut,hide,"B")
+	add("Buckle",b.hips,v(.44,.24,.132),cf(0,2.826,-.497),oldGold,steel)
+	add("Silk",c,v(1.053,.749,.987),cf(0,4.234,-.06),black,cloth,"B")
 	for _,s in {-1,1} do
-		add("Curl",h,v(.224,.694,.481),cf(.485*s,5.086,.068)*rot(-15,0,4*s),hair,enamel,"B")
-		add("Grey streak",h,v(.068,.452,.134),cf(.505*s,5.165,-.125)*rot(-14,0,4*s),streak,enamel,"B")
-		add("Ear stud",h,v(.095,.112,.099),cf(.553*s,4.898,-.188),oldGold,steel,"B")
-	end
-	for i=1,5 do
-		add("Plait",h,v(.262,.331,.312),cf(.572+.048*(-1)^i,4.84-.136*i,.354-.055*i)*rot(0,0,23*(-1)^i),hair,enamel,"B")
-	end
-	add("Twill tie",h,v(.238,.138,.226),cf(.548,4.131,.063),brick,enamel,"B")
-	add("Hard hat", h, v(1.294, 0.912, 1.236), cf(0, 5.511, -0.023), oldGold, iron, "B")
-	add("Brim", h, v(0.115, 1.646, 1.646), cf(0, 5.387, -0.09) * rot(3, 0, 87), ochre, steel, "C")
-	add("Ridge", h, v(0.215, 0.721, 1.19), cf(0, 5.683, 0.016) * rot(0, 0, -3), ochre, iron, "C")
-	add("Band", h, v(0.144, 1.309, 1.302), cf(0, 5.543, -0.034) * rot(3, 0, 87), walnut, hide, "C")
-	optic(add, h, cf(-0.056, 5.633, -0.744) * rot(-4, 0, -3), 0.47, bone, coal)
-	add("Bib", c, v(1.53, 1.481, 1.202), cf(0, 3.489, -0.031) * rot(-4, 0, 0), denim, enamel, "B")
-	add("Pocket", c, v(0.708, 0.417, 0.123), cf(0.018, 3.645, -0.63), indigo, cloth)
-	add("Pocket stitch", c, v(0.76, 0.054, 0.138), cf(0.018, 3.817, -0.626), ochre, cloth)
-	disc(add, b.hips, cf(0, 2.748, -0.503), 0.387, bronze)
-	add("Yoke", c, v(1.397, 0.311, 1.146), cf(0, 4.414, 0.005) * rot(-3, 2, 3), bone, cloth, "B")
-	add("Tank frame", c, v(1.74, 1.85, 0.371), cf(0, 3.755, 0.684), indigo, steel)
-	for _, s in { -1, 1 } do
-		add(
-			"Bib strap",
-			c,
-			v(0.266, 0.733, 0.171),
-			cf(s * 0.491, 4.174, -0.508) * rot(-9, 0, -s * 15),
-			indigo,
-			cloth,
-			"B"
-		)
-		add("Buckle", c, v(0.306, 0.211, 0.187), cf(s * 0.456, 4.042, -0.53) * rot(-9, 0, -s * 15), oldGold, steel)
-		add(
-			"Reinforcement",
-			b.thigh[s],
-			v(0.746, 0.392, 0.877),
-			cf(s * 0.43, 1.671, -0.011) * rot(4, 0, s * 6),
-			indigo,
-			cloth,
-			"B"
-		)
-		add(
-			"Galosh",
-			b.shin[s],
-			v(0.735, 0.676, 0.792),
-			cf(s * 0.455, 0.755, 0.005) * rot(-6, 0, 0),
-			coal,
-			rubber,
-			"B"
-		)
-		add(
-			"Boot strap",
-			b.shin[s],
-			v(0.773, 0.134, 0.824),
-			cf(s * 0.457, 0.89, 0.021) * rot(-6, 0, 0),
-			ochre,
-			hide,
-			"B"
-		)
-		local joint = if s == 1 then v(1.253, 3.258, -0.064) else v(-1.309, 3.286, 0.014)
-		local wrist = if s == 1 then v(0.764, 3.166, -0.91) else v(-1.283, 2.613, -0.576)
-		limbs(add, b, s, v(s * 0.998, 4.177, 0.006), joint, wrist, brick, denim, false, 1.043)
-		add(
-			"Sleeve",
-			b.arm[s],
-			v(0.16, 0.762, 0.762),
-			cf(s * 1.104, 3.857, 0) * rot(0, 0, s * 18) * vertical,
-			bone,
-			cloth,
-			"C"
-		)
-		local tank = cf(s * 0.545, 3.99, 1.122)
-		add("Tank", c, v(1.91, 0.963, 0.963), tank * vertical, if s == 1 then copper else denim, steel, "C")
-		add("Sight glass", c, v(0.169, 1.458, 0.119), tank * cf(0.011, 0, 0.443), blue, enamel)
-		for _, t in { -1, 1 } do
-			add("Dome", c, v(0.958, 0.831, 0.958), tank * cf(0, t * 0.946, 0), bronze, iron, "B")
-			add("Band", c, v(0.175, 1.016, 1.016), tank * cf(0, t * 0.778, 0) * vertical, coal, steel, "C")
+		add("Ear",h,v(.167,.281,.219),cf(.511*s,5.063,-.084),skin,enamel,"B")
+		add("Hoop",h,v(.038,.207,.073),cf(.526*s,4.89,-.128),oldGold,steel)
+		add("Pearl",h,v(.108,.136,.125),cf(.526*s,4.777,-.128),if s==1 then black else paper,enamel,"B")
+		add("Socket",h,v(.374,.296,.145),cf(.221*s,5.129,-.487)*rot(0,-s*21,0),walnut,enamel,"B")
+		add("Lid",h,v(.219,.139,.091),cf(.218*s,5.129,-.549)*rot(0,-s*21,0),black,enamel,"B")
+		add("Eye",h,v(.13,.114,.073),cf(.212*s,5.129,-.582),if s==-1 then bone else hex("469882"),enamel,"B")
+		add("Brow",h,v(.273,.051,.051),cf(.221*s,5.269,-.53)*rot(0,-s*15,s*8),walnut,enamel)
+		add("Hollow",h,v(.157,.294,.061),cf(.334*s,4.993,-.469)*rot(4,-s*31,-s*24),russet,enamel,"B")
+		add("Lapel",c,v(.218,1.18,.125),cf(.324*s,3.962,-.489)*rot(-3,-s*14,-s*30),vest,cloth)
+		add("Piping",c,v(.037,1.15,.062),cf(.305*s,3.961,-.558)*rot(-3,-s*14,-s*30),bone,cloth)
+		for i=1,3 do
+			disc(add,c,cf(.164*s,2.97+i*.21,-.482-i*.023),.085,oldGold)
 		end
-		add("Valve", c, v(0.334, 0.326, 0.326), tank * cf(0, 1.39, 0.014) * vertical, gunmetal, steel, "C")
-		add(
-			"Knob",
-			c,
-			v(0.109, 0.524, 0.529),
-			tank * cf(0, 1.554, 0.013) * vertical,
-			if s == 1 then brick else blue,
-			steel,
-			"C"
-		)
+		local joint = if s==1 then v(1.253,3.258,-.064) else v(-1.309,3.286,.014)
+		local wrist = if s==1 then v(.764,3.166,-.91) else v(-1.283,2.613,-.576)
+		limbs(add,b,s,v(s*.998,4.177,.006),joint,wrist,suit,walnut,false,1.043)
 	end
-	cord(add, c, {
-		v(-0.551, 5.437, 1.129),
-		v(-1.132, 5.437, 0.813),
-		v(-1.37, 5.227, 0.528),
-		v(-1.36, 4.764, 0.105),
-		v(-1.106, 4.555, -0.391),
-		v(-0.802, 4.211, -0.521),
-		v(-0.476, 4.06, -0.556),
-	}, 0.134, coal)
-	local bottle = cf(-1.38, 1.769, -0.609)
-	local f = b.elbow[-1]
-	add("Handle", f, v(0.139, 0.474, 0.134), bottle * cf(0, 0.71, 0), bronze, steel)
-	add("Flask", f, v(0.809, 0.628, 0.628), bottle * vertical, blue, enamel, "C")
-	for _, s in { -1, 1 } do
-		add("Flask cap", f, v(0.225, 0.716, 0.716), bottle * cf(0, s * 0.407, 0) * vertical, copper, iron, "C")
-		add("Brace", f, v(0.081, 0.73, 0.085), bottle * cf(s * 0.201, 0, -0.233), bronze, steel)
+	disc(add,c,cf(0,4.187,-.594),.23,oldGold)
+	disc(add,c,cf(0,4.187,-.648),.166,hex("2E947E"))
+	local at=cf(.762,3.388,-1.085)*rot(-11,-13,9)
+	local card=add("Cards",b.elbow[1],v(.287,.446,.041),at,paper,enamel,nil,v(.792,3.145,-1.064))
+	for i=-1,1 do
+		local p=at*cf(i*.142,0,-.046*math.abs(i))*rot(0,0,-i*19)
+		if i~=0 then add("Face card",card,v(.287,.446,.041),p,paper,enamel) end
+		add("Pip",card,v(.098,.098,.028),p*cf(0,.093,-.027)*rot(0,0,45),if i==0 then black else brick,enamel)
 	end
-	add("Fluid", f, v(0.169, 0.584, 0.062), bottle * cf(0.017, -0.034, -0.301), ice, glow)
-	local gauge = cf(0.792, 3.626, -1.08) * rot(8, -7, 3)
-	local e = b.elbow[1]
-	add("Grip", e, v(0.541, 0.248, 0.248), gauge * cf(0, -0.45, 0) * vertical, gunmetal, steel, "C")
-	add("Manometer", e, v(0.304, 0.846, 0.846), gauge * face, bronze, steel, "C")
-	add("Dial", e, v(0.04, 0.701, 0.701), gauge * cf(0, 0, -0.152) * face, paper, enamel, "C")
-	for j = -3, 3 do
-		add(
-			"Mark",
-			e,
-			v(0.041, 0.089, 0.031),
-			gauge * rot(0, 0, j * 33) * cf(0, 0.264, -0.174),
-			if j < -1 then brick else indigo,
-			enamel
-		)
-	end
-	local axle = gauge * cf(0, 0, -0.215)
-	local pin = add(
-		"Needle",
-		e,
-		v(0.041, 0.259, 0.039),
-		axle * rot(0, 0, -13) * cf(0, 0.117, 0),
-		brick,
-		steel,
-		nil,
-		axle.Position
-	)
-	add("Axle", pin, v(0.071, 0.092, 0.092), axle * face, coal, steel, "C")
 end
 
 local profiles: { [string]: Profile } = {
@@ -1691,7 +1589,7 @@ local profiles: { [string]: Profile } = {
 	},
 	Envoy5 = { scale = 1.09, height = 8.7, mutant = false, build = hierophant },
 	Envoy6 = { scale = 0.966, height = 6.42, mutant = false, build = outrider },
-	Envoy7 = { scale = 1.044, height = 6.75, mutant = false, build = surveyor },
+	Envoy7 = { scale = 1.044, height = 6.75, mutant = false, build = dealer },
 	Collector = {
 		scale = 1.06,
 		height = 7,

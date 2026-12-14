@@ -49,3 +49,46 @@ for _,kind in kinds do
  rig:Destroy()
 end
 print("PASS",#kinds,"actor rigs, all walker joints, parent chains and",total,"contoured shapes")
+
+-- Check every articulated casting without needing avatar services. A
+-- disposable server run separately checks both skeletons with real welds.
+local function atlasTest()
+ local Atlas=luau.load(fs.readFile("src/server/Atlas.luau"),{environment=env})()
+ modules.Atlas=Atlas
+ local Props=luau.load(fs.readFile("src/server/Props.luau"),{environment=env})()
+ local rack=Props.create("Atlas",rb.CFrame.new(40,-13.5,395))
+ assert(rack.PrimaryPart and rack:GetAttribute("Collectible"))
+ local count=0
+ for _,p in rack:GetChildren() do
+  if p:IsA("BasePart") then
+   assert(p.Anchored and not p.CanCollide and p.Material~=rb.Enum.Material.Neon)
+   assert(math.abs(p.CFrame.Position.X-40)<4 and math.abs(p.CFrame.Position.Z-395)<3)
+   assert(p.CFrame.Position.Y>=-13.5 and p.CFrame.Position.Y< -4.1)
+   count+=1
+  end
+ end
+ assert(count>115 and count<=180)
+ for tier=0,3 do
+  local parts,marks={},0
+  local function draw(name,size,cf,color,material,shape)
+   assert(size.X>0 and size.Y>0 and size.Z>0 and size.Magnitude<3.3)
+   assert(cf.Position.Magnitude<=1.5)
+   assert(not shape or shape=="b" or shape=="c")
+   parts[name]=(parts[name] or 0)+1
+   if material==rb.Enum.Material.Neon then marks+=1 end
+  end
+  Atlas.head(draw,tier) Atlas.chest(draw,tier) Atlas.waist(draw,tier)
+  for _,side in {-1,1} do
+   for j=1,3 do
+    Atlas.limb(draw,tier,true,j,side)
+    Atlas.limb(draw,tier,false,j,side)
+   end
+  end
+  assert((parts.Rank or 0)==tier*2 and (parts.Charge or 0)==tier)
+  assert(parts.Pauldron==2 and parts.Toe==2 and parts.Glove==2 and parts["Helmet dome"]==1)
+  assert((marks==0)==(tier==0))
+  assert((parts.Remote or 0)==(if tier>1 then 2 else 0))
+ end
+ print("PASS",count,"Atlas rack parts, lamp states, gauges and rank plates on all four shells")
+end
+atlasTest()

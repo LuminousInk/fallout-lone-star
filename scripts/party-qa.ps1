@@ -1,5 +1,5 @@
 # Run only in the dedicated, unpublished place, with its source synced first.
-param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor,[switch]$Haul,[switch]$Berths,[switch]$Regions,[switch]$Survey,[switch]$Outer)
+param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor,[switch]$Haul,[switch]$Berths,[switch]$Regions,[switch]$Survey,[switch]$Outer,[switch]$Atlas)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $oldPlace=$env:PLACE
@@ -17,15 +17,15 @@ try {
  $suite='coop'
  if($Outer){$Survey=[switch]::Present}
  if($Survey -and $Count -ne 4){throw 'Use -Count 4 for the walking survey'}
- if(@($Grid,$Reactor,$Opening,$Convoy,$Haul,$Berths,$Regions,$Survey|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
- if($Opening -or $Convoy -or $Grid -or $Reactor -or $Haul -or $Berths -or $Regions -or $Survey){
+ if(@($Grid,$Reactor,$Opening,$Convoy,$Haul,$Berths,$Regions,$Atlas,$Survey|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
+ if($Opening -or $Convoy -or $Grid -or $Reactor -or $Haul -or $Berths -or $Regions -or $Atlas -or $Survey){
   $suite='opening'
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($source.Contains(']====]')){throw 'Unexpected delimiter in opening module'}
   $code=$code.Replace('local OPENING_SOURCE = nil',("local OPENING_SOURCE = [====["+$source+"]====]"))
  }
- if($Convoy -or $Reactor -or $Grid -or $Haul -or $Berths -or $Regions -or $Survey){
-  $suite=if($Regions){'regions'}elseif($Survey){'survey'}elseif($Grid){'grid'}elseif($Reactor){'reactor'}elseif($Haul){'haul'}elseif($Berths){'berths'}else{'convoy'}
+ if($Convoy -or $Reactor -or $Grid -or $Haul -or $Berths -or $Regions -or $Atlas -or $Survey){
+  $suite=if($Atlas){'atlas'}elseif($Regions){'regions'}elseif($Survey){'survey'}elseif($Grid){'grid'}elseif($Reactor){'reactor'}elseif($Haul){'haul'}elseif($Berths){'berths'}else{'convoy'}
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($Outer){
    $source=$source.Replace('local group = 1','local group = 2')
@@ -48,6 +48,8 @@ try {
  }
  if($Convoy){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Truck restored'){throw 'Incomplete convoy test'}
+ }elseif($Atlas){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Atlas restored'){throw 'Incomplete Sinkhole test'}
  }elseif($Regions -or $Survey){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Routes restored'){throw 'Incomplete district test'}
  }elseif($Berths){

@@ -158,6 +158,9 @@ local function escarpment()
  local noise=math.noise
  local function elevation(x,z)
   local r=math.sqrt(x*x+z*z)
+  -- The old cut and its roof grates must stay open to the sky. In
+  -- particular do not grow a sandstone ceiling back over the Atlas.
+  local setback=fade(math.max(math.abs(x-40)-44,math.abs(z-368)-49)/52)
   local wav=noise(x/168,z/146,2.75)
   local k=r+wav*78+noise(x/53,z/43,19.1)*13
   local near=fade((k-398)/127)*(1-fade((k-516)/83))
@@ -171,7 +174,7 @@ local function escarpment()
   -- Resistant beds leave a ledge. Break up their edges with scree.
   local h=math.floor(top/22)*22
   local rough=fade((top-h-4)/11)
-  return math.max(0,(h+.56*(top-h)+rough*9.68)*fade((r-369)/60)/4)
+  return math.max(0,(h+.56*(top-h)+rough*9.68)*fade((r-369)/60)*setback/4)
  end
  local edge=32
  for x0=-192,160,edge do
@@ -1408,20 +1411,252 @@ local function relay(root,f)
 	wrecker(m,f*F(-23.4,0,32)*angle(-154),dust)
 end
 
+-- The retaining wall is continuous under the catwalk. Water uses four-stud
+-- voxels, so keep its inside edge behind the footings, even at low detail.
+local function spillway(m,pit,side)
+ local concrete=C(128,115,94)
+ local teal=C(55,85,78)
+ local markRed=C(156,53,34)
+ local function wall(x,y,z) return pit*F(side*x,y,z) end
+ shape(m,wall(11.75,-9.17,0),V(3.8,10.55,78.6),concrete,stone,true)
+ shape(m,wall(9.77,-11.78,0),V(.24,3.61,78.5),teal,stone)
+ shape(m,wall(9.77,-9.64,0),V(.24,.27,78.5),gold,stone)
+ shape(m,wall(11.42,-3.82,0),V(4.16,.46,78.4),steel,metal)
+ -- Cut the near side apron back to open a pair of inspection wells above
+ -- the water. The rails border a five-stud grating between both platforms.
+ shape(m,wall(8.98,-.61,20),V(11.28,1.22,42),steel,stone,true)
+ shape(m,wall(32.8,-.61,20),V(4.95,1.22,42),steel,stone,true)
+ for _,z in {2,38} do
+  shape(m,wall(22.5,-.58,z),V(15.85,1.14,6),steel,stone,true)
+ end
+  -- Recessed safety grilles keep a jumper above the flooded machinery.
+ for i=0,9 do
+  shape(m,wall(22.48,-.54,5.8+i*3.13),V(16,.16,.2),soot,metal)
+ end
+ local grate=shape(m,wall(22.48,-.82,20),V(15.84,.46,30),dark,metal,true)
+ grate.Transparency=1 grate.CastShadow=false
+ for _,x in {14.48,30.46} do
+  local entry=side==1 and x<20
+  for i=0,4 do
+   if entry and i==2 then continue end
+   shape(m,wall(x,1.52,5+7.5*i),V(.24,3.12,.24),if i==2 then gold else copper,rust,true)
+  end
+  for _,height in {1.48,2.99} do
+   if entry then
+    for _,z in {10.6,29.4} do shape(m,wall(x,height,z),V(.19,.18,11.19),copper,rust,true) end
+   else
+    shape(m,wall(x,height,20),V(.19,.18,30.13),copper,rust,true)
+   end
+  end
+ end
+ for _,z in {5,35} do
+  for _,height in {1.48,2.99} do
+   shape(m,wall(22.45,height,z),V(16,.16,.21),copper,rust,true)
+  end
+ end
+ -- Runs of large flanged pipe above the water line and a smaller return
+ -- close to the floor. Old stencils give the player a measure of depth.
+ tubeZ(m,wall(9.14,-5.05,0),76,1.06,if side==1 then markRed else teal,rust)
+ tubeZ(m,wall(9.44,-6.14,0),76,.44,copper,metal)
+ tubeZ(m,wall(9.52,-12.76,0),76,.36,steel,rust)
+ for i=-3,3 do
+  local z=i*11.2
+  shape(m,wall(9.65,-8.65,z),V(.87,10,.84),shade(concrete,.73),stone,true)
+  shape(m,wall(9.54,-11.79,z),V(1,3.73,1.06),teal,stone)
+  shape(m,wall(9.54,-9.64,z),V(1,.27,1.06),gold,stone)
+  tubeZ(m,wall(9.14,-5.05,z),.4,1.31,soot,metal)
+  if i>=-1 then
+   local brace=wall(9.29,-1.96,z)
+   shape(m,brace,V(10.8,1.51,.76),soot,rust)
+   for _,y in {-.74,.74} do shape(m,brace*F(0,y,0),V(10.86,.18,1.27),steel,metal) end
+   rod(m,wall(0,0,z),9*side,-6.2,0,5*side,-2.35,0,.42,copper,rust)
+   local vent=wall(9.65,-8.1,z-5.4)
+   shape(m,vent,V(.35,2.45,5.7),dark,panel)
+   for h=-2,2 do
+    shape(m,vent*F(-.21*side,.42*h,0)*A(0,0,-.47*side),V(.36,.16,5.2),steel,rust)
+   end
+  end
+ end
+ -- Flaked edges on the service lane and ties above the old display.
+ for i=0,11 do
+  shape(m,wall(5.4,-13.475,-10+4.1*i),V(.25,.05,if i%5==0 then 1.1 else 2.8),gold,stone)
+ end
+ local post=wall(3.46,-7.8,33.56)
+ shape(m,post,V(.67,11.47,.86),teal,metal,true)
+ shape(m,post*F(0,-4.5,0),V(1.22,2.51,1.41),brick,panel,true)
+ for i=1,4 do
+  shape(m,post*F(0,i*1.94-4,-.461),V(.49,.7,.12),gold,rust)
+ end
+ wire(m,wall(8.8,-3.12,-12).Position,wall(8.6,-3.16,10).Position,1.13)
+ wire(m,wall(8.6,-3.16,10).Position,wall(3.46,-2.42,33.56).Position,2.35)
+end
+
+-- Suspended over the east shaft. The old well and tanks at the highway
+-- entrance remain a separate part of the district's water works.
+local function lampMaterial()
+ return if editPreview then M.SmoothPlastic else M.Neon
+end
+local function cardroom(m,pit)
+ local teal,brown,ivory=C(37,69,65),C(83,46,36),C(225,203,155)
+ local claret,sun=C(137,47,38),C(246,141,65)
+ local light=C(117,236,202)
+ local bank=pit*F(22,0,20)
+ -- A clear lane on the north lip carries the player past the two
+ -- upright supports and under the upper landing.
+ for side=-1,1,2 do
+  local cable=bank*F(0,0,8.52*side)
+  for _,b in {-1,1} do
+   local p=cable*F(9.08*b,0,0)
+   shape(m,p*F(0,8.33,0),V(.55,16.66,.59),soot,rust,true)
+   shape(m,p*F(0,1.01,0),V(.73,2.02,.73),teal,metal,true)
+   rod(m,p,0,11.7,0,-3.72*b,16.39,0,.39,copper,rust)
+   rod(m,p,0,16.46,0,-2.82*b,-.58,1.75*-side,.16,dark,metal)
+   tubeZ(m,p*F(0,16.31,0),1,1.16,gold,rust)
+  end
+  shape(m,cable*F(0,16.35,0),V(18.71,.88,.62),brick,metal)
+  wire(m,(cable*F(-9,16.81,0)).Position,(cable*F(9,16.81,0)).Position,2.95)
+  shape(m,bank*F(0,-.54,side*6.73),V(13.36,.8,.72),soot,metal)
+  shape(m,bank*F(0,1.21,side*6.86),V(13.16,2.45,.25),brown,wood,true)
+  shape(m,bank*F(0,2.5,side*6.86),V(13.3,.21,.38),gold,metal)
+ end
+ for i=-10,10 do
+  local slat=bank*F(.63*i,-.152,0)
+  shape(m,slat,V(.609,.38,13.78),if i%4==1 then dust else shade(dust,.76),wood,true)
+ end
+ shape(m,bank*F(-7.53,-.19,0),V(3.4,.43,7.92),steel,panel,true)
+ for _,z in {-3.8,3.8} do
+  shape(m,bank*F(-7.43,1.26,z),V(2.31,.24,.21),copper,rust)
+  shape(m,bank*F(-7.43,2.93,z),V(2.31,.24,.21),gold,rust)
+  shape(m,bank*F(-6.47,1.51,z),V(.28,3.01,.28),soot,metal,true)
+ end
+ -- A scavenged canopy and salvaged, mismatched siding.
+ local room=bank*angle(-90)
+ for i=-3,3 do
+  local back=room*F(i*1.92,4.35,-6.21)
+  shape(m,back,V(1.9,8.7,.26),if i%2==0 then teal else shade(teal,.83),panel,true)
+  shape(m,back*F(.88,0,.17),V(.12,8.7,.17),gold,rust)
+  local fly=room*F(i*1.94,9.43,0)*A(.095,0,0)
+  local cloth=if i%2==1 then claret else ivory
+  shape(m,fly,V(1.93,.18,14.07),cloth,M.Fabric)
+  shape(m,fly*F(0,-.39,6.98),V(1.93,.81,.13),cloth,M.Fabric)
+ end
+ for _,x in {-6.44,6.44} do
+  shape(m,room*F(x,4.33,6.27),V(.25,8.66,.25),copper,metal,true)
+  shape(m,room*F(x,8.36,0)*A(.095,0,0),V(.22,.29,13.09),soot,rust)
+  rod(m,room,x,5.77,6.21,x,8.57,3.25,.19,gold,metal)
+ end
+ -- Shafts 91 and 92. One under the well pipes, one under the table.
+ local tableBase=room*F(0,0,2.73)
+ tube(m,tableBase*F(0,.15,0),.24,5.09,dark,panel)
+ tube(m,tableBase*F(0,.28,0),.07,4.56,copper,rust)
+ for i=0,7 do
+  tube(m,tableBase*angle(i*45)*F(0,.32,2.02),.099,.17,steel,metal)
+ end
+ tube(m,tableBase*F(0,1.61,0),2.64,2.62,claret,rust,true)
+ for _,height in {.54,1.59,2.71} do tube(m,tableBase*F(0,height,0),.12,2.76,steel,metal) end
+ sign(m,tableBase*F(0,1.56,1.36),1.31,.81,"92",teal,ivory,false)
+ tube(m,tableBase*F(0,3.05,0),.27,4.17,brown,wood,true)
+ tube(m,tableBase*F(0,3.22,0),.116,3.69,teal,M.Fabric)
+ for i=-2,2 do
+  local face=tableBase*F(i*.48,3.307+.012*i,0)*angle(9*i+9)
+  shape(m,face,V(.44,.029,.66),ivory,M.SmoothPlastic)
+  shape(m,face*F(0,.022,0)*angle(45),V(.137,.018,.137),if i%2==0 then claret else coal,M.SmoothPlastic)
+  tube(m,tableBase*F(i*.35,3.37,.97),.17,.28,if i%2==0 then gold else brick,metal)
+ end
+ for j=0,1 do
+  local bottleRack=room*F(0,2.97+j*1.79,-5.42)
+  shape(m,bottleRack,V(11.53,.18,1.36),brown,wood)
+  for i=-6,6 do
+   if (i+2*j)%4==1 then continue end
+   local bottle=bottleRack*F(i*.83,.1,-.1)
+   local height=if (i+j)%3==0 then .86 else .61
+   local color=if i%2==1 then teal else brick
+   tube(m,bottle*F(0,height/2,0),height,.42,color,M.Glass)
+   tube(m,bottle*F(0,height+.12,0),.31,.177,color,M.Glass)
+   tube(m,bottle*F(0,.36,0),.26,.434,if i%3==1 then gold else ivory,M.Fabric)
+  end
+ end
+ local marquee=room*F(0,7.43,-5.66)
+ sign(m,marquee,11.43,2.04,"39    /    CASINO",coal,ivory,true)
+ for side=-1,1,2 do
+  shape(m,marquee*F(0,side*1.16,.19),V(11.56,.107,.19),light,lampMaterial())
+  shape(m,marquee*F(side*5.84,0,.19),V(.107,2.43,.19),light,lampMaterial())
+ end
+ local pendant=room*F(0,6.92,2.61)
+ tube(m,pendant*F(0,1.13,0),2.21,.1,coal,metal)
+ tube(m,pendant,.42,1.67,soot,metal)
+ local glow=tube(m,pendant*F(0,-.22,0),.14,1.31,sun,lampMaterial())
+ local bulb=Instance.new("PointLight")
+ bulb.Enabled=not editPreview bulb.Range=13 bulb.Brightness=1.81 bulb.Color=C(255,187,113) bulb.Parent=glow
+ local lamps=room*F(0,10.26,6.29)
+ sign(m,lamps,13.34,2.5,"SYNDICATE",teal,ivory,true)
+ for i=-6,6 do
+  tubeZ(m,lamps*F(i,1.42,.11),.19,.22,if i==-3 or i==4 then soot else sun,if i==-3 or i==4 then rust else lampMaterial())
+ end
+end
+
+local function casino(m,f,pit)
+ local garnet=C(134,47,31)
+ local ochre=C(194,138,57)
+ local enamel=C(229,206,158)
+ -- A ruined fan of enamel playing cards crowns the entrance. The
+ -- exposed sockets are dark, including the bulbs still in their seats.
+ local crown=f*F(0,18.24,19.5)*angle(180)
+ for i=-1,1 do
+  local card=crown*F(3.65*i,if i==0 then 1.47 else 0,if i==0 then .42 else 0)*A(0,0,-i*.37-.048)
+  local red=i~=1
+  local ink=if red then garnet else coal
+  shape(m,card,V(5.86,8.48,.47),ink,metal,true)
+  shape(m,card*F(0,0,.28),V(5.32,7.89,.18),enamel,rust)
+  shape(m,card*F(0,0,.405)*A(0,0,pi/4),V(2.32,2.32,.12),ink,metal)
+  for _,flip in {-1,1} do
+   local p=card*A(0,0,if flip==1 then 0 else pi)*F(-1.78,2.81,.4)
+   sign(m,p,1.29,1.75,"A",enamel,ink,false)
+  end
+  rod(m,card,0,0,-.34,0,-4.8,-1.04,.36,copper,rust)
+ end
+ for _,y in {11.38,15.04} do
+  shape(m,f*F(0,y,17.83),V(22.3,.48,.57),garnet,metal)
+  for i=-10,10 do
+   tubeZ(m,f*F(i,y,17.48),.23,.31,if (i+3*y)%4<1 then soot else ochre,rust)
+  end
+ end
+ for side=-1,1,2 do
+  for i=1,3 do
+   local h=f*F(side*(10+i*1.45),13.2,18+i*.45)
+   shape(m,h,V(1.82,7.9-i*1.52,2.42),if i==2 then ochre else garnet,rust)
+  end
+ end
+ -- Salvagers left two independent caged battery lamps at the hoist.
+ shape(m,pit*F(0,-2.35,33.56),V(8.3,.96,1.12),diesel,metal,true)
+ for _,x in {-2.91,2.91} do
+  local lamp=pit*F(x,-3.61,32.26)
+  shape(m,lamp*F(0,.86,.57),V(.24,.33,1.64),dark,rust)
+  tube(m,lamp*F(0,.57,0),.33,1.02,soot,metal)
+  tube(m,lamp*F(0,-.56,0),.18,.76,soot,metal)
+  local glow=tube(m,lamp,1.04,.58,C(246,183,98),lampMaterial())
+  for j=0,3 do tube(m,lamp*angle(90*j)*F(0,0,.34),1.15,.055,coal,metal) end
+  local light=Instance.new("PointLight")
+  light.Enabled=not editPreview light.Color=C(255,185,104) light.Range=15 light.Brightness=1.5 light.Parent=glow
+ end
+end
+
 local function sink(root)
 	local m=model(root,locations[7].name)
 	-- A large intake pit under the old plant, framed with exposed steel and aggregate.
 	-- Surface claim marker and fight stay clear within twelve studs of (40,310).
 	local f=F(locations[7].x,0,locations[7].z)
 	local pit=F(40,0,368)
+ casino(m,f,pit)
+ cardroom(m,pit)
  -- The two flooded side shafts flank the open gallery. Protect its
  -- central ramp, lower folio and both Atlas lockers from water voxels.
  for _,s in {-1,1} do
-  local basin=pit*F(21*s,0,8)
+  local basin=pit*F(22*s,0,8)
   if not editPreview then
-   workspace.Terrain:FillBlock(basin*F(0,-10,0),V(19,8,52),M.Water)
+   workspace.Terrain:FillBlock(basin*F(0,-10,0),V(16,8,52),M.Water)
   else
-   shape(m,basin*F(0,-6,0),V(19,.31,52),diesel,M.Glass)
+   shape(m,basin*F(0,-6,0),V(16,.31,52),diesel,M.Glass)
   end
   local hut=basin*F(0,0,-13)*angle(180)
   shape(m,hut*F(0,4,-3),V(17,8,3),diesel,wood,true)
@@ -1442,7 +1677,7 @@ local function sink(root)
 		local edge=pit*F(s*35.3,0,0)
 		shape(m,edge*F(0,-6.3,0),V(1.7,15.7,81.25),steel,stone,true)
 		shape(m,pit*F(s*21,-.67,-20),V(26,1.37,42),steel,stone,true)
-		shape(m,pit*F(s*19.3,-.6,20),V(31.91,1.2,42),steel,stone,true)
+		spillway(m,pit,s)
 		shape(m,pit*F(s*7.77,-.53,-24),V(.71,2.33,36),soot,panel,true)
 		for i=0,4 do
 			local z=19+i*7.74
@@ -1494,7 +1729,13 @@ local function sink(root)
 		end
 	end
 	shape(m,pit*F(0,-6,39.29),V(72,15.6,1.72),dust,stone,true)
-	sign(m,pit*F(0,-6,38.16)*angle(180),18.43,3.73,"VAULT   39",dark,bone,true)
+	sign(m,pit*F(0,-2.23,32.5)*angle(180),9.28,1.56,"VAULT   39",dark,bone,true)
+	for k=-2,2 do
+		shape(m,pit*F(3*k,-6.8,38.14),V(2.94,9.24,.45),diesel,panel)
+		for j=-2,2 do
+			shape(m,pit*F(3*k,j*.52-5.2,37.88),V(2.09,.19,.29),soot,rust)
+		end
+	end
 	-- Archive bins and the empty service gantry under the broken roof.
 	for i=-1,1 do
 		local chest=pit*F(i*6.08,-13.5,32.55)

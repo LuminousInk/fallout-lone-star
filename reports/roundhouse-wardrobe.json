@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "rigs": [
+    {
+      "normal": 56,
+      "tiers": [
+        129,
+        136,
+        139
+      ],
+      "skeleton": 6,
+      "origin": 2
+    },
+    {
+      "normal": 120,
+      "tiers": [
+        129,
+        136,
+        139
+      ],
+      "skeleton": 6,
+      "origin": 3
+    },
+    {
+      "normal": 132,
+      "tiers": [
+        129,
+        136,
+        139
+      ],
+      "skeleton": 6,
+      "origin": 9
+    },
+    {
+      "normal": 56,
+      "tiers": [
+        129,
+        136,
+        139
+      ],
+      "skeleton": 15,
+      "origin": 2
+    },
+    {
+      "normal": 120,
+      "tiers": [
+        129,
+        136,
+        139
+      ],
+      "skeleton": 15,
+      "origin": 3
+    },
+    {
+      "normal": 132,
+      "tiers": [
+        129,
+        136,
+        139
+      ],
+      "skeleton": 15,
+      "origin": 9
+    }
+  ]
+}

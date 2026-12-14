@@ -96,6 +96,33 @@ local function exercise()
 		car.throttle=-1 car.speed=-37 car.last=os.clock()
 		for _=1,25 do physics.tick(car,.06,.038) end
 		check("returns over both tracks",car.cf.Z<36 and car.condition==100)
+		-- Steer around the interchange without resetting the chassis between
+		-- sections. The long bed has to clear each support during the turn.
+		reset(0,1)
+		local function follow(path)
+			for _,point in path do
+				local goal=V(point[1],0,point[2])
+				for _=1,80 do
+					local delta=goal-car.cf.Position
+					if delta.Magnitude<2.5 then break end
+					local angle=math.atan2(car.cf.RightVector:Dot(delta),car.cf.LookVector:Dot(delta))
+					car.throttle=if math.abs(angle)>.45 then 0 else 1
+					car.turn=if math.abs(angle)<.055 then 0 else math.sign(angle)
+					car.last=os.clock()
+					physics.tick(car,.04,.038)
+				end
+				assert((goal-car.cf.Position).Magnitude<2.5,
+					row.name.." blocked toward "..tostring(goal).." at "..tostring(car.cf.Position).." heading "..tostring(car.cf.LookVector))
+			end
+		end
+		follow({{103,70},{106,84},{117,93},{131,96},{161,99},{191,102}})
+		check("steers around the overpass piers onto the refinery road",car.condition==100 and car.cf.X>188)
+		start=F(40,0,326-row.front)*CFrame.Angles(0,math.pi,0)
+		reset(0,1)
+		check("nose stops before the Sinkhole ramp",car.cf==start and car.speed==0)
+		start=F(40,0,326-row.rear)
+		reset(0,-1)
+		check("tail cannot reverse into the Sinkhole",car.cf==start and car.speed==0)
 		start=parking
 		if row.key=="truck" then
 			local function cargo(amount,expected)

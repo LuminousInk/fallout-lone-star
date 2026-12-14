@@ -1,5 +1,7 @@
 # Big Spring · Characters and pacts
 
+This gallery records the earlier prototype. The [Brazos roster](../../docs/Lone-Star-World-Book.md) and [Winona at Vault 39](Sinkhole.md) show the new direction.
+
 ![Keeper Odessa Lamb and Colonel Amos Treadwell at the turntable](castpair.png)
 
 The 14 human NPCs use [editable Blender models](../../art/cast/models). These are Roblox Studio captures from the running game. The close-up during dialogue is at the Poseidon Oil lease. The group portraits bring the actors together temporarily for inspection. The leaders stay in their districts during play.

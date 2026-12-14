@@ -23,7 +23,7 @@ local p=R.player()
 local function fresh()
  local t=R.town()
  t.day=3
- t.claimed=table.create(#C.locations,true)
+ t.claimed=table.create(#C.locations,true) t.frame=true
  return t
 end
 local function encode(t) return Saves.encode({town=t,people={["1"]=p},buildings={}}) end
@@ -59,6 +59,7 @@ do
    assert(code,err)
    local saved=assert(Saves.decode(code))
    local u,stock=saved.town,saved.stock
+   assert(u.frame==u.claimed[7])
    assert(u.regions==1 and u.folio==flags and #u.claimed==9)
    for i=1,7 do assert(u.claimed[i]==t.claimed[i]) end
    assert(u.claimed[8]==(stage>0) and not u.claimed[9] and t.claimed[8]==nil)
@@ -84,6 +85,20 @@ do
  t.claimed[8]=true t.claimed[9]=true
  assert(roundtrip(t).claimed[9])
  print("PASS 192 seven-region town and stock migrations, rejection cases and nine stable map keys")
+end
+do
+ local t=R.town()
+ t.frame=true assert(not encode(t))
+ t.frame=false t.frameTier=1 assert(not encode(t))
+ t.frameTier=0 t.claimed[7]=true assert(not encode(t))
+ t.frame=true
+ p.armor=true assert(not encode(t))
+ for tier=1,3 do
+  t.frameTier=tier
+  assert(roundtrip(t).frameTier==tier)
+ end
+ p.armor=false
+ print("PASS Atlas claim, forgery rejection and three shared upgrade levels")
 end
 assert(#C.factions==7)
 for i,f in C.factions do

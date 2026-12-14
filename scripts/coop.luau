@@ -165,6 +165,7 @@ protect(function()
 			checkpoint=data
 			if route and route.save then protect(route.save,data) end
 		elseif kind=="Folio" then papers=#data.entries
+		elseif kind=="Dialogue" and route and route.dialogue then protect(route.dialogue,data,dispatch)
 		elseif kind=="Dialogue" and meeting then
 			meeting=false
 			assert(data.speaker==require(RS.Shared.Catalog).factions[6].leader and #data.options==2)

@@ -80,7 +80,7 @@ function Drive.new(cars,built)
 				for _,other in cars do
 					if other~=car and Road.overlaps(other.row,other.cf,x,y,3,3) then clear=false break end
 				end
-				if clear and (abs(x)<5 or x*x+(y+44)^2>46^2)
+				if clear and not Road.ramp(x,y,3,3) and (abs(x)<5 or x*x+(y+44)^2>46^2)
 					and #workspace:GetPartBoundsInBox(dest,V(3,6,3),test)==0 then return dest end
 			end
 		end

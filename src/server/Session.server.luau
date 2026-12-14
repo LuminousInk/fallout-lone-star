@@ -20,7 +20,16 @@ local remote=add(RS,"Dispatch","RemoteEvent")
 local s={people={},runtime={},offline={},models={},votes={},b={},uid=0,t=R.town(),
  built=add(workspace,"Construction"),hostiles=add(workspace,"Ironhide"),friends=add(workspace,"Crew"),drops=add(workspace,"Interactives")}
 local Party=require(script.Parent.Party)
-local function origin() return CFrame.lookAt(V(0,4,36),V(0,5,0)) end
+-- The whole party shares a narrow bridge and a single arrival apron.
+-- Ignore only other avatars. Terrain, buildings and props keep their contacts.
+local groups=game:GetService("PhysicsService")
+local peerGroup="Expedition"
+if not groups:IsCollisionGroupRegistered(peerGroup) then groups:RegisterCollisionGroup(peerGroup) end
+groups:CollisionGroupSetCollidable(peerGroup,peerGroup,false)
+local function crewPart(part)
+ if part:IsA("BasePart") then part.CollisionGroup=peerGroup end
+end
+local Road=require(RS.Shared.Road)
 local spawnpoint=add(workspace,"Arrival","SpawnLocation")
 spawnpoint.Size=V(7,.4,7) spawnpoint.CFrame=CFrame.new(0,0,36) spawnpoint.Anchored=true
 spawnpoint.CanCollide=false spawnpoint.CanQuery=false spawnpoint.Transparency=1 spawnpoint.Duration=0 spawnpoint.Neutral=true
@@ -30,6 +39,42 @@ function s.root(pl)
  local h=char and char:FindFirstChildOfClass("Humanoid")
  if not h or h.Health<=0 then return nil end
  return char:FindFirstChild("HumanoidRootPart")
+end
+local landing=OverlapParams.new()
+landing.FilterType=Enum.RaycastFilterType.Include
+landing.RespectCanCollide=true landing.MaxParts=1
+local pads={V(0,0,0)}
+for radius=4,12,4 do
+ for _,dir in {V(-1,0,0),V(1,0,0),V(0,0,1),V(0,0,-1),V(-1,0,1),V(1,0,1),V(-1,0,-1),V(1,0,-1)} do
+  table.insert(pads,dir*radius)
+ end
+end
+local function free(pl,point)
+ for other in s.runtime do
+  local root=other~=pl and s.root(other)
+  if root and (root.Position.X-point.X)^2+(root.Position.Z-point.Z)^2<3.55^2 then return false end
+ end
+ for _,car in s.cars do
+  if Road.overlaps(car.row,car.cf,point.X,point.Z,3,3) then return false end
+ end
+ return #workspace:GetPartBoundsInBox(CFrame.new(point),V(3,6,3),landing)==0
+end
+function s.arrive(pl,id)
+ local root=s.root(pl)
+ if not root then return false end
+ local loc=C.locations[id]
+ local center=V(loc.x,4,loc.z+(if id==1 then 36 else 3))
+ -- The inner nine pads fit the workshop exclusion. Search the outer
+ -- ring only when a truck or another physical obstruction covers them.
+ local destination
+ for _,pad in pads do
+  if free(pl,center+pad) then destination=center+pad break end
+ end
+ if not destination and id~=1 then return false end
+ pl.Character:PivotTo(CFrame.new(destination or center))
+ root.AssemblyLinearVelocity=V(0,0,0)
+ root.AssemblyAngularVelocity=V(0,0,0)
+ return true
 end
 function s.emit(pl,kind,data) remote:FireClient(pl,kind,data) end
 function s.all(kind,data)
@@ -49,7 +94,7 @@ function s.revive(pl,reset)
  q.down=nil q.grace=os.clock()+3
  q.hp=R.health(s.people[pl])
  if reset then
-  if s.root(pl) then pl.Character:PivotTo(origin()) end
+  s.arrive(pl,1)
   Party.recovery(s.people[pl])
  else q.hp=math.ceil(q.hp*.6) end
 end
@@ -59,6 +104,7 @@ local existing=workspace:FindFirstChild("Frontier")
 if existing then existing:Destroy() workspace.Terrain:Clear() end
 s.tower=require(script.Parent.World).build()
 s.tower:SetAttribute("MaxHealth",1200)
+landing.FilterDescendantsInstances={workspace.Frontier,s.built,s.drops}
 script.Parent.Structures:Clone().Parent=RS
 require(script.Parent.Campaign).install(s)
 require(script.Parent.Combat).install(s)
@@ -129,7 +175,7 @@ local function restore(record)
   local active=s.people[pl].class>0
   s.runtime[pl].deployed=active
   s.outfit(pl)
-  if pl.Character then pl.Character:PivotTo(origin()) end
+  s.arrive(pl,1)
  end
  s.leader=Party.elect(s.runtime,s.leader)
  s.tower:SetAttribute("Health",s.t.core)
@@ -183,10 +229,17 @@ local function join(pl)
   h.Died:Once(function() retire(char) end)
   retire(char)
   if q.down then s.revive(pl,true) end
-  char:PivotTo(origin()) h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
+  char.DescendantAdded:Connect(crewPart)
+  for _,part in char:GetDescendants() do crewPart(part) end
+  h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
   h:SetStateEnabled(Enum.HumanoidStateType.Seated,false)
   s.outfit(pl)
   q.grace=os.clock()+4
+  -- Roblox finishes its own SpawnLocation move after CharacterAdded.
+  -- Resolve the shared pad only once that move has settled.
+  Run.Heartbeat:Once(function()
+   if pl.Character==char and q==s.runtime[pl] and not q.car then s.arrive(pl,1) end
+  end)
  end
  pl.CharacterAdded:Connect(spawn)
  if pl.Character then task.spawn(spawn,pl.Character) end
@@ -254,7 +307,10 @@ remote.OnServerEvent:Connect(function(pl,action,d)
   return sendState(pl,true)
  end
  if action=="Deploy" then
-  if s.deploy(pl,d) then s.leader=Party.elect(s.runtime,s.leader) end
+  if s.deploy(pl,d) then
+   s.leader=Party.elect(s.runtime,s.leader)
+   s.arrive(pl,1)
+  end
   return sendState(pl)
  end
  if not q.deployed or q.down or not s.root(pl) then return end
@@ -378,7 +434,7 @@ local function step(dt)
     humanoid.JumpPower=if not q.deployed or q.down or q.car then 0 else 47
     humanoid.JumpHeight=if not q.deployed or q.down or q.car then 0 else 6.5
    end
-   if math.abs(root.Position.X)>460 or math.abs(root.Position.Z)>460 or root.Position.Y< -18 then pl.Character:PivotTo(origin()) end
+   if math.abs(root.Position.X)>460 or math.abs(root.Position.Z)>460 or root.Position.Y< -18 then s.arrive(pl,1) end
   end
   sendState(pl)
  end

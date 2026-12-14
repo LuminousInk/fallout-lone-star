@@ -29,6 +29,11 @@ end
 assert(Road.parking(32,52,10,2) and not Road.parking(32,55,10,2))
 assert(Road.parking(-32,45,2,2) and not Road.parking(-32,49,2,2))
 for _,row in Road.slots do
+	assert(Road.inWater(row,F(40,0,328-row.rear)))
+	assert(not Road.inWater(row,F(40,0,326-row.rear)))
+	assert(Road.inWater(row,F(54,0,349)*A(0,math.pi/2,0)))
+	assert(not Road.inWater(row,F(26,0,350)))
+	assert(Road.ramp(48.6,345,3,3) and not Road.ramp(48.6,322,3,3))
 	for z=-120,30 do assert(not Road.inWater(row,F(0,0,z))) end
 	assert(Road.inWater(row,F(4,0,-44)))
 	assert(not Road.inWater(row,F(3,0,-44)))

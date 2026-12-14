@@ -4,7 +4,7 @@ local base=require(script.Parent.Opening)
 local C=require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local V=Vector3.new
 local Trip={log={}}
-local exports,last,active=0,nil,nil
+local exports,last=0,nil
 function Trip.save(code)
  exports+=1
  last=game.HttpService:JSONDecode(code:sub(15))
@@ -19,7 +19,6 @@ function Trip.stage(record)
  end
 end
 function Trip.read(s,root)
- active=s
  local a=base.read(s,root)
  if not a then return end
  a.mask=0
@@ -30,29 +29,7 @@ function Trip.read(s,root)
  a.taken=last and last.stock.taken a.opened=last and last.stock.opened
  return a
 end
-function Trip.act(d,dispatch)
- if not d.fight then return base.act(d,dispatch) end
- local pl=game.Players.LocalPlayer
- local deadline=os.clock()+22
- local area=C.locations[d.fight]
- local center=V(area.x,0,area.z)
- while os.clock()<deadline and active.progress[d.fight]>0 do
-  local eye=pl.Character.Head.Position
-  local best,near=nil,115
-  for _,unit in workspace.Ironhide:GetChildren() do
-   local chest=unit:FindFirstChild("Chest",true)
-   if chest and (chest.Position-center).Magnitude<105 and (unit:GetAttribute("Health") or 0)>0 then
-    local dist=(chest.Position-eye).Magnitude
-    if dist<near then near,best=dist,chest.Position end
-   end
-  end
-  if best and not active.down and not active.reloading then
-   if active.ammo==0 then dispatch:FireServer("Reload",{})
-   else dispatch:FireServer("Fire",{slot=active.weapon,origin=eye,direction=(best-eye).Unit}) end
-  end
-  task.wait(.29)
- end
-end
+Trip.act=base.act
 function Trip.exercise(signal,reports,leader,await,all)
  local guest
  for pl in reports do if pl~=leader then guest=pl break end end

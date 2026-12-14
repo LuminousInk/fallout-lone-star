@@ -539,8 +539,6 @@ end
 ----------------------------------------------------------------------
 local function buildAtlas(b)
 	local P = PAL
-	local plate, plateDark = P.rust, P.rustDark
-	local F = 1.0 -- feet level on the plinth (design units, scaled by builder)
 
 	-- display stand
 	b:cyl("Plinth", "y", 0.8, 9.5, V3(0, 0.4, 0), P.darkSteel, M.DiamondPlate)
@@ -555,73 +553,8 @@ local function buildAtlas(b)
 	b:box("GantryHanger", V3(0.5, 0.9, 0.5), V3(0, 11.3, 3.0), P.gun, M.Metal)
 	b:box("GantryArm", V3(0.8, 0.45, 2.2), V3(0, 10.95, 2.0), P.brass, M.Metal)
 
-	-- boots + ankle cuffs + shins + knees + thighs
-	for _, s in ipairs(SIDES) do
-		local n = sideName(s)
-		local x = s * 1.15
-		b:box("Boot_" .. n, V3(1.5, 1.1, 2.4), V3(x, F + 0.55, -0.3), P.darkSteel, M.Metal)
-		b:box("BootToe_" .. n, V3(1.3, 0.6, 0.6), V3(x, F + 0.4, -1.7), plateDark, M.CorrodedMetal)
-		b:cyl("AnkleCuff_" .. n, "y", 0.5, 1.2, V3(x, 2.35, 0), P.brass, M.Metal)
-		b:box("Shin_" .. n, V3(1.1, 2.4, 1.2), V3(x, 3.8, 0), plateDark, M.CorrodedMetal)
-		b:box("ShinGuard_" .. n, V3(0.9, 2.0, 0.3), V3(x, 3.8, -0.75), plate, M.Metal)
-		b:ball("Knee_" .. n, 1.5, V3(x, 5.2, -0.1), P.steel, M.Metal)
-		b:box("Kneecap_" .. n, V3(1.1, 0.9, 0.4), V3(x, 5.3, -0.85), plate, M.Metal)
-		b:box("Thigh_" .. n, V3(1.4, 2.5, 1.5), V3(s * 1.2, 7.0, 0), plate, M.CorrodedMetal)
-		b:cyl("ThighPiston_" .. n, "y", 2.2, 0.35, V3(s * 2.05, 7.0, -0.2), P.brass, M.Metal)
-		b:ball("HipJoint_" .. n, 1.4, V3(s * 1.4, 8.5, 0), P.steel, M.Metal)
-	end
-
-	-- pelvis & belt
-	b:box("Pelvis", V3(3.6, 1.1, 2.0), V3(0, 8.7, 0), P.steel, M.Metal)
-	b:box("Belt", V3(3.8, 0.35, 2.2), V3(0, 9.4, 0), P.brass, M.Metal)
-	b:box("Fauld", V3(2.2, 1.4, 0.35), V3(0, 8.3, -1.1), plate, M.CorrodedMetal)
-	b:box("BeltBuckle", V3(0.5, 0.4, 0.1), V3(0, 9.4, -1.15), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
-
-	-- torso
-	b:box("Abdomen", V3(2.6, 1.2, 1.6), V3(0, 10.0, 0), P.darkSteel, M.Metal)
-	b:box("Chest", V3(3.9, 2.7, 2.3), V3(0, 11.9, 0), plate, M.CorrodedMetal)
-	for _, s in ipairs(SIDES) do
-		b:box("Pectoral_" .. sideName(s), V3(1.7, 1.6, 0.4), V3(s * 0.95, 12.2, -1.3), P.brass, M.Metal, V3(-12, 0, 0))
-	end
-	b:cyl("ReactorRing", "z", 0.3, 1.5, V3(0, 11.2, -1.25), P.darkSteel, M.Metal)
-	b:cyl("ReactorCore", "z", 0.2, 1.0, V3(0, 11.2, -1.45), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
-	b:box("Gorget", V3(2.4, 0.7, 1.8), V3(0, 13.55, -0.1), P.steel, M.Metal)
-
-	-- power pack
-	b:box("PowerPack", V3(2.8, 3.2, 1.5), V3(0, 11.7, 1.9), P.gun, M.Metal)
-	b:box("PackVent_1", V3(2.2, 0.12, 0.06), V3(0, 12.6, 2.68), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
-	b:box("PackVent_2", V3(2.2, 0.12, 0.06), V3(0, 12.0, 2.68), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
-	for _, s in ipairs(SIDES) do
-		b:cyl("PackStack_" .. sideName(s), "y", 2.2, 0.5, V3(s * 1.0, 13.6, 2.2), P.darkSteel, M.Metal)
-	end
-
-	-- shoulders & arms
-	for _, s in ipairs(SIDES) do
-		local n = sideName(s)
-		local x = s * 2.8
-		b:ball("Pauldron_" .. n, 2.6, V3(s * 2.7, 13.0, 0), plateDark, M.CorrodedMetal)
-		b:box("PauldronCap_" .. n, V3(2.2, 0.35, 2.2), V3(s * 2.7, 14.0, 0), plate, M.Metal, V3(0, 0, -s * 12))
-		b:cyl("ShoulderLamp_" .. n, "z", 0.3, 0.5, V3(s * 2.9, 13.1, -1.35), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
-		b:box("UpperArm_" .. n, V3(1.2, 2.3, 1.3), V3(x, 11.1, 0), plate, M.CorrodedMetal)
-		b:ball("Elbow_" .. n, 1.3, V3(x, 9.8, 0), P.steel, M.Metal)
-		b:box("Forearm_" .. n, V3(1.3, 2.4, 1.4), V3(x, 8.5, 0), plateDark, M.CorrodedMetal)
-		b:box("Bracer_" .. n, V3(1.0, 1.2, 0.3), V3(x, 8.6, -0.85), P.brass, M.Metal)
-		b:cyl("ForearmPiston_" .. n, "y", 1.8, 0.3, V3(s * 3.55, 8.6, 0.1), P.brass, M.Metal)
-		b:box("Gauntlet_" .. n, V3(1.1, 1.0, 1.3), V3(x, 6.75, -0.1), P.darkSteel, M.Metal)
-	end
-
-	-- neck + helmet
-	b:cyl("Neck", "y", 0.8, 1.0, V3(0, 13.9, 0), P.darkSteel, M.Metal)
-	b:box("Helmet", V3(2.2, 2.0, 2.3), V3(0, 14.9, -0.1), plate, M.CorrodedMetal)
-	b:box("Faceplate", V3(1.9, 1.3, 0.3), V3(0, 14.8, -1.3), P.darkSteel, M.Metal)
-	b:box("Visor", V3(1.5, 0.28, 0.1), V3(0, 15.0, -1.5), P.glass, M.Glass, nil, { NoShadow = true })
-	b:box("ChinGuard", V3(1.4, 0.7, 0.5), V3(0, 14.1, -1.15), P.steel, M.Metal)
-	b:box("HelmetCrest", V3(0.35, 0.9, 2.0), V3(0, 16.15, 0), P.brass, M.Metal)
-	for _, s in ipairs(SIDES) do
-		b:cyl("EarSensor_" .. sideName(s), "x", 0.35, 0.7, V3(s * 1.25, 14.9, 0), P.darkSteel, M.Metal)
-	end
-	b:cyl("Antenna", "y", 1.4, 0.16, V3(1.0, 16.4, 0.6), P.black, M.Metal)
-
+	local Atlas=require(script.Parent.Atlas)
+	Atlas.display(b.model)
 	b:attr("Collectible", true)
 end
 

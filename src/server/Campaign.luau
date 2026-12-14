@@ -274,10 +274,8 @@ function Campaign.install(s)
    p.meds-=1 q.hp=math.min(q.hp+(if p.perks[10] or p.class==8 then 110 else 55),R.health(p))
    s.notice(pl,"Field kit applied")
   elseif act=="Travel" and C.locations[id] and t.claimed[id] and t.phase~=3 and not q.car then
-   local loc=C.locations[id]
    if os.clock()-(q.travel or -30)<(if R.allied(t,6) then 7.5 else 15) then return s.notice(pl,"Route cooling down") end
-   q.travel=os.clock()
-   pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 3)))
+   if s.arrive(pl,id) then q.travel=os.clock() end
   elseif not home then
    if table.find({"Buy","Build","Tow","Service","Repair","Forge","Armor","Sell","Recruit","Reactor"},act) then s.notice(pl,"Return to the roundhouse") end
   elseif (act=="Buy" or act=="Sell") and not t.market then
@@ -351,8 +349,16 @@ function Campaign.install(s)
   elseif act=="Forge" then
    if s.grid.counts[17]==0 then return s.notice(pl,"Requires a powered, staffed equipment forge") end
    if not t.frame then return s.notice(pl,"Recover the Atlas frame at The Sink") end
-   if t.frameTier<3 and s.spend(pl,30+t.frameTier*20) then t.frameTier+=1 p.armor=true s.notice(nil,"Atlas frame • tier "..t.frameTier) end
-  elseif act=="Armor" and t.frameTier>0 then p.armor=not p.armor end
+   if t.frameTier<3 and s.spend(pl,30+t.frameTier*20) then
+    t.frameTier+=1 p.armor=true
+    for member,profile in s.people do if profile.armor then s.outfit(member) end end
+    s.notice(nil,"Atlas frame • tier "..t.frameTier)
+   end
+  elseif act=="Armor" and t.frameTier>0 and os.clock()>=(q.suitAt or 0) then
+   q.suitAt=os.clock()+.8
+   p.armor=not p.armor
+   s.outfit(pl)
+  end
  end
  -- Settle the last night once. A worker arriving this morning starts
  -- tomorrow. Never consume shared scrap or repair damage for free.

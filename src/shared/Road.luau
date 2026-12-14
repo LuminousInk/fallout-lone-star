@@ -42,8 +42,14 @@ local function wet(a:any,b:any):boolean
 	local low,high=math.max(0,t-extra),math.min(1,t+extra)
 	return low<high and (math.abs(x+low*dx)>7.65 or math.abs(x+high*dx)>7.65)
 end
+-- Vehicles run on the grade. A cab or long bed over the Sinkhole
+-- incline would float above a 13.5 stud drop instead of following it.
+function Road.ramp(x:number,z:number,w:number,d:number):boolean
+	return math.abs(x-40)*2<16+w and math.abs(z-347.5)*2<41+d
+end
 function Road.inWater(row:any,cf:any):boolean
 	local p=cf.Position
+	if p.Z>300 and Road.overlaps(row,cf,40,347.5,16,41) then return true end
 	if p.X*p.X+(p.Z+44)^2>(45+row.rear)^2 then return false end
 	local front=p+cf.LookVector*row.front
 	local back=p-cf.LookVector*row.rear

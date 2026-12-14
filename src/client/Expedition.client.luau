@@ -534,14 +534,25 @@ local function step(dt)
 	end
 	if loc then
 		local point=V(loc.x,8,loc.z)
+		local closeRange=if id>100 or id<0 then 10 else 22
+		local captionName=if id==1 then home() else loc.leader or loc.name
+		-- The combat marker is on the surface. Once the entrance is clear,
+		-- follow the ramp and the service lane to the unclaimed frame.
+		if id==7 and not state.town.claimed[7] and state.progress[7]==0 then
+			local here=pos()
+			local below=here.Y<0 or (here.Z>323 and here.Z<345 and math.abs(here.X-40)<8)
+			point=if not below then V(40,2,326) elseif here.Z<354 then V(40,-10,363) else V(40,-10,395)
+			captionName="Atlas"
+			closeRange=8
+		end
 		local d=(pos()-point).Magnitude
 		local v,visible=cam:WorldToViewportPoint(point)
-		if d>(if id>100 or id<0 then 10 else 22) and cam.ViewportSize.X>185 and cam.ViewportSize.Y>225 then
+		if d>closeRange and cam.ViewportSize.X>185 and cam.ViewportSize.Y>225 then
 			waypoint.Visible=true
 			local x=math.clamp(v.X,78,cam.ViewportSize.X-78)
 			if not visible and v.Z<0 then x=if v.X>cam.ViewportSize.X*.5 then 78 else cam.ViewportSize.X-78 end
 			waypoint.Position=U(0,x,0,math.clamp(v.Y,91,cam.ViewportSize.Y-101))
-			pointText.Text=("◆ %s  %d"):format(string.upper(string.sub(if id==1 then home() else loc.leader or loc.name,1,11)),d)
+			pointText.Text=("◆ %s  %d"):format(string.upper(string.sub(captionName,1,11)),d)
 		end
 	end
 end

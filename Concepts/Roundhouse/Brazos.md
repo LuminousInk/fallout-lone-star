@@ -48,9 +48,9 @@ The signal log is in front of the mast. Hollis West and Captain Cole have separa
 
 ## Devil's Sinkhole
 
-![Guards at the head of the Sinkhole ramp](sink-approach.jpg)
+![Guards at the head of the Sinkhole ramp](vault-entry.jpg)
 
-Head south between the toppled cars. Clear the surface guards, take the central ramp down past the side shafts and look for the driller's note. Salvaging the Atlas frame below ground secures the district.
+Head south between the toppled cars. Clear the surface guards, take the central ramp down past the side shafts and look for the driller's note. Salvaging the Atlas frame below ground secures the district. [See the lower gallery, Winona’s new cardroom and the three working suits](Sinkhole.md).
 
 ## Rust-Maw
 

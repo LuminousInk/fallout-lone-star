@@ -156,8 +156,31 @@ local function steer(d,dispatch)
 		drive(0,0)
 	end
 end
+local function holdDistrict(id,dispatch)
+ local pl=game.Players.LocalPlayer
+ local deadline=os.clock()+22
+ local area=C.locations[id]
+ local center=V(area.x,0,area.z)
+ while os.clock()<deadline and current.progress[id]>0 do
+  local eye=pl.Character.Head.Position
+  local best,near=nil,115
+  for _,unit in workspace.Ironhide:GetChildren() do
+   local chest=unit:FindFirstChild("Chest",true)
+   if chest and (chest.Position-center).Magnitude<105 and (unit:GetAttribute("Health") or 0)>0 then
+    local dist=(chest.Position-eye).Magnitude
+    if dist<near then near,best=dist,chest.Position end
+   end
+  end
+  if best and not current.down and not current.reloading then
+   if current.ammo==0 then dispatch:FireServer("Reload",{})
+   else dispatch:FireServer("Fire",{slot=current.weapon,origin=eye,direction=(best-eye).Unit}) end
+  end
+  task.wait(.29)
+ end
+end
 function Route.act(d,dispatch)
-	if d.drive then steer(d,dispatch)
+	if d.fight then holdDistrict(d.fight,dispatch)
+	elseif d.drive then steer(d,dispatch)
 	elseif d.walk then walk(d.walk,d.label)
 	elseif d.prompt then prompt(d.prompt,d.action)
 	elseif d.clear then clear(dispatch)

@@ -10,7 +10,7 @@ styles={
 'Envoy3':(True,'303044','b7342f','b77751','281e1b',(.47,.28,.25),.28),
 'Envoy1':(True,'366a58','f78134','995536','201a1b',(.33,.51,.16),.76),
 'Envoy6':(False,'946139','a3371f','c47d56','3b2522',(.64,.14,.22),.53,.16),
-'Envoy7':(True,'814339','6dd4ba','c48965','c69b7b',(.66,.15,.19),.14),
+'Envoy7':(True,'28333b','b07e43','a5775a','877163',(.66,.15,.19),.14),
 'Medic':(True,'d8d1ae','b62121','b9704e','3a2321',(.51,.18,.31),.23),
 'Driver':(True,'855037','31989e','c57955','292021',(.6,.21,.19),.57),
 'Engineer':(True,'2e7c74','ed9729','e3a475','8a402a',(.68,.08,.24),.47),
@@ -28,7 +28,7 @@ def export(s,save):
     bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
     bmesh.ops.triangulate(bm,faces=list(bm.faces))
     bm.to_mesh(mesh);bm.free();mesh.update()
-    budget={'Envoy2':11800,'Envoy5':17500,'Envoy3':9900,'Envoy1':9400}.get(s.role,8200)
+    budget={'Envoy2':11800,'Envoy5':17500,'Envoy3':9900,'Envoy1':9400,'Envoy7':13700}.get(s.role,8200)
     if len(mesh.polygons)>budget:
         bpy.context.view_layer.objects.active=o
         dec=o.modifiers.new("Triangle budget","DECIMATE")
@@ -93,8 +93,10 @@ requested=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(styles
 for role in requested:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s=Skin(role,*styles[role])
+    if role=="Envoy7":winona(s)
     facial(s)
     utility(s)
     if role=='Envoy5':keeper(s)
     else:uniform(s)
+    if role=="Envoy7":gambler(s)
     export(s,True)

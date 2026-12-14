@@ -328,7 +328,9 @@ function Combat.install(s)
    if coreGap<=reach then nearestDist=reach end
    for pl,q in s.runtime do
     local root=s.root(pl)
-    if root and q.deployed and not q.down and not q.car then
+    -- Surface guards cannot see, follow or hit a party through the
+    -- gallery roof. They hold the approaches at the lip of the ramp.
+    if root and q.deployed and not q.down and not q.car and not (e.zone==7 and root.Position.Y<0) then
      local r=dist(pos,root.Position)
      if r<nearestDist and (not loop or dist(V(C.locations[8].x,0,C.locations[8].z),root.Position)<21) then nearestDist=r target=plane(root.Position) player=pl end
     end

@@ -3,6 +3,58 @@ from sculpt import *
 coal='241f24';brass='c39246';fillet='f2c575';rust='853b23';iron='555760';ivory='f4e5bc';hide='583527';black='161722'
 H='Head';C='Chest';P='Hips'
 
+def winona(s):
+    """Age the head itself. Keep the lip seam, eyelids and jaw weights live."""
+    ex,ey,ez=s.eye
+    def patch(x,y,u,v,w,h):
+        return math.exp(-((x-u)/w)**2-((y-v)/h)**2)
+    for index,p in enumerate(s.points):
+        x,y,z=p
+        if y<4.91 or z<.29:continue
+        w=min(1,(z-.29)*5)
+        nose=patch(x,y,0,5.221,.074,.082)
+        hollow=patch(abs(x),y,.177,5.178,.086,.068)
+        socket=patch(abs(x),y,ex,ey,.093,.061)
+        ridge=patch(abs(x),y,.177,5.25,.092,.029)
+        scar=patch(x,y,-.13,5.18,.11,.13)*sin(69*x+48*y)
+        z+=w*(-.107*nose-.054*hollow-.012*socket+.018*ridge+.006*scar)
+        s.points[index]=(x-w*.011*hollow,y,z)
+    for n,poly in enumerate(s.polys):
+        x,y,z=np.mean([s.points[k] for k in poly],axis=0)
+        if y<4.91 or z<.28 or y>5.65:continue
+        # Baked pigments vary across the cheek, jaw and collapsed bridge.
+        if abs(y-5.105)<.027 and abs(x)<.105:continue
+        e=patch(abs(x),y,ex,ey,.106,.076)
+        b=patch(x,y,-.161,5.139,.12,.129)
+        a=patch(x,y,.218,5.296,.088,.124)
+        wrinkles=sin(75*x+31*y)+.53*sin(151*x-94*y)
+        stain=min(1,.87*e+(.4+.22*wrinkles)*b+(.3-.1*wrinkles)*a)
+        shade=['b38764','a16c50','85523d','703e32','50312d','3f2e2c','2e2322'][max(0,round(6*stain))]
+        if abs(y-5.214)<.043 and abs(x)<.039 and z>.414:shade='3b2925'
+        if shade not in s.pal:s.pal.append(shade)
+        s.inks[n]=s.pal.index(shade)
+    # Gold drop earrings. The dark stone on the left has lost its mate.
+    for d in (-1,1):
+        s.loop(H,brass,.342*d,5.166,.15,.054,.01,14)
+        s.disc(H,ivory if d==1 else '182425',d*.342,5.092,.16,.029,.065)
+        s.tube(H,'643e31',[(d*(ex+u),ey+h,ez+dz) for u,h,dz in [(-.042,-.034,.051),(.002,-.048,.047),(.051,-.046,.04),(.082,-.027,.016)]],[.002,.011,.009,.002],5)
+
+def gambler(s):
+    # Double row of gilt buttons, pearl piping and two cards in the breast pocket.
+    for d in (-1,1):
+        for j in range(3):
+            s.disc(C,fillet,d*(.14+j*.022),3.386+j*.194,.607+.034*j,.029,.034)
+        s.tube(C,'dac9a6',[(d*.367,4.646,.418),(d*.256,4.493,.628),(d*.131,4.329,.724),(0,4.149,.744)],.018,6)
+    for i in range(2):
+        x=.365+i*.085
+        s.panel(C,ivory,[(x+u+.18*i*v,4.285+v,.677+i*.013) for u,v in ((-.072,0),(.072,0),(.072,.21),(-.072,.21))],.015)
+        s.panel(C,'85282a',[(x+dx+.026*i,4.43+dy,.696+i*.013) for dx,dy in ((0,.041),(.024,0),(0,-.041),(-.024,0))],.009)
+    s.panel(C,s.coat,[(.223,4.109,.712),(.562,4.142,.623),(.57,4.374,.681),(.246,4.345,.72)],.04)
+    s.tube(C,brass,[(.236,4.348,.725),(.554,4.368,.691)],.016,5)
+    s.tube(C,ivory,[(-.182,4.74,.451),(0,4.564,.664),(.182,4.74,.451)],.052,9)
+    s.disc(C,brass,0,4.577,.712,.078,.03,14)
+    s.disc(C,'2e947e',0,4.577,.736,.058,.025,12)
+
 def facial(s):
     ex,ey,ez=s.eye
     # Separate upper lid weights and a narrow jaw influence for idle and speech motion.
@@ -20,12 +72,12 @@ def facial(s):
         s.loft(H,'ece2ce',[(ey+h,.061*cos(t),.067*cos(t),ez,x) for t in (-1.48,-.93,-.45,0,.45,.93,1.48) for h in [.060*sin(t)]],12)
         s.disc(H,'2e201d',x,ey,ez+.068,.026,.009,12)
         s.disc(H,'659282' if s.female else '80623d',x,ey,ez+.069,.021,.003,12)
-        s.disc(H,'11171b',x,ey,ez+.071,.012,.003)
+        s.disc(H,'d3cdb2' if s.role=='Envoy7' and d==1 else '11171b',x,ey,ez+.071,.021 if s.role=='Envoy7' and d==1 else .012,.003)
         s.disc(H,'ffffef',x-.007,ey+.009,ez+.073,.005,.003,6)
         brow=[(d*(ex+u),ey+h,ez+dz) for u,h,dz in [(-.065,.054,.081),(-.02,.073,.078),(.033,.085,.068),(.089,.061,.034),(.114,.034,.01)]]
         s.tube(H,mix(s.hair,black,.46),brow,[.006,.018,.015,.011,.002],6)
         s.tube('Lids',coal,[(d*(ex+u),ey+h,ez+dz) for u,h,dz in [(-.052,.006,.054),(-.02,.018,.064),(.01,.022,.065),(.043,.017,.052),(.062,.006,.037)]],[.002,.004,.005,.004,.001],4)
-    if s.role in ('Envoy5','Envoy3'):return
+    if s.role in ('Envoy5','Envoy3','Envoy7'):return
     # Hairline follows the temples. Staggered locks follow the direction of the part.
     def sweep(p,a,i):
         p[1]-=max(0,(1-cos(a))*.28)*(1-i/5)
@@ -151,7 +203,7 @@ def uniform(s):
     if s.role in ('Medic','Envoy3'):
         for w,h in ((.021,.076),(.077,.019)):
             s.panel(C,trim,[(.36+dx,4.19+dy,.597) for dx,dy in [(-w,h),(w,h),(w,-h),(-w,-h)]])
-    if s.role in ('Envoy6','Envoy7','Driver','Scout'):
+    if s.role in ('Envoy6','Driver','Scout'):
         s.tube(C,hide,[(-.504,4.733,.248),(-.392,4.522,.448),(-.241,4.269,.604),(-.05,4.023,.659),(.236,3.625,.525),(.45,3.215,.367)],.062,6)
     if s.role in ('Envoy2','Scout','Trader','Envoy6','Envoy7','Officer','Driver'):
         wide=s.role not in ('Officer','Driver')
@@ -159,13 +211,16 @@ def uniform(s):
             p[1]+=(.129 if wide else .03)*sin(a)**4-.046*cos(a)
             return p
         w=.644 if wide else .446
-        s.loft(H,[dark,hide],[(5.536,w,w+.039,.132),(5.56,w+.02,w+.044,.132),(5.598,.35,.425,.132)],30,brim)
-        s.loft(H,[dark,trim,dark,c,c,dark],[(5.543,.372,.43,.141),(5.59,.396,.445,.145),
+        hat,shade=(ivory,'c3ab80') if s.role=='Envoy7' else (c,dark)
+        s.loft(H,[shade,hide],[(5.536,w,w+.039,.132),(5.56,w+.02,w+.044,.132),(5.598,.35,.425,.132)],30,brim)
+        s.loft(H,[shade,trim,shade,hat,hat,shade],[(5.543,.372,.43,.141),(5.59,.396,.445,.145),
              (5.619,.39,.439,.145),(5.68,.379,.431,.143),(5.85,.347,.406,.122),(5.91,.312,.365,.111),(5.878,.233,.255,.11)],22,
              lambda p,a,k:p+[0,(.076*sin(a)**2-.05*cos(a)**2)*max(0,k-3)/3,0])
         s.disc(H,brass,0,5.706,.596,.104,.048,12)
         s.disc(H,coal,0,5.706,.605,.086,.014,12)
-        star(s,H,0,5.706,.618,.086,fillet)
+        if s.role=='Envoy7':
+            s.panel(H,'b72629',[(u,5.706+v,.625) for u,v in ((0,.081),(.051,0),(0,-.081),(-.051,0))],.014)
+        else:star(s,H,0,5.706,.618,.086,fillet)
     if s.role in ('Engineer','Worker','Mercenary','Envoy1'):
         metal=trim if s.role in ('Worker','Engineer') else c
         s.loft(H,[dark,metal,metal,metal,trim],[(5.482,.424,.49,.133),(5.531,.461,.539,.141),(5.587,.399,.448,.136),(5.71,.364,.397,.126),(5.845,.254,.294,.126),(5.894,.101,.134,.137)],22)
@@ -194,18 +249,13 @@ def uniform(s):
         s.disc(C,brass,0,4.307,.759,.186,.077,12)
         s.disc(C,coal,0,4.307,.783,.153,.037,12)
         star(s,C,0,4.307,.797,.146,ivory)
-    if s.role in ('Driver','Scout','Envoy6','Envoy7'):
+    if s.role in ('Driver','Scout','Envoy6'):
         # Bandannas, rolled at the collar with an asymmetrical fold.
         def scarf(p,a,k):
             p[1]-=.285*max(0,cos(a-.29))**7*(1-k/4)
             return p
         s.loft(C,[trim,mix(trim,coal,.31),trim,mix(trim,ivory,.19)],[(4.651,.453,.598,.052),(4.726,.434,.493,.062),
             (4.782,.448,.431,.063),(4.861,.373,.372,.077),(4.901,.336,.347,.08)],21,scarf)
-        if s.role=='Envoy7':
-            for sign in (-1,1):
-                x=s.eye[0]*sign
-                s.loop(H,brass,x,s.eye[1],s.eye[2]+.132,.104,.012,14)
-            s.tube(H,brass,[(-.029,s.eye[1],s.eye[2]+.131),(.029,s.eye[1],s.eye[2]+.131)],.013,5)
     if s.role in ('Medic','Trader','Envoy3'):
         # Double split coat skirts, clearance over the moving thigh.
         for sign,side in ((1,'L'),(-1,'R')):

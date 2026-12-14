@@ -173,6 +173,10 @@ local function town(src: any): any
 	if seven and Rules.sponsored(t,6) then t.claimed[8]=true end
 	check(not Rules.sponsored(t,6) or t.claimed[8],"loop sponsor")
 	check(t.claimed[1], "home")
+	-- Earlier saves can have a cleared Sinkhole but no separate frame
+	-- entry. Only the claim can grant ownership, never a forged tier.
+	if seven and t.claimed[7] then t.frame=true end
+	check(t.frame==t.claimed[7] and (t.frame or t.frameTier==0),"Atlas claim")
  check(not t.generator or t.claimed[5],"governor")
 	local roster = { Driver = true, Medic = true, Engineer = true, Scout = true, Officer = true, Mercenary = true }
 	-- Compact reinforcements arrive even when all eight contracts are filled.
@@ -252,6 +256,7 @@ local function clean(record: any): any
 		count += 1
 		check(count <= 256 and type(uid) == "string" and #uid <= 20 and string.match(uid, "^%-?%d+$"), "user")
 		out.people[uid] = person(src)
+		check(not out.people[uid].armor or out.town.frameTier>0,"Atlas equipment")
 	end
 	local seen: { [number]: boolean } = {}
 	local oldTown = record.town.reactorTier==nil

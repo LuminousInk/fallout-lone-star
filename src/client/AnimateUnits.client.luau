@@ -245,7 +245,7 @@ local function delegation(actor: Actor, now: number, distance: number, walk: num
 		j.ElbowL.Transform *= rot(0.129 * nod, -0.048 * twist, 0)
 	elseif kind == "Envoy7" then
 		glance *= rot(-0.19 * nod, -0.182 * nod, 0)
-		j.Needle.Transform = rot(0, 0, 0.43 * twist + 0.032 * sin(clock * 21.42))
+		j.Cards.Transform = rot(-.17 * nod, .11 * twist, .23 * twist + .048 * sin(clock * 3.8))
 		j.ElbowR.Transform *= rot(0.069 * nod, 0.087 * nod, 0)
 	end
 	j.Head.Transform = j.Head.Transform:Lerp(glance, idle)
@@ -341,14 +341,14 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	if kind == "Worker" and unit:GetAttribute("Worksite") then
 		local clock=now+actor.offset
 		local idle=1-walk
-		local reach=idle*(.5-.5*math.cos(clock*2.3))
+		local workReach=idle*(.5-.5*math.cos(clock*2.3))
 		local turn=idle*math.sin(clock*2.3)
-		joints.Chest.Transform *= rot(-.21*reach,.12*turn,-.06*reach)
-		joints.Head.Transform *= rot(-.16*idle+.07*reach,-.12*turn,0)
-		joints.ArmL.Transform *= rot(.79*idle+.17*reach,-.13*idle,-.17*idle)
-		joints.ElbowL.Transform *= rot(.62*idle-.29*reach,0,0)
-		joints.ArmR.Transform *= rot(.47*idle+.93*reach,.16*idle,.13*idle)
-		joints.ElbowR.Transform *= rot(.81*idle-.68*reach,0,0)
+		joints.Chest.Transform *= rot(-.21*workReach,.12*turn,-.06*workReach)
+		joints.Head.Transform *= rot(-.16*idle+.07*workReach,-.12*turn,0)
+		joints.ArmL.Transform *= rot(.79*idle+.17*workReach,-.13*idle,-.17*idle)
+		joints.ElbowL.Transform *= rot(.62*idle-.29*workReach,0,0)
+		joints.ArmR.Transform *= rot(.47*idle+.93*workReach,.16*idle,.13*idle)
+		joints.ElbowR.Transform *= rot(.81*idle-.68*workReach,0,0)
 	elseif kind == "Collector" or kind:sub(1, 5) == "Envoy" then
 		delegation(actor, now, distance, walk, breath, twist)
 	elseif kind == "Warboss" then

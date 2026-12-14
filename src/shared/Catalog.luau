@@ -63,7 +63,7 @@ C.perks={
 }
 C.factions={}
 -- The contact and the district flag have distinct positions. Radio pins lead to the speaker.
-for id,row in {{4,-287,95},{6,-68,-272},{2,-168,-70},{3,165,-170},{5,175,106},{8,87,94},{7,58,289}} do
+for id,row in {{4,-287,95},{6,-68,-272},{2,-168,-70},{3,165,-170},{5,175,106},{8,87,94},{7,63.5,388}} do
  C.factions[id]={name=W["FName"..id],leader=W["FLeader"..id],bonus=W["FBonus"..id],pitch=W["FPitch"..id],
   stat=id,target=row[1],x=row[2],z=row[3]}
 end
