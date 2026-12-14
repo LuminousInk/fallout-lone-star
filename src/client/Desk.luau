@@ -96,8 +96,8 @@ function Desk.new(gui,ctx)
 	local saveBox,roster,chartRoot,chartUpdate,ending
 	local cached,last="",nil
 	local entries,selected={},nil
-	local function send(act,id,mode)
-		return function() ctx.send(act,{id=id,mode=mode}) end
+	local function send(act,id,mode,tier)
+		return function() ctx.send(act,{id=id,mode=mode,tier=tier}) end
 	end
 	local function isForm()
 		return api.page=="Register" or api.page=="Identity"
@@ -153,7 +153,10 @@ function Desk.new(gui,ctx)
 			label(f,7,37,873,23,("Beds %d/%d    Water %d    Food %d    Grid %d/%d MW    Idle %d    Mood %d%%"):format(t.pop,g.beds,g.water,g.food,g.load,g.power,g.staff,g.happiness),17,green,true)
 			label(f,7,60,870,24,("Daily income +%d caps     Power shortfall %d MW     Work priority"):format(g.income,power.shortfall),15,if power.shortfall>0 then amber else dust)
 			for i,job in C.jobs do button(f,7+(i-1)*125,90,116,35,job,send("Job",i),t.job==i) end
-			button(f,558,90,318,35,if not t.shed then "Repair roof   /   12 scrap" else ("Repair yard   %d / %d"):format(t.core,t.maxCore),send("Repair"),true)
+			local yardCost=R.repairCost(t.core,t.maxCore)
+			local yardLabel=if t.shed then ("Repair yard   %d / %d"):format(t.core,t.maxCore) else "Repair roof   /   12 scrap"
+			if t.shed and yardCost>0 then yardLabel..="   •   "..yardCost.." scrap" end
+			button(f,558,90,318,35,yardLabel,send("Repair"),true)
 			label(f,7,134,268,37,"DAWN PRODUCTION",16,dust,true)
 			for i,mode in C.recipes do button(f,213+(i-1)*150,136,142,34,mode,send("Recipe",i),t.recipe==i) end
 			local tier=R.tier(t)
@@ -178,9 +181,12 @@ function Desk.new(gui,ctx)
 				local status=if b.off then "OFF" elseif on then "ONLINE" else C.copy[power.reason[b.uid]] or "NEEDS POWER OR STAFF"
 				if on and b.id==R.relay then status=C.copy.GridReach.." "..R.reach(b.tier).." m"
 				elseif on and b.id>=10 and b.id<=12 then status=C.copy.GridIdle end
-				label(f,8,y+30,340,23,math.ceil(b.hp).." HP    "..status,15,if on then green else amber)
+				local maxHp=R.structureHP(t,C.buildings,b.id,b.tier)
+				local cost=R.repairCost(b.hp,maxHp)
+				local repair=if cost>0 then "Repair / "..cost else "Repair"
+				label(f,8,y+30,340,23,math.ceil(b.hp).."/"..maxHp.." HP    "..status,15,if on and b.hp*2>=maxHp then green else amber)
 				if b.id==R.cargo then
-					button(f,353,y+13,122,36,"Repair",send("Service",b.uid,"Repair"))
+					button(f,353,y+13,122,36,repair,send("Service",b.uid,"Repair"))
 					continue
 				end
 				if R.plot(b.id) then
@@ -201,9 +207,9 @@ function Desk.new(gui,ctx)
 						button(f,692,y+55,179,33,C.copy["Plot"..verb],send("Service",b.uid,verb))
 					end
 				end
-				for j,verb in {"Repair","Upgrade","Toggle","Remove"} do
-					local name=if j==2 then (if b.tier>=3 then "Max tier" else "Tier + "..row[4]*b.tier) elseif j==3 then (if b.off then "Enable" else "Disable") else verb
-					if j~=4 or s.leader then button(f,353+(j-1)*132,y+13,122,36,name,send("Service",b.uid,verb)) end
+				for j,verb in {"Repair","Upgrade",if b.off then "Enable" else "Disable","Remove"} do
+					local name=if j==1 then repair elseif j==2 then (if b.tier>=3 then "Max tier" else "Tier + "..row[4]*b.tier) else verb
+					if j~=4 or s.leader then button(f,353+(j-1)*132,y+13,122,36,name,send("Service",b.uid,verb,if j==2 then b.tier+1 else nil)) end
 				end
 			end
 		elseif page=="Trade" then

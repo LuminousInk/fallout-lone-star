@@ -4,6 +4,16 @@
 local Route={}
 local V=Vector3.new
 local dirs={V(2,0,0),V(0,0,2),V(-2,0,0),V(0,0,-2)}
+-- Keep off-duty residents to the west. The east apron is the only clear
+-- approach to the feeder controls and needs room for a player to work.
+local rest={V(-10,0,7),V(-13,0,11),V(-9,0,14),V(-12,0,18),V(-7,0,21)}
+function Route.home(seed)
+ return rest[seed-9]
+end
+function Route.idle(seed,now)
+ local phase=math.floor(now/7)+seed
+ return Route.home(seed)+V(math.sin(phase*2)*1.23,0,math.cos(phase)*1.54)
+end
 function Route.plan(R,rows,lots,start,goal)
  local function free(a,b)
   local x,z=(a.X+b.X)*.5,(a.Z+b.Z)*.5

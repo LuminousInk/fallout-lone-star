@@ -37,7 +37,7 @@ assert(wheels==18 and parts<=550 and solids<=16 and max-min>78)
 assert(#live:GetChildren()==7 and #boost:GetChildren()==2)
 print("PASS dock clearance, wheel contact and staged fixtures",parts,solids,max-min)
 local R=require("../src/shared/Rules")
-local depot=yard.build(rb.Instance.new("Folder"),R.wrecks,true)
+local depot=yard.build(rb.Instance.new("Folder"),R.wrecks,true,R.feeder)
 assert(depot:GetAttribute("FloorArea")>=18000)
 assert(depot:GetAttribute("PitDiameter")>max-min)
 local bays,exits,cars=1,0,0
@@ -104,6 +104,29 @@ for x=-176,176 do assert(not R.inWreck(x,56,1,9),"blocked through line") end
 assert(depot.Shed_09.WestTek_TankCar_17.Tank.CanCollide)
 assert(depot["No. 6"].Governor.CFrame.Position.Z< -100)
 assert(depot.Turntable.Feeder.CFrame.Position.Z>0)
+local box=depot.Switchboard
+assert(box.Case.CanCollide and box.Case.CFrame.Position.X==R.feeder.x and box.Case.CFrame.Position.Z==R.feeder.z)
+assert(R.yardObstacle(R.feeder.x,R.feeder.z,1,1) and not R.yardObstacle(0,8,12,2))
+assert((R.feeder.x+R.feeder.w/2)^2+(12-R.feeder.z+R.feeder.d/2)^2<17^2)
+for _,v in box:GetChildren() do
+ if v:IsA("BasePart") then
+  local cf,h=v.CFrame,v.Size*.5
+  local xRadius=math.abs(cf.RightVector.X)*h.X+math.abs(cf.UpVector.X)*h.Y+math.abs(cf.LookVector.X)*h.Z
+  assert(cf.Position.X-xRadius>7.45,v.Name)
+ end
+end
+local condition=R.town()
+yard.condition(depot,condition)
+assert(box.Lens.Material==rb.Enum.Material.Glass and not box.Hood.Fault.Enabled)
+condition.reactorTier=2
+for _,hp in {1,599,600,601,1200} do
+ condition.core=hp
+ yard.condition(depot,condition)
+ assert(box.Lens.Material==rb.Enum.Material.Neon and box.Hood.Fault.Enabled==(hp<600))
+ assert(box.Reading.Enamel.Sign.Text==tostring(math.floor(100*(hp/1200))).."%")
+ assert(math.abs(box.Hand.CFrame.Position.X-R.feeder.x+.69+math.sin(math.rad(111-222*hp/1200))*.285)<.01)
+end
+print("PASS feeder board, rail and lot clearance, fault state and dial sweep")
 for tier=0,4 do
  local town=R.town() town.reactorTier=tier town.generator=tier>=2
  for angle=0,359 do

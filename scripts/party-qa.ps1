@@ -1,5 +1,5 @@
 # Run only in the dedicated, unpublished place, with its source synced first.
-param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy)
+param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $oldPlace=$env:PLACE
@@ -15,17 +15,18 @@ try {
  }
  $code=(Get-Content -LiteralPath scripts/coop.luau -Raw -Encoding utf8).Replace('local CLIENT_COUNT = 2',"local CLIENT_COUNT = $Count")
  $suite='coop'
- if($Opening -or $Convoy){
+ if(@($Grid,$Reactor,$Opening,$Convoy|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
+ if($Opening -or $Convoy -or $Grid -or $Reactor){
   $suite='opening'
-  $source=Get-Content -LiteralPath scripts/opening.luau -Raw -Encoding utf8
+  $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($source.Contains(']====]')){throw 'Unexpected delimiter in opening module'}
   $code=$code.Replace('local OPENING_SOURCE = nil',("local OPENING_SOURCE = [====["+$source+"]====]"))
  }
- if($Convoy){
-  $suite='convoy'
-  $source=Get-Content -LiteralPath scripts/convoy.luau -Raw -Encoding utf8
-  if($source.Contains(']====]')){throw 'Unexpected delimiter in convoy module'}
-  $code=$code.Replace('local CONVOY_SOURCE = nil',("local CONVOY_SOURCE = [====["+$source+"]====]"))
+ if($Convoy -or $Reactor -or $Grid){
+  $suite=if($Grid){'grid'}elseif($Reactor){'reactor'}else{'convoy'}
+  $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
+  if($source.Contains(']====]')){throw 'Unexpected delimiter in scenario module'}
+  $code=$code.Replace('local SCENARIO_SOURCE = nil',("local SCENARIO_SOURCE = [====["+$source+"]====]"))
  }
  $code+="`nreturn http:JSONEncode(report)"
  $name="$suite-$Count"
@@ -41,6 +42,10 @@ try {
  }
  if($Convoy){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Truck restored'){throw 'Incomplete convoy test'}
+ }elseif($Reactor){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Beacon restored'){throw 'Incomplete reactor test'}
+ }elseif($Grid){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Clinic improved'){throw 'Incomplete grid test'}
  }elseif($Opening){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Governor installed'){throw 'Incomplete field trip'}
  }elseif($report.remaining -ne $Count-1 -or $report.checks.Count -lt 69){throw 'Incomplete co-op test'}

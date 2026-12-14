@@ -238,7 +238,7 @@ s.manage("a","Tow",tow)
 assert(rig.cf.Position.X==-34 and b.rev==1 and b.r==1 and b.hp==242)
 tow.x=-40
 s.manage("b","Tow",tow)
-for _,mode in {"Upgrade","Remove","Toggle"} do s.manage("a","Service",{id=b.uid,mode=mode}) end
+for _,mode in {"Upgrade","Remove","Disable"} do s.manage("a","Service",{id=b.uid,mode=mode,tier=2}) end
 assert(#s.b==2 and not b.off and b.tier==1 and b.x==-34 and b.hp==242 and s.t.scrap==amount)
 local function savedCargo()
  return Saves.encode({town=s.t,buildings=s.b,people={},freight=true,yardLayout=1})
@@ -259,7 +259,7 @@ do
  s.restocks=function() end
  local well=s.place(8,-19,3,0)
  local home=s.place(6,28,12,0)
- local function service(member,lot,mode) s.manage(member,"Service",{id=lot.uid,mode=mode}) end
+ local function service(member,lot,mode,tier) s.manage(member,"Service",{id=lot.uid,mode=mode,tier=tier}) end
  local function dawn()
   s.t.phase=3 s.regrid()
   assert(not R.finish(s.t,false,false))
@@ -283,9 +283,9 @@ do
  assert(again.buildings[2].assigned and again.buildings[2].dawns==1)
  home.dawns=2 assert(not savedCargo()) home.dawns=1
  home.assigned="true" assert(not savedCargo()) home.assigned=true
- service("b",home,"Toggle") dawn()
+ service("b",home,"Disable") service("a",home,"Disable") dawn()
  assert(home.dawns==1 and s.grid.plots[home.uid]=="PlotOff")
- service("a",home,"Toggle")
+ service("a",home,"Enable") service("b",home,"Enable")
  s.damageBuilding(home,131)
  assert(s.grid.plots[home.uid]=="PlotDamage" and s.grid.staff==3)
  dawn()
@@ -303,8 +303,19 @@ do
  home.assigned=true assert(not savedCargo()) home.assigned=nil
  service("a",well,"Assign") dawn()
  assert(well.dawns==1)
- service("a",well,"Upgrade")
+ local balance=s.t.scrap
+ service("a",well,"Upgrade",3) service("a",well,"Upgrade")
+ assert(well.tier==1 and s.t.scrap==balance)
+ service("a",well,"Upgrade",2) service("b",well,"Upgrade",2)
+ assert(s.t.scrap==balance-C.buildings[8][4])
  assert(well.assigned and well.tier==2 and not well.dawns and s.grid.water==8)
+ local maximum=R.structureHP(s.t,C.buildings,8,2)
+ assert(R.repairCost(maximum,maximum)==0 and R.repairCost(maximum-28,maximum)==1)
+ s.damageBuilding(well,28.5)
+ assert(R.repairCost(well.hp,maximum)==2)
+ local before=s.t.scrap
+ service("a",well,"Repair") service("b",well,"Repair")
+ assert(s.t.scrap==before-2 and well.hp==maximum and well.assigned)
  local fort=s.place(1,18,11,1)
  service("a",fort,"Assign") assert(not fort.assigned)
  fort.dawns=1 assert(not savedCargo()) fort.dawns=nil
@@ -343,7 +354,12 @@ do
   return #path
  end
  for seed=10,14 do
-  local start=vec(math.sin(seed*1.7)*10,0,math.cos(seed*1.7)*5+15)
+  local start=Route.home(seed)
+  for phase=1,80 do
+   local point=Route.idle(seed,phase*7)
+   assert(point.X< -4 and (point-vec(0,0,12)).Magnitude<16)
+   assert(not R.yardObstacle(point.X,point.Z,2,2))
+  end
   checkPath(start,vec(-14.55,0,3))
   assert(checkPath(start,target)>=2)
   checkPath(target,start)

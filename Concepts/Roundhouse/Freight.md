@@ -24,6 +24,8 @@ Fifty concrete piers carry the nine stalls. The front of each stall has a deep l
 
 ![The heavy concrete openings and center dock from the flooded pit](shop-water.jpg)
 
+[See the repair cabinet beside the bridge and the damaged clinic.](Feeder.md)
+
 ## Building from eye level
 
 These two views show the same spot at the default 76° field of view. Press **B** to bring up the workshop without changing the zoom.

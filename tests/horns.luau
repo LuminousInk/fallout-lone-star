@@ -12,7 +12,7 @@ local services={
 	Debris={AddItem=function(_,model) model:Destroy() end},
 }
 local env={
-	Vector3=rb.Vector3,Enum=rb.Enum,RaycastParams={new=function() return {} end},
+	Vector3=rb.Vector3,CFrame=rb.CFrame,Enum=rb.Enum,RaycastParams={new=function() return {} end},
 	workspace={GetServerTimeNow=function() return 10 end},
 	game={GetService=function(_,name) return services[name] end},
 	script={Parent={DialogueText=W,Siege=Siege,WorkerRoute={},
@@ -88,3 +88,25 @@ for tier=0,4 do
 	end
 end
 print("PASS boss calls, threshold order, interrupted raid and clear reinforcement positions",cases)
+
+-- Put a single model almost on the south feeder. A defender by the bridge
+-- can intervene, but the whole party waiting at spawn cannot draw it away.
+local function feeder(defenderZ,down)
+	local t=R.town()
+	t.phase=3
+	local s=session(t,1,{})
+	s.runtime={a={deployed=true,down=down}} s.people={a=R.player()} s.leader="a" s.b={}
+	s.root=function() return {Position=rb.Vector3.new(R.feeder.x,3,defenderZ)} end
+	local struck
+	s.damageBuilding=function(b,n) assert(not b and n>0) struck="feeder" end
+	s.hurt=function(pl,n) assert(pl=="a" and n>0) struck="defender" end
+	local unit=s.enemy("Scrapper",rb.Vector3.new(R.feeder.x,0,R.feeder.z+5),0)
+	local pad=rb.Instance.new("Part")
+	pad.Parent=unit.m unit.m.PrimaryPart=pad
+	unit.cool=-1
+	s.tickFight(.1)
+	s.clearEnemies()
+	return struck
+end
+assert(feeder(36)=="feeder" and feeder(13)=="defender" and feeder(13,12)=="feeder")
+print("PASS south feeder target selection, nearby defender and downed defender")

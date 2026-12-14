@@ -1229,7 +1229,7 @@ function World.build(previewOnly)
 	local root=model(workspace,"Frontier")
 	ambience()
 	if not editPreview then mapFloor() end
-	local station=Yard.build(root,R.wrecks,editPreview)
+	local station=Yard.build(root,R.wrecks,editPreview,R.feeder)
 	plains(root)
 	railroad(root)
 	countyRoads(root)

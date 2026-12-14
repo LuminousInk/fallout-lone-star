@@ -8,6 +8,7 @@ local Clock=require(SS.ActionClock)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
 local up=V(0,1,0)
+local feeder=V(R.feeder.x,0,R.feeder.z)
 local function plane(v) return V(v.X,0,v.Z) end
 local function dist(a,b) return (a-b).Magnitude end
 local Combat={}
@@ -185,7 +186,7 @@ function Combat.install(s)
   table.clear(allies)
   local function add(kind,name,i,worker)
    if worker and returning[i] then table.insert(allies,returning[i]) return end
-   local pos=if worker then V(math.sin(i*1.7)*10,0,math.cos(i*1.7)*5+15) else V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*14+13)
+   local pos=if worker then WorkerRoute.home(i) else V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*14+13)
    local m=avatar(kind,pos,s.friends,100)
    m.Name=name
    local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=pos,worker=worker,seed=i,town=s.t}
@@ -256,8 +257,7 @@ function Combat.install(s)
       a.m:SetAttribute("Worksite",job.uid)
      end
     elseif a.path then
-     local phase=math.floor(now/7)+a.seed
-     move(a,V(math.sin(phase)*11,0,15+math.cos(phase*2)*6),dt*.25)
+     move(a,WorkerRoute.idle(a.seed,now),dt*.25)
     end
     continue
    end
@@ -314,10 +314,15 @@ function Combat.install(s)
     -- Re-enter on the southern approach outside even a fully expanded yard.
     local x,z=R.approach(s.t,math.pi)
     e.turns=0 e.turn=nil e.pos=V(x,0,z)
-    e.m.PrimaryPart.CFrame=CFrame.lookAt(e.pos,V(0,0,7))
+    e.m.PrimaryPart.CFrame=CFrame.lookAt(e.pos,feeder)
    end
-   local pos,target,building,player=e.pos,if siege then V(0,0,7) else e.home,nil,nil
+   local pos,target,building,player=e.pos,if siege then feeder else e.home,nil,nil
+   local reach=if e.kind=="Spitter" then 28 elseif e.kind=="Warboss" or e.kind=="Patchwork" or e.kind=="Scrap Hauler" then 8.5 else 4.8
+   -- Once a raider reaches the feeder, only a defender in immediate reach
+   -- can draw it away. A distant player at the spawn is no longer a decoy.
+   local coreGap=if siege then dist(pos,target)-3 else math.huge
    local nearestDist=if siege then 43 else 95
+   if coreGap<=reach then nearestDist=reach end
    for pl,q in s.runtime do
     local root=s.root(pl)
     if root and q.deployed and not q.down and not q.car then
@@ -334,8 +339,7 @@ function Combat.install(s)
     if dist(pos,goal)>1 then move(e,goal,dt) end
     continue
    end
-   local reach=if e.kind=="Spitter" then 28 elseif e.kind=="Warboss" or e.kind=="Patchwork" or e.kind=="Scrap Hauler" then 8.5 else 4.8
-   local gap=dist(pos,target)-(if player then 0 else 7)
+   local gap=if player then dist(pos,target) else coreGap
    if siege and pos.Magnitude<math.max(88,R.radius(s.t)+16) then
     for _,b in s.b do
      local w,h=R.dim(C.buildings[b.id],b.r)
@@ -347,9 +351,6 @@ function Combat.install(s)
      end
     end
    end
-   -- The south feeder beside the bridge is the exposed core connection.
-   -- Attacks outside the fan no longer damage a fictitious exterior wall.
-   if siege and not building and not player then gap=dist(pos,target)-3 end
    if gap<=reach then
     if now>e.cool then
      e.cool=now+1.35

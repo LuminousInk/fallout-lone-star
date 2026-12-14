@@ -274,6 +274,20 @@ function Story.install(s)
  local desk=s.prompt(post,"Roundhouse","Patch roof • 12 scrap",.5,function(pl)
   if not s.t.shed then s.patch(pl) else s.manage(pl,"Repair",{}) end
  end,10)
+ local service=s.prompt(s.tower.Switchboard.Case,"Locomotive No. 6","Repair damage",.5,function(pl)
+  if s.t.shed then s.manage(pl,"Repair",{}) end
+ end,9)
+ service.Enabled=false
+ local function refreshService()
+  local t=s.t
+  local cost=R.repairCost(t.core,t.maxCore)
+  service.Enabled=t.shed and cost>0 and not t.won
+  if service.Enabled then service.ActionText="Repair damage • "..cost.." scrap" end
+ end
+ s.tower:GetAttributeChangedSignal("Health"):Connect(function()
+  Yard.condition(s.tower,s.t)
+  refreshService()
+ end)
  local satchel,inez
  local function showOrders(pl,anchor)
   local t=s.t
@@ -321,6 +335,7 @@ function Story.install(s)
  function s.updateYard()
   local t=s.t
   Yard.update(s.tower,t,C)
+  refreshService()
   s.tower:SetAttribute("MaxHealth",t.maxCore) s.tower:SetAttribute("Health",t.core)
   bot:SetAttribute("Awake",t.awake)
   wake.ActionText=if t.awake then "Ask for help" else "Reactivate conductor"

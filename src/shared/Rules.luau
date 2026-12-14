@@ -64,6 +64,9 @@ end
 function R.maxCore(t:any):number
  return (if t.shed then 18 else 12)*(if R.allied(t,1) then 140 else 100)
 end
+function R.repairCost(hp:number,maximum:number):number
+ return math.max(0,math.ceil((maximum-hp)/28))
+end
 function R.available(t:any,f:any):boolean
  return f~=nil and not t.won and t.day>=3 and t.claimed[f.target] and not R.allied(t,f.stat)
   and R.allyCount(t)<4 and R.blocker(t,f.stat)==0
@@ -185,8 +188,13 @@ function R.inDock(x:number,z:number,w:number,d:number):boolean
  local distance=math.max(0,math.abs(x)-w/2)^2+math.max(0,math.abs(z+44)-d/2)^2
  return distance<46.5^2 or (z-d/2 < -40 and distance<156^2)
 end
+-- Solid cabinet on the east shoulder. It sits inside the existing 17-stud
+-- reserve, so no saved lots move and the old distribution radius is unchanged.
+R.feeder=table.freeze({x=10.5,z=8,w=5,d=3.5})
 function R.yardObstacle(x:number,z:number,w:number,d:number):boolean
- return R.inDock(x,z,w,d) or R.inWreck(x,z,w,d)
+ local f=R.feeder
+ return (math.abs(x-f.x)<(w+f.w)/2 and math.abs(z-f.z)<(d+f.d)/2)
+  or R.inDock(x,z,w,d) or R.inWreck(x,z,w,d)
 end
 -- Northbound waves on the old circular lane would begin inside the shop.
 -- Use the road mouths between wrecks, with room for the haulers at center.

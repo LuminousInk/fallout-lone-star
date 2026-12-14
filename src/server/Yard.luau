@@ -245,7 +245,81 @@ function Yard.tracks(root)
  end
 end
 
-function Yard.build(root,layout,preview)
+-- The station's vulnerable end is beside the bridge, where the cable
+-- from the locomotive meets the yard. Leave the full track throat open.
+local function switchboard(root,site)
+ local box=folder(root,"Switchboard")
+ local base=F(site.x,0,site.z)
+ local function block(n,x,y,z,w,h,d,c,mat,solid)
+  return part(box,n,base*F(x,y,z),w,h,d,c,mat,solid)
+ end
+ local function dial(n,x,y,z,length,diameter,c,mat)
+  return cyl(box,n,base*F(x,y,z)*A(0,-pi/2,0),length,diameter,c,mat)
+ end
+ local flat=A(0,0,pi/2)
+ block("Pad",0,.32,0,site.w,.7,site.d,spall,M.Concrete,true)
+ block("Sill",0,.85,0,4.42,.56,2.68,rail,M.DiamondPlate,true)
+ block("Case",0,3.01,0,4.13,3.94,2.36,green,M.Metal,true)
+ block("Drip edge",0,5.02,0,4.48,.18,2.8,tar,M.Metal)
+ block("Hood",0,5.16,0,4.56,.15,2.87,orange)
+ block("Enamel door",-.66,3,1.21,2.58,3.64,.17,rgb(159,77,37),M.Metal)
+ block("Latch",.42,2.26,1.4,.11,.63,.22,steel,M.Metal)
+ for _,y in {1.53,4.44} do block("Hinge",-1.93,y,1.3,.16,.48,.14,tar,M.Metal) end
+ for i=1,6 do
+  for _,side in {-1,1} do
+   block("Cooling fin",side*2.17,2.83,-1.16+i*.33,.26,3.07,.114,rail,M.Metal)
+  end
+  block("Louvre",1.35,1.35+i*.19,1.23,.96,.1,.19,tar,M.Metal)
+ end
+ for _,x in {-1.45,0,1.45} do
+  cyl(box,"Bushing",base*F(x,5.97,-.2)*flat,1.62,.31,rail,M.Metal)
+  for i=0,3 do
+   cyl(box,"Porcelain",base*F(x,5.46+.28*i,-.2)*flat,.2,.63-.04*i,cream,M.SmoothPlastic)
+  end
+  cyl(box,"Collar",base*F(x,6.71,-.2)*flat,.23,.44,rust)
+ end
+ block("Bus",0,6.86,-.2,3.19,.14,.27,steel,M.Metal)
+ local line=base*V(-1.45,6.86,-.2)
+ local cap=root.Turntable.Feeder.CFrame.Position
+ part(box,"Service cable",F((cap+line)*.5,line),.17,.17,(line-cap).Magnitude,tar,M.Metal)
+ dial("Rim",-.69,3.56,1.34,.19,2.19,tar,M.Metal)
+ dial("Bezel",-.69,3.56,1.45,.11,2.01,steel,M.Metal)
+ dial("Scale",-.69,3.56,1.52,.07,1.84,cream,M.SmoothPlastic)
+ for i=0,12 do
+  local origin=base*F(-.69,3.56,1.565)*A(0,0,math.rad(111-i*18.5))
+  part(box,"Graduation",origin*F(0,.76,0),.066,if i%3==0 then .24 else .12,.034,if i<6 then brick else tar,M.Metal)
+ end
+ part(box,"Hand",base*F(-.69,3.56,1.61)*A(0,0,math.rad(-111))*F(0,.285,0),.068,.88,.066,brick,M.Metal)
+ dial("Spindle",-.69,3.56,1.66,.09,.22,tar,M.Metal)
+ local badge=block("Number",-.73,1.83,1.33,1.78,.69,.1,tar,M.Metal)
+ label(badge,"No. 6",cream)
+ badge.Enamel.CanvasSize=Vector2.new(172,67)
+ for _,x in {-.99,.99} do
+  for _,y in {1.33,4.66} do dial("Stud",-.66+x,y,1.34,.06,.105,steel,M.Metal) end
+ end
+ dial("Pilot rim",1.36,4.12,1.23,.23,.89,tar,M.Metal)
+ dial("Lens",1.36,4.12,1.38,.17,.66,rail,M.Glass)
+ block("Hood lip",1.36,4.63,1.49,1.02,.1,.61,rail,M.Metal)
+ local plate=block("Reading",1.36,3.22,1.23,1.07,.44,.12,tar,M.Metal)
+ label(plate,"100%",cream)
+ plate.Enamel.CanvasSize=Vector2.new(144,59)
+ local vent=Instance.new("Smoke")
+ vent.Name="Fault"
+ vent.RiseVelocity=4 vent.Size=4 vent.Opacity=.26 vent.Color=rgb(62,52,42)
+ vent.Enabled=false vent.Parent=box.Hood
+end
+function Yard.condition(m,t)
+ local box=m.Switchboard
+ local fraction=math.clamp(t.core/t.maxCore,0,1)
+ local low=fraction<.5
+ box.Hand.CFrame=box.Case.CFrame*F(-.69,.55,1.61)*A(0,0,math.rad(111-222*fraction))*F(0,.285,0)
+ box.Reading.Enamel.Sign.Text=tostring(math.floor(100*fraction)).."%"
+ local live=(t.reactorTier or 0)>0
+ box.Lens.Material=if live then M.Neon else M.Glass
+ box.Lens.Color=if not live then rail elseif low then rgb(255,74,37) else rgb(115,217,161)
+ box.Hood.Fault.Enabled=low
+end
+function Yard.build(root,layout,preview,feeder)
  local m=Instance.new("Model") m.Name="Roundhouse" m.Parent=root
  local hub=folder(m,"Turntable")
  local bay=folder(m,"Engine shed")
@@ -468,6 +542,7 @@ function Yard.build(root,layout,preview)
  -- The fixed feeder runs at the edge of the dock to a pole on the bridge.
  local pole=part(hub,"Feeder",F(7.78,10.14,8),1.67,.44,1,steel,M.Metal)
  part(hub,"Pole",F(7.78,5.16,8),.44,9.82,.38,rail)
+ switchboard(m,feeder)
  local points={V(7,16,-134),V(10,18,-132),V(10,18,-103),V(8,14,-84),V(8,13,-44),V(8,11,-4),pole.CFrame.Position}
  for i=1,#points-1 do
   local a,b=points[i],points[i+1]
@@ -664,6 +739,7 @@ function Yard.build(root,layout,preview)
  return m
 end
 function Yard.update(m,t,C)
+ Yard.condition(m,t)
  m["Engine shed"].Dispatch.Enamel.Sign.Text=if t.name=="" then "THE ROUNDHOUSE" else string.upper(t.name)
  local flag=m.Colours
  flag.Color=Color3.fromHex(C.colors[t.flagBase])

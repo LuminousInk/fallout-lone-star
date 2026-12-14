@@ -71,6 +71,20 @@ function Campaign.install(s)
   if fault then s.notice(nil,W.GridTrip) end
   if primed then s.updateYard() s.notice(nil,W.PilotOn) end
  end
+ -- Both live damage and a model rebuilt from a checkpoint must show the
+ -- same warning at the exact point where residents stop development.
+ local function distress(m,b)
+  if b.hp*2>=tierHP(b.id,b.tier) or not m.PrimaryPart or m.PrimaryPart:FindFirstChild("DamageSmoke") then return end
+  local smoke=Instance.new("Smoke")
+  smoke.Name="DamageSmoke"
+  smoke.Color=Color3.fromRGB(59,49,43)
+  smoke.Size=6 smoke.Opacity=.32 smoke.Parent=m.PrimaryPart
+  for _,part in m:GetDescendants() do
+   if part:IsA("BasePart") and part.Material~=Enum.Material.Neon and not part:GetAttribute("LitTint") then
+    part.Color=part.Color:Lerp(Color3.fromRGB(45,33,26),.43)
+   end
+  end
+ end
  function s.structure(b)
   local prev=s.models[b.uid]
   if prev then prev:Destroy() end
@@ -80,6 +94,7 @@ function Campaign.install(s)
   m:SetAttribute("Health",b.hp)
   m:SetAttribute("MaxHealth",tierHP(b.id,b.tier))
   if R.electric(C.buildings,b.id) then Structures.socket(m,b.id,C.buildings[b.id]) end
+  distress(m,b)
   energize(m,s.grid~=nil and s.grid.active[b.uid]==true,s.grid~=nil and s.grid.links[b.uid]~=nil)
   m.Parent=s.built
   s.models[b.uid]=m
@@ -157,11 +172,8 @@ function Campaign.install(s)
     s.notice(nil,C.buildings[b.id][1].." lost • salvage the wreckage")
     s.t.scrap+=math.ceil(C.buildings[b.id][4]*.2)
     s.remove(b)
-  elseif b.hp/tierHP(b.id,b.tier)<.45 and not m:FindFirstChildWhichIsA("Smoke",true) and m.PrimaryPart then
-   local smoke=Instance.new("Smoke")
-   smoke.Color=Color3.fromRGB(59,49,43)
-   smoke.Size=6 smoke.Opacity=.32 smoke.Parent=m.PrimaryPart
-   for _,v in m:GetDescendants() do if v:IsA("BasePart") then v.Color=v.Color:Lerp(Color3.fromRGB(45,33,26),.43) end end
+  else
+   distress(m,b)
   end
   if crossed and b.hp>0 then s.regrid() end
  end
@@ -222,7 +234,7 @@ function Campaign.install(s)
   local mx=if b then tierHP(b.id,b.tier) else s.t.maxCore
   local hp=if b then b.hp else s.t.core
   if hp>=mx then return s.notice(pl,"Already at full strength") end
-  local price=math.ceil((mx-hp)/28)
+  local price=R.repairCost(hp,mx)
   if s.spend(pl,price) then
    if b then b.hp=mx s.structure(b) else s.t.core=mx s.tower:SetAttribute("Health",mx) end
    s.notice(pl,"Restored • "..price.." scrap spent")
@@ -293,18 +305,24 @@ function Campaign.install(s)
    for _,b in s.b do if b.uid==id then
     if b.id==R.cargo and d.mode~="Repair" then return s.notice(pl,C.copy.CargoFixed) end
     if d.mode=="Repair" then repair(pl,b)
-    elseif d.mode=="Toggle" then b.off=not b.off
+    -- Two crew members can act on the same view of a lot. Target a
+    -- specific switch position or tier so the second click is harmless.
+    elseif d.mode=="Enable" or d.mode=="Disable" then
+     local off=d.mode=="Disable"
+     if b.off==off then return end
+     b.off=off
     elseif d.mode=="Assign" or d.mode=="Release" then
      if not R.plot(b.id) or b.tier>=3 then return end
      local assigned=if d.mode=="Assign" then true else nil
      if b.assigned==assigned then return end
      b.assigned=assigned
-    elseif d.mode=="Upgrade" and b.tier<3 and s.spend(pl,C.buildings[b.id][4]*b.tier) then
+    elseif d.mode=="Upgrade" and d.tier==b.tier+1 and b.tier<3 and s.spend(pl,C.buildings[b.id][4]*b.tier) then
       b.tier+=1 b.hp=tierHP(b.id,b.tier)
       b.dawns=nil
       if b.tier>=3 then b.assigned=nil end
       s.structure(b)
-    elseif d.mode=="Remove" and pl==s.leader then t.scrap+=math.floor(C.buildings[b.id][4]*.5) s.remove(b) break end
+    elseif d.mode=="Remove" and pl==s.leader then t.scrap+=math.floor(C.buildings[b.id][4]*.5) s.remove(b) return
+    else return end
     s.regrid(true) break
    end end
   elseif act=="Buy" then
