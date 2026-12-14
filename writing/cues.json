@@ -1199,5 +1199,38 @@
   "FixWater": {
     "max": 34,
     "public": true
+  },
+  "TitleRecovery": {
+    "max": 19
+  },
+  "GoalRecovery": {
+    "max": 54
+  },
+  "GoalShort": {
+    "max": 53
+  },
+  "BayTitle": {
+    "max": 23
+  },
+  "BayInspect": {
+    "max": 20
+  },
+  "BayObservation": {
+    "max": 167
+  },
+  "BayLeave": {
+    "max": 17
+  },
+  "GoalBay": {
+    "max": 52
+  },
+  "LogBay": {
+    "max": 18
+  },
+  "LogInspect": {
+    "max": 18
+  },
+  "LogPass": {
+    "max": 18
   }
 }

@@ -39,7 +39,7 @@ local embassies=luau.load(modules.Embassies.Source,{environment=fontless,debugNa
 env.script=modules.World
 local rulesModule=game:GetService("ReplicatedStorage").Shared.Rules
 env.require=function(module)
-	if module==rulesModule then return luau.load(module.Source)() end
+	if module==rulesModule or module==rulesModule.Parent.TrackPlan then return luau.load(module.Source)() end
 	if module==modules.Embassies then return embassies end
  if module==rulesModule.Parent.Catalog then
   local view=luau.load(module.Parent.DisplayText.Source)()
@@ -109,7 +109,40 @@ camera.Focus = F(target)
 camera.FieldOfView = 54
 workspace.CurrentCamera = camera
 local data=rb.serializePlace(game)
-local roundtrip=rb.deserializePlace(data):GetService("Workspace")
+local verified=rb.deserializePlace(data)
+local roundtrip=verified:GetService("Workspace")
+-- Verify the exact serialized artifact. A Studio probe, a Lua file omitted
+-- from the Rojo tree, or a stale runtime must never reach a checkpoint.
+local expected={}
+local scripts=0
+local function canonical(text)
+ return (text:gsub("\r\n","\n"))
+end
+for folder,container in {
+ shared=verified:GetService("ReplicatedStorage").Shared,
+ server=verified:GetService("ServerScriptService").Game,
+ client=verified:GetService("StarterPlayer").StarterPlayerScripts.Game,
+} do
+ local dir="src/"..folder.."/"
+ for _,file in fs.readDir(dir) do
+  if not file:match("%.luau$") then continue end
+  local name=assert(file:match("^([^.]+)%."))
+  local kind=if file:match("%.client%.luau$") then "LocalScript" elseif file:match("%.server%.luau$") then "Script" else "ModuleScript"
+  local instance=container:FindFirstChild(name)
+  assert(instance and instance.ClassName==kind and not expected[instance],"Missing or duplicate script "..dir..file)
+  assert(canonical(instance.Source)==canonical(fs.readFile(dir..file)),"Stale script "..dir..file)
+  expected[instance]=true
+  scripts+=1
+ end
+end
+for _,instance in verified:GetDescendants() do
+ if instance:IsA("LuaSourceContainer") then
+  assert(expected[instance],"Unexpected executable in place "..instance:GetFullName())
+  expected[instance]=nil
+ end
+end
+assert(next(expected)==nil,"Script inventory mismatch")
+print("PASS serialized client, shared and server source inventory",scripts)
 local contents=roundtrip.Preview:GetDescendants()
 local count=#contents
 assert(count>3000 and roundtrip.Preview:FindFirstChild("Roundhouse"),"Preview lost during serialization")

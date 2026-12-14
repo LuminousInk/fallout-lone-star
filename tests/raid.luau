@@ -142,6 +142,49 @@ for d=1,60 do
 		end
 	end
 end
+-- A lethal hit wins the race against an empty queue. Check the exact
+-- 70% rule at multiples of ten (90*.7 can otherwise round down to 62).
+local losses=0
+for _,day in {1,3,49,50,51,60} do
+ for _,scrap in {0,1,35,49,50,51,59,63,90,127,180,211,1250} do
+  local t=R.town()
+  t.phase=3 t.day=day t.scrap=scrap
+  assert(not R.breach(t))
+  t.core=0
+  assert(not R.finish(t,true,true))
+  assert(R.breach(t) and t.phase==1 and t.day==day and not t.won)
+  local kept=math.max(35,(7*scrap)//10)
+  assert(t.defeats==1 and t.attempt==2 and t.scrap==kept and t.core==720)
+  assert(not R.breach(t) and t.scrap==kept)
+  local checkpoint={town=t,people=save.people,buildings={},preparation=393.75}
+  local loaded=assert(Saves.decode(assert(Saves.encode(checkpoint))))
+  assert(loaded.town.attempt==2 and loaded.town.defeats==1 and not loaded.raid)
+  loaded.town.phase=3
+  assert(R.finish(loaded.town,true,true))
+  assert(loaded.town.attempt==(if day==60 then 2 else 1))
+  losses+=1
+ end
+end
+local dated=table.clone(old)
+dated.town=table.clone(old.town)
+dated.town.attempt=nil dated.town.inspectDay=nil dated.town.defeats=6
+local migrated=assert(Saves.decode(assert(Saves.encode(dated))))
+assert(migrated.town.attempt==1 and migrated.town.inspectDay==0 and migrated.town.defeats==6)
+reject(save,function(r) r.town.attempt=2 end)
+reject(save,function(r) r.town.attempt=0 end)
+reject(save,function(r) r.town.inspectDay=27 end)
+reject(save,function(r) r.town.orders=true r.town.readDay=29 end)
+local found=table.clone(old)
+found.town=table.clone(old.town)
+local t=found.town
+t.day=53 t.orders=true t.readDay=52 t.inspectDay=53
+assert(R.canInspect(t))
+reject(found,function(r) r.town.inspectDay=51 end)
+reject(found,function(r) r.town.inspectDay=54 end)
+assert(Saves.decode(assert(Saves.encode(found))).town.inspectDay==53)
+t.won=true
+assert(not R.canInspect(t) and not R.breach(t))
+print("PASS",losses,"breach collisions, emergency floor, retries, inspection history and legacy saves")
 local last=session(60,4)
 local _,cleared=cycle(last,{})
 assert(R.finish(cleared.t,true,false) and cleared.t.won)
@@ -197,3 +240,107 @@ assert(Fleet.unload(truck,stock)==0 and truck.cargo==165)
 stock.won=false
 assert(Fleet.unload(truck,stock)==165 and stock.scrap==272)
 print("PASS cargo capacity, excess in pack, old loads, no-driver deposit, victory freeze")
+-- Execute the hosted storage path against a private in-memory store. No
+-- service credentials, network calls or Studio cloud access are required.
+do
+ local service=table.clone(services)
+ local stub,slots={},{}
+ local serial,updates,reads,delays=0,0,0,0
+ local during,loseResponse,offline=nil,false,false
+ service.RunService={IsStudio=function() return false end}
+ service.HttpService=table.clone(services.HttpService)
+ function service.HttpService:GenerateGUID() serial+=1 return "rev-"..serial end
+ function stub:GetAsync(key)
+  reads+=1
+  if offline then error("offline") end
+  return slots[key]
+ end
+ function stub:UpdateAsync(key,transform)
+  updates+=1
+  if during then
+   local run=during
+   during=nil
+   run()
+  end
+  if offline then error("offline") end
+  local value,ids=transform(slots[key])
+  if value then
+   assert(ids[1]==27)
+   slots[key]=value
+  end
+  if loseResponse then loseResponse=false error("lost response") end
+  return value
+ end
+ service.DataStoreService={GetDataStore=function(_,name,scope)
+  assert(name=="LoneStarRoundhouse" and scope=="private")
+  return stub
+ end}
+ local function server()
+  local hostEnv=table.clone(env)
+  hostEnv.game={GetService=function(_,k) return service[k] end}
+  hostEnv.task={wait=function(d) delays+=d end}
+  hostEnv.warn=function() end
+  return luau.load(fs.readFile("src/server/Saves.luau"),{environment=hostEnv,debugName="HostedSaves"})()
+ end
+ local owner={UserId=27}
+ local cloud=server()
+ local record={town=R.town(),people={["27"]=R.player()},buildings={}}
+ local calls,errors,invalid=0,0,false
+ local writer=cloud.writer(function()
+  calls+=1
+  if invalid then error("bad snapshot") end
+  return record
+ end,function() errors+=1 end)
+ local function saveNow() writer.request(owner.UserId) end
+ saveNow()
+ assert(calls==0 and updates==0 and not writer.busy)
+ offline=true
+ local _,failure=cloud.load(owner)
+ assert(failure and reads==3 and delays==3)
+ saveNow()
+ assert(calls==0 and updates==0)
+ offline=false
+ local empty,why=cloud.load(owner)
+ assert(empty==nil and why==nil)
+ during=function()
+  assert(writer.busy)
+  local town=record.town
+  town.phase=3 town.core=0 town.scrap=90
+  assert(R.breach(town))
+  saveNow()
+  saveNow()
+  record.preparation=410.5
+  saveNow()
+ end
+ saveNow()
+ assert(calls==2 and updates==2 and not writer.busy and errors==0)
+ local cold=server()
+ local day=assert(cold.load(owner))
+ assert(day.town.scrap==63 and day.town.attempt==2 and day.preparation==410.5)
+ record.town.scrap=54
+ loseResponse=true
+ saveNow()
+ assert(updates==4 and calls==3 and errors==0 and delays==4)
+ local ok=cold.write(27,day)
+ assert(not ok and server().load(owner).town.scrap==54)
+ invalid=true
+ saveNow()
+ assert(errors==1 and not writer.busy)
+ invalid=false
+ offline=true
+ saveNow()
+ assert(errors==2 and not writer.busy)
+ offline=false
+ record.town.scrap=48
+ saveNow()
+ assert(errors==2 and server().load(owner).town.scrap==48)
+ slots.owner_27.data="corrupt"
+ local absent,reason=cloud.load(owner)
+ local before=calls
+ saveNow()
+ assert(absent==nil and reason and calls==before)
+ local dev=Saves.writer(function() error("Studio cloud write") end,function() errors+=1 end)
+ dev.request(27)
+ assert(errors==2 and not dev.busy)
+ print("PASS in-memory store, missed read, concurrent breach, merged requests, lost acknowledgement, stale revision, retry and write locks")
+end

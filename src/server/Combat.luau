@@ -339,6 +339,9 @@ function Combat.install(s)
     -- Surface guards cannot see, follow or hit a party through the
     -- gallery roof. They hold the approaches at the lip of the ramp.
     if root and q.deployed and not q.down and not q.car and not (e.zone==7 and root.Position.Y<0) then
+     -- Outpost sentries do not chase through the concrete shop walls.
+     -- The mission patrol used to reach the west bay during an inspection.
+     if not siege and R.inDock(root.Position.X,root.Position.Z,0,0) then continue end
      local r=dist(pos,root.Position)
      if r<nearestDist and (not loop or dist(V(C.locations[8].x,0,C.locations[8].z),root.Position)<21) then nearestDist=r target=plane(root.Position) player=pl end
     end
@@ -371,6 +374,7 @@ function Combat.install(s)
      e.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
      local n=math.ceil(C.enemies[e.kind][3]*(1+.019*(s.t.day-1))*({.72,1,1.18})[s.t.difficulty])
      if player then s.hurt(player,n) else s.damageBuilding(building,n) end
+     if siege and s.t.core<=0 then break end
      if e.kind=="Spitter" then s.all("Shot",{origin=pos+up*4,position=target+up*2,weapon=4}) end
     end
    else

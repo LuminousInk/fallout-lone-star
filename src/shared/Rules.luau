@@ -9,7 +9,7 @@ function R.town():any
   name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
   reactorTier=0,shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
-  crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,units=0}
+  crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,attempt=1,inspectDay=0,units=0}
 end
 local pairsById={4,6,5,1,3,2,4}
 local function bit(id:number):number return bit32.lshift(1,id-1) end
@@ -503,10 +503,24 @@ function R.wave(day:number,players:number,wealth:number,difficulty:number?):{str
  if day==60 then table.insert(list,"Patchwork") end
  return list
 end
+-- Commit a loss once. It starts another shift on the same calendar day.
+-- No settlement tick, fresh caches, transport recall or faction payout.
+function R.breach(t:any):boolean
+ if t.won or t.phase~=3 or t.core>0 then return false end
+ t.defeats+=1
+ t.attempt+=1
+ t.core=720
+ t.scrap=math.max(35,math.floor(t.scrap*7/10))
+ t.phase=1
+ return true
+end
+function R.canInspect(t:any):boolean
+ return t.day>50 and t.orders and t.readDay>50 and t.readDay<=t.day and not t.won
+end
 function R.finish(t:any,cleared:boolean,warlord:boolean):boolean
  -- The orders can only exist after a clean defense and Bullhorn's defeat.
  if t.won or t.phase~=3 or t.core<=0 or not cleared or (t.day==50 and not warlord) then return false end
- if t.day==60 then t.won=true else t.day+=1 end
+ if t.day==60 then t.won=true else t.day+=1 t.attempt=1 end
  t.phase=1
  return true
 end

@@ -91,7 +91,7 @@ local function current() return state end
 local function track(id)
 	if type(id)=="table" then id=id.id or id.index end
 	if id==0 or id==nil then tracking=nil
-	elseif C.locations[id] or C.factions[id-100] or Road.slots[-id] then tracking=id end
+	elseif (id==100 and state and state.discovery) or C.locations[id] or C.factions[id-100] or Road.slots[-id] then tracking=id end
 end
 local function talking() return story and story.active() end
 local function close()
@@ -319,7 +319,8 @@ local function repaint(s)
 	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
 		elseif s.ready or s.votes>0 then ("READY  %d/%d"):format(s.votes,s.electorate or s.players)
 		else string.upper(C.phases[t.phase])
-	phase.Text=("DAY %02d    /    %s"):format(t.day,phaseLabel)
+	local attempt=if t.attempt>1 then ("    /    TRY %d"):format(t.attempt) else ""
+	phase.Text=("DAY %02d%s    /    %s"):format(t.day,attempt,phaseLabel)
 	if not raid and not t.won then phase.Text..=("    /    %d:%02d"):format(math.floor(s.clock/60),s.clock%60) end
 	timeBar.Visible=not raid and not t.won
 	phase.TextColor3=if raid then orange else paper
@@ -337,6 +338,8 @@ local function repaint(s)
 		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
 	elseif raid or not tracking then
 		order.Text=C.locations[1].detail
+	elseif tracking==100 and s.discovery then
+		order.Text=s.discovery.title.."   /   "..s.discovery.detail
 	elseif tracking<0 then
 		order.Text=W["MotorPin"..Road.slots[-tracking].name]
 	else
@@ -406,6 +409,7 @@ dispatch.OnClientEvent:Connect(function(kind,data)
 			tracking=nil
 			recapDue,seenWin=false,false
 		end
+		if tracking==100 and (not data.discovery or (state and state.town.inspectDay==0 and data.town.inspectDay>0)) then tracking=nil end
 		if tracking==5 and state and not state.town.claimed[5] and data.town.claimed[5] then tracking=nil end
 		state=data
 		if intro and state.deployed==true then deployAck() end
@@ -476,11 +480,22 @@ local function guidance(obj,here)
 	if not obj.x then return nil end
 	local x,z=obj.x,obj.z
 	local near=if key=="Ticket" then 6 elseif key=="Well pad" then 5 else 9
+	-- From the bridge, follow the inner apron around the pit. A straight
+	-- bearing would lead into the water or the side of a parked coach.
+	if key=="Site" and here.X> -50 and (here.Z<=-84 or (here.X< -12 and here.Z< -56)) then
+		local function turn(a,b)
+			return 0,{x=a,z=b,y=5,name=obj.name,near=2}
+		end
+		if here.X> -12 then return turn(-16,-93) end
+		if here.X> -26 then return turn(-30,-85) end
+		if here.X> -40 then return turn(-44,-71) end
+		if here.Z< -57 then return turn(-51,-53) end
+	end
 	if math.abs(here.X)<47 then
 		local function span(exit)
 			return 0,{x=0,y=5,z=exit,name="Bridge",near=3}
 		end
-		if z<-89 and here.Z>-84 then
+		if (z<-89 or key=="Site") and here.Z>-84 then
 			if here.Z>0 and (here.Z>10 or math.abs(here.X)>6) then return span(3) end
 			if here.Z>-6 or math.abs(here.X)<9 then return span(-88) end
 		elseif z>=0 and here.Z<0 then
@@ -488,7 +503,7 @@ local function guidance(obj,here)
 			if here.Z< -82 or math.abs(here.X)<9 then return span(4) end
 		end
 	end
-	return 0,{x=x,z=z,y=5.5,name=key,near=near}
+	return 0,{x=x,z=z,y=5.5,name=obj.name or key,near=near}
 end
 local function step(dt)
 	local cam=workspace.CurrentCamera
@@ -550,7 +565,8 @@ local function step(dt)
 	end
 	local id=if state.town.phase==1 or (tracking and tracking<0) then tracking else nil
 	local loc
-	if not id and not state.down then id,loc=guidance(state.objective,pos()) end
+	if id==100 then id,loc=guidance(state.discovery,pos())
+	elseif not id and not state.down then id,loc=guidance(state.objective,pos()) end
 	if id and not loc then loc=C.locations[id] or C.factions[id-100] end
 	if id and id<0 then
 		local row=Road.slots[-id]

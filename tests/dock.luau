@@ -37,7 +37,8 @@ assert(wheels==18 and parts<=550 and solids<=16 and max-min>78)
 assert(#live:GetChildren()==7 and #boost:GetChildren()==2)
 print("PASS dock clearance, wheel contact and staged fixtures",parts,solids,max-min)
 local R=require("../src/shared/Rules")
-local depot=yard.build(rb.Instance.new("Folder"),R.wrecks,true,R.feeder)
+local plan=require("../src/shared/TrackPlan")
+local depot=yard.build(rb.Instance.new("Folder"),R.wrecks,true,R.feeder,plan)
 assert(depot:GetAttribute("FloorArea")>=18000)
 assert(depot:GetAttribute("PitDiameter")>max-min)
 local bays,exits,cars=1,0,0
@@ -101,7 +102,23 @@ for _,p in depot["Dead rolling stock"]:GetChildren() do
 end
 assert(bays==9 and exits==8 and cars==7)
 for x=-176,176 do assert(not R.inWreck(x,56,1,9),"blocked through line") end
-assert(depot.Shed_09.WestTek_TankCar_17.Tank.CanCollide)
+local bay=depot.Shed_09
+local stock=bay["Covered stock"]
+assert(stock.Body.CanCollide and stock.Body.CFrame.Position.X< -110)
+assert(bay.Plate.CFrame.Position.X< -98 and not bay:FindFirstChild("WestTek_TankCar_17"))
+assert(bay.Stall.Enamel.Sign.Text=="09")
+local matches=0
+for _,v in shed:GetChildren() do
+ if v.Name=="Stall" and v.Enamel.Sign.Text=="09" then
+  assert(v.CFrame.Position.X< -55)
+  matches+=1
+ end
+end
+assert(matches==1)
+yard.identify(depot,{orders=true,day=51,readDay=51})
+assert(bay.WestTek_TankCar_17.Body.CanCollide and bay["Hand lamp"].Lens.SpotLight.Enabled)
+yard.identify(depot,R.town())
+assert(bay["Covered stock"].Body.CanCollide and not bay["Hand lamp"].Lens.SpotLight.Enabled)
 assert(depot["No. 6"].Governor.CFrame.Position.Z< -100)
 assert(depot.Turntable.Feeder.CFrame.Position.Z>0)
 local box=depot.Switchboard

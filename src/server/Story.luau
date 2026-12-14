@@ -85,6 +85,14 @@ function Story.install(s)
   s.outfit(pl) s.regrid()
   return true
  end
+ local satchel,inez,inspection
+ local face=s.tower.Shed_09.Plate
+ -- No place name, hint, marker or prompt is replicated before the team
+ -- reads the orders. An import can also move this same server back in time.
+ local landmark={guide="Site",title=W.BayTitle,detail=W.GoalBay,name="BAY 09",x=face.Position.X,z=face.Position.Z}
+ function s.discovery()
+  if R.canInspect(s.t) then return landmark end
+ end
  -- These are hints only. The prompts and building checks still validate
  -- every action. A party can split up and carry different amounts home.
  local function mark(title,detail,guide,part)
@@ -123,8 +131,9 @@ function Story.install(s)
   if t.won then return {title=W.TitleWin,detail=t.name..W.GoalWin} end
   if t.phase==3 then return mark(if t.day==50 then "BULLHORN" else W.TitleDefense,W.GoalDefense,"Feeder",s.tower.Switchboard.Case) end
   if t.phase==2 then return mark(W.TitleDefense,W.GoalSunset,"Feeder",s.tower.Switchboard.Case) end
-  if t.day>50 and not t.orders then return {title=W.TitlePack,detail=W.GoalPack} end
-  if t.orders and t.refuge==0 then return {title=W.TitleInez,detail=W.GoalInez} end
+  if t.day>50 and not t.orders then return mark(W.TitlePack,W.GoalPack,"Pack",satchel) end
+  if R.canInspect(t) and t.inspectDay==0 and (t.refuge~=0 or pl~=s.leader) then return landmark end
+  if t.orders and t.refuge==0 then return mark(W.TitleInez,W.GoalInez,"Inez",inez and inez.PrimaryPart) end
   if not t.awake then return mark(W.TitleTicket,W.GoalTicket,"Ticket",s.drops.Ticket.PrimaryPart) end
   if not t.shed then
    if t.scrap<12 then return supplies(pl,W.TitleRoof,W.GoalRoof,12) end
@@ -145,6 +154,11 @@ function Story.install(s)
     end
    end
    return {title=W.TitleWater,detail=W.GoalReadyWaterAgain}
+  end
+  if t.attempt>1 and t.core<t.maxCore then
+   local cost=R.repairCost(t.core,t.maxCore)
+   if cost>t.scrap then return supplies(pl,W.TitleRecovery,W.GoalShort:format(cost),cost) end
+   return mark(W.TitleRecovery,W.GoalRecovery:format(cost),"Feeder",s.tower.Switchboard.Case)
   end
   if not t.claimed[5] then return mark(W.TitlePart,W.GoalPart,"Perdido") end
   if not t.generator then return mark(W.TitleEngine,W.GoalEngine,"Governor",s.tower["No. 6"].Governor) end
@@ -202,7 +216,10 @@ function Story.install(s)
   end
   if t.day>50 then
    branch(t.readDay,W.LogPack,{W.LogRead,W.LogUnread},if t.orders then 1 else 2)
-   if t.orders then branch(t.refugeDay,W.LogInez,{W.LogWelcome,W.LogRefuse,W.LogPending},if t.refuge==0 then 3 else t.refuge) end
+   if t.orders then
+    branch(t.refugeDay,W.LogInez,{W.LogWelcome,W.LogRefuse,W.LogPending},if t.refuge==0 then 3 else t.refuge)
+    branch(t.inspectDay,W.LogBay,{W.LogInspect,W.LogPass,W.LogPending},if t.inspectDay>0 then 1 elseif t.won then 2 else 3)
+   end
   end
   if t.won then
    table.sort(out,function(a,b)
@@ -340,7 +357,6 @@ function Story.install(s)
   Yard.condition(s.tower,s.t)
   refreshService()
  end)
- local satchel,inez
  local function showOrders(pl,anchor)
   local t=s.t
   if t.day<=50 or t.won then return end
@@ -407,6 +423,18 @@ function Story.install(s)
    -- prompt and marker with the active campaign's recorded drop.
    satchel.CFrame=drop
    satchel.Signal.Enabled=not t.orders
+  end
+  if R.canInspect(t) and not inspection then
+   inspection=s.prompt(face,W.BayTitle,W.BayInspect,.38,function(pl,pressed)
+    local current=s.t
+    if not R.canInspect(current) or pressed~=inspection then return end
+    if current.inspectDay==0 then current.inspectDay=current.day end
+    talk(pl,face,W.BayTitle,W.BayObservation,{{W.BayLeave}})
+   end,11)
+  elseif not R.canInspect(t) and inspection then
+   inspection.Enabled=false
+   inspection:Destroy()
+   inspection=nil
   end
   if not t.won and t.orders and t.refuge==0 and not inez then
    inez=Units.create("Driver",V(21,0,25)) inez:PivotTo(CFrame.lookAt(V(21,0,25),V(12,0,34))) inez.Name="Inez" inez.Parent=s.drops

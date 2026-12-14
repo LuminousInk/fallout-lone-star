@@ -4,6 +4,7 @@
 local Embassies = require(script.Parent.Embassies)
 local Yard = require(script.Parent.Yard)
 local R = require(game:GetService("ReplicatedStorage").Shared.Rules)
+local TrackPlan = require(game:GetService("ReplicatedStorage").Shared.TrackPlan)
 local World = {}
 local editPreview=false
 local V, F, A, C = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
@@ -1773,7 +1774,7 @@ function World.build(previewOnly)
 	local root=model(workspace,"Frontier")
 	ambience()
 	if not editPreview then mapFloor() end
-	local station=Yard.build(root,R.wrecks,editPreview,R.feeder)
+	local station=Yard.build(root,R.wrecks,editPreview,R.feeder,TrackPlan)
 	plains(root)
 	railroad(root)
 	countyRoads(root)

@@ -85,7 +85,7 @@ GoalWin held. Enter for the ending.
 TitlePack WHAT HE CARRIED
 GoalPack Search Bullhorn's pack under the gold marker.
 TitleInez INEZ AT THE FLAG
-GoalInez Only the leader can hear Inez out at the flag.
+GoalInez Inez waits at the flag. The leader makes the call.
 TitleTicket THE BRASS CONDUCTOR
 GoalTicket Hold E beside the turntable to wake Ticket.
 TitleRoof KEEP THE RAIN OUT
@@ -139,7 +139,7 @@ RatsOnDeath He's finished! Grab the horns off him before the others see!
 NewsSiege Ironhides at the wall. Defend the roundhouse.
 NewsSunset Sunset. Fall back to the roundhouse.
 NewsDaylight Daylight. Clear districts and gather supplies.
-NewsDefeat Roundhouse breached. Restarting the day with emergency reserves.
+NewsDefeat Yard breached. Day %d starts over with %d scrap left.
 NewsVictory stood through sixty days.
 BossArrives50 WHO BUILT THIS PLACE? STEP UP. I WANT TO SHAKE YOUR HAND BEFORE I BREAK IT.
 NewsFirstBand The first band takes the boxcars. Market's open.
@@ -288,3 +288,14 @@ FixSwitch Shut off. Enable it below
 FixFarm Upgrade or add a greenhouse
 FixBeds Upgrade or add housing
 FixWater Upgrade or add a well or purifier
+TitleRecovery REPAIR THE FEEDER
+GoalRecovery Hold E at the feeder to recover. It costs %d scrap.
+GoalShort Need %d scrap for a full repair. Scavenge more.
+BayTitle SEALED BAY 09
+BayInspect Inspect Bay 09
+BayObservation Cold bars. Sheet metal behind an iron cross. Rotting tarp. The handwheel is gone, no handle, no way in. The orders meant this bay.
+BayLeave Step back
+GoalBay Follow the orders to the welded west barn 09.
+LogBay West barn 09
+LogInspect Stood at the door
+LogPass Skipped the door

@@ -424,7 +424,7 @@ function Yard.engine(train,live,boost,body)
 end
 -- Main and sidings use analytic center lines. Offset each rail along
 -- the normal at BOTH ends, so adjacent chords share their actual endpoints.
-function Yard.tracks(root)
+function Yard.tracks(root,trackPlan)
  local yard=folder(root,"Freight ladder")
  local function road(name,sample,segments,length,branch,wide)
   local g=folder(yard,name)
@@ -462,17 +462,6 @@ function Yard.tracks(root)
    end
   end
  end
- local function straight(name,x0,x1,z)
-  road(name,function(u) return x0+(x1-x0)*u,z,x1-x0,0 end,1,math.abs(x1-x0))
- end
- straight("Through line",-76,76,56)
- -- From the frozen bridge, a straight lead eases into the east main
- -- at the tangent. The two outer rails end at the old heavy transfer stop.
- road("Apron",function(u) return 0,1+20*u,0,1 end,1,20,false,true)
- road("Shop lead",function(u)
-  local a=u*pi/2
-  return 35*(1-math.cos(a)),21+35*math.sin(a),math.sin(a),math.cos(a)
- end,22,35*pi/2,false,true)
  for _,s in {-1,1} do
   part(yard,"Gauge stop",F(35.42,.52,56+s*6.27),1.13,.96,.84,rust)
  end
@@ -483,24 +472,8 @@ function Yard.tracks(root)
   part(yard,"Switch stand",cf*F(0,1.51,side*5.28),.25,2.97,.25,steel)
   part(yard,"Blade marker",cf*F(0,2.58,side*5.28)*A(0,.56,0),1.61,.74,.16,orange,M.Metal)
  end
- local function turnout(name,start,finish,z,offset)
-  road(name,function(u)
-   local x=start+(finish-start)*u
-   return x,z+offset*u*u*(3-2*u),finish-start,offset*6*u*(1-u)
-  end,14,math.abs(finish-start)+2,true)
-  lever(start,z,-math.sign(offset))
- end
- lever(35,56,1)
- turnout("West points",-169,-109,56,13)
- turnout("East points",169,109,56,13)
- straight("Passing loop",-109,109,69)
- turnout("Sorting points",-104,-48,69,13)
- straight("Classification",-48,92,82)
- turnout("Storage points",-43,13,82,13)
- straight("Storage",13,80,95)
- turnout("Team track points",-139,-84,56,-13)
- straight("Team track",-84,-53,43)
- for _,v in {{92,82},{80,95},{-53,43}} do
+ trackPlan.each(road,lever)
+ for _,v in trackPlan.buffers do
   local f=F(v[1],0,v[2])
   part(yard,"Buffer beam",f*F(0,1.94,0),.78,.98,6.27,rust)
   for _,side in {-1,1} do part(yard,"Stop",f*F(-.71,1.17,2.2*side)*A(0,0,-.69),.46,2.68,.44,rail) end
@@ -581,7 +554,7 @@ function Yard.condition(m,t)
  box.Lens.Color=if not live then rail elseif low then rgb(255,74,37) else rgb(115,217,161)
  box.Hood.Fault.Enabled=low
 end
-function Yard.build(root,layout,preview,feeder)
+function Yard.build(root,layout,preview,feeder,trackPlan)
  local m=Instance.new("Model") m.Name="Roundhouse" m.Parent=root
  local hub=folder(m,"Turntable")
  local bay=folder(m,"Engine shed")
@@ -597,7 +570,7 @@ function Yard.build(root,layout,preview,feeder)
  local function radial(deg,r)
   return F(0,0,-44)*A(0,math.rad(deg),0)*F(0,0,-r)
  end
- Yard.tracks(m)
+ Yard.tracks(m,trackPlan)
  local flat=A(0,0,pi/2)
  local pitZ=-44
  local function spoke(i,r) return radial(-20*i,r) end
@@ -765,7 +738,7 @@ function Yard.build(root,layout,preview,feeder)
   end
   local half=outside*tangent
   for _,s in {-1,1} do
-   local opening=if i==0 or i==4 then 0 else 7.6
+   local opening=if i==0 or i==-4 then 0 else 7.6
    part(bay,"Rear wall",at((opening+half)*.5*s,6.23,outside),half-opening,12,1.72,spall,M.Concrete,true)
    part(bay,"Windows",at(s*half*.5,(height+13)/2,outside),half,height-11,.31,green,M.Glass).Transparency=.57
    for j=1,4 do part(bay,"Mullion",at(s*half*j/4,(height+13)/2,outside),.39,height-10,.73,rail) end
@@ -780,7 +753,7 @@ function Yard.build(root,layout,preview,feeder)
    part(bay,"Door shoe",at(s*(span/2-2.13),(height-3.2)/2,inside-.25),.41,height-3.32,.47,rust)
   end
   local fascia=part(bay,if i==0 then "Dispatch" else "Stall",at(0,height-.79,inside-1.87),if i==0 then 16.28 else 7.25,if i==0 then 2.67 else 2.72,.56,if i==0 then green else rust,M.Metal)
-  label(fascia,if i==0 then "THE ROUNDHOUSE" else string.format("0%d",i+5),cream)
+  label(fascia,if i==0 then "THE ROUNDHOUSE" else string.format("0%d",5-i),cream)
   for _,s in {-1,1} do
    part(bay,"Coping",fascia.CFrame*F(0,s*fascia.Size.Y*.5,.42),fascia.Size.X+.55,.24,.38,ash,M.Concrete)
   end
@@ -863,21 +836,106 @@ function Yard.build(root,layout,preview,feeder)
  part(bay,"Trolley",hoist*F(1.38,-1.51,0),4.19,1.44,3.62,rail)
  for _,s in {-1,1} do part(bay,"Chain",hoist*F(1.38+s*.51,-4.36,0),.14,5.25,.11,steel) end
  cyl(bay,"Block",hoist*F(1.38,-7,0)*along,1.34,2.26,orange)
- -- Sealed storage bay. Its contents stay inside the siding through the whole campaign.
+ -- Number the stalls from the east. The far west end of the fan is
+ -- physically sealed from day one. The sign never changes with the story.
  local nine=folder(m,"Shed_09")
- local vault=spoke(4,124)
- local tanker=folder(nine,"WestTek_TankCar_17")
- cyl(tanker,"Tank",vault*F(0,5.9,0)*along,30,9.3,rail,nil,true)
- for i=-2,2 do cyl(tanker,"Band",vault*F(0,5.9,i*7.21)*along,.57,9.66,rust) end
- for _,s in {-1,1} do
-  part(nine,"Shutter",vault*F(s*11.3,6.38,0),.66,12.44,39,rail,nil,true)
-  part(nine,"End wall",vault*F(0,6.38,s*19.5),23.15,12.44,.7,rust,nil,true)
+ local vault=spoke(-4,124)
+ local tanker=folder(nine,"Covered stock")
+ local steelBlue=rgb(71,86,86)
+ local khaki=rgb(96,90,60)
+ local darkIron=rgb(53,44,39)
+ cyl(tanker,"Body",vault*F(0,6.87,0)*along,30,9.3,rail,nil,true)
+ for i=-2,2 do cyl(tanker,"Band",vault*F(0,6.87,i*7.21)*along,.57,9.66,rust) end
+ part(tanker,"Bed",vault*F(0,2.17,0),8.6,.43,33,darkIron)
+ for _,side in {-1,1} do
+  cyl(tanker,"Cap",vault*F(0,6.87,side*15.32)*along,.73,8.53,steelBlue)
+  part(tanker,"Sill",vault*F(side*3.98,1.91,0),.36,.61,33.1,rail)
+  for _,endAt in {-10.8,10.8} do
+   for _,offset in {-1.41,1.41} do
+    cyl(tanker,"Wheel",vault*F(2.2*side,1.66,endAt+offset),.42,2.07,darkIron)
+   end
+  end
+  part(nine,"Shutter",vault*F(side*11.3,6.38,0),.66,12.44,39,rail,nil,true)
+  part(nine,"End wall",vault*F(0,6.38,side*19.5),23.15,12.44,.7,rust,nil,true)
+  part(nine,"Jamb",vault*F(side*10.93,6.55,20.05),.74,12.95,.86,darkIron)
+  for i=-6,6 do
+   part(nine,"Cladding",vault*F(side*11.69,6.61,i*3),.28,12.21,.24,if i%3==0 then rust else steelBlue)
+  end
  end
  part(nine,"Roof",vault*F(0,12.67,0),23.31,.5,40,tar,nil,true)
- for j=-10,10 do part(nine,"Rib",vault*F(j,6.37,19.89),.24,12.31,.25,rail) end
- part(nine,"Canvas",vault*F(-2.11,7.55,20.2)*A(.044,0,-.063),16.4,9.38,.16,ash,M.Fabric)
- for _,s in {-1,1} do part(nine,"Crossbar",vault*F(0,5.5,20.69)*A(0,0,.41*s),23,.63,.41,rail) end
- label(part(nine,"Stall",vault*F(0,10.4,20.96),4,2.62,.26,tar),"09",cream)
+ part(nine,"Drip edge",vault*F(0,12.86,20.54),23.8,.53,1.82,steelBlue)
+ for j=-19,19 do
+  part(nine,"Rib",vault*F(j*.551,6.37,19.91),.175,12.31,.25,if j%4==0 then rust else rail)
+ end
+ -- Uneven folds and a frayed lower edge. Pull the sheeting clear of the
+ -- running gear and the iron X, leaving the riveted center plate exposed.
+ for i=-8,8 do
+  local y=2.19+math.sin(i*1.36)*.54+(i+8)*.128
+  local h=12.27-y
+  local x=-.74+i*1.087
+  local color=if i%4==0 then rgb(103,93,64) elseif i%2==0 then khaki else rgb(81,79,53)
+  local fold=vault*F(x,12.27-h*.5,20.15)*A(.006*i,.112*math.cos(i*2.7),0)
+  part(nine,"Canvas",fold,1.123,h,.13,color,M.Fabric)
+  part(nine,"Hem",fold*F(0,-h*.5,.035),1.13,.16,.17,khaki,M.Fabric)
+  if i%4==0 then
+   cyl(nine,"Eyelet",fold*F(.15,-h*.5,.15)*along,.055,.122,brass,M.Metal)
+   part(nine,"Fray",fold*F(.15,-h*.5-.45,.06)*A(.11,.02,i*.037),.124,1.02,.09,rust,M.Fabric)
+  end
+ end
+ for _,side in {-1,1} do
+  local brace=vault*F(0,6.01,20.65+side*.18)*A(0,0,.423*side)
+  part(nine,"Crossbar",brace,23.5,.89,.334,steelBlue,M.Metal)
+  for _,flange in {-1,1} do
+   part(nine,"Flange",brace*F(0,.421*flange,.071),23.58,.093,.456,rust)
+   for _,at in {7.1,10.9} do
+    cyl(nine,"Stud",brace*F(at*flange,0,.193)*along,.093,.187,steel,M.Metal)
+   end
+  end
+  part(nine,"Strap",vault*F(side*10.59,6,20.66),1.1,11.9,.87,rail)
+  for j=0,4 do
+   cyl(nine,"Rivet",vault*F(side*10.57,1.34+j*2.26,21.14)*along,.22,.31,steel,M.Metal)
+  end
+ end
+ local blind=vault*F(0,6,21.1)
+ part(nine,"Escutcheon",blind,2.88,2.24,.24,darkIron,M.Metal)
+ cyl(nine,"Bearing",blind*F(0,0,.27)*along,.53,1.53,rust)
+ cyl(nine,"Socket",blind*F(0,0,.55)*along,.06,.89,tar)
+ cyl(nine,"Spindle",blind*F(0,0,.69)*along,.46,.44,rail)
+ for k=1,6 do
+  local a=k*pi/3
+  cyl(nine,"Fastener",blind*F(.586*math.sin(a),.586*math.cos(a),.58)*along,.125,.15,brass,M.Metal)
+ end
+ local plate=vault*F(0,10.36,21.02)
+ part(nine,"Rim",plate,5.26,3.13,.26,cream,M.Metal)
+ label(part(nine,"Stall",plate*F(0,0,.15),4.92,2.85,.16,green,M.Metal),"09",cream)
+ part(nine,"Threshold",vault*F(0,1.19,20.62),21.06,1.23,1.22,rail,nil,true)
+ for j=-9,9 do
+  part(nine,"Chevron",vault*F(j,1.19,21.24)*A(0,0,.44),.48,1.22,.055,if j%5==0 then rust else brass,if j%5==0 then M.CorrodedMetal else M.Metal)
+ end
+ -- A neutral, low prompt attachment point outside the door. The server
+ -- creates the interaction only when the crew actually reads the orders.
+ part(nine,"Hasp",vault*F(0,3.83,20.91),.61,2.69,1.11,darkIron)
+ part(nine,"Plate",vault*F(0,3.46,21.49),1.86,.38,.11,steelBlue,M.Metal)
+ -- The crew brings a portable work light when the orders arrive. Keep
+ -- the rails clear and the lamp independent of the yard's power state.
+ local workLight=folder(nine,"Hand lamp")
+ local stand=vault*F(-6.53,0,28.85)
+ for k=1,3 do
+  local leg=stand*A(0,k*2*pi/3,0)
+  part(workLight,"Leg",leg*F(0,1.49,.58)*A(-.67,0,0),.17,1.95,.17,steelBlue,M.Metal)
+  part(workLight,"Shoe",leg*F(0,.7,1.2),.42,.18,.45,tar,M.Metal)
+ end
+ cyl(workLight,"Stand",stand*F(0,3.44,0)*flat,3.81,.15,orange,M.Metal)
+ cyl(workLight,"Clamp",stand*F(0,2.36,0)*flat,.31,.36,brass,M.Metal)
+ local caseFrame=F(stand*V(0,5.57,0),blind.Position)
+ part(workLight,"Casing",caseFrame,1.84,1.42,.71,orange,M.Metal)
+ part(workLight,"Bezel",caseFrame*F(0,0,-.38),1.61,1.23,.18,tar,M.Metal)
+ for j=-3,3 do part(workLight,"Guard",caseFrame*F(.21*j,0,-.56),.038,1.11,.05,rail,M.Metal) end
+ local pane=part(workLight,"Lens",caseFrame*F(0,0,-.49),1.42,1.01,.07,rgb(255,237,193),M.Neon)
+ local flood=Instance.new("SpotLight")
+ flood.Color=rgb(255,234,203) flood.Face=Enum.NormalId.Front flood.Range=30
+ flood.Angle=112 flood.Brightness=5.8 flood.Shadows=false flood.Enabled=false flood.Parent=pane
+ for _,piece in workLight:GetChildren() do piece.Transparency=1 end
  for j=0,76 do
   local x=(if j%2==0 then 1 else -1)*(28+(j*7)%49)
   part(bay,"Loose batten",spoke(j%9-4,66+(j*19)%78)*F(x*.11,.48,0)*A(.03,1.612*j,.02),.59,.22,3+j%5,if j%4==0 then rust else ash,M.Wood)
@@ -1011,8 +1069,18 @@ function Yard.build(root,layout,preview,feeder)
  local back=flag.Enamel:Clone() back.Face=Enum.NormalId.Front back.Name="Back" back.Parent=flag
  return m
 end
+function Yard.identify(m,t)
+ local nine=m.Shed_09
+ local load=nine:FindFirstChild("Covered stock") or nine.WestTek_TankCar_17
+ local known=t.orders and t.day>50 and t.readDay>50 and t.readDay<=t.day
+ load.Name=if known then "WestTek_TankCar_17" else "Covered stock"
+ local lamp=nine["Hand lamp"]
+ for _,piece in lamp:GetChildren() do piece.Transparency=if known then 0 else 1 end
+ lamp.Lens.SpotLight.Enabled=known
+end
 function Yard.update(m,t,C)
  Yard.condition(m,t)
+ Yard.identify(m,t)
  m["Engine shed"].Dispatch.Enamel.Sign.Text=if t.name=="" then "THE ROUNDHOUSE" else string.upper(t.name)
  local flag=m.Colours
  flag.Color=Color3.fromHex(C.colors[t.flagBase])

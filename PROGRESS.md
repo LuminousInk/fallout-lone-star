@@ -2,6 +2,18 @@
 
 ## Monday, December 14 · Pacific
 
+### 07:57 · The second try and the west end of the shed
+
+[New Studio views of the track layout, repair cabinet and west aisle](Concepts/Roundhouse/Recovery.md). Story spoilers are folded away. The map now uses the same track curves as the model. The east and west points rejoin the through line, the three dead ends have buffer beams and the shop lead bends into the main. The 09 signs and welded enclosure are on the western end. No. 6 remains in the center with the flooded turntable clear.
+
+The [two-client](reports/roundhouse-breach-2.json) and [four-client](reports/roundhouse-breach-4.json) retries passed 19 checks each. A staged survivor delivered the actual last hit twice, once after reloading the live encounter. The old failure path called the truck home with 28 extra scrap. It now leaves the truck, caches and work assignments in place. The loss commits before another repair or save. Ninety scrap leaves 63 and a shared repair costs 39 once. Each client sees the attempt number, the feeder reading and the next action. The test counted the replay wave before advancing to the successful dawn. The [late reactor retest](reports/roundhouse-reactor-2.json) passed its 21 checks.
+
+The [two-player](reports/roundhouse-seal-2.json) and [four-player](reports/roundhouse-seal-4.json) west aisle walks passed 14 checks each. The night 50 loss leaves the pack hidden. In a separate staged save with Bullhorn down and the area clear, the real clock rolled over to day 51. The host recovered the orders. A guest followed the bridge and west apron and logged the visit. An earlier import removed the marker, portable light, prompt and log entry. Reloading restored them. A solo test caught a mission guard pursuing a reader into the shed. District guards now stop targeting people inside the dock. Both crews waited at the door for 15 seconds without taking damage. A separate solo walk used the actual map button and E. The door stays sealed.
+
+T3 supplied the recovery and inspection text with an editorial pass. Release passed 78 loss cases, 96 campaign simulations and a comparison of all 80 scripts against the serialized place. The writer now merges overlapping save requests. An in-memory store covered a lost acknowledgement, stale revision, failed reads, retries and a breach during a write. Live cloud storage and the full boss fight still need separate qualification. Studio work stayed local in LoneStarQA.
+
+Next check advanced pact installations in the yard, their actual benefits, and their cleanup on an older import. Revisit district targeting at the outer wall during travel testing.
+
 ### 07:28 · The first group and the next three
 
 [Workshop, greenhouse and resident gallery](Concepts/Roundhouse/Growth.md)

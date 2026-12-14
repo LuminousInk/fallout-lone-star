@@ -146,13 +146,13 @@ local function snapshot()
   preparation=if s.t.phase~=3 and not s.t.won then remaining else nil,
   raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,remaining)}
 end
-local busy,canSave=false,false
+local canSave=false
+local writer=Saves.writer(snapshot,function(reason)
+ warn("Campaign write",reason)
+ s.notice(nil,"Cloud save unavailable")
+end)
 local function writeCampaign()
- if not s.ownerId or Studio or busy or not canSave then return end
- busy=true
- local ok,err=Saves.write(s.ownerId,snapshot())
- if not ok then warn("Campaign write",err) s.notice(nil,"Cloud save unavailable") end
- busy=false
+ if s.ownerId and not Studio and canSave then writer.request(s.ownerId) end
 end
 local function profile(pl)
  Party.profile(s,pl,R,os.clock())
@@ -262,7 +262,7 @@ Players.PlayerRemoving:Connect(function(pl)
 end)
 for _,pl in Players:GetPlayers() do task.spawn(join,pl) end
 game:BindToClose(function()
- if not Studio then while busy do task.wait(.2) end writeCampaign() end
+ if not Studio then while writer.busy do task.wait(.2) end writeCampaign() end
 end)
 local function sendState(pl,force)
  local p,q=s.people[pl],s.runtime[pl]
@@ -283,7 +283,7 @@ local function sendState(pl,force)
  local online={}
  for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
  s.emit(pl,"State",Stream.encode(q.stream,{
-  saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(pl),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(math.min(phaseEnd,readyAt or phaseEnd)-os.clock())),
+  saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(pl),discovery=s.discovery(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(math.min(phaseEnd,readyAt or phaseEnd)-os.clock())),
   cachePads=s.cachePads,grid={power=g.power,load=g.load,demand=g.demand,tech=g.tech,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17]},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
@@ -354,7 +354,18 @@ remote.OnServerEvent:Connect(function(pl,action,d)
  end
  sendState(pl)
 end)
+local function breach()
+ if not R.breach(s.t) then return false end
+ s.clearEnemies(0)
+ table.clear(siegeQueue)
+ s.warlord=false
+ s.tower:SetAttribute("Health",s.t.core)
+ newPhase(1,nil,nil,W.NewsDefeat:format(s.t.day,s.t.scrap))
+ task.spawn(writeCampaign)
+ return true
+end
 local function siege(now)
+ if breach() then return end
  if #siegeQueue>0 and now>=spawnAt and s.count(0)<18 then
   local kind=table.remove(siegeQueue,1)
   local a=if kind=="Warboss" then math.pi/2 elseif kind=="Scrap Hauler" then math.pi/2+.38 else math.random()*math.pi*2
@@ -366,13 +377,7 @@ local function siege(now)
   s.enemy(kind,V(x,0,z),0)
   spawnAt=now+Siege.gap(phaseEnd-now,#siegeQueue)
  end
- if s.t.core<=0 then
-  s.t.defeats+=1 s.t.core=720 s.t.scrap=math.max(35,math.floor(s.t.scrap*.7))
-  s.tower:SetAttribute("Health",s.t.core)
-  s.clearEnemies(0) table.clear(siegeQueue)
-  newPhase(1) s.restocks()
-  s.notice(nil,W.NewsDefeat)
- elseif now>=phaseEnd and R.finish(s.t,#siegeQueue==0 and s.count(0)==0,s.warlord) then
+ if now>=phaseEnd and R.finish(s.t,#siegeQueue==0 and s.count(0)==0,s.warlord) then
   if s.t.won then
    Party.complete(s)
    s.clearEnemies() newPhase(1) s.updateYard()
@@ -417,7 +422,12 @@ local function step(dt)
  local alpha=math.clamp(1-(phaseEnd-now)/C.seconds[phase],0,1)
  Lighting.ClockTime=(C.clocks[phase]+alpha*(C.clocks[phase+1]-C.clocks[phase]))%24
  s.tickCars(math.min(dt,.1))
- if deployed and not s.t.won and fight>=.085 then s.tickFight(math.min(fight,.25)) fight=0 end
+ if deployed and not s.t.won and fight>=.085 then
+  s.tickFight(math.min(fight,.25)) fight=0
+  -- Resolve the lethal hit before another prompt, repair, save or state
+  -- packet can observe a zero-health yard in a still-running siege.
+  if s.t.core<=0 then breach() end
+ end
  if autosave>=70 then autosave=0 task.spawn(writeCampaign) end
  if net<.18 then return end
  net=0

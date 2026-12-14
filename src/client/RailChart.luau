@@ -3,6 +3,7 @@
 local U=require(script.Parent.Yardmaster)
 local C=require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Road=require(game:GetService("ReplicatedStorage").Shared.Road)
+local TrackPlan=require(game:GetService("ReplicatedStorage").Shared.TrackPlan)
 local Chart={}
 local rect,label,stroke,button=U.rect,U.label,U.stroke,U.button
 local rgb=Color3.fromRGB
@@ -145,9 +146,32 @@ function Chart.draw(panel,s,ctx)
   for _,node in nodes do table.insert(pts,{project(node[1],node[2])}) end
   route(map,pts,mode)
  end
- trace({{-406,56},{405,56}},"rail")
- trace({{-110,56},{-82,39},{61,39},{82,56}},"rail")
- trace({{0,-44},{0,18},{5,37},{24,52},{47,56}},"rail")
+ -- Draw the full main at the two edges. Switch to a single stroke per
+ -- track through the classification yard so all five lines stay distinct.
+ trace({{-406,56},{-178,56}},"rail")
+ trace({{178,56},{405,56}},"rail")
+ local rail=rgb(126,202,106)
+ local function path(sample,n,color)
+  local x,y=project(sample(0))
+  for k=1,n do
+   local nx,ny=project(sample(k/n))
+   stroke(map,x,y,nx,ny,2,color)
+   x,y=nx,ny
+  end
+ end
+ path(function(u) return -178+356*u,56 end,1,rail)
+ TrackPlan.each(function(key,sample,segments)
+  if key~="Through line" then path(sample,math.min(segments,6),rail) end
+ end,function(x,z)
+  local px,py=project(x,z)
+  rect(map,px-2,py-2,4,4,U.paper)
+ end)
+ for _,v in TrackPlan.buffers do
+  local px,py=project(v[1],v[2])
+  rect(map,px-1,py-2,2,5,dust)
+ end
+ path(function(u) return 45*math.sin(2*math.pi*u),-44-45*math.cos(2*math.pi*u) end,28,bank)
+ path(function(u) return 0,1-90*u end,1,rail)
  trace({{-300,120},{-156,62},{-85,35}},"road")
  trace({{40,310},{10,87}},"road")
  trace({{103,22},{103,70},{106,84},{117,93},{132,96},{220,110}},"road")
@@ -170,7 +194,7 @@ function Chart.draw(panel,s,ctx)
 	for i,l in C.locations do
 		local x,y=project(l.x,l.z)
 		-- Keep adjacent destinations readable without moving their waypoints.
-  local offset=({[1]={-40,-17},[5]={38,-5},[6]={10,7},[8]={-6,42},[9]={-13,9}})[i]
+  local offset=({[1]={6,-70},[2]={-19,0},[3]={48,-12},[5]={38,-5},[6]={10,7},[8]={-6,54},[9]={-13,9}})[i]
   local px,py=x,y
   if offset then
    x+=offset[1] y+=offset[2]
@@ -179,7 +203,7 @@ function Chart.draw(panel,s,ctx)
   end
   local icon=rect(map,x-34,y-47,68,48,dark,.12)
   symbol(icon,l.key,U.paper)
-		local cap=if i==1 then 153 else math.min(166,math.max(98,#name(i)*8.15+9))
+		local cap=if i==1 then 138 else math.min(166,math.max(98,#name(i)*8.15+9))
 		local tag=label(map,math.clamp(x-cap/2,2,566-cap),y+3,cap,19,string.upper(name(i)),15,glow,true,center)
 		tag.BackgroundColor3=dark tag.BackgroundTransparency=.02
 		tag.TextScaled=true
@@ -271,7 +295,30 @@ function Chart.draw(panel,s,ctx)
 	end
 	for i,item in points do item.hit.Activated:Connect(function() selectStop(i) end) end
 	selectStop(pick)
+	-- This stop has no entry in the public district catalog. Older saves
+	-- can close it again even if this sheet stays mounted.
+	local surveyPin
 	local function move(v)
+		if s.discovery and not surveyPin then
+			local point=s.discovery
+			local px,py=project(point.x,point.z)
+			surveyPin=rect(map,math.round(px)-3,math.round(py)-3,6,6,U.warning)
+			surveyPin.Name="DiscoveryPin"
+			stroke(surveyPin,3,3,3,-50,2,U.warning)
+			local tag=button(surveyPin,-59,-73,73,23,point.name,function()
+				if s.discovery then ctx.waypoint(100) ctx.close() end
+			end,true)
+			tag.TextSize=16
+			local function amber()
+				tag.BackgroundColor3=U.warning
+				tag.TextColor3=ink
+			end
+			amber()
+			tag.MouseLeave:Connect(amber)
+		elseif surveyPin and not s.discovery then
+			surveyPin:Destroy()
+			surveyPin=nil
+		end
 		local x,y=project(v.X,v.Z)
 		me.Position=UDim2.fromOffset(math.clamp(x-7,3,550),math.clamp(y-7,2,409))
 		local props=workspace:FindFirstChild("Interactives")

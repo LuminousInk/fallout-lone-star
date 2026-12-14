@@ -110,6 +110,13 @@ local function town(src: any): any
 		src.regions=1
 	end
 	check(src.regions==1,"region version")
+	-- The prior FLS2 record only kept a lifetime loss count. It cannot
+	-- establish when the last loss occurred, or imply a visit to the door.
+	if src.attempt==nil or src.inspectDay==nil then
+		src=table.clone(src)
+		if src.attempt==nil then src.attempt=1 end
+		if src.inspectDay==nil then src.inspectDay=0 end
+	end
 	scalars(src, t)
 	num(t.allies,0,127,"alliances")
 	num(t.sponsored,0,127,"sponsors")
@@ -131,6 +138,9 @@ local function town(src: any): any
 	end
 	num(t.folio,0,63,"discovery mask")
 	num(t.day, 1, 60, "day")
+	num(t.defeats,0,1e12,"defeats")
+	num(t.attempt,1,t.defeats+1,"current attempt")
+	num(t.inspectDay,0,t.day,"inspection day")
  check(type(src.name)=="string" and #src.name<=24 and not string.find(src.name,"[^%w %-'%.]"),"settlement name")
  t.name=src.name
  num(t.flagBase,1,#Catalog.colors,"flag base")
@@ -147,6 +157,7 @@ local function town(src: any): any
  end
  check(not t.won or (t.day==60 and t.phase==1),"victory")
  check(not t.orders or (t.day>50 and t.readDay>50),"orders")
+ check(t.inspectDay==0 or (t.orders and t.inspectDay>=t.readDay),"inspection history")
  check(t.refuge==0 or t.orders,"drivers")
  check(t.maxCore==Rules.maxCore(t),"roundhouse")
  check(not t.generator or t.shed,"shed")
@@ -437,4 +448,26 @@ function Saves.write(ownerId: number, record: any): (boolean, string?)
 	return true, nil
 end
 
+-- One writer per private campaign. If an autosave is waiting for storage,
+-- replay a single fresh snapshot after it commits. A queue of older snapshots
+-- could otherwise erase a more recent recovery or player departure.
+function Saves.writer(snapshot: () -> any, failed: (any) -> ())
+ local state={busy=false}
+ local pending=false
+ function state.request(ownerId: number)
+  if studio or loaded[ownerId]==nil then return end
+  if state.busy then pending=true return end
+  state.busy=true
+  repeat
+   pending=false
+   local ran,ok,err=pcall(function() return Saves.write(ownerId,snapshot()) end)
+   if not ran or not ok then
+    local reported,reason=pcall(failed,if ran then err else ok)
+    if not reported then warn("Campaign notice failed",reason) end
+   end
+  until not pending
+  state.busy=false
+ end
+ return state
+end
 return Saves
