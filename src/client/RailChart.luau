@@ -243,6 +243,16 @@ function Chart.draw(panel,s,ctx)
 	local pick=ctx.tracked() or 1
 	if not points[pick] then pick=1 end
 	local inspector=rect(panel,584,0,312,426,ink,1)
+	local travel
+	local function restriction()
+		return Rules.travelBlock(s.town,pick,s.travelWait,s.car,s.down)
+	end
+	local function updateTravel()
+		local reason=restriction()
+		local caption=if reason=="TravelHint" then C.copy.TravelWait:format(s.travelWait)
+			elseif reason then C.copy.TravelClosed else C.copy.TravelOpen
+		if travel.Text~=caption then travel.Text=caption end
+	end
 	local function selectStop(i)
 		pick=i
 		inspector:ClearAllChildren()
@@ -276,11 +286,15 @@ function Chart.draw(panel,s,ctx)
 		button(inspector,0,335,149,43,"TRACK",function()
 			ctx.waypoint(i) ctx.close() ctx.notify("Tracking "..name(i))
 		end,true)
-		local open=known and s.town.phase~=3
-		button(inspector,160,335,150,43,if open then "TRAVEL" else "CLOSED",function()
-			if open then ctx.send("Travel",{id=i}) ctx.close()
-			else ctx.notify(if known then "Travel closes during a siege" else "Secure this district to open travel") end
+		travel=button(inspector,160,335,150,43,C.copy.TravelOpen,function()
+			if pick~=i then return end
+			local reason=restriction()
+			if reason then ctx.notify(C.copy[reason]) return end
+			ctx.send("Travel",{id=i})
+			ctx.close()
 		end,false)
+		travel.Name="Travel"
+		updateTravel()
 		table.clear(keys)
 		if s.town.truck or s.town.buggy then
 			for slot,row in Road.slots do
@@ -393,6 +407,8 @@ function Chart.draw(panel,s,ctx)
 			points[1].tag.Text=string.upper(name(1))
 			local destination=if reopen and points[ctx.tracked()] then ctx.tracked() else pick
 			selectStop(destination)
+		else
+			updateTravel()
 		end
 		move(ctx.pos())
 	end

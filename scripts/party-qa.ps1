@@ -1,5 +1,5 @@
 # Run only in the dedicated, unpublished place, with its source synced first.
-param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor,[switch]$Haul,[switch]$Berths,[switch]$Regions,[switch]$Survey,[switch]$Outer,[switch]$Atlas,[switch]$Breach,[switch]$Seal,[switch]$Stations,[switch]$Relief,[switch]$Calls,[switch]$Ledger,[switch]$Contract,[switch]$Rebuild,[switch]$Yard,[switch]$Growth)
+param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor,[switch]$Haul,[switch]$Berths,[switch]$Regions,[switch]$Survey,[switch]$Outer,[switch]$Atlas,[switch]$Breach,[switch]$Seal,[switch]$Stations,[switch]$Relief,[switch]$Calls,[switch]$Ledger,[switch]$Contract,[switch]$Rebuild,[switch]$Yard,[switch]$Shifts,[switch]$Growth,[ValidateSet(1,2,3)][int]$Difficulty=3)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $oldPlace=$env:PLACE
@@ -14,19 +14,21 @@ try {
   throw 'Expected one unpublished LoneStarQA.rbxl open in Edit mode.'
  }
  $code=(Get-Content -LiteralPath scripts/coop.luau -Raw -Encoding utf8).Replace('local CLIENT_COUNT = 2',"local CLIENT_COUNT = $Count")
+ if($PSBoundParameters.ContainsKey('Difficulty') -and !$Calls){throw 'Use -Difficulty with -Calls'}
  $suite='coop'
  if($Outer){$Survey=[switch]::Present}
  if($Survey -and $Count -ne 4){throw 'Use -Count 4 for the walking survey'}
- if(@($Grid,$Reactor,$Opening,$Convoy,$Haul,$Berths,$Regions,$Atlas,$Breach,$Seal,$Stations,$Relief,$Calls,$Ledger,$Contract,$Rebuild,$Yard,$Growth,$Survey|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
- if($Opening -or $Convoy -or $Grid -or $Reactor -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Contract -or $Rebuild -or $Yard -or $Growth -or $Survey){
+ if(@($Grid,$Reactor,$Opening,$Convoy,$Haul,$Berths,$Regions,$Atlas,$Breach,$Seal,$Stations,$Relief,$Calls,$Ledger,$Contract,$Rebuild,$Yard,$Shifts,$Growth,$Survey|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
+ if($Opening -or $Convoy -or $Grid -or $Reactor -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Contract -or $Rebuild -or $Yard -or $Shifts -or $Growth -or $Survey){
   $suite='opening'
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($source.Contains(']====]')){throw 'Unexpected delimiter in opening module'}
   $code=$code.Replace('local OPENING_SOURCE = nil',("local OPENING_SOURCE = [====["+$source+"]====]"))
  }
- if($Convoy -or $Reactor -or $Grid -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Contract -or $Rebuild -or $Yard -or $Growth -or $Survey){
-  $suite=if($Breach){'breach'}elseif($Seal){'seal'}elseif($Stations){'stations'}elseif($Relief){'relief'}elseif($Calls){'calls'}elseif($Ledger){'ledger'}elseif($Contract){'contract'}elseif($Rebuild){'rebuild'}elseif($Yard){'yard'}elseif($Growth){'growth'}elseif($Atlas){'atlas'}elseif($Regions){'regions'}elseif($Survey){'survey'}elseif($Grid){'grid'}elseif($Reactor){'reactor'}elseif($Haul){'haul'}elseif($Berths){'berths'}else{'convoy'}
+ if($Convoy -or $Reactor -or $Grid -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Contract -or $Rebuild -or $Yard -or $Shifts -or $Growth -or $Survey){
+  $suite=if($Breach){'breach'}elseif($Seal){'seal'}elseif($Stations){'stations'}elseif($Relief){'relief'}elseif($Calls){'calls'}elseif($Ledger){'ledger'}elseif($Contract){'contract'}elseif($Rebuild){'rebuild'}elseif($Yard){'yard'}elseif($Shifts){'shifts'}elseif($Growth){'growth'}elseif($Atlas){'atlas'}elseif($Regions){'regions'}elseif($Survey){'survey'}elseif($Grid){'grid'}elseif($Reactor){'reactor'}elseif($Haul){'haul'}elseif($Berths){'berths'}else{'convoy'}
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
+  if($Calls){$source=$source.Replace('local difficulty=3',"local difficulty=$Difficulty")}
   if($Outer){
    $source=$source.Replace('local group = 1','local group = 2')
    $suite='outer'
@@ -36,6 +38,7 @@ try {
  }
  $code+="`nreturn http:JSONEncode(report)"
  $name="$suite-$Count"
+ if($Calls -and $Difficulty -ne 3){$name="calls-d$Difficulty-$Count"}
  New-Item -ItemType Directory -Force -Path build | Out-Null
  $payload=@{datamodel_type='Edit';code=$code}|ConvertTo-Json -Compress
  [System.IO.File]::WriteAllText((Join-Path $PWD "build/$name.json"),$payload)
@@ -57,7 +60,7 @@ try {
  }elseif($Relief){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Original roster'){throw 'Incomplete Relief test'}
  }elseif($Calls){
-  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Next roadside'){throw 'Incomplete Calls test'}
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Trade' -or $report.route[-1].difficulty -ne $Difficulty){throw 'Incomplete Calls test'}
  }elseif($Ledger){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Payroll paid'){throw 'Incomplete Ledger test'}
  }elseif($Contract){
@@ -66,6 +69,8 @@ try {
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Original yard restored'){throw 'Incomplete Rebuild test'}
  }elseif($Yard){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Repaired wall restored'){throw 'Incomplete workshop test'}
+ }elseif($Shifts){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'All complete'){throw 'Incomplete crew board test'}
  }elseif($Growth){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Growth restored'){throw 'Incomplete resident forecast test'}
  }elseif($Atlas){

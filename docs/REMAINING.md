@@ -19,13 +19,13 @@ The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [pro
 
 - [x] Make the payroll preview agree with the actual payer if the founder is absent, a member is undeployed or leadership changes. Test unaffordable guards and all three recipes.
 - [x] Deliver the Wattz emergency contract. Check alliance, siege, price, shared purchase limit, immediate help, expiry and import. Reject simultaneous duplicate charges.
-- [x] Play the opening through Ticket, a chosen name and flag, a dry yard, a roof, water, pilot power, settlers and trade. The [two-player test](../reports/roundhouse-calls-2.json) set the name and flag through the deployment action, woke Ticket on difficulty 1 and switched to a spent start on difficulty 3.
-- [ ] Repeat with the same difficulty from registration through trade on all three settings. Check the actual name and flag controls.
+- [x] Play the opening through Ticket, a chosen name and flag, a dry yard, a roof, water, pilot power, settlers and trade. The [two-player test](../reports/roundhouse-calls-2.json) set the name and flag through the deployment action and kept the same difficulty through a spent start.
+- [x] Repeat with the same difficulty from registration through trade on all three settings. Check the actual name and flag controls.
 - [x] Exercise a single town through all five reactor states, governor retrieval, the two-pact gate, the day 45 gate, a breach and a retry.
 - [x] Check first-person movement and construction together. Exercise rotation, snapping, free alignment, cargo towing, contested claims, repair, refund, destruction and reloading.
-- [ ] Verify the ten managed plots, worker priority, disconnected power, storage and production caps, settler losses and recovery. Compare the preview with actual dawn output.
+- [x] Verify the ten managed plots, worker priority, disconnected power, storage and production caps, settler losses and recovery. Compare the preview with actual dawn output.
 
-[Workshop, contracts and reactor evidence](../Concepts/Roundhouse/Contract.md) · Day 1 used scripted travel and live interactions. The test advanced the first night, then jumped from day 2 to day 44 in the same save. The ledger and contracts used staged towns. The 27 spent starts passed offline. The complete Ticket route on all three difficulties and the plot audit are still open. Physical gamepad and phone checks remain in step 7.
+[Workshop, contracts and reactor evidence](../Concepts/Roundhouse/Contract.md) · Day 1 used scripted travel and live interactions. The test advanced the first night, then jumped from day 2 to day 44 in the same save. The ledger and contracts used staged towns. The 27 spent starts passed offline. [Studio results](../Concepts/Roundhouse/Crews.md) cover all three settings with two and four players and the ten plot types across five working nights. The tests stage lost supplies and advance the night clock. Physical gamepad and phone checks remain in step 7.
 
 ## 2. Monday 11:36 a.m. to 4:36 p.m. · Travel and recovery
 
@@ -33,6 +33,8 @@ The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [pro
 - [ ] Check finite loot, quest ownership, bounty payments, dungeons, enemy strongholds and the Atlas recovery and upgrade path. Try leaving and resuming with partial progress.
 - [ ] Drive both vehicles with a passenger. Verify fuel, cargo, dismount, parked construction exclusion, stalled recovery, passenger handoff and night return.
 - [ ] Exercise a player death, rescue, late join, failed trip and an interrupted trip across export and import. Prevent duplicate loot or missing vehicles.
+
+[58 solo checks](../reports/roundhouse-timetable.json) cover eight outbound trips on a staged claim list, six phone pins, immediate return denials and two timed journeys home. The other six returns, site interactions and split-party trips remain open.
 
 ## 3. Monday 4:36 p.m. to 10:36 p.m. · Role-playing and diplomacy
 

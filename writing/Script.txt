@@ -365,3 +365,40 @@ SnapYes SNAP ON
 SnapNo SNAP OFF
 BuildUnsnapped Snapping off. Pieces place where you aim.
 BuildAligned Snapped to the neighboring barrier.
+ShiftBoard Plot Crews
+ShiftBack Back to Yard
+ShiftNote Priority gives one spare worker after jobs are staffed. Shops use their own operators.
+ShiftEmpty No eligible plots. Build a home, well or business to assign crews.
+ShiftWork Crew at work
+ShiftWait Unassigned
+ShiftFinish Upgrade at dawn
+ShiftShop Operator builds
+ShiftFree Needs 1 spare
+ShiftPick Prioritize Plot
+ShiftDrop Clear Priority
+ShiftTaken A teammate changed priority. Check it and try again.
+ShiftOff Switched off
+ShiftHalt No more upgrades
+ShiftMorning Dawn Result
+ShiftSpare Free Crew Tonight
+ShiftGoal Dawn Upgrades
+ShiftLot Plot
+ShiftHalf Repair first
+ShiftPin Priority
+ShiftCurrent Status
+ShiftTop At max tier
+ShiftLink Grid link cut
+ShiftPower Not enough MW
+ShiftStaff No free crew
+ShiftDelay Loses power or crew tonight. No upgrade.
+ShiftNoDay No dawn upgrades once day 60 begins.
+TravelOpen TRAVEL
+TravelClosed LOCKED
+TravelWait TRAVEL %ds
+TravelHint You can still leave on foot while you wait.
+TravelSiege Travel closes during a siege.
+TravelSeat Get out of your vehicle before you travel.
+TravelClaim Secure the district to open travel.
+TravelDown Wait for a revive before you travel.
+TravelBlocked Arrival point blocked. Try again.
+TravelWon Travel ends after the final defense.

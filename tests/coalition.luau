@@ -447,6 +447,7 @@ do
  assert(not s.grid.plots[well.uid] and s.grid.staff==1 and s.grid.water==0)
  print("PASS managed lots, save guards, crew contention, dawn gates, voluntary release, repair thresholds and tier output")
 end
+require("./projects")(R,C,s,Saves)
 do
  local Route=module("server/WorkerRoute",env)
  local vec=rb.Vector3.new

@@ -79,7 +79,7 @@ function Story.install(s)
    if pl~=s.leader then s.notice(pl,"Waiting for the crew leader to name the settlement.") return false end
    if not s.int(d.difficulty,1,3) or not identity(s,pl,d) then return false end
    t.difficulty=d.difficulty
-   t.scrap=({38,22,10})[d.difficulty]
+   t.scrap=C.difficulties[d.difficulty].scrap
   end
   if p.class==0 then R.origin(p,d.id) q.hp=R.health(p) end
   q.deployed=true q.grace=os.clock()+4

@@ -4,6 +4,8 @@ local shared=game:GetService("ReplicatedStorage").Shared
 local C=require(shared.Catalog)
 local route=require(script.Parent.Opening)
 local Trip={log={},act=route.act}
+local difficulty=3
+Trip.difficulty=difficulty
 local saves=0
 function Trip.dialogue(data,dispatch)
  if data.speaker=="Ticket  /  Conductor" then
@@ -14,10 +16,11 @@ function Trip.dialogue(data,dispatch)
  end
 end
 function Trip.save() saves+=1 end
-function Trip.stage(record,options)
+function Trip.stage(record)
  local t=record.town
  assert(t.awake,"Wake Ticket before staging the lost supplies")
- t.difficulty=options.difficulty t.scrap=0
+ assert(t.difficulty==difficulty,"Unexpected opening difficulty")
+ t.scrap=0
  record.stock.taken=15
  for _,p in record.people do p.caps=0 end
 end
@@ -27,6 +30,7 @@ function Trip.read(s,root)
  local t=s.town
  a.awake=t.awake a.spoken=s.p.spoken
  a.difficulty=t.difficulty a.step=t.call a.guide=s.objective and s.objective.guide a.exports=saves
+ a.base=t.flagBase a.ink=t.flagInk a.mark=t.flagMark
  a.xp=s.p.xp a.kits=s.p.meds a.day=t.day a.scrap=t.scrap a.caps=s.p.caps a.water=s.grid.water
  local pin=game.Players.LocalPlayer.PlayerGui:FindFirstChild("FieldBearing",true)
  local tag=pin and pin:FindFirstChildOfClass("TextLabel")
@@ -60,7 +64,11 @@ function Trip.exercise(signal,reports,leader,await,all)
   signal:FireClient(leader,"RejoinRaid",{})
  end
  local function check(label,fn)
-  all(label,9,function(s) return s.opening and fn(s,s.opening) end)
+  all(label,9,function(s)
+   local a=s.opening
+   return a and a.difficulty==difficulty and a.base==2 and a.ink==3 and a.mark==5
+    and s.settlement=="Coyote Yard" and a.awake and fn(s,a)
+  end)
  end
  local function use(pl,prompt,action)
   signal:FireClient(pl,"Opening",{prompt=prompt,action=action})
@@ -89,9 +97,9 @@ function Trip.exercise(signal,reports,leader,await,all)
  end)
  log("Conductor online")
  save(1)
- signal:FireClient(leader,"Stage",{difficulty=3})
+ signal:FireClient(leader,"Stage",{})
  check("No caps, scrap, market or local cases",function(s,a)
-  return s.scrap==0 and s.caps==0 and not s.market and s.cacheCount==0 and a.difficulty==3
+  return s.scrap==0 and s.caps==0 and not s.market and s.cacheCount==0
    and a.guide=="Exchange" and a.step==0 and live("Phone1")
  end)
  log("Spent")
@@ -143,5 +151,11 @@ function Trip.exercise(signal,reports,leader,await,all)
    and a.step==0 and live("Phone2")
  end)
  log("Next roadside")
+ task.wait(.48)
+ signal:FireClient(leader,"Buy",{id=3})
+ check("First purchase changes shared stock and only the buyer's pay",function(s)
+  return s.day==2 and s.market and s.pop==3 and s.scrap==24 and s.caps==(if s.leader then 33 else 65)
+ end)
+ log("Trade")
 end
 return Trip

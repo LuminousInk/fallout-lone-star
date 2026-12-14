@@ -35,6 +35,36 @@ local dayFive=R.wave(5,4,30)
 assert(dayFive[#dayFive]=="Colossus" and #dayFive>#R.wave(1,1,0))
 for day=1,60 do for _,kind in R.wave(day,4,70) do assert(C.enemies[kind]) end end
 assert(#C.difficulties==3 and #C.classes==9)
+for i,stock in {38,22,10} do assert(C.difficulties[i].scrap==stock) end
+do
+ local road=R.town()
+ assert(R.travelWait(road,nil,100)==0)
+ for i=1,#C.locations do
+  road.claimed[i]=false
+  assert(R.travelBlock(road,i,0)== "TravelClaim")
+  road.claimed[i]=true
+  for phase=1,3 do
+   road.phase=phase
+   assert(R.travelBlock(road,i,0)==(if phase==3 then "TravelSiege" else nil))
+   if phase==3 then continue end
+   assert(R.travelBlock(road,i,0,true)=="TravelSeat")
+   assert(R.travelBlock(road,i,0,nil,true)=="TravelDown")
+   for _,bits in {0,32} do
+    road.allies=bits
+    local duration=if bits==0 then 15 else 7.5
+    for k=0,160 do
+     local wait=R.travelWait(road,100,100+k/10)
+     assert(wait==math.max(0,math.ceil(duration-k/10)))
+     assert(R.travelBlock(road,i,wait)==(if k/10<duration then "TravelHint" else nil))
+    end
+   end
+  end
+  road.phase=1
+ end
+ road.won=true
+ assert(R.travelBlock(road,1,0)=="TravelWon")
+ print("PASS 5796 travel timers with and without riders, all nine stops, seat, down, siege and completion")
+end
 for i=1,9 do
  local avatar=R.player() R.origin(avatar,i)
  assert(avatar.class==i)

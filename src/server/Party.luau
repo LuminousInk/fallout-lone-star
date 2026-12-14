@@ -43,6 +43,12 @@ function Party.count(runtime: any): number
 	for _,q in runtime do if q.deployed then count+=1 end end
 	return count
 end
+-- Heartbeat dt includes time spent loading before the campaign starts.
+-- Use the same monotonic instant for the display and any paused save.
+function Party.remaining(deadline:number,duration:number,now:number,pausedAt:number?,readyAt:number?):number
+	local untilTime=if readyAt and not pausedAt then math.min(deadline,readyAt) else deadline
+	return math.clamp(untilTime-(pausedAt or now),0,duration)
+end
 -- A one-second ready countdown can be cancelled by a new deployment or a vote change.
 function Party.countdown(runtime: any, prior: number?, now: number): number?
 	local present=false

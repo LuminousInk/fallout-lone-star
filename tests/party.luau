@@ -1,5 +1,20 @@
 --!nonstrict
 local Party=require("../src/server/Party")
+for _,duration in {420,90,180} do
+ for _,remaining in {0,.5,19,duration} do
+  for _,elapsed in {0,.03,30,4000,80000} do
+   local paused=42
+   local timer=paused+remaining
+   local now=paused+elapsed
+   assert(Party.remaining(timer,duration,now,paused)==remaining)
+   assert(Party.remaining(timer,duration,now,paused,41)==remaining)
+   assert(math.abs(Party.remaining(timer+elapsed,duration,now)-remaining)<.0001)
+   assert(math.abs(Party.remaining(timer+elapsed,duration,now,nil,now+1)-math.min(remaining,1))<.0001)
+  end
+ end
+ assert(Party.remaining(duration+10,duration,0)==duration)
+end
+print("PASS frozen registration, pending ready vote, resume and bounded timers")
 local a,b,c={UserId=5},{UserId=1},{UserId=6}
 local rt={[a]={deployed=true,ready=true},[b]={},[c]={deployed=true}}
 assert(Party.count(rt)==2 and Party.elect(rt,b)==b and Party.elect(rt,nil)==a)

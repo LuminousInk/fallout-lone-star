@@ -154,13 +154,13 @@ local function dial(p,x,y)
 	local needle=rect(p,x-42,y-42,84,84,black,1)
 	rect(needle,40,5,5,20,brown,.16,2)
 	rect(needle,41,5,2,18,bevel)
-	local button=Instance.new("TextButton")
-	button.Name="Tuning dial"
-	button.Text="" button.BackgroundTransparency=1
-	button.Position=UDim2.fromOffset(x-44,y-44)
-	button.Size=UDim2.fromOffset(88,88)
-	button.Parent=p
-	return button,needle
+	local dialInput=Instance.new("TextButton")
+	dialInput.Name="Tuning dial"
+	dialInput.Text="" dialInput.BackgroundTransparency=1
+	dialInput.Position=UDim2.fromOffset(x-44,y-44)
+	dialInput.Size=UDim2.fromOffset(88,88)
+	dialInput.Parent=p
+	return dialInput,needle
 end
 local function key(p,x,name)
 	-- Individual switches lower into their black key wells.
@@ -330,11 +330,11 @@ function YM.create(gui)
 		root.Position=UDim2.fromScale(.49,.69)
 		Tween:Create(root,TweenInfo.new(.24,Enum.EasingStyle.Quint),{Position=UDim2.fromScale(.5,.505)}):Play()
 	end
-	function api.refresh(s,phase)
+	function api.refresh(s,phase,startingScrap)
 		local t=s.town
 		day.Text=("DAY %02d   %s"):format(t.day,string.upper(phase))
 		clock.Text=("%d:%02d    YARD %d%%"):format(math.floor(s.clock/60),s.clock%60,math.ceil(100*t.core/t.maxCore))
-		ledger.Text=("%d CAPS   /   %d SCRAP   /   %d SETTLERS"):format(s.p.caps,t.scrap,t.pop)
+		ledger.Text=("%d CAPS   /   %d SCRAP   /   %d SETTLERS"):format(s.p.caps,startingScrap or t.scrap,t.pop)
 		local raid=t.phase==3
 		if raid~=lastRaid then
 			redLamp.Visible=raid

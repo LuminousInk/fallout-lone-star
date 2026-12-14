@@ -113,22 +113,21 @@ require(script.Parent.Story).install(s)
 require(script.Parent.FieldPapers).install(s)
 local phaseEnd,readyAt=0,nil
 local siegeQueue,spawnAt={},0
-local raidPausedAt=nil
+local pausedAt=nil
 local function newPhase(phase,raid,preparation,dawnNews)
  readyAt=nil
- raidPausedAt=nil
  s.t.phase=phase
  s.syncRelief()
  s.stationPhase(phase)
  s.calls()
- phaseEnd=os.clock()+(preparation or C.seconds[phase])
+ local now=os.clock()
+ pausedAt=if Party.count(s.runtime)==0 then now else nil
+ phaseEnd=now+(preparation or C.seconds[phase])
  for _,q in s.runtime do q.ready=false end
  workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==1)
  if phase==3 and raid then
-  local now=os.clock()
   phaseEnd=now+raid.seconds
   siegeQueue,spawnAt=Siege.resume(s,raid,now,V)
-  if Party.count(s.runtime)==0 then raidPausedAt=now end
  elseif phase==3 then
   s.raidRadio()
   s.warlord=false
@@ -144,10 +143,10 @@ local function snapshot()
  local people=table.clone(s.offline)
  for pl,p in s.people do people[tostring(pl.UserId)]=Party.archive(p,s.runtime[pl]) end
  local now=os.clock()
- local remaining=math.clamp(phaseEnd-now,0,C.seconds[s.t.phase])
+ local remaining=Party.remaining(phaseEnd,C.seconds[s.t.phase],now,pausedAt)
  return {yardLayout=2,freight=true,town=s.t,buildings=s.b,people=people,stock=s.stock,fleet=Fleet.capture(s.cars,s.t),
   preparation=if s.t.phase~=3 and not s.t.won then remaining else nil,
-  raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,remaining)}
+  raid=Siege.capture(s,siegeQueue,spawnAt,pausedAt or now,remaining)}
 end
 local canSave=false
 local writer=Saves.writer(snapshot,function(reason)
@@ -261,7 +260,11 @@ Players.PlayerRemoving:Connect(function(pl)
  Party.depart(s,pl)
  s.leader=Party.elect(s.runtime,s.leader)
  s.regrid()
- if Party.count(s.runtime)==0 then task.spawn(writeCampaign) elseif not s.t.won then s.pledge() end
+ if Party.count(s.runtime)==0 then
+  pausedAt=pausedAt or os.clock()
+  readyAt=nil
+  task.spawn(writeCampaign)
+ elseif not s.t.won then s.pledge() end
 end)
 for _,pl in Players:GetPlayers() do task.spawn(join,pl) end
 game:BindToClose(function()
@@ -305,7 +308,8 @@ local function sendState(pl,force)
  local online={}
  for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
  s.emit(pl,"State",Stream.encode(q.stream,{
-  saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(pl),discovery=s.discovery(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(math.min(phaseEnd,readyAt or phaseEnd)-os.clock())),
+  travelWait=R.travelWait(s.t,q.travel,os.clock()),
+  saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(pl),discovery=s.discovery(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.ceil(Party.remaining(phaseEnd,C.seconds[s.t.phase],os.clock(),pausedAt,readyAt)),
   cachePads=s.cachePads,grid={power=g.power,load=g.load,demand=g.demand,tech=g.tech,craft=g.craft,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17],posts=g.counts[14]},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
@@ -415,21 +419,20 @@ end
 local fight,net,autosave=0,0,0
 local function step(dt)
  if loading then return end
- if not next(s.people) then
-  if s.t.phase==3 then raidPausedAt=raidPausedAt or os.clock() end
-  phaseEnd+=dt readyAt=nil return
- end
  local deployed=Party.count(s.runtime)>0
  local now=os.clock()
- if s.t.phase==3 then
-  if not deployed then
-   raidPausedAt=raidPausedAt or now
-  elseif raidPausedAt then
-   local idle=now-raidPausedAt
+ if not deployed then
+  pausedAt=pausedAt or now
+  readyAt=nil
+  if not next(s.people) then return end
+ elseif pausedAt then
+  local idle=now-pausedAt
+  phaseEnd+=idle
+  if s.t.phase==3 then
    spawnAt+=idle
    for _,e in s.enemies do if e.zone==0 then e.cool+=idle end end
-   raidPausedAt=nil
   end
+  pausedAt=nil
  end
  if Studio and workspace:GetAttribute("AdvancePhase")==true then
   workspace:SetAttribute("AdvancePhase",false) phaseEnd=now
@@ -437,11 +440,12 @@ local function step(dt)
  end
  fight+=dt net+=dt autosave+=dt
  if s.t.phase~=3 and not s.t.won then readyAt=Party.countdown(s.runtime,readyAt,now) end
- if not deployed or s.t.won then phaseEnd+=dt
- elseif s.t.phase==3 then siege(now)
- elseif now>=phaseEnd or (readyAt and now>=readyAt) then newPhase(s.t.phase+1) end
+ if deployed and not s.t.won then
+  if s.t.phase==3 then siege(now)
+  elseif now>=phaseEnd or (readyAt and now>=readyAt) then newPhase(s.t.phase+1) end
+ end
  local phase=s.t.phase
- local alpha=math.clamp(1-(phaseEnd-now)/C.seconds[phase],0,1)
+ local alpha=if s.t.won then 0 else 1-Party.remaining(phaseEnd,C.seconds[phase],now,pausedAt)/C.seconds[phase]
  Lighting.ClockTime=(C.clocks[phase]+alpha*(C.clocks[phase+1]-C.clocks[phase]))%24
  s.tickCars(math.min(dt,.1))
  if deployed and not s.t.won and fight>=.085 then

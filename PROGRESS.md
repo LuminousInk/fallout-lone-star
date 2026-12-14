@@ -2,6 +2,18 @@
 
 ## Monday, December 14 · Pacific
 
+### 09:58 · Settlement and economy checked in Studio
+
+[Registration, plot controls and multiplayer evidence](Concepts/Roundhouse/Crews.md) · [Remaining checklist](docs/REMAINING.md)
+
+A solo keyboard and mouse run exposed three errors. Registration could show 7:02, the preview always gave 22 scrap and Yard kept the old name after a successful edit. The clock now holds at seven minutes until deployment and freezes when the last deployed member leaves. Difficulty and inventory share the same supply table. The open page now responds to the name and flag update. Rechecked the three amounts, an empty name, color swaps and the change from Coyote Yard to Mesquite.
+
+Two and four clients passed 20 checks apiece on each of the three settings. The group woke Ticket, lost supplies in a fixture, recovered through the call, restored twice, advanced the first night and bought scrap. No difficulty switches. Each group also passed 33 growth checks and 35 crew checks. Plot Crews shows current staffing and the dawn forecast, preserves one priority through saves, rejects stale competing orders and releases completed projects. All ten plots reached tier 3 after five funded nights. The tests stage the grid and accelerate time.
+
+The 09:00 review is recorded below. T3 drafted and revised the crew and map labels. Release checks included 96 simulations, 180 plot conditions and 5,796 travel rule cases. No modeling, cloud jobs or publication. The continuous co-op campaign, live moderation and physical devices remain open.
+
+Map travel now shares one availability check and countdown with the server. The [solo timetable test](reports/roundhouse-timetable.json) visited all eight outlying stops from home with staged ownership. It checked road phone projections and rejected instant returns. Two full waits tested the Asphalt Comanches benefit and ordinary travel. Return trips from the other six, split parties, actual claims, field papers and meeting points still need verification. Run `./scripts/timetable.ps1` from the synced private QA copy in Edit.
+
 ### 09:27 · Gameplay only, with the remaining run in order
 
 Diego paused modeling until he connects Meshy. The scheduled work now follows the [remaining checklist](docs/REMAINING.md). This supersedes the art priorities below. This pass changed no models and used no cloud workers. The original alpha remains on main.

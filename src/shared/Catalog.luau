@@ -32,9 +32,9 @@ C.classes={
  {name="The Rust Bucket",trait="Assault robot  /  Resist 18% of damage",line=W.RustBucketIntro},
 }
 C.difficulties={
- {name="Drifter",detail="Smaller raids • more starting scrap"},
- {name="Dust Bowl",detail="Standard raids • lean supplies"},
- {name="Dead Sun",detail="Larger raids • tougher Ironhides"},
+ {name="Drifter",scrap=38,detail="Smaller raids • more starting scrap"},
+ {name="Dust Bowl",scrap=22,detail="Standard raids • lean supplies"},
+ {name="Dead Sun",scrap=10,detail="Larger raids • tougher Ironhides"},
 }
 C.colors={"184636","E8DDB1","8D382A","D29F45","32465D","191F1A","8FABA1","834B62"}
 C.emblems={"★","◆","☀","▲","✚","●","⚡","▼"}

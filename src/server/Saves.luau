@@ -115,12 +115,13 @@ local function town(src: any): any
 	check(src.regions==1,"region version")
 	-- The prior FLS2 record only kept a lifetime loss count. It cannot
 	-- establish when the last loss occurred, or imply a visit to the door.
-	if src.attempt==nil or src.inspectDay==nil or src.call==nil or src.relief==nil then
+	if src.attempt==nil or src.inspectDay==nil or src.call==nil or src.relief==nil or src.priority==nil then
 		src=table.clone(src)
 		if src.attempt==nil then src.attempt=1 end
 		if src.inspectDay==nil then src.inspectDay=0 end
 		if src.call==nil then src.call=0 end
 		if src.relief==nil then src.relief=false end
+		if src.priority==nil then src.priority=0 end
 	end
 	scalars(src, t)
 	num(t.allies,0,127,"alliances")
@@ -343,6 +344,13 @@ local function clean(record: any): any
 		out.buildings[i] = b
 	end
 	check(#out.buildings-cargoCount<=90,"structure count")
+	if out.town.priority~=0 then
+		local found=false
+		for _,b in out.buildings do
+			if b.uid==out.town.priority and Rules.mayPrioritize(b) then found=true break end
+		end
+		check(found,"plot priority")
+	end
 	rehouse(out,moving)
 	if oldTown then Rules.prime(out.town,out.buildings) end
 	return out

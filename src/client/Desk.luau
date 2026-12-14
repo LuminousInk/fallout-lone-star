@@ -9,6 +9,7 @@ local Chart=require(script.Parent.RailChart)
 local Roster=require(script.Parent.Roster)
 local PaperLog=require(script.Parent.PaperLog)
 local Exchange=require(script.Parent.Exchange)
+local ShiftBoard=require(script.Parent.ShiftBoard)
 local Desk={}
 local rect,label,button=YM.rect,YM.label,YM.button
 local ink,green,paper,dust,dim,amber=YM.ink,YM.phosphor,YM.paper,YM.soft,YM.dim,YM.warning
@@ -125,12 +126,18 @@ function Desk.new(gui,ctx)
 	local saveBox,roster,chartRoot,chartUpdate,ending
 	local cached,last="",nil
 	local books=false
+	local projects=false
 	local entries,selected={},nil
 	local function send(act,id,mode,tier)
 		return function() ctx.send(act,{id=id,mode=mode,tier=tier}) end
 	end
 	local function isForm()
 		return api.page=="Register" or api.page=="Identity"
+	end
+	local function refreshCase(s)
+		local t=s.town
+		local choice=if api.page=="Register" and t.name=="" and s.leader then C.difficulties[roster.draft.difficulty] else nil
+		shell.refresh(s,C.phases[t.phase],choice and choice.scrap)
 	end
 	local function draw()
 		local page=api.page
@@ -140,7 +147,7 @@ function Desk.new(gui,ctx)
 		if chartRoot then chartRoot.Parent=nil end
 		bar:ClearAllChildren()
 		panel:ClearAllChildren()
-		shell.refresh(s,C.phases[s.town.phase])
+		refreshCase(s)
 		local p,t,g=s.p,s.town,s.grid
 		local roles=if isForm() then {"BACK","CHANGE","NEXT","SIGN ON"} else {"STATUS","ROUTE","SWITCH","DISPATCH"}
 		for i,b in shell.keys do b.Text=roles[i] end
@@ -173,6 +180,8 @@ function Desk.new(gui,ctx)
 				chartRoot.Parent=panel
 				chartUpdate(s,true)
 			end
+		elseif page=="Town" and projects then
+			ShiftBoard.draw(panel,s,ctx,function() projects=false draw() end)
 		elseif page=="Town" then
 			local height=347
 			for _,b in s.buildings do height+=if R.plot(b.id) then 101 else 66 end
@@ -181,7 +190,8 @@ function Desk.new(gui,ctx)
 			label(f,7,0,592,35,string.upper(townName(t)),22,paper,true).TextTruncate=Enum.TextTruncate.AtEnd
 			button(f,615,1,262,31,if s.leader and not t.won then "EDIT NAME AND FLAG" else "VIEW YARD COLORS",function() api.open("Identity") end)
 			label(f,7,35,873,26,("NOW   %d SETTLERS     %d IDLE     MOOD %d%%     %d/%d MW     TRADE +%d"):format(t.pop,g.staff,g.happiness,g.load,g.power,g.income),17,green,true)
-			forecast(f,t,R.night(t,s.buildings,C.buildings,g.tech or 0,power),s.buildings)
+			local night=R.night(t,s.buildings,C.buildings,g.tech or 0,power)
+			forecast(f,t,night,s.buildings)
 			for i,job in C.jobs do button(f,7+(i-1)*125,143,116,35,job,send("Job",i),t.job==i) end
 			label(f,9,181,538,25,C.copy["JobHelp"..t.job],16,dust)
 			label(f,560,181,314,25,("YARD SUPPLY    %d SCRAP"):format(t.scrap),16,paper,true,center)
@@ -191,6 +201,7 @@ function Desk.new(gui,ctx)
 			button(f,558,143,318,35,yardLabel,send("Repair"),true)
 			label(f,7,216,268,37,"DAWN PRODUCTION",16,dust,true)
 			for i,mode in C.recipes do button(f,213+(i-1)*150,218,142,34,mode,send("Recipe",i),t.recipe==i) end
+			button(f,677,218,199,34,C.copy.ShiftBoard,function() projects=true draw() end).Name="OpenShifts"
 			local tier=R.tier(t)
 			local core=R.cores[tier]
 			local hints={C.copy.PilotHint,C.copy.GovernorHint,C.copy.AlloyHint,C.copy.BeaconHint,C.copy.CoreComplete}
@@ -224,6 +235,8 @@ function Desk.new(gui,ctx)
 				if R.plot(b.id) then
 					if b.tier==3 then
 						label(f,8,y+56,695,30,C.copy.PlotMax,16,green)
+					elseif t.day==60 or t.won then
+						label(f,8,y+56,695,30,C.copy.ShiftNoDay,16,dust)
 					else
 						local reason=power.plots[b.uid]
 						local working=reason=="PlotProgress"
@@ -233,6 +246,12 @@ function Desk.new(gui,ctx)
 							rect(f,9+(k-1)*33,y+69,28,6,tint,if k<=(b.dawns or 0) then 0 else .73)
 						end
 						local message=if working then C.copy.PlotProgress elseif reason then C.copy[reason] else C.copy.PlotHelp
+						if working and night.plots[b.uid]~="PlotProgress" then
+							message=C.copy.ShiftDelay
+							tint=amber
+						elseif t.priority==b.uid then
+							message=C.copy.ShiftPin.."   /   "..message
+						end
 						label(f,114,y+56,570,30,message,16,tint)
 						label(f,606,y+56,75,30,(b.dawns or 0).." / "..steps,16,tint,true,right)
 						local verb=if b.assigned then "Release" else "Assign"
@@ -361,10 +380,14 @@ function Desk.new(gui,ctx)
 		if not ctx.state() then return end
 		api.page=page
 		books=false
+		projects=false
 		if isForm() then roster.begin(page=="Identity") end
 		shell.open()
 		last=nil
 		draw()
+		-- Remember the view we just drew. An immediate rename response
+		-- must compare against it even if no periodic update came first.
+		api.refresh(ctx.state())
 	end
 	function api.papers(data)
 		entries=data.entries
@@ -374,6 +397,7 @@ function Desk.new(gui,ctx)
 		elseif api.page=="Folio" or api.page=="Decisions" then draw() end
 	end
 	function api.key(key)
+		if api.page=="Town" and projects and key=="Backspace" then projects=false draw() return true end
 		if api.page=="Decisions" and ending and (key=="Return" or key=="KeypadEnter") then ending.Visible=not ending.Visible return true end
 		if api.page=="Folio" then
 			if key=="Backspace" then api.open("Decisions") return true end
@@ -420,7 +444,7 @@ function Desk.new(gui,ctx)
 	end
 	function api.refresh(s)
 		if not api.page then return end
-		shell.refresh(s,C.phases[s.town.phase])
+		refreshCase(s)
 		local t,p=s.town,s.p
 		if isForm() then
 			local current=tostring(s.leader).."."..tostring(t.difficulty).."."..tostring(p.class)
@@ -449,6 +473,7 @@ function Desk.new(gui,ctx)
 			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp).."/"..tostring(b.assigned).."/"..(b.dawns or 0)) end
 		end
 		if api.page=="Town" then
+			table.insert(serial,t.priority or 0)
 			for _,b in s.buildings do
 				if b.id==R.cargo then table.insert(serial,"tow"..b.uid.."/"..b.rev) end
 			end

@@ -81,7 +81,7 @@ protect(function()
         if not s.deployed then
             if route and route.defer and route.defer(s) then return end
             if s.leader or s.town.name~="" then
-                dispatch:FireServer("Deploy",{id=if s.leader then 3 else 9,name="Coyote Yard",difficulty=1,flagBase=2,flagInk=3,flagMark=5})
+                dispatch:FireServer("Deploy",{id=if s.leader then 3 else 9,name="Coyote Yard",difficulty=(route and route.difficulty) or 1,flagBase=2,flagInk=3,flagMark=5})
             end
             return
         end

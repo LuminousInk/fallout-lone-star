@@ -1493,5 +1493,153 @@
   "BuildAligned": {
     "max": 46,
     "public": true
+  },
+  "ShiftBoard": {
+    "max": 15,
+    "public": true
+  },
+  "ShiftBack": {
+    "max": 14,
+    "public": true
+  },
+  "ShiftNote": {
+    "max": 94,
+    "public": true
+  },
+  "ShiftEmpty": {
+    "max": 76,
+    "public": true
+  },
+  "ShiftWork": {
+    "max": 13,
+    "public": true
+  },
+  "ShiftWait": {
+    "max": 13,
+    "public": true
+  },
+  "ShiftFinish": {
+    "max": 15,
+    "public": true
+  },
+  "ShiftShop": {
+    "max": 16,
+    "public": true
+  },
+  "ShiftFree": {
+    "max": 15,
+    "public": true
+  },
+  "ShiftPick": {
+    "max": 15,
+    "public": true
+  },
+  "ShiftDrop": {
+    "max": 15,
+    "public": true
+  },
+  "ShiftTaken": {
+    "max": 56,
+    "public": true
+  },
+  "ShiftOff": {
+    "max": 17,
+    "public": true
+  },
+  "ShiftHalt": {
+    "max": 18,
+    "public": true
+  },
+  "ShiftMorning": {
+    "max": 15,
+    "public": true
+  },
+  "ShiftSpare": {
+    "max": 17,
+    "public": true
+  },
+  "ShiftGoal": {
+    "max": 18,
+    "public": true
+  },
+  "ShiftLot": {
+    "max": 12,
+    "public": true
+  },
+  "ShiftHalf": {
+    "max": 17,
+    "public": true
+  },
+  "ShiftPin": {
+    "max": 13,
+    "public": true
+  },
+  "ShiftCurrent": {
+    "max": 14,
+    "public": true
+  },
+  "ShiftTop": {
+    "max": 16,
+    "public": true
+  },
+  "ShiftLink": {
+    "max": 16,
+    "public": true
+  },
+  "ShiftPower": {
+    "max": 16,
+    "public": true
+  },
+  "ShiftStaff": {
+    "max": 17,
+    "public": true
+  },
+  "ShiftDelay": {
+    "max": 45,
+    "public": true
+  },
+  "ShiftNoDay": {
+    "max": 38,
+    "public": true
+  },
+  "TravelOpen": {
+    "max": 12,
+    "public": true
+  },
+  "TravelClosed": {
+    "max": 12,
+    "public": true
+  },
+  "TravelWait": {
+    "max": 12,
+    "public": true
+  },
+  "TravelHint": {
+    "max": 52,
+    "public": true
+  },
+  "TravelSiege": {
+    "max": 48,
+    "public": true
+  },
+  "TravelSeat": {
+    "max": 48,
+    "public": true
+  },
+  "TravelClaim": {
+    "max": 48,
+    "public": true
+  },
+  "TravelDown": {
+    "max": 45,
+    "public": true
+  },
+  "TravelBlocked": {
+    "max": 46,
+    "public": true
+  },
+  "TravelWon": {
+    "max": 43,
+    "public": true
   }
 }

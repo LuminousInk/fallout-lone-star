@@ -164,6 +164,7 @@ function Campaign.install(s)
  function s.remove(b)
   local index=table.find(s.b,b)
   if not index then return end
+  if s.t.priority==b.uid then s.t.priority=0 end
   table.remove(s.b,index)
   s.models[b.uid]:Destroy()
   s.models[b.uid]=nil
@@ -331,9 +332,11 @@ function Campaign.install(s)
   elseif act=="Med" and p.meds>0 and q.hp<R.health(p) then
    p.meds-=1 q.hp=math.min(q.hp+(if p.perks[10] or p.class==8 then 110 else 55),R.health(p))
    s.notice(pl,"Field kit applied")
-  elseif act=="Travel" and C.locations[id] and t.claimed[id] and t.phase~=3 and not q.car then
-   if os.clock()-(q.travel or -30)<(if R.allied(t,6) then 7.5 else 15) then return s.notice(pl,"Route cooling down") end
-   if s.arrive(pl,id) then q.travel=os.clock() end
+  elseif act=="Travel" and C.locations[id] then
+   local now=os.clock()
+   local blocked=R.travelBlock(t,id,R.travelWait(t,q.travel,now),q.car,q.down)
+   if blocked then return s.notice(pl,C.copy[blocked]) end
+   if s.arrive(pl,id) then q.travel=now else s.notice(pl,C.copy.TravelBlocked) end
   elseif not home then
    if table.find({"Buy","Build","Tow","Service","Repair","Forge","Armor","Sell","Recruit","Reactor"},act) then s.notice(pl,"Return to the roundhouse") end
   elseif (act=="Buy" or act=="Sell") and not t.market then
@@ -373,15 +376,25 @@ function Campaign.install(s)
      local off=d.mode=="Disable"
      if b.off==off then return end
      b.off=off
+    elseif d.mode=="Prioritize" or d.mode=="Unpin" then
+     if not R.mayPrioritize(b) or t.day>=60 then return end
+     -- A stale terminal must not override another player's newer choice.
+     if d.prior~=t.priority then return s.notice(pl,C.copy.ShiftTaken) end
+     if d.mode=="Unpin" and t.priority~=b.uid then return end
+     t.priority=if d.mode=="Unpin" then 0 else b.uid
     elseif d.mode=="Assign" or d.mode=="Release" then
-     if not R.plot(b.id) or b.tier>=3 then return end
+     if not R.plot(b.id) or b.tier>=3 or t.day>=60 then return end
      local assigned=if d.mode=="Assign" then true else nil
      if b.assigned==assigned then return end
      b.assigned=assigned
+     if not assigned and t.priority==b.uid then t.priority=0 end
     elseif d.mode=="Upgrade" and d.tier==b.tier+1 and b.tier<3 and s.spend(pl,C.buildings[b.id][4]*b.tier) then
       b.tier+=1 b.hp=tierHP(b.id,b.tier)
       b.dawns=nil
-      if b.tier>=3 then b.assigned=nil end
+      if b.tier>=3 then
+       b.assigned=nil
+       if t.priority==b.uid then t.priority=0 end
+      end
       s.structure(b)
     elseif d.mode=="Remove" and pl==s.leader then t.scrap+=math.floor(C.buildings[b.id][4]*.5) s.remove(b) return
     else return end
@@ -424,7 +437,10 @@ function Campaign.install(s)
    if b.dawns<R.plotDays(b.tier) then continue end
    local condition=math.min(1,b.hp/tierHP(b.id,b.tier))
    b.tier+=1 b.dawns=nil
-   if b.tier==3 then b.assigned=nil end
+   if b.tier==3 then
+    b.assigned=nil
+    if s.t.priority==b.uid then s.t.priority=0 end
+   end
    b.hp=math.ceil(condition*tierHP(b.id,b.tier))
    s.structure(b)
    table.insert(upgrades,C.buildings[b.id][1].." T"..b.tier)

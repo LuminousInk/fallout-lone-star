@@ -9,11 +9,27 @@ function R.town():any
   name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
   reactorTier=0,shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
- crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,attempt=1,inspectDay=0,units=0,call=0,relief=false}
+  crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,attempt=1,inspectDay=0,units=0,call=0,relief=false,priority=0}
 end
 local pairsById={4,6,5,1,3,2,4}
 local function bit(id:number):number return bit32.lshift(1,id-1) end
 function R.allied(t:any,id:number):boolean return bit32.btest(t.allies,bit(id)) end
+-- Only the requesting player sees their timer. Reconsider a new riders'
+-- pact immediately, including during a wait already in progress.
+function R.travelWait(t:any,last:number?,now:number):number
+ if not last then return 0 end
+ local duration=if R.allied(t,6) then 7.5 else 15
+ return math.ceil(math.clamp(last+duration-now,0,duration))
+end
+function R.travelBlock(t:any,id:number,remaining:number?,seated:any,down:any):string?
+ if t.won then return "TravelWon" end
+ if not t.claimed[id] then return "TravelClaim" end
+ if t.phase==3 then return "TravelSiege" end
+ if down then return "TravelDown" end
+ if seated then return "TravelSeat" end
+ if (remaining or 0)>0 then return "TravelHint" end
+ return nil
+end
 function R.sponsored(t:any,id:number):boolean return bit32.btest(t.sponsored,bit(id)) end
 function R.allyCount(t:any):number
  local n=0
@@ -379,16 +395,44 @@ function R.plot(id:number):boolean
  return (id>=6 and id<=9) or (id>=13 and id<=18)
 end
 function R.plotDays(tier:number):number return tier+1 end
+-- Businesses can develop on their normal shift. Only a home, a water
+-- source or a farm competes for a resident left over after staffing.
+function R.needsWorker(id:number):boolean return R.plot(id) and id<14 end
+function R.mayPrioritize(b:any):boolean
+ return R.needsWorker(b.id) and b.assigned==true and b.tier<3
+end
+function R.workStatus(g:any,b:any):string
+ if b.tier>=3 then return "ShiftTop" end
+ if not b.assigned then return "ShiftWait" end
+ local plot=g.plots[b.uid]
+ if plot=="PlotProgress" then return "ShiftWork" end
+ if plot=="PlotStaff" then return "ShiftStaff" end
+ if plot=="PlotDamage" then return "ShiftHalf" end
+ if b.off then return "ShiftOff" end
+ return if g.reason[b.uid]=="GridLink" then "ShiftLink" else "ShiftPower"
+end
+function R.workForecast(t:any,night:any,b:any):string
+ if b.tier>=3 then return "ShiftTop" end
+ if t.day==60 or t.won then return "ShiftHalt" end
+ local status=R.workStatus(night,b)
+ if status=="ShiftWork" and (b.dawns or 0)+1>=R.plotDays(b.tier) then return "ShiftFinish" end
+ return status
+end
 local function allocatePlots(g:any,t:any,buildings:any,rows:any)
+ if t.day>=60 or t.won then return end
  local plots:any={}
  for _,b in buildings do
   if b.assigned and b.tier<3 and R.plot(b.id) then table.insert(plots,b) end
  end
- table.sort(plots,function(a:any,b:any) return a.uid<b.uid end)
+ table.sort(plots,function(a:any,b:any)
+  local left,right=a.uid==t.priority,b.uid==t.priority
+  if left~=right then return left end
+  return a.uid<b.uid
+ end)
  for _,b in plots do
   -- The regular operator can improve their own shop. Other lots may
   -- only use people left over after production and defense staffing.
-  local needsWorker=b.id<14
+  local needsWorker=R.needsWorker(b.id)
   local key
   if not g.active[b.uid] then key=if g.reason[b.uid]=="GridStaff" then "PlotStaff" else "PlotOff"
   elseif b.hp*2<R.structureHP(t,rows,b.id,b.tier) then key="PlotDamage"
