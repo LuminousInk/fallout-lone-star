@@ -333,6 +333,32 @@ do
  s.cars[2].cf=rb.CFrame.new(128,0,55)
  s.manage("a","Tow",trailer)
  assert(cargo.rev==0 and s.t.scrap==100)
+ -- Reject an occupied lot before consuming scrap. Positions just outside
+ -- the rotated rectangle still need room for a body on either axis.
+ local crew=rb.Instance.new("Model")
+ local part=rb.Instance.new("Part")
+ part.Position=rb.Vector3.new(45,2,46)
+ part.Parent=crew crew.PrimaryPart=part crew.Parent=s.friends
+ assert(R.unitInLot(s.friends,45,46,2,2,R.crewPad))
+ s.manage("a","Build",barrier)
+ assert(#s.b==2 and s.t.scrap==100)
+ crew:Destroy()
+ s.enemies={{pos=rb.Vector3.new(45,0,46)}}
+ s.manage("a","Build",barrier)
+ assert(#s.b==2 and s.t.scrap==100)
+ s.enemies={}
+ for _,pad in {R.playerPad,R.crewPad,R.hostilePad} do
+  for r=0,3 do
+   local w,d=R.dim(C.buildings[1],r)
+   for _,side in {-1,1} do
+    local size=rb.Vector3.new(w/2+pad,0,d/2+pad)
+    local inside=(size-rb.Vector3.new(.01,0,.01))*side
+    assert(R.insideLot(inside,0,0,w,d,pad))
+    assert(not R.insideLot(inside+rb.Vector3.new(.02*side,0,0),0,0,w,d,pad))
+    assert(not R.insideLot(inside+rb.Vector3.new(0,0,.02*side),0,0,w,d,pad))
+   end
+  end
+ end
  s.manage("a","Build",barrier)
  assert(#s.b==3 and s.t.scrap==100-R.cost(p,C.buildings[1][4]))
  s.cars={}
@@ -599,7 +625,7 @@ end
 -- discounted buyer must not create value for the crew's best seller.
 do
  local function desk(t)
-  local sim={t=t,b={},models={},uid=0,cars={},runtime={a={deployed=true},b={deployed=true},c={deployed=false}},
+  local sim={t=t,b={},models={},uid=0,cars={},enemies={},runtime={a={deployed=true},b={deployed=true},c={deployed=false}},
    people={a=R.player(),b=R.player(),c=R.player()},leader="a",votes={}}
   Campaign.install(sim)
   sim.int=function(k,lo,hi) return type(k)=="number" and k%1==0 and k>=lo and k<=hi end
@@ -745,4 +771,77 @@ do
  run.dawn()
  assert(#t.crew==3 and t.crew[1].name=="unpaid" and t.crew[2].name=="three" and run.people.a.caps==11)
  print("PASS",shifts,"night ledgers, equipment and armor limits, production, guard retention and absent worker")
+ -- An emergency hire attaches to the current active raid, not the
+ -- regular paid roster. Persist only entitlement and the paying balance.
+ local scenarios=0
+ for day=3,60 do
+  for attempt=1,3 do
+   local town=fresh()
+   town.day=day town.attempt=attempt town.defeats=attempt-1
+   local shift=desk(town)
+   local buyer,guest=shift.people.a,shift.people.b
+   local dispatches=0
+   shift.syncRelief=function() dispatches+=1 end
+   local function buy(who,d,a)
+    shift.manage(who,"Relief",{day=d or day,attempt=a or attempt,price=0,count=400})
+   end
+   town.phase=3
+   assert(R.reliefOffer(town,buyer)==nil)
+   buy("a")
+   town.allies=8 town.sponsored=8 town.faction=4 town.pactDays[4]=3 town.pledgeDay=3
+   for _,phase in {1,2} do
+    town.phase=phase
+    assert(R.reliefOffer(town,buyer)=="WattzDay")
+    buy("a")
+   end
+   town.phase=3
+   buy("a",day-1) buy("a",day,attempt+1) buy("c")
+   shift.runtime.a.down=1 buy("a") shift.runtime.a.down=nil
+   shift.runtime.a.car={} buy("a") shift.runtime.a.car=nil
+   town.core=0 buy("a") town.core=town.maxCore
+   assert(buyer.caps==95 and shift.people.c.caps==95 and not town.relief)
+   buyer.caps=R.reliefPrice-1
+   assert(R.reliefOffer(town,buyer)=="WattzShort")
+   buy("a")
+   assert(not town.relief and dispatches==0 and buyer.caps==89)
+   buyer.caps=90 buyer.stats[4]=10 buyer.class=4 buyer.perks[5]=true
+   assert(R.reliefOffer(town,buyer)=="WattzBuy")
+   buy("a") buy("b") buy("a")
+   assert(R.reliefOffer(town,guest)=="WattzPaid" and dispatches==1)
+   assert(town.relief and #town.crew==0 and buyer.caps==0 and guest.caps==95)
+   -- Keep the staged buyer's legal profile from the export and verify
+   -- the actual charged balance survives the FLS2 round trip.
+   buyer.stats[4]=6 buyer.perks[5]=false buyer.points=4
+   local raid={crew=2,defeated=false,pending=if day==50 then {"Warboss"} else {},live={},wait=0,seconds=138}
+   local fixture={town=town,people={["1"]=buyer,["2"]=guest},buildings={},raid=raid}
+   local code,err=Saves.encode(fixture)
+   assert(code,err)
+   local restored=assert(Saves.decode(code))
+   assert(restored.town.relief and restored.people["1"].caps==0 and restored.people["2"].caps==95)
+   assert(not encode(town),"paid surge without a raid")
+   shift.t=restored.town
+   buy("b")
+   assert(guest.caps==95 and dispatches==1)
+   restored.town.core=0
+   assert(R.breach(restored.town) and not restored.town.relief)
+   assert(R.finish(town,true,true) and not town.relief and (day~=60 or not R.reliefOffer(town,guest)))
+   scenarios+=1
+  end
+ end
+ local absent=R.town()
+ absent.relief=nil
+ assert(roundtrip(absent).relief==false)
+ for _,bad in {true,1,"yes"} do absent.relief=bad assert(not encode(absent)) end
+ local off=desk(R.town())
+ local primary,paidBy,other={UserId=1},{UserId=4},{UserId=9}
+ off.leader=primary
+ off.runtime={[primary]={deployed=false},[paidBy]={deployed=true},[other]={deployed=true}}
+ off.people={[primary]=R.player(),[paidBy]=R.player(),[other]=R.player()}
+ for _,member in off.people do member.caps=0 end
+ for idx=1,8 do table.insert(off.t.crew,{name=tostring(idx),paid=true}) end
+ off.regrid()
+ local news=off.dawn()
+ assert(off.people[primary].caps==0 and off.people[paidBy].caps==11 and off.people[other].caps==35)
+ assert(#off.t.crew==2 and string.find(news,private.NoticeQuit:format(6),1,true))
+ print("PASS",scenarios,"emergency contracts through win, loss and raid reload plus substitute payroll")
 end

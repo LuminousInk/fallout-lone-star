@@ -64,7 +64,7 @@ local function ledger(panel,s)
  local now=R.grid(t,s.buildings,C.buildings,g.tech)
  local night=R.night(t,s.buildings,C.buildings,g.tech,now)
  local nextDay=R.growth(t,night)
- local pay=R.shift(t,night,p,s.leader,g.craft)
+ local pay=R.shift(t,night,p,s.payer,g.craft)
  local left=rect(panel,7,55,422,361,ink,1)
  left.Name="PayLedger"
  local rhs=rect(panel,462,55,423,361,ink,1)
@@ -87,8 +87,8 @@ local function ledger(panel,s)
   entry(left,i*34,row[1],"+"..row[2],if row[2]==0 then dim else paper)
  end
  entry(left,242,W.BooksDue,"+"..pay.caps,green,"Gross")
- entry(left,278,W.BooksPay.."   /   "..pay.guards,if s.leader then "-"..pay.wages else "LEADER",soft,"Wages")
- entry(left,317,if s.leader then W.BooksLeft else W.RunCash,("%+d"):format(pay.net),if pay.net<0 then gold else green,"Net")
+ entry(left,278,W.BooksPay.."   /   "..pay.guards,if s.payer then "-"..pay.wages else W.GuardOther,soft,"Wages")
+ entry(left,317,if s.payer then W.GuardNet else W.GuardGuest,("%+d"):format(pay.net),if pay.net<0 then gold else green,"Net")
  band(rhs,0,W.BooksShift,string.upper(C.jobs[t.job]))
  entry(rhs,34,W.BooksStaff,(t.pop-night.staff).." / "..t.pop)
  entry(rhs,68,"Power",night.load.." / "..night.power.." MW",if night.shortfall>0 then gold else paper)
@@ -122,7 +122,7 @@ function Exchange.draw(panel,s,ctx,books,flip)
   {"Field kit","Restore health",R.price(p,18)},
   {"Salvage bundle","+"..R.bundle.." town scrap",R.ask(p)},
   {if nextW then nextW.name else "Equipment",if nextW then nextW.style else "All acquired",if nextW then R.price(p,nextW.cost) else nil},
-  {"Contract guard","Leader pays "..R.wages.."/dawn",if #t.crew<8 then R.price(p,70) else nil},
+  {"Contract guard",W.GuardCost:format(R.wages),if #t.crew<8 then R.price(p,70) else nil},
   {"Armor plate","8% each  /  "..p.plates.." of 3",if p.plates<3 then R.price(p,105) else nil},
   {"Salvage shipment","−"..R.shipment.." town scrap",R.bid(p)},
  }

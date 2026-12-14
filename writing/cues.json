@@ -1049,7 +1049,7 @@
     "public": true
   },
   "WorkshopSafe": {
-    "max": 32,
+    "max": 49,
     "public": true
   },
   "WorkshopCap": {
@@ -1353,10 +1353,6 @@
     "max": 18,
     "public": true
   },
-  "BooksLeft": {
-    "max": 19,
-    "public": true
-  },
   "BooksIncome": {
     "max": 18,
     "public": true
@@ -1411,6 +1407,91 @@
   },
   "BooksOutput": {
     "max": 21,
+    "public": true
+  },
+  "WattzPair": {
+    "max": 32,
+    "public": true
+  },
+  "WattzCall": {
+    "max": 66,
+    "public": true
+  },
+  "WattzDay": {
+    "max": 66,
+    "public": true
+  },
+  "WattzHere": {
+    "max": 65,
+    "public": true
+  },
+  "WattzBuy": {
+    "max": 16,
+    "public": true
+  },
+  "WattzShort": {
+    "max": 17,
+    "public": true
+  },
+  "WattzPaid": {
+    "max": 16,
+    "public": true
+  },
+  "WattzPost": {
+    "max": 26,
+    "public": true
+  },
+  "GuardCost": {
+    "max": 20,
+    "public": true
+  },
+  "GuardDue": {
+    "max": 21,
+    "public": true
+  },
+  "GuardOther": {
+    "max": 13,
+    "public": true
+  },
+  "GuardNet": {
+    "max": 21,
+    "public": true
+  },
+  "GuardGuest": {
+    "max": 21,
+    "public": true
+  },
+  "NoticeRelief": {
+    "max": 70
+  },
+  "NoticeQuit": {
+    "max": 32
+  },
+  "NoticeDeposit": {
+    "max": 68
+  },
+  "WorkshopCrew": {
+    "max": 48,
+    "public": true
+  },
+  "WorkshopHostile": {
+    "max": 48,
+    "public": true
+  },
+  "SnapYes": {
+    "max": 10,
+    "public": true
+  },
+  "SnapNo": {
+    "max": 10,
+    "public": true
+  },
+  "BuildUnsnapped": {
+    "max": 44,
+    "public": true
+  },
+  "BuildAligned": {
+    "max": 46,
     "public": true
   }
 }

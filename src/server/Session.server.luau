@@ -118,6 +118,7 @@ local function newPhase(phase,raid,preparation,dawnNews)
  readyAt=nil
  raidPausedAt=nil
  s.t.phase=phase
+ s.syncRelief()
  s.stationPhase(phase)
  s.calls()
  phaseEnd=os.clock()+(preparation or C.seconds[phase])
@@ -308,6 +309,7 @@ local function sendState(pl,force)
   cachePads=s.cachePads,grid={power=g.power,load=g.load,demand=g.demand,tech=g.tech,craft=g.craft,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17],posts=g.counts[14]},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
+  payer=pl==Party.payer(s.runtime,s.leader),
   radar=forecast(total),arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,
   car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo,capacity=Fleet.capacity} or nil,
  },force))

@@ -17,12 +17,15 @@ The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [pro
 
 ## 1. Monday 9 a.m. to 11:36 a.m. · Settlement and economy
 
-- [ ] Make the payroll preview agree with the actual payer if the founder is absent, a member is undeployed or leadership changes. Test unaffordable guards and all three recipes.
-- [ ] Deliver the Wattz emergency contract. Check alliance, siege, price, shared purchase limit, immediate help, expiry and import. Reject simultaneous duplicate charges.
-- [ ] Play the opening through Ticket, a player-selected name and flag, a dry yard, a roof, water, pilot power, settlers and trade. Test a spent start across all difficulties.
-- [ ] Exercise a single town through all five reactor states, governor retrieval, the two-pact gate, the day 45 gate, a breach and a retry.
-- [ ] Check first-person movement and construction together. Exercise rotation, snapping, free alignment, cargo towing, contested claims, repair, refund, destruction and reloading.
+- [x] Make the payroll preview agree with the actual payer if the founder is absent, a member is undeployed or leadership changes. Test unaffordable guards and all three recipes.
+- [x] Deliver the Wattz emergency contract. Check alliance, siege, price, shared purchase limit, immediate help, expiry and import. Reject simultaneous duplicate charges.
+- [x] Play the opening through Ticket, a chosen name and flag, a dry yard, a roof, water, pilot power, settlers and trade. The [two-player test](../reports/roundhouse-calls-2.json) set the name and flag through the deployment action, woke Ticket on difficulty 1 and switched to a spent start on difficulty 3.
+- [ ] Repeat with the same difficulty from registration through trade on all three settings. Check the actual name and flag controls.
+- [x] Exercise a single town through all five reactor states, governor retrieval, the two-pact gate, the day 45 gate, a breach and a retry.
+- [x] Check first-person movement and construction together. Exercise rotation, snapping, free alignment, cargo towing, contested claims, repair, refund, destruction and reloading.
 - [ ] Verify the ten managed plots, worker priority, disconnected power, storage and production caps, settler losses and recovery. Compare the preview with actual dawn output.
+
+[Workshop, contracts and reactor evidence](../Concepts/Roundhouse/Contract.md) · Day 1 used scripted travel and live interactions. The test advanced the first night, then jumped from day 2 to day 44 in the same save. The ledger and contracts used staged towns. The 27 spent starts passed offline. The complete Ticket route on all three difficulties and the plot audit are still open. Physical gamepad and phone checks remain in step 7.
 
 ## 2. Monday 11:36 a.m. to 4:36 p.m. · Travel and recovery
 

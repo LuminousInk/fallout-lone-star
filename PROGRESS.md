@@ -2,6 +2,20 @@
 
 ## Monday, December 14 · Pacific
 
+### 09:27 · Gameplay only, with the remaining run in order
+
+Diego paused modeling until he connects Meshy. The scheduled work now follows the [remaining checklist](docs/REMAINING.md). This supersedes the art priorities below. This pass changed no models and used no cloud workers. The original alpha remains on main.
+
+The 09:00 read-only Claude review found a wrong payroll forecast when the party leader had yet to deploy. The ledger and the server now pick the same payer. T3 revised the notices, ledger, directions, emergency contract and workshop labels. The mesh memory suggestion remains deferred while modeling is paused.
+
+Wattz allies can buy two emergency robots from Crew for 90 personal caps per siege attempt. That price and quantity are provisional. Both protect the feeder. The workshop checks occupied ground before charging or moving anything. The placement preview now observes the same clearance as the server around players, allies, raiders and vehicles.
+
+[Studio screenshots and reports](Concepts/Roundhouse/Contract.md) cover a real mouse purchase, walking, rotation, Shift alignment, towing, saving and repairs. The two- and four-client suites each passed 19 contract checks, 22 ledger checks, 37 reactor checks and 13 workshop checks. The first staged destruction test retained a daytime timer in a siege save. The importer correctly rejected it. Removing that field from the fixture let both runs exercise actual wall loss and recovery.
+
+The opening to Perdido used live movement and interaction prompts. After the first dawn the test jumped to day 44, kept the original well and reached 40 MW on day 45. The uninterrupted 60-day game and physical controller and phone tests remain open. All 96 accelerated campaign simulations, 87 serialized source comparisons and the edited runtime and scenario lint checks passed.
+
+The [two-player Ticket test](reports/roundhouse-calls-2.json) passed 19 checks. The Old Timer woke Ticket on difficulty 1. Only that player got the two field kits. The test then staged an empty inventory and no local cases on difficulty 3. The guest rang the phone, the host collected the shared pay, and the first settlers and market arrived at dawn. Next run the same difficulty throughout, repeat with four players, check the registration controls and cover the ten managed plots.
+
 ### 08:58 · No. 6 gets a cast front, plus the daily job and payroll
 
 [Same-camera Studio comparison](Concepts/Roundhouse/Pilot.md) · [Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [Call and ledger guide](Concepts/Roundhouse/Exchange.md).

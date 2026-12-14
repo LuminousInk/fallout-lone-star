@@ -5,10 +5,19 @@ local C=require(shared.Catalog)
 local route=require(script.Parent.Opening)
 local Trip={log={},act=route.act}
 local saves=0
+function Trip.dialogue(data,dispatch)
+ if data.speaker=="Ticket  /  Conductor" then
+  dispatch:FireServer("Reply",{serial=data.serial,id=1})
+ elseif data.speaker=="Ticket" then
+  task.wait(.26)
+  dispatch:FireServer("Reply",{serial=data.serial,id=2})
+ end
+end
 function Trip.save() saves+=1 end
 function Trip.stage(record,options)
  local t=record.town
- t.difficulty=options.difficulty t.awake=true t.scrap=0
+ assert(t.awake,"Wake Ticket before staging the lost supplies")
+ t.difficulty=options.difficulty t.scrap=0
  record.stock.taken=15
  for _,p in record.people do p.caps=0 end
 end
@@ -16,6 +25,7 @@ function Trip.read(s,root)
  local a=route.read(s,root)
  if not a then return end
  local t=s.town
+ a.awake=t.awake a.spoken=s.p.spoken
  a.difficulty=t.difficulty a.step=t.call a.guide=s.objective and s.objective.guide a.exports=saves
  a.xp=s.p.xp a.kits=s.p.meds a.day=t.day a.scrap=t.scrap a.caps=s.p.caps a.water=s.grid.water
  local pin=game.Players.LocalPlayer.PlayerGui:FindFirstChild("FieldBearing",true)
@@ -69,6 +79,15 @@ function Trip.exercise(signal,reports,leader,await,all)
   end
   return count==(if name then 1 else 0)
  end
+ local kits=at(leader).kits
+ walk(leader,{{-3,33}},"Conductor")
+ await("Reach Ticket",7,function() return at(leader).at=="Conductor" end)
+ use(leader,"Ticket","Reactivate conductor")
+ check("Shared wake, personal Old Timer reward",function(s,a)
+  return a.awake and s.settlement=="Coyote Yard" and s.flag==5 and s.water==0 and s.power==0 and s.pop==0
+   and (if s.leader then a.spoken and a.kits==kits+2 and a.used=="Reactivate conductor" else not a.spoken)
+ end)
+ log("Conductor online")
  save(1)
  signal:FireClient(leader,"Stage",{difficulty=3})
  check("No caps, scrap, market or local cases",function(s,a)

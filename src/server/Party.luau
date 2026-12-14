@@ -64,6 +64,13 @@ function Party.elect(runtime: any, leader: any): any
 	end
 	return active or waiting
 end
+-- The campaign owner can be on the registration screen during dawn.
+-- Preserve their rights but take wages only from a deployed member.
+function Party.payer(runtime: any, leader: any): any
+	if leader and runtime[leader] and runtime[leader].deployed then return leader end
+	local member=Party.elect(runtime,nil)
+	return if member and runtime[member].deployed then member else nil
+end
 function Party.complete(session: any)
 	table.clear(session.votes)
 	for pl,q in session.runtime do

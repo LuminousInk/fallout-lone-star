@@ -212,4 +212,7 @@ return table.freeze({
     LogBay = "West barn 09",
     LogInspect = "Stood at the door",
     LogPass = "Skipped the door",
+    NoticeRelief = "Two Wattz robots arrived and are guarding the yard feeder.",
+    NoticeQuit = "Guards quit unpaid, total %d",
+    NoticeDeposit = "Delivered %d scrap to %s.",
 })

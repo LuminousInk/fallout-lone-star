@@ -115,11 +115,12 @@ local function town(src: any): any
 	check(src.regions==1,"region version")
 	-- The prior FLS2 record only kept a lifetime loss count. It cannot
 	-- establish when the last loss occurred, or imply a visit to the door.
-	if src.attempt==nil or src.inspectDay==nil or src.call==nil then
+	if src.attempt==nil or src.inspectDay==nil or src.call==nil or src.relief==nil then
 		src=table.clone(src)
 		if src.attempt==nil then src.attempt=1 end
 		if src.inspectDay==nil then src.inspectDay=0 end
 		if src.call==nil then src.call=0 end
+		if src.relief==nil then src.relief=false end
 	end
 	scalars(src, t)
 	num(t.allies,0,127,"alliances")
@@ -256,6 +257,7 @@ local function clean(record: any): any
 	check(record.freight==nil or record.freight==true,"freight version")
 	out.freight=record.freight
 	out.raid = Siege.validate(record.raid, out.town, Catalog.enemies)
+	check(not out.town.relief or (out.raid~=nil and Rules.allied(out.town,4)),"emergency contract")
 	out.stock = Stock.validate(record.stock,out.town,if record.town.regions==nil then 7 else nil)
 	out.fleet = Fleet.validate(record.fleet, out.town)
 	if record.preparation~=nil then

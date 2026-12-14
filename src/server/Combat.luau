@@ -180,6 +180,36 @@ function Combat.install(s)
   elseif act=="Sprint" then q.sprint=d.on==true
   elseif act=="Crouch" then q.crouch=d.on==true end
  end
+ -- Contract helpers use the existing collectors. Keep them out of the
+ -- saved hire roster and district population. Rebuild them on raid resume.
+ function s.syncRelief()
+  local live=s.t.relief and s.t.phase==3 and R.allied(s.t,4) and not s.t.won
+  local present={}
+  for j=#allies,1,-1 do
+   local a=allies[j]
+   local side=a.relief
+   if not side then continue end
+   if live and a.town==s.t and a.m.Parent and not present[side] then
+    present[side]=true
+   else
+    a.m:Destroy()
+    table.remove(allies,j)
+   end
+  end
+  if not live then return end
+  for _,side in {-1,1} do
+   if present[side] then continue end
+   -- Both positions stay inside the no-build apron. Keep clear of the
+   -- switchboard, flag, vehicle bays and the approach across the bridge.
+   local pos=V(side*10,0,14)
+   local m=avatar("Collector",pos,s.friends,100)
+   m.Name=C.copy.WattzPost
+   m:SetAttribute("Emergency",side)
+   m:SetAttribute("Pact",4)
+   table.insert(allies,{kind="Collector",channel=4,relief=side,m=m,pos=pos,home=pos,
+    speed=18,cool=0,town=s.t,offset=Vector3.zero})
+  end
+ end
  function s.resetCrew(arrivals)
   local before=s.t.pop-math.max(0,arrivals or 0)
   local returning={}
@@ -225,6 +255,7 @@ function Combat.install(s)
   team(7,"Mercenary",24,24)
   team(7,"Mercenary",30,30)
   for i=1,math.min(WorkerRoute.visible,s.t.pop) do add(WorkerRoute.figures[i],"Resident",i+9,true) end
+  s.syncRelief()
  end
  function s.hire(kind,name,paid)
   table.insert(s.t.crew,{kind=kind,name=name,paid=paid})
@@ -303,7 +334,9 @@ function Combat.install(s)
     continue
    end
    local goal=a.home
-   if a.road then
+   if a.relief then
+    goal=a.home
+   elseif a.road then
     goal=a.home+V(a.road*22*math.sin(now*.26),0,5*math.cos(now*.26))
    elseif s.t.order==1 and leader then goal=plane(leader.Position)+a.offset
    elseif s.t.order==2 and s.hold then goal=plane(s.hold)+a.offset

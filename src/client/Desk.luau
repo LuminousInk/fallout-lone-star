@@ -247,10 +247,27 @@ function Desk.new(gui,ctx)
 		elseif page=="Trade" then
 			Exchange.draw(panel,s,ctx,books,function() books=not books draw() end)
 		elseif page=="Crew" then
-			local f=rail(panel,352+#t.crew*43)
+			local offer=R.reliefOffer(t,p)
+			local f=rail(panel,352+#t.crew*43+(if offer then 65 else 0))
 			for i,order in C.orders do button(f,5+(i-1)*221,3,210,38,order,send("Order",i),t.order==i) end
 			label(f,5,51,870,28,"Secure districts to recruit companions. Contract guards are available in Pack.",16,dust)
 			local y=87
+			if offer then
+				local W=C.copy
+				local text=if t.relief then W.WattzHere elseif offer=="WattzDay" then W.WattzDay:format(R.reliefPrice) else W.WattzCall
+				local enabled=offer=="WattzBuy"
+				local cmd=if enabled or offer=="WattzShort" then W[offer]:format(R.reliefPrice) else nil
+				local day,attempt=t.day,t.attempt
+				local entry=card(f,y,W.WattzPair,text,if enabled then cmd else nil,function()
+					ctx.send("Relief",{day=day,attempt=attempt})
+				end,enabled)
+				entry.Name="WattzOffer"
+				if not enabled then
+					local caption=if offer=="WattzPaid" then W.WattzPaid else cmd or C.phases[3]
+					label(entry,686,5,185,41,caption,17,if t.relief then green else amber,true,center).Name="Status"
+				end
+				y+=65
+			end
 			for i,l in C.locations do
 				if l.ally then
 					local hired=false
@@ -263,7 +280,7 @@ function Desk.new(gui,ctx)
 					y+=65
 				end
 			end
-			for i,u in t.crew do label(f,6,y+(i-1)*43,866,42,u.name.."    /    "..(if u.paid then "12 caps per dawn" else "Ally"),17,green,true) end
+			for i,u in t.crew do label(f,6,y+(i-1)*43,866,42,u.name.."    /    "..(if u.paid then C.copy.GuardDue:format(R.wages) else "Ally"),17,green,true) end
 		elseif page=="Pacts" then
 			require(script.Parent.Pacts).draw(panel,s,ctx)
 		elseif page=="Skills" then
@@ -422,7 +439,12 @@ function Desk.new(gui,ctx)
 		local serial={#t.crew,t.day,t.phase,t.faction,t.order,t.job,t.recipe,t.frameTier,t.pop,t.scrap,p.points,p.perkPoints,p.owned,p.plates,tostring(p.armor),s.vote,t.name or "",t.core,p.meds,p.bag,p.level,p.xp,p.reserve,tostring(s.leader),tostring(t.won),tostring(t.market),tostring(t.generator),tostring(t.shed),R.tier(t),t.allies}
 		for i,flag in t.claimed do if flag then table.insert(serial,"C"..i) end end
 		if api.page=="Pacts" then table.insert(serial,table.concat({t.allies or 0,t.sponsored or 0,s.voteCount or 0,s.electorate or s.players,table.concat(p.stats,",")},":")) end
+		if api.page=="Crew" then
+			table.insert(serial,table.concat({p.caps,t.attempt,tostring(t.relief)},","))
+			for _,u in t.crew do table.insert(serial,u.name..tostring(u.paid)) end
+		end
 		if api.page=="Town" or api.page=="Trade" then
+			table.insert(serial,tostring(s.payer))
 			table.insert(serial,table.concat({s.grid.tech or 0,s.grid.craft or 0,t.call,p.caps,tostring(t.frame),s.grid.power,s.grid.load,s.grid.staff,s.grid.income,t.compact,t.refuge},","))
 			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp).."/"..tostring(b.assigned).."/"..(b.dawns or 0)) end
 		end

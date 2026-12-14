@@ -235,7 +235,7 @@ GroupHomes TOWN
 GroupWater UTILITIES
 GroupWorks INDUSTRY
 GroupTow TOW CARGO
-WorkshopKeys Q/E GROUPS • WHEEL ITEM • R ROTATE • LMB PLACE • B EXIT
+WorkshopKeys Q/E GROUPS • WHEEL ITEM • R ROTATE • HOLD SHIFT FREE • LMB PLACE • B EXIT
 WorkshopCost SCRAP STOCK
 WorkshopCount LOTS BUILT
 WorkshopEmpty NO CARGO LEFT TO MOVE
@@ -244,10 +244,10 @@ WorkshopOpen BUILD
 WorkshopRotate ROTATE
 WorkshopPlace PLACE
 WorkshopExit LEAVE
-WorkshopPad LB/RB GROUP, D-PAD LEFT/RIGHT ITEM, X ROTATE, RT PLACE, B EXIT
+WorkshopPad LB/RB GROUP • DPAD ←/→ ITEM • X ROTATE • Y SNAP • RT PLACE • B EXIT
 WorkshopTow2 PLACE TO TOW THIS BOX
 WorkshopNoStock NEED MORE SCRAP
-WorkshopSafe ANOTHER PLAYER IN THIS LOT
+WorkshopSafe A PLAYER IS PARTLY IN THE FOOTPRINT
 WorkshopCap NO LOTS LEFT
 WorkshopWait WAITING FOR SETTLEMENT DATA
 WorkshopReady READY TO PLACE
@@ -319,7 +319,7 @@ RunCollect Claim Exchange Pay
 RunFirst Go ring the roadside call box. The County Exchange pays the crew.
 RunSecond Claim at the yellow pay box by the west market. Anyone on crew can.
 RunThanks Call paid. Caps to the crew, scrap to the town.
-RunCall Call went through. Collect at the yellow pay box in the yard.
+RunCall Call made. Collect at the yellow pay box by the west market.
 RunNew Pays once a day. Resets at dawn, claimed or not.
 RunDone Paid Today
 RunCash Caps Each
@@ -329,7 +329,6 @@ BooksTitle Dawn Ledger
 BooksOpen Open Ledger
 BooksClose Back to Shop
 BooksDue Gross Caps Each
-BooksLeft Leader Net Caps
 BooksIncome Base Dawn Pay
 BooksShared Shared Scrap
 BooksRoute Staffed Post Pay
@@ -344,3 +343,25 @@ BooksTrade Wattz Secured Pay
 BooksFactory Industry
 BooksStopped No dawn pay after the final night. Books are closed.
 BooksOutput Output Per Member
+WattzPair Wattz Loss Prevention Pair
+WattzCall Send two Wattz robots to guard the yard feeder through the siege.
+WattzDay Hire once per night siege. A deployed member pays %d caps.
+WattzHere Both robots stay at the feeder until victory or defeat.
+WattzBuy Hire for %d caps
+WattzShort Need %d caps
+WattzPaid Robots hired
+WattzPost Wattz Loss Prevention Bot
+GuardCost Guard cost %d/dawn
+GuardDue Wage %d caps a dawn
+GuardOther Covered
+GuardNet Net after wages
+GuardGuest Your own pay
+NoticeRelief Two Wattz robots arrived and are guarding the yard feeder.
+NoticeQuit Guards quit unpaid, total %d
+NoticeDeposit Delivered %d scrap to %s.
+WorkshopCrew CREW IN THE FOOTPRINT, WAIT OR MOVE THE PLAN
+WorkshopHostile ENEMY BLOCKING THE FOOTPRINT, CLEAR IT FIRST
+SnapYes SNAP ON
+SnapNo SNAP OFF
+BuildUnsnapped Snapping off. Pieces place where you aim.
+BuildAligned Snapped to the neighboring barrier.

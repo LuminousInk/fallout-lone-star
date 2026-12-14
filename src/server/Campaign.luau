@@ -132,6 +132,18 @@ function Campaign.install(s)
   end
   return false
  end
+ local function obstruction(x,z,w,h)
+  if vehicleHere(x,z,w,h) then return C.copy.MotorBlock end
+  for other in s.people do
+   local avatar=s.root(other)
+   if avatar and R.insideLot(avatar.Position,x,z,w,h,R.playerPad) then return C.copy.WorkshopSafe end
+  end
+  if R.unitInLot(s.friends,x,z,w,h,R.crewPad) then return C.copy.WorkshopCrew end
+  for _,npc in s.enemies do
+   if R.insideLot(npc.pos,x,z,w,h,R.hostilePad) then return C.copy.WorkshopHostile end
+  end
+  return nil
+ end
  local function tow(pl,d)
   if not s.int(d.uid,1,1e12) or not s.int(d.rev,0,1e12) or not s.int(d.r,0,3)
    or not s.int(d.x,-120,120) or not s.int(d.z,-120,120) then return end
@@ -140,18 +152,8 @@ function Campaign.install(s)
   local ok,why=R.legal(C.buildings,s.b,b.id,d.x,d.z,d.r,R.towRadius(s.t),C.copy.RadiusFail,s.cachePads,false,b.uid)
   if not ok then return s.notice(pl,why) end
   local w,h=R.dim(C.buildings[b.id],d.r)
-  local function overlap(position,padding)
-   return math.abs(position.X-d.x)<w/2+padding and math.abs(position.Z-d.z)<h/2+padding
-  end
-  for other in s.people do
-   local avatar=s.root(other)
-   if avatar and overlap(avatar.Position,1.4) then return s.notice(pl,C.copy.CargoBlock) end
-  end
-  if vehicleHere(d.x,d.z,w,h) then return s.notice(pl,C.copy.CargoBlock) end
-  for _,npc in s.friends:GetChildren() do
-   if npc:IsA("Model") and npc.PrimaryPart and overlap(npc.PrimaryPart.Position,1.6) then return s.notice(pl,C.copy.CargoBlock) end
-  end
-  for _,npc in s.enemies do if overlap(npc.pos,2.5) then return s.notice(pl,C.copy.CargoBlock) end end
+  local reason=obstruction(d.x,d.z,w,h)
+  if reason then return s.notice(pl,reason) end
   if b.x==d.x and b.z==d.z and b.r==d.r then return end
   -- No yielding between comparing the revision and committing the move.
   -- The same model, damage and UID survive the tow, even during a siege.
@@ -225,7 +227,7 @@ function Campaign.install(s)
  function s.deposit(pl)
   local p=s.people[pl]
   if not p or p.bag==0 then return end
-  s.notice(pl,"Delivered "..p.bag.." scrap to "..s.t.name)
+  s.notice(pl,W.NoticeDeposit:format(p.bag,s.t.name))
   s.t.scrap+=p.bag p.bag=0
  end
  function s.award(pl,xp,caps)
@@ -308,6 +310,15 @@ function Campaign.install(s)
    -- Stored as a dense vector so JSON never changes numeric keys.
    p.perkPoints-=1 p.perks[id]=true
    if id==4 then q.hp+=35 elseif id==7 then s.regrid() end
+  elseif act=="Relief" then
+   -- Match the screen that initiated this purchase. Claim the shared
+   -- slot before any work that could yield to the next member's request.
+   if not q.deployed or q.down or q.car or d.day~=t.day or d.attempt~=t.attempt
+    or R.reliefOffer(t,p)~="WattzBuy" then return end
+   p.caps-=R.reliefPrice
+   t.relief=true
+   s.syncRelief()
+   s.notice(nil,W.NoticeRelief)
   elseif act=="Order" and C.orders[id] then
    t.order=id s.hold=root.Position s.notice(nil,"Squad • "..C.orders[id])
   elseif act=="Job" and C.jobs[id] then
@@ -344,11 +355,8 @@ function Campaign.install(s)
    local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r,R.radius(t),C.copy.RadiusFail,s.cachePads)
    if not ok then return s.notice(pl,why) end
    local w,h=R.dim(C.buildings[id],d.r)
-   if vehicleHere(d.x,d.z,w,h) then return s.notice(pl,C.copy.MotorBlock) end
-   for other in s.people do
-    local rr=s.root(other)
-    if rr and math.abs(rr.Position.X-d.x)<w/2+1 and math.abs(rr.Position.Z-d.z)<h/2+1 then return s.notice(pl,"Player inside footprint") end
-   end
+   local reason=obstruction(d.x,d.z,w,h)
+   if reason then return s.notice(pl,reason) end
    if s.spend(pl,R.cost(p,C.buildings[id][4])) then
     s.place(id,d.x,d.z,d.r)
     s.award(pl,9,0)
@@ -435,8 +443,7 @@ function Campaign.install(s)
    t.market=true
   end
   t.scrap+=dawn.scrap
-  local activeChief=s.runtime[s.leader] and s.runtime[s.leader].deployed
-  local chief=if activeChief then s.leader else Party.elect(s.runtime,nil)
+  local chief=Party.payer(s.runtime,s.leader)
   local leaving=0
   for pl,p in s.people do
    if not s.runtime[pl].deployed then continue end
@@ -448,11 +455,12 @@ function Campaign.install(s)
    s.runtime[pl].hp=R.health(p)
   end
   -- Pay existing contracts in their former (newest first) order.
+  local lost=if leaving>0 then "   /   "..W.NoticeQuit:format(leaving) else ""
   local i=1
   while leaving>0 and i<=#t.crew do
    local member=t.crew[i]
    if member.paid then
-    table.remove(t.crew,i) leaving-=1 s.notice(nil,"An unpaid guard has left")
+    table.remove(t.crew,i) leaving-=1
    else i+=1 end
   end
   local built=develop(g)
@@ -460,7 +468,7 @@ function Campaign.install(s)
   s.restocks()
   s.regrid()
   s.updateYard()
-  return (if wasEmpty and t.pop>0 then W.NewsFirstBand elseif t.day==51 then W.NewsPack else "Day "..t.day.." • "..t.name.." stands").."   +"..dawn.caps.." caps"..(if dawn.change~=0 and not wasEmpty then ("   /   %+d settlers"):format(dawn.change) else "")..built
+  return (if wasEmpty and t.pop>0 then W.NewsFirstBand elseif t.day==51 then W.NewsPack else "Day "..t.day.." • "..t.name.." stands")..lost.."   +"..dawn.caps.." caps"..(if dawn.change~=0 and not wasEmpty then ("   /   %+d settlers"):format(dawn.change) else "")..built
  end
 end
 return Campaign

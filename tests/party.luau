@@ -3,6 +3,9 @@ local Party=require("../src/server/Party")
 local a,b,c={UserId=5},{UserId=1},{UserId=6}
 local rt={[a]={deployed=true,ready=true},[b]={},[c]={deployed=true}}
 assert(Party.count(rt)==2 and Party.elect(rt,b)==b and Party.elect(rt,nil)==a)
+assert(Party.payer(rt,b)==a and Party.payer(rt,c)==c and Party.payer(rt,nil)==a)
+assert(Party.payer({[b]={deployed=false}},b)==nil and Party.payer({},a)==nil)
+assert(Party.payer({[a]={deployed=true}},c)==a)
 assert(Party.elect(rt,c)==c and Party.countdown(rt,nil,10)==nil)
 rt[c].down=1
 assert(not Party.countdown(rt,nil,10))

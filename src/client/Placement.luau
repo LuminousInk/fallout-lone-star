@@ -221,6 +221,7 @@ local function ui(a)
 		btn.Text=title
 		btn.Activated:Connect(function() if active==a then action() end end)
 		btn.Parent=parent
+		return btn
 	end
 	if Input.TouchEnabled then
 		for i,t in a.tabs do touchButton(t,"",0,1,function() selectPart(a,i,1) end) end
@@ -228,9 +229,11 @@ local function ui(a)
 		touchButton(a.next,"",0,1,function() selectPart(a,a.group,a.slot+1) end)
 		bottom.Size=UDim2.fromOffset(750,157)
 		keys.Size=UDim2.fromOffset(750,53)
-		touchButton(keys,copy.WorkshopRotate,0,.28,function() a.r=(a.r+1)%4 end)
-		touchButton(keys,copy.WorkshopPlace,.28,.44,function() place(a) end)
-		touchButton(keys,copy.WorkshopExit,.72,.28,ctx.close)
+		touchButton(keys,copy.WorkshopRotate,0,.24,function() a.r=(a.r+1)%4 end)
+		a.snapButton=touchButton(keys,copy.SnapYes,.24,.22,function() a.unsnapped=not a.unsnapped end)
+		a.snapButton.Name="ToggleSnap"
+		touchButton(keys,copy.WorkshopPlace,.46,.33,function() place(a) end)
+		touchButton(keys,copy.WorkshopExit,.79,.21,ctx.close)
 	else
 		a.keys=caption(keys,5,0,740,30,16,paper,copy.WorkshopKeys,center)
 	end
@@ -248,6 +251,17 @@ local function vehicleHere(a,x,z)
 	end
 	return false
 end
+local function obstruction(a,x,z)
+	if vehicleHere(a,x,z) then return copy.MotorBlock end
+	local w,d=Rules.dim(a.row,a.r)
+	for _,other in Players:GetPlayers() do
+		local p=other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if p and Rules.insideLot(p.Position,x,z,w,d,Rules.playerPad) then return copy.WorkshopSafe end
+	end
+	if Rules.unitInLot(workspace:FindFirstChild("Crew"),x,z,w,d,Rules.crewPad) then return copy.WorkshopCrew end
+	if Rules.unitInLot(workspace:FindFirstChild("Ironhide"),x,z,w,d,Rules.hostilePad) then return copy.WorkshopHostile end
+	return nil
+end
 local function legal(a,s,x,z)
 	if not s or not s.town or not s.p then return false,copy.WorkshopWait,0 end
 	local cost=if a.source then 0 else Rules.cost(s.p,a.row[4])
@@ -259,14 +273,8 @@ local function legal(a,s,x,z)
 	if not root or (root.Position.Magnitude>=math.max(90,radius+8) and not Rules.shopFloor(root.Position.X,root.Position.Z)) then return false,copy.WorkshopArea,cost end
 	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail,s.cachePads,false,a.source and a.source.uid)
 	if not valid then return false,reason,cost end
-	if vehicleHere(a,x,z) then return false,copy.MotorBlock,cost end
-	local w,d=Rules.dim(a.row,a.r)
-	for _,other in Players:GetPlayers() do
-		local p=other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-		if p and math.abs(p.Position.X-x)<w*.5+1 and math.abs(p.Position.Z-z)<d*.5+1 then
-			return false,copy.WorkshopSafe,cost
-		end
-	end
+	local why=obstruction(a,x,z)
+	if why then return false,why,cost end
 	if s.town.scrap<cost then return false,copy.WorkshopNoStock.."  "..(cost-s.town.scrap),cost end
 	return true,copy.WorkshopReady,cost
 end
@@ -412,18 +420,20 @@ local function point(a)
 	local s=ctx.state()
 	local snap,free
 	if s and Rules.edgePiece(a.id) then
-		free=Input:IsKeyDown(key.LeftShift) or Input:IsKeyDown(key.RightShift)
+		free=a.unsnapped or Input:IsKeyDown(key.LeftShift) or Input:IsKeyDown(key.RightShift)
 		if not free then
 			local except=a.source and a.source.uid
 			local radius=if a.source then Rules.towRadius(s.town) else Rules.radius(s.town)
 			x,z,snap=Rules.snap(rows,s.buildings,a.id,a.r,x,z,except,function(nx,nz)
-				return Rules.legal(rows,s.buildings,a.id,nx,nz,a.r,radius,nil,s.cachePads,false,except) and not vehicleHere(a,nx,nz)
+				return Rules.legal(rows,s.buildings,a.id,nx,nz,a.r,radius,nil,s.cachePads,false,except) and not obstruction(a,nx,nz)
 			end)
 		end
 	end
 	local valid,reason,cost=legal(a,s,x,z)
 	if valid and (free or snap) then
-		reason=if free then Catalog.copy.BuildFree else Catalog.copy.BuildSnap
+		local toggle=Input.TouchEnabled or Input:GetLastInputType().Name:sub(1,7)=="Gamepad" or a.unsnapped
+		if toggle then reason=if free then copy.BuildUnsnapped else copy.BuildAligned
+		else reason=if free then copy.BuildFree else copy.BuildSnap end
 	end
 	local forecast=project(a,s,x,z,valid and not a.source)
 	if forecast and forecast.hint then
@@ -481,6 +491,7 @@ local function control(_,phase,input)
 	elseif code==key.DPadRight then code=key.Right end
 	if phase==Enum.UserInputState.Begin then
 		if code==key.R then a.r=(a.r+1)%4
+		elseif code==key.ButtonY and Rules.edgePiece(a.id) then a.unsnapped=not a.unsnapped
 		elseif code==key.X or code==key.B or kind==Enum.UserInputType.MouseButton2 then ctx.close()
 		elseif code==key.Q or code==key.E then
 			local nextGroup=1+(a.group-1+(if code==key.Q then -1 else 1))%#groups
@@ -523,6 +534,10 @@ local function view()
 	if a.cam.CameraType~=Enum.CameraType.Custom then a.cam.CameraType=Enum.CameraType.Custom end
 	Input.MouseBehavior=Enum.MouseBehavior.LockCenter
 	Input.MouseIconEnabled=false
+	if a.snapButton then
+		a.snapButton.Visible=Rules.edgePiece(a.id)
+		a.snapButton.Text=if a.unsnapped then copy.SnapNo else copy.SnapYes
+	end
 	if a.keys then
 		local pad=Input:GetLastInputType().Name:sub(1,7)=="Gamepad"
 		a.keys.Text=if pad then copy.WorkshopPad else copy.WorkshopKeys
@@ -551,7 +566,7 @@ function Placement.begin()
 	if Rules.tier(ctx.state().town)==0 then selectPart(a,3,1) else selectPart(a,1,1) end
 	Actions:BindActionAtPriority(actionName,control,false,Enum.ContextActionPriority.High.Value+80,
 		key.R,key.X,key.B,key.Q,key.E,key.One,key.Two,key.Three,key.Four,key.Five,key.Left,key.Right,
-		key.ButtonL1,key.ButtonR1,key.ButtonB,key.ButtonX,key.ButtonR2,key.DPadLeft,key.DPadRight,
+		key.ButtonL1,key.ButtonR1,key.ButtonB,key.ButtonX,key.ButtonY,key.ButtonR2,key.DPadLeft,key.DPadRight,
 		Enum.UserInputType.MouseWheel,Enum.UserInputType.MouseButton1,Enum.UserInputType.MouseButton2)
 	Run:BindToRenderStep(actionName,Enum.RenderPriority.Camera.Value+11,view)
 	view()

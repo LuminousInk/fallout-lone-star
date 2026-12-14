@@ -9,7 +9,7 @@ function R.town():any
   name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
   reactorTier=0,shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
-  crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,attempt=1,inspectDay=0,units=0,call=0}
+ crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,attempt=1,inspectDay=0,units=0,call=0,relief=false}
 end
 local pairsById={4,6,5,1,3,2,4}
 local function bit(id:number):number return bit32.lshift(1,id-1) end
@@ -147,6 +147,14 @@ local lines={{-8,148},{-156,27},{165,16},{45,216},{-220,72},{167,170}}
 R.lines=#lines
 R.payBox=table.freeze({x=-28,z=16.5})
 R.wages=12
+-- One pair per attempt. No discount, daily payroll or permanent hire slots.
+R.reliefPrice=90
+function R.reliefOffer(t:any,p:any):string?
+ if t.won or not R.allied(t,4) then return nil end
+ if t.phase~=3 or t.core<=0 then return "WattzDay" end
+ if t.relief then return "WattzPaid" end
+ return if p.caps>=R.reliefPrice then "WattzBuy" else "WattzShort"
+end
 R.recoveryScrap=26
 function R.phone(day:number):any
  local n=(day-1)%#lines+1
@@ -181,6 +189,20 @@ function R.container(lots:any,uid:number,revision:number):any
   if b.uid==uid and b.id==R.cargo and b.rev==revision and b.hp>0 then return b end
  end
  return nil
+end
+-- Same clearance for purchases and towing on both sides of the network.
+R.playerPad=1.4
+R.crewPad=1.6
+R.hostilePad=2.5
+function R.insideLot(pos:any,x:number,z:number,w:number,d:number,pad:number):boolean
+ return math.abs(pos.X-x)<w*.5+pad and math.abs(pos.Z-z)<d*.5+pad
+end
+function R.unitInLot(bank:any,x:number,z:number,w:number,d:number,pad:number):boolean
+ if not bank then return false end
+ for _,unit in bank:GetChildren() do
+  if unit:IsA("Model") and unit.PrimaryPart and R.insideLot(unit.PrimaryPart.Position,x,z,w,d,pad) then return true end
+ end
+ return false
 end
 function R.clear(rows:any,lots:any,x:number,z:number,w:number,d:number,except:number?):boolean
  for _,b in lots do
@@ -579,6 +601,7 @@ function R.breach(t:any):boolean
  if t.won or t.phase~=3 or t.core>0 then return false end
  t.defeats+=1
  t.attempt+=1
+ t.relief=false
  t.core=720
  t.scrap=math.max(35,math.floor(t.scrap*7/10))
  t.phase=1
@@ -591,6 +614,7 @@ function R.finish(t:any,cleared:boolean,warlord:boolean):boolean
  -- The orders can only exist after a clean defense and Bullhorn's defeat.
  if t.won or t.phase~=3 or t.core<=0 or not cleared or (t.day==50 and not warlord) then return false end
  if t.day==60 then t.won=true else t.day+=1 t.attempt=1 t.call=0 end
+ t.relief=false
  t.phase=1
  return true
 end

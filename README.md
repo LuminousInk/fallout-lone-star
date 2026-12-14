@@ -2,7 +2,7 @@
 
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 
-[Ordered checklist for the remaining run](docs/REMAINING.md) · [Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [No. 6 before and after](Concepts/Roundhouse/Pilot.md) · [Daily calls and payroll](Concepts/Roundhouse/Exchange.md)
+[Ordered checklist for the remaining run](docs/REMAINING.md) · [Workshop and Wattz tests](Concepts/Roundhouse/Contract.md) · [Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [No. 6 before and after](Concepts/Roundhouse/Pilot.md) · [Daily calls and payroll](Concepts/Roundhouse/Exchange.md)
 
 [World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Nine-region map and gallery](Concepts/Roundhouse/Brazos.md) · [Winona and the Atlas frame](Concepts/Roundhouse/Sinkhole.md) · [Rail yard and workshop](Concepts/Roundhouse/Freight.md) · [Restoring No. 6](Concepts/Roundhouse/No6.md) · [Losses and retries](Concepts/Roundhouse/Recovery.md) · [Seven pact stations and radar](Concepts/Roundhouse/Stations.md) · [Driving](Concepts/Roundhouse/Motor.md) · [Staffed plots](Concepts/Roundhouse/Plots.md) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 
@@ -27,9 +27,13 @@ For freight, press **5** in the workshop, check the coordinates to select a cont
 
 **Set a crew to work.** Open **Yard** with **T** and scroll to a home, water supply, greenhouse or shop. Choose **Assign worker**. One settler brings the building to tier 2 in two working dawns, then tier 3 in three more. A shop uses its regular operator. Other projects use idle residents. Keep the building online and at least half repaired. You can queue work before anyone arrives, release the worker without losing progress, or pay scrap to finish the current tier immediately.
 
-**Line up defenses.** Place a wall, gate or container close to the end of another piece to join them. Use **R** to turn a corner. Hold **Shift** to position a piece freely.
+**Line up defenses.** Place a wall, gate or container close to the end of another piece to join them. Use **R** to turn a corner. Hold **Shift** to position a piece freely. Press **Y** on the controller or tap the **Snap** control on a touchscreen to toggle alignment. Leave room around people, enemies and vehicles when placing or towing.
 
 From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. A pact requires more than half of the deployed players. A split ballot stays open for a change of vote. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
+
+**Watch the payroll in Pack → Open Ledger.** A guard costs 12 caps each dawn. The deployed leader pays. If the leader is still registering, the deployed member with the lowest user ID pays until the leader joins. The ledger shows your own share. The crew loses guards it cannot afford.
+
+**With a Wattz pact**, open **J → Crew** during a siege. The first member to buy emergency help pays 90 personal caps for two robots at the feeder. They serve through the current attempt. They take no crew slots or wages. A saved siege keeps them on duty.
 
 With two pacts and a staffed, powered equipment forge, the leader can open Yard at home and spend 60 scrap on the Alloy Core. On day 45 or later the next upgrade costs 90 scrap. The build radius grows from 25 to 45, 70, 95 and finally 120. The entire building has to fit inside the ring.
 
@@ -55,7 +59,7 @@ With Node.js on PATH, run `./scripts/setup.ps1` in a fresh checkout to prepare t
 
 For a first-person control test, open the private disposable `LoneStarQA.rbxl` in Studio Edit mode. From the project root, run `node scripts/sync.cjs` and then `node scripts/input-probe.cjs`. The test stages five slots in a temporary Studio session, sends keyboard and mouse input, checks the camera, moving models, loaded sounds and expiring effects, then stops play. It writes [the samples](reports/roundhouse-input.json) only after the checks pass.
 
-For the multiplayer checks, sync the same private QA copy once and leave it in Edit mode. Run `./scripts/party-qa.ps1 -Count 2` for the standard suite. Add `-Opening` for the day-one journey to Perdido. Use `-Convoy` for a separate driving, late join and restore test. Use `-Haul` for the night delivery, `-Berths` for the first settlers, `-Grid` for power loss and `-Reactor` for a breach and the late upgrades. These last four tests accelerate the clock. Add `-Calls` for the spent opening and `-Ledger` for three payrolls. Repeat with `-Count 4`. The opening uses real travel and interaction prompts, scripted movement and game actions. It has no inventory grants or clock skips. The suites remove their Studio probes on completion.
+For the multiplayer checks, sync the same private QA copy once and leave it in Edit mode. Run `./scripts/party-qa.ps1 -Count 2` for the standard suite. Add `-Opening` for the day-one journey to Perdido. Use `-Convoy` for a separate driving, late join and restore test. Use `-Haul` for the night delivery, `-Berths` for the first settlers, `-Grid` for power loss and `-Reactor` for a breach and the late upgrades. These last four tests accelerate the clock. Add `-Calls` for the spent opening and `-Ledger` for three payrolls. Use `-Contract` for a waiting founder and a contested hire, `-Rebuild` for the original well through the staged day 45 upgrade, and `-Yard` for simultaneous edits and a breach in the wall. Repeat with `-Count 4`. The opening uses real travel and interaction prompts, scripted movement and game actions. It has no inventory grants or clock skips. The suites remove their Studio probes on completion.
 
 Run `-Breach` to reproduce a loss from both sides of the emergency save, retry the same day and test a failed night 50. Run `-Seal` to walk the west bay route in the following morning, then load the older save and return. Both support two or four clients. They use staged starting saves. Only `-Breach` advances the clock to end the replayed wave.
 

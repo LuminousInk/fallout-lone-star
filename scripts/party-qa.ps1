@@ -1,5 +1,5 @@
 # Run only in the dedicated, unpublished place, with its source synced first.
-param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor,[switch]$Haul,[switch]$Berths,[switch]$Regions,[switch]$Survey,[switch]$Outer,[switch]$Atlas,[switch]$Breach,[switch]$Seal,[switch]$Stations,[switch]$Relief,[switch]$Calls,[switch]$Ledger,[switch]$Growth)
+param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor,[switch]$Haul,[switch]$Berths,[switch]$Regions,[switch]$Survey,[switch]$Outer,[switch]$Atlas,[switch]$Breach,[switch]$Seal,[switch]$Stations,[switch]$Relief,[switch]$Calls,[switch]$Ledger,[switch]$Contract,[switch]$Rebuild,[switch]$Yard,[switch]$Growth)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $oldPlace=$env:PLACE
@@ -17,15 +17,15 @@ try {
  $suite='coop'
  if($Outer){$Survey=[switch]::Present}
  if($Survey -and $Count -ne 4){throw 'Use -Count 4 for the walking survey'}
- if(@($Grid,$Reactor,$Opening,$Convoy,$Haul,$Berths,$Regions,$Atlas,$Breach,$Seal,$Stations,$Relief,$Calls,$Ledger,$Growth,$Survey|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
- if($Opening -or $Convoy -or $Grid -or $Reactor -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Growth -or $Survey){
+ if(@($Grid,$Reactor,$Opening,$Convoy,$Haul,$Berths,$Regions,$Atlas,$Breach,$Seal,$Stations,$Relief,$Calls,$Ledger,$Contract,$Rebuild,$Yard,$Growth,$Survey|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
+ if($Opening -or $Convoy -or $Grid -or $Reactor -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Contract -or $Rebuild -or $Yard -or $Growth -or $Survey){
   $suite='opening'
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($source.Contains(']====]')){throw 'Unexpected delimiter in opening module'}
   $code=$code.Replace('local OPENING_SOURCE = nil',("local OPENING_SOURCE = [====["+$source+"]====]"))
  }
- if($Convoy -or $Reactor -or $Grid -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Growth -or $Survey){
-  $suite=if($Breach){'breach'}elseif($Seal){'seal'}elseif($Stations){'stations'}elseif($Relief){'relief'}elseif($Calls){'calls'}elseif($Ledger){'ledger'}elseif($Growth){'growth'}elseif($Atlas){'atlas'}elseif($Regions){'regions'}elseif($Survey){'survey'}elseif($Grid){'grid'}elseif($Reactor){'reactor'}elseif($Haul){'haul'}elseif($Berths){'berths'}else{'convoy'}
+ if($Convoy -or $Reactor -or $Grid -or $Haul -or $Berths -or $Regions -or $Atlas -or $Breach -or $Seal -or $Stations -or $Relief -or $Calls -or $Ledger -or $Contract -or $Rebuild -or $Yard -or $Growth -or $Survey){
+  $suite=if($Breach){'breach'}elseif($Seal){'seal'}elseif($Stations){'stations'}elseif($Relief){'relief'}elseif($Calls){'calls'}elseif($Ledger){'ledger'}elseif($Contract){'contract'}elseif($Rebuild){'rebuild'}elseif($Yard){'yard'}elseif($Growth){'growth'}elseif($Atlas){'atlas'}elseif($Regions){'regions'}elseif($Survey){'survey'}elseif($Grid){'grid'}elseif($Reactor){'reactor'}elseif($Haul){'haul'}elseif($Berths){'berths'}else{'convoy'}
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($Outer){
    $source=$source.Replace('local group = 1','local group = 2')
@@ -60,6 +60,12 @@ try {
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Next roadside'){throw 'Incomplete Calls test'}
  }elseif($Ledger){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Payroll paid'){throw 'Incomplete Ledger test'}
+ }elseif($Contract){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Contract closed'){throw 'Incomplete Contract test'}
+ }elseif($Rebuild){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Original yard restored'){throw 'Incomplete Rebuild test'}
+ }elseif($Yard){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Repaired wall restored'){throw 'Incomplete workshop test'}
  }elseif($Growth){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Growth restored'){throw 'Incomplete resident forecast test'}
  }elseif($Atlas){

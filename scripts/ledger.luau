@@ -53,7 +53,7 @@ function Trip.exercise(signal,reports,leader,await,all)
   all(label,8,function(s,pl)
    local a=s.opening
    return a and a.dueNet and a.fees==1 and a.dueNet==a.dueGross-(if s.leader then 12 else 0)
-    and a.wages==(if s.leader then "-12" else "LEADER") and fn(s,a,pl)
+    and a.wages==(if s.leader then "-12" else C.copy.GuardOther) and fn(s,a,pl)
   end)
  end
  local function send(act,data)
