@@ -225,7 +225,7 @@ function Campaign.install(s)
    if not s.int(d.x,-120,120) or not s.int(d.z,-120,120) or not s.int(d.r,0,3) then return end
    local blocked=R.unlock(t,id)
    if blocked then return s.notice(pl,C.copy[blocked]) end
-   local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r,R.radius(t),C.copy.RadiusFail)
+   local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r,R.radius(t),C.copy.RadiusFail,s.cachePads)
    if not ok then return s.notice(pl,why) end
    local w,h=R.dim(C.buildings[id],d.r)
    for other in s.people do

@@ -42,7 +42,11 @@ Protect the current private alpha and the last good roundhouse checkpoint at 67e
 
 ## No. 6 and the settlement
 
-Model the main shed as the occupied center of a brick fan-shaped roundhouse. Keep the engine permanently on a sunken turntable. Surround the usable bays with long warm/cold skylights, worn pit rails, posted bunks, boxcar homes and overturned car walls. Leave a recognizable gap for the western service yard. Keep the name and flag visible when returning by road. At zero power there are no working lamps or automated defenses.
+Build the shed around a stationary No. 6 in the center dock, with repair shops on one side, bunks on the other and an empty turntable in front. Measure covered area against the original fan of roughly 3,000 square studs. Target at least 18,000 square studs, multiple track approaches, accessible side doors and a clear path around the locomotive. Use the supplied orange train image for the tall cab, multi-level body, silver front guard and wheel groups. Weather the steel and paint. Keep lights dead until repaired.
+
+Lay overturned cars along a broken semicircle. Allow players to pick up and rotate existing shipping containers in build mode. Preserve identity and damage on relocation. Validate occupied space and cost on the server, including simultaneous co-op edits. Test moving a wall, losing it, repairing it and reloading. Support both manual placement and staffed plots that develop over time.
+
+Frame the yard with multiple ridgelines and distant Texas escarpments. Keep Perdido’s stacks visible above the horizon from the approach. Leave pumpjacks broken and refinery stacks cold. Test landmarks at low draw distance and on the return drive at dusk.
 
 | Tier | Required event | Build radius | Base grid | Physical change |
 |---|---|---:|---:|---|
@@ -73,12 +77,12 @@ Set the landscape in North-Central Texas in 2294. Build pale limestone cuts, dry
 |---|---:|---|---|
 | Roundhouse (0, 0) | 1 | Ticket, gifts, naming, town ledger | Walk from the turntable to the trading pitch and the west boundary |
 | Perdido Refinery (220, 110) | 5 | Odessa Lamb, INT, Ordo Machina. Governor, five power, doubled factory output and repair support | Derelict cracking towers above tar, industrial shrine and original articulated loader silhouette |
-| Mission San Saba (−190, −100) | 2 | Prioress Dolores, END, Order of the Lead Rosary. Wall recovery, daily care, clinic and three steadfast Sisters | Shuttered limestone, refugee beds and bell silhouette |
+| Mission San Saba (−190, −100) | 2 | Prioress Dolores, END, Sisters of the Dusk Bell (human). Wall recovery, daily care, clinic and three steadfast Sisters | Shuttered limestone, refugee beds and bell silhouette |
 | Wattz Distribution (155, −180) | 3 | District Manager Dale, CHA. 45 caps per dawn, friendly patrols, emergency contract and automated defense | Preserved showroom behind a ruined yard. Verify patrol allegiance changes on signing |
 | Webb Airfield (−300, 120) | 4 | Sergeant Lupe Haskell, STR, 312th Hellfighters. 40% wall and gate bonus, rescue bays and two heavy responders | Rescue hangar, apron wreckage, humanitarian aid equipment |
 | Fort Phantom (−95, −300) | 6 | Captain Quanah Cole, PER, Texas Republic Rangers. 50% fortification bonus, 90-second warning and two marksmen | Cliffside dish, thinly held post and accurate approach prediction |
 | I-20 Loop (90, 80) | 8 | Cutter Rawls, AGI, Asphalt Comanches. Half travel cooldown, double fuel economy and fast outriders | Multilevel collapsed interchange. Route under decks and avoid stalls on ramps |
-| Devil's Sinkhole (40, 310) | 7 | Winona Pruitt, LCK, Sinkhole Syndicate. Double trade, two extra arrivals within capacity, 15% defensive luck | Catwalks over water and a difficult Atlas frame recovery route |
+| Devil's Sinkhole (40, 310) | 7 | Winona Pruitt, LCK, Devil’s Sinkhole Syndicate. Ghoul mobsters, thugs and hired mercenaries. Double trade, two extra arrivals within capacity, 15% defensive luck | Catwalks over water and a difficult Atlas frame recovery route |
 | Rust-Maw (−280, −260) | 9 | Ironhides. Heavy salvage, bounties and enemy stronghold | Readable bucket wheel, terraced mine routes, retreat with loot |
 
 **Diplomacy.** Require day three, a captured foothold and a living deployed sponsor with the relevant attribute at ten. Distinguish sponsorship from final consent. Recount a strict crew majority with disconnects. The first signed pact is primary. Enforce STR versus CHA, END versus INT and PER versus AGI in both directions. LCK first blocks CHA. CHA first permits LCK and blocks STR. Limit the crew to four. Validate chronology after a save round trip. Each pact adds a visible fixture, support unit, working benefit and actual refusal by the rival. Test attempted simultaneous rival votes and duplicate rewards.

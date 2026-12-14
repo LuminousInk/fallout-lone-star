@@ -4,6 +4,8 @@ Private Roblox co-op prototype for one to four players. The [73-hour production 
 
 [World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The yard](Concepts/Roundhouse/yard5.png) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 
+The [December 14 world bible](docs/Lone-Star-World-Book.md) now includes the human Sisters of the Dusk Bell, the ghoul-run Sinkhole Syndicate and the new center dock. The [smaller dialogue window](Concepts/Roundhouse/ticketCompact.jpg) is in the build. The screenshots and play instructions below still show the earlier yard and faction roster while their replacements are in development.
+
 ## Play
 
 Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use the local server with two to four clients for a party. This project has no public game listing. Screenshots were taken in Studio, including staged views of the characters and yard.

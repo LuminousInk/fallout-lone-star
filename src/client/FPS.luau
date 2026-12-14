@@ -490,6 +490,12 @@ local function draw(rawDt)
 	local on=active(s) and hum and hum.Health>0 and camera~=nil and hum.SeatPart==nil
 	cameraMode(on==true,camera,hum)
 	if not on then return end
+	-- Story, survey, introduction and car cameras own their scriptable
+	-- frames while blocked. Reclaim only live on-foot play after a handoff.
+	if camera.CameraType==Enum.CameraType.Scriptable then
+		camera.CameraSubject=hum
+		camera.CameraType=Enum.CameraType.Custom
+	end
 	local t,dt=os.clock(),math.min(1/24,rawDt)
 	prefs=(ctx.settings and ctx.settings()) or prefs
 	local shakes=clamp(prefs.shake or 1,0,2)

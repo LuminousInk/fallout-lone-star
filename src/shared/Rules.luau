@@ -129,8 +129,16 @@ function R.dim(row:any,r:number):(number,number)
  if r%2==1 then return row[3],row[2] end
  return row[2],row[3]
 end
+function R.clear(rows:any,lots:any,x:number,z:number,w:number,d:number):boolean
+ for _,b in lots do
+  local a,c=4,4
+  if b.id then a,c=R.dim(rows[b.id],b.r) end
+  if math.abs(x-b.x)<(w+a)/2 and math.abs(z-b.z)<(d+c)/2 then return false end
+ end
+ return true
+end
 -- Nil radius is reserved for validating the original 74-unit save format.
-function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,radius:number?,boundary:string?):(boolean,string)
+function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,radius:number?,boundary:string?,stock:any?):(boolean,string)
  local w,d=R.dim(rows[id],r)
  if radius then
   if (math.abs(x)+w/2)^2+(math.abs(z)+d/2)^2>radius^2 then return false,boundary or "radius" end
@@ -146,10 +154,7 @@ function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,rad
  if math.abs(x+24)<6+w/2 and math.abs(z-21)<6+d/2 then return false,"Trader pitch" end
  if math.abs(x-12)<4+w/2 and math.abs(z-24)<4+d/2 then return false,"Flagstaff" end
  if math.abs(x)<6+w/2 and math.abs(z-36)<6+d/2 then return false,"Arrival point" end
- for _,b in buildings do
-  local a,c=R.dim(rows[b.id],b.r)
-  if math.abs(x-b.x)<(w+a)/2 and math.abs(z-b.z)<(d+c)/2 then return false,"Occupied footprint" end
- end
+ if not R.clear(rows,buildings,x,z,w,d) or (stock and not R.clear(rows,stock,x,z,w,d)) then return false,"Occupied footprint" end
  return true,"Place"
 end
 -- Circuit nodes live at footprint centers in X/Z. A parent of zero is No. 6.

@@ -11,7 +11,7 @@ foreach($case in 'replication','raid'){
  & .\.tools\lune.exe run "tests\$case.luau"
  if($LASTEXITCODE){throw "$case simulation failed"}
 }
-foreach($case in 'party','clock','intent','brazos','circuit','expeditions'){
+foreach($case in 'party','clock','intent','brazos','circuit','stock','expeditions'){
  & .\.tools\luau.exe "tests\$case.luau"
  if($LASTEXITCODE){throw "$case simulation failed"}
 }

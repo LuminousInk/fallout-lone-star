@@ -1,6 +1,7 @@
 --!nonstrict
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
+local Stock=require(script.Parent.Stock)
 local Props=require(script.Parent.Props)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
@@ -42,55 +43,80 @@ function Frontier.install(s)
   end)
  end
  local crates={}
- function s.breakProp(part)
-  local m=part
-  while m and not crates[m] do m=m.Parent end
-  if m then
-   local pos=m:GetPivot().Position
-   s.all("Break",{position=pos+V(0,2,0)})
-   crates[m]=nil m:Destroy() s.cache(pos,false)
-  end
- end
  local stock=Instance.new("Folder")
  stock.Name="CountyStock" stock.Parent=s.drops
  local scenery=Instance.new("Folder")
  scenery.Name="Salvage" scenery.Parent=workspace
- function s.cache(pos,locker)
+ local function cache(pos,slot)
+  local ledger=s.stock
+  local locker=Stock.sealed(ledger,slot)
   local model=prop(if locker then "Locker" else "Cache",pos,stock)
   prompt(model.PrimaryPart,if locker then "Sealed locker" else "Field case","Scavenge",.32,function(pl,promptInst)
+   if s.stock~=ledger or Stock.taken(ledger,slot) then return end
    local p=s.people[pl]
-   local n=math.min(R.capacity(p)-p.bag,math.random(8,15)+(if locker then 11 else 0)+(if p.perks[3] then 6 else 0))
-   if n<=0 then return s.notice(pl,"Pack full • return to town to unload") end
+   local reward=Stock.collect(ledger,slot,p,R.capacity(p)-p.bag)
+   if not reward then return s.notice(pl,"Pack full • return to town to unload") end
    promptInst.Enabled=false
-   local rounds=math.random(8,20)
+   for i,pad in s.cachePads do
+    if pad.slot==slot then table.remove(s.cachePads,i) break end
+   end
    local found=""
-   local chance=(if p.class==7 then 18 else 0)+(p.stats[7]*2+(if locker then 30 else 4))*(if p.perks[9] then 2 else 1)
-   if math.random(100)<=chance then
+   if reward.rare then
     if p.owned<5 then p.owned+=1 found="  •  "..C.weapons[p.owned].name
     else p.meds+=2 found="  •  2 medkits" end
    end
-   p.bag+=n p.reserve+=rounds
-   s.award(pl,15,math.random(3,10))
-   s.notice(pl,"+"..n.." scrap   +"..rounds.." ammo"..found)
+   p.bag+=reward.scrap p.reserve+=reward.rounds
+   s.award(pl,15,reward.caps)
+   s.notice(pl,"+"..reward.scrap.." scrap   +"..reward.rounds.." ammo"..found)
    model:Destroy()
   end)
  end
+ function s.breakProp(part)
+  local m=part
+  while m and not crates[m] do m=m.Parent end
+  if not m then return end
+  local site=crates[m]
+  if not Stock.open(s.stock,site.slot) then return end
+  s.all("Break",{position=site.pos+V(0,2,0),width=3,depth=3,id=1})
+  crates[m]=nil m:Destroy() cache(site.pos,site.slot)
+ end
+ local function placeStock(pos,slot)
+  if Stock.taken(s.stock,slot) then return end
+  if pos.Magnitude<=132 then
+   -- A previous town or a new day can put the intended location under a
+   -- structure. Move it to an open corner of the protected arrival apron.
+   if not R.clear(C.buildings,s.b,pos.X,pos.Z,4,4) then
+    for _,p in {{-4,40},{4,40},{-4,32},{4,32}} do
+     if R.clear(C.buildings,s.cachePads,p[1],p[2],4,4) then
+      pos=V(p[1],0,p[2])
+      break
+     end
+    end
+   end
+   table.insert(s.cachePads,{x=pos.X,z=pos.Z,slot=slot})
+  end
+  if Stock.crate(s.stock,slot) then
+   crates[prop("Crate",pos,scenery)]={slot=slot,pos=pos}
+  else cache(pos,slot) end
+ end
  local function loot()
   stock:ClearAllChildren() scenery:ClearAllChildren() table.clear(crates)
+  if not s.stock or s.stock.day~=s.t.day then s.stock=Stock.fresh(s.t,math.random(1,1073741823)) end
+  s.cachePads={}
   if s.t.day==1 then
-   for _,point in {{6,32},{-18,34},{28,26},{0,55}} do s.cache(V(point[1],0,point[2]),false) end
+   for slot,point in {{6,32},{-18,34},{28,26},{0,55}} do placeStock(V(point[1],0,point[2]),slot) end
   else
    local a=s.t.day*1.32
-   s.cache(V(80*math.sin(a),0,80*math.cos(a)),false)
+   placeStock(V(math.round(80*math.sin(a)),0,math.round(80*math.cos(a))),1)
   end
-  s.cache(V(33,-13.5,391),true) s.cache(V(47,-13.5,391),true)
+  placeStock(V(33,-13.5,391),5) placeStock(V(47,-13.5,391),6)
   for i=2,#C.locations do
    local l=C.locations[i]
    for j=1,3 do
     local a=j*2.09+s.t.day*.69
     local pos=V(l.x+math.sin(a)*9,0,l.z+math.cos(a)*9)
     if i~=7 and (pos-V(l.x-7,0,l.z+5)).Magnitude<4 then pos=V(l.x-4,0,l.z+10) end
-    if j==2 then crates[prop("Crate",pos,scenery)]=true else s.cache(pos,j==1 and not s.t.claimed[i]) end
+    placeStock(pos,Stock.slot(i,j))
    end
   end
  end

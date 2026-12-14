@@ -19,6 +19,7 @@ local checkpoint,restored,rowPatch,dropped=nil,false,false,false
 local wellSnapshot,dropSnapshot=false,false
 local seq,shots = 0,0
 local poolCheck=false
+local cameraTest=false
 local papers=-1
 local meeting=false
 local function protect(fn,...)
@@ -114,6 +115,7 @@ protect(function()
 		local face=mesh and mesh:FindFirstChild("Jaw",true)
 		seq+=1
 		signal:FireServer("state",{
+			cameraTest=cameraTest,cacheCount=#s.cachePads,
 			skinned=face~=nil and face:IsA("Bone") and mesh:IsA("MeshPart") and not mesh.CanQuery and mesh:GetAttribute("Triangles")>6000,agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
 			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
@@ -157,7 +159,35 @@ protect(function()
 	end)
 	signal.OnClientEvent:Connect(function(action,data)
 		protect(function()
+			if action=="CameraTest" then
+				local camera=workspace.CurrentCamera
+				camera.CameraType=Enum.CameraType.Scriptable
+				camera.CFrame=CFrame.new(0,60,0)
+				local deadline=os.clock()+4
+				repeat task.wait(.1) until os.clock()>deadline or
+					(camera.CameraType==Enum.CameraType.Custom and (camera.CFrame.Position-player.Character.Head.Position).Magnitude<4)
+				cameraTest=camera.CameraType==Enum.CameraType.Custom and (camera.CFrame.Position-player.Character.Head.Position).Magnitude<4
+				return
+			end
 			if action=="RejoinRaid" then dispatch:FireServer("Import",{code=assert(checkpoint)}) return end
+			if action=="Collect" then
+				local target
+				for _,p in workspace.Interactives.CountyStock:GetDescendants() do
+					if p:IsA("ProximityPrompt") and (p.Parent.WorldPosition-Vector3.new(6,3.4,32)).Magnitude<1 then target=p break end
+				end
+				if not target then return end
+				local where=target.Parent.WorldPosition
+				local run=game:GetService("RunService")
+				run:BindToRenderStep("LookAtCase",Enum.RenderPriority.Last.Value+1,function()
+					workspace.CurrentCamera.CFrame=CFrame.lookAt(player.Character.Head.Position,where)
+				end)
+				task.wait(.45)
+				if target.Parent then target:InputHoldBegin() end
+				task.wait(.75)
+				if target.Parent then target:InputHoldEnd() end
+				run:UnbindFromRenderStep("LookAtCase")
+				return
+			end
 			if action=="Meet" then
 				meeting=true
 				local f=require(RS.Shared.Catalog).factions[6]
@@ -279,6 +309,9 @@ local function exercise()
 	table.insert(checks,"Each client simulated 32 simultaneous collapses, capped debris at 24 and recycled it")
 	all("Daylight clock",6,function(s) return s.phase==1 and s.clock>300 and s.clock<=420 end)
 	all("Textured first-person mesh on each client",10,function(s) return s.relic==s.weapon end)
+	command("CameraTest")
+	all("First-person camera recovers from an interrupted scripted view",8,function(s) return s.cameraTest end)
+	all("Four day-one salvage sites on every client",5,function(s) return s.cacheCount==4 end)
     local catalog=require(rs.Shared.Catalog)
 	local cost=catalog.buildings[1][4]
 	command("Sprint",{on=true})
@@ -323,6 +356,13 @@ local function exercise()
     assert(station.Live.Festoon.Transparency==1 and station.Beacon.Flood.Transparency==1)
     assert(#workspace.Interactives.Folio:GetChildren()==6,"Missing a paper station")
     table.insert(checks,"Pilot lamps only, six stations, empty party archive")
+	for i,p in players:GetPlayers() do p.Character:PivotTo(CFrame.new(6+(i-(n+1)/2)*2.6,4,37)) end
+	task.wait(.65)
+	command("Collect")
+	all("One field case, one payout shared by the whole crew",7,function(s)
+		return s.cacheCount==3 and s.scrap>=14 and s.scrap<=21 and s.scrap==reports[leader].scrap
+	end)
+	local afterPickup=reports[leader].scrap
     local phase=reports[leader].phase
 	-- Use the real player vote for all preparation phases. Only the completed
 	-- siege timer below is advanced by Studio's test hook.
@@ -344,12 +384,16 @@ local function exercise()
 	all("All clients rebase on the saved raid and construction",10,function(s)
 		return s.restored and s.phase==3 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.power==4 and s.coreTier==1 and s.uid==builtUid and s.visible
 	end)
+	all("Used case stays empty through raid import",5,function(s) return s.cacheCount==3 and s.scrap==afterPickup end)
 	workspace:SetAttribute("AdvancePhase",true)
 	all("Day two income and persistent wall",8,function(s)
 		return s.day==2 and s.pop==3 and s.market and s.phase==1 and s.caps>first.caps and s.uid==builtUid and s.visible
 	end)
 	-- Dawn's income lets every player buy slot two through the regular store.
-	command("Buy",{id=4})
+	all("New day replaces yard stock",5,function(s) return s.cacheCount==1 end)
+	for pl,s in reports do
+		if s.owned<2 then signal:FireClient(pl,"Buy",{id=4}) end
+	end
 	all("Party purchase",7,function(s) return s.owned==2 end)
 	command("Equip",{id=2,serial=101})
 	command("Equip",{id=1,serial=102})

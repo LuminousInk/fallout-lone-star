@@ -14,14 +14,14 @@ FGreeting2 Easy on that sling, stranger. Two spotters on the dish have your ches
 FReply2 Three spotters. The third's under canvas on the west shack.
 FAllied2 Miller, you owe me five caps. The kid spotted your glare. Friend, pin this tin star on your gatepost. When Ironhides crest your ridge, pop a green flare and watch Fort Phantom work.
 FEnding2 Cole's tin star hangs on the Roundhouse gate and his spotters call every raid before it crests. He updates county lines nobody has lived in for years.
-FName3 Order of the Lead Rosary
+FName3 Sisters of the Dusk Bell
 FLeader3 Prioress Dolores
-FPitch3 Veiled sisters holding Mission San Saba since 2077. Wounds close near them and a field kit waits at your door each dawn.
+FPitch3 Ordinary women under veils, holding Mission San Saba for generations. Wounds close near them and a field kit waits each dawn.
 FBonus3 Healing aura near walls, +1 field kit per dawn
-FGreeting3 Peace be upon your house, though your north fence leaks. I am Prioress Dolores. We buried our dead in 2078 and were left standing to keep watch. Come to vespers, sign the ledger, and my Sisters will hold your yard.
+FGreeting3 Peace to your house, though your north fence leaks. I am Prioress Dolores. Eleven times the green beasts battered our doors and eleven times we washed the stone. Sign the ledger and my Sisters will hold your yard.
 FReply3 Post me on your wall all night. If I flinch, keep the blessing.
 FAllied3 The north corner is consecrated. Curfew is the dusk bell. After it rings, anyone outside the gate gets a lamp in the face before a question. Mercy first, buckshot second.
-FEnding3 The Sisters ring the dusk bell over the Roundhouse and keep a lamp at the north corner. Children learn to bar a door and bind a wound before their letters.
+FEnding3 The Sisters ring the dusk bell and keep a lamp at the north corner. Children in your bunks learn to bar a door and bind a wound. Some take the veil.
 FName4 Wattz Region 6
 FLeader4 District Manager Dale
 FPitch4 A sales mainframe chasing a dead quarter's quota. Sign and it pays a daily dividend, calls off repo patrols and mounts laser turrets.
@@ -48,9 +48,9 @@ FAllied6 Your trucks go twice as far now. I won't let a mechanic idle an engine,
 FEnding6 Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over his shoulder and still never waits for an answer.
 FName7 Sinkhole Syndicate
 FLeader7 Winona Pruitt
-FPitch7 Well drillers who bet on every shaft. Trade income doubles, settlers arrive faster and your defenders crit and dodge more.
+FPitch7 Ghoul racketeers selling water and protection to towns. Trade doubles, settlers arrive faster, defenders crit and dodge more.
 FBonus7 2x trade income, +2 settlers per dawn, +15% crit/dodge
-FGreeting7 Pull up a crate, sugar, we're one short at the table. I'm Winona. Down here we bet water rations on which shaft hits clean. Half the Scorch has you at three to one to quit by the month's end. Deal us into your market stalls.
-FReply7 Cut the deck, Winona. Ace of Spades says you double our water.
-FAllied7 We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger, with the funeral bill pinned beside it. Watch the caps roll in.
-FEnding7 Sinkhole carts haul water and cash into the Roundhouse every week. Stalls multiply faster than planned, and half of them changed hands on a coin toss.
+FGreeting7 Pull up a crate, sugar, we're one short at the table. Winona Pruitt. Every settled town on the Brazos buys water from my family and pays extra so nothing happens to the well. Yours is next on my ledger. Deal us in.
+FReply7 Cut the deck, Winona. Ace of Spades says you double our trade.
+FAllied7 We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger with the protection fee beside it. You're family now. Watch the caps roll in.
+FEnding7 Sinkhole carts bring water in and take caps out. Winona's collector visits weekly for the family's share, then stays for a hand of cards.

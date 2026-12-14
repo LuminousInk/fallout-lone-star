@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 01:57 · First night, shared salvage, dialogue and lore
+
+* In the [hardest solo opening](reports/roundhouse-opening.json), the Wrecker took Ticket’s background option and recovered four cases for 43 scrap. With 65 total, the crew could pay for the roof, well and one arc turret. The player drew the last two stragglers back toward the turret after the three-minute minimum. The yard survived at 369/1800, with three settlers at dawn. This was an automated Studio run with client movement, prompts and actions. Both preparation phases used ready votes. No grants or night acceleration.
+* That run exposed a preparation timer reset on import. After the fix, a separate Studio export at 416 seconds restored at 416. Save codes now carry the daily inventory seed, locks, broken crates and recovered cases through imports and breach retries. Older codes without those fields receive a fresh set once. Both preview and server reserve space for pickups.
+* [Ticket in Studio](Concepts/Roundhouse/ticketCompact.jpg) shows the new dialogue panel at 812 × 623, about 23% of the frame, down from 54%. First-person control now recovers a stranded camera during gameplay. [Two clients](reports/roundhouse-coop-2.json) and [four clients](reports/roundhouse-coop-4.json) each passed 53 checks, including simultaneous collection, camera recovery and power changes. The release suite passed, including 2,700 opening budgets and 96 simulated campaigns.
+* Replaced the historical Big Spring book with the [Brazos Scorch bible](docs/Lone-Star-World-Book.md). Claude in T3 revised the dock, Dolores, Winona, Mara and both sets of [staged cues](writing/drafts/BrazosFactions.txt). The convent is human. The ghoul Syndicate deals in water, protection and hired muscle. The new roster awaits the associated world, character and perk changes.
+* Next build the giant orange No. 6 and center shed from the supplied image. Check travel, salvage and siege routes before replacing the old yard. The [plan](docs/BRAZOS-73H.md) covers the new footprint, skyline, movable containers and staffed plots. No cloud workers used this pass.
+
 ### 01:43 · Power routing, outage recovery and local debris
 
 The [power gallery](Concepts/Roundhouse/Grid.md) follows a staged five-building yard in Studio. No. 6 reaches 44 map units from the turntable. Place a relay to extend that line by 36 units, then upgrade to 44 or 52. These distances and the five-scrap starting price are provisional. Service follows the shortest chain of working relays, then the nearest source and lowest persistent ID. A disconnected generator cannot run a separate grid. The manual well and unpowered shelter still function. The battery is a fixed night source per the supplied catalog. No separate charging inventory is modeled. Earlier distant buildings can need a new relay.

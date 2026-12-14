@@ -2,6 +2,14 @@
 local YM=require(script.Parent.Yardmaster)
 local UIS=game:GetService("UserInputService")
 local StoryUI={}
+local Metrics=game:GetService("TextService")
+local ivory=Color3.fromRGB(250,240,205)
+local gold=Color3.fromRGB(255,199,86)
+local dark=Color3.fromRGB(18,21,20)
+local face=Enum.Font.RobotoCondensed
+local function height(value,width,size)
+ return Metrics:GetTextSize(value,size,face,Vector2.new(width,1024)).Y
+end
 local visibleFace={Mouth=true,Expression=true,Eye=true,Reflex=true,Iris=true,Pupil=true,Catchlight=true}
 local people={Medic=true,Driver=true,Scout=true,Engineer=true,Officer=true}
 -- The listener drives only local mesh scale. Keep the server rig, joint pivots
@@ -82,24 +90,53 @@ function StoryUI.new(gui,ctx)
     end
    end
   end
-  local first=if framing then 178 else 204
-  local pitch=if framing then 55 else 64
-  panel=YM.rect(gui,0,0,844,first+#data.options*pitch+13,YM.ink,.055,12)
+  local width=680
+  local body=math.max(23,height(data.text,width-42,18)+3)
+  local y=34+body
+  panel=YM.rect(gui,0,0,width,1,dark,1)
   panel.Name="Conversation" panel.ZIndex=76 panel.AnchorPoint=Vector2.new(.5,1)
-  panel.Position=UDim2.fromScale(.5,.963)
-  local scale=Instance.new("UIScale")
-  local vp=workspace.CurrentCamera.ViewportSize
-  scale.Scale=math.min(1.18,vp.X/920,vp.Y/(if framing then 650 else 540)) scale.Parent=panel
-  YM.rim(panel,YM.soft,2,.32)
-  YM.label(panel,30,12,595,40,string.upper(data.speaker),21,YM.warning,true)
-  YM.button(panel,685,14,130,33,"Q   LEAVE",api.close)
-  YM.rect(panel,30,56,784,2,YM.soft,.25)
-  local line=YM.label(panel,31,63,778,first-70,data.text,19,YM.paper)
-  line.TextWrapped=true
+  panel.Position=UDim2.fromScale(.5,.955)
+  local strip=YM.rect(panel,0,0,width,y,dark,.17,4)
+  YM.rect(strip,0,1,3,y-2,gold,.06)
+  local name=YM.label(strip,17,1,width-136,27,string.upper(data.speaker),17,gold,true)
+  name.Font=Enum.Font.GothamBold name.TextTruncate=Enum.TextTruncate.AtEnd
+  local leave=YM.button(strip,width-101,3,96,23,"Q   LEAVE",api.close)
+  leave.TextSize=15 leave.TextColor3=ivory leave.BackgroundTransparency=1
+  local line=YM.label(strip,17,26,width-34,body,data.text,18,ivory)
+  line.Font=face line.TextWrapped=true line.TextYAlignment=Enum.TextYAlignment.Top
   for i,choice in data.options do
-   local b=YM.button(panel,30,first+(i-1)*pitch,784,pitch-7,"  "..i.."    "..choice,function() choose(i) end)
-   b.TextWrapped=true b.TextXAlignment=Enum.TextXAlignment.Left b.Modal=true
+   local h=math.max(31,height(choice,width-64,17)+11)
+   y+=3
+   local b=Instance.new("TextButton")
+   b.Name="Response"..i b.Size=UDim2.fromOffset(width,h) b.Position=UDim2.fromOffset(0,y)
+   b.AutoButtonColor=false b.BackgroundTransparency=.24 b.BackgroundColor3=dark
+   b.Text="" b.Modal=true b.BorderSizePixel=0 b.Parent=panel
+   local key=YM.label(b,8,0,29,h,i,18,gold,true,Enum.TextXAlignment.Center)
+   local text=YM.label(b,42,0,width-56,h,choice,17,ivory)
+   text.TextWrapped=true text.Font=face
+   local function highlight(on)
+    b.BackgroundTransparency=if on then .06 else .24
+    b.BackgroundColor3=if on then gold else dark
+    text.TextColor3=if on then dark else ivory
+    key.TextColor3=if on then dark else gold
+   end
+   b.MouseEnter:Connect(function() highlight(true) end)
+   b.MouseLeave:Connect(function() highlight(false) end)
+   b.SelectionGained:Connect(function() highlight(true) end)
+   b.SelectionLost:Connect(function() highlight(false) end)
+   b.Activated:Connect(function() choose(i) end)
+   y+=h
   end
+  panel.Size=UDim2.fromOffset(width,y)
+  local scale=Instance.new("UIScale")
+  local function resize()
+   local vp=workspace.CurrentCamera.ViewportSize
+   scale.Scale=math.min(1.13,vp.X*.82/width,vp.Y*.36/y)
+  end
+  resize()
+  scale.Parent=panel
+  local sizeChanged=workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+  panel.Destroying:Once(function() sizeChanged:Disconnect() end)
  end
  UIS.InputBegan:Connect(function(input,processed)
   if not dialog or processed then return end

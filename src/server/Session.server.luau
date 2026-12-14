@@ -62,11 +62,11 @@ require(script.Parent.FieldPapers).install(s)
 local phaseEnd,readyAt=0,nil
 local siegeQueue,spawnAt={},0
 local raidPausedAt=nil
-local function newPhase(phase,raid)
+local function newPhase(phase,raid,preparation)
  readyAt=nil
  raidPausedAt=nil
  s.t.phase=phase
- phaseEnd=os.clock()+C.seconds[phase]
+ phaseEnd=os.clock()+(preparation or C.seconds[phase])
  for _,q in s.runtime do q.ready=false end
  workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==1)
  if phase==3 and raid then
@@ -89,7 +89,10 @@ local function snapshot()
  local people=table.clone(s.offline)
  for pl,p in s.people do people[tostring(pl.UserId)]=p end
  local now=os.clock()
- return {town=s.t,buildings=s.b,people=people,raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,phaseEnd-now)}
+ local remaining=math.clamp(phaseEnd-now,0,C.seconds[s.t.phase])
+ return {town=s.t,buildings=s.b,people=people,stock=s.stock,
+  preparation=if s.t.phase~=3 and not s.t.won then remaining else nil,
+  raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,remaining)}
 end
 local busy,canSave=false,false
 local function writeCampaign()
@@ -111,6 +114,7 @@ local function restore(record)
  s.clearEnemies() s.built:ClearAllChildren()
  s.models={} s.votes={} s.b={} s.uid=0
  s.t=if record then record.town else R.town()
+ s.stock=record and record.stock or nil
  s.offline=if record then record.people else {}
  if record then
   s.b=record.buildings
@@ -132,7 +136,7 @@ local function restore(record)
  local raid=record and record.raid
  -- Older FLS2 saves did not record the wave. Give the party the dusk phase
  -- to regroup before determining the size of the replacement wave.
- newPhase(if s.t.phase==3 and not raid then 2 else s.t.phase,raid)
+ newPhase(if s.t.phase==3 and not raid then 2 else s.t.phase,raid,record and record.preparation)
  s.restocks() s.updateYard()
 end
 local loading=false
@@ -210,7 +214,7 @@ local function sendState(pl,force)
  for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
  s.emit(pl,"State",Stream.encode(q.stream,{
   saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(math.min(phaseEnd,readyAt or phaseEnd)-os.clock())),
-  grid={power=g.power,load=g.load,demand=g.demand,tech=g.tech,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17]},
+  cachePads=s.cachePads,grid={power=g.power,load=g.load,demand=g.demand,tech=g.tech,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17]},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
   arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,

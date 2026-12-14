@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Siege = require(script.Parent.Siege)
+local Stock = require(script.Parent.Stock)
 local Saves = {}
 local VERSION = 2
 local CODE = "FLS2"
@@ -174,6 +175,11 @@ local function clean(record: any): any
 	check(type(record) == "table", "record")
 	local out: any = { town = town(record.town), people = {}, buildings = {} }
 	out.raid = Siege.validate(record.raid, out.town, Catalog.enemies)
+	out.stock = Stock.validate(record.stock, out.town)
+	if record.preparation~=nil then
+		check(out.town.phase~=3 and not out.town.won,"preparation phase")
+		out.preparation=num(record.preparation,0,Catalog.seconds[out.town.phase],"preparation seconds",true)
+	end
 	if record.received ~= nil then
 		check(type(record.received) == "string" and #record.received <= 1024, "received")
 		out.received = record.received

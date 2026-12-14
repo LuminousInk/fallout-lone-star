@@ -7,11 +7,12 @@ local rb=require("@lune/roblox")
 local R=require("../src/shared/Rules")
 local C=require("../src/shared/Catalog")
 local Siege=require("../src/server/Siege")
+local Stock=require("../src/server/Stock")
 local shared={Rules=R,Catalog=C}
 function shared:WaitForChild(k) return self[k] end
 local services={RunService={IsStudio=function() return true end},ReplicatedStorage={Shared=shared,WaitForChild=shared.WaitForChild},
  HttpService={JSONEncode=function(_,v) return serde.encode("json",v) end,JSONDecode=function(_,v) return serde.decode("json",v) end}}
-local env={game={GetService=function(_,k) return services[k] end},script={Parent={Siege=Siege}},require=function(v) return v end}
+local env={game={GetService=function(_,k) return services[k] end},script={Parent={Siege=Siege,Stock=Stock}},require=function(v) return v end}
 local Saves=luau.load(fs.readFile("src/server/Saves.luau"),{environment=env,debugName="Saves"})()
 local function session(day,crew)
 	local t=R.town()
@@ -30,10 +31,17 @@ local function cycle(s,pending)
 	local snap=Siege.capture(s,pending,51.375,50,104.25)
 	local people={}
 	for i=1,s.raidPlayers do people[tostring(i)]=R.player() end
-	local save={town=s.t,people=people,buildings={},raid=snap}
+	local stock=Stock.fresh(s.t,10000+s.t.day)
+	assert(Stock.open(stock,8) and Stock.collect(stock,1,people["1"],70))
+	local save={town=s.t,people=people,buildings={},raid=snap,stock=stock}
 	local code,err=Saves.encode(save)
 	assert(code,err)
 	local restored=assert(Saves.decode(code))
+	assert(Stock.taken(restored.stock,1) and not Stock.crate(restored.stock,8))
+	assert(not Stock.collect(restored.stock,1,people["1"],70))
+	local expected=assert(Stock.collect(table.clone(stock),8,people["1"],70))
+	local found=assert(Stock.collect(restored.stock,8,people["1"],70))
+	assert(found.scrap==expected.scrap and found.rare==expected.rare and found.caps==expected.caps)
 	assert(restored.raid.seconds==104.25)
 	local runtime=session(s.t.day,1)
 	local queue,at=Siege.resume(runtime,restored.raid,100,rb.Vector3.new)
@@ -61,7 +69,9 @@ local save,resumed,pending=cycle(s,queue)
 assert(#pending+#resumed.enemies==remaining and remaining<initial)
 local old=table.clone(save)
 old.raid=nil
-assert(not Saves.decode(assert(Saves.encode(old))).raid)
+old.stock=nil
+local legacyCode=Saves.decode(assert(Saves.encode(old)))
+assert(not legacyCode.raid and not legacyCode.stock)
 local function reject(record,mutate)
 	local data=serde.decode("json",serde.encode("json",record))
 	mutate(data)
@@ -78,6 +88,27 @@ early.raid=table.clone(save.raid)
 early.raid.seconds=nil
 assert(Saves.decode(assert(Saves.encode(early))).raid.seconds==0)
 reject(save,function(r) r.raid.seconds=181 end)
+reject(save,function(r) r.stock.day-=1 end)
+reject(save,function(r) r.stock.taken=3 end)
+reject(save,function(r) r.stock.taken=2^31 end)
+reject(save,function(r) r.stock.opened=1 end)
+reject(save,function(r) r.stock.taken=128 r.stock.opened=0 end)
+reject(save,function(r) r.stock.locks=0 end)
+reject(save,function(r) r.stock.seed=0 end)
+reject(save,function(r) r.stock.seed=.5 end)
+reject(save,function(r) r.preparation=2 end)
+for phase=1,2 do
+	local prep=table.clone(old)
+	prep.town=table.clone(old.town)
+	prep.town.phase=phase
+	for _,seconds in {0,37.25,C.seconds[phase]} do
+		prep.preparation=seconds
+		local loaded=Saves.decode(assert(Saves.encode(prep)))
+		assert(loaded.preparation==seconds and loaded.town.phase==phase)
+	end
+	reject(prep,function(r) r.preparation+=1 end)
+	reject(prep,function(r) r.preparation=-1 end)
+end
 reject(save,function(r) r.raid.seconds=-1 end)
 reject(save,function(r) r.raid.wait=37 end)
 reject(save,function(r) r.town.cycle=4 end)

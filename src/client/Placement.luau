@@ -185,7 +185,7 @@ local function legal(a,s,x,z)
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local radius=Rules.radius(s.town)
 	if not root or root.Position.Magnitude>=math.max(90,radius+8) then return false,"Return to the roundhouse",cost end
-	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail)
+	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail,s.cachePads)
 	if not valid then return false,reason,cost end
 	local w,d=Rules.dim(a.row,a.r)
 	for _,other in Players:GetPlayers() do

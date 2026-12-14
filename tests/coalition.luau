@@ -14,7 +14,7 @@ local shared={Rules=R,Catalog=C}
 function shared:WaitForChild(k) return self[k] end
 local services={RunService={IsStudio=function() return true end},ReplicatedStorage={Shared=shared,WaitForChild=shared.WaitForChild},
  HttpService={JSONEncode=function(_,v) return serde.encode("json",v) end,JSONDecode=function(_,v) return serde.decode("json",v) end}}
-local env={game={GetService=function(_,k) return services[k] end},script={Parent={DialogueText=private,Party=module("server/Party"),Siege=module("server/Siege"),Structures={}}},
+local env={game={GetService=function(_,k) return services[k] end},script={Parent={DialogueText=private,Party=module("server/Party"),Siege=module("server/Siege"),Stock=module("server/Stock"),Structures={}}},
  require=function(v) return v end,Vector3=rb.Vector3,CFrame=rb.CFrame,Enum=rb.Enum,Color3=rb.Color3,Instance=rb.Instance}
 local Saves=module("server/Saves",env)
 local Campaign=module("server/Campaign",env)
