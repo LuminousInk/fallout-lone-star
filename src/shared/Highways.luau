@@ -174,4 +174,25 @@ function Highways.fords(roads,wash)
  end
  return result
 end
+-- Secondary sites stay tied to road mileage. They never consume district IDs.
+function Highways.excursions(roads)
+ local sites={}
+ for i,record in {
+  {2350,-1,420,"Bell court"},{2830,1,390,"Returns dock"},
+  {3730,1,470,"Forced landing"},{3070,1,410,"Tar pits"},
+  {4090,-1,450,"Receiver array"},{3790,1,420,"Salt pans"},
+  {1270,1,375,"Drive-in"},{4630,1,470,"Ore tipple"},
+ } do
+  local station,side,d,name=table.unpack(record)
+  local x,z,dx,dz=Highways.sample(roads[i],station)
+  local nodes={}
+  for k=0,16 do
+   local t=k/16
+   local bend=32*math.sin(math.pi*t)^2*math.sin(math.pi*t*2+i*.77)
+   table.insert(nodes,{x=x-dz*d*t*side+dx*bend,z=z+dx*d*t*side+dz*bend})
+  end
+  table.insert(sites,{name=name,station=station,nodes=nodes,x=nodes[17].x,z=nodes[17].z})
+ end
+ return sites
+end
 return Highways

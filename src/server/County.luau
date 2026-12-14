@@ -118,6 +118,6 @@ function County.plan(locations)
   end
  end
  return {roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,
-  signs=Highways.directions(roads),banks=banks,fords=fords}
+  signs=Highways.directions(roads),banks=banks,fords=fords,excursions=Highways.excursions(roads)}
 end
 return County

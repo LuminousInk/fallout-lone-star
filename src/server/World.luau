@@ -1970,6 +1970,135 @@ local function backcountry(root,plan)
  end
 end
 
+-- Branches are scenery only. Keep the last fifty studs free as a turning apron.
+local function excursions(root,plan)
+ local group=model(root,"Back roads")
+ for i,s in plan.excursions do
+  local m=model(group,s.name)
+  local nodes=s.nodes
+  local function point(k) return V(nodes[k].x,0,nodes[k].z) end
+  local f=CFrame.lookAt(point(17),point(1))*angle(180)
+  local function box(x,y,z,w,h,d,col,mat,solid)
+   return shape(m,f*F(x,y,z),V(w,h,d),col,mat,solid)
+  end
+  for k=2,#nodes do
+   local a,b=point(k-1),point(k)
+   local at=CFrame.lookAt((a+b)*.5,b)
+   local length=(b-a).Magnitude
+   for _,side in {-1,1} do
+    local strip=shape(m,at*F(side*3,.035+.003*(k%2),0),V(2.4,.06,length+2),dust,M.Ground)
+    strip.CastShadow=false
+   end
+   if k%4==0 and k<16 then
+    local side=if k==8 then -1 else 1
+    local g=at*F(17*side,0,0)
+    tuft(m,g,2)
+    gravel(m,g*F(3,0,0),1.3)
+   end
+  end
+  local apron=box(0,.01,22,98,.05,128,shade(dust,.91),M.Ground)
+  apron.CastShadow=false
+  -- The different skyline on each branch is visible before committing to the turn.
+  if i==1 then
+   for j=-2,2 do
+    for _,side in {-1,1} do
+     local x,z=side*30,j*13
+     local h=if j==1 and side==1 then 4 else 14
+     box(x,h/2,z,4,h,4,chalk,M.Limestone,true)
+     if j<2 and h==14 then box(x,15,z+6,5,3,15,bone,M.Limestone,true) end
+    end
+   end
+   for _,x in {-8,8} do box(x,18,-28,6,36,8,chalk,M.Limestone,true) end
+   box(0,37,-28,25,4,9,bone,M.Limestone,true)
+   box(0,23,-28,20,3,8,chalk,M.Limestone,true)
+   for j=0,4 do tube(m,f*F(0,33-j,-28),1.1,3+j*.9,copper,rust,true) end
+   for _,z in {-15,-6,3,12} do
+    for _,x in {-12,12} do box(x,1.4,z,13,1,2,dust,wood,true) end
+   end
+  elseif i==2 then
+   for j=0,3 do
+    local x=-33+22*j
+    box(x,9,-26,21,18,3,steel,metal,true)
+    box(x,10,-24,15,15,.6,if j==2 then soot else sage,rust,true)
+    box(x,19,-16,22,1,28,diesel,rust,true)
+    sign(m,f*F(x,16,-23),7,3,"0"..(j+1),diesel,bone,false)
+    for k=1,3 do
+     box(x+5,1.5,-16+k*5,4,3,4,dust,wood,true)
+    end
+   end
+   box(0,29,-25,2,19,2,steel,rust,true)
+   sign(m,f*F(0,38,-24),38,9,"WATTZ",diesel,bone,true)
+   wrecker(m,f*F(-19,0,8)*angle(23),sage)
+  elseif i==3 then
+   airframe(m,f*angle(58))
+   for j=1,6 do
+    local u=f*angle(58)*F(0,.06,-18-j*9)
+    shape(m,u,V(9,.1,9.4),coal,M.Ground)
+    drum(m,u*F(9,0,0)*A(.1,.2,1.3))
+   end
+   rig(m,f*F(32,0,-17)*A(.16,0,.08),43,9,4,true)
+   wrecker(m,f*F(27,0,16)*angle(-28),brick)
+  elseif i==4 then
+   for j=0,4 do
+    local g=f*F(0,0,-16)*angle(j*68)*F(0,.04,-29)
+    tube(m,g,.13,22+j*2,coal,M.Slate,false)
+    jack(m,g*angle(j*17),true)
+   end
+   rig(m,f*F(0,0,-12)*A(-.22,0,.08),54,15,5,true)
+   tank(m,f*F(17,0,-8),14,13,copper,true)
+  elseif i==5 then
+   for j=-1,1 do
+    local x,h=j*32,if j==0 then 53 else 29
+    rig(m,f*F(x,0,-17),h,10,4,true)
+    local dish=f*F(x,h,-17)*A(-.48,j*.55,.1)
+    tubeZ(m,dish,1,18,steel,rust,true)
+    for k=1,8 do
+     local spoke=dish*A(0,0,k*pi/4)
+     rod(m,spoke,0,8.8,.5,0,0,7,.29,bone,metal)
+    end
+    tubeZ(m,dish*F(0,0,7),2,2,brick,rust)
+   end
+   shed(m,f*F(-28,0,11),"PHANTOM",true)
+  elseif i==6 then
+   for _,side in {-1,1} do
+    for j=-1,1 do
+     local x,z=side*31,j*28
+     box(x,.05,z,35,.14,26,bone,M.Sand)
+     box(x,.14,z,28,.09,20,if j==0 then sage else chalk,M.Slate)
+     box(x,1,z-13,35,2,1,dust,wood,true)
+    end
+   end
+   for j=0,3 do
+    local x=(j%2-.5)*11
+    local z=-32+math.floor(j/2)*11
+    box(x,12,z,1,24,1,soot,rust,true)
+   end
+   tank(m,f*F(0,24,-27),13,18,diesel,true)
+  elseif i==7 then
+   for _,x in {-22,0,22} do box(x,17,-27,2,34,2,soot,rust,true) end
+   box(0,26,-27,58,28,1.3,bone,stone,true)
+   for j=-1,1 do
+    for k=0,1 do
+     if j~=0 or k==0 then wrecker(m,f*F(j*22,0,k*18)*angle(j*8+k*4),if j==1 then diesel else brick) end
+    end
+   end
+   for j=0,5 do box(23-j*3,37-j*2,-26.27,3,.18,.21,dark,rust) end
+  else
+   for j=-1,1 do
+    local x=j*22
+    for _,side in {-1,1} do box(x+side*7,15,-22,2,30,2,soot,rust,true) end
+    box(x,25,-22,19,15,18,copper,rust,true)
+    box(x,15,-22,9,6,9,dark,rust,true)
+    for k=1,4 do
+     local at=f*F(x+n(-6,6),1,k*4-11)*angle(n(-20,20))
+     shape(m,at,V(11,6,9),soot,M.Slate,true,"Wedge")
+    end
+   end
+   rig(m,f*F(-37,0,-24),55,10,5,true)
+  end
+ end
+end
+
 function World.build(previewOnly)
 	editPreview=previewOnly==true
 	terrainSeed=19460920
@@ -1993,6 +2122,7 @@ function World.build(previewOnly)
 	Embassies.build(root,editPreview)
 	backcountry(root,plan)
 	dryWash(root,plan)
+	excursions(root,plan)
 	return station
 end
 

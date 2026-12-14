@@ -104,6 +104,24 @@ for i=2,#plan.wash do
  end
  report.washSegments+=1
 end
+report.branches=0
+local branches=workspace.Frontier["Back roads"]
+for _,site in plan.excursions do
+ assert(branches:FindFirstChild(site.name))
+ local nodes=site.nodes
+ for j=2,#nodes-2 do
+  local a,b=nodes[j-1],nodes[j]
+  local x,z=V(a.x,4,a.z),V(b.x,4,b.z)
+  for _,part in workspace:GetPartBoundsInBox(CFrame.lookAt((x+z)*.5,z),V(15,6,(x-z).Magnitude+12),query) do
+   table.insert(report.problems,site.name.." access "..part:GetFullName())
+  end
+ end
+ local apron=CFrame.lookAt(V(site.x,4,site.z),V(nodes[1].x,4,nodes[1].z))*CFrame.new(0,0,-62)
+ for _,part in workspace:GetPartBoundsInBox(apron,V(40,6,40),query) do
+  table.insert(report.problems,site.name.." apron "..part:GetFullName())
+ end
+ report.branches+=1
+end
 local boards=workspace.Frontier["Farm roads"]["County junctions"]
 local sight=RaycastParams.new()
 sight.FilterType=Enum.RaycastFilterType.Include
@@ -133,5 +151,5 @@ for _,a in plan.signs do
  report.approaches+=1
 end
 report.ok=report.approaches==26 and report.turns==60 and report.washSegments>0 and report.passes==68
- and report.washDrives==4 and report.crossings==3 and #report.problems==0
+ and report.branches==8 and report.washDrives==4 and report.crossings==3 and #report.problems==0
 return game:GetService("HttpService"):JSONEncode(report)

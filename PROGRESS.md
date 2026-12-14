@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 13:06 · Side trails
+
+Added eight different side destinations to the [survey](Concepts/Roundhouse/County.png), wrist chart and local place. The new branches are separate from the 113 regular turnouts. Tire tracks lead to a limestone bell court, Wattz returns dock, transport wreck, dead oil lease, receiver array, salt pans, drive-in and ore tipple. The 13:00 Claude review also identified repetitive turnouts and flat ground. Kept the existing lots in place for this pass. Ground transitions and smaller stops remain open. No gameplay rewards were added.
+
+Moved a fallen pump frame clear of the tar pits parking area after the first test. Studio then passed [eight access checks with 40-stud turning squares](reports/roundhouse-county.json), 68 road drives, four wash drives and 207 wash clearances. The branch checks use collision boxes. The [Webb client](reports/roundhouse-webb-stream.json) loaded the first plane geometry 723 studs before the turn, with no ground misses in 163 samples. That measures streaming, not visibility through terrain. Median frame time remained 66.7 ms.
+
 ### 12:33 · Wash crossings
 
 The 16,913-stud channel now runs between 361 raised bank sections. Limestone gives way to red sandstone and lower pale banks in the south. The three crossings use the actual road intersections. Each has a pair of numbered gauges, a different landmark and a matching number on the [survey](Concepts/Roundhouse/County.png) and in-game chart.

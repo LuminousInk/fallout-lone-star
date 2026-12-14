@@ -7,9 +7,10 @@
   "problems": [],
   "longest": 122.8,
   "passes": 68,
+  "turns": 60,
   "approaches": 26,
   "bankSections": 361,
-  "turns": 60,
+  "branches": 8,
   "crossings": 3,
   "washDrives": 4
 }

@@ -10,6 +10,8 @@ The pale winding line marks the dry wash. Pick it up west of the yard where the 
 
 The numbered flood gauges match the map. **01** marks the limestone blocks on the San Saba bypass. **02** is the wreck at the Webb road crossing. **03** marks the fallen tanks near the Sinkhole. Gaps in the banks give you room to leave the channel.
 
+Hollow diamonds mark eight side trails. Follow the tire tracks for 375–470 studs to find the old bell court, returns dock, downed transport, tar pits, receiver array, salt pans, drive-in or ore tipple. These are places to explore. They grant no claims or supplies.
+
 The [route controls](src/shared/Highways.luau) drive the road surfaces, the in-game chart and the [printable survey](Concepts/Roundhouse/County.svg). Run `.tools/luau.exe tests/county.luau` after editing a bend. It checks pavement seams, turn radius, unintended crossings and space around terrain and roadside lots. In the private QA place, run `./scripts/county-qa.ps1` during Play to test both vehicles in both directions.
 
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.

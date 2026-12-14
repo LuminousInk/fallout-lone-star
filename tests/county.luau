@@ -115,3 +115,14 @@ for _,b in p.banks do
 end
 for _,n in coverage do assert(n>75) end
 print(#p.banks,"bank sections",#p.fords,"crossings")
+assert(#p.excursions==8)
+for i,site in p.excursions do
+ local x,z=highways.sample(p.roads[i],site.station)
+ local d=math.sqrt((x-site.x)^2+(z-site.z)^2)
+ assert(x==site.nodes[1].x and z==site.nodes[1].z and d>=370 and d<=500)
+ for _,q in site.nodes do
+  for _,r in p.ridges do
+   assert((q.x-r.x)^2+(q.z-r.z)^2>(r.r+12)^2,site.name)
+  end
+ end
+end

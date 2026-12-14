@@ -9,6 +9,7 @@ local Highways=require(game:GetService("ReplicatedStorage").Shared.Highways)
 local routes=Highways.routes(C.locations)
 local wash=Highways.wash()
 local fords=Highways.fords(routes,wash)
+local excursions=Highways.excursions(routes)
 local Chart={}
 local rect,label,stroke,button=U.rect,U.label,U.stroke,U.button
 local rgb=Color3.fromRGB
@@ -198,6 +199,13 @@ function Chart.draw(panel,s,ctx)
    table.insert(points,{project(x,z)})
   end
   route(map,points,if road.w==17 then "dirt" else "road")
+ end
+ for _,site in excursions do
+  local x,y=project(site.x,site.z)
+  local a,b=project(site.nodes[1].x,site.nodes[1].z)
+  stroke(map,a,b,x,y,1,dust)
+  rect(map,x-2,y-2,5,5,dust).Rotation=45
+  rect(map,x-1,y-1,3,3,dark).Rotation=45
  end
  for i,cross in fords do
   local x,y=project(cross.x,cross.z)

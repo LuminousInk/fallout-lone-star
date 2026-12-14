@@ -32,6 +32,12 @@ end
 for _,s in p.stops do
  emit('<circle cx="%d" cy="%d" r="48" fill="#83e3c5"/>',s.x,s.z)
 end
+for _,s in p.excursions do
+ local points={}
+ for _,q in s.nodes do table.insert(points,string.format("%d,%d",q.x,q.z)) end
+ emit('<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="%s"/>',table.concat(points," "))
+ emit('<path transform="translate(%d %d)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>',s.x,s.z)
+end
 print('</g>')
 for i,q in p.fords do
  local x,z=640+q.x*1170/16384,695+q.z*1170/16384
@@ -53,4 +59,5 @@ print([[<path d="M1165 211v-55l-10 25 10-5 10 5-10-25" stroke="#ecd6a3" stroke-w
 <path d="M59 1380h44" stroke="#a99b82" stroke-width="6"/>
 <text x="120" y="1387" font-size="18" fill="#d4c9af">SEASONAL WASH</text>
 <text x="360" y="1387" font-size="18" fill="#85d3e6">01–03  DRY CROSSINGS</text>
+<text x="650" y="1387" font-size="18" fill="#ffe6a3">◇  SIDE TRAILS</text>
 </g></svg>]])

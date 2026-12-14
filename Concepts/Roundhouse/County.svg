@@ -1099,6 +1099,22 @@
 <circle cx="1413" cy="3930" r="48" fill="#83e3c5"/>
 <circle cx="1375" cy="4572" r="48" fill="#83e3c5"/>
 <circle cx="1219" cy="5189" r="48" fill="#83e3c5"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="-2134,-1151 -2131,-1125 -2130,-1098 -2130,-1072 -2128,-1045 -2121,-1020 -2109,-996 -2093,-972 -2078,-947 -2067,-923 -2064,-896 -2066,-869 -2071,-842 -2074,-815 -2074,-788 -2070,-762 -2065,-737"/>
+<path transform="translate(-2065 -737)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="2206,-1954 2230,-1951 2255,-1949 2279,-1946 2303,-1939 2325,-1927 2348,-1912 2370,-1899 2394,-1891 2418,-1891 2444,-1896 2469,-1902 2495,-1907 2520,-1907 2544,-1903 2567,-1897 2591,-1892"/>
+<path transform="translate(2591 -1892)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="-3663,1215 -3660,1185 -3656,1156 -3649,1128 -3638,1099 -3626,1071 -3615,1043 -3610,1014 -3612,984 -3619,954 -3627,923 -3632,893 -3632,863 -3626,834 -3618,806 -3611,777 -3607,748"/>
+<path transform="translate(-3607 748)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="2955,911 2932,922 2907,930 2882,935 2855,939 2830,945 2807,956 2786,973 2768,994 2749,1016 2729,1034 2707,1046 2682,1053 2656,1058 2630,1063 2605,1071 2582,1081"/>
+<path transform="translate(2582 1081)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="-1434,-3841 -1462,-3846 -1490,-3850 -1519,-3852 -1547,-3856 -1573,-3865 -1599,-3879 -1623,-3898 -1648,-3915 -1673,-3929 -1701,-3935 -1729,-3936 -1759,-3934 -1788,-3933 -1816,-3936 -1844,-3942 -1871,-3950"/>
+<path transform="translate(-1871 -3950)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="8,3715 -12,3700 -33,3683 -54,3667 -77,3655 -104,3647 -131,3641 -159,3635 -183,3624 -203,3607 -220,3586 -236,3562 -253,3540 -272,3522 -294,3507 -317,3494 -339,3480"/>
+<path transform="translate(-339 3480)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="946,1034 926,1046 906,1059 889,1075 873,1094 859,1115 844,1134 826,1149 804,1159 778,1163 752,1166 728,1172 706,1182 687,1196 670,1212 653,1228 634,1242"/>
+<path transform="translate(634 1242)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
+<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="-3702,-3025 -3696,-3054 -3693,-3083 -3692,-3113 -3693,-3143 -3692,-3173 -3686,-3202 -3673,-3229 -3656,-3256 -3638,-3282 -3623,-3309 -3615,-3337 -3612,-3366 -3612,-3396 -3611,-3426 -3608,-3456 -3602,-3484"/>
+<path transform="translate(-3602 -3484)" d="M0 -96L96 0 0 96 -96 0Z" fill="#172528" stroke="#ffe6a3" stroke-width="28"/>
 </g>
 <path d="M338 617l-42 -34" fill="none" stroke="#85d3e6" stroke-width="2"/>
 <circle cx="338" cy="617" r="7" fill="#172528" stroke="#85d3e6" stroke-width="3"/>
@@ -1134,4 +1150,5 @@
 <path d="M59 1380h44" stroke="#a99b82" stroke-width="6"/>
 <text x="120" y="1387" font-size="18" fill="#d4c9af">SEASONAL WASH</text>
 <text x="360" y="1387" font-size="18" fill="#85d3e6">01–03  DRY CROSSINGS</text>
+<text x="650" y="1387" font-size="18" fill="#ffe6a3">◇  SIDE TRAILS</text>
 </g></svg>

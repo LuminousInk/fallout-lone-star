@@ -75,6 +75,12 @@ event.OnClientEvent:Connect(function(now)
    sample=t+.2
    r.samples+=1
    local w=workspace:FindFirstChild("Frontier")
+   local branches=w and w:FindFirstChild("Back roads")
+   local crash=branches and branches:FindFirstChild("Forced landing")
+   local wreck=crash and crash:FindFirstChild("Transport wreck")
+   if not r.wreckDistance and wreck and wreck:FindFirstChildWhichIsA("BasePart") then
+    r.wreckDistance=math.round(distance)
+   end
    local floor=w and w:FindFirstChild("County surface")
    params.FilterDescendantsInstances={floor}
    if not floor or not workspace:Raycast(p,Vector3.new(0,-10,0),params) then r.groundMiss+=1 end
@@ -103,6 +109,7 @@ event.OnClientEvent:Connect(function(now)
    r.p95ms=math.round(frames[math.ceil(#frames*.95)]*10000)/10
    local cross=H.fords(H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations),H.wash())[2]
    r.fordAt=math.round(cross.t)
+   r.turnAt=H.excursions(H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations))[3].station
    r.ok=r.groundMiss==0 and r.seen>=4 and r.samples>=100 and r.bankPeak>0
     and r.fordDistance~=nil and r.fordDistance<r.fordAt-100
    event:FireServer(r)
