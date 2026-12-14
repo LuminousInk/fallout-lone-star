@@ -125,7 +125,7 @@ local function exercise()
 					local delta=goal-car.cf.Position
 					if delta.Magnitude<2.5 then break end
 					local angle=math.atan2(car.cf.RightVector:Dot(delta),car.cf.LookVector:Dot(delta))
-					car.throttle=if math.abs(angle)>.45 then 0 else 1
+					car.throttle=if math.abs(angle)>.45 then 0 else .42
 					car.turn=if math.abs(angle)<.055 then 0 else math.sign(angle)
 					car.last=os.clock()
 					physics.tick(car,.04,.038)
@@ -136,10 +136,10 @@ local function exercise()
 		end
 		follow({{103,70},{106,84},{117,93},{131,96},{161,99},{191,102}})
 		check("steers past the race strip onto the refinery road",car.condition==100 and car.cf.X>188)
-		start=F(40,0,326-row.front)*CFrame.Angles(0,math.pi,0)
+		start=F(800,0,6216-row.front)*CFrame.Angles(0,math.pi,0)
 		reset(0,1)
 		check("nose stops before the Sinkhole ramp",car.cf==start and car.speed==0)
-		start=F(40,0,326-row.rear)
+		start=F(800,0,6216-row.rear)
 		reset(0,-1)
 		check("tail cannot reverse into the Sinkhole",car.cf==start and car.speed==0)
 		start=parking

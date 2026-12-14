@@ -2,6 +2,16 @@
 
 ## Monday, December 14 · Pacific
 
+### 10:43 · County driving and terrain checks
+
+The first Studio run failed on all eight approaches. Ridges, collapsed oil equipment and a two-stud rise at the old terrain boundary blocked the lanes. Moved the obstructions and leveled the approaches through the hills. Return testing caught two low spots where the smooth ground meets the county tiles. Added an eight-stud overlap underneath those seams.
+
+In unpublished LoneStarQA, both vehicle footprints passed [60 accelerated legs](reports/roundhouse-county.json) on the actual server driving code. This covers the eight approaches and seven outer links in both directions. Total travel was 308,172 studs with 25,188 ground samples. The longest leg took 113.12 simulated seconds. The test resets the vehicle at each leg, uses an empty model and avoids moving any player. It does not verify player steering, continuous route connections, traffic or client streaming while driving. The separate [55 yard and vehicle checks](reports/roundhouse-road-clearance.json) passed again, including the new Sinkhole ramp. Run scripts/county-qa.ps1 from Play on the dedicated local copy.
+
+[Four Studio clients](reports/roundhouse-travel-4.json) imported a fixture with all claims open, split across all eight destinations in two groups of four, tested a premature return and regrouped at home. Seven checks passed in 62 seconds. A first fixture incorrectly paired day three with day-one salvage. Correcting its date allowed import without changing game validation. This covers claimed travel. Unclaimed approaches still require the longer field tests.
+
+The release suite passed 96 campaigns, 6,000 settlement states and 2,000 layouts. Tripo is still registered and signed out. No login window reopened.
+
 ### 10:36 · First county build and free mesh trial
 
 The county now spans 16,384 studs per side. All eight away districts moved 20 times farther out. The yard and buildings kept their scale. The farthest flag is 7,642 studs away in a straight line. Road approaches and a perimeter route connect the sites. Terrain has passes through the old ring of hills. Outer tiles are still sparse. Check the map at actual speed, since the rail diagram exaggerates the local yard. Review the older scripted routes in scripts/atlas.luau and scripts/survey.luau before using them. No live long-distance or split-party result yet.

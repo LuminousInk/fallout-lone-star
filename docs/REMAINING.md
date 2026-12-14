@@ -33,7 +33,9 @@ The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [pro
 
 - [x] Remove I-20 flyovers and broken spans. Verify ground crossing clearance.
 - [x] Verify 16,384-stud county coverage and the nine district anchors in the serialized test place.
+- [x] Verify the buggy and truck can follow eight approaches and seven outer links in both directions in accelerated Studio tests. Check the native terrain seams and local rail crossing separately.
 - [ ] **First priority** Drive the new county in private Studio and refine the sparse outside districts. Keep the settlement scale and verify drive and walk times, road continuity, map, quests, return routes and streaming.
+- [x] Verify four clients split between all eight claimed districts, respect travel cooldown and regroup at the yard in local Studio.
 - [ ] Enter and return from each district in solo and split parties. Match the map, road phone, meeting point, claimed site, field paper and travel cooldown to the actual location.
 - [ ] Check finite loot, quest ownership, bounty payments, dungeons, enemy strongholds and the Atlas recovery and upgrade path. Try leaving and resuming with partial progress.
 - [ ] Drive both vehicles with a passenger. Verify fuel, cargo, dismount, parked construction exclusion, stalled recovery, passenger handoff and night return.

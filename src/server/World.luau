@@ -153,6 +153,14 @@ local function countyFloor(root)
   local part=shape(ground,F((x+x2)/2,-8,(z+z2)/2),V(x2-x,16,z2-z),C(163,121,88),M.Sand,true)
   part.CastShadow=false
  end
+ -- The last smooth voxel rounds down at the edge of a terrain chunk.
+ -- Carry the adjoining tile eight studs underneath that bevel.
+ if not editPreview then
+  for _,edge in {-1024,1016} do
+   slab(edge,-1024,edge+8,1024)
+   slab(-1016,edge,1016,edge+8)
+  end
+ end
  local l=locations[7]
  local a,b=l.x-36,l.z+18
  for x=-8192,7168,1024 do
@@ -173,6 +181,19 @@ end
 -- Eroded caprock benches, shallow draws and a second, darker row of peaks.
 -- Write only the outer tiles. Reuse layer rows and bound scratch memory to
 -- one tile. Paths within the county keep their traversable grades.
+local function approachGap(x,z)
+  -- Cut a level corridor through each ridge along the actual approach.
+  local gap=120
+  for j,site in sites do
+   local ax,az=0,0
+   if j==4 then ax,az=191,102.4 elseif j==7 then ax,az=117,93 end
+   local dx,dz=site[1]-ax,site[2]-az
+   if (x-ax)*dx+(z-az)*dz>0 then
+    gap=math.min(gap,math.abs((x-ax)*dz-(z-az)*dx)/math.sqrt(dx*dx+dz*dz))
+   end
+  end
+  return gap
+end
 local function escarpment()
  local terrain=workspace.Terrain
  terrain:SetMaterialColor(M.Limestone,C(155,121,88))
@@ -184,16 +205,7 @@ local function escarpment()
  local noise=math.noise
  local function elevation(x,z)
   local r=math.sqrt(x*x+z*z)
-  -- Cut a level corridor through each ridge along the actual approach.
-  local gap=120
-  for j,site in sites do
-   local ax,az=0,0
-   if j==4 then ax,az=191,102.4 elseif j==7 then ax,az=117,93 end
-   local dx,dz=site[1]-ax,site[2]-az
-   if (x-ax)*dx+(z-az)*dz>0 then
-    gap=math.min(gap,math.abs((x-ax)*dz-(z-az)*dx)/math.sqrt(dx*dx+dz*dz))
-   end
-  end
+  local gap=approachGap(x,z)
   local setback=fade((gap-32)/64)
   local wav=noise(x/168,z/146,2.75)
   local k=r+wav*78+noise(x/53,z/43,19.1)*13
@@ -250,7 +262,7 @@ local function escarpment()
 end
 
 local function mapFloor()
-	-- Sample the geological layers in 192-stud tiles to avoid a large allocation.
+	-- Sample the geological layers in 256-stud tiles to avoid a large allocation.
 	-- A half-occupied top cell keeps the smooth terrain surface at Y~0.016.
 	-- A full top cell would bury road markings and raise stations two studs.
 	local t=workspace.Terrain
@@ -261,14 +273,14 @@ local function mapFloor()
 	t:SetMaterialColor(M.Slate,C(177,141,103))
 	t:SetMaterialColor(M.Mud,C(131,94,66))
 	t:FillBlock(F(0,-14,0),V(2048,28,2048),M.Sandstone)
-	for x0=-144,96,48 do
-		for z0=-144,96,48 do
-			local region=Region3.new(V(x0*4,-8,z0*4),V((x0+48)*4,0,(z0+48)*4))
+	for x0=-256,192,64 do
+		for z0=-256,192,64 do
+			local region=Region3.new(V(x0*4,-8,z0*4),V((x0+64)*4,0,(z0+64)*4))
 			local mats,dens={},{}
-			local skin=table.create(48,.5)
-			for x=1,48 do
+			local skin=table.create(64,.5)
+			for x=1,64 do
 				local a,b={},{}
-				for z=1,48 do
+				for z=1,64 do
 					local u,v=x+x0,z+z0
 					local e=math.noise(u/12,v/14,74.91)+.51*math.noise(u/3.1,v/4.8,913.27)
 					local dist=u*u+v*v
@@ -393,7 +405,7 @@ local function plains(root)
    for k=-4,4 do
     local x=ridge[1]+k*ridge[3]/4
     local z=ridge[2]+math.sin(.51*k+ridge[1])*.26*ridge[3]
-    if not nearSite(x,z) and not R.inDock(x,z,100,100) and math.abs(z-12)>38 then
+    if approachGap(x,z)>40 and not nearSite(x,z) and not R.inDock(x,z,100,100) and math.abs(z-12)>38 then
      local r=ridge[4]*(1.28-.12*math.abs(k))
      t:FillBall(V(x,-.43*r,z),r,if k%3==0 then M.Sandstone else M.Ground)
     end
@@ -737,15 +749,15 @@ end
 local function oilLeases(root)
 	local m=model(root,"Dry leases")
 	local keep=terrainSeed
-	boneyard(m,259,207,17)
+	boneyard(m,330,90,17)
 	boneyard(m,-287,-195,-42)
 	terrainSeed=keep
 	-- Two sketched against the horizon, the others long since knocked over.
 	rig(m,F(202,-.51,-47)*A(0,.27,.036),48,14,6,false)
 	jack(m,F(-128,0,-12)*angle(36)*A(.07,0,.19),true)
 	for _,r in {
-		{-182,-195,-26},{-165,128,30},{247,-251,-102},{-95,277,34},{377,233,120},
-		{-382,-227,47},{301,-61,-27},{-229,-312,-30},{177,270,52},{89,-368,23}
+		{-152,-224,-26},{-165,128,30},{294,-245,-102},{-95,277,34},{377,233,120},
+		{-382,-270,47},{301,-61,-27},{-229,-312,-30},{177,270,52},{89,-368,23}
 	} do
 		local f=F(r[1],0,r[2])*angle(r[3])
 		jack(m,f,true)
