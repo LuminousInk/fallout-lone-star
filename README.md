@@ -2,7 +2,7 @@
 
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 
-[Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [No. 6 before and after](Concepts/Roundhouse/Pilot.md) · [Daily calls and payroll](Concepts/Roundhouse/Exchange.md)
+[Ordered checklist for the remaining run](docs/REMAINING.md) · [Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [No. 6 before and after](Concepts/Roundhouse/Pilot.md) · [Daily calls and payroll](Concepts/Roundhouse/Exchange.md)
 
 [World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Nine-region map and gallery](Concepts/Roundhouse/Brazos.md) · [Winona and the Atlas frame](Concepts/Roundhouse/Sinkhole.md) · [Rail yard and workshop](Concepts/Roundhouse/Freight.md) · [Restoring No. 6](Concepts/Roundhouse/No6.md) · [Losses and retries](Concepts/Roundhouse/Recovery.md) · [Seven pact stations and radar](Concepts/Roundhouse/Stations.md) · [Driving](Concepts/Roundhouse/Motor.md) · [Staffed plots](Concepts/Roundhouse/Plots.md) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 

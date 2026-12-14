@@ -1,0 +1,96 @@
+# Lone Star remaining work
+
+**Monday December 14 to Thursday December 17, 2026 · Pacific time**
+
+Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
+
+**Modeling paused at Diego’s request.** Leave the existing models in the place. No new model generation, sculpting, mesh changes or render jobs. Meshy can be integrated when Diego resumes that work. The schedule below uses those hours for gameplay, controls and tests. Existing assets are sufficient for rules and interaction tests.
+
+The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
+
+## Starting point · Monday 9 a.m.
+
+- [x] Private alpha preserved. The latest pre-pause build is backed up on D and the private branch at `e43277a`.
+- [x] In Studio, exercise settlement recovery, power failure and restoration, two and four players sharing a call, and three forecast payrolls.
+- [x] Open the nine regions, six field records and seven pact channels. Check the possible alliance orders offline.
+- [x] Run 96 accelerated campaign simulations. These test rules. A full 60-day cooperative playthrough is still outstanding.
+
+## 1. Monday 9 a.m. to 11:36 a.m. · Settlement and economy
+
+- [ ] Make the payroll preview agree with the actual payer if the founder is absent, a member is undeployed or leadership changes. Test unaffordable guards and all three recipes.
+- [ ] Deliver the Wattz emergency contract. Check alliance, siege, price, shared purchase limit, immediate help, expiry and import. Reject simultaneous duplicate charges.
+- [ ] Play the opening through Ticket, a player-selected name and flag, a dry yard, a roof, water, pilot power, settlers and trade. Test a spent start across all difficulties.
+- [ ] Exercise a single town through all five reactor states, governor retrieval, the two-pact gate, the day 45 gate, a breach and a retry.
+- [ ] Check first-person movement and construction together. Exercise rotation, snapping, free alignment, cargo towing, contested claims, repair, refund, destruction and reloading.
+- [ ] Verify the ten managed plots, worker priority, disconnected power, storage and production caps, settler losses and recovery. Compare the preview with actual dawn output.
+
+## 2. Monday 11:36 a.m. to 4:36 p.m. · Travel and recovery
+
+- [ ] Enter and return from each district in solo and split parties. Match the map, road phone, meeting point, claimed site, field paper and travel cooldown to the actual location.
+- [ ] Check finite loot, quest ownership, bounty payments, dungeons, enemy strongholds and the Atlas recovery and upgrade path. Try leaving and resuming with partial progress.
+- [ ] Drive both vehicles with a passenger. Verify fuel, cargo, dismount, parked construction exclusion, stalled recovery, passenger handoff and night return.
+- [ ] Exercise a player death, rescue, late join, failed trip and an interrupted trip across export and import. Prevent duplicate loot or missing vehicles.
+
+## 3. Monday 4:36 p.m. to 10:36 p.m. · Role-playing and diplomacy
+
+- [ ] Play all nine origins. Check the unique reply and one-time gift, then level stats and perks. Verify the effects of all seven attributes.
+- [ ] Check each faction’s local quest and recruitment gate, ten-point sponsor, majority vote, disconnect, first allegiance, three rival pairs, the directional Syndicate rule and four-ally limit.
+- [ ] Confirm all seven benefits in play, including patrol allegiance, medical aid, advance warning, commerce, repairs, vehicle support, fortification bonuses and contractor costs.
+- [ ] Check companion recruitment and unique bonuses. Test Mara, June, Hollis and Inez separately. Confirm hiring, wages and dismissals for mercenaries.
+- [ ] Reconcile agreement, refusal and radio lines with actual outcomes. Route new creative text to Claude in T3 for drafting and revision.
+
+## 4. Monday 10:36 p.m. to Tuesday 3:36 a.m. · Squad command and siege director
+
+- [ ] Replace the single shared order with independent squad selection, a target and cooldown per squad. Keep the party clock running in the tactical view.
+- [ ] Implement Hold, Countercharge, Salvage and Overwatch. Test a blocked destination, return orders, finite pickups, two commanders and two simultaneous lanes.
+- [ ] Use existing units for patrols, relief and mobile support. Verify deployment, recall, guard priorities and cleanup on a lost night.
+- [ ] Verify escalating waves, three clans, the day 2 and day 15 unlocks, every fifth-night boss, surviving stragglers and blocked spawns.
+- [ ] Check Bullhorn’s radio timing and all three threshold calls across large damage changes, a pause, a wipe and a reload. Give a breach priority over a simultaneous clear.
+
+## 5. Tuesday 3:36 a.m. to 8:36 a.m. · Story and ending
+
+- [ ] Play the day 49 to 51 transition. Keep the sealed objective private until the required defeat, full clear and deliberate read. Exercise late discovery, refusal, death and reconnect.
+- [ ] Verify both outcomes for the beds and the travelers. Check resource effects, the motor pool, warnings, one-time rewards and dated journal entries.
+- [ ] Check the three-way day 60 finale, independent approaches and competing leaders. Resolve every remaining opponent before awarding the win.
+- [ ] Finish the decision tree with primary and secondary allies, locked rivals, quest choices and missed branches. Avoid disclosing unread secrets. Freeze it after victory and retest a reload.
+
+## 6. Tuesday 8:36 a.m. to 9:36 p.m. · Extra gameplay time from the art pause
+
+- [ ] Connect all milestones in one playable campaign. Run a continuous start-to-finish test with the clock mode and interventions recorded. A full unskipped campaign needs at least 11 hours 30 minutes. Record honestly if only accelerated runs finish.
+- [ ] Compare a solo setup with split co-op roles. Check that travel, trade, engineering and commanding squads are each useful. Exercise leader loss while another player is away.
+- [ ] Close missing quest links and remove soft locks. Check onboarding, objective priority, navigation, return routes, stranded allies, repeat purchases and late recruitment.
+- [ ] Repeat the most fragile save transitions and measure server/client costs with the existing assets. Reserve these hours for bugs if the earlier milestones overrun.
+
+## 7. Tuesday 9:36 p.m. to Wednesday 2:36 a.m. · Controls and feedback
+
+- [ ] Check first-person camera feel, interactions, movement, action interruptions, input latency, downed and recovery states. Test continued input through blocked actions, menus, vehicle seats and respawns.
+- [ ] Keep construction separate from the wrist interface. Check compact dialogue, controller focus, touch targets, safe areas, map, tactical commands and button prompts.
+- [ ] Test sound priorities, overlapping calls, effect cleanup, volume and reduced motion. Distinguish Studio emulation from physical device testing.
+
+## 8. Wednesday 2:36 a.m. to 8:36 a.m. · Balance and stress
+
+- [ ] Run days 1–60 for all 12 combinations of party size and difficulty. Track losses, time, salvage, caps, utilities, population, support and final outcomes.
+- [ ] Test heavy construction, mass damage, debris cleanup, simultaneous edits, broken power routes, crowded roads, long sessions and network recovery.
+- [ ] Play an opening and a late siege at normal speed. Compare difficulty, accessibility and pacing. Fix unfair stalls and repeat affected scenarios.
+
+## 9. Wednesday 8:36 a.m. to 3:36 p.m. · Co-op and persistence
+
+- [ ] Run the final two- and four-client suites. Check late join, handoff, resync, missing updates, death, revive, raid resume, retry, travel and victory.
+- [ ] Import older saves. Reject malformed saves, prevent stale overwrites, preserve the original owner, and test failed write acknowledgements and failed reads.
+- [ ] Profile frame time, memory, replication and cleanup on available hardware. Record unsupported hardware and live-service gaps. Fix the highest-impact regressions first.
+
+## 10. Wednesday 3:36 p.m. to Thursday 12:36 a.m. · Freeze and recovery
+
+- [ ] Freeze new features. Rebuild the private place from committed source. Run compilation, lint, manuscript checks, serialized source checks and the full logic suite.
+- [ ] Start fresh and restore an older campaign from the candidate. Repeat the worst failure case, the final siege and decision history.
+- [ ] Verify the private branch, source bundle and place hashes. Reopen a recovered copy only in the authorized QA workflow. Keep the original alpha intact.
+
+## 11. Thursday 12:36 a.m. to 1:36 a.m. · Delivery
+
+- [ ] Prepare the latest passing place, controls, co-op startup and save recovery notes. Provide evidence for completed work and rank every unresolved issue.
+- [ ] Remove temporary QA fixtures from the deliverable. Check temporary cloud workers, costs and backup locations. Do not publish.
+- [ ] At the final scheduled check, report the tested build, what remains, and stop the automation by 1:36 a.m.
+
+## Every handoff
+
+Keep one editor in the working tree. Request one independent read-only Claude review per clock hour and log which suggestions were accepted. Test the change, record limitations, commit, verify the D backup and push the private branch. If a provider is unavailable, keep working on the independent items.
