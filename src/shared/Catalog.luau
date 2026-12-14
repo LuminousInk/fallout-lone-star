@@ -1,28 +1,30 @@
 --!strict
 -- One source of truth for client-visible names and server-side economy.
 local C = {}
+local W=if script then require(script.Parent.DisplayText) else require("./DisplayText")
+C.copy=W
 C.phases={"Morning","Daylight","Sunset","Siege"}
 C.seconds={60,420,60,180}
 C.clocks={7.4,8.5,17.4,19.7,30.9}
 C.locations={
- {name="Roundhouse",x=0,z=0,detail="Wake Ticket • rebuild the shed"},
- {name="Cotton Gin",x=-190,z=-100,detail="Get the wounded out of the gin",ally="Medic",reward="Field healing",person="Mara Quintero"},
- {name="Hotel Settles",x=155,z=-180,detail="Open the market on the ground floor",reward="+35 caps per dawn"},
- {name="Webb Field",x=-300,z=120,detail="Find Sol among the stripped aircraft",ally="Scout",reward="+20 scrap per dawn",person="Sol Reyes"},
- {name="Poseidon Oil",x=220,z=110,detail="Search the dead lease for a governor",ally="Engineer",reward="Locomotive governor",person="June Bell"},
- {name="Signal Hill",x=-95,z=-300,detail="Break the blockade around the mast",ally="Officer",reward="Veteran support",person="Hollis West"},
- {name="The Sink",x=40,z=310,detail="Clear the site • follow the ramp down to Atlas",reward="Exoskeleton frame"},
+ {name="Roundhouse",x=0,z=0,detail=W.MapHome},
+ {name="Cotton Gin",x=-190,z=-100,detail=W.MapGin,ally="Medic",reward="Field healing",person="Mara Quintero"},
+ {name="Hotel Settles",x=155,z=-180,detail=W.MapHotel,reward="+35 caps per dawn"},
+ {name="Webb Field",x=-300,z=120,detail=W.MapWebb,ally="Scout",reward="+20 scrap per dawn",person="Sol Reyes"},
+ {name="Poseidon Oil",x=220,z=110,detail=W.MapOil,ally="Engineer",reward="Locomotive governor",person="June Bell"},
+ {name="Signal Hill",x=-95,z=-300,detail=W.MapSignal,ally="Officer",reward="Veteran support",person="Hollis West"},
+ {name="The Sink",x=40,z=310,detail=W.MapSink,reward="Exoskeleton frame"},
 }
 C.classes={
- {name="The Wrecker",trait="Strength +3  /  Carry 30 extra scrap",line="You see junk. I see most of a roof."},
- {name="The Ranger",trait="Perception +3  /  +10% critical chance",line="Three sets of prints. Only two coming back."},
- {name="The Old Timer",trait="Endurance +3  /  Ghoul • 45 extra health",line="I was here when that clock still kept time."},
- {name="The Smooth Talker",trait="Charisma +3  /  12% off trade and hires",line="Double my pay and I'll waive my fee."},
- {name="The Egghead",trait="Intelligence +3  /  Build for 15% less",line="You threw away the expensive half."},
- {name="The Caballero",trait="Agility +3  /  Ember deals 40% more",line="I ride alone. Unless somebody's walking."},
- {name="The Gambler",trait="Luck +3  /  +18% rare loot chance",line="I'll take whatever's behind the dent."},
- {name="The Shelter Dweller",trait="Seven free points  /  Double field kit healing",line="Nobody said the sky went all the way around."},
- {name="The Rust Bucket",trait="Assault robot  /  Resist 18% of damage",line="Warranty void. Judgment restored."},
+ {name="The Wrecker",trait="Strength +3  /  Carry 30 extra scrap",line=W.WreckerIntro},
+ {name="The Ranger",trait="Perception +3  /  +10% critical chance",line=W.RangerIntro},
+ {name="The Old Timer",trait="Endurance +3  /  Ghoul • 45 extra health",line=W.OldTimerIntro},
+ {name="The Smooth Talker",trait="Charisma +3  /  12% off trade and hires",line=W.SmoothTalkerIntro},
+ {name="The Egghead",trait="Intelligence +3  /  Build for 15% less",line=W.EggheadIntro},
+ {name="The Caballero",trait="Agility +3  /  Ember deals 40% more",line=W.CaballeroIntro},
+ {name="The Gambler",trait="Luck +3  /  +18% rare loot chance",line=W.GamblerIntro},
+ {name="The Shelter Dweller",trait="Seven free points  /  Double field kit healing",line=W.ShelterDwellerIntro},
+ {name="The Rust Bucket",trait="Assault robot  /  Resist 18% of damage",line=W.RustBucketIntro},
 }
 C.difficulties={
  {name="Drifter",detail="Smaller raids • more starting scrap"},
@@ -54,11 +56,12 @@ C.perks={
  {"Warden","Allies hit 25% harder"},
  {"Deadeye","Raise critical chance 10%"},
 }
-C.factions={
- {name="Basin Volunteers",bonus="Fortifications +50% health and two sentries",target=6},
- {name="The Night Shift",bonus="Extra power and doubled factory output",target=5},
- {name="Hundred Wells",bonus="Trade revenue doubled and extra settlers",target=3},
-}
+C.factions={}
+-- The contact and the district flag have distinct positions. Radio pins lead to the speaker.
+for id,row in {{4,-287,95},{6,-68,-272},{2,-168,-70},{3,165,-170},{5,175,106},{1,88,78},{7,58,289}} do
+ C.factions[id]={name=W["FName"..id],leader=W["FLeader"..id],bonus=W["FBonus"..id],pitch=W["FPitch"..id],
+  stat=id,target=row[1],x=row[2],z=row[3]}
+end
 C.buildings={
 -- name, width, depth, scrap, max hp, description, required electricity
  {"Scrap barricade",10,2,6,170,"Cheap cover against raiders",0},
@@ -85,7 +88,7 @@ C.enemies={
  ["Scrapper"]={72,9,10,1,7},Runner={46,16,7,1,6},Brute={180,6.5,17,2,13},
  Wrecker={155,7,25,2,16},Howler={105,8,12,2,18},Spitter={90,8,9,2,11},
  ["Scrap Hauler"]={265,13,21,3,32},Patchwork={585,6,27,4,68},Warboss={1300,7,32,5,300},
- ["Iron Chief"]={480,7,23,3,58},Colossus={1100,5,34,5,125},
+ ["Iron Chief"]={480,7,23,3,58},Colossus={1100,5,34,5,125},Collector={98,10,11,1,14},
 }
 C.orders={"Follow","Hold","Defend","Salvage"}
 C.jobs={"Balanced","Industry","Commerce","Defense"}

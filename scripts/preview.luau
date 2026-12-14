@@ -35,8 +35,10 @@ fontless.Enum = setmetatable({}, {__index=function(_,key)
 	return rb.Enum[key]
 end})
 local yard=luau.load(modules.Yard.Source,{environment=fontless,debugName="Yard.luau"})()
+local embassies=luau.load(modules.Embassies.Source,{environment=fontless,debugName="Embassies.luau"})()
 env.script=modules.World
 env.require=function(module)
+	if module==modules.Embassies then return embassies end
 	assert(module==modules.Yard,"Unknown preview dependency")
 	return yard
 end
@@ -45,6 +47,33 @@ local station=world.build(true)
 assert(station.PrimaryPart and station:IsDescendantOf(workspace.Frontier),"Missing roundhouse")
 local preview = workspace.Frontier
 preview.Name = "Preview"
+-- Reuse the live models' geometry in the edit view. Play supplies joints, tag-driven
+-- animation, interactions and lighting. The preview is discarded before those run.
+local profiles=luau.load(modules.Envoys.Source,{environment=env,debugName="Envoys.luau"})().profiles
+local W=luau.load(game:GetService("ReplicatedStorage").Shared.DisplayText.Source)()
+for i,spot in embassies.positions do
+ local profile=profiles["Envoy"..i]
+ local figure=rb.Instance.new("Model")
+ figure.Name=W["FLeader"..i]
+ figure.Parent=preview.Embassies["Outpost"..i]
+ local origin=F(spot)*rb.CFrame.Angles(0,math.rad(embassies.headings[i]+180),0)
+ local function place(name,_,size,at,color,material,shape)
+  local body=rb.Instance.new(if shape=="W" then "WedgePart" else "Part")
+  if shape=="C" then body.Shape=rb.Enum.PartType.Cylinder elseif shape=="B" then
+   local oval=rb.Instance.new("SpecialMesh")
+   oval.MeshType=rb.Enum.MeshType.Sphere
+   oval.Parent=body
+  end
+  body.Size=size*profile.scale
+  body.CFrame=origin*(at.Rotation+at.Position*profile.scale)
+  body.Name=name body.Color=color body.Anchored=true body.CanCollide=false
+  body.Material=if material==rb.Enum.Material.Neon then rb.Enum.Material.SmoothPlastic else material
+  body.Parent=figure
+  return body
+ end
+ profile.build(place,figure)
+ assert(#figure:GetChildren()>40,"Missing envoy "..i)
+end
 local function caliche(x1,z1,x2,z2)
 	local ground=rb.Instance.new("Part")
 	ground.Name="Caliche • painted terrain at runtime"

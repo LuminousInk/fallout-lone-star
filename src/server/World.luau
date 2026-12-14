@@ -1,6 +1,7 @@
 --!nonstrict
 -- Howard County • 200 years gone. The horizon stays flat enough to read from the tracks.
 -- Fictional compressed districts. Asset-free geometry handspun for Studio and Rojo.
+local Embassies = require(script.Parent.Embassies)
 local Yard = require(script.Parent.Yard)
 local World = {}
 local editPreview=false
@@ -251,8 +252,8 @@ end
 local function plains(root)
 	local m=model(root,"Llano Estacado")
 	for i=1,38 do
-		local f=angle(i*360/38)*F(0,0,n(521,590))*angle(n(-24,24))
-		shelf(m,f,n(136,253),n(8,26),n(112,193))
+		local f=angle(i*360/38)*F(0,0,n(582,684))*angle(n(-33,33))
+		shelf(m,f,n(112,213),n(3,11),n(82,141))
 	end
 	for i=1,290 do
 		local x,z=n(-427,427),n(-432,432)
@@ -488,11 +489,38 @@ local function rig(m,f,h,base,nsections,broken)
 	end
 end
 
+-- Some leases failed in place. Others were stripped into long windrows.
+-- Keep the detached metal outside the playable road corridors.
+local function boneyard(root,x,z,yaw)
+ local pile=model(root,"Beam graveyard")
+ local frame=F(x,0,z)*angle(yaw)
+ for i=-2,2 do
+  local anchor=frame*F(i*22,n(-.95,-.15),n(-6,6))*angle(n(-20,20)+(i%2)*180)
+  jack(pile,anchor*A(n(-.16,.18),0,n(-.15,.15)),true)
+  local rib=anchor*F(-3.1,1.1,9.7)*A(0,.34,.04)
+  for j=-2,2 do
+   local section=rib*F(j*2.3,0,0)*A(n(-.25,.35),.15,n(-.6,.35))
+   shape(pile,section,V(.2,2.4,4.8),if j%2==1 then brick else soot,rust,false,"Wedge")
+  end
+  shape(pile,rib*F(0,.25,-2),V(14,.46,.41),steel,rust)
+  tubeZ(pile,anchor*F(2.1,1.3,-6),.9,3.4,soot,rust)
+  for j=1,3 do
+   local side=anchor*F(n(-11,10),.7,n(4,8))*angle(n(-22,22))
+   shape(pile,side*A(.08,-.02,.05),V(n(2,5),.21,.6),copper,rust)
+   tuft(pile,side*F(0,0,1.2),n(.54,1.23))
+  end
+ end
+end
+
 local function oilLeases(root)
 	local m=model(root,"Dry leases")
+	local keep=terrainSeed
+	boneyard(m,259,207,17)
+	boneyard(m,-287,-195,-42)
+	terrainSeed=keep
 	-- Two sketched against the horizon, the others long since knocked over.
 	rig(m,F(93,-.51,-67)*A(0,.27,.036),48,14,6,false)
-	jack(m,F(-91,0,-18)*angle(36),false)
+	jack(m,F(-91,0,-18)*angle(36)*A(.07,0,.19),true)
 	for _,r in {
 		{-106,-112,-26},{-165,128,30},{247,-251,-102},{-95,277,34},{377,233,120},
 		{-382,-227,47},{301,-61,-27},{-229,-312,-30},{177,270,52},{89,-368,23}
@@ -1071,6 +1099,7 @@ function World.build(previewOnly)
 		builder(root,f)
 	end
 	sink(root)
+	Embassies.build(root,editPreview)
 	return station
 end
 

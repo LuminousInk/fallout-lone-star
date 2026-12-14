@@ -602,7 +602,7 @@ end
 -- The Warboss wears a salvaged fan wheel as a broken sun behind his head.
 local function warboss(add: Add, root: BasePart)
 	local flesh, shadow, sash, salt = hex("94A557"), hex("5B6E38"), hex("963123"), hex("F0CE9E")
-	local hips = add("Hips", root, v(2.241, 0.912, 1.465), cf(0, 2.44, 0.163), coal, hide, nil, v(0, 0, 0))
+	local hips = add("Hips", root, v(2.36, 1.20, 1.62), cf(0, 2.44, 0.163), coal, hide, "B", v(0, 0, 0))
 	add("Band", hips, v(2.442, 0.331, 1.658), cf(0, 2.68, 0.121) * r(0, 0, -4), sash, cloth)
 	add("Clock", hips, v(0.23, 0.704, 0.704), cf(0.187, 2.698, -0.759) * face, brass, steel, "C")
 	add("Clock face", hips, v(0.107, 0.554, 0.554), cf(0.187, 2.698, -0.858) * face, patina, enamel, "C")
@@ -634,29 +634,29 @@ local function warboss(add: Add, root: BasePart)
 		local thigh = add(
 			"Thigh" .. s,
 			hips,
-			v(1.127, 1.335, 1.185),
+			v(1.196, 1.68, 1.286),
 			cf(x, 1.837, 0.061) * r(13, 0, side * 11),
 			shadow,
 			stone,
-			nil,
+			"B",
 			v(side * 0.64, 2.331, 0.153)
 		)
-		add("Skirt", thigh, v(0.362, 0.91, 1.177), cf(1.568 * x, 1.921, 0.052) * r(13, 0, side * 11), patina, iron)
+		add("Skirt", thigh, v(0.362, 0.91, 1.177), cf(1.568 * x, 1.921, 0.052) * r(13, 0, side * 11), patina, iron, "B")
 		local shin = add(
 			"Shin" .. s,
 			thigh,
-			v(1.135, 1.133, 1.223),
+			v(1.175, 1.37, 1.245),
 			cf(x * 1.167, 0.819, 0.059) * r(-10, 0, 0),
 			coal,
 			hide,
-			nil,
+			"B",
 			v(x * 1.146, 1.298, -0.094)
 		)
-		add("Greave", shin, v(1.151, 0.579, 0.261), cf(x * 1.167, 0.789, -0.535) * r(-9, 0, 0), copper, iron)
+		add("Greave", shin, v(1.151, 0.579, 0.261), cf(x * 1.167, 0.789, -0.535) * r(-9, 0, 0), copper, iron, "B")
 		add("Knee", shin, v(0.439, 0.984, 0.984), cf(x * 1.167, 1.269, -0.663) * face, patina, iron, "C")
 		add("Stud", shin, v(0.184, 0.433, 0.433), cf(x * 1.167, 1.269, -0.911) * face, brass, steel, "C")
-		add("Boot", shin, v(1.314, 0.494, 1.819), cf(x * 1.167, 0.247, -0.172) * r(0, -7 * side, 0), black, hide)
-		add("Toe", shin, v(1.226, 0.387, 0.612), cf(x * 1.167, 0.249, -0.872) * r(0, -7 * side, 0), tin, iron)
+		add("Boot", shin, v(1.38, 0.644, 1.855), cf(x * 1.167, 0.247, -0.172) * r(0, -7 * side, 0), black, hide, "B")
+		add("Toe", shin, v(1.27, 0.48, 0.86), cf(x * 1.167, 0.249, -0.872) * r(0, -7 * side, 0), tin, iron, "B")
 	end
 	local chest = add(
 		"Chest",
@@ -669,7 +669,7 @@ local function warboss(add: Add, root: BasePart)
 		v(0, 2.817, 0.16)
 	)
 	trophies(add, chest)
-	add("Belly", chest, v(2.159, 1.276, 1.696), cf(0, 3.426, 0.032), flesh, stone)
+	add("Belly", chest, v(2.31, 1.92, 1.88), cf(0, 3.426, 0.032), flesh, stone, "B")
 	add("Mantle", chest, v(3.529, 1.463, 2.155), cf(0, 4.911, 0.124) * r(-12, 0, 0), sash, cloth, "B")
 	add("Shield", chest, v(2.192, 1.21, 0.33), cf(0.01, 4.102, -1.077) * r(-18, 0, -7), patina, iron)
 	add("Back", chest, v(2.4, 1.786, 0.412), cf(0, 4.396, 1.113) * r(-18, 0, 0), coal, steel)
@@ -693,11 +693,11 @@ local function warboss(add: Add, root: BasePart)
 	-- A forward jaw, asymmetrical chipped teeth, wrinkled brow and a torn ear
 	-- keep the face distinct from the mechanical units, even in silhouette.
 	local gum, scar, ivory = hex("38201B"), hex("AE725B"), hex("E0C28D")
-	add("Forehead", head, v(1.34, 0.55, 0.887), cf(0, 5.818, -1.246) * r(-28, 0, 0), flesh, stone)
-	add("Mandible", head, v(1.535, 0.76, 1.184), cf(0, 4.935, -1.55) * r(8, 0, 0), flesh, stone)
-	add("Jaw", head, v(1.252, 0.56, 0.71), cf(0, 4.812, -1.87) * r(6, 0, 3), flesh, stone)
-	add("Grin", head, v(1.246, 0.37, 0.225), cf(0, 5.033, -2.136) * r(2, 0, 4), gum, stone)
-	add("Lower lip", head, v(1.188, 0.129, 0.215), cf(-0.02, 4.845, -2.178) * r(9, 0, 4), shadow, stone)
+	add("Forehead", head, v(1.46, 0.72, 1.13), cf(0, 5.818, -1.246) * r(-28, 0, 0), flesh, stone, "B")
+	add("Mandible", head, v(1.694, 0.964, 1.27), cf(0, 4.935, -1.55) * r(8, 0, 0), flesh, stone, "B")
+	add("Jaw", head, v(1.39, 0.654, 0.79), cf(0, 4.812, -1.87) * r(6, 0, 3), flesh, stone, "B")
+	add("Grin", head, v(1.42, 0.41, 0.28), cf(0, 5.033, -2.136) * r(2, 0, 4), gum, stone, "B")
+	add("Lower lip", head, v(1.38, 0.193, 0.288), cf(-0.02, 4.845, -2.178) * r(9, 0, 4), shadow, stone, "B")
 	for i = -3, 3 do
 		local h = if i == -2 then 0.081 else 0.143 + math.abs(i) * 0.016
 		add(
@@ -709,7 +709,7 @@ local function warboss(add: Add, root: BasePart)
 			sand
 		)
 	end
-	add("Nose", head, v(0.469, 0.225, 0.441), cf(0, 5.366, -1.965) * r(10, 0, 0), flesh, stone)
+	add("Nose", head, v(0.469, 0.225, 0.441), cf(0, 5.366, -1.965) * r(10, 0, 0), flesh, stone, "B")
 	add("Bridge", head, v(0.248, 0.38, 0.445), cf(0, 5.556, -1.792) * r(23, 0, 0), flesh, stone)
 	for j = 0, 1 do
 		add(
@@ -724,7 +724,7 @@ local function warboss(add: Add, root: BasePart)
 	add("Cut", head, v(0.077, 0.274, 0.069), cf(-0.491, 5.773, -1.983) * r(-12, 0, -22), scar, hide)
 	for _, side in { -1, 1 } do
 		local x = side * 0.381
-		add("Nostril", head, v(0.109, 0.075, 0.09), cf(side * 0.124, 5.33, -2.17) * r(10, 0, side * 12), shadow, stone)
+		add("Nostril", head, v(0.109, 0.075, 0.09), cf(side * 0.124, 5.33, -2.17) * r(10, 0, side * 12), shadow, stone, "B")
 		add(
 			"Ear",
 			head,
@@ -740,7 +740,7 @@ local function warboss(add: Add, root: BasePart)
 			v(0.172, 0.27, 0.146),
 			cf(side * 0.864, 5.305, -1.248),
 			if side == 1 then gold else shadow,
-			stone
+			stone, "B"
 		)
 		add(
 			"Cheek",
@@ -748,11 +748,11 @@ local function warboss(add: Add, root: BasePart)
 			v(0.658, 0.399, 0.61),
 			cf(side * 0.507, 5.306, -1.564) * r(8, side * -17, side * 17),
 			flesh,
-			stone
+			stone, "B"
 		)
-		add("Socket", head, v(0.601, 0.321, 0.339), cf(x, 5.579, -1.682) * r(0, 0, side * 11), hex("332B19"), stone)
-		add("Eye", head, v(0.346, 0.105, 0.101), cf(x, 5.554, -1.863) * r(-6, 0, side * 16), fire, glow)
-		add("Heavy brow", head, v(0.829, 0.248, 0.475), cf(x, 5.755, -1.73) * r(-14, 0, side * 21), flesh, stone)
+		add("Socket", head, v(0.683, 0.384, 0.403), cf(x, 5.579, -1.682) * r(0, 0, side * 11), hex("332B19"), stone, "B")
+		add("Eye", head, v(0.346, 0.105, 0.101), cf(x, 5.554, -1.863) * r(-6, 0, side * 16), fire, glow, "B")
+		add("Heavy brow", head, v(0.954, 0.305, 0.571), cf(x, 5.755, -1.73) * r(-14, 0, side * 21), flesh, stone, "B")
 		add(
 			"Tusk",
 			head,
@@ -782,7 +782,7 @@ local function warboss(add: Add, root: BasePart)
 			cf(side * 2.179, 2.848, -0.197) * r(29, 0, -side * 11),
 			flesh,
 			stone,
-			nil,
+			"B",
 			v(side * 2.166, 3.498, 0.253)
 		)
 		add("Band", arm, v(1.361, 0.251, 1.414), cf(side * 2.128, 3.763, 0.137) * r(-12, 0, side * 17), sash, cloth)
@@ -802,12 +802,12 @@ local function warboss(add: Add, root: BasePart)
 				v(0.333, 0.553, 0.501),
 				cf(side * 1.985 + i * 0.34, 1.913, -1.147) * r(22, 0, side * 3),
 				salt,
-				sand
+				sand, "B"
 			)
 		end
 		if side == -1 then
 			add("Catch", arm, v(1.976, 1.705, 1.951), cf(-1.98, 4.796, 0), patina, iron, "B")
-			add("Old railcap", arm, v(1.743, 0.535, 1.967), cf(-1.996, 5.089, 0) * r(6, 0, 18), copper, iron)
+			add("Old railcap", arm, v(1.743, 0.535, 1.967), cf(-1.996, 5.089, 0) * r(6, 0, 18), copper, iron, "B")
 			for i = 1, 3 do
 				add(
 					"Plume",

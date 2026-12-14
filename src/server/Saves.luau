@@ -74,7 +74,38 @@ end
 
 local function town(src: any): any
 	local t = Rules.town()
+	-- Campaigns created before the discovery log have no collected pages.
+	if type(src)=="table" and src.folio==nil then src=table.clone(src) src.folio=0 end
+	-- Pre-coalition FLS2 saves used 1/2/3 for sentries, industry and trade.
+	if type(src)=="table" and src.allies==nil then
+		src=table.clone(src)
+		local original=num(src.faction,0,3,"legacy faction")
+		src.faction=({2,5,7})[original] or 0
+		src.allies=if original==0 then 0 else 2^(src.faction-1)
+		src.sponsored=src.allies
+		src.pactDays=table.create(7,0)
+		if original>0 then src.pactDays[src.faction]=src.pledgeDay end
+	end
 	scalars(src, t)
+	num(t.allies,0,127,"alliances")
+	num(t.sponsored,0,127,"sponsors")
+	num(t.faction,0,7,"primary")
+	check(Rules.allyCount(t)<=4,"coalition")
+	check(arrayLength(src.pactDays,7,"pact history")==7,"pact history")
+	check(if t.allies==0 then t.faction==0 and t.pledgeDay==0 else t.faction>0 and Rules.allied(t,t.faction),"primary")
+	for i=1,7 do
+		local signed=Rules.allied(t,i)
+		t.pactDays[i]=num(src.pactDays[i],0,t.day,"pact date")
+		if signed then
+			check(Rules.sponsored(t,i) and Rules.blocker(t,i)==0,"rival pact")
+			check(t.pactDays[i]>=3 and t.pactDays[i]>=t.pledgeDay,"pact date")
+			if i==t.faction then check(t.pactDays[i]==t.pledgeDay,"primary date") end
+		else check(t.pactDays[i]==0,"unsigned pact") end
+	end
+	if Rules.allied(t,7) and Rules.allied(t,4) then
+		check(t.pactDays[4]<=t.pactDays[7] and t.faction~=7,"contract order")
+	end
+	num(t.folio,0,63,"discovery mask")
 	num(t.day, 1, 60, "day")
  check(type(src.name)=="string" and #src.name<=24 and not string.find(src.name,"[^%w %-'%.]"),"settlement name")
  t.name=src.name
@@ -93,7 +124,7 @@ local function town(src: any): any
  check(not t.won or (t.day==60 and t.phase==1),"victory")
  check(not t.orders or (t.day>50 and t.readDay>50),"orders")
  check(t.refuge==0 or t.orders,"drivers")
- check(t.maxCore==(if t.shed then 1800 else 1200),"roundhouse")
+ check(t.maxCore==Rules.maxCore(t),"roundhouse")
  check(not t.generator or t.shed,"shed")
 	num(t.phase, 1, #Catalog.phases, "phase")
 	num(t.faction, 0, #Catalog.factions, "faction")
@@ -110,14 +141,15 @@ local function town(src: any): any
 	end
 	check(t.claimed[1], "home")
  check(not t.generator or t.claimed[5],"governor")
-	local roster = { Medic = true, Engineer = true, Scout = true, Officer = true, Mercenary = true }
+	local roster = { Driver = true, Medic = true, Engineer = true, Scout = true, Officer = true, Mercenary = true }
 	-- Compact reinforcements arrive even when all eight contracts are filled.
-	for i = 1, arrayLength(src.crew, 8 + (if t.faction == 1 then 2 else 0) + (if t.refuge==1 then 1 else 0), "crew") do
+	for i = 1, arrayLength(src.crew, 8 + (if Rules.allied(t,2) then 2 else 0) + (if t.refuge==1 then 1 else 0), "crew") do
 		local member = src.crew[i]
 		check(type(member) == "table" and roster[member.kind] and type(member.paid) == "boolean", "crew")
 		check(type(member.name) == "string" and #member.name > 0 and #member.name <= 64, "crew name")
 		check(not string.find(member.name, "[%c<>]"), "crew name")
-		t.crew[i] = { kind = member.kind, name = member.name, paid = member.paid }
+		if member.name=="Basin Volunteer" and not member.paid and Rules.allied(t,2) then continue end
+		table.insert(t.crew,{ kind = if member.name=="Inez" then "Driver" else member.kind, name = member.name, paid = member.paid })
 	end
 	return t
 end

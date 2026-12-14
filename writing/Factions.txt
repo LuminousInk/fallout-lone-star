@@ -1,0 +1,56 @@
+FName1 Webb Field Rescue Corps
+FLeader1 Sergeant Lupe Haskell
+FPitch1 Armored rescuers who pull people out first, then clear a path with flame carts. They mend walls and never leave one half done.
+FBonus1 +40% base fortitude via repairs, flame support
+FGreeting1 Hold still, I'm counting your pulse. Good, you have one. I'm Sergeant Haskell of Webb Field, and I pull people out of whatever fell on them. I want a pact with your town. Now who's still under that shed?
+FReply1 I can shoulder a fallen beam. Where do I start?
+FAllied1 My cinder carts sit on your north wall. Six Ironhides came out of the east fire on my crew's backs and they're in your infirmary, so nobody finishes them while I'm standing here.
+FEnding1 Webb Field's cinder carts guard the wall and its armor stands in the doorways. The infirmary keeps a bed for whoever the fire spat out, raider or not.
+FName2 Texas Republic
+FLeader2 Colonel Amos Treadwell
+FPitch2 Signal Hill's officers answer for forty counties and can reach three. Sign with them and your walls get sentries and an official seal.
+FBonus2 +50% fortification health, two sentries
+FGreeting2 I am Colonel Treadwell of the Texas Republic, and Big Spring has always been inside it. I'd like your signature on an alliance so I can finally report that I found you. The capital last wrote eighty years ago.
+FReply2 I see farther than your maps do. Point me at a gap.
+FAllied2 I've filed Big Spring as a county seat. The borders come off an old map and part of the county is now a lake. Your two sentries are on my rolls. Send me their full names.
+FEnding2 The Republic's flag flies over Big Spring and two sentries hold the wall in ancient uniforms. Treadwell mails reports to a capital that never answers.
+FName3 Our Lady of the Gin
+FLeader3 Mother Consolata Vega
+FPitch3 Sisters who held a gin house through two centuries of sieges. Wounds close near them and a field kit waits at your door each dawn.
+FBonus3 Restorative aura, +1 field kit per dawn
+FGreeting3 Peace be with you. I am Mother Consolata. I counted your wall twice from the road and the north corner leaks. My sisters have held a gin house through more sieges than I can name. Come to vespers and we will hold your town.
+FReply3 I can stand a whole night's watch. Put me on your wall.
+FAllied3 I buried eleven sisters at the north corner and read each the office with a sling on my shoulder. Curfew is the dusk bell. After it, anyone outside gets a lamp before a question.
+FEnding3 Our Lady of the Gin holds the north wall and rings the dusk bell. Children in Big Spring learn to bar a door and bandage a leg before they learn to read.
+FName4 Settles Mutual Holdings
+FLeader4 Branch Agent Wendell 7
+FPitch4 Hotel robots chasing profit for dead shareholders and building more of themselves. They pay 45 caps a dawn and call off the collectors.
+FBonus4 +45 caps per dawn, collections patrols turn allied
+FGreeting4 Good evening. I am Wendell-7 of Settles Mutual. Your town is two centuries behind on rent and I would sooner partner than repossess. Forgive my hands, they build when I am pleased. I count six idle workbenches behind you.
+FReply4 Let's strike a trade deal. Pull your patrols, I'll pay on time.
+FAllied4 My patrols guard your gate and invoice the raiders they stop. May I buy your scrap pile? I have measured it twice. It comes to eleven robots, and I have pictured every one.
+FEnding4 Settles Mutual opened a branch on the square and builds a robot every few days from scrap nobody remembers selling. Statements still reach the dead.
+FName5 Keepers of Poseidon Oil
+FLeader5 Keeper Odessa Lamb
+FPitch5 A red-veiled keeper and her flock oil and sing over every machine they find, and the machines hum on. Bring power and factories double.
+FBonus5 +5 power, 2x factory output once locomotive is online
+FGreeting5 I am Odessa Lamb, Keeper of Poseidon Oil. The lens lets the machines see I mean them well, and the spokes carry my hands where I cannot reach. I want your power house in my vigil. The humming stops if I skip a word.
+FReply5 I can read your dials. Show me which ones you pray to.
+FAllied5 Each dawn I say my mother's card over your valves. It says turn the red wheel until it sighs. I never learned what the sigh is for. The town sleeps well when it comes.
+FEnding5 Keeper Odessa walks the workshops each dawn with the old words and the machines keep running. Nobody asks what the words mean, least of all her.
+FName6 Spur Line Riders
+FLeader6 Cutter Rawls
+FPitch6 Mounted couriers who reach any camp by nightfall. Fast travel cooldown is halved and vehicles run twice as far on the same fuel.
+FBonus6 Fast travel cooldown halved, vehicle fuel lasts 2x
+FGreeting6 I'm Cutter Rawls. Hello, goodbye, are you in? I carry a pouch for the next town and I don't stop for anyone, so decide while my horse is still drinking.
+FReply6 Give me a pouch and a ten minute head start.
+FAllied6 Your trucks go twice as far now. I won't let a mechanic idle an engine, and I've told every rider the same. Letters I'll carry anywhere. Waiting around for the answer I won't.
+FEnding6 The Spur Line riders pass through every morning, dust trailing, and never wait for the answer. Letters reach towns that haven't replied in a century.
+FName7 Hundred Wells
+FLeader7 Dowser Winona Pruitt
+FPitch7 They call it Hundred Wells and count ninety-one. The rest are a bet nobody collected. Trade pays double and your town grows faster.
+FBonus7 Double trade income, faster settlement growth
+FGreeting7 Pull up a chair, I'm Winona and we're one short at the table. I'm dealing you in for a pact between our towns. You ante a well, I ante a well, and the rods call the winner. They were wrong once.
+FReply7 I've never lost a coin toss. Flip for the pact.
+FAllied7 We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger, with the funeral bill beside it.
+FEnding7 Hundred Wells carts water and cash into Big Spring every week. Market stalls multiply faster than anyone planned, and half of them changed hands on a coin.

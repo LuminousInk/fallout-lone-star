@@ -192,6 +192,63 @@ local function spall(actor: Actor)
 	end
 end
 
+-- Each delegate keeps their props in hand as they move. Only a nearby player
+-- in front of the speaker draws a glance. The patrol bot retains combat aim.
+local function delegation(actor: Actor, now: number, distance: number, walk: number, breath: number, twist: number)
+	local kind, j = actor.kind, actor.motor
+	local clock = now + actor.offset
+	if j.Receipt then
+		local feed = math.max(0, sin(clock * 0.986)) ^ 20
+		j.Receipt.Transform = cf(0, 0.061 * feed, 0)
+			* rot(0.17 * feed + 0.083 * sin(clock * 4.07) + walk * 0.13 * breath, 0, 0.039 * twist)
+	end
+	if kind == "Collector" then return end
+	local idle = 1 - walk
+	local glance = rot(0.018 * breath, 0.108 * twist, 0.021 * twist)
+	local camera = workspace.CurrentCamera
+	if camera and distance < 20 then
+		local localEye = actor.root.CFrame:PointToObjectSpace(camera.CFrame.Position)
+		local forward = -localEye.Z
+		local interest = clamp((20 - distance) / 7, 0, 1) * clamp(forward * 0.5, 0, 1)
+		local bearing = clamp(-math.atan2(localEye.X, forward), -0.58, 0.58)
+		local pitch = clamp(math.atan2(localEye.Y - 5.12 * actor.scale, math.max(1, forward)), -0.21, 0.195)
+		glance = glance:Lerp(rot(pitch + 0.013 * breath, bearing, 0.02 * twist), 0.9 * interest)
+	end
+	local nod = math.max(0, sin(clock * 0.714)) ^ 8
+	if kind == "Envoy1" then
+		glance *= rot(-0.053 - 0.084 * nod, 0, 0)
+		j.Chest.Transform *= rot(-0.02 * breath, 0, 0.013 * twist)
+		j.ElbowL.Transform *= rot(0.04 * twist, 0, 0)
+	elseif kind == "Envoy2" then
+		glance *= rot(-0.042 - 0.27 * nod, -0.096 * nod, -0.063)
+		j.ElbowR.Transform *= rot(0.143 * nod, 0, 0.037 * twist)
+	elseif kind == "Envoy3" then
+		glance *= rot(-0.067 - 0.142 * nod, 0, 0.02)
+		j.ElbowL.Transform *= rot(0.033 * breath, 0, 0.048 * twist)
+		j.ElbowR.Transform *= rot(0.087 * nod, 0.04 * twist, 0)
+	elseif kind == "Envoy4" then
+		glance *= rot(0.038 * breath, 0, 0.105 * nod)
+		j.ElbowL.Transform *= rot(0.183 * nod, 0, -0.077 * twist)
+	elseif kind == "Envoy5" then
+		glance *= rot(0.073 - 0.117 * nod, 0.035 * twist, -0.102)
+		j.Aureole.Transform = rot(0, 0, 0.055 * sin(clock * 0.396))
+		j.Servo.Transform = cf(-0.12 * twist, 0.136 * sin(clock * 2.332), 0.088 * breath)
+			* rot(-0.157 + 0.136 * twist, -0.321 + 0.44 * sin(clock * 1.162), 0.098 * breath)
+		j.ArmR.Transform *= rot(0.071 * twist, -0.116 * breath, 0.117 + 0.064 * breath)
+		j.ElbowR.Transform *= rot(-0.235 - 0.049 * twist, 0.204 * twist, -0.061 * breath)
+		j.ElbowL.Transform *= rot(-0.052 + 0.051 * twist, 0, 0.064 * breath)
+	elseif kind == "Envoy6" then
+		glance *= rot(-0.098 * nod, 0, 0.043)
+		j.Streamer.Transform = rot(0.085 * twist, -0.17 * twist, 0.092 * sin(clock * 3.709) + 0.024 * breath)
+		j.ElbowL.Transform *= rot(0.129 * nod, -0.048 * twist, 0)
+	elseif kind == "Envoy7" then
+		glance *= rot(-0.19 * nod, -0.182 * nod, 0)
+		j.Needle.Transform = rot(0, 0, 0.43 * twist + 0.032 * sin(clock * 21.42))
+		j.ElbowR.Transform *= rot(0.069 * nod, 0.087 * nod, 0)
+	end
+	j.Head.Transform = j.Head.Transform:Lerp(glance, idle)
+end
+
 local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	local joints, kind = actor.motor, actor.kind
 	local dt = actor.elapsed
@@ -279,7 +336,9 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	)
 	joints.ElbowL.Transform = rot(arm + 0.17 * walk - 0.095 * step + 0.23 * follow, 0, 0)
 	joints.ElbowR.Transform = rot(arm + 0.17 * walk + 0.095 * step - 0.53 * strike + 0.33 * follow, 0, 0)
-	if kind == "Warboss" then
+	if kind == "Collector" or kind:sub(1, 5) == "Envoy" then
+		delegation(actor, now, distance, walk, breath, twist)
+	elseif kind == "Warboss" then
 		joints.Crown.Transform = rot(0, 0, 0.054 * twist - 0.08 * step + 0.189 * follow)
 		joints.Chime.Transform = rot(-0.31 * step + 0.49 * follow, 0, 0.101 * breath + 0.36 * strike)
 		joints.Banner.Transform = rot(0.193 * math.abs(step) + 0.018 * breath, 0, -0.06 * step)

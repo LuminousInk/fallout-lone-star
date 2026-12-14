@@ -11,9 +11,11 @@ Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use th
 1. Press Enter and choose a background. The first player names the settlement, designs the flag and sets difficulty. Guests sign on individually.
 2. Hold E by the brass conductor near the bridge. Collect the cases by the tracks. Walk home to unload scrap. Patch the shed for 12 scrap and place a well for 14. Leave at least three open beds for the first band.
 3. Find the governor at Poseidon Oil, southeast of the turntable. Bring it to the locomotive in the central bay. The engine stays on blocks. Its reactor powers your grid.
-4. Secure districts, build housing and production, recruit help and vote on a single pact. Survive all 60 sieges. The log shows the crew's decisions and a short ending.
+4. Secure districts, build housing and production, recruit help and vote on up to four pacts. Survive all 60 sieges. The log shows the crew's decisions and a short ending.
 
-Tab opens the wrist device. M shows the map, T the yard, B construction, J the crew, P pacts and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out.
+From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. All deployed players must vote. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
+
+Tab opens the wrist device. M shows the map, T the yard, B construction, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out.
 
 **Saving** — In Studio, export a code from Guide and keep it before stopping play. Restore from that same panel after signing on. Roundhouse codes begin with FLS2. The alpha uses a separate format. Published sessions have a separate datastore which has not yet been tested against a live Roblox backend.
 

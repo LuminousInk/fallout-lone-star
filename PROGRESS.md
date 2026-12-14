@@ -11,16 +11,25 @@
 - Diego rejected the earlier sentimental backstory. Do not reintroduce it or the discarded factions and companion. Keep railroad jokes scarce outside the yard.
 - Original character models, graphics, UI and text. Local game only. No public publication, unrelated places or new cloud charges.
 
+### Coalition and character update
+
+- Seven district contacts use one distinct maximum attribute each. The first pact is primary. Up to three more can join, and every alliance displays its one lockout. Hundred Wells respects an existing corporate contract and otherwise shuts the corporation out. The private crew votes together. When nobody signs, the independent ending remains available.
+- The wrist radio can track an individual, report a teammate’s sponsorship and show the relevant rival. After a vote the log names both the ally and the foreclosed choice. The final record and epilogue scroll to fit the full coalition.
+- Claude in T3 wrote both manuscripts using the installed avoid-ai-writing skill. The build validates 237 cues. Six documents unlock for the party on pickup and are carried in saves. The story and uncollected pages stay server-side.
+- Contoured models include the seven delegates, eight local roles including a separate Inez, hostile collectors, the Ironhides and the player’s fitted gear. Odessa’s veil, gold-trimmed ivory layers, crown and servo draw on Diego’s supplied reference. The character builder uses built-in parametric meshes. Nonuniform Ball parts rendered as round beads in Studio even though the dimensions looked correct in an offline check.
+- New tests cover 25 rig hierarchies, 5,040 pact orders, legacy save migration, all 64 discovery masks, late joins and overlapping economic perks. The multiplayer scenario now reaches day 3, uses a guest’s 10 Agility to offer the pact, checks that the host vote cannot pass alone, waits for the rest of the party and checks the Republic lockout. Studio automation had to face the speaker before triggering the proximity prompt.
+- Staged solo tests verified the corporate trade switch from two hostiles to two guards, a reload with four simultaneous pacts, the Cotton Gin paper, the scene camera and day 60 with four pact outcomes. The release has no staging code.
+
 ### What passed
 
-- Luau compilation, 60 days across three difficulties in the rules suite, 8,000 randomized grid states across 2,000 layouts, Rojo build and edit-preview round trip. The release has 8,506 preview descendants.
+- Luau compilation, 60 days across three difficulties in the rules suite, 8,000 randomized grid states across 2,000 layouts, Rojo build and edit-preview round trip. The release has 11,941 preview descendants.
 - Two and four clients in Studio. The party synchronized the name, flag and player origins, built a wall, patched the shed, placed a well, advanced with votes, saw a live raid, received settlers and a market, made purchases and shared shot and reload state. The test advances the end of the first siege deliberately. See reports/roundhouse-coop-2.json and reports/roundhouse-coop-4.json.
 - Live single-player QA on a temporary Studio test copy. Used actual sign-on, name and class, Ticket and a class response. Verified the dormant engine, installed the quest item in a staged save and observed 8 power. Verified all three new boss reinforcements, no early pack, the day 51 unopened save, reading the orders, recruiting Inez and seeing water fall from four to two, a second save and reload, day 60 victory and a completed save. A separate unread run left the motive out of the ending. Enter opens the written ending.
 - Late scenarios used temporary in-memory Studio setup and accelerated wave clears. The setup never enters the place source or release. No full 60-day continuous playthrough has been performed. Staged Studio views in Concepts/Roundhouse show the actual character models, camera compositions, wrist interface and settlement.
 
 ### Review decisions
 
-Claude in T3 supplied preliminary writing and reviewed the working changes. Kept Ticket’s blanket line, the suggestion to let the player decide whether to take in drivers, the low-scrap objective hint and a persistent warning when an online save cannot load. Rejected the old motive and the idea of keeping the prior character history for later. The revised boss, rival crews, radio exchanges and succession story follow Diego’s correction. The choice about the drivers costs water or yields scrap.
+The current script supersedes the earlier draft and three-way alliance model. Keep the game-facing writing with Claude. The crew’s decision about the drivers costs water or yields scrap. The power and production bonuses still require the stationary engine.
 
 ### Open work in priority order
 

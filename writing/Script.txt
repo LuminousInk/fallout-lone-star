@@ -1,0 +1,181 @@
+MaraRumor Last week an Ironhide limped in with glass in his back. Bullhorn had rolled his truck over just to watch it bounce. The man begged me to hurry so he could get back in line for another.
+SolRumor From the tower I watched the three crews race the Webb runway. Winner gave the orders for a month. One night Bullhorn drove it backwards, straight through all three, and parked on the finish line. Nobody raced again.
+JuneRumor Blue horn calls the Tank Rats, red the Stampede, white the Dog Boys. Pulled off rig air lines, so each one carries for miles. Wire all three to one man and the county answers him. I'd have done it cleaner.
+HollisRumor It came over the open channel at 0300 and I logged it. Sixteen miles of one man laughing with an engine screaming under him. Then a crash. Then more laughing. I doubled the watch on the mast and haven't slept right since.
+WreckerOffer That rusted gantry is worth pulling down. Say the word, Ticket.
+WreckerReply Pull it. The gantry belonged to the company and the company has no objection. Twelve scrap from the shed account. Mind the falling end.
+RangerOffer Two trails run out of here. Which one do the people use, Ticket?
+RangerReply The nearer one. It ends at the Cotton Gin, where a medic still keeps a ward. I've marked it on your map. Bring clean cloth if you can find any.
+OldTimerOffer Ticket. I rode your line the year before the bombs. Any kits left?
+OldTimerReply I remember you on the early train, always the last one aboard. Two field kits are in the lost luggage rack. They have waited long enough.
+SmoothTalkerOffer Evening, Ticket. Lovely brass. Does the line still honor discounts?
+SmoothTalkerReply Forty caps in the unclaimed fares box. Nobody ever came back for them. Charm ought to pay something.
+EggheadOffer Your ledger must list No. 6's parts. Who made the governor?
+EggheadReply Poseidon Oil, southeast of the yard. I've marked it. The invoice was never paid, so ask for the manager and mention it.
+CaballeroOffer Six rounds and a long road, Conductor. I would hate to run dry.
+CaballeroReply Forty-five rounds in the guard's locker, never fired. Take them, friend. Aim at something that deserves them.
+GamblerOffer Flip a coin for whatever's in the till, Ticket. I'll call it.
+GamblerReply Call it. The till pays somewhere between fifteen and sixty-five caps, and the coin picks the number.
+ShelterDwellerOffer Excuse me, is there a first aid cabinet? We kept ours by the door.
+ShelterDwellerReply Under the ticket counter. Red lid, three kits, never opened. Please close it behind you. A door left open invites a draft.
+RustBucketOffer Self-diagnostic shows a plating deficit. Requesting spare stock.
+RustBucketReply Authorized. One plate from the surplus bin, bay two. The last owner stopped needing it two centuries ago.
+TicketWake Mind the step. Nobody has boarded my platform in two hundred years, and I kept your seats anyway. Is this your stop, or are you only passing through?
+TicketNext What's the next stop, Ticket?
+TicketLeave See you on the platform.
+TicketHelp I could use a hand getting started.
+TicketAdvice Cases along the south fence hold scrap. Twelve fixes the roof, fourteen digs a well. Dry bunks and water bring people.
+TicketBack Back
+TicketGo I'll head out.
+TicketEngineAsk Could that locomotive ever run again?
+TicketEngine Six stays on her rails, now and always. Her reactor still has a pulse, though. It lacks a governor, and the only one I know of is somewhere in the Poseidon Oil yard. Ask June Bell.
+TicketTrack Put it on my map.
+TicketSeeYou Thanks, Ticket. I'll find June.
+Recruit Come to the yard. We'll find you a bunk.
+ClearFirst Clear this district first, then come back.
+MaraAsk What do you need, Mara?
+WardBuilt Mara's ward is open. Everyone draws a field kit at dawn.
+BedsBuilt The cotton girls take the beds. Two more bunks fill up.
+MaraOffer I've got two spare beds and no room for them in the back. Put them in your shed and I'll run a ward there. Or the cotton girls get them. They sleep in shifts out there, a whole crew on one mattress.
+MaraWard Set up the ward in our shed.
+MaraBeds Give the beds to the cotton girls.
+MaraLater Let me think it over.
+SealFirst Fix the roundhouse roof first.
+PartMissing No governor yet. Search the old lease at Poseidon Oil.
+PowerOn No. 6 hums. Every bulb in the yard catches at once.
+ShedPatched Roof patched. Three bunks ready. A well costs 14 scrap.
+Scout1 Boss, there's smoke at the old railyard.
+Boss1 Smoke means a door. Go knock it down.
+Wall1 They put up a wall, boss.
+NoWall1 No wall yet, boss. Just fence wire.
+Wall2 How high?
+NoWall2 Guards?
+Wall3 Taller than the plow truck.
+NoWall3 A kid on a roof with a pipe.
+Wall4 A wall? They built me something to break! Bring every truck!
+NoWall4 A kid and a pipe? I'll take the roof off first. Fire up the engine.
+Boss6 First crew through the gate keeps the yard! Last one through eats my exhaust!
+TankRat15 Boss, the walker fell over again. Left leg's a lamppost, right one's a crane arm.
+Boss15 Stand it up and send it back in! I want to hear it hit something!
+Boss30 Thirty days and that gate still stands. Somebody promised me a week. I remember who.
+Boss49 Every crew had its turn. That's the end of turns. Tomorrow I come myself.
+Boss50 Hold that flag higher, boy. The whole county should see who I'm about to flatten.
+Dogs60 Open up. I'm the Ironhides' new boss.
+Rats60 Bullhorn told me himself. The crown is mine, and so is that gate.
+Stampede60 Move, both of you. He picked me, and I'm first through the gate.
+Orders TANK CAR 17, WEST SIDE OF THE YARD. FEV IN IT, THE STUFF THAT MADE ME AND ALL YOU. DRAG THE WHOLE TANK TO MY CHAIR AND YOU GET FIRST CRACK AT MY CROWN. Three copies in one heavy hand. Each ends DON'T TELL THE OTHER TWO.
+OrdersTake Keep the orders.
+KeepInez Inez and her drivers stay. They draw two water.
+SendInez Inez and her drivers leave. Their truck stays, worth 120 scrap.
+InezLater Give me a minute.
+InezYes Park in the yard. We'll find the water.
+InezNo Go east on foot. The truck stays.
+InezOffer Nine of us drove for the Ironhides until the last horn went quiet. We know every road, well and culvert the crews will use. Take us in. We'll scout for you if you can spare two water.
+EndInezIn Inez drew her nine drivers into a motor pool schedule and the yard started eating on time. By spring she knew which wells ran clean and which only looked it.
+EndInezOut Inez went east on foot with her nine drivers. Her truck sat in the yard until June, when somebody figured out the starter. It still smells like her cigarettes.
+EndInezUndecided Inez waited at the flag three nights and got no answer. On the fourth morning her drivers were gone. Somebody swore they heard engines headed east.
+EndUnread Bullhorn's pack hung on a nail in the roundhouse for years, buckled shut. Kids dared each other to touch the strap. Grown men bet on what was inside.
+EndIndependent No banner flies over the yard but the one you painted. Delegations come every spring with offers. They leave with a drink of water and the same answer.
+EndWard Mara trained six drivers to set bones and sew skin. Her door sign reads KNOCK FIRST, BLEED SECOND. The ward runs from a shed corner and never closes.
+EndBeds The cotton girls painted their names over the bunks. By midsummer they ran the boardinghouse. By fall they were hiring.
+EndPower The first night the yard lights stayed on, somebody strung bulbs along the turntable rail. People who had never seen the whole yard walked it end to end and back.
+EndTicket Ticket keeps a spike of punched tickets on the counter, one for each new arrival. The spike is full. Somebody ordered a second one from the hardware cart.
+TitleWin DAY SIXTY
+GoalWin held. Enter for the ending.
+TitlePack WHAT HE CARRIED
+GoalPack Search Bullhorn's pack under the gold marker.
+TitleInez INEZ AT THE FLAG
+GoalInez Only the leader can hear Inez out at the flag.
+TitleTicket THE BRASS CONDUCTOR
+GoalTicket Hold E beside the turntable to wake Ticket.
+TitleRoof KEEP THE RAIN OUT
+GoalRoof Search the cases behind you. A roof costs 12 scrap.
+GoalReadyRoof Cross the turntable. Patch the shed for 12 scrap.
+TitleWater NO WATER HERE
+GoalWater Search cases south of here. A well costs 14 scrap.
+GoalReadyWater Build a well on open ground to draw a settler band.
+TitlePart THE GOVERNOR
+GoalPart Clear Poseidon Oil, southeast. Find the governor.
+TitleEngine LIGHT THE YARD
+GoalEngine Bring the governor to the middle bay locomotive.
+TitleBand A BAND ARRIVES
+GoalBand Have water, beds and food ready by dawn.
+TitleMara MARA'S TWO BEDS
+GoalMara Speak with Mara at the Cotton Gin about her beds.
+TitlePact CHOOSE AN ALLY
+GoalPact Reach stat 10, meet an emissary, vote from day 3.
+TitleHold HOLD THE YARD
+GoalHold Prepare for dusk. Hold the yard through day 60.
+TitleDefense DEFEND THE SHED
+GoalDefense Defend the shed until the last Ironhide drops.
+LogSpoke Told Ticket who I was
+LogSilent Kept my past to myself
+LogRoof The shed roof
+RoofYes Roof patched
+RoofNo Rain gets in
+LogBand First settlers
+BandYes Bunks filled
+BandNo Nobody came
+LogSix Locomotive No. 6
+SixYes Lit the yard
+SixNo Stayed dark
+LogMara Cotton Gin beds
+LogWard Ran a ward
+LogBeds Housed the girls
+LogNeither Never answered
+LogPact Our allies
+LogAlone Stood alone
+LogPack Bullhorn's pack
+LogRead Read what he left
+LogUnread Pack never opened
+LogInez Inez's drivers
+LogWelcome Gave them water
+LogRefuse Turned them away
+LogPending Inez waited
+CallTankRats TANK RATS! BRING THE IRON! SOMEBODY IS STILL BREATHING IN HERE!
+CallStampede STAMPEDE! RED HORN! RUN THEM DOWN OR I RUN YOU DOWN!
+CallDogBoys DOG BOYS! WHITE HORN! I'M JUST GETTING WARM, GET OVER HERE!
+RatsOnDeath He's finished! Grab the horns off him before the others see!
+NewsSiege Ironhides at the wall. Defend the roundhouse.
+NewsSunset Sunset. Fall back to the roundhouse.
+NewsDaylight Daylight. Clear districts and gather supplies.
+NewsDefeat Roundhouse breached. Restarting the day with emergency reserves.
+NewsVictory stood through sixty days.
+BossArrives50 WHO BUILT THIS PLACE? STEP UP. I WANT TO SHAKE YOUR HAND BEFORE I BREAK IT.
+NewsFirstBand The first band takes the boxcars. Market's open.
+NewsPack Bullhorn is down. His pack waits at the gold marker.
+WreckerIntro Give me a crowbar and one afternoon and I'll give you a roof.
+RangerIntro Tracks go in heavy and come out light. Somebody lost a load here.
+OldTimerIntro I stood on this platform before the bombs. They never did fix that clock.
+SmoothTalkerIntro Friendly face, fair price, and I never say the first number.
+EggheadIntro Every machine carries a serial plate. I intend to read this one's.
+CaballeroIntro One horse, one gun, one good hat. Add a roof and I'll stay for supper.
+GamblerIntro I'd bet my last cap there's a stash behind that dent.
+ShelterDwellerIntro Eleven years under a ceiling I could count. This one has no edges.
+RustBucketIntro Chassis online. Courtesy subroutine cracked. Ask me anything twice.
+MapHome Wake Ticket. Patch the roundhouse roof.
+MapGin Reach the wounded at the Cotton Gin.
+MapHotel Set up stalls in the Hotel Settles lobby.
+MapWebb Find Sol in the gutted hangars.
+MapOil Look for a governor in the dead oil lease.
+MapSignal Break the roadblock around the radio mast.
+MapSink Clear the entrance. Follow the ramp down to Atlas.
+OpeningTop Big Spring, two centuries on.
+OpeningBottom Six sits on her rails. We build around her.
+GinObject Wage Envelope, Cotton Gin
+GinPage Delia, eleven days at the stand, $214.50. Take out $9 for the broken belt, which was not her fault, Mr. Pruitt, you watched it snap. Please pay what's left. Her mother's rent is due the first.
+HotelObject Room Receipt, Hotel Settles
+HotelPage Room 214, two nights, one roll-away cot for the boy. Breakfast comped because the sale ran late. Paid in full by M. Alvarado, Sweetwater. Please tell the desk the boy has lost three keys already.
+WebbObject Flight Instructor's Notes
+WebbPage Student flew the pattern twice and landed long both times. Wind southwest, gusting past forty. Told him in Texas the wind owes nobody a straight line. Same time Thursday. Bring a thermos, the tower heater quit.
+OilObject Pumper's Route Sheet
+OilPage Leases 14 through 22. Checked tanks, greased the horseheads, found a rattler in the pump shed at 19 again. Truck's brake pedal is soft. Told Gil twice. Home for supper if the road's dry.
+SignalObject Radio Operator's Log
+SignalPage 0200 quiet. 0340 a trucker asked for the nearest diner, sent him to Colorado City. 0415 a woman wanted to reach her sister in Abilene. I patched them through. They talked until sunup. Coffee's gone.
+SinkObject Shift Note, Pump Gallery
+SinkPage Pump 3 still thumps on startup. The valve crew says it's fine. Left my thermos on the third step, whoever finds it can have the tea. Someone keeps drawing a mustache on the safety poster. Funny. Stop it.
+ArchiveTitle PAPERS FOUND
+ReadPaper Read this paper
+Filed File it away
+UnknownPaper Still out there
+ArchiveBack Back to decisions

@@ -1,6 +1,12 @@
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 & .\scripts\build.ps1 -Name 'Runtime'
+& .\.tools\lune.exe run tests/characters.luau
+if($LASTEXITCODE){throw 'Actor checks failed'}
+& .\.tools\lune.exe run tests/coalition.luau
+if($LASTEXITCODE){throw 'Coalition simulation failed'}
+& .\.tools\lune.exe run tests/fieldpapers.luau
+if($LASTEXITCODE){throw 'Archive simulation failed'}
 & .\.tools\luau.exe tests\simulation.luau
 if($LASTEXITCODE){throw 'Simulation failed'}
 & .\.tools\lune.exe run scripts/preview.luau build/Runtime.rbxl build/Release.rbxl

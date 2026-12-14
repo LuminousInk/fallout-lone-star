@@ -5,7 +5,8 @@ local samples=0
 for seed=1,2000 do
  math.randomseed(seed)
  local t,b=R.town(),{}
- t.faction=seed%4
+ t.faction=seed%8
+ t.allies=if t.faction>0 then 2^(t.faction-1) else 0
  t.generator=seed%3~=0 t.shed=seed%4~=0 or t.generator t.pop=seed%11 t.market=t.pop>0 t.compact=seed%3 t.refuge=seed%3
  t.job=seed%4+1
  local tech=math.random(3,16)

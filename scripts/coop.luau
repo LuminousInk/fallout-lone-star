@@ -14,6 +14,8 @@ local player = game:GetService("Players").LocalPlayer
 local signal = RS:WaitForChild("_RoundhouseCoopProbe",15)
 if not signal or not game:GetService("RunService"):IsStudio() then return end
 local seq,shots = 0,0
+local papers=-1
+local meeting=false
 local function protect(fn,...)
 	local ok,err = pcall(fn,...)
 	if not ok then signal:FireServer("fault",tostring(err)) end
@@ -54,7 +56,8 @@ protect(function()
 		local gui=player:FindFirstChildOfClass("PlayerGui")
 		seq+=1
 		signal:FireServer("state",{
-			deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
+			agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
+			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
 			uid=uid, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
@@ -64,11 +67,46 @@ protect(function()
 	end
 	dispatch.OnClientEvent:Connect(function(kind,data)
 		if kind=="State" then protect(sample,data)
+		elseif kind=="Folio" then papers=#data.entries
+		elseif kind=="Dialogue" and meeting then
+			meeting=false
+			assert(data.speaker==require(RS.Shared.Catalog).factions[6].leader and #data.options==2)
+			dispatch:FireServer("Reply",{serial=data.serial,id=1})
 		elseif kind=="Shot" and data.player then shots+=1
 		elseif kind=="Notice" then signal:FireServer("notice",tostring(data)) end
 	end)
 	signal.OnClientEvent:Connect(function(action,data)
 		protect(function()
+			if action=="Meet" then
+				meeting=true
+				local f=require(RS.Shared.Catalog).factions[6]
+				local prompt=workspace.Interactives:WaitForChild(f.leader):FindFirstChildWhichIsA("ProximityPrompt",true)
+				assert(prompt)
+				local camera=workspace.CurrentCamera
+				local services=game:GetService("RunService")
+				local focus=prompt.Parent.WorldPosition
+				local function face()
+					if not meeting then return end
+					local eye=player.Character.Head.Position
+					camera.CFrame=CFrame.lookAt(eye,focus)
+				end
+				services:BindToRenderStep("MeetRider",Enum.RenderPriority.Last.Value+1,face)
+				for i=1,3 do
+					task.wait(.65)
+					if not meeting then break end
+					local range=(player.Character.HumanoidRootPart.Position-focus).Magnitude
+					local _,visible=camera:WorldToViewportPoint(focus)
+					assert(range<=prompt.MaxActivationDistance,"Emissary range "..range)
+					assert(game:GetService("ProximityPromptService").Enabled,"Interaction disabled")
+					assert(visible,"Speaker outside camera")
+					prompt:InputHoldBegin()
+					task.wait(1)
+					prompt:InputHoldEnd()
+					task.wait(.45)
+				end
+				services:UnbindFromRenderStep("MeetRider")
+				return
+			end
 			if action=="Fire" then
 				-- Confirm shared visual effects and ammo without hitting anything in town.
 				data={origin=player.Character.Head.Position,direction=Vector3.yAxis}
@@ -154,7 +192,7 @@ local function exercise()
 	local first=reports[leader]
 	assert(first.day==1 and first.phase<=2 and first.uid==0,"Expected a fresh Studio campaign")
 	all("Chosen origins and a dry, unpowered settlement",6,function(s)
-        return s.deployed and s.settlement=="Coyote Yard" and s.flag==5 and s.power==0 and s.water==0 and s.pop==0 and s.count==0 and s.class==(if s.leader then 3 else 9)
+        return s.papers==0 and s.deployed and s.settlement=="Coyote Yard" and s.flag==5 and s.power==0 and s.water==0 and s.pop==0 and s.count==0 and s.class==(if s.leader then 3 else 9)
     end)
     local catalog=require(rs.Shared.Catalog)
 	local cost=catalog.buildings[1][4]
@@ -176,6 +214,12 @@ local function exercise()
     task.wait(.35)
     signal:FireClient(leader,"Build",{id=8,x=15,z=53,r=0})
     all("Well without power",6,function(s) return s.water==4 and s.power==0 and s.scrap==6 end)
+    for _,v in workspace.Construction:GetDescendants() do
+        if v:IsA("Light") then assert(not v.Enabled,"Powerless fixture lit") end
+        if v:IsA("BasePart") then assert(v.Material~=Enum.Material.Neon,"Powerless bulb glowing") end
+    end
+    assert(#workspace.Interactives.Folio:GetChildren()==6,"Missing a paper station")
+    table.insert(checks,"Dark grid, six stations, empty party archive")
     local phase=reports[leader].phase
 	-- Use the real player vote for all preparation phases. Only the completed
 	-- siege timer below is advanced by Studio's test hook.
@@ -203,6 +247,61 @@ local function exercise()
 	all("Shared shot events and ammunition",6,function(s) return s.ammo==clip-1 and s.shots>=n end)
 	command("Reload")
 	all("Full reload",6,function(s) return not s.reloading and s.ammo==clip end)
+	for i,f in catalog.factions do
+		local rig=workspace.Interactives:FindFirstChild(f.leader)
+		assert(rig and rig.PrimaryPart and #rig:GetDescendants()>45,"Missing emissary "..i)
+	end
+	assert(#workspace.Frontier.Embassies:GetChildren()==7)
+	table.insert(checks,"All seven leaders and meeting places")
+	for _,pl in players:GetPlayers() do
+		local skin=pl.Character:FindFirstChild("OriginAppearance")
+		assert(skin and skin:FindFirstChildWhichIsA("SpecialMesh",true),"Missing player outfit")
+	end
+	for _,kind in {"Medic","Engineer","Scout","Officer"} do
+		local found=false
+		for _,actor in workspace.Interactives:GetChildren() do
+			if actor:GetAttribute("Kind")==kind and actor:FindFirstChildWhichIsA("SpecialMesh",true) then found=true end
+		end
+		assert(found,"Missing sculpted NPC "..kind)
+	end
+	table.insert(checks,"Curved player outfits and all four regional companions")
+	for phase=2,5 do
+		workspace:SetAttribute("AdvancePhase",true)
+		all("Day two advance "..phase,7,function(s)
+			return if phase==5 then s.day==3 and s.phase==1 else s.day==2 and s.phase==phase
+		end)
+	end
+	command("Vote",{id=6})
+	task.wait(.55)
+	all("Reject an unsponsored vote",4,function(s) return s.pactVote==0 and s.primary==0 end)
+	local guest
+	for pl,s in reports do if not s.leader then guest=pl break end end
+	assert(guest)
+	for stat=4,10 do
+		task.wait(.33)
+		signal:FireClient(guest,"Stat",{id=6})
+		local deadline=os.clock()+4
+		repeat task.wait(.1) until reports[guest].agi>=stat or os.clock()>deadline
+		assert(reports[guest].agi==stat,"Agility allocation")
+	end
+	local rider=workspace.Interactives[catalog.factions[6].leader]
+	-- Start on the public side. Each multiplayer client can have a different viewport.
+	guest.Character:PivotTo(rider.PrimaryPart.CFrame*CFrame.new(0,4,-6)*CFrame.Angles(0,math.pi,0))
+	task.wait(1.2)
+	signal:FireClient(guest,"Meet",{})
+	all("Guest with Agility 10 sponsors the riders",12,function(s) return s.sponsor==32 end)
+	signal:FireClient(leader,"Vote",{id=6})
+	await("Leader cannot sign alone",5,function()
+		return reports[leader].pactVote==6 and reports[leader].pactCount==1 and every(function(s) return s.primary==0 end)
+	end)
+	task.wait(.4)
+	command("Vote",{id=6})
+	all("Crew ratification, primary alliance, ballot cleared",6,function(s)
+		return s.primary==6 and s.pacts==32 and s.pactVote==0 and s.pactCount==0
+	end)
+	command("Vote",{id=2})
+	task.wait(.55)
+	all("Riders exclude Republic",5,function(s) return s.primary==6 and s.pactVote==0 and s.pacts==32 end)
 	stage="complete"
 end
 local ok,err=xpcall(exercise,debug.traceback)

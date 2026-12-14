@@ -21,7 +21,9 @@ b[2].off=true
 assert(R.grid(t,b,C.buildings,0).power==8)
 t.generator=false
 assert(R.grid(t,b,C.buildings,0).load==0)
-t.faction=2
+t.allies=16
+assert(R.grid(t,b,C.buildings,0).production==1)
+t.generator=true
 assert(R.grid(t,b,C.buildings,0).production==2)
 local dayFive=R.wave(5,4,30)
 assert(dayFive[#dayFive]=="Colossus" and #dayFive>#R.wave(1,1,0))

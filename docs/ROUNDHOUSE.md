@@ -23,13 +23,27 @@ The visual progression is the promise. You should remember which hole let the ra
 |---|---|---|
 | Roundhouse | Ticket, a small brass conductor with a punched ticket for a mouth. A work order outlasts the railroad. | Base, turntable, roof, reactor and boxcar housing |
 | Cotton Gin | Mara Quintero needs two beds. Is the back room a ward, or do the cotton pickers get to sleep at the same time? | One kit per player per dawn or two bunks |
-| Hotel Settles | The ground floor is the closest thing left to a wholesale market. The livestock auction next door is silent. | Market route, 35 caps per day, Hundred Wells |
+| Hotel Settles | The ground floor is the closest thing left to a wholesale market. The livestock auction next door is silent. | Market route, 35 caps per day, Settles Mutual Holdings |
 | Webb Field | Sol Reyes watched the three crews race on a cracked runway. | Scout and recurring scrap |
-| Poseidon Oil | June Bell knows which dead sites have anything left worth carrying. | Governor, engineer, industrial output, Night Shift |
-| Signal Hill | Hollis West heard Bullhorn laugh on an open channel for sixteen miles. | Officer and Basin Volunteers |
-| The Sink | A monster guards the descent into a ruined underground pump gallery. | Atlas recovery and lockers |
+| Poseidon Oil | June Bell knows which dead sites have anything left worth carrying. | Governor, engineer, industrial output, Keepers of Poseidon Oil |
+| Signal Hill | Hollis West heard Bullhorn laugh on an open channel for sixteen miles. | Officer and Texas Republic |
+| The Sink | A monster guards the descent into a ruined underground pump gallery. | Atlas recovery, lockers and Hundred Wells |
 
-One major pact closes the other two. Basin Volunteers add two defenders and improve fortifications. The Night Shift adds electrical capacity and doubles industrial output. Hundred Wells doubles trade revenue and speeds migration. An independent ending remains possible. The three groups must feel different in ordinary life. A relief roster, a machine nobody knows how to turn off and a tin cup at a public well matter as much as a banner.
+### Coalition rules
+
+On day 3 or later, a deployed player with the matching attribute at 10 can sponsor an alliance by talking to the leader in a claimed district. Any crew member can track a leader using Radio. A vote can be changed until every deployed player has voted. The largest count wins. A tied host choice wins, otherwise the lower numbered channel wins. After signing, the server clears the ballot and retains other eligible sponsorships. First signature sets the primary ally. Four signatures are possible. Independence remains an option.
+
+| Attribute | Faction and leader | Place | Benefit | Locks out |
+|---|---|---|---|---|
+| Strength | Webb Field Rescue Corps · Sergeant Lupe Haskell | Webb Field | 40% stronger roundhouse, fire support | Settles Mutual Holdings |
+| Perception | Texas Republic · Colonel Amos Treadwell | Signal Hill | Two sentries, 50% stronger fortifications | Spur Line Riders |
+| Endurance | Our Lady of the Gin · Mother Consolata Vega | Cotton Gin | Healing aura, extra field kit at dawn | Keepers of Poseidon Oil |
+| Charisma | Settles Mutual Holdings · Branch Agent Wendell 7 | Hotel Settles | Trade converts hostile patrols to guards, 45 caps per dawn | Webb Field Rescue Corps |
+| Intelligence | Keepers of Poseidon Oil · Keeper Odessa Lamb | Poseidon Oil | Five power and double output after generator restoration | Our Lady of the Gin |
+| Agility | Spur Line Riders · Cutter Rawls | Roundhouse outskirts | Halved travel cooldown and fuel use | Texas Republic |
+| Luck | Hundred Wells · Dowser Winona Pruitt | The Sink | Double trade revenue, two arrivals per dawn after the first band if supported | Settles Mutual Holdings unless already signed, then Webb Field |
+
+The asymmetric water pact keeps one named rival per signature. If the corporate trade contract comes first the prospectors accept it. The prospective lockout is recomputed before every ballot. The decisions view records the date, ally and foreclosed option. All four consequences can appear in the epilogue. The old single-choice codes map to the new factions by benefit.
 
 ### Writing and encounter notes · campaign spoilers
 

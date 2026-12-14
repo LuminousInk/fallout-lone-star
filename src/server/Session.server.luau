@@ -1,4 +1,5 @@
 --!nonstrict
+local W=require(script.Parent.DialogueText)
 -- A single shared expedition. Only this script admits players and advances time.
 local Players=game:GetService("Players")
 local RS=game:GetService("ReplicatedStorage")
@@ -45,6 +46,7 @@ require(script.Parent.Campaign).install(s)
 require(script.Parent.Combat).install(s)
 require(script.Parent.Frontier).install(s)
 require(script.Parent.Story).install(s)
+require(script.Parent.FieldPapers).install(s)
 local phaseEnd=0
 local siegeQueue,spawnAt={},0
 local function newPhase(phase)
@@ -57,9 +59,9 @@ local function newPhase(phase)
   s.warlord=false
   siegeQueue=R.wave(s.t.day,#Players:GetPlayers(),#s.b,s.t.difficulty)
   spawnAt=os.clock()
-  s.notice(nil,"Ironhides at the perimeter • defend the roundhouse")
- elseif phase==3 then s.notice(nil,"Sunset • fall back to the roundhouse")
- elseif phase==2 then s.notice(nil,"Daylight • secure districts and recover supplies") end
+  s.notice(nil,W.NewsSiege)
+ elseif phase==3 then s.notice(nil,W.NewsSunset)
+ elseif phase==2 then s.notice(nil,W.NewsDaylight) end
  s.regrid()
 end
 local function snapshot()
@@ -151,7 +153,7 @@ Players.PlayerRemoving:Connect(function(pl)
  if q.car then s.exitCar(pl,q.car) end
  s.offline[tostring(pl.UserId)]=s.people[pl] s.runtime[pl]=nil s.people[pl]=nil s.votes[pl]=nil
  if s.leader==pl then s.leader=next(s.people) end
- if not s.leader then task.spawn(writeCampaign) end
+ if not s.leader then task.spawn(writeCampaign) else s.pledge() end
 end)
 for _,pl in Players:GetPlayers() do task.spawn(join,pl) end
 game:BindToClose(function()
@@ -163,6 +165,13 @@ local function sendState(pl)
  local car=q.car
  local ready,total=0,0
  for _,r in s.runtime do total+=1 if r.ready then ready+=1 end end
+ local voteCount,electorate=0,0
+ for member,r in s.runtime do
+  if r.deployed then
+   electorate+=1
+   if s.votes[pl] and s.votes[pl]==s.votes[member] then voteCount+=1 end
+  end
+ end
  local progress={0}
  for i=2,#C.locations do progress[i]=s.count(i) end
  local g=s.grid
@@ -173,9 +182,10 @@ local function sendState(pl)
   grid={power=g.power,load=g.load,demand=g.demand,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,reloading=q.reloading~=nil,armor=p.armor,agility=p.stats[6],
-  arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,progress=progress,
+  arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,
   car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo} or nil,
  })
+ s.sendPapers(pl)
 end
 local acts={Fire=true,Sprint=true,Crouch=true,Reload=true,Equip=true}
 remote.OnServerEvent:Connect(function(pl,action,d)
@@ -185,7 +195,7 @@ remote.OnServerEvent:Connect(function(pl,action,d)
  if now-q.last>=1 then q.last=now q.limit=0 end
  q.limit+=1
  if q.limit>38 then return end
- if action=="Sync" then return sendState(pl) end
+ if action=="Sync" then q.seenFolio=nil return sendState(pl) end
  if action=="Deploy" then
   if s.deploy(pl,d) then deployed=true end
   return sendState(pl)
@@ -223,7 +233,7 @@ local function siege(now)
  if #siegeQueue>0 and now>=spawnAt and s.count(0)<18 then
   local kind=table.remove(siegeQueue,1)
   local a=if kind=="Warboss" then math.pi/2 elseif kind=="Scrap Hauler" then math.pi/2+.38 else math.random()*math.pi*2
-  if kind=="Warboss" then s.all("Bullhorn",{speaker="BULLHORN",text="THAT ONE. THE ONE STILL STANDIN’. THAT ONE’S MINE."}) end
+  if kind=="Warboss" then s.all("Bullhorn",{speaker="BULLHORN",text=W.BossArrives50}) end
   s.enemy(kind,V(111*math.cos(a),0,111*math.sin(a)),0)
   spawnAt=now+math.clamp(66/(#siegeQueue+8),.6,3)
  end
@@ -232,11 +242,11 @@ local function siege(now)
   s.tower:SetAttribute("Health",s.t.core)
   s.clearEnemies(0) table.clear(siegeQueue)
   newPhase(1) s.restocks()
-  s.notice(nil,"Roundhouse breached • retry this day with emergency reserves")
+  s.notice(nil,W.NewsDefeat)
  elseif R.finish(s.t,#siegeQueue==0 and s.count(0)==0,s.warlord) then
   if s.t.won then
    s.clearEnemies() newPhase(1) s.updateYard()
-   s.notice(nil,s.t.name.." held for sixty days. The town is yours.")
+   s.notice(nil,s.t.name..W.NewsVictory)
   else
    s.dawn() newPhase(1)
   end

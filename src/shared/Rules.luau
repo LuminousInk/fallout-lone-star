@@ -5,11 +5,56 @@ function R.player():any
  weapon=1,owned=1,mags={10,24,6,16,5},reserve=80,meds=2,armor=false,plates=0,kills=0}
 end
 function R.town():any
- return {day=1,phase=1,core=1200,maxCore=1200,scrap=22,pop=0,faction=0,claimed={true,false,false,false,false,false,false},
-  name="",flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
+ return {day=1,phase=1,core=1200,maxCore=1200,scrap=22,pop=0,faction=0,allies=0,sponsored=0,pactDays=table.create(7,0),claimed={true,false,false,false,false,false,false},
+  name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
   shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
   crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,units=0}
+end
+local pairsById={4,6,5,1,3,2,4}
+local function bit(id:number):number return bit32.lshift(1,id-1) end
+function R.allied(t:any,id:number):boolean return bit32.btest(t.allies,bit(id)) end
+function R.sponsored(t:any,id:number):boolean return bit32.btest(t.sponsored,bit(id)) end
+function R.allyCount(t:any):number
+ local n=0
+ for id=1,7 do if R.allied(t,id) then n+=1 end end
+ return n
+end
+function R.rival(t:any,id:number):number
+ -- Wells protects an existing corporate contract, otherwise takes the water market first.
+ if id==7 and R.allied(t,4) then return 1 end
+ return pairsById[id]
+end
+function R.blocker(t:any,id:number):number
+ for other=1,7 do
+  if R.allied(t,other) and R.rival(t,other)==id then return other end
+ end
+ return 0
+end
+function R.maxCore(t:any):number
+ return (if t.shed then 18 else 12)*(if R.allied(t,1) then 140 else 100)
+end
+function R.available(t:any,f:any):boolean
+ return f~=nil and not t.won and t.day>=3 and t.claimed[f.target] and not R.allied(t,f.stat)
+  and R.allyCount(t)<4 and R.blocker(t,f.stat)==0
+end
+function R.sponsor(t:any,f:any,p:any):boolean
+ if not R.available(t,f) or p.stats[f.stat]~=10 or R.sponsored(t,f.stat) then return false end
+ t.sponsored=bit32.bor(t.sponsored,bit(f.stat))
+ return true
+end
+function R.onBallot(t:any,f:any):boolean return R.available(t,f) and R.sponsored(t,f.stat) end
+function R.sign(t:any,f:any):boolean
+ if not R.onBallot(t,f) then return false end
+ local id=f.stat
+ if t.faction==0 then t.faction=id t.pledgeDay=t.day end
+ t.allies=bit32.bor(t.allies,bit(id))
+ t.pactDays[id]=t.day
+ if id==1 then
+  t.maxCore=R.maxCore(t)
+  t.core=math.min(t.maxCore,math.floor(t.core*1.4+.5))
+ end
+ return true
 end
 function R.origin(p:any,id:number)
  if p.class~=0 or id%1~=0 or id<1 or id>9 then return end
@@ -58,7 +103,7 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  local g:any={power=0,load=0,demand=0,water=0,food=if t.shed then 3 else 0,beds=if t.shed then 3 else 0,income=0,active={},counts=table.create(18,0),staff=t.pop}
  local total=table.create(18,0)
  for _,b in buildings do if not b.off then total[b.id]+=b.tier end end
- g.power=if t.generator then math.floor((8+6*total[10]+(if t.phase==4 then 4*total[12] else 5*total[11]))*(1+tech*.04))+(if t.faction==2 then 5 else 0) else 0
+ g.power=if t.generator then math.floor((8+6*total[10]+(if t.phase==4 then 4*total[12] else 5*total[11]))*(1+tech*.04))+(if R.allied(t,5) then 5 else 0) else 0
  local queue={}
  for _,b in buildings do if not b.off then table.insert(queue,b) end end
  table.sort(queue,function(a:any,b:any)
@@ -86,8 +131,9 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  g.water=math.max(0,g.water-(if t.refuge==1 then 2 else 0))
  g.support=if t.shed then math.min(g.beds,g.food,g.water) else 0
  g.happiness=math.clamp(85+5*s[15]+math.min(10,g.support-t.pop)-math.max(0,t.pop-g.support)*15,0,100)
- g.income=if t.market or t.claimed[3] then math.floor(math.min(t.pop,g.beds)*4+(s[14]*24+(if t.claimed[3] then 35 else 0)+math.max(0,g.water-t.pop)*2)*(if t.faction==3 then 2 else 1)*(if t.job==3 then 1.5 else 1)) else 0
- g.production=(if t.faction==2 then 2 else 1)*(if t.job==2 then 1.5 else 1)
+ g.income=if t.market or t.claimed[3] then math.floor(math.min(t.pop,g.beds)*4+(s[14]*24+(if t.claimed[3] then 35 else 0)+math.max(0,g.water-t.pop)*2)*(if R.allied(t,7) then 2 else 1)*(if t.job==3 then 1.5 else 1)) else 0
+ if R.allied(t,4) then g.income+=45 end
+ g.production=(if t.generator and R.allied(t,5) then 2 else 1)*(if t.job==2 then 1.5 else 1)
  return g
 end
 function R.wave(day:number,players:number,wealth:number,difficulty:number?):{string}

@@ -1,4 +1,5 @@
 --!nonstrict
+local W=require(script.Parent.DialogueText)
 -- Server-owned settlement state. Clients submit intents, never deltas to balances.
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
@@ -8,18 +9,44 @@ local Campaign={}
 local V=Vector3.new
 function Campaign.install(s)
  local function tierHP(id,tier)
-  return math.floor(C.buildings[id][5]*(1+(tier-1)*.65)*(if s.t.faction==1 and id<=5 then 1.5 else 1))
+  return math.floor(C.buildings[id][5]*(1+(tier-1)*.65)*(if R.allied(s.t,2) and id<=5 then 1.5 else 1))
  end
  function s.energy()
   local tech=0
   for _,p in s.people do tech=math.max(tech,p.stats[5]+(if p.perks[7] then 6 else 0)) end
   return R.grid(s.t,s.b,C.buildings,tech)
  end
+ -- Manual equipment still functions before the locomotive is online.
+ -- Decorative fixtures only light up on a live, enabled, staffed circuit.
+ local function energize(m,active)
+  local lit=active and s.t.generator
+  if m:GetAttribute("Online")~=active then m:SetAttribute("Online",active) end
+  if m:GetAttribute("Powered")==lit then return end
+  m:SetAttribute("Powered",lit)
+  for _,part in m:GetDescendants() do
+   if part:IsA("Light") then
+    part.Enabled=lit
+   elseif part:IsA("BasePart") then
+    if not lit and part.Material==Enum.Material.Neon then
+     part:SetAttribute("LitTint",part.Color)
+     part.Color=Color3.fromRGB(57,54,46)
+     part.Material=Enum.Material.Metal
+    elseif lit then
+     local color=part:GetAttribute("LitTint")
+     if color then
+      part.Material=Enum.Material.Neon
+      part.Color=color
+      part:SetAttribute("LitTint",nil)
+     end
+    end
+   end
+  end
+ end
  function s.regrid()
   s.grid=s.energy()
   for _,b in s.b do
    local m=s.models[b.uid]
-   if m then m:SetAttribute("Online",s.grid.active[b.uid]==true) end
+   if m then energize(m,s.grid.active[b.uid]==true) end
   end
  end
  function s.structure(b)
@@ -30,6 +57,7 @@ function Campaign.install(s)
   m:SetAttribute("Building",b.uid)
   m:SetAttribute("Health",b.hp)
   m:SetAttribute("MaxHealth",tierHP(b.id,b.tier))
+  energize(m,s.grid~=nil and s.grid.active[b.uid]==true)
   m.Parent=s.built
   s.models[b.uid]=m
  end
@@ -93,23 +121,25 @@ function Campaign.install(s)
   if R.experience(p,xp) then s.notice(pl,"Level "..p.level.." • press K to improve your character") end
  end
  function s.pledge()
-  local counts={0,0,0}
+  local counts=table.create(#C.factions,0)
   local ownerChoice
-  for pl in s.people do
+  for pl,q in s.runtime do
+   if not q.deployed then continue end
    local n=s.votes[pl]
-   if not n then return end
+   if not n or not R.onBallot(s.t,C.factions[n]) then return end
    counts[n]+=1
    if pl==s.leader then ownerChoice=n end
   end
   local mx=math.max(table.unpack(counts))
   if mx==0 then return end
   local chosen=if ownerChoice and counts[ownerChoice]==mx then ownerChoice else table.find(counts,mx)
-  s.t.faction=chosen s.t.pledgeDay=s.t.day
-  if chosen==1 then
+  if not R.sign(s.t,C.factions[chosen]) then return end
+  table.clear(s.votes)
+  if chosen==2 then
    for _,b in s.b do if b.id<=5 then b.hp=math.floor(b.hp*1.5) s.structure(b) end end
-   s.hire("Mercenary","Basin Volunteer",false)
-   s.hire("Mercenary","Basin Volunteer",false)
-  end
+  elseif chosen==4 then s.clearEnemies(8) end
+  s.resetCrew()
+  s.updateYard()
   s.regrid()
   s.notice(nil,"Alliance sealed • "..C.factions[chosen].name)
   for pl in s.people do s.award(pl,90,40) end
@@ -142,17 +172,15 @@ function Campaign.install(s)
   elseif act=="Job" and C.jobs[id] then
    t.job=id s.regrid() s.notice(nil,"Priority • "..C.jobs[id])
   elseif act=="Recipe" and C.recipes[id] then t.recipe=id
-  elseif act=="Vote" and C.factions[id] and t.faction==0 then
-   if t.day<3 then return s.notice(pl,"Pledges open on day 3") end
-   local i=C.factions[id].target
-   if not t.claimed[i] then return s.notice(pl,"Secure "..C.locations[i].name.." first") end
+  elseif act=="Vote" and C.factions[id] then
+   if not R.onBallot(t,C.factions[id]) then return s.notice(pl,"Pact unavailable • check Radio") end
    s.votes[pl]=id s.pledge()
   elseif act=="Med" and p.meds>0 and q.hp<R.health(p) then
    p.meds-=1 q.hp=math.min(q.hp+(if p.perks[10] or p.class==8 then 110 else 55),R.health(p))
    s.notice(pl,"Field kit applied")
   elseif act=="Travel" and C.locations[id] and t.claimed[id] and t.phase~=4 and not q.car then
    local loc=C.locations[id]
-   if os.clock()-(q.travel or -30)<15 then return s.notice(pl,"Route cooling down") end
+   if os.clock()-(q.travel or -30)<(if R.allied(t,6) then 7.5 else 15) then return s.notice(pl,"Route cooling down") end
    q.travel=os.clock()
    pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 7)))
   elseif not home then
@@ -207,7 +235,7 @@ function Campaign.install(s)
  function s.dawn()
   local t=s.t
   local g=s.grid
-  local joined=if t.pop==0 then 3 elseif t.faction==3 then 2 else 1
+  local joined=if t.pop==0 then 3 elseif R.allied(t,7) then 2 else 1
   local wasEmpty=t.pop==0
   t.pop=math.clamp(t.pop+(if g.support<t.pop then -1 else math.min(g.support-t.pop,joined)),0,30)
   if t.pop>0 then
@@ -222,7 +250,7 @@ function Campaign.install(s)
   local mult=g.production*tech*(if t.claimed[5] then 1.3 else 1)
   for pl,p in s.people do
    p.reserve+=math.floor(g.counts[16]*30*mult)
-   p.meds+=g.counts[15]+(if t.compact==1 then 1 else 0)
+   p.meds+=g.counts[15]+(if R.allied(t,3) then 1 else 0)+(if t.compact==1 then 1 else 0)
    local forge=g.counts[17]
    if forge>0 then
     if t.recipe==1 then p.reserve+=math.floor(20*mult*forge)
@@ -242,7 +270,7 @@ function Campaign.install(s)
   s.restocks()
   s.regrid()
   s.updateYard()
-  s.notice(nil,(if wasEmpty and t.pop>0 then "The first band moves into the boxcars • market open" elseif t.day==51 then "Bullhorn fell. Search his pack at the gold marker." else "Day "..t.day.." • "..t.name.." stands").."   +"..(35+g.income).." caps")
+  s.notice(nil,(if wasEmpty and t.pop>0 then W.NewsFirstBand elseif t.day==51 then W.NewsPack else "Day "..t.day.." • "..t.name.." stands").."   +"..(35+g.income).." caps")
  end
 end
 return Campaign

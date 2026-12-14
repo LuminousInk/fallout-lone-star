@@ -1,4 +1,5 @@
 --!nonstrict
+local W=require(script.Parent.DialogueText)
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
 local Units=require(script.Parent.Units)
@@ -72,9 +73,9 @@ function Combat.install(s)
    if e.kind=="Warboss" and e.call<3 and e.hp/e.maxHp <= (.99-e.call*.3) then
     e.call+=1
     local crew={
-     {"TANK RATS! Get those heaps in here. I can still see daylight!","Scrap Hauler",V(-102,0,12)},
-     {"STAMPEDE! First one through gets my good eye!","Patchwork",V(102,0,12)},
-     {"DOG BOYS! You wanted my crown? COME GET IT!","Howler",V(0,0,105)},
+     {W.CallTankRats,"Scrap Hauler",V(-102,0,12)},
+     {W.CallStampede,"Patchwork",V(102,0,12)},
+     {W.CallDogBoys,"Howler",V(0,0,105)},
     }
     local call=crew[e.call]
     s.all("Bullhorn",{speaker="BULLHORN",text=call[1]})
@@ -87,7 +88,7 @@ function Combat.install(s)
   if e.zone==0 and e.kind=="Warboss" then
    s.warlord=true
    s.t.dropX=math.clamp(128+e.pos.X,1,255) s.t.dropZ=math.clamp(128+e.pos.Z,1,255)
-   s.all("Bullhorn",{speaker="TANK RATS",text="Get his horns! Get ’em before the Dog Boys do!"})
+   s.all("Bullhorn",{speaker="TANK RATS",text=W.RatsOnDeath})
   end
   e.m:SetAttribute("Dead",true)
   game:GetService("Debris"):AddItem(e.m,.7)
@@ -96,9 +97,9 @@ function Combat.install(s)
    p.kills+=1
    local payout=C.enemies[e.kind][5]
    s.award(source,12+payout,payout)
-   if p.kills%5==0 then s.award(source,15,35) s.notice(source,"Bounty • five Ironhide   +35 caps") end
+   if p.kills%5==0 then s.award(source,15,35) s.notice(source,"Bounty • five hostiles   +35 caps") end
   end
-  if e.zone>0 and s.count(e.zone)==0 then s.notice(nil,C.locations[e.zone].name.." is clear • claim the flag") end
+  if C.locations[e.zone] and s.count(e.zone)==0 then s.notice(nil,C.locations[e.zone].name.." is clear • claim the flag") end
  end
  function s.hurt(pl,n)
   local q,p=s.runtime[pl],s.people[pl]
@@ -165,6 +166,14 @@ function Combat.install(s)
    table.insert(allies,a)
   end
   for i,u in s.t.crew do add(u.kind,u.name,i,false) end
+  if R.allied(s.t,1) then add("Envoy1",C.factions[1].name,15,false) end
+  if R.allied(s.t,2) then
+   for i=16,17 do add("Officer",C.factions[2].name,i,false) end
+  end
+  if R.allied(s.t,3) then add("Envoy3",C.factions[3].name,18,false) end
+  if R.allied(s.t,4) then
+   for i=19,20 do add("Envoy4",C.factions[4].name,i,false) end
+  end
   for i=1,math.min(5,s.t.pop) do add("Worker","Resident",i+9,true) end
  end
  function s.hire(kind,name,paid)
@@ -201,16 +210,27 @@ function Combat.install(s)
    if dist(goal,a.pos)>3 then move(a,goal,dt) end
    if now>a.cool then
     a.cool=now+1.35
-    if a.kind=="Medic" then
+    if a.kind=="Medic" or a.kind=="Envoy3" then
      for pl,q in s.runtime do
       local root=s.root(pl)
-      if root and dist(root.Position,a.pos)<28 and not q.down then q.hp=math.min(R.health(s.people[pl]),q.hp+5) end
+      local nun=a.kind=="Envoy3"
+      if root and q.deployed and not q.down and dist(root.Position,a.pos)<(if nun then 42 else 28) then
+       local hp=q.hp
+       q.hp=math.min(R.health(s.people[pl]),q.hp+(if nun then 9 else 5))
+       if nun and q.hp>hp then s.emit(pl,"PactEffect",{at=root.Position,healing=true}) end
+      end
      end
     elseif a.kind=="Engineer" and a.pos.Magnitude<60 then s.t.core=math.min(s.t.maxCore,s.t.core+2) s.tower:SetAttribute("Health",s.t.core) end
     local e=nearest(a.pos,if a.kind=="Scout" then 105 else 60)
     if e then
      a.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
-     beam(a.pos+up*4,e,(if a.kind=="Officer" then 34 else 21)*boost)
+     if a.kind=="Envoy1" then
+      local at=e.pos
+      s.all("PactEffect",{at=at+up*2})
+      for _,target in enemies do
+       if dist(at,target.pos)<11 then s.hit(target,math.ceil(33*boost),nil) end
+      end
+     else beam(a.pos+up*4,e,(if a.kind=="Officer" then 34 else 21)*boost) end
     end
    end
   end
@@ -245,7 +265,12 @@ function Combat.install(s)
     end
    end
    if not siege and (not player or dist(pos,e.home)>120) then
-    if dist(pos,e.home)>1 then move(e,e.home,dt) end
+    local goal=e.home
+    if e.kind=="Collector" then
+     local theta=now*.32+e.home.X*.2
+     goal+=V(12*math.sin(theta),0,6*math.cos(theta))
+    end
+    if dist(pos,goal)>1 then move(e,goal,dt) end
     continue
    end
    local reach=if e.kind=="Spitter" then 28 elseif e.kind=="Warboss" or e.kind=="Patchwork" or e.kind=="Scrap Hauler" then 8.5 else 4.8

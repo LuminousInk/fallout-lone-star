@@ -89,6 +89,7 @@ function Frontier.install(s)
    for j=1,3 do
     local a=j*2.09+s.t.day*.69
     local pos=V(l.x+math.sin(a)*9,0,l.z+math.cos(a)*9)
+    if i~=7 and (pos-V(l.x-7,0,l.z+5)).Magnitude<4 then pos=V(l.x-4,0,l.z+10) end
     if j==2 then crates[prop("Crate",pos,scenery)]=true else s.cache(pos,j==1 and not s.t.claimed[i]) end
    end
   end
@@ -198,7 +199,7 @@ function Frontier.install(s)
       if math.abs(car.speed)>24 then car.condition=math.max(0,car.condition-4) end
       car.speed=0
      else
-      cf+=step car.fuel=math.max(0,car.fuel-step.Magnitude*.038)
+      cf+=step car.fuel=math.max(0,car.fuel-step.Magnitude*(if R.allied(s.t,6) then .019 else .038))
      end
     end
     car.cf=cf car.m:PivotTo(cf)
@@ -212,6 +213,13 @@ function Frontier.install(s)
  end
  function s.restocks()
   loot()
+  s.clearEnemies(8)
+  if not s.t.won and not R.allied(s.t,4) then
+   local positions={V(224,0,-193),V(236,0,-200),V(271,0,-173),V(263,0,-187),V(256,0,-136),V(246,0,-151)}
+   for i=1,math.min(#positions,2+math.floor(s.t.day/10)) do
+    s.enemy("Collector",positions[i],8)
+   end
+  end
   for _,car in cars do
    car.prompt.ActionText=if s.t[car.key] then "Board" else "Restore • 16 scrap"
    if not car.driver and not car.passenger then

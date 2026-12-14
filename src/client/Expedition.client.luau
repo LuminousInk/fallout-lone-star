@@ -11,6 +11,7 @@ local RS=game:GetService("ReplicatedStorage")
 local Core=game:GetService("StarterGui")
 local shared=RS:WaitForChild("Shared")
 local C=require(shared:WaitForChild("Catalog"))
+local W=C.copy
 local dispatch=RS:WaitForChild("Dispatch")
 local FPS=require(script.Parent:WaitForChild("FPS"))
 local Placement=require(script.Parent:WaitForChild("Placement"))
@@ -86,7 +87,7 @@ local function current() return state end
 local function track(id)
 	if type(id)=="table" then id=id.id or id.index end
 	if id==0 or id==nil then tracking=nil
-	elseif C.locations[id] then tracking=id end
+	elseif C.locations[id] or C.factions[id-100] then tracking=id end
 end
 local function talking() return story and story.active() end
 local function close()
@@ -109,10 +110,10 @@ ui.Name="FieldHUD"
 local top=dock(ui,"Watch",.5,0,0,14,630,71)
 fade(rect(top,0,0,630,57,ink,.28),0,{{0,1},{.19,.18},{.5,.04},{.81,.18},{1,1}})
 local phase=text(top,3,1,624,22,"",17,paper,code,center)
-local order=text(top,4,24,622,28,"",15,sea,code,center)
+local order=text(top,4,22,622,32,"",15,sea,code,center)
 order.TextWrapped=true
 order.TextStrokeTransparency=.22
-order.TextTruncate=Enum.TextTruncate.AtEnd
+order.TextTruncate=Enum.TextTruncate.None
 local watch=rect(top,225,55,180,2,ink,.41)
 local timeBar=rect(watch,0,0,180,2,orange,.13)
 local vitals=dock(ui,"VitalSigns",0,1,22,-24,252,60)
@@ -143,6 +144,14 @@ local speaker=text(radio,37,1,580,20,"",16,orange,code,center)
 local caption=text(radio,37,22,580,39,"",17,paper,code,center)
 caption.TextWrapped=true
 local radioUntil=0
+local radioQueue={}
+local function air(now)
+ if radioUntil>now or #radioQueue==0 then return end
+ local message=table.remove(radioQueue,1)
+ speaker.Text=string.upper(message.speaker)
+ caption.Text=message.text
+ radioUntil=now+math.clamp((utf8.len(message.text) or #message.text)*.057+1.2,2.25,6.4)
+end
 local waypoint=rect(ui,0,0,145,24,ink,.17)
 waypoint.AnchorPoint=Vector2.new(.5,.5)
 local pointText=text(waypoint,4,0,137,24,"",13,orange,code,center)
@@ -186,8 +195,8 @@ end
 poster(-2,70,462,60,"F A L L O U T",46,paper)
 poster(-5,117,526,102,"LONE STAR",82,rgb(255,180,81))
 rect(board,0,227,397,1,railGold,.2)
-text(board,0,245,475,28,"A town at the end of the line.",23,paper,bold)
-text(board,0,274,481,25,"Six hasn’t moved in 200 years. Neither will we.",18,paper,Enum.Font.GothamMedium)
+text(board,0,245,475,28,W.OpeningTop,23,paper,bold)
+text(board,0,274,481,25,W.OpeningBottom,18,paper,Enum.Font.GothamMedium)
 local start=Instance.new("TextButton")
 start.Name="Deploy"
 start.Modal=true
@@ -242,7 +251,7 @@ local function toggle(page)
 end
 Placement.start({state=current,send=send,notify=notify,close=close})
 FPS.start({state=current,send=send,blocked=blocked,settings=function() return settings end})
-local pages={B="Build",M="Map",V="Trade",K="Skills",T="Town",P="Pacts",J="Crew",L="Fieldbook"}
+local pages={N="Folio",B="Build",M="Map",V="Trade",K="Skills",T="Town",P="Pacts",J="Crew",L="Fieldbook"}
 Input:BindActionAtPriority("YardmasterToggle",function(_,phaseKey)
 	if User:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
 	if phaseKey==Enum.UserInputState.Begin and not intro and not talking() then
@@ -272,6 +281,7 @@ end)
 
 local function repaint(s)
 	local p,t=s.p,s.town
+	if t.phase~=4 then table.clear(radioQueue) end
 	saveWarning.Visible=s.saveLocked==true and not Run:IsStudio()
 	local raid=t.phase==4
 	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
@@ -292,11 +302,12 @@ local function repaint(s)
 	elseif s.objective then
 		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
 	elseif raid then
-		order.Text="Defend "..home()..".  Keep the Roundhouse standing."
+		order.Text=C.locations[1].detail
 	elseif tracking then
-		order.Text=C.locations[tracking].detail
+		local contact=C.factions[tracking-100]
+		order.Text=if contact then contact.leader.."   /   "..C.locations[contact.target].name else C.locations[tracking].detail
 	else
-		order.Text="Search the sidings for scrap."
+		order.Text=C.locations[1].detail
 	end
 	if s.down then
 		if desk.page or Placement.active() then close() end
@@ -315,6 +326,27 @@ local function repaint(s)
 	desk.refresh(s)
 end
 
+local function pactEffect(data)
+ local point=Instance.new("Attachment")
+ point.Position=data.at
+ point.Parent=workspace.Terrain
+ local sparks=Instance.new("ParticleEmitter")
+ sparks.Enabled=false
+ sparks.Texture=if data.healing then "rbxasset://textures/particles/sparkles_main.dds" else "rbxasset://textures/particles/fire_main.dds"
+ sparks.Color=if data.healing then ColorSequence.new(Color3.fromRGB(135,250,190)) else ColorSequence.new(Color3.fromRGB(255,225,140),Color3.fromRGB(245,66,21))
+ sparks.LightEmission=.78
+ sparks.Lifetime=NumberRange.new(.4,.81)
+ sparks.Speed=if data.healing then NumberRange.new(3,6) else NumberRange.new(7,17)
+ sparks.SpreadAngle=Vector2.new(95,95)
+ sparks.Rotation=NumberRange.new(-35,35)
+ sparks.RotSpeed=NumberRange.new(-110,110)
+ sparks.Acceleration=V(0,8,0)
+ sparks.Drag=3
+ sparks.Size=NumberSequence.new(if data.healing then .45 else 3.7,0)
+ sparks.Parent=point
+ sparks:Emit(if data.healing then 12 else 38)
+ game:GetService("Debris"):AddItem(point,1)
+end
 dispatch.OnClientEvent:Connect(function(kind,data)
 	if kind=="State" then
 		state=data
@@ -330,15 +362,18 @@ dispatch.OnClientEvent:Connect(function(kind,data)
 		end
 		if intro then start.Text=if (data.p.class or 0)>0 then "RESUME   /   ENTER" else "BEGIN   /   ENTER" end
 		repaint(data)
+	elseif kind=="PactEffect" then pactEffect(data)
 	elseif kind=="Notice" then notify(data)
+	elseif kind=="Channel" then desk.tune(data) toggle("Pacts")
 	elseif kind=="Menu" then toggle(data)
 	elseif kind=="SaveCode" then desk.code(data)
 	elseif kind=="Track" then track(data)
+	elseif kind=="Folio" then
+		if data.open and (intro or car or talking() or state.down or Placement.active()) then data.open=nil end
+		desk.papers(data)
 	elseif kind=="Dialogue" then table.insert(queue,data)
 	elseif kind=="Bullhorn" then
-		speaker.Text=string.upper(data.speaker or "Bullhorn")
-		caption.Text=data.text
-		radioUntil=os.clock()+7
+		if #radioQueue<8 then table.insert(radioQueue,data) end
 	else FPS.effect(kind,data) end
 end)
 local function held(key)
@@ -363,6 +398,7 @@ local function step(dt)
 	local transitioning=intro or raised or reading or Placement.active()
 	ui.Visible=not transitioning and not car
 	titleScreen.Visible=intro and not raised and not reading
+	if not transitioning then air(now) end
 	radio.Visible=not transitioning and now<radioUntil
 	tab.Visible=not radio.Visible
 	carbox.Visible=car~=nil and not transitioning and not radio.Visible
@@ -399,21 +435,22 @@ local function step(dt)
 		end
 		return
 	end
+	if reading then story.frame(cam) end
 	if not ui.Visible then return end
 	stamina.Size=U(FPS.stamina()*.01,0,1,0)
 	local id=if state.town.phase==4 or state.town.phase==3 then 1 else tracking
 	waypoint.Visible=false
-	if id and C.locations[id] then
-		local loc=C.locations[id]
+	local loc=id and (C.locations[id] or C.factions[id-100])
+	if loc then
 		local point=V(loc.x,8,loc.z)
 		local d=(pos()-point).Magnitude
 		local v,visible=cam:WorldToViewportPoint(point)
-		if d>22 and cam.ViewportSize.X>185 and cam.ViewportSize.Y>225 then
+		if d>(if id>100 then 10 else 22) and cam.ViewportSize.X>185 and cam.ViewportSize.Y>225 then
 			waypoint.Visible=true
 			local x=math.clamp(v.X,78,cam.ViewportSize.X-78)
 			if not visible and v.Z<0 then x=if v.X>cam.ViewportSize.X*.5 then 78 else cam.ViewportSize.X-78 end
 			waypoint.Position=U(0,x,0,math.clamp(v.Y,91,cam.ViewportSize.Y-101))
-			pointText.Text=("◆ %s  %d"):format(string.upper(string.sub(if id==1 then home() else loc.name,1,11)),d)
+			pointText.Text=("◆ %s  %d"):format(string.upper(string.sub(if id==1 then home() else loc.leader or loc.name,1,11)),d)
 		end
 	end
 end

@@ -1,0 +1,781 @@
+{
+  "MaraRumor": {
+    "max": 235
+  },
+  "SolRumor": {
+    "max": 235
+  },
+  "JuneRumor": {
+    "max": 235
+  },
+  "HollisRumor": {
+    "max": 235
+  },
+  "WreckerOffer": {
+    "max": 68,
+    "after": "   [+12 scrap]"
+  },
+  "WreckerReply": {
+    "max": 160
+  },
+  "RangerOffer": {
+    "max": 68,
+    "after": "   [Find the gin]"
+  },
+  "RangerReply": {
+    "max": 160
+  },
+  "OldTimerOffer": {
+    "max": 68,
+    "after": "   [+2 kits]"
+  },
+  "OldTimerReply": {
+    "max": 160
+  },
+  "SmoothTalkerOffer": {
+    "max": 68,
+    "after": "   [+40 caps]"
+  },
+  "SmoothTalkerReply": {
+    "max": 160
+  },
+  "EggheadOffer": {
+    "max": 68,
+    "after": "   [Find Poseidon Oil]"
+  },
+  "EggheadReply": {
+    "max": 160
+  },
+  "CaballeroOffer": {
+    "max": 68,
+    "after": "   [+45 reserve]"
+  },
+  "CaballeroReply": {
+    "max": 160
+  },
+  "GamblerOffer": {
+    "max": 68,
+    "after": "   [+15–65 caps]"
+  },
+  "GamblerReply": {
+    "max": 160
+  },
+  "ShelterDwellerOffer": {
+    "max": 68,
+    "after": "   [+3 kits]"
+  },
+  "ShelterDwellerReply": {
+    "max": 160
+  },
+  "RustBucketOffer": {
+    "max": 68,
+    "after": "   [+1 plating]"
+  },
+  "RustBucketReply": {
+    "max": 160
+  },
+  "TicketWake": {
+    "max": 190
+  },
+  "TicketNext": {
+    "max": 45
+  },
+  "TicketLeave": {
+    "max": 35
+  },
+  "TicketHelp": {
+    "max": 55
+  },
+  "TicketAdvice": {
+    "max": 150,
+    "before": "  "
+  },
+  "TicketBack": {
+    "max": 27
+  },
+  "TicketGo": {
+    "max": 32
+  },
+  "TicketEngineAsk": {
+    "max": 58
+  },
+  "TicketEngine": {
+    "max": 226
+  },
+  "TicketTrack": {
+    "max": 50
+  },
+  "TicketSeeYou": {
+    "max": 34
+  },
+  "Recruit": {
+    "max": 53,
+    "after": "  [Recruit from Crew]"
+  },
+  "ClearFirst": {
+    "max": 50
+  },
+  "MaraAsk": {
+    "max": 62
+  },
+  "WardBuilt": {
+    "max": 70
+  },
+  "BedsBuilt": {
+    "max": 70
+  },
+  "MaraOffer": {
+    "max": 235
+  },
+  "MaraWard": {
+    "max": 48,
+    "after": "  [+1 kit per dawn]"
+  },
+  "MaraBeds": {
+    "max": 48,
+    "after": "  [+2 bunks]"
+  },
+  "MaraLater": {
+    "max": 40
+  },
+  "SealFirst": {
+    "max": 58
+  },
+  "PartMissing": {
+    "max": 67
+  },
+  "PowerOn": {
+    "max": 73
+  },
+  "ShedPatched": {
+    "max": 65
+  },
+  "Scout1": {
+    "max": 52
+  },
+  "Boss1": {
+    "max": 54
+  },
+  "Wall1": {
+    "max": 38
+  },
+  "NoWall1": {
+    "max": 38
+  },
+  "Wall2": {
+    "max": 38
+  },
+  "NoWall2": {
+    "max": 38
+  },
+  "Wall3": {
+    "max": 38
+  },
+  "NoWall3": {
+    "max": 38
+  },
+  "Wall4": {
+    "max": 86
+  },
+  "NoWall4": {
+    "max": 86
+  },
+  "Boss6": {
+    "max": 89
+  },
+  "TankRat15": {
+    "max": 89
+  },
+  "Boss15": {
+    "max": 89
+  },
+  "Boss30": {
+    "max": 89
+  },
+  "Boss49": {
+    "max": 89
+  },
+  "Boss50": {
+    "max": 89
+  },
+  "Dogs60": {
+    "max": 40
+  },
+  "Rats60": {
+    "max": 89
+  },
+  "Stampede60": {
+    "max": 89
+  },
+  "Orders": {
+    "max": 235
+  },
+  "OrdersTake": {
+    "max": 30
+  },
+  "KeepInez": {
+    "max": 76
+  },
+  "SendInez": {
+    "max": 76
+  },
+  "InezLater": {
+    "max": 32
+  },
+  "InezYes": {
+    "max": 52,
+    "after": "  [Scout • −2 water]"
+  },
+  "InezNo": {
+    "max": 50,
+    "after": "  [+120 scrap]"
+  },
+  "InezOffer": {
+    "max": 235
+  },
+  "EndInezIn": {
+    "max": 163
+  },
+  "EndInezOut": {
+    "max": 163
+  },
+  "EndInezUndecided": {
+    "max": 163
+  },
+  "EndUnread": {
+    "max": 163
+  },
+  "EndIndependent": {
+    "max": 163
+  },
+  "EndWard": {
+    "max": 163
+  },
+  "EndBeds": {
+    "max": 163
+  },
+  "EndPower": {
+    "max": 163
+  },
+  "EndTicket": {
+    "max": 163
+  },
+  "TitleWin": {
+    "max": 19
+  },
+  "GoalWin": {
+    "max": 27,
+    "before": " "
+  },
+  "TitlePack": {
+    "max": 19
+  },
+  "GoalPack": {
+    "max": 51
+  },
+  "TitleInez": {
+    "max": 19
+  },
+  "GoalInez": {
+    "max": 51
+  },
+  "TitleTicket": {
+    "max": 19
+  },
+  "GoalTicket": {
+    "max": 51
+  },
+  "TitleRoof": {
+    "max": 19
+  },
+  "GoalRoof": {
+    "max": 51
+  },
+  "GoalReadyRoof": {
+    "max": 51
+  },
+  "TitleWater": {
+    "max": 19
+  },
+  "GoalWater": {
+    "max": 51
+  },
+  "GoalReadyWater": {
+    "max": 51
+  },
+  "TitlePart": {
+    "max": 19
+  },
+  "GoalPart": {
+    "max": 51
+  },
+  "TitleEngine": {
+    "max": 19
+  },
+  "GoalEngine": {
+    "max": 51
+  },
+  "TitleBand": {
+    "max": 19
+  },
+  "GoalBand": {
+    "max": 51
+  },
+  "TitleMara": {
+    "max": 19
+  },
+  "GoalMara": {
+    "max": 51
+  },
+  "TitlePact": {
+    "max": 19
+  },
+  "GoalPact": {
+    "max": 51
+  },
+  "TitleHold": {
+    "max": 19
+  },
+  "GoalHold": {
+    "max": 51
+  },
+  "TitleDefense": {
+    "max": 20
+  },
+  "GoalDefense": {
+    "max": 50
+  },
+  "LogSpoke": {
+    "max": 24
+  },
+  "LogSilent": {
+    "max": 24
+  },
+  "LogRoof": {
+    "max": 18
+  },
+  "RoofYes": {
+    "max": 17
+  },
+  "RoofNo": {
+    "max": 17
+  },
+  "LogBand": {
+    "max": 18
+  },
+  "BandYes": {
+    "max": 17
+  },
+  "BandNo": {
+    "max": 17
+  },
+  "LogSix": {
+    "max": 18
+  },
+  "SixYes": {
+    "max": 17
+  },
+  "SixNo": {
+    "max": 17
+  },
+  "LogMara": {
+    "max": 18
+  },
+  "LogWard": {
+    "max": 17
+  },
+  "LogBeds": {
+    "max": 17
+  },
+  "LogNeither": {
+    "max": 16
+  },
+  "LogPact": {
+    "max": 18
+  },
+  "LogAlone": {
+    "max": 17
+  },
+  "LogPack": {
+    "max": 18
+  },
+  "LogRead": {
+    "max": 17
+  },
+  "LogUnread": {
+    "max": 17
+  },
+  "LogInez": {
+    "max": 18
+  },
+  "LogWelcome": {
+    "max": 17
+  },
+  "LogRefuse": {
+    "max": 17
+  },
+  "LogPending": {
+    "max": 16
+  },
+  "CallTankRats": {
+    "max": 78
+  },
+  "CallStampede": {
+    "max": 78
+  },
+  "CallDogBoys": {
+    "max": 78
+  },
+  "RatsOnDeath": {
+    "max": 78
+  },
+  "NewsSiege": {
+    "max": 70
+  },
+  "NewsSunset": {
+    "max": 70
+  },
+  "NewsDaylight": {
+    "max": 70
+  },
+  "NewsDefeat": {
+    "max": 70
+  },
+  "NewsVictory": {
+    "max": 42,
+    "before": " "
+  },
+  "BossArrives50": {
+    "max": 85
+  },
+  "NewsFirstBand": {
+    "max": 61
+  },
+  "NewsPack": {
+    "max": 56
+  },
+  "WreckerIntro": {
+    "max": 86,
+    "public": true
+  },
+  "RangerIntro": {
+    "max": 86,
+    "public": true
+  },
+  "OldTimerIntro": {
+    "max": 86,
+    "public": true
+  },
+  "SmoothTalkerIntro": {
+    "max": 86,
+    "public": true
+  },
+  "EggheadIntro": {
+    "max": 86,
+    "public": true
+  },
+  "CaballeroIntro": {
+    "max": 86,
+    "public": true
+  },
+  "GamblerIntro": {
+    "max": 86,
+    "public": true
+  },
+  "ShelterDwellerIntro": {
+    "max": 86,
+    "public": true
+  },
+  "RustBucketIntro": {
+    "max": 86,
+    "public": true
+  },
+  "MapHome": {
+    "max": 51,
+    "public": true
+  },
+  "MapGin": {
+    "max": 51,
+    "public": true
+  },
+  "MapHotel": {
+    "max": 51,
+    "public": true
+  },
+  "MapWebb": {
+    "max": 51,
+    "public": true
+  },
+  "MapOil": {
+    "max": 51,
+    "public": true
+  },
+  "MapSignal": {
+    "max": 51,
+    "public": true
+  },
+  "MapSink": {
+    "max": 51,
+    "public": true
+  },
+  "OpeningTop": {
+    "max": 34,
+    "public": true
+  },
+  "OpeningBottom": {
+    "max": 47,
+    "public": true
+  },
+  "GinObject": {
+    "max": 28
+  },
+  "GinPage": {
+    "max": 225
+  },
+  "HotelObject": {
+    "max": 28
+  },
+  "HotelPage": {
+    "max": 225
+  },
+  "WebbObject": {
+    "max": 28
+  },
+  "WebbPage": {
+    "max": 225
+  },
+  "OilObject": {
+    "max": 28
+  },
+  "OilPage": {
+    "max": 225
+  },
+  "SignalObject": {
+    "max": 28
+  },
+  "SignalPage": {
+    "max": 225
+  },
+  "SinkObject": {
+    "max": 28
+  },
+  "SinkPage": {
+    "max": 225
+  },
+  "ArchiveTitle": {
+    "max": 18,
+    "public": true
+  },
+  "ReadPaper": {
+    "max": 18,
+    "public": true
+  },
+  "Filed": {
+    "max": 24,
+    "public": true
+  },
+  "UnknownPaper": {
+    "max": 24,
+    "public": true
+  },
+  "ArchiveBack": {
+    "max": 18,
+    "public": true
+  },
+  "FName1": {
+    "max": 24,
+    "public": true
+  },
+  "FLeader1": {
+    "max": 24,
+    "public": true
+  },
+  "FPitch1": {
+    "max": 136,
+    "public": true
+  },
+  "FBonus1": {
+    "max": 57,
+    "public": true
+  },
+  "FGreeting1": {
+    "max": 225
+  },
+  "FReply1": {
+    "max": 63
+  },
+  "FAllied1": {
+    "max": 190
+  },
+  "FEnding1": {
+    "max": 155
+  },
+  "FName2": {
+    "max": 24,
+    "public": true
+  },
+  "FLeader2": {
+    "max": 24,
+    "public": true
+  },
+  "FPitch2": {
+    "max": 136,
+    "public": true
+  },
+  "FBonus2": {
+    "max": 57,
+    "public": true
+  },
+  "FGreeting2": {
+    "max": 225
+  },
+  "FReply2": {
+    "max": 63
+  },
+  "FAllied2": {
+    "max": 190
+  },
+  "FEnding2": {
+    "max": 155
+  },
+  "FName3": {
+    "max": 24,
+    "public": true
+  },
+  "FLeader3": {
+    "max": 24,
+    "public": true
+  },
+  "FPitch3": {
+    "max": 136,
+    "public": true
+  },
+  "FBonus3": {
+    "max": 57,
+    "public": true
+  },
+  "FGreeting3": {
+    "max": 225
+  },
+  "FReply3": {
+    "max": 63
+  },
+  "FAllied3": {
+    "max": 190
+  },
+  "FEnding3": {
+    "max": 155
+  },
+  "FName4": {
+    "max": 24,
+    "public": true
+  },
+  "FLeader4": {
+    "max": 24,
+    "public": true
+  },
+  "FPitch4": {
+    "max": 136,
+    "public": true
+  },
+  "FBonus4": {
+    "max": 57,
+    "public": true
+  },
+  "FGreeting4": {
+    "max": 225
+  },
+  "FReply4": {
+    "max": 63
+  },
+  "FAllied4": {
+    "max": 190
+  },
+  "FEnding4": {
+    "max": 155
+  },
+  "FName5": {
+    "max": 24,
+    "public": true
+  },
+  "FLeader5": {
+    "max": 24,
+    "public": true
+  },
+  "FPitch5": {
+    "max": 136,
+    "public": true
+  },
+  "FBonus5": {
+    "max": 57,
+    "public": true
+  },
+  "FGreeting5": {
+    "max": 225
+  },
+  "FReply5": {
+    "max": 63
+  },
+  "FAllied5": {
+    "max": 190
+  },
+  "FEnding5": {
+    "max": 155
+  },
+  "FName6": {
+    "max": 24,
+    "public": true
+  },
+  "FLeader6": {
+    "max": 24,
+    "public": true
+  },
+  "FPitch6": {
+    "max": 136,
+    "public": true
+  },
+  "FBonus6": {
+    "max": 57,
+    "public": true
+  },
+  "FGreeting6": {
+    "max": 225
+  },
+  "FReply6": {
+    "max": 63
+  },
+  "FAllied6": {
+    "max": 190
+  },
+  "FEnding6": {
+    "max": 155
+  },
+  "FName7": {
+    "max": 24,
+    "public": true
+  },
+  "FLeader7": {
+    "max": 24,
+    "public": true
+  },
+  "FPitch7": {
+    "max": 136,
+    "public": true
+  },
+  "FBonus7": {
+    "max": 57,
+    "public": true
+  },
+  "FGreeting7": {
+    "max": 225
+  },
+  "FReply7": {
+    "max": 63
+  },
+  "FAllied7": {
+    "max": 190
+  },
+  "FEnding7": {
+    "max": 155
+  }
+}

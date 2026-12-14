@@ -1,0 +1,125 @@
+-- Exercise the actual shared rules, server ballot, migration and save codec offline.
+local fs=require("@lune/fs")
+local luau=require("@lune/luau")
+local rb=require("@lune/roblox")
+local serde=require("@lune/serde")
+local function module(path,env)
+ return luau.load(fs.readFile("src/"..path..".luau"),{environment=env or {},debugName=path})()
+end
+local R=module("shared/Rules")
+local private=module("server/DialogueText")
+local public=module("shared/DisplayText")
+local C=module("shared/Catalog",{script={Parent={DisplayText=public}},require=function(v) return v end})
+local shared={Rules=R,Catalog=C}
+function shared:WaitForChild(k) return self[k] end
+local services={RunService={IsStudio=function() return true end},ReplicatedStorage={Shared=shared,WaitForChild=shared.WaitForChild},
+ HttpService={JSONEncode=function(_,v) return serde.encode("json",v) end,JSONDecode=function(_,v) return serde.decode("json",v) end}}
+local env={game={GetService=function(_,k) return services[k] end},script={Parent={DialogueText=private,Structures={}}},
+ require=function(v) return v end,Vector3=rb.Vector3,CFrame=rb.CFrame,Enum=rb.Enum,Color3=rb.Color3,Instance=rb.Instance}
+local Saves=module("server/Saves",env)
+local Campaign=module("server/Campaign",env)
+local sites=module("server/Embassies",env)
+local p=R.player()
+local function fresh()
+ local t=R.town()
+ t.day=3
+ t.claimed=table.create(7,true)
+ return t
+end
+local function encode(t) return Saves.encode({town=t,people={["1"]=p},buildings={}}) end
+local function roundtrip(t)
+ local code,problem=encode(t)
+ assert(code,problem)
+ local out,why=Saves.decode(code)
+ assert(out,why)
+ return out.town
+end
+assert(#C.factions==7)
+for i,f in C.factions do
+ assert(f.stat==i and f.x==sites.positions[i].X and f.z==sites.positions[i].Z)
+ assert(f.leader and f.name and f.bonus and f.pitch)
+ for _,tag in {"Greeting","Reply","Allied","Ending"} do
+  local key="F"..tag..i
+  assert(private[key] and not public[key])
+ end
+ local t=fresh()
+ p.stats=table.create(7,10)
+ p.stats[i]=9
+ assert(not R.sponsor(t,f,p))
+ p.stats[i]=10
+ t.day=2
+ assert(not R.sponsor(t,f,p))
+ t.day=3
+ t.claimed[f.target]=false
+ assert(not R.sponsor(t,f,p))
+ t.claimed[f.target]=true
+ assert(not R.sign(t,f) and R.sponsor(t,f,p))
+ assert(not R.sponsor(t,f,p))
+ t=roundtrip(t)
+ assert(R.sign(t,f) and t.faction==i and t.pactDays[i]==3)
+ assert(not R.sign(t,f))
+ local blocked=0
+ for id=1,7 do if R.blocker(t,id)>0 then blocked+=1 end end
+ assert(blocked==1 and R.blocker(t,R.rival(t,i))==i)
+ local saved=roundtrip(t)
+ assert(R.allied(saved,i) and saved.faction==i)
+ saved.sponsored=0
+ assert(not encode(saved))
+end
+local order={1,2,3,4,5,6,7}
+local total,coalitions=0,{}
+local function walk(n)
+ if n<=7 then
+  for i=n,7 do
+   order[n],order[i]=order[i],order[n]
+   walk(n+1)
+   order[n],order[i]=order[i],order[n]
+  end
+  return
+ end
+ local t=fresh()
+ for _,i in order do assert(R.sponsor(t,C.factions[i],p)) end
+ for _,i in order do
+  local blocked=R.blocker(t,i)>0 or R.allyCount(t)>=4
+  assert(R.sign(t,C.factions[i])~=blocked)
+  assert(R.allyCount(t)<=4)
+  for k=1,7 do if R.allied(t,k) then assert(R.blocker(t,k)==0) end end
+  t.day+=1
+ end
+ assert(t.faction==order[1] and t.pledgeDay==3 and R.allyCount(t)==4)
+ if not coalitions[t.allies] then
+  assert(roundtrip(t).allies==t.allies)
+  coalitions[t.allies]=true
+ end
+ total+=1
+end
+walk(1)
+assert(total==5040)
+for old=0,3 do
+ local t=fresh()
+ t.allies=nil t.pactDays=nil t.sponsored=nil t.folio=nil
+ t.faction=old t.pledgeDay=if old>0 then 3 else 0
+ if old==1 then t.crew={{kind="Mercenary",name="Basin Volunteer",paid=false}} end
+ local loaded=roundtrip(t)
+ assert(loaded.faction==(({2,5,7})[old] or 0) and #loaded.crew==0)
+end
+local t=fresh()
+local s={t=t,runtime={a={deployed=true},b={deployed=true},idle={}},people={a=p,b=R.player()},leader="a",b={},votes={}}
+s.root=function() return {Position=rb.Vector3.zero} end
+s.award=function() end s.notice=s.award s.resetCrew=s.award s.updateYard=s.award
+s.clearEnemies=function(id) assert(id==8) s.converted=true end
+Campaign.install(s)
+s.regrid=function() s.grid=s.energy() end
+local function vote(member,id) s.manage(member,"Vote",{id=id}) end
+vote("b",4) assert(next(s.votes)==nil)
+for i=1,7 do assert(R.sponsor(t,C.factions[i],p)) end
+vote("b",1) assert(t.faction==0)
+vote("a",4) assert(t.faction==4 and s.converted and next(s.votes)==nil and s.grid.income==80)
+vote("a",1) assert(next(s.votes)==nil)
+for _,i in {5,6,7} do vote("b",i) vote("a",i) end
+assert(R.allyCount(t)==4 and t.faction==4 and s.grid.income==115 and s.grid.power==0 and s.grid.production==1)
+t.generator=true
+s.regrid()
+assert(s.grid.power==16 and s.grid.production==2)
+t.won=true assert(not R.available(t,C.factions[7]))
+print("PASS seven leaders, 5040 signing orders, co-op voting, legacy migration, save validation and stacked bonuses")

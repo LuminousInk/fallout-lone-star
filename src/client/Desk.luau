@@ -7,6 +7,7 @@ local Studio=game:GetService("RunService"):IsStudio()
 local YM=require(script.Parent.Yardmaster)
 local Chart=require(script.Parent.RailChart)
 local Roster=require(script.Parent.Roster)
+local PaperLog=require(script.Parent.PaperLog)
 local Desk={}
 local rect,label,button=YM.rect,YM.label,YM.button
 local ink,green,paper,dust,dim,amber=YM.ink,YM.phosphor,YM.paper,YM.soft,YM.dim,YM.warning
@@ -37,11 +38,11 @@ end
 local function townName(t)
 	return if t.name and t.name~="" then t.name else C.locations[1].name
 end
-local function logbook(panel,s,ctx)
+local function logbook(panel,s,ctx,openPapers,count)
  local ending
 	local t=s.town
 	local name=townName(t)
-	label(panel,5,0,656,30,if t.won then "END OF THE LINE   /   THE CREW'S DECISIONS" else "DECISIONS   /   DISPATCH RECORD",21,paper,true)
+	label(panel,5,0,477,30,if t.won then "END OF THE LINE   /   THE CREW'S DECISIONS" else "DECISIONS   /   DISPATCH RECORD",19,paper,true)
 	button(panel,692,0,190,34,"BACK TO YARD",ctx.close,true)
 	if t.won and s.ending then
 		local epilogue=rect(panel,0,0,894,427,ink)
@@ -49,19 +50,20 @@ local function logbook(panel,s,ctx)
 		label(epilogue,6,0,663,37,string.upper(name).."   /   AFTER THE SIEGE",22,amber,true)
 		button(epilogue,694,0,190,34,"DECISIONS",function() epilogue.Visible=false end,true)
 		rect(epilogue,5,50,877,2,dim)
+		local story=rail(rect(epilogue,0,55,891,366,ink,1),90*#s.ending+5)
 		for i,paragraph in s.ending do
-			local text=label(epilogue,12,58+(i-1)*90,851,84,paragraph,18,if i==1 then paper else green)
+			local text=label(story,12,3+(i-1)*90,851,84,paragraph,18,if i==1 then paper else green)
 			text.TextWrapped=true
 		end
 		button(panel,505,0,174,34,"ENDING / ENTER",function() epilogue.Visible=true end)
 	end
 	local summary=if t.faction>0 then C.factions[t.faction].name else "Independent"
-	label(panel,5,34,880,27,("%s   /   %s   /   %d settlers   /   Day %d"):format(name,summary,t.pop,t.day),17,dust)
+	button(panel,657,38,223,25,string.upper(C.copy.ArchiveTitle).."  "..count.."/6",openPapers).TextSize=15
+	label(panel,5,34,648,27,("%s   /   %s   /   %d settlers   /   Day %d"):format(name,summary,t.pop,t.day),17,dust)
 	rect(panel,5,68,877,1,dim)
-	local f=rect(panel,0,77,894,350,ink,1)
+	local f=rail(rect(panel,0,77,894,350,ink,1),350)
 	local y=0
 	for i,line in (s.decisions or {}) do
-		if i>8 then break end
 		if ((line.choice or 0)>0 and line.day>0 and (i~=1 or s.p.spoken)) or t.won then
 			local day=if line.day>0 then ("DAY %02d"):format(line.day) else "MISSED"
 			label(f,2,y,68,36,day,15,dust)
@@ -79,6 +81,7 @@ local function logbook(panel,s,ctx)
 			y+=43
 		end
 	end
+	f.CanvasSize=UDim2.fromOffset(0,math.max(350,y+2))
 	if y==0 then
 		label(f,0,58,874,41,"NO DECISIONS FILED",20,green,true,center)
 		label(f,0,100,874,40,"Your crew’s choices will appear here as the story unfolds.",17,dust,false,center)
@@ -92,6 +95,7 @@ function Desk.new(gui,ctx)
 	local api={page=nil}
 	local saveBox,roster,chartRoot,chartUpdate,ending
 	local cached,last="",nil
+	local entries,selected={},nil
 	local function send(act,id,mode)
 		return function() ctx.send(act,{id=id,mode=mode}) end
 	end
@@ -117,10 +121,10 @@ function Desk.new(gui,ctx)
 		end
 		for i,pageName in pages do
 			local x=3+(i-1)*99
-			local tab=button(bar,x,2,95,28,captions[i],function() api.open(pageName) end,page==pageName)
+			local tab=button(bar,x,2,95,28,captions[i],function() api.open(pageName) end,page==pageName or (pageName=="Decisions" and page=="Folio"))
 			tab.TextSize=18
 			tab.Name=pageName
-			if page~=pageName then
+			if page~=pageName and not (pageName=="Decisions" and page=="Folio") then
 				local border=tab:FindFirstChildOfClass("UIStroke")
 				if border then border.Transparency=1 end
 				tab.BackgroundTransparency=.74
@@ -129,7 +133,9 @@ function Desk.new(gui,ctx)
 			end
 		end
 		shell.tune(table.find(pages,page) or 1)
-		if page=="Build" then
+		if page=="Folio" then
+			PaperLog.draw(panel,entries,selected,function(i) selected=i draw() end,function() api.open("Decisions") end,ctx.close)
+		elseif page=="Build" then
 			local f=rail(panel,6*81)
 			for i,row in C.buildings do
 				local x,y=5+(i-1)%3*295,5+math.floor((i-1)/3)*81
@@ -209,18 +215,7 @@ function Desk.new(gui,ctx)
 			end
 			for i,u in t.crew do label(f,6,y+(i-1)*43,866,42,u.name.."    /    "..(if u.paid then "12 caps per dawn" else "Ally"),17,green,true) end
 		elseif page=="Pacts" then
-			label(panel,4,0,890,35,if t.faction==0 then "DAY 3   /   Secure the district, then vote for one charter." else "Sworn to "..C.factions[t.faction].name,20,paper,true)
-			label(panel,4,39,890,33,"The leader breaks ties. Other major alliances close for this campaign.",16,dust)
-			for i,faction in C.factions do
-				local target=faction.target
-				local available=t.day>=3 and t.claimed[target]
-				local bg=card(panel,84+(i-1)*113,faction.name,faction.bonus,if t.faction~=0 then (if t.faction==i then "Allied" else "Closed") elseif s.vote==i then "Vote cast" elseif available then "Vote for pact" else "Track district",
-					function()
-						if t.faction~=0 then return end
-						if available then send("Vote",i)() else ctx.waypoint(target) ctx.close() end
-					end,s.vote==i or t.faction==i)
-				label(bg,7,61,820,26,"Contract   /   "..C.locations[target].name.."   /   "..(if t.claimed[target] then "Secured" else "Clear the district and claim the site"),15,dust)
-			end
+			require(script.Parent.Pacts).draw(panel,s,ctx)
 		elseif page=="Skills" then
 			local class=C.classes[p.class]
 			local who=if class then class.name else "Crew"
@@ -240,7 +235,7 @@ function Desk.new(gui,ctx)
 				button(f,352,y+4,140,36,if p.perks[i] then "Learned" else "Unlock",send("Perk",i),p.perkPoints>0 and not p.perks[i])
 			end
 		elseif page=="Decisions" then
-			ending=logbook(panel,s,ctx)
+			ending=logbook(panel,s,ctx,function() api.open("Folio") end,#entries)
 		else
 			local keys={
 				"WASD  Move    /    Shift  Sprint    /    C  Crouch    /    E  Interact    /    H  Medkit",
@@ -285,6 +280,7 @@ function Desk.new(gui,ctx)
 	roster=Roster.new(ctx,draw,function()
 		if api.page=="Identity" then api.open("Town") else ctx.close() end
 	end)
+	function api.tune(id) panel:SetAttribute("PactChannel",id) end
 	function api.open(page)
 		if not ctx.state() then return end
 		api.page=page
@@ -293,8 +289,23 @@ function Desk.new(gui,ctx)
 		last=nil
 		draw()
 	end
+	function api.papers(data)
+		entries=data.entries
+		if data.open then
+			selected=data.open
+			api.open("Folio")
+		elseif api.page=="Folio" or api.page=="Decisions" then draw() end
+	end
 	function api.key(key)
 		if api.page=="Decisions" and ending and (key=="Return" or key=="KeypadEnter") then ending.Visible=not ending.Visible return true end
+		if api.page=="Folio" then
+			if key=="Backspace" then api.open("Decisions") return true end
+			local i=table.find({"One","Two","Three","Four","Five","Six"},key)
+			if i then
+				for _,entry in entries do if entry.id==i then selected=i draw() break end end
+				return true
+			end
+		end
 		if isForm() then roster.key(key) return true end
 		return false
 	end
@@ -343,13 +354,14 @@ function Desk.new(gui,ctx)
 			last=current
 			return
 		end
-		if api.page=="Fieldbook" then return end
+		if api.page=="Fieldbook" or api.page=="Folio" then return end
 		if api.page=="Map" and chartUpdate then
 			chartUpdate(s,false)
 			return
 		end
 		local serial={#t.crew,t.day,t.phase,t.faction,t.order,t.job,t.recipe,t.frameTier,t.pop,t.scrap,p.points,p.perkPoints,p.owned,p.plates,tostring(p.armor),s.vote,t.name or "",t.core,p.meds,p.bag,p.level,p.xp,p.reserve,tostring(s.leader),tostring(t.won),tostring(t.market),tostring(t.generator),tostring(t.shed)}
 		for i,flag in t.claimed do if flag then table.insert(serial,"C"..i) end end
+		if api.page=="Pacts" then table.insert(serial,table.concat({t.allies or 0,t.sponsored or 0,s.voteCount or 0,s.electorate or s.players,table.concat(p.stats,",")},":")) end
 		if api.page=="Town" then
 			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp)) end
 		end
