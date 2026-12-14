@@ -13,3 +13,4 @@ build/
 sourcemap.json
 Concepts/Big Spring/
 .codex-attachments/
+__pycache__/

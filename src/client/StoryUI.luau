@@ -44,6 +44,7 @@ function StoryUI.new(gui,ctx)
  function api.close()
   if framing then
    local cam=workspace.CurrentCamera
+   if framing.root.Parent then framing.root:SetAttribute("SpeakingUntil",nil) end
    for mesh,base in framing.faces do if mesh.Parent then mesh.Scale=base end end
    for part,old in framing.hidden do if part.Parent then part.LocalTransparencyModifier=old end end
    cam.CFrame=framing.cf cam.Focus=framing.focus cam.FieldOfView=framing.fov cam.CameraType=framing.mode
@@ -68,6 +69,7 @@ function StoryUI.new(gui,ctx)
    framing={root=actor.PrimaryPart,height=actor:GetAttribute("NameplateHeight") or (5.95*(actor:GetAttribute("RigScale") or 1)),hidden={},
     start=os.clock(),span=math.clamp(#data.text/18,1.1,14),faces={},
     mode=cam.CameraType,cf=cam.CFrame,focus=cam.Focus,fov=cam.FieldOfView}
+   framing.root:SetAttribute("SpeakingUntil",framing.start+framing.span)
    for _,part in actor:GetChildren() do
     if visibleFace[part.Name] then
      local mesh=part:FindFirstChildOfClass("SpecialMesh")

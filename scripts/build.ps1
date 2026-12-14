@@ -4,6 +4,8 @@ Set-Location (Join-Path $PSScriptRoot '..')
 New-Item -Type Directory -Force -Path build | Out-Null
 & node scripts/manuscript.cjs
 if ($LASTEXITCODE) {throw 'Manuscript validation failed'}
+& node tests/cast.cjs
+if ($LASTEXITCODE) {throw 'Cast mesh validation failed'}
 & node tests/manuscript.cjs
 if ($LASTEXITCODE) {throw 'Manuscript tests failed'}
 $files=@(Get-ChildItem src,tests -Filter *.luau -File -Recurse | Select-Object -ExpandProperty FullName)

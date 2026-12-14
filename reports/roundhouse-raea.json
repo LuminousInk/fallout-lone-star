@@ -1,0 +1,128 @@
+[
+  {
+    "actor": "Driver",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Engineer",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Envoy1",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Envoy2",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Envoy3",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Envoy5",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Envoy6",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Envoy7",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Medic",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Mercenary",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Officer",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Scout",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Trader",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Worker",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  }
+]

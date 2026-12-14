@@ -54,9 +54,13 @@ protect(function()
 			end
 		end
 		local gui=player:FindFirstChildOfClass("PlayerGui")
+		local contacts=workspace:FindFirstChild("Interactives")
+		local rider=contacts and contacts:FindFirstChild(require(RS.Shared.Catalog).factions[6].leader)
+		local mesh=rider and rider:FindFirstChild("PortraitMesh")
+		local face=mesh and mesh:FindFirstChild("Jaw",true)
 		seq+=1
 		signal:FireServer("state",{
-			agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
+			skinned=face~=nil and face:IsA("Bone") and mesh:IsA("MeshPart") and not mesh.CanQuery and mesh:GetAttribute("Triangles")>6000,agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
 			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
 			uid=uid, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
@@ -253,6 +257,7 @@ local function exercise()
 	end
 	assert(#workspace.Frontier.Embassies:GetChildren()==7)
 	table.insert(checks,"All seven leaders and meeting places")
+	all("Skinned emissary with face bones on every client",9,function(s) return s.skinned end)
 	for _,pl in players:GetPlayers() do
 		local skin=pl.Character:FindFirstChild("OriginAppearance")
 		assert(skin and skin:FindFirstChildWhichIsA("SpecialMesh",true),"Missing player outfit")

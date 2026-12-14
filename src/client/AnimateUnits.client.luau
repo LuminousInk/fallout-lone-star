@@ -24,7 +24,9 @@ type Actor = {
 	started: number,
 	offset: number,
 	death: number?,
+	portrait: any?,
 }
+local Skin=require(script.Parent.CastSkin)
 local actors: { [Model]: Actor } = {}
 local riderJoints = {
 	"Hips",
@@ -153,7 +155,7 @@ local function register(model: Instance)
 end
 Tags:GetInstanceAddedSignal("FrontierUnit"):Connect(register)
 Tags:GetInstanceRemovedSignal("FrontierUnit"):Connect(function(unit)
-	if unit:IsA("Model") then actors[unit] = nil end
+	if unit:IsA("Model") then Skin.remove(actors[unit]) actors[unit] = nil end
 end)
 for _, unit in Tags:GetTagged("FrontierUnit") do
 	register(unit)
@@ -357,13 +359,16 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	end
 end
 
+local nextCheck=0
 RunService.PreSimulation:Connect(function(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera then return end
 	local eye = camera.CFrame.Position
 	local now = workspace:GetServerTimeNow()
+	if now>=nextCheck then Skin.refresh(actors,eye) nextCheck=now+.12 end
 	for unit, actor in actors do
 		if not unit.Parent or not actor.root.Parent then
+			Skin.remove(actor)
 			actors[unit] = nil
 			continue
 		end
@@ -374,7 +379,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 			elseif distance < 260 then 1 / 15
 			else 0.16
 		actor.elapsed += dt
-		if actor.elapsed >= interval then pose(unit, actor, now, distance) end
+		if actor.elapsed >= interval then pose(unit, actor, now, distance) Skin.drive(actor,now) end
 	end
 end)
 

@@ -1,22 +1,38 @@
 # Big Spring · Characters and pacts
 
-![Colonel Amos Treadwell, Keeper Odessa Lamb and Mother Consolata Vega in front of the shed](council.png)
+![Keeper Odessa Lamb and Colonel Amos Treadwell at the turntable](castpair.png)
 
-These are Roblox Studio captures. Group portraits use a temporary staging area in the test copy. In play the leaders stay in their districts.
+The 14 human NPCs use [editable Blender models](../../art/cast/models). These are Roblox Studio captures from the running game. The close-up during dialogue is at the Poseidon Oil lease. The group portraits bring the actors together temporarily for inspection. The leaders stay in their districts during play.
 
 ## Keeper Odessa Lamb · Poseidon Oil
 
-![Odessa at the dead lease, wearing the red veil, articulated halo and ivory tunic](odessa.png)
+![Red veil, articulated halo, five lenses and laced bodice](castodessa.png)
 
-![Intelligence conversation with Odessa](odessa-talk.png)
+![Meeting Odessa in the game on the first morning](casttalk.png)
+
+## Colonel Amos Treadwell · Signal Hill
+
+![Treadwell in the Republic uniform](casttreadwell.png)
+
+## District leaders
+
+![Vega, Haskell, Rawls and Pruitt on the apron](castpacts.png)
+
+From left to right, Mother Consolata Vega, Sergeant Lupe Haskell, Cutter Rawls and Dowser Winona Pruitt.
+
+![Wendell-7 in the lobby](mutual.png)
+
+Branch Agent Wendell-7 has a separate mechanical rig.
 
 ## District allies
 
-![Sol Reyes, Mara Quintero, June Bell and Hollis West](companions.png)
+![Sol Reyes, Mara Quintero, June Bell and Hollis West](castcrew.png)
 
 From left to right, Sol Reyes scouts, Mara Quintero heals, June Bell maintains the roundhouse and Hollis West leads the guard.
 
-![A contract guard, Inez and a resident](residents.png)
+![A contract guard, Inez, a trader and a resident](castyard.png)
+
+The previous figures remain as distant models and as a fallback on devices without enough mesh memory. The local Studio build is the tested target. [Production notes and credits](../../art/cast/README.md).
 
 ## Coalition choices
 
@@ -33,12 +49,6 @@ Press **P** to track the speaker. Starting on day 3, a crew member who has the c
 | Intelligence | Keepers of Poseidon Oil | Keeper Odessa Lamb | Poseidon Oil |
 | Agility | Spur Line Riders | Cutter Rawls | Roundhouse outskirts |
 | Luck | Hundred Wells | Dowser Winona Pruitt | The Sink |
-
-| Webb Field | Hotel Settles |
-|---|---|
-| ![Sergeant Haskell](rescue.png) | ![Wendell-7](mutual.png) |
-| **Roundhouse outskirts** | **The Sink** |
-| ![Cutter Rawls](riders.png) | ![Winona Pruitt](wells.png) |
 
 ## Documents
 

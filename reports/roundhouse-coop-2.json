@@ -20,7 +20,8 @@
       "roof": true,
       "count": 2,
       "shots": 2,
-      "seq": 149,
+      "seq": 147,
+      "skinned": true,
       "visible": true,
       "raiders": 0,
       "market": true,
@@ -63,7 +64,8 @@
       "roof": true,
       "count": 2,
       "shots": 2,
-      "seq": 146,
+      "seq": 144,
+      "skinned": true,
       "visible": true,
       "raiders": 0,
       "market": true,
@@ -108,6 +110,7 @@
     "Shared shot events and ammunition",
     "Full reload",
     "All seven leaders and meeting places",
+    "Skinned emissary with face bones on every client",
     "Curved player outfits and all four regional companions",
     "Day two advance 2",
     "Day two advance 3",
@@ -122,5 +125,5 @@
   "booted": true,
   "expected": 2,
   "stage": "complete",
-  "seconds": 35
+  "seconds": 34
 }
