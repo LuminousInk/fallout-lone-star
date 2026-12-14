@@ -165,7 +165,7 @@ function Story.install(s)
   q.serial=(q.serial or 0)+1
   q.dialog={at=anchor.Position,options=options,untilTime=os.clock()+110,serial=q.serial}
   for _,option in options do table.insert(rows,option[1]) end
-  s.emit(pl,"Dialogue",{speaker=who,text=body,options=rows,serial=q.serial})
+  s.emit(pl,"Dialogue",{speaker=who,actor=if anchor.Parent and anchor.Parent:IsA("Model") then anchor.Parent.Name else nil,text=body,options=rows,serial=q.serial})
  end
  function s.reply(pl,d)
   local q=s.runtime[pl]
@@ -332,7 +332,7 @@ function Story.install(s)
   desk.ActionText=if t.shed then "Repair damage" else "Patch roof • 12 scrap"
   works.Enabled=not t.generator works.ActionText=if t.claimed[5] then "Install governor" else "Inspect reactor"
   if t.day>50 and not satchel then
-   satchel=Instance.new("Part") satchel.Name="Bullhorn’s pack" satchel.Anchored=true satchel.Size=V(2.4,1.7,1.25)
+   satchel=Instance.new("Part") satchel.Name="Bullhorn's pack" satchel.Anchored=true satchel.Size=V(2.4,1.7,1.25)
    satchel.Material=Enum.Material.Fabric satchel.Color=Color3.fromRGB(135,72,42)
    satchel.CFrame=CFrame.new(t.dropX-128,1.1,t.dropZ-128)*CFrame.Angles(0,.4,0) satchel.Parent=s.drops
    local tag=Instance.new("BillboardGui") tag.Name="Signal" tag.AlwaysOnTop=true tag.Size=UDim2.fromOffset(195,50) tag.StudsOffset=V(0,5,0) tag.Parent=satchel

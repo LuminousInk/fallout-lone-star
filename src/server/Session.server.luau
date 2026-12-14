@@ -164,7 +164,7 @@ local function sendState(pl)
  if not p then return end
  local car=q.car
  local ready,total=0,0
- for _,r in s.runtime do total+=1 if r.ready then ready+=1 end end
+ for _,r in s.runtime do total+=1 if r.deployed and r.ready then ready+=1 end end
  local voteCount,electorate=0,0
  for member,r in s.runtime do
   if r.deployed then
@@ -215,7 +215,7 @@ remote.OnServerEvent:Connect(function(pl,action,d)
  end
  if action=="Ready" and not s.t.won and s.t.phase~=4 then
   q.ready=not q.ready
-  local all=true for _,r in s.runtime do if not r.ready then all=false end end
+  local all=true for _,r in s.runtime do if r.deployed and not r.ready then all=false end end
   if all then phaseEnd=math.min(phaseEnd,now+1) end
  elseif Studio and pl==s.leader and action=="Export" then
   local code,err=Saves.encode(snapshot())

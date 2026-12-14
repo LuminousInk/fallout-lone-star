@@ -31,7 +31,7 @@ The visual progression is the promise. You should remember which hole let the ra
 
 ### Coalition rules
 
-On day 3 or later, a deployed player with the matching attribute at 10 can sponsor an alliance by talking to the leader in a claimed district. Any crew member can track a leader using Radio. A vote can be changed until every deployed player has voted. The largest count wins. A tied host choice wins, otherwise the lower numbered channel wins. After signing, the server clears the ballot and retains other eligible sponsorships. First signature sets the primary ally. Four signatures are possible. Independence remains an option.
+On day 3 or later, a deployed player with the matching attribute at 10 can sponsor an alliance by talking to the leader in a claimed district. Any crew member can track a leader using Radio. A strict majority of deployed players seals a pact. While the ballot remains open, players can change their votes. If every deployed player votes and no choice has a majority, the largest count wins. A tied host choice wins, otherwise the lower numbered channel wins. After signing, the server clears the ballot and retains other eligible sponsorships. First signature sets the primary ally. Four signatures are possible. Independence remains an option.
 
 | Attribute | Faction and leader | Place | Benefit | Locks out |
 |---|---|---|---|---|

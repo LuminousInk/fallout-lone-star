@@ -79,11 +79,11 @@ type Body = {
 local function base(add: Add, root: BasePart, id: number, coat: Color3, pants: Color3, skin: Color3): Body
 	local mechanical = id == 4
 	local armored = id == 1 or mechanical
-	local slim = id == 3 or id == 5 or id == 6
+	local slim = id == 3 or id == 5 or id == 6 or id == 7
 	local width = if id == 1
 		then 1.28
 		elseif mechanical then 1.08
-		elseif id == 7 then 1.07
+		elseif id == 7 then 0.995
 		elseif slim then 0.91
 		else 1
 	local waist = if slim then 1.04 elseif id == 1 then 1.66 else 1.34 * width
@@ -1540,13 +1540,25 @@ local function surveyor(add: Add, root: BasePart)
 	local skin, hair = hex("824831"), hex("342825")
 	local b = base(add, root, 7, brick, denim, skin)
 	local c, h = b.chest, b.head
-	portrait(add, b, true, skin, hair, 14)
+	portrait(add, b, false, skin, hair, 8)
+	local streak = hex("998578")
+	add("Rolled bandana",h,v(1.116,.294,1.124),cf(0,5.36,.031),brick,enamel,"B")
+	add("Low knot",h,v(.883,.546,.651),cf(.322,4.905,.412),hair,enamel,"B")
+	for _,s in {-1,1} do
+		add("Curl",h,v(.224,.694,.481),cf(.485*s,5.086,.068)*rot(-15,0,4*s),hair,enamel,"B")
+		add("Grey streak",h,v(.068,.452,.134),cf(.505*s,5.165,-.125)*rot(-14,0,4*s),streak,enamel,"B")
+		add("Ear stud",h,v(.095,.112,.099),cf(.553*s,4.898,-.188),oldGold,steel,"B")
+	end
+	for i=1,5 do
+		add("Plait",h,v(.262,.331,.312),cf(.572+.048*(-1)^i,4.84-.136*i,.354-.055*i)*rot(0,0,23*(-1)^i),hair,enamel,"B")
+	end
+	add("Twill tie",h,v(.238,.138,.226),cf(.548,4.131,.063),brick,enamel,"B")
 	add("Hard hat", h, v(1.294, 0.912, 1.236), cf(0, 5.511, -0.023), oldGold, iron, "B")
 	add("Brim", h, v(0.115, 1.646, 1.646), cf(0, 5.387, -0.09) * rot(3, 0, 87), ochre, steel, "C")
 	add("Ridge", h, v(0.215, 0.721, 1.19), cf(0, 5.683, 0.016) * rot(0, 0, -3), ochre, iron, "C")
 	add("Band", h, v(0.144, 1.309, 1.302), cf(0, 5.543, -0.034) * rot(3, 0, 87), walnut, hide, "C")
 	optic(add, h, cf(-0.056, 5.633, -0.744) * rot(-4, 0, -3), 0.47, bone, coal)
-	add("Bib", c, v(1.659, 1.439, 1.182), cf(0, 3.489, -0.031) * rot(-4, 0, 0), denim, enamel, "B")
+	add("Bib", c, v(1.53, 1.481, 1.202), cf(0, 3.489, -0.031) * rot(-4, 0, 0), denim, enamel, "B")
 	add("Pocket", c, v(0.708, 0.417, 0.123), cf(0.018, 3.645, -0.63), indigo, cloth)
 	add("Pocket stitch", c, v(0.76, 0.054, 0.138), cf(0.018, 3.817, -0.626), ochre, cloth)
 	disc(add, b.hips, cf(0, 2.748, -0.503), 0.387, bronze)

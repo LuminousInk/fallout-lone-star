@@ -2,7 +2,7 @@
 
 Private Roblox co-op prototype for one to four players. This branch is the Big Spring revision. The original alpha remains on main.
 
-[Map](Concepts/Roundhouse/map2.png) · [The yard](Concepts/Roundhouse/yard5.png) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
+[Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The yard](Concepts/Roundhouse/yard5.png) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 
 ## Play
 
@@ -13,7 +13,7 @@ Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use th
 3. Find the governor at Poseidon Oil, southeast of the turntable. Bring it to the locomotive in the central bay. The engine stays on blocks. Its reactor powers your grid.
 4. Secure districts, build housing and production, recruit help and vote on up to four pacts. Survive all 60 sieges. The log shows the crew's decisions and a short ending.
 
-From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. All deployed players must vote. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
+From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. A majority of deployed players can ratify a pact. When everyone votes, the highest count wins and the host breaks a tie. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
 
 Tab opens the wrist device. M shows the map, T the yard, B construction, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out.
 
@@ -21,4 +21,4 @@ Tab opens the wrist device. M shows the map, T the yard, B construction, J the c
 
 ## Local build
 
-Run `./scripts/setup.ps1` in a fresh checkout to prepare the project tools, then `./scripts/release.ps1`. The release command compiles Luau, runs the rules and randomized tests, uses Rojo to build a place and uses Lune to add the edit preview. The server regenerates that world at play time. Binary place files stay local. [Progress and test limits](PROGRESS.md) are tracked with the source.
+With Node.js on PATH, run `./scripts/setup.ps1` in a fresh checkout to prepare the project tools, then `./scripts/release.ps1`. The release command compiles Luau, runs the rules and randomized tests, uses Rojo to build a place and uses Lune to add the edit preview. The server regenerates that world at play time. Binary place files stay local. [Progress and test limits](PROGRESS.md) are tracked with the source.

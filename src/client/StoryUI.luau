@@ -61,7 +61,7 @@ function StoryUI.new(gui,ctx)
  function api.show(data)
   api.close()
   dialog=data
-  local actor=workspace.Interactives:FindFirstChild(data.speaker)
+  local actor=workspace.Interactives:FindFirstChild(data.actor or data.speaker)
   local kind=actor and actor:GetAttribute("Kind")
   if actor and actor:IsA("Model") and actor.PrimaryPart and kind and (kind:sub(1,5)=="Envoy" or people[kind]) then
    local cam=workspace.CurrentCamera

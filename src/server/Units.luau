@@ -65,7 +65,8 @@ local function rig(model: Model, root: Part, scale: number): Builder
 		p.Size = size * scale
 		p.CFrame = place(at)
 		p.Color = color
-		p.Material = mat
+		-- Fabric on small meshes obscures uniform colors under grazing light.
+		p.Material = if shape=="B" and mat==cloth then smooth else mat
 		p.CanCollide = false
 		p.CanTouch = false
 		-- The skull remains one consistent hit region under hats and face art.

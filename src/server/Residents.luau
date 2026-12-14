@@ -124,13 +124,13 @@ function Residents.build(add: Builder, root: BasePart, role: string, outfit: Out
 	add("Case flap", hips, V(0.394, 0.241, 0.134), pouch * F(0, 0.097, -0.093), tan, hide, "B")
 	add("Case snap", hips, V(0.048, 0.084, 0.084), pouch * F(0, 0.041, -0.16) * forward, brass, steel, "C")
 	for _, s in { -1, 1 } do
-		local panel = if woman then V(0.743, 0.703, 0.505) else V(0.822 * width, 0.703, 0.417 * width)
+		local panel = if woman then V(0.834, 0.837, 0.486) else V(0.918 * width, 0.765, 0.375 * width)
 		local y = if woman then 3.642 else 3.713
 		add(
 			"Jacket panel",
 			chest,
 			panel,
-			F(0.294 * width * s, y, -0.239 * width) * r(-4, 11 * s, if woman then -s * 17 else -s * 9),
+			F(0.235 * width * s, y, -0.233 * width) * r(-4, 11 * s, if woman then -s * 17 else -s * 9),
 			coat,
 			fabric,
 			"B"
@@ -144,6 +144,11 @@ function Residents.build(add: Builder, root: BasePart, role: string, outfit: Out
 			fabric,
 			"B"
 		)
+	end
+	-- Bridge the shaped side panels with one buttoned front and a rolled hem.
+	add("Jacket front",chest,V(0.69*width,1.175,0.226),F(0,3.453,-0.34*width)*r(4,0,0),coat,fabric,"B")
+	for j=1,4 do
+		add("Snap",chest,V(.045,.044,.044),F(0,2.885+j*.183,-(.418+.019*j)*width)*forward,brass,steel,"C")
 	end
 	local neck = F(0, 4.105, -0.053) * r(7, 0, if eng or trader then 8 else -6)
 	add("Neckerchief", chest, V(1.054, 0.323, 0.873), neck, trim, fabric, "B")
@@ -400,8 +405,8 @@ function Residents.build(add: Builder, root: BasePart, role: string, outfit: Out
 			add(
 				"Harness",
 				chest,
-				V(0.176, 1.339, 0.148),
-				F(0.426 * s, 3.624, -0.367 * width) * r(-1, 0, -s * 8),
+				V(0.151, 1.384, 0.132),
+				F(0.463 * s, 3.624, -0.427 * width) * r(-1, 0, -s * 8),
 				boot,
 				hide,
 				"B"
@@ -539,12 +544,14 @@ function Residents.build(add: Builder, root: BasePart, role: string, outfit: Out
 		add("Ridge", head, V(0.672, 0.314, 0.941), face * F(0, 0.477, 0.033), hair, fabric, "B")
 		add("Headwrap", head, V(0.177, 0.971, 0.971), face * F(0, 0.281, 0.014) * r(0, 0, 93), trim, fabric, "C")
 		pack(boot)
+		add("Chest guard",chest,V(1.54,0.876,0.27),F(0,3.59,-.414),shadow,steel,"B")
+		add("Center ridge",chest,V(.237,.924,.112),F(0,3.59,-.526),silver,steel,"B")
 		for _, s in { -1, 1 } do
 			add(
 				"Breastplate",
 				chest,
-				V(0.776, 0.666, 0.316),
-				F(s * 0.37, 3.631, -0.429) * r(-3, 13 * s, -9 * s),
+				V(1.005, 0.752, 0.264),
+				F(s * 0.299, 3.631, -0.429) * r(-3, 13 * s, -9 * s),
 				shadow,
 				steel,
 				"B"

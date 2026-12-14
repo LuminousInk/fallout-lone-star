@@ -122,16 +122,19 @@ function Campaign.install(s)
  end
  function s.pledge()
   local counts=table.create(#C.factions,0)
+  local eligible,cast=0,0
   local ownerChoice
   for pl,q in s.runtime do
    if not q.deployed then continue end
    local n=s.votes[pl]
-   if not n or not R.onBallot(s.t,C.factions[n]) then return end
+   eligible+=1
+   if not n or not R.onBallot(s.t,C.factions[n]) then continue end
+   cast+=1
    counts[n]+=1
    if pl==s.leader then ownerChoice=n end
   end
   local mx=math.max(table.unpack(counts))
-  if mx==0 then return end
+  if mx==0 or (cast<eligible and 2*mx<=eligible) then return end
   local chosen=if ownerChoice and counts[ownerChoice]==mx then ownerChoice else table.find(counts,mx)
   if not R.sign(s.t,C.factions[chosen]) then return end
   table.clear(s.votes)
@@ -173,6 +176,7 @@ function Campaign.install(s)
    t.job=id s.regrid() s.notice(nil,"Priority • "..C.jobs[id])
   elseif act=="Recipe" and C.recipes[id] then t.recipe=id
   elseif act=="Vote" and C.factions[id] then
+   if R.allied(t,id) then return end
    if not R.onBallot(t,C.factions[id]) then return s.notice(pl,"Pact unavailable • check Radio") end
    s.votes[pl]=id s.pledge()
   elseif act=="Med" and p.meds>0 and q.hp<R.health(p) then

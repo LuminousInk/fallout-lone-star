@@ -221,7 +221,7 @@ function Combat.install(s)
       end
      end
     elseif a.kind=="Engineer" and a.pos.Magnitude<60 then s.t.core=math.min(s.t.maxCore,s.t.core+2) s.tower:SetAttribute("Health",s.t.core) end
-    local e=nearest(a.pos,if a.kind=="Scout" then 105 else 60)
+    local e=nearest(a.pos,if a.kind=="Scout" or a.kind=="Driver" then 105 else 60)
     if e then
      a.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
      if a.kind=="Envoy1" then

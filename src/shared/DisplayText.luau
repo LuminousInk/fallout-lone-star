@@ -37,7 +37,7 @@ return table.freeze({
     FPitch3 = "Sisters who held a gin house through two centuries of sieges. Wounds close near them and a field kit waits at your door each dawn.",
     FBonus3 = "Restorative aura, +1 field kit per dawn",
     FName4 = "Settles Mutual Holdings",
-    FLeader4 = "Branch Agent Wendell 7",
+    FLeader4 = "Branch Agent Wendell-7",
     FPitch4 = "Hotel robots chasing profit for dead shareholders and building more of themselves. They pay 45 caps a dawn and call off the collectors.",
     FBonus4 = "+45 caps per dawn, collections patrols turn allied",
     FName5 = "Keepers of Poseidon Oil",

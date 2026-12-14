@@ -295,7 +295,14 @@ local function exercise()
 		return reports[leader].pactVote==6 and reports[leader].pactCount==1 and every(function(s) return s.primary==0 end)
 	end)
 	task.wait(.4)
-	command("Vote",{id=6})
+	-- With four clients, leave one deployed guest idle throughout ratification.
+	local pending=math.floor(n/2)
+	for _,voter in players:GetPlayers() do
+		if voter~=leader and pending>0 then
+			signal:FireClient(voter,"Vote",{id=6})
+			pending-=1
+		end
+	end
 	all("Crew ratification, primary alliance, ballot cleared",6,function(s)
 		return s.primary==6 and s.pacts==32 and s.pactVote==0 and s.pactCount==0
 	end)

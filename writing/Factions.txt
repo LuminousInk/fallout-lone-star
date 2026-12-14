@@ -4,8 +4,8 @@ FPitch1 Armored rescuers who pull people out first, then clear a path with flame
 FBonus1 +40% base fortitude via repairs, flame support
 FGreeting1 Hold still, I'm counting your pulse. Good, you have one. I'm Sergeant Haskell of Webb Field, and I pull people out of whatever fell on them. I want a pact with your town. Now who's still under that shed?
 FReply1 I can shoulder a fallen beam. Where do I start?
-FAllied1 My cinder carts sit on your north wall. Six Ironhides came out of the east fire on my crew's backs and they're in your infirmary, so nobody finishes them while I'm standing here.
-FEnding1 Webb Field's cinder carts guard the wall and its armor stands in the doorways. The infirmary keeps a bed for whoever the fire spat out, raider or not.
+FAllied1 My cinder carts sit on your north wall. Six Ironhides came out of the east fire on my crew's backs and they're in our own field tent now, so nobody finishes them while I'm standing here.
+FEnding1 Webb Field's cinder carts guard the wall and its armor stands in the doorways. Its medics run a field tent for whoever the fire spat out, raider or not.
 FName2 Texas Republic
 FLeader2 Colonel Amos Treadwell
 FPitch2 Signal Hill's officers answer for forty counties and can reach three. Sign with them and your walls get sentries and an official seal.
@@ -23,7 +23,7 @@ FReply3 I can stand a whole night's watch. Put me on your wall.
 FAllied3 I buried eleven sisters at the north corner and read each the office with a sling on my shoulder. Curfew is the dusk bell. After it, anyone outside gets a lamp before a question.
 FEnding3 Our Lady of the Gin holds the north wall and rings the dusk bell. Children in Big Spring learn to bar a door and bandage a leg before they learn to read.
 FName4 Settles Mutual Holdings
-FLeader4 Branch Agent Wendell 7
+FLeader4 Branch Agent Wendell-7
 FPitch4 Hotel robots chasing profit for dead shareholders and building more of themselves. They pay 45 caps a dawn and call off the collectors.
 FBonus4 +45 caps per dawn, collections patrols turn allied
 FGreeting4 Good evening. I am Wendell-7 of Settles Mutual. Your town is two centuries behind on rent and I would sooner partner than repossess. Forgive my hands, they build when I am pleased. I count six idle workbenches behind you.

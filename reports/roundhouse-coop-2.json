@@ -20,7 +20,7 @@
       "roof": true,
       "count": 2,
       "shots": 2,
-      "seq": 142,
+      "seq": 149,
       "visible": true,
       "raiders": 0,
       "market": true,
@@ -63,7 +63,7 @@
       "roof": true,
       "count": 2,
       "shots": 2,
-      "seq": 139,
+      "seq": 146,
       "visible": true,
       "raiders": 0,
       "market": true,
@@ -122,5 +122,5 @@
   "booted": true,
   "expected": 2,
   "stage": "complete",
-  "seconds": 34
+  "seconds": 35
 }

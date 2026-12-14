@@ -285,7 +285,7 @@ local function repaint(s)
 	saveWarning.Visible=s.saveLocked==true and not Run:IsStudio()
 	local raid=t.phase==4
 	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
-		elseif s.ready or s.votes>0 then ("READY  %d/%d"):format(s.votes,s.players)
+		elseif s.ready or s.votes>0 then ("READY  %d/%d"):format(s.votes,s.electorate or s.players)
 		else string.upper(C.phases[t.phase])
 	phase.Text=("DAY %02d    /    %s    /    %d:%02d"):format(t.day,phaseLabel,math.floor(s.clock/60),s.clock%60)
 	phase.TextColor3=if raid then orange else paper

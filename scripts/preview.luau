@@ -67,7 +67,7 @@ for i,spot in embassies.positions do
   body.Size=size*profile.scale
   body.CFrame=origin*(at.Rotation+at.Position*profile.scale)
   body.Name=name body.Color=color body.Anchored=true body.CanCollide=false
-  body.Material=if material==rb.Enum.Material.Neon then rb.Enum.Material.SmoothPlastic else material
+  body.Material=if material==rb.Enum.Material.Neon or (shape=="B" and material==rb.Enum.Material.Fabric) then rb.Enum.Material.SmoothPlastic else material
   body.Parent=figure
   return body
  end

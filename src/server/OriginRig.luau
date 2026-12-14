@@ -51,7 +51,7 @@ local function skin(root: Folder, part: BasePart, origin: CFrame, scale: number)
 		p.Name = name
 		p.Size = size * scale
 		p.Color = color
-		p.Material = material
+		p.Material = if shape=="b" and material==cloth then enamel else material
 		p.CFrame = part.CFrame * localPose
 		p.Anchored = false
 		p.Massless = true

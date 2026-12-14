@@ -35,7 +35,11 @@ local function part(m,cf,size,color,material,solid,form)
 	p.TopSurface=Enum.SurfaceType.Smooth
 	p.BottomSurface=Enum.SurfaceType.Smooth
 	if form=="Disk" then p.Shape=Enum.PartType.Cylinder end
-	if form=="Orb" then p.Shape=Enum.PartType.Ball end
+	if form=="Orb" then
+		local oval=Instance.new("SpecialMesh")
+		oval.MeshType=Enum.MeshType.Sphere
+		oval.Parent=p
+	end
 	p.Size=size
 	p.CFrame=cf
 	p.Color=color

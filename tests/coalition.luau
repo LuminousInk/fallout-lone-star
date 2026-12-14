@@ -121,5 +121,15 @@ assert(R.allyCount(t)==4 and t.faction==4 and s.grid.income==115 and s.grid.powe
 t.generator=true
 s.regrid()
 assert(s.grid.power==16 and s.grid.production==2)
+-- An undeployed member never counts. An absent deployed member cannot
+-- block a strict majority, and a single ballot cannot dictate a two-player run.
+s.t=fresh()
+assert(R.sponsor(s.t,C.factions[6],p))
+s.runtime.c={deployed=true} s.runtime.d={deployed=true}
+s.people.c=R.player() s.people.d=R.player()
+vote("b",6) vote("c",6)
+assert(s.t.faction==0)
+vote("a",6)
+assert(s.t.faction==6 and next(s.votes)==nil)
 t.won=true assert(not R.available(t,C.factions[7]))
 print("PASS seven leaders, 5040 signing orders, co-op voting, legacy migration, save validation and stacked bonuses")

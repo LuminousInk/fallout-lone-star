@@ -17,12 +17,12 @@
 - The wrist radio can track an individual, report a teammate’s sponsorship and show the relevant rival. After a vote the log names both the ally and the foreclosed choice. The final record and epilogue scroll to fit the full coalition.
 - Claude in T3 wrote both manuscripts using the installed avoid-ai-writing skill. The build validates 237 cues. Six documents unlock for the party on pickup and are carried in saves. The story and uncollected pages stay server-side.
 - Contoured models include the seven delegates, eight local roles including a separate Inez, hostile collectors, the Ironhides and the player’s fitted gear. Odessa’s veil, gold-trimmed ivory layers, crown and servo draw on Diego’s supplied reference. The character builder uses built-in parametric meshes. Nonuniform Ball parts rendered as round beads in Studio even though the dimensions looked correct in an offline check.
-- New tests cover 25 rig hierarchies, 5,040 pact orders, legacy save migration, all 64 discovery masks, late joins and overlapping economic perks. The multiplayer scenario now reaches day 3, uses a guest’s 10 Agility to offer the pact, checks that the host vote cannot pass alone, waits for the rest of the party and checks the Republic lockout. Studio automation had to face the speaker before triggering the proximity prompt.
+- New tests cover 25 rig hierarchies, 5,040 pact orders, legacy save migration, all 64 discovery masks, late joins and overlapping economic perks. The multiplayer scenario now reaches day 3, uses a guest’s 10 Agility to offer the pact, checks that the host vote cannot pass alone, waits for a strict majority and checks the Republic lockout. Studio automation had to face the speaker before triggering the proximity prompt.
 - Staged solo tests verified the corporate trade switch from two hostiles to two guards, a reload with four simultaneous pacts, the Cotton Gin paper, the scene camera and day 60 with four pact outcomes. The release has no staging code.
 
 ### What passed
 
-- Luau compilation, 60 days across three difficulties in the rules suite, 8,000 randomized grid states across 2,000 layouts, Rojo build and edit-preview round trip. The release has 11,941 preview descendants.
+- Luau compilation, 60 days across three difficulties in the rules suite, 8,000 randomized grid states across 2,000 layouts, Rojo build and edit-preview round trip. The release has 12,029 preview descendants.
 - Two and four clients in Studio. The party synchronized the name, flag and player origins, built a wall, patched the shed, placed a well, advanced with votes, saw a live raid, received settlers and a market, made purchases and shared shot and reload state. The test advances the end of the first siege deliberately. See reports/roundhouse-coop-2.json and reports/roundhouse-coop-4.json.
 - Live single-player QA on a temporary Studio test copy. Used actual sign-on, name and class, Ticket and a class response. Verified the dormant engine, installed the quest item in a staged save and observed 8 power. Verified all three new boss reinforcements, no early pack, the day 51 unopened save, reading the orders, recruiting Inez and seeing water fall from four to two, a second save and reload, day 60 victory and a completed save. A separate unread run left the motive out of the ending. Enter opens the written ending.
 - Late scenarios used temporary in-memory Studio setup and accelerated wave clears. The setup never enters the place source or release. No full 60-day continuous playthrough has been performed. Staged Studio views in Concepts/Roundhouse show the actual character models, camera compositions, wrist interface and settlement.
@@ -30,6 +30,12 @@
 ### Review decisions
 
 The current script supersedes the earlier draft and three-way alliance model. Keep the game-facing writing with Claude. The crew’s decision about the drivers costs water or yields scrap. The power and production bonuses still require the stationary engine.
+
+### 11 PM review
+
+Claude found that Inez’s display title hid her model from the scene camera. The dialogue packet now names the actual actor separately. The day skip ignores players still choosing an origin. A strict majority of deployed players can now close a pact ballot. With no majority, all votes must arrive and a tied host choice still wins. This avoids guessing who is AFK or inviting a lone player to sign for a pair. The live four-client test leaves one deployed guest silent at ratification. Follow-up edits from Claude removed dependence on an optional medical ward or a particular refugee outcome and standardized Wendell-7. Kept the late pack marker because a successful defense should lead to a findable clue. Players still need to search it.
+
+A staged day 51 conversation in Studio confirmed the driver rig and close-up. Inez retains scout range. The final two- and four-client Studio runs each passed 28 checks. The four-player ballot passed with one idle guest. The saved [cast gallery](Concepts/Roundhouse/Cast.md) shows the in-engine models and the wrist controls.
 
 ### Open work in priority order
 

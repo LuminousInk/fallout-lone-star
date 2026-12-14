@@ -90,7 +90,7 @@ function Pacts.draw(panel,s,ctx)
 	for slot=1,4 do
 		rect(list,123+13*(slot-1),12,9,10,if slot<=count then green else dim)
 	end
-	label(list,180,0,144,33,("VOTES  %d / %d"):format(s.voteCount or 0,s.electorate or s.players),16,soft,false,right)
+	label(list,180,0,144,33,("VOTES %d / %d"):format(s.voteCount or 0,s.electorate or s.players),16,soft,false,right)
 	rect(panel,341,4,1,414,dim)
 	local detail=rect(panel,355,0,534,422,ink,1)
 	local rows={}
