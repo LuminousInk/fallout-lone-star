@@ -6,9 +6,9 @@
       "assigned": false,
       "class": 3,
       "pacts": 0,
-      "caps": 196,
+      "caps": 185,
       "home": false,
-      "clock": 367,
+      "clock": 366,
       "optics": true,
       "pactVote": 0,
       "notice": "Governor fitted. The turntable lights are on.",
@@ -30,7 +30,8 @@
       "uid": 0,
       "opening": {
         "refinery": true,
-        "walked": 173,
+        "dynamo": 0,
+        "walked": 172,
         "at": "Partner reaches visitor",
         "guards": 0,
         "x": 150,
@@ -38,7 +39,7 @@
         "used": "Revive",
         "generator": true,
         "down": 0,
-        "kills": 2
+        "kills": 1
       },
       "freight": 2,
       "flag": 5,
@@ -54,7 +55,7 @@
       "pactCount": 0,
       "roof": true,
       "name": "Player1",
-      "seq": 294,
+      "seq": 299,
       "cacheCount": 4,
       "pool": true,
       "owned": 1,
@@ -94,9 +95,9 @@
       "assigned": false,
       "class": 9,
       "pacts": 0,
-      "caps": 176,
+      "caps": 187,
       "home": false,
-      "clock": 367,
+      "clock": 366,
       "optics": true,
       "pactVote": 0,
       "notice": "Governor fitted. The turntable lights are on.",
@@ -118,6 +119,7 @@
       "uid": 0,
       "opening": {
         "refinery": true,
+        "dynamo": 1,
         "walked": 382,
         "at": "Walk the empty bridge to center bay",
         "guards": 0,
@@ -126,7 +128,7 @@
         "used": "Locomotive No. 6",
         "generator": true,
         "down": 0,
-        "kills": 1
+        "kills": 2
       },
       "freight": 2,
       "flag": 5,
@@ -142,7 +144,7 @@
       "pactCount": 0,
       "roof": true,
       "name": "Player2",
-      "seq": 286,
+      "seq": 291,
       "cacheCount": 4,
       "pool": true,
       "owned": 1,
@@ -195,51 +197,59 @@
     "Party claim and one district award per deployed member",
     "Shared travel returns visitor to the yard",
     "Walk the empty bridge to center bay",
-    "Day one governor and 12 MW on all clients"
+    "Day one governor and 12 MW on all clients",
+    "Motor loop loaded beside the live gauge only"
   ],
   "remaining": 2,
-  "seconds": 63,
+  "seconds": 65,
   "booted": true,
   "expected": 2,
   "stage": "complete",
   "route": [
     {
+      "power": 0,
+      "event": "Cold start",
+      "scrap": 38,
       "water": 0,
       "guards": 3,
       "home": {
         "x": 0,
         "hp": 187,
-        "z": 36
+        "z": 37
       },
-      "power": 0,
-      "clock": 416,
+      "clock": 413,
+      "remoteMotor": 0,
       "scout": {
         "x": 0,
         "hp": 115,
         "z": 36
       },
-      "event": "Cold start",
-      "scrap": 38
+      "nearbyMotor": 0
     },
     {
+      "power": 4,
+      "event": "Pilot on",
+      "scrap": 12,
       "water": 4,
       "guards": 3,
       "home": {
         "x": 0,
         "hp": 187,
-        "z": 36
+        "z": 37
       },
-      "power": 4,
-      "clock": 406,
+      "clock": 405,
+      "remoteMotor": 0,
       "scout": {
-        "x": 104,
+        "x": 102,
         "hp": 115,
         "z": 56
       },
-      "event": "Pilot on",
-      "scrap": 12
+      "nearbyMotor": 0
     },
     {
+      "power": 4,
+      "event": "Visitor down",
+      "scrap": 12,
       "water": 4,
       "guards": 3,
       "home": {
@@ -247,17 +257,19 @@
         "hp": 187,
         "z": 57
       },
-      "power": 4,
-      "clock": 390,
+      "clock": 389,
+      "remoteMotor": 0,
       "scout": {
         "x": 155,
         "hp": 0,
         "z": 76
       },
-      "event": "Visitor down",
-      "scrap": 12
+      "nearbyMotor": 0
     },
     {
+      "power": 4,
+      "event": "Field revive",
+      "scrap": 12,
       "water": 4,
       "guards": 3,
       "home": {
@@ -265,17 +277,19 @@
         "hp": 111,
         "z": 74
       },
-      "power": 4,
-      "clock": 386,
+      "clock": 385,
+      "remoteMotor": 0,
       "scout": {
         "x": 155,
         "hp": 69,
         "z": 76
       },
-      "event": "Field revive",
-      "scrap": 12
+      "nearbyMotor": 0
     },
     {
+      "power": 4,
+      "event": "Perdido claimed",
+      "scrap": 12,
       "water": 4,
       "guards": 0,
       "home": {
@@ -283,17 +297,19 @@
         "hp": 80,
         "z": 74
       },
-      "power": 4,
-      "clock": 378,
+      "clock": 377,
+      "remoteMotor": 0,
       "scout": {
         "x": 217,
         "hp": 69,
         "z": 110
       },
-      "event": "Perdido claimed",
-      "scrap": 12
+      "nearbyMotor": 0
     },
     {
+      "power": 12,
+      "event": "Governor installed",
+      "scrap": 12,
       "water": 4,
       "guards": 0,
       "home": {
@@ -301,15 +317,14 @@
         "hp": 80,
         "z": 74
       },
-      "power": 12,
-      "clock": 367,
+      "clock": 366,
+      "remoteMotor": 0,
       "scout": {
         "x": 5,
         "hp": 69,
         "z": -101
       },
-      "event": "Governor installed",
-      "scrap": 12
+      "nearbyMotor": 1
     }
   ]
 }

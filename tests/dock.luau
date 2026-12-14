@@ -110,9 +110,9 @@ assert(R.yardObstacle(R.feeder.x,R.feeder.z,1,1) and not R.yardObstacle(0,8,12,2
 assert((R.feeder.x+R.feeder.w/2)^2+(12-R.feeder.z+R.feeder.d/2)^2<17^2)
 for _,v in box:GetChildren() do
  if v:IsA("BasePart") then
-  local cf,h=v.CFrame,v.Size*.5
-  local xRadius=math.abs(cf.RightVector.X)*h.X+math.abs(cf.UpVector.X)*h.Y+math.abs(cf.LookVector.X)*h.Z
-  assert(cf.Position.X-xRadius>7.45,v.Name)
+  local frame,h=v.CFrame,v.Size*.5
+  local xRadius=math.abs(frame.RightVector.X)*h.X+math.abs(frame.UpVector.X)*h.Y+math.abs(frame.LookVector.X)*h.Z
+  assert(frame.Position.X-xRadius>7.45,v.Name)
  end
 end
 local condition=R.town()
@@ -127,6 +127,49 @@ for _,hp in {1,599,600,601,1200} do
  assert(math.abs(box.Hand.CFrame.Position.X-R.feeder.x+.69+math.sin(math.rad(111-222*hp/1200))*.285)<.01)
 end
 print("PASS feeder board, rail and lot clearance, fault state and dial sweep")
+local function count(g,key)
+ local n=0
+ for _,p in g:GetChildren() do if p.Name==key then n+=1 end end
+ return n
+end
+assert(count(depot.Leaks,"Pool")==4 and count(depot.Pilot,"Cot")==3)
+assert(count(depot["Dead rolling stock"],"Car floor")==2 and count(depot.Homes,"Porch")==8)
+assert(count(depot.Homes,"Lantern")==4 and count(depot.Homes,"Bedroll")==4)
+assert(count(depot.Beacon,"Star outline")==10 and count(depot.Beacon,"Marquee")==24)
+assert(count(depot.Live,"Inspection light")==2)
+for _,p in depot.Live:GetChildren() do
+ if p.Name=="Light mast" or p.Name=="Wire" or p.Name=="Festoon" then
+  assert(math.abs(p.CFrame.X)>9,"fixture in the bridge approach")
+ end
+end
+local badge=depot["No. 6"].Number
+assert(badge.Enamel.CanvasSize.Y<=128 and badge.CFrame.Y>9.5,"road number behind plow")
+assert(depot["Repair desk"].CanCollide and depot["Repair desk"].CFrame.X< -6)
+assert(count(depot.Overdrive,"Vent")==2 and count(depot.Overdrive,"Riser")==2)
+for _,p in depot.Overdrive:GetChildren() do
+ if p.Name=="Vent" then
+  assert(p.CFrame.Y>40 and p.CFrame.RightVector.Y>.99 and math.abs(p.CFrame.X)>9)
+ end
+end
+local graphics={colors=table.create(8,"334455"),emblems=table.create(8,"A")}
+local function stage(tier,patched,pop)
+ local town=R.town()
+ town.name="TEST" town.reactorTier=tier town.generator=tier>=2 town.shed=patched town.pop=pop
+ yard.update(depot,town,graphics)
+ assert(depot:GetAttribute("RoofSealed")==patched)
+ for key,on in {Leaks=not patched,Patch=patched,Pilot=tier>0,Live=tier>=2,Overdrive=tier>=3,Beacon=tier>=4,Homes=pop>0} do
+  for _,p in depot[key]:GetChildren() do
+   assert((p.Transparency==0)==on,p.Name)
+   assert(p.CanCollide==(on and (key=="Patch" or p.Name=="Porch")),p.Name)
+   for _,obj in p:GetChildren() do
+    if obj:IsA("Light") or obj:IsA("Smoke") then assert(obj.Enabled==on,obj.Name) end
+   end
+  end
+ end
+end
+stage(0,false,0) stage(0,true,0) stage(1,true,0) stage(1,true,3)
+stage(2,true,4) stage(3,true,5) stage(4,true,9) stage(2,true,0) stage(0,false,0)
+print("PASS leaks, roof-only patch, pilot bunks, governor, raised stacks, beacon, coach vacancy and cold reload")
 for tier=0,4 do
  local town=R.town() town.reactorTier=tier town.generator=tier>=2
  for angle=0,359 do

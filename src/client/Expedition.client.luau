@@ -20,6 +20,7 @@ local FPS=require(script.Parent:WaitForChild("FPS"))
 local Placement=require(script.Parent:WaitForChild("Placement"))
 local Desk=require(script.Parent:WaitForChild("Desk"))
 local StoryUI=require(script.Parent:WaitForChild("StoryUI"))
+local StationFX=require(script.Parent:WaitForChild("StationFX"))
 local YM=require(script.Parent:WaitForChild("Yardmaster"))
 local V,U,rgb=Vector3.new,UDim2.new,Color3.fromRGB
 local ink,paper,orange,sea,rust=rgb(15,22,20),rgb(255,236,195),rgb(242,174,85),rgb(169,239,159),rgb(248,109,66)
@@ -333,15 +334,13 @@ local function repaint(s)
 		order.Text="DOWN   /   "..s.down.." s    Wait for a teammate or return to the yard."
 	elseif s.objective then
 		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
-	elseif raid then
+	elseif raid or not tracking then
 		order.Text=C.locations[1].detail
-	elseif tracking and tracking<0 then
+	elseif tracking<0 then
 		order.Text=W["MotorPin"..Road.slots[-tracking].name]
-	elseif tracking then
+	else
 		local contact=C.factions[tracking-100]
 		order.Text=if contact then contact.leader.."   /   "..C.locations[contact.target].name else C.locations[tracking].detail
-	else
-		order.Text=C.locations[1].detail
 	end
 	if s.down then
 		if desk.page or Placement.active() then close() end
@@ -469,6 +468,7 @@ local function step(dt)
 	local cam=workspace.CurrentCamera
 	if not cam then return end
 	local now=os.clock()
+	StationFX.step(cam,settings,now)
 	if not intro and state and not state.down and not car and not talking() then
 		if #queue>0 then
 			close()

@@ -1,0 +1,41 @@
+{
+  "scene": "LoneStarQA solo, fixed bridge view toward (0, 15.8, -110), interface hidden. Six seconds per staged save after settling. No active siege.",
+  "system": "AMD Ryzen 5 3600, Intel Arc A750",
+  "probe": "scripts/dock-frames.luau",
+  "samples": [
+    {
+      "players": 1,
+      "seconds": 6,
+      "at": "0, 9, -15",
+      "medianMs": 16.6,
+      "clientQuality": "QualityLevel10",
+      "p99Ms": 19.5,
+      "fps": 60,
+      "objects": 5349,
+      "p95Ms": 18.8,
+      "count": 360,
+      "fov": 47,
+      "clock": 18.16,
+      "viewport": "812, 623",
+      "tier": 0,
+      "studioQuality": "Level21"
+    },
+    {
+      "players": 1,
+      "seconds": 6.02,
+      "at": "0, 9, -15",
+      "medianMs": 16.7,
+      "clientQuality": "QualityLevel10",
+      "p99Ms": 20.1,
+      "fps": 60,
+      "objects": 5349,
+      "p95Ms": 18.8,
+      "count": 361,
+      "fov": 47,
+      "clock": 18.16,
+      "viewport": "812, 623",
+      "tier": 4,
+      "studioQuality": "Level21"
+    }
+  ]
+}

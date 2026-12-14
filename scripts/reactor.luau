@@ -37,7 +37,7 @@ local station
 function Trip.read(s)
 	local t=s.town
 	local row={exports=exports,alloy=alloy,beacon=beacon,authority=authority,core=t.core,defeats=t.defeats,
-		forge=s.grid.forge,steam=0,flood=0,ready=s.ready,well=s.grid.water}
+		forge=s.grid.forge,steam=0,flood=0,release=0,bulbs=0,ready=s.ready,well=s.grid.water}
 	if not station or not station.Parent then station=workspace:FindFirstChild("Roundhouse",true) end
 	if not station then return row end
 	row.tier=station:GetAttribute("ReactorTier")
@@ -54,9 +54,13 @@ function Trip.read(s)
 	if vents and towers then
 		for _,v in vents:GetChildren() do
 			local smoke=v:FindFirstChildWhichIsA("Smoke")
-			if smoke and smoke.Enabled and v.Transparency==0 then row.steam+=1 end
+			if smoke and smoke.Enabled and v.Transparency==0 and v.Position.Y>40 then
+				row.steam+=1
+				if v:FindFirstChild("Blowoff") then row.release+=1 end
+			end
 		end
 		for _,lamp in towers:GetChildren() do
+			if lamp.Name=="Marquee" and lamp.Transparency==0 then row.bulbs+=1 end
 			local light=lamp:FindFirstChildWhichIsA("SpotLight")
 			if light and light.Enabled and lamp.Transparency==0 then row.flood+=1 end
 		end
@@ -89,7 +93,7 @@ function Trip.exercise(signal,reports,leader,await,all)
 		end)
 	end
 	local function normal(s,a)
-		return s.phase==1 and s.day==44 and a.defeats==1 and a.tier==2 and s.power==12 and a.steam==0 and a.flood==0
+		return s.phase==1 and s.day==44 and a.defeats==1 and a.tier==2 and s.power==12 and a.steam==0 and a.flood==0 and a.release==0 and a.bulbs==0
 	end
 	save(1)
 	host("Stage",#party)
@@ -137,7 +141,7 @@ function Trip.exercise(signal,reports,leader,await,all)
 	end)
 	host("Reactor",{id=3})
 	check("Alloy upgrade enables both vents and 24 MW",function(s,a)
-		return a.tier==3 and a.steam==2 and a.flood==0 and s.scrap==181 and s.power==24
+		return a.tier==3 and a.steam==2 and a.release==2 and a.bulbs==0 and a.flood==0 and s.scrap==181 and s.power==24
 	end)
 	log("Overdrive")
 	host("Reactor",{id=4})
@@ -153,14 +157,14 @@ function Trip.exercise(signal,reports,leader,await,all)
 	end
 	host("Reactor",{id=4})
 	local function beaconLive(s,a)
-		return s.day==45 and a.tier==4 and a.steam==2 and a.flood==4 and s.power==40 and s.scrap==97
+		return s.day==45 and a.tier==4 and a.steam==2 and a.release==2 and a.bulbs==24 and a.flood==4 and s.power==40 and s.scrap==97
 			and a.forge==1 and a.defeats==1 and s.pacts==96 and a.core==1800
 	end
 	check("All four floods and 40 MW after the 90-scrap installation",beaconLive)
 	log("Beacon")
 	save(2)
 	host("Service",{id=4,mode="Disable"})
-	check("Switch off the forge before loading",function(s,a) return a.forge==0 end)
+	check("Switch off the forge before loading",function(_,a) return a.forge==0 end)
 	host("RejoinRaid")
 	check("Saved beacon, forge, pacts, breach and balances on every client",beaconLive)
 	log("Beacon restored")

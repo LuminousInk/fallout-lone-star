@@ -1,43 +1,58 @@
-# No. 6 on the turntable
+# Restoring No. 6
 
-Roblox Studio · December 14 · Private QA build
+Private Roblox Studio build · December 14
 
-These screenshots show one staged town called Dustbowl. The player chooses the name and flag. The locomotive stays on the turntable for the entire campaign.
+![The empty bridge between the water and the lit roundhouse at night](six-night.jpg)
 
-## Cold Iron
+No. 6 stays in the center bay. Walk across the flooded turntable to reach the workshop on the left and the bunks on the right. The player named this test settlement Sundown.
 
-![No. 6 with an empty governor socket and unlit shed](No6Iron.jpg)
+## 0 · Cold Iron
 
-The yard starts with no water, no power and no residents. The first build ring measures 25 map units from the center.
+![Unlit concrete bays and the empty bridge at dusk](six-0.jpg)
 
-## Pilot Light
+The yard has no electricity, drinking water or residents. The build radius starts at 25 map units. Four leaks mark the gaps in the roof.
 
-![Same angle after repairing the shed and adding water](No6Pilot.jpg)
+![The roof before repairs](six-open.jpg)
+![The cold engine and empty socket](six-cold.jpg)
 
-A patched roof and a working manual well bring the seven bay lamps on. The crew gains three bunks, 4 MW and a 45-unit build radius. The governor socket stays empty.
+## 1 · Pilot Light
 
-## Governor Online
+![Warm lights come on in the adjacent bays while the cab stays dark](six-1.jpg)
 
-![Lamp, gauge and lights around the turntable](No6Live.jpg)
+Hold E at the repair bench to patch the shed for 12 scrap. That stops the leaks. Use the [first-person workshop](Freight.md) to place a manual well for another 14 scrap. Together the two repairs provide three bunks and 4 MW and extend the build radius to 45.
 
-Installing the recovered governor lights up the turntable, gives the settlement 12 MW of base power and opens the 70-unit ring.
+![Roundhouse plan on the repair bench](deskPlan.jpg)
 
-![Brass cab window, louvres, rolled hood and fitted gauge](No6Gauge.jpg)
+### First arrivals
 
-## Overdrive Core
+With shelter and water ready at dawn, the first three settlers and a trader arrive. Two boxcars on the outer sidings gain steps, lighting and personal belongings. You can walk inside. The furnishings reflect occupancy and add no extra bed capacity.
 
-![A populated yard at dusk with the two new vents on No. 6](No6Overdrive.jpg)
+![Lanterns and plank steps at an open boxcar door](yard-home.jpg)
+![Bedroll and suitcase beneath a framed landscape](yard-bunk.jpg)
+![Books and a mug at the opposite end](car-mug.jpg)
 
-Two alliances and an operating equipment forge unlock the Alloy Core. The base output doubles to 24 MW. The construction radius reaches 95 units.
+## 2 · Governor Online
 
-## Lone Star Beacon
+![Ring lights reflected in the pit, with cab markers and the headlight on](six-2.jpg)
 
-![The completed yard at dusk with the two front floodlight towers](No6Beacon.jpg)
+Recover the governor at Perdido Refinery. Face the locomotive and hold E at the socket on your right. The gauge lights and the motor starts. Base power rises to 12 MW and the build radius reaches 70.
 
-From day 45 the leader can commission the Masterwork Capacitors. Four floodlight towers cover the yard. The base output reaches 40 MW and the radius reaches 120 units.
+![Illuminated gauge beside the number plate and segmented plow](six-online.jpg)
 
-## Yard controls
+## 3 · Overdrive Core
 
-![The in-game Yard screen with the first repair and core status](No6Desk.jpg)
+![Two stacks emerge over the concrete bays](six-3.jpg)
 
-The test supplied scrap, crew, district claims, stats and dates to exercise each gate. The tier changes came from the server rules, including the governor prompt at the front of the locomotive. The exterior shots use a fixed camera, selected lighting times and hidden interface. The terrain, crew and surrounding district are still from the earlier prototype. See the [test record](../../PROGRESS.md) for details.
+With two alliances and a staffed, working equipment forge, the leader can commission the Alloy Core for 60 scrap. The twin stacks vent steam above the repaired shed. Base output doubles to 24 MW and the radius increases to 95.
+
+![Repaired roof and steam stacks from above](six-stacks.jpg)
+
+## 4 · Lone Star Beacon
+
+![The winged star above the settlement name at dusk](six-4.jpg)
+
+From day 45, the leader can commission Masterwork Capacitors for 90 scrap. Four floodlight towers cover the yard and 24 bulbs ring the new star over the entrance. Base power reaches 40 MW and the radius reaches 120.
+
+---
+
+The five comparison shots use one fixed camera and the same dusk lighting. Detail views use other angles and times. These are staged saves in Solo Play with the interface hidden. See the [co-op test records](../../PROGRESS.md) and [frame samples](../../reports/roundhouse-dock-frames.json) for what was measured.

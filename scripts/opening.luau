@@ -27,7 +27,18 @@ function Route.read(s,root)
 	local p=planar(root.Position)
 	if previous and (p-previous).Magnitude<15 then distance+=(p-previous).Magnitude end
 	previous=p
+	local playing=0
+	local field=workspace:FindFirstChild("Frontier")
+	local station=field and field:FindFirstChild("Roundhouse")
+	local layer=station and station:FindFirstChild("Live")
+	local gauge=layer and layer:FindFirstChild("Gauge")
+	if gauge then
+		for _,sound in gauge:GetChildren() do
+			if sound.Name=="Dynamo" and sound.IsLoaded and sound.IsPlaying and sound.Volume>0 then playing+=1 end
+		end
+	end
 	return {x=math.round(p.X),z=math.round(p.Z),walked=math.round(distance),down=s.down or 0,
+		dynamo=playing,
 		refinery=s.town.claimed[5],guards=s.progress[5],generator=s.town.generator,
 		at=at,used=used,kills=s.p.kills}
 end
@@ -53,8 +64,8 @@ local function prompt(name,action)
 	for _,p in workspace:GetDescendants() do
 		if p:IsA("ProximityPrompt") and p.Enabled and (p.ObjectText==name or p.ActionText==name)
 			and (not action or p.ActionText==action) then
-			local distance=(root.Position-p.Parent.WorldPosition).Magnitude
-			if distance<p.MaxActivationDistance then target=p break end
+			local range=(root.Position-p.Parent.WorldPosition).Magnitude
+			if range<p.MaxActivationDistance then target=p break end
 		end
 	end
 	assert(target,"Out of range or absent: "..name.." at "..tostring(root.Position))
@@ -160,7 +171,7 @@ function Route.exercise(signal,reports,leader,await,all)
 		local h,v=reports[leader],reports[scout]
 		table.insert(Route.log,{event=label,clock=h.clock,water=h.water,power=h.power,
 			home={x=h.opening.x,z=h.opening.z,hp=h.hp},scout={x=v.opening.x,z=v.opening.z,hp=v.hp},
-			guards=v.opening.guards,scrap=h.scrap})
+			guards=v.opening.guards,scrap=h.scrap,nearbyMotor=v.opening.dynamo,remoteMotor=h.opening.dynamo})
 	end
 	local function send(pl,data) signal:FireClient(pl,"Opening",data) end
 	local function walkTo(pl,label,points) send(pl,{label=label,walk=points}) end
@@ -224,6 +235,9 @@ function Route.exercise(signal,reports,leader,await,all)
 		return s.day==1 and s.phase==1 and s.opening.generator and s.coreTier==2
 			and s.power==12 and s.water==4 and s.opening.refinery and s.hp>0
 			and (pl~=scout or s.opening.used=="Locomotive No. 6")
+	end)
+	all("Motor loop loaded beside the live gauge only",10,function(s,pl)
+		return s.opening.dynamo==(if pl==scout then 1 else 0)
 	end)
 	mark("Governor installed")
 	assert(reports[scout].opening.walked>325)

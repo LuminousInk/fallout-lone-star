@@ -22,12 +22,261 @@ local function cyl(g,n,cf,w,d,c,mat,solid)
 end
 local function label(p,words,tint)
  local g=Instance.new("SurfaceGui") g.Name="Enamel" g.Face=Enum.NormalId.Back
- g.CanvasSize=Vector2.new(800,math.floor(p.Size.Y/p.Size.X*800)) g.Parent=p
+ -- TextScaled caps glyph height. Keep the painted digits proportional
+ -- on round badges, narrow stall signs and the wide dispatch board.
+ local w=math.min(760,math.floor(128*p.Size.X/p.Size.Y))
+ g.CanvasSize=Vector2.new(w,math.floor(p.Size.Y/p.Size.X*w)) g.Parent=p
  local l=Instance.new("TextLabel") l.Name="Sign" l.Size=UDim2.fromScale(1,1) l.BackgroundTransparency=1
  l.TextScaled=true l.Text=words l.TextColor3=tint
- pcall(function() l.Font=Enum.Font.RobotoSlab end)
+ if Enum.Font then l.Font=Enum.Font.RobotoCondensed end
  l.Parent=g
 end
+-- Layered fixtures are anchored and share the same lifetime as the shed.
+-- Local motion and sound live in StationFX. No per-frame server replication.
+local enamel,brass,warm=rgb(39,72,70),rgb(186,133,67),rgb(255,199,114)
+local function fixtureLight(p,color,range,power)
+ local lamp=Instance.new("PointLight")
+ lamp.Color=color lamp.Brightness=power lamp.Range=range lamp.Enabled=false lamp.Parent=p
+end
+local function pipe(g,n,a,b,diameter,color,material)
+ local cf=F((a+b)/2,b)*A(0,pi/2,0)
+ return cyl(g,n,cf,(a-b).Magnitude+.06,diameter,color,material or M.Metal)
+end
+local function repairBench(m,bay,pilot,patch)
+ local base=F(-8.8,0,-97.2)
+ part(m,"Repair desk",base*F(0,1.43,0),3.65,2.81,1.94,green,M.Metal,true)
+ part(bay,"Vise top",base*F(0,2.96,0),4.13,.27,2.3,ash,M.WoodPlanks)
+ for i=0,2 do
+  local y=.74+i*.79
+  part(bay,"Tool drawer",base*F(0,y,1),3.37,.71,.13,if i==2 then rust else enamel,M.Metal)
+  part(bay,"Brass pull",base*F(0,y+.09,1.15),1.36,.14,.19,brass,M.Metal)
+  for _,s in {-1,1} do cyl(bay,"Pin",base*F(1.49*s,y,1.1)*A(0,pi/2,0),.08,.13,steel,M.Metal) end
+ end
+ -- A plan of the radial stalls sits under a gooseneck lamp.
+ local plan=base*F(-.27,3.12,.04)*A(0,.19,0)
+ part(bay,"Plan",plan,2.26,.035,1.55,cream,M.Fabric)
+ for i=-4,4 do
+  part(bay,"Plan line",plan*F(0,.021,.32)*A(0,i*pi/9,0)*F(0,0,-.6),.027,.02,.58,green,M.SmoothPlastic)
+ end
+ cyl(bay,"Pit drawing",plan*F(0,.024,.32)*A(0,0,pi/2),.02,.47,green,M.SmoothPlastic)
+ cyl(bay,"Plan roll",plan*F(0,.17,-.62),2.37,.29,cream,M.Fabric)
+ local post=base*F(1.49,0,-.68)
+ cyl(bay,"Foot",post*F(0,3.23,0)*A(0,0,pi/2),.28,.72,rail,M.Metal)
+ pipe(bay,"Stem",post*V(0,3.26,0),post*V(.33,5.2,0),.13,brass)
+ pipe(bay,"Elbow",post*V(.33,5.2,0),post*V(-.57,5.54,.35),.13,brass)
+ local shade=post*F(-.57,5.29,.35)*A(0,0,pi/2-.38)
+ cyl(bay,"Enamel shade",shade,.4,.68,green,M.Metal)
+ cyl(bay,"Rolled lip",shade*F(-.22,0,0),.12,1.07,green,M.Metal)
+ fixtureLight(cyl(pilot,"Desk lamp",shade*F(-.31,0,0),.18,.72,warm,M.Neon),warm,10,1.49)
+ -- Offcuts and stacks of spare flashing left once the roof's patched.
+ for i=0,3 do
+  part(patch,"Spare sheet",base*F(-2.8,.26+i*.18,0)*A(0,.12*i,0),1.43,.12,4.21,if i%2==0 then green else ash,M.Metal)
+ end
+end
+
+local function rainDamage(g,at,y)
+ -- Overlapping pools sit on the shop floor. They do not supply clean water.
+ local flat=A(0,0,pi/2)
+ for i=0,3 do
+  local p=cyl(g,if i==0 then "Pool" else "Spill",at*F(math.sin(i*2)*1.23,y+.014+i*.004,math.sin(i*4)*.68)*flat,
+   .022,if i==0 then 2.64 else 1.54-i*.18,rgb(64,70,61),M.Glass)
+  p.Reflectance=.19
+ end
+end
+
+local function pressureWorks(bay,live,boost)
+ local along,up=A(0,pi/2,0),A(0,0,pi/2)
+ -- Heavy bus ducts and conductors terminate at the governor pedestal.
+ local origin=F(8.21,3.69,-107.21)
+ for i=0,7 do
+  local angle=i*pi/4
+  cyl(bay,"Seat stud",origin*F(1.54*math.cos(angle),1.54*math.sin(angle),1.58)*along,.23,.19,steel,M.Metal)
+ end
+ for _,d in {-1,1} do
+  local a=origin*V(.89*d,.86,-.63)
+  local b=origin*V(.89*d,3.8,-1.17)
+  local c=origin*V(.89*d,4.75,-2.92)
+  local e=origin*V(.89*d,4.75,-6.7)
+  pipe(live,"Bus",a,b,.54,brass)
+  pipe(live,"Bend",b,c,.54,brass)
+  pipe(live,"Return",c,e,.54,brass)
+  for j=0,2 do cyl(live,"Insulator",F(a:Lerp(b,.32+.12*j))*up,.18,.84,green,M.SmoothPlastic) end
+  cyl(live,"Coupler",F(c)*along,.61,.88,tar,M.Metal)
+ end
+ for i=0,8 do
+  local a=(i-4)*.48
+  part(live,"Division",origin*F(0,0,2.225)*A(0,0,a)*F(0,.74,0),.048,.15,.035,tar,M.Metal)
+ end
+ fixtureLight(live.Gauge,rgb(151,232,200),6,.66)
+ -- The intake above the center dock illuminates No. 6, not the whole shed.
+ for _,s in {-1,1} do
+  local f=F(V(s*6.94,19.38,-103.46),V(s*3.2,10.5,-116.2))
+  part(bay,"Bridle",F(s*6.94,22.5,-103.5),.22,6.47,.31,steel,M.Metal)
+  cyl(bay,"Hood",f*along,1.22,2.01,tar,M.Metal)
+  local lens=cyl(live,"Inspection light",f*F(0,0,-.68)*along,.21,1.71,warm,M.Neon)
+  local spot=Instance.new("SpotLight")
+  spot.Face=Enum.NormalId.Right spot.Angle=92 spot.Range=35 spot.Brightness=1.49
+  spot.Enabled=false spot.Color=rgb(255,218,166) spot.Parent=lens
+ end
+ -- Raise a separate exhaust riser through the roof above each turbine.
+ -- Existing smoke sources move to the two outlets, leaving the cab clear.
+ for _,port in boost:GetChildren() do
+  if port.Name~="Vent" then continue end
+  local z=port.CFrame.Position.Z
+  local side=if z< -170 then -1 else 1
+  local x=side*9.8
+  local foot=V(0,25.72,z)
+  local elbow=V(x,25.72,z)
+  local h=if side==1 then 43 else 47
+  pipe(boost,"Turbine cap",V(0,23.2,z),foot,4,tar)
+  pipe(boost,"Header",foot,elbow,2.89,brass)
+  for i=0,2 do cyl(boost,"Union",F(foot:Lerp(elbow,.21+i*.33)),.45,3.58,rail,M.Metal) end
+  pipe(boost,"Riser",elbow,V(x,h,z),3.61,steel)
+  cyl(boost,"Collar",F(x,30.87,z)*up,1.3,6.18,tar,M.Metal)
+  for j=0,3 do
+   cyl(boost,"Stack band",F(x,32.14+(h-33)*j/3,z)*up,1.34,3.95,if j%2==1 then orange else cream,M.Metal)
+  end
+  cyl(boost,"Rim",F(x,h,z)*up,.42,4.34,rail,M.Metal)
+  port.CFrame=F(x,h+.24,z)*up
+  port.Smoke.Color=rgb(229,227,215)
+  port.Smoke.Opacity=.145 port.Smoke.Size=4.5 port.Smoke.RiseVelocity=9
+ end
+end
+
+local function crownLights(g)
+ -- The luminous outline follows the steel frame. The settlement's own
+ -- enamel nameplate remains below it, clear of the star and the wings.
+ local cf=F(0,40.68,-103.53)
+ local face=A(0,pi/2,0)
+ for _,side in {-1,1} do
+  part(g,"Roof frame",cf*F(side*3.3,-6.69,-1.1),.68,7.33,2.21,rail,M.Metal)
+  for i=0,2 do
+   local f=cf*F(side*(10.5-i*.58),1.2-i*1.46,-.72)
+   part(g,"Fin",f,9.8-i*1.68,1.26,.92,enamel,M.Metal)
+   part(g,"Inlay",f*F(0,0,.52),9.4-i*1.68,.26,.21,warm,M.Neon)
+  end
+ end
+ cyl(g,"Star bezel",cf*face,1.82,16.65,brass,M.Metal)
+ cyl(g,"Porcelain",cf*F(0,0,.86)*face,.37,15.61,enamel,M.Metal)
+ local function tip(i)
+  local a,r=i*pi/5,if i%2==0 then 6.61 else 2.93
+  return cf*V(math.sin(a)*r,math.cos(a)*r,1.31)
+ end
+ for i=0,9 do
+  local a,b=tip(i),tip(i+1)
+  pipe(g,"Star outline",a,b,.53,warm,M.Neon)
+  if i%2==0 then pipe(g,"Star ray",a,cf*V(0,0,1.31),.22,brass) end
+ end
+ for i=0,23 do
+  local a=i*pi/12
+  local p=part(g,"Marquee",cf*F(7.27*math.cos(a),7.27*math.sin(a),1.17),.41,.41,.41,rgb(255,238,182),M.Neon)
+  p.Shape=Enum.PartType.Ball
+ end
+ local lens=cyl(g,"Downlight",cf*F(0,-7.77,2)*A(0,0,pi/2),.64,1.33,warm,M.Neon)
+ fixtureLight(lens,warm,18,1.75)
+end
+
+-- The two coaches are hollow even before settlers arrive. The open
+-- doorway never seals around a player if the last family leaves town.
+local function coach(wall,home,base,side)
+ local c=if side==1 then green else rust
+ local function shell(name,x,y,z,w,h,d,color,mat,solid)
+  return part(wall,name,base*F(-side*x,y,z),w,h,d,color,mat,solid)
+ end
+ local function kit(name,x,y,z,w,h,d,color,mat)
+  return part(home,name,base*F(-side*x,y,z),w,h,d,color,mat)
+ end
+ shell("Car floor",0,1.43,0,7.6,.48,24,c,M.WoodPlanks,true)
+ shell("Car roof",0,9.29,0,8,.44,24.31,rail,M.Metal,true)
+ shell("Car wall",-3.61,5.4,0,.34,7.66,24,c,nil,true)
+ for _,s in {-1,1} do
+  shell("Bulkhead",0,5.4,s*11.83,7.37,7.66,.38,c,nil,true)
+  shell("Door jamb",3.66,5.38,s*3.13,.56,7.66,.45,steel,M.Metal,true)
+  shell("Coach panel",3.61,3.18,s*7.61,.34,3.02,8.79,c,nil,true)
+  shell("Coach panel",3.61,8.26,s*7.61,.34,1.66,8.79,c,nil,true)
+  shell("Coach panel",3.61,6.04,s*4.55,.34,2.74,2.65,c,nil,true)
+  shell("Coach panel",3.61,6.04,s*10.4,.34,2.74,3.12,c,nil,true)
+  shell("Dusty glass",3.61,6.04,s*7.35,.13,2.74,2.98,green,M.Glass,true).Transparency=.51
+  shell("Transom",3.71,6.61,s*7.35,.24,.14,3.16,steel,M.Metal)
+  shell("Window post",3.71,6.04,s*7.35,.24,2.77,.14,steel,M.Metal)
+  shell("Sill",3.75,4.64,s*7.35,.52,.17,3.21,ash,M.Wood)
+  for _,z in {4,5,9,10,11} do shell("Beading",3.82,5.38,s*z,.16,7.45,.19,rail) end
+  for _,z in {6,9} do
+   cyl(wall,"Axle",base*F(0,1,s*z),7.24,.62,rail)
+   for _,x in {-3.42,3.42} do cyl(wall,"Flange",base*F(x,.79,s*z),.48,1.63,tar,M.Metal) end
+  end
+  -- Beds sit on the rear wall. Keep a continuous aisle from end to end.
+  kit("Footlocker",-1.86,2.17,s*7.21,2.62,1,7.08,ash,M.WoodPlanks)
+  kit("Ticking",-1.86,2.92,s*7.21,2.56,.49,6.9,cream,M.Fabric)
+  kit("Bedroll",-1.86,3.22,s*6.61,2.68,.16,5.71,if s==side then green else rust,M.Fabric)
+  local pillow=kit("Linen",-1.86,3.31,s*10,2.27,.49,1.23,rgb(221,205,163),M.Fabric)
+  local shape=Instance.new("SpecialMesh")
+  shape.MeshType=Enum.MeshType.Sphere shape.Parent=pillow
+  for i=0,1 do kit("Stripe",-1.86,3.315,s*(7.86+i*.43),2.6,.05,.21,ash,M.Fabric) end
+  kit("Curtain",3.28,6,s*8.59,.19,3.44,.59,if side==1 then rust else cream,M.Fabric)
+  kit("Rail",3.24,7.74,s*7.32,.19,.19,3.7,brass,M.Metal)
+  -- Salvaged cedar lining covers the interior after occupation. The
+  -- shell stays rusty outside. Each end has a different owner.
+  kit("Cedar lining",-3.38,5.42,s*5.83,.11,7.49,11.66,rgb(152,120,82),M.WoodPlanks)
+  kit("Headboard",0,5.42,s*11.56,6.74,7.49,.12,if side==1 then green else rgb(101,72,57),M.WoodPlanks)
+  for i=0,2 do kit("Furring",-3.28,5.42,s*(2.73+i*3.87),.17,7.49,.16,rail,M.Wood) end
+  kit("Chair rail",0,4.14,s*11.44,6.72,.16,.12,brass,M.Metal)
+  kit("Ledge",-.5,4.42,s*11.12,5.61,.17,.64,ash,M.Wood)
+  -- A sun-bleached postcard on a thumbtack above each pillow.
+  local f=base*F(side*1.1,6.49,s*11.4)*A(0,if s>0 then pi else 0,s*.046)
+  local function printLayer(name,x,y,z,w,h,col)
+   part(home,name,f*F(x,y,z),w,h,.032,col,M.SmoothPlastic)
+  end
+  printLayer("Walnut frame",0,0,0,3.13,2.21,tar)
+  printLayer("Mat",0,0,.03,2.94,2,cream)
+  printLayer("Sky",0,0,.05,2.72,1.8,if side*s==1 then enamel else rgb(170,81,39))
+  cyl(home,"Sun",f*F(.67*side*s,.19,.079)*A(0,pi/2,0),.04,.88,cream,M.SmoothPlastic)
+  printLayer("Plain",0,-.57,.1,2.71,.65,rgb(173,96,42))
+  for i=1,4 do
+   local h=({.39,.64,.23,.15})[i]
+   printLayer("Bluff",(i*.56-1.54)*s*side,-.5+h*.5,.13,.57,h,rust)
+  end
+  printLayer("Foreground",0,-.72,.17,2.71,.34,rail)
+  if side*s==1 then
+   local up=A(0,0,pi/2)
+   cyl(home,"Tin cup",base*F(-side*1.29,4.83,s*11.04)*up,.63,.57,cream,M.Metal)
+   cyl(home,"Rim",base*F(-side*1.29,5.16,s*11.04)*up,.06,.64,enamel,M.Metal)
+   cyl(home,"Inside",base*F(-side*1.29,5.2,s*11.04)*up,.04,.48,tar,M.Metal)
+   for i=1,3 do kit("Paperback",-.47-i*.21,4.94,s*11.11,.2,.92,.46,({green,rust,ash})[i],M.Fabric) end
+  else
+   kit("Suitcase",1.53,2.39,s*10.59,2.41,1.44,1.58,rgb(133,73,42),M.Leather)
+   for _,x in {.81,2.29} do kit("Strap",x,2.4,s*10.59,.2,1.49,1.64,rail,M.Leather) end
+   kit("Handle",1.53,3.23,s*10.59,.86,.23,.17,brass,M.Metal)
+  end
+  kit("Quilt",-1.86,3.39,s*4.64,2.72,.27,1.54,if s*side>0 then rgb(163,60,35) else enamel,M.Fabric)
+  for i=-1,1 do kit("Band",-1.86,3.55,s*(4.64+i*.28),2.71,.04,.097,cream,M.Fabric) end
+  kit("Support",4.09,5.42,s*4.14,.22,7.56,.26,brass,M.Metal)
+ end
+ for i=0,3 do
+  local stair=kit("Porch",4.18+i*1.17,1.49-i*.34,0,1.22,.33,6.19,ash,M.WoodPlanks)
+  stair.CanCollide=true
+ end
+ part(home,"Awning",base*F(-side*5.73,9.16,0)*A(0,0,side*.11),5,.27,8.61,orange)
+ kit("Wall cupboard",-2.65,3.2,0,1.43,3.09,4.64,enamel,M.Metal)
+ for i=1,3 do
+  kit("Drawer",-1.91,1.24+i,0,.12,.89,4.43,green,M.Metal)
+  kit("Handle",-1.82,1.24+i,0,.13,.16,1.32,brass,M.Metal)
+ end
+ local function lamp(x,y,z,range)
+  local p=base*F(-side*x,y,z)*A(0,0,pi/2)
+  cyl(home,"Base",p*F(-.72,0,0),.26,.91,rail,M.Metal)
+  cyl(home,"Cap",p*F(.72,0,0),.26,1.06,rail,M.Metal)
+  fixtureLight(cyl(home,"Lantern",p,1.21,.58,warm,M.Neon),warm,range,1.27)
+  for i=0,3 do
+   local v=p*A(i*pi/2,0,0)*F(0,.36,0)
+   cyl(home,"Cage",v,1.37,.076,brass,M.Metal)
+  end
+  cyl(home,"Bail",p*F(.91,0,0),.22,.36,tar,M.Metal)
+ end
+ lamp(-2.39,5.63,.81,14)
+ lamp(4.45,6.75,-3.48,12)
+end
+
 -- Center dock. Local +Z faces the pit. Wheel contact is at rail height.
 function Yard.engine(train,live,boost,body)
  local along,up=A(0,-pi/2,0),A(0,0,pi/2)
@@ -51,7 +300,7 @@ function Yard.engine(train,live,boost,body)
   for i=0,3 do drum("Cooling ring",0,21+i*.65,z,.56,5.4-i*.43,if i%2==0 then black else steel,up) end
   local port=cyl(boost,"Vent",body*F(0,23.4,z)*up,.12,3.84,tar,M.Metal)
   local vapor=Instance.new("Smoke")
-  vapor.Color=ivory vapor.Opacity=.065 vapor.Size=2 vapor.RiseVelocity=5 vapor.Enabled=false vapor.Parent=port
+  vapor.Name="Smoke" vapor.Color=ivory vapor.Opacity=.065 vapor.Size=2 vapor.RiseVelocity=5 vapor.Enabled=false vapor.Parent=port
  end
  block("Cab",0,16,17,13.4,9.1,15.8,black,nil,true)
  block("Cab apron",0,14.2,23,13.6,4.9,6.5,paint)
@@ -108,7 +357,16 @@ function Yard.engine(train,live,boost,body)
   -- Broad swept pilot with worn bright wear strips.
   local cf=body*F(4.42*s,3.79,38.7)*A(0,.33*s,0)*A(-.25,0,0)
   part(train,"Plow",cf,9.41,6.59,.68,rail,M.Metal,true)
-  for j=-1,1 do part(train,"Guard",cf*F(j*3.55,0,.46),.94,6.72,.44,ivory,M.Metal) end
+  for j=-1,1 do
+   local f=cf*F(j*3.55,0,.46)
+   part(train,"Guard",f,.91,6.72,.44,ivory,M.Metal)
+   part(train,"Iron edge",f*F(0,-.11,.246),.52,5.98,.12,steel,M.Metal)
+   for _,y in {-2.56,2.56} do cyl(train,"Button",f*F(0,y,.38)*along,.16,.23,brass,M.Metal) end
+  end
+  block("Bracket",s*1.05,8.4,37.19,.49,.59,4.05,steel)
+  for i=0,2 do
+   block("Badge wing",s*(2.81-i*.31),9.05-i*.38,39.38,3.61-i*.61,.2,.22,ivory)
+  end
   for _,y in {-3.16,3.19} do part(train,"Wear bar",cf*F(0,y,.59),9.44,.52,.58,ivory,M.Metal) end
  end
   -- Rounded shoulders and a sun-faded stripe carry across the nose. The
@@ -146,6 +404,10 @@ function Yard.engine(train,live,boost,body)
    drum("Bolt",s*7.85,12.3+k*.63,24.33,.29,.2,steel)
   end
  end
+ drum("Nose badge",0,8.93,39.48,.55,2.92,brass,along)
+ drum("Nose roundel",0,8.93,39.83,.23,2.54,enamel,along)
+ local number=block("Number",0,8.93,39.99,1.44,1.95,.08,enamel)
+ label(number,"6",ivory)
  block("Deck chase",0,10.83,29.46,2.28,2.18,6.58,rail)
  block("Center mullion",0,18.53,25.21,.44,3.34,.64,steel,A(-.09,0,0))
  drum("Visor",0,20.87,25.42,13.37,1.25,steel)
@@ -158,7 +420,7 @@ function Yard.engine(train,live,boost,body)
   drum("Lamp housing",0,14.28,25.31+a[1],.72,a[2],a[3],along)
  end
  local lens=cyl(live,"Pilot lamp",body*F(0,14.28,27.66)*along,.23,2.24,cream,M.Neon)
- local lamp=Instance.new("PointLight") lamp.Brightness=1.42 lamp.Range=30 lamp.Color=cream lamp.Enabled=false lamp.Parent=lens
+ local lamp=Instance.new("PointLight") lamp.Brightness=.84 lamp.Range=25 lamp.Color=cream lamp.Enabled=false lamp.Parent=lens
 end
 -- Main and sidings use analytic center lines. Offset each rail along
 -- the normal at BOTH ends, so adjacent chords share their actual endpoints.
@@ -325,6 +587,7 @@ function Yard.build(root,layout,preview,feeder)
  local bay=folder(m,"Engine shed")
  local train=folder(m,"No. 6")
  local patch=folder(m,"Patch")
+ local leaks=folder(m,"Leaks")
  local pilot=folder(m,"Pilot")
  local live=folder(m,"Live")
  local overdrive=folder(m,"Overdrive")
@@ -481,7 +744,12 @@ function Yard.build(root,layout,preview,feeder)
     local start=r+j*11.5
     local gap=(i*7+k*3+j*5)%9<2
     slice(if gap then patch else bay,"Tin",i,start,start+11.5,height+1.36,.26,if gap then green elseif (i+k+j)%3==0 then rust else rail,M.CorrodedMetal,gap)
-    if not gap then
+    if gap then
+     local cf=at(-half*.58,height-.22,start+.73)
+     part(leaks,"Torn sheeting",cf*A(-1.13,0,.17),3.13,.17,4.1,rust)
+     for rib=-1,1 do part(leaks,"Rib",cf*A(-1.13,0,.17)*F(rib*.94,-.12,0),.14,.16,4.1,rail) end
+     for rib=-2,2 do part(patch,"Crimp",at(rib*half*.38,height+1.53,start+5.75),.15,.12,11.54,steel,M.Metal) end
+    else
      for q=-1,1 do part(bay,"Seam",at(q*half*.66,height+1.52,start+5.75),.18,.16,11.46,steel,M.Metal) end
     end
    end
@@ -527,6 +795,12 @@ function Yard.build(root,layout,preview,feeder)
   end
  end
  m.PrimaryPart=part(m,"Lintel",F(0,26.35,-103),20.7,.41,.65,rail)
+ -- The first missing sheets sit above the approach, the future bunks
+ -- and the repair shop. Anchor each leak beneath its opening.
+ for _,x in {-4.13,4.31} do rainDamage(leaks,F(x,0,-106.05),.32) end
+ rainDamage(leaks,spoke(1,85)*F(7,0,0),.62)
+ rainDamage(leaks,spoke(-1,98)*F(-6.34,0,0),.62)
+ repairBench(m,bay,pilot,patch)
  local body=F(0,.673,-151)
  Yard.engine(train,live,overdrive,body)
  local along=A(0,-pi/2,0)
@@ -539,6 +813,8 @@ function Yard.build(root,layout,preview,feeder)
  cyl(live,"Gauge",plug*F(0,0,2.1)*along,.21,1.85,rgb(125,226,189),M.Neon)
  part(live,"Needle",plug*F(.23,.29,2.23)*A(0,0,-.63),.15,1.03,.1,tar,M.Metal)
  for _,h in {2.94,4.4} do cyl(train,"Coupling",F(8.3,h,-110.34),2.35,.66,rust) end
+ pressureWorks(bay,live,overdrive)
+ crownLights(beacon)
  -- The fixed feeder runs at the edge of the dock to a pole on the bridge.
  local pole=part(hub,"Feeder",F(7.78,10.14,8),1.67,.44,1,steel,M.Metal)
  part(hub,"Pole",F(7.78,5.16,8),.44,9.82,.38,rail)
@@ -620,10 +896,14 @@ function Yard.build(root,layout,preview,feeder)
  -- Suspension lamps along the turntable rim. Each strand sags between posts.
  local prior
  for j=0,48 do
+  -- Two short final spans end beside the dock. No mast or wire in
+  -- the trackway at the north end of the turntable.
+  if math.abs(j-24)<2 then prior=nil continue end
   local cf=radial(-162+j*324/48,46.12)
-  local y=7.6-.86*math.sin((j%6)*pi/6)
+  local sag=if math.abs(j-24)<6 then (math.abs(j-24)-2)/4 else (j%6)/6
+  local y=7.6-.86*math.sin(sag*pi)
   local point=cf.Position+V(0,y,0)
-  if j%6==0 then part(live,"Light mast",cf*F(0,3.85,0),.15,7.7,.15,rail,M.Metal) end
+  if j%6==0 or math.abs(j-24)==2 then part(live,"Light mast",cf*F(0,3.85,0),.15,7.7,.15,rail,M.Metal) end
   if prior then
    part(live,"Wire",F((point+prior)/2,point),.054,.054,(point-prior).Magnitude,tar,M.Metal)
   end
@@ -677,25 +957,25 @@ function Yard.build(root,layout,preview,feeder)
  box("Door",-3.1,4.1,4.41,3.63,6.44,.24,rail,M.DiamondPlate)
  for i=0,5 do box("Vent",3.15,4+i*.44,4.48,3.82,.22,.33,rail) end
  local tank=folder(m,"Water tower")
- local base=F(-57,0,16)
+ local waterBase=F(-57,0,16)
  for _,x in {-1,1} do
   for _,z in {-1,1} do
-   part(tank,"Concrete shoe",base*F(x*3.64,1.2,z*3.64),2,2.43,2,grout,M.Concrete,true)
-   part(tank,"Support",base*F(x*3.64,9,z*3.64),.87,14.64,.87,rail,M.Metal,true)
+   part(tank,"Concrete shoe",waterBase*F(x*3.64,1.2,z*3.64),2,2.43,2,grout,M.Concrete,true)
+   part(tank,"Support",waterBase*F(x*3.64,9,z*3.64),.87,14.64,.87,rail,M.Metal,true)
   end
   for i=0,1 do
    local y=5.2+i*6.71
    for _,s in {-1,1} do
-    part(tank,"Brace",base*F(0,y,x*3.64)*A(0,0,.731*s),.27,9.94,.24,rust)
-    part(tank,"Brace",base*F(x*3.64,y,0)*A(.731*s,0,0),.25,9.94,.24,rust)
+    part(tank,"Brace",waterBase*F(0,y,x*3.64)*A(0,0,.731*s),.27,9.94,.24,rust)
+    part(tank,"Brace",waterBase*F(x*3.64,y,0)*A(.731*s,0,0),.25,9.94,.24,rust)
    end
   end
  end
- part(tank,"Service deck",base*F(0,16.12,0),11.52,.65,11.52,rail,M.WoodPlanks,true)
- cyl(tank,"Drum",base*F(0,20.58,0)*flat,8.8,10.25,green,M.CorrodedMetal,true)
- cyl(tank,"Drain",base*F(0,8,0)*flat,16,.95,rust)
- for i=-2,2 do cyl(tank,"Band",base*F(0,20.58+i*2,0)*flat,.26,10.56,rail,M.Metal) end
- for i=0,5 do cyl(tank,"Crown",base*F(0,25.08+i*.32,0)*flat,.36,11.23-i*1.74,spall,M.Metal) end
+ part(tank,"Service deck",waterBase*F(0,16.12,0),11.52,.65,11.52,rail,M.WoodPlanks,true)
+ cyl(tank,"Drum",waterBase*F(0,20.58,0)*flat,8.8,10.25,green,M.CorrodedMetal,true)
+ cyl(tank,"Drain",waterBase*F(0,8,0)*flat,16,.95,rust)
+ for i=-2,2 do cyl(tank,"Band",waterBase*F(0,20.58+i*2,0)*flat,.26,10.56,rail,M.Metal) end
+ for i=0,5 do cyl(tank,"Crown",waterBase*F(0,25.08+i*.32,0)*flat,.36,11.23-i*1.74,spall,M.Metal) end
  -- A broken arc of tipped cars. The same transforms reserve footprints in Rules.
  for i,car in layout do
   local base=F(car.x,if car.z>60 then 4.54 else 4.12,car.z)*A(0,car.angle,0)*A(0,0,if i%2==0 then 1.51 else -1.52)
@@ -721,14 +1001,7 @@ function Yard.build(root,layout,preview,feeder)
  end
  -- One upright car on each outer siding becomes an occupied home after dawn.
  for _,side in {-1,1} do
-  local base=spoke(3*side,89)*F(0,5.08,0)
-  part(wall,"Bunk car",base,7.3,7.21,24,if side==1 then green else rust,nil,true)
-  for j=-11,11 do part(wall,"Beading",base*F(-side*3.73,0,j),.24,7.1,.21,rail) end
-  for _,z in {-9,-6,6,9} do cyl(wall,"Axle",base*F(0,-3.71,z),7.2,2,tar) end
-  part(wall,"Sliding door",base*F(-side*3.92,0,0),.21,6.82,6.6,tar)
-  for i=0,3 do part(home,"Porch",base*F(-side*(4.8+i*.78),-3.48-i*.41,0),1.27,.36,7,ash,M.Wood,true) end
-  part(home,"Door",base*F(-side*4.1,0,0),.35,6.59,4.5,ash,M.Wood)
-  part(home,"Awning",base*F(-side*5.81,3.26,0)*A(0,0,side*.23),5,.28,9,orange)
+  coach(wall,home,spoke(3*side,89),side)
  end
  for _,v in home:GetChildren() do v.Transparency=1 v.CanCollide=false v.CanQuery=false end
  cyl(m,"Staff",F(12,9,24)*flat,18,.28,rail)
@@ -749,7 +1022,8 @@ function Yard.update(m,t,C)
  flag.Back.Sign.Text=flag.Enamel.Sign.Text
  local tier=t.reactorTier or (if t.generator then 2 else 0)
  m:SetAttribute("ReactorTier",tier)
- for layer,on in {Patch=t.shed,Pilot=tier>=1,Live=tier>=2,Overdrive=tier>=3,Beacon=tier>=4,Homes=t.pop>0} do
+ m:SetAttribute("RoofSealed",t.shed)
+ for layer,on in {Leaks=not t.shed,Patch=t.shed,Pilot=tier>=1,Live=tier>=2,Overdrive=tier>=3,Beacon=tier>=4,Homes=t.pop>0} do
   for _,v in m[layer]:GetChildren() do
    v.Transparency=if on then 0 else 1
    v.CanCollide=on and (layer=="Patch" or v.Name=="Porch")
