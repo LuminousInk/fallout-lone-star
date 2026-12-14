@@ -1,6 +1,43 @@
 --!strict
 -- Crew leadership is temporary. The save always belongs to the original owner.
 local Party = {}
+-- Preserve only the durable character. Never carry a Player instance,
+-- action timer, prompt or vote into the next connection.
+function Party.recovery(p:any)
+	p.bag=math.floor(p.bag*.6)
+	p.reserve=math.max(20,p.reserve)
+end
+function Party.archive(p:any,q:any):any
+	local copy=table.clone(p)
+	if q.down then
+		-- The server won't have a body to revive after a disconnect. Use
+		-- the normal return-to-yard cost, exactly once, on the saved copy.
+		Party.recovery(copy)
+	elseif p.class>0 then
+		copy.resumeHp=q.hp
+	end
+	return copy
+end
+function Party.depart(s:any,pl:any)
+	local q=s.runtime[pl]
+	local saved=Party.archive(s.people[pl],q)
+	-- This bit stays in memory. The save codec drops it so a cold server
+	-- still waits for the crew to press Resume before starting its clock.
+	saved.returning=q.deployed==true
+	s.offline[tostring(pl.UserId)]=saved
+	s.runtime[pl],s.people[pl],s.votes[pl]=nil,nil,nil
+end
+function Party.profile(s:any,pl:any,rules:any,now:number)
+	local key=tostring(pl.UserId)
+	local p=s.offline[key] or rules.player()
+	s.offline[key]=nil
+	for i=1,12 do p.perks[i]=p.perks[i]==true end
+	local active=p.returning==true and p.class>0
+	local hp=p.resumeHp or rules.health(p)
+	p.resumeHp,p.returning=nil,nil
+	s.people[pl]=p
+	s.runtime[pl]={stream={},hp=hp,grace=now+3,last=-1,limit=0,ready=false,deployed=active}
+end
 function Party.count(runtime: any): number
 	local count=0
 	for _,q in runtime do if q.deployed then count+=1 end end

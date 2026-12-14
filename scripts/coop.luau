@@ -5,6 +5,7 @@
 local CLIENT_COUNT = 2 -- change to 4 for the full party
 -- A separate run can load the day-one route module on this temporary signal.
 local OPENING_SOURCE = nil
+local CONVOY_SOURCE = nil
 local SIGNAL = "_RoundhouseCoopProbe"
 local http = game:GetService("HttpService")
 local test = game:GetService("StudioTestService")
@@ -17,7 +18,7 @@ local signal = RS:WaitForChild("_RoundhouseCoopProbe",15)
 if not signal or not game:GetService("RunService"):IsStudio() then return end
 local Stream=require(RS:WaitForChild("Shared"):WaitForChild("StateStream"))
 local stream,requestAt={},0
-local route=signal:FindFirstChild("Opening") and require(signal.Opening)
+local route=signal:FindFirstChild("Opening") and require(signal:FindFirstChild("Convoy") or signal.Opening)
 local checkpoint,restored,rowPatch,dropped=nil,false,false,false
 local wellSnapshot,dropSnapshot=false,false
 local seq,shots = 0,0
@@ -253,7 +254,7 @@ local rs=game:GetService("ReplicatedStorage")
 local signal=rs:WaitForChild("_RoundhouseCoopProbe")
 local n=signal:GetAttribute("Clients")
 local reports,notices,checks={},{},{}
-local route=signal:FindFirstChild("Opening") and require(signal.Opening)
+local route=signal:FindFirstChild("Opening") and require(signal:FindFirstChild("Convoy") or signal.Opening)
 local started=os.clock()
 local stage,fault,done="boot",nil,false
 local function finish(passed,err)
@@ -661,6 +662,7 @@ local function run()
 	local bridge=attach("RemoteEvent",SIGNAL,rs)
 	bridge:SetAttribute("Clients",CLIENT_COUNT)
 	if OPENING_SOURCE then attach("ModuleScript","Opening",bridge,OPENING_SOURCE) end
+	if CONVOY_SOURCE then attach("ModuleScript","Convoy",bridge,CONVOY_SOURCE) end
 	attach("Script",SIGNAL,game:GetService("ServerScriptService"),serverSource)
 	attach("LocalScript",SIGNAL,game:GetService("StarterPlayer").StarterPlayerScripts,clientSource)
 	local complete,ok,result=false,false,nil

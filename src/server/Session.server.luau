@@ -8,6 +8,7 @@ local Lighting=game:GetService("Lighting")
 local Studio=Run:IsStudio()
 local C,R=require(RS.Shared.Catalog),require(RS.Shared.Rules)
 local Siege=require(script.Parent.Siege)
+local Fleet=require(script.Parent.Fleet)
 local Stream=require(RS.Shared.StateStream)
 local Clock=require(RS.Shared.ActionClock)
 local Saves=require(script.Parent.Saves)
@@ -49,7 +50,7 @@ function s.revive(pl,reset)
  q.hp=R.health(s.people[pl])
  if reset then
   if s.root(pl) then pl.Character:PivotTo(origin()) end
-  local p=s.people[pl] p.bag=math.floor(p.bag*.6) p.reserve=math.max(20,p.reserve)
+  Party.recovery(s.people[pl])
  else q.hp=math.ceil(q.hp*.6) end
 end
 local preview=workspace:FindFirstChild("Preview")
@@ -92,10 +93,10 @@ local function newPhase(phase,raid,preparation,dawnNews)
 end
 local function snapshot()
  local people=table.clone(s.offline)
- for pl,p in s.people do people[tostring(pl.UserId)]=p end
+ for pl,p in s.people do people[tostring(pl.UserId)]=Party.archive(p,s.runtime[pl]) end
  local now=os.clock()
  local remaining=math.clamp(phaseEnd-now,0,C.seconds[s.t.phase])
- return {yardLayout=2,freight=true,town=s.t,buildings=s.b,people=people,stock=s.stock,
+ return {yardLayout=2,freight=true,town=s.t,buildings=s.b,people=people,stock=s.stock,fleet=Fleet.capture(s.cars,s.t),
   preparation=if s.t.phase~=3 and not s.t.won then remaining else nil,
   raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,remaining)}
 end
@@ -108,12 +109,7 @@ local function writeCampaign()
  busy=false
 end
 local function profile(pl)
- local key=tostring(pl.UserId)
- local p=s.offline[key] or R.player()
- s.offline[key]=nil
- for i=1,12 do p.perks[i]=p.perks[i]==true end
- s.people[pl]=p
- s.runtime[pl]={stream={},hp=R.health(p),grace=os.clock()+3,last=-1,limit=0,ready=false}
+ Party.profile(s,pl,R,os.clock())
 end
 local function restore(record)
  s.clearEnemies() s.built:ClearAllChildren()
@@ -143,7 +139,11 @@ local function restore(record)
  -- Older FLS2 saves did not record the wave. Give the party the dusk phase
  -- to regroup before determining the size of the replacement wave.
  newPhase(if s.t.phase==3 and not raid then 2 else s.t.phase,raid,record and record.preparation)
- s.restocks() s.updateYard()
+ s.restocks()
+ -- Loading is not a new dawn. Restore exact balances after the normal
+ -- restock event and discard all seats and cargo from the previous run.
+ for _,car in s.cars do Fleet.restore(car,record and record.fleet) end
+ s.updateYard()
 end
 local loading=false
 local function join(pl)
@@ -202,7 +202,7 @@ Players.PlayerRemoving:Connect(function(pl)
  end
  if q.prompt then q.prompt:Destroy() end
  if q.car then s.exitCar(pl,q.car) end
- s.offline[tostring(pl.UserId)]=s.people[pl] s.runtime[pl]=nil s.people[pl]=nil s.votes[pl]=nil
+ Party.depart(s,pl)
  s.leader=Party.elect(s.runtime,s.leader)
  s.regrid()
  if Party.count(s.runtime)==0 then task.spawn(writeCampaign) elseif not s.t.won then s.pledge() end

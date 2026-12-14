@@ -2,6 +2,7 @@
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
 local Stock=require(script.Parent.Stock)
+local Fleet=require(script.Parent.Fleet)
 local Props=require(script.Parent.Props)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
@@ -172,8 +173,7 @@ function Frontier.install(s)
  local cars={}
  s.cars=cars
  local function leave(pl,car)
-  if car.driver==pl then car.driver=nil car.speed=0 car.turn=0 car.throttle=0 end
-  if car.passenger==pl then car.passenger=nil end
+  Fleet.leave(car,pl)
   local q=s.runtime[pl]
   if q then q.car=nil end
   local root=s.root(pl)

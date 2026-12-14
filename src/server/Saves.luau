@@ -8,6 +8,7 @@ local Rules = require(Shared:WaitForChild("Rules"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Siege = require(script.Parent.Siege)
 local Stock = require(script.Parent.Stock)
+local Fleet = require(script.Parent.Fleet)
 local Saves = {}
 local VERSION = 2
 local CODE = "FLS2"
@@ -70,6 +71,10 @@ local function person(src: any): any
 	end
 	for i = 1, #Catalog.perks do
 		p.perks[i] = src.perks[i] == true
+	end
+	if src.resumeHp~=nil then
+		check(p.class>0,"inactive health")
+		p.resumeHp=num(src.resumeHp,1,Rules.health(p),"returning health")
 	end
 	return p
 end
@@ -221,6 +226,7 @@ local function clean(record: any): any
 	out.freight=record.freight
 	out.raid = Siege.validate(record.raid, out.town, Catalog.enemies)
 	out.stock = Stock.validate(record.stock, out.town)
+	out.fleet = Fleet.validate(record.fleet, out.town)
 	if record.preparation~=nil then
 		check(out.town.phase~=3 and not out.town.won,"preparation phase")
 		out.preparation=num(record.preparation,0,Catalog.seconds[out.town.phase],"preparation seconds",true)

@@ -15,6 +15,8 @@ if($files.Count){
  & .\.tools\luau-compile.exe --null @files
  if($LASTEXITCODE){throw "Luau compilation failed"}
 }
+& node tests/globals.cjs
+if($LASTEXITCODE){throw 'Undeclared Luau globals'}
 if(Test-Path tests/rules.luau) {& .\.tools\luau.exe tests/rules.luau; if($LASTEXITCODE){throw 'Rules tests failed'}}
 & .\.tools\rojo.exe sourcemap -o sourcemap.json
 & .\.tools\rojo.exe build -o "build\$Name.rbxl"

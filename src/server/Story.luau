@@ -79,8 +79,8 @@ function Story.install(s)
    t.difficulty=d.difficulty
    t.scrap=({38,22,10})[d.difficulty]
   end
-  if p.class==0 then R.origin(p,d.id) end
-  q.deployed=true q.hp=R.health(p) q.grace=os.clock()+4
+  if p.class==0 then R.origin(p,d.id) q.hp=R.health(p) end
+  q.deployed=true q.grace=os.clock()+4
   s.outfit(pl) s.regrid()
   return true
  end

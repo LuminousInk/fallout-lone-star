@@ -8,11 +8,12 @@ local R=require("../src/shared/Rules")
 local C=require("../src/shared/Catalog")
 local Siege=require("../src/server/Siege")
 local Stock=require("../src/server/Stock")
+local Fleet=luau.load(fs.readFile("src/server/Fleet.luau"),{environment={CFrame=rb.CFrame},debugName="Fleet"})()
 local shared={Rules=R,Catalog=C}
 function shared:WaitForChild(k) return self[k] end
 local services={RunService={IsStudio=function() return true end},ReplicatedStorage={Shared=shared,WaitForChild=shared.WaitForChild},
  HttpService={JSONEncode=function(_,v) return serde.encode("json",v) end,JSONDecode=function(_,v) return serde.decode("json",v) end}}
-local env={game={GetService=function(_,k) return services[k] end},script={Parent={Siege=Siege,Stock=Stock}},require=function(v) return v end}
+local env={game={GetService=function(_,k) return services[k] end},script={Parent={Siege=Siege,Stock=Stock,Fleet=Fleet}},require=function(v) return v end}
 local Saves=luau.load(fs.readFile("src/server/Saves.luau"),{environment=env,debugName="Saves"})()
 local function session(day,crew)
 	local t=R.town()
@@ -146,3 +147,38 @@ local _,cleared=cycle(last,{})
 assert(R.finish(cleared.t,true,false) and cleared.t.won)
 assert(Siege.capture(cleared,{},0,0)==nil)
 print("PASS FLS2 raid checkpoints, 240 wave starts, legacy fallback, day 50 gating and victory",initial,remaining)
+-- A loaded truck remains out on the road after a cold restore. A different
+-- campaign must not inherit its cargo, its riders, or its fuel state.
+local stored=table.clone(old)
+stored.town=table.clone(old.town)
+stored.town.truck,stored.town.buggy=true,true
+stored.people={["-2"]=R.player()}
+local person=stored.people["-2"]
+R.origin(person,9)
+person.resumeHp=32
+person.returning=true
+local truck={key="truck",home=rb.CFrame.new(32,0,36),cf=rb.CFrame.new(112,0,57)*rb.CFrame.Angles(0,-1.25,0),
+	fuel=7.125,condition=16,cargo=47,driver="Alice",passenger="Ben",turn=1,throttle=1,speed=22,last=1,
+	m={PivotTo=function(self,at) self.pos=at end}}
+local buggy={key="buggy",cf=rb.CFrame.new(-32,0,38),fuel=100,condition=100,cargo=0}
+stored.fleet=Fleet.capture({truck,buggy},stored.town)
+local valid=assert(Saves.decode(assert(Saves.encode(stored))))
+assert(valid.people["-2"].resumeHp==32 and not valid.people["-2"].returning)
+Fleet.leave(truck,"Alice")
+assert(truck.driver=="Ben" and not truck.passenger and truck.throttle==0 and truck.speed==0 and not truck.last)
+local before=truck.cf
+Fleet.restore(truck,nil)
+assert(not truck.driver and not truck.passenger and truck.cf==truck.home and truck.cargo==0 and truck.fuel==100)
+Fleet.restore(truck,valid.fleet)
+assert((truck.cf.Position-before.Position).Magnitude<.01 and truck.cf.LookVector:Dot(before.LookVector)>.999)
+assert(truck.m.pos==truck.cf and truck.cargo==47 and truck.fuel==7.125 and truck.condition==16)
+reject(stored,function(r) r.people["-2"].resumeHp=9999 end)
+reject(stored,function(r) r.fleet.truck.cargo=-5 end)
+reject(stored,function(r) r.fleet.truck.cargo=.1 end)
+reject(stored,function(r) r.fleet.truck.x=424 end)
+reject(stored,function(r) r.fleet.truck.fuel=101 end)
+reject(stored,function(r) r.fleet.buggy.cargo=1 end)
+reject(stored,function(r) r.fleet.version=2 end)
+reject(stored,function(r) r.town.truck=false end)
+assert(not legacyCode.fleet)
+print("PASS returning HP, vehicle handoff, cargo, fuel, wear, pose and legacy reset")

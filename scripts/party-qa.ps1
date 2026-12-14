@@ -1,5 +1,5 @@
 # Run only in the dedicated, unpublished place, with its source synced first.
-param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening)
+param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $oldPlace=$env:PLACE
@@ -15,11 +15,17 @@ try {
  }
  $code=(Get-Content -LiteralPath scripts/coop.luau -Raw -Encoding utf8).Replace('local CLIENT_COUNT = 2',"local CLIENT_COUNT = $Count")
  $suite='coop'
- if($Opening){
+ if($Opening -or $Convoy){
   $suite='opening'
   $source=Get-Content -LiteralPath scripts/opening.luau -Raw -Encoding utf8
   if($source.Contains(']====]')){throw 'Unexpected delimiter in opening module'}
   $code=$code.Replace('local OPENING_SOURCE = nil',("local OPENING_SOURCE = [====["+$source+"]====]"))
+ }
+ if($Convoy){
+  $suite='convoy'
+  $source=Get-Content -LiteralPath scripts/convoy.luau -Raw -Encoding utf8
+  if($source.Contains(']====]')){throw 'Unexpected delimiter in convoy module'}
+  $code=$code.Replace('local CONVOY_SOURCE = nil',("local CONVOY_SOURCE = [====["+$source+"]====]"))
  }
  $code+="`nreturn http:JSONEncode(report)"
  $name="$suite-$Count"
@@ -30,10 +36,12 @@ try {
  if($LASTEXITCODE){throw 'Studio session failed'}
  $result|Set-Content -LiteralPath "build/$name.log" -Encoding utf8
  $report=$result|ConvertFrom-Json
- if(!$report.ok -or $report.stage -ne 'complete' -or $report.joined -ne $Count){
+ if(!$report.ok -or $report.stage -ne 'complete' -or $report.joined -ne ($Count+[int]$Convoy.IsPresent)){
   throw "Failed at $($report.stage). $($report.error) See build/$name.log"
  }
- if($Opening){
+ if($Convoy){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Truck restored'){throw 'Incomplete convoy test'}
+ }elseif($Opening){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Governor installed'){throw 'Incomplete field trip'}
  }elseif($report.remaining -ne $Count-1 -or $report.checks.Count -lt 69){throw 'Incomplete co-op test'}
  $report|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "reports/roundhouse-$name.json" -Encoding utf8

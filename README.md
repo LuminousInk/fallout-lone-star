@@ -37,6 +37,10 @@ Daylight lasts seven minutes and dusk lasts 90 seconds. Unanimous readiness skip
 
 Tab opens the wrist device. M shows the map, T the yard, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out of the wrist device. X toggles equipment inspection. You can keep walking while inspecting. Switching equipment, aiming or sprinting returns it to the ready position.
 
+**Vehicles and reconnects** — Restore a buggy or truck for 16 scrap. A second player can board as a passenger. If the driver leaves, the vehicle stops and the passenger takes the wheel. F gets you out. Bring loaded trucks within 60 studs of the yard center to unload. Saving keeps the vehicle’s position, direction, fuel, condition and cargo. An unoccupied vehicle returns to its bay at dawn.
+
+A returning guest in the same server keeps their character and remaining health. Disconnecting while down costs the same 40% of carried scrap as returning to the yard after the timer expires. A fresh server still waits for Resume.
+
 **Saving** — In Studio, export a code from Guide and keep it before stopping play. Restore from that same panel after signing on. Roundhouse codes begin with FLS2. New mid-raid codes keep the remaining enemies and original party scaling. Older mid-raid codes return to dusk on that day because they lack a record of the remaining wave. The alpha uses a separate format. Published sessions have a separate datastore which has not yet been tested against a live Roblox backend.
 
 ## Local build
@@ -45,6 +49,6 @@ With Node.js on PATH, run `./scripts/setup.ps1` in a fresh checkout to prepare t
 
 For a first-person control test, open the private disposable `LoneStarQA.rbxl` in Studio Edit mode. From the project root, run `node scripts/sync.cjs` and then `node scripts/input-probe.cjs`. The test stages five slots in a temporary Studio session, sends keyboard and mouse input, checks the camera, moving models, loaded sounds and expiring effects, then stops play. It writes [the samples](reports/roundhouse-input.json) only after the checks pass.
 
-For the multiplayer checks, sync the same private QA copy once and leave it in Edit mode. Run `./scripts/party-qa.ps1 -Count 2` for the standard suite. Add `-Opening` for the day-one journey to Perdido. Repeat with `-Count 4`. The opening uses real travel and interaction prompts, scripted movement and game actions. It has no inventory grants or clock skips. Both modes remove their Studio probes on completion.
+For the multiplayer checks, sync the same private QA copy once and leave it in Edit mode. Run `./scripts/party-qa.ps1 -Count 2` for the standard suite. Add `-Opening` for the day-one journey to Perdido. Use `-Convoy` for a separate driving, late join and restore test. Repeat with `-Count 4`. The opening uses real travel and interaction prompts, scripted movement and game actions. It has no inventory grants or clock skips. The suites remove their Studio probes on completion.
 
 The [late campaign recovery check](scripts/recovery.luau) runs in the Studio client command bar at the sign-on screen of a fresh solo QA session. It replaces that session with seven staged saves and returns JSON for comparison with the [recorded result](reports/roundhouse-recovery.json).
