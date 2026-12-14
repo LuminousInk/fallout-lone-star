@@ -4,7 +4,15 @@
 
 Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
 
-**Continue world and terrain work.** Keep the current road survey and the cast galleries on the private branch. The dated production windows below are the original plan. Campaign work remains on hold while the map takes priority.
+**Terrain comes first.** The dated production windows below are the original plan. Campaign work remains on hold while the map takes priority.
+
+## Next terrain pass, in order
+
+- [ ] Rebuild the Fort Phantom bend as a native Roblox Terrain test. Start with the [Terrain Editor](https://create.roblox.com/docs/studio/terrain-editor) heightmap and material workflow. Compare [ShiroKSH terrain_generate](https://glama.ai/mcp/servers/ShiroKSH/skills/tools/terrain_generate), [Worldloop](https://worldloop.io/learn/roblox-terrain-generator), [Roblox Build coverage](https://www.theverge.com/games/1051753/roblox-build-ai-game-making-tool-us) and [Nilo MCP](https://mcp.nilo.io/mcp) for repeatable edits on a small private test area.
+- [ ] Replace the flat floor and rectangular cliffs in that area with a continuous slope from the ridge to a dry creek. Cut shallow gullies, vary rock exposures and let windblown sand follow the slope. Leave the curved cobbles passable and the side roads visible.
+- [ ] Compare driver, walking and aerial views against [the current screenshots](../Concepts/Roundhouse/Fieldbook.md). Test vehicle clearance, off-road access, streaming gaps, frame time and memory against the Webb baseline before extending the method across the county.
+
+## County and character checklist
 
 - [x] Check 26 district approaches and all 60 branch arrows against the curved roads, then run both vehicle classes in both directions.
 - [x] Give the wash raised banks and recognizable crossings. Keep its center passable and clear of road traffic.
