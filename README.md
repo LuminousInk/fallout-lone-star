@@ -6,6 +6,8 @@
 
 The survey comes from the playable road coordinates. Ridge footprints are approximate. The Tripo gallery contains model previews only. The playable cast still uses the earlier assets.
 
+On the in-game chart, choose a numbered pin or its matching district picture in the margin. One grid square measures 2,300 studs in either direction. The lower-left yard detail magnifies the tracks ten times and shows your position while you are inside its bounds.
+
 The pale winding line marks the dry wash. Pick it up west of the yard where the Webb road crosses the gravel. Follow it northwest toward Mission San Saba or southeast toward the salt flats west of Devil’s Sinkhole. The orange lines are narrower dirt roads from I-20 to Perdido and the Sinkhole. Look for white-tipped posts on the outside of tight bends.
 
 The numbered flood gauges match the map. **01** marks the limestone blocks on the San Saba bypass. **02** is the wreck at the Webb road crossing. **03** marks the fallen tanks near the Sinkhole. Gaps in the banks give you room to leave the channel.

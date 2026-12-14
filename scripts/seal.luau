@@ -67,9 +67,9 @@ function Trip.read(s,root)
  local pin=sheet:FindFirstChild("DiscoveryPin",true)
  a.marker=pin~=nil
  if pin then
-  a.px=math.round((pin.Position.X.Offset+3-283)/.696)
-  a.pz=math.round((pin.Position.Y.Offset+3-214)/.471)
-  a.exact=math.abs(a.px-plate.Position.X)<1 and math.abs(a.pz-plate.Position.Z)<1
+  a.px=pin.Position.X.Offset+3
+  a.pz=pin.Position.Y.Offset+3
+  a.exact=a.px==math.round(284+plate.Position.X/46) and a.pz==math.round(211+plate.Position.Z/46)
  end
  return a
 end

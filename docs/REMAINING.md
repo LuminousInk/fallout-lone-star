@@ -11,7 +11,8 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 - [x] Give each outbound road a different side destination. Test access and room to turn at all eight.
 - [x] Vary the smaller roadside lots by district and approach. Add outcrop deposits independently of floor tiles.
 - [ ] Inspect the sediment edges and ground texture at driving speed. Vary the remaining open flats beyond the outcrops.
-- [ ] Check chart proportions, label collisions and sign readability in motion on small screens.
+- [x] Restore equal chart scale on both axes and check district labels, road samples and pin positions in Studio.
+- [ ] Check actual touch targets, moving vehicle pins and road sign readability on small screens.
 
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
 

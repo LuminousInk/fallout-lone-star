@@ -46,8 +46,8 @@ function Trip.read(s,root)
 	local key=map:FindFirstChild("LocateTruck",true)
 	row.pin=pin and pin.Visible and key~=nil or false
 	if row.pin then
-		row.px=math.round((pin.Position.X.Offset+2-283)/.696)
-		row.pz=math.round((pin.Position.Y.Offset+2-214)/.471)
+		row.px=pin.Position.X.Offset+2
+		row.pz=pin.Position.Y.Offset+2
 	end
 	return row
 end
@@ -71,7 +71,7 @@ function Trip.exercise(signal,reports,leader,await,all)
 	local function check(label,predicate,limit)
 		all(label,limit or 7,function(s)
 			local a=s.opening
-			return a and a.pin and math.abs(a.px-a.cx)<=2 and math.abs(a.pz-a.cz)<=2 and predicate(s,a)
+			return a and a.pin and math.abs(a.px-(284+a.cx/46))<=.52 and math.abs(a.pz-(211+a.cz/46))<=.52 and predicate(s,a)
 		end)
 	end
 	local function nextPhase(phase)

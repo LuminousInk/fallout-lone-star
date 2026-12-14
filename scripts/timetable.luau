@@ -65,8 +65,8 @@ local function visit(i)
  check(caption()==C.copy.TravelOpen,"Open "..i)
  local pin=assert(root:FindFirstChild("ExchangePin",true),"Missing phone pin")
  local goal=R.phone(state.town.day)
- check(pin.Visible and math.abs(pin.Position.X.Offset+4-(283+goal.x*.696))<=.51
-  and math.abs(pin.Position.Y.Offset+4-(214+goal.z*.471))<=.51,"Phone projection "..goal.id)
+ check(pin.Visible and math.abs(pin.Position.X.Offset+4-(284+goal.x/46))<=.51
+  and math.abs(pin.Position.Y.Offset+4-(211+goal.z/46))<=.51,"Phone projection "..goal.id)
  send("Travel",{id=i})
  waitFor("Arrive "..i,function() return state.travelWait>0 and here(i) end)
  local first=state.travelWait

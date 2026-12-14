@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 14:05 · County chart and rail inset
+
+The chart now uses 46 studs per pixel on both axes. The scale bar and square grid each cover 2,300 studs. The old enlarged rail drawing moved into a separate 10× inset with a live yard position. After the 14:00 Claude review identified roads under labels, moved the district artwork and names into the margins and made the numbered pins selectable. Added the trail symbol to the key.
+
+The [offscreen chart test](scripts/chart-qa.luau) initially caught overlapping labels and a rounding error. The [final Studio run](reports/roundhouse-chart.json) passed 27 states, including phone, pay box and radar, and checked 1,895 road samples against the district panels and inset. This checks geometry, not rendered text or touch behavior. Adjusted the older travel, truck and discovery test projections without running those full campaign fixtures. The county geography and exported survey are unchanged. Rebuilt the private place.
+
 ### 13:35 · Reading the district from the road
 
 Replaced the four repeating turnout layouts with 21 designs across the same 113 stops. The nearest lots reflect the destination, from the striped Webb windsock to the Rust-Maw tailings. A layout cannot repeat within three consecutive stops on a road. Added 1,908 sediment patches tied to outcrops instead of changing the color of square floor tiles. The regenerated survey matched the existing SVG exactly.

@@ -16,13 +16,14 @@ local rgb=Color3.fromRGB
 local dark,glow,ink,dust=rgb(8,29,17),U.phosphor,U.ink,U.soft
 local grid,bank=rgb(22,55,30),rgb(41,84,43)
 local center,right=Enum.TextXAlignment.Center,Enum.TextXAlignment.Right
-local function survey(x,z)
-	return 283+x*.696,214+z*.471
-end
-
+-- One chart pixel is 46 studs on either axis. The center is a geographic
+-- anchor, independent of the extra room reserved for destination names.
 local function project(x,z)
- return survey(x/C.countyScale,z/C.countyScale)
+ return 284+x/46,211+z/46
 end
+-- Keep pictograms and the full names off the road network. Numbers link
+-- each button to its true coordinate and the dispatch list.
+local plaques={{65,213},{65,144},{501,147},{65,282},{501,291},{501,75},{501,363},{501,219},{65,75}}
 local function route(p,nodes,mode)
 	local color=if mode=="rail" then rgb(106,189,93) elseif mode=="road" then rgb(77,156,83)
   elseif mode=="dirt" then rgb(239,165,77) elseif mode=="wash" then rgb(116,182,162) else bank
@@ -146,8 +147,8 @@ function Chart.draw(panel,s,ctx)
 	map.Name="Brazos district chart"
 	map.ClipsDescendants=false
 	U.rim(map,U.dim)
-	for i=1,13 do rect(map,i*41,0,1,425,grid) end
-	for i=1,10 do rect(map,0,i*40,568,1,grid) end
+	for i=-5,5 do rect(map,284+i*50,0,1,425,grid) end
+	for i=-4,4 do rect(map,0,211+i*50,568,1,grid) end
 	-- Half-erased survey contours and the dry creek line.
 	for i=0,2 do
 		local d=i*9
@@ -156,38 +157,35 @@ function Chart.draw(panel,s,ctx)
 		route(map,{{568,325+d},{504,322+d},{479,339+d},{446,345+d},{428,377+d},{452,425+d}})
 		route(map,{{0,344+d},{53,329+d},{98,343+d},{137,356+d},{158,399+d},{208,424}})
 	end
- -- Keep both parallel yard runs and the lead in world coordinates.
- local function trace(nodes,mode)
-  local pts={}
-  for _,node in nodes do table.insert(pts,{survey(node[1],node[2])}) end
-  route(map,pts,mode)
- end
- -- Draw the full main at the two edges. Switch to a single stroke per
- -- track through the classification yard so all six lines stay distinct.
- trace({{-406,56},{-295,56}},"rail")
- trace({{178,56},{405,56}},"rail")
+ -- At county scale the entire main line fits in twenty pixels. Keep the
+ -- detailed switch plan in its own inset instead of projecting it over roads.
+ route(map,{{project(-468,56)},{project(468,56)}},"rail")
+ local inset=rect(map,10,309,147,81,dark)
+ inset.Name="YardDetail"
+ U.rim(inset,bank)
+ label(inset,4,1,139,16,"YARD   /   ×10",12,dust,true,center)
+ local function yard(x,z) return 89+x/4.6,36+z/4.6 end
  local rail=rgb(126,202,106)
  local function path(sample,n,color)
-  local x,y=survey(sample(0))
+  local x,y=yard(sample(0))
   for k=1,n do
-   local nx,ny=survey(sample(k/n))
-   stroke(map,x,y,nx,ny,2,color)
+   local nx,ny=yard(sample(k/n))
+   stroke(inset,x,y,nx,ny,1.3,color)
    x,y=nx,ny
   end
  end
- path(function(u) return -295+473*u,56 end,1,rail)
+ path(function(u) return -390+634*u,56 end,1,rail)
  TrackPlan.each(function(key,sample,segments)
   if key~="Through line" then path(sample,math.min(segments,6),rail) end
- end,function(x,z)
-  local px,py=survey(x,z)
-  rect(map,px-2,py-2,4,4,U.paper)
- end)
- for _,v in TrackPlan.buffers do
-  local px,py=survey(v[1],v[2])
-  rect(map,px-1,py-2,2,5,dust).Rotation=math.deg(math.atan2(.471*math.sin(v[3]),.696*math.cos(v[3])))
- end
- path(function(u) return 45*math.sin(2*math.pi*u),-44-45*math.cos(2*math.pi*u) end,28,bank)
+ end,function() end)
+ path(function(u) return 45*math.sin(2*math.pi*u),-44-45*math.cos(2*math.pi*u) end,24,bank)
  path(function(u) return 0,1-90*u end,1,rail)
+ local localPin=rect(inset,0,0,6,6,U.warning,0,3)
+ localPin.Name="YardPosition"
+ -- One grid interval on the scale bar is 2,300 studs.
+ stroke(map,173,375,223,375,2,dust)
+ for _,x in {173,223} do stroke(map,x,370,x,378,2,dust) end
+ label(map,162,350,92,18,"2,300 STUDS",12,dust,true,center)
  local bed={}
  for i=1,#wash,4 do table.insert(bed,{project(wash[i].x,wash[i].z)}) end
  route(map,bed,"wash")
@@ -209,7 +207,7 @@ function Chart.draw(panel,s,ctx)
  end
  for i,cross in fords do
   local x,y=project(cross.x,cross.z)
-  local dx,dy=if i==2 then 14 else -20,if i==3 then 20 else 15
+  local dx,dy=if i==1 then -44 elseif i==2 then 20 else -19,if i==3 then 22 else 14
   local water=rgb(116,182,162)
   stroke(map,x,y,x+dx,y+dy,1,water)
   rect(map,x-2,y-2,5,5,water).Rotation=45
@@ -219,13 +217,14 @@ function Chart.draw(panel,s,ctx)
 	label(map,288,0,269,27,"N O R T H   T E X A S",14,dust,true,right)
 	local legend=rect(map,0,393,404,26,dark,1)
 	label(legend,12,0,185,26,"+ YOU   ═ RAIL   -- ROAD",14,dust)
-	label(legend,202,0,70,26,"·· DIRT",14,rgb(239,165,77))
-	label(legend,328,0,76,26,"~ WASH",14,rgb(116,182,162))
-	label(map,382,393,174,26,"SHEET  07-39",14,dust,true,right)
-	stroke(map,531,38,531,73,1.6,glow)
-	stroke(map,531,38,525,52,1.7,glow)
-	stroke(map,531,38,537,52,1.7,glow)
-	label(map,518,73,26,15,"N",15,glow,true,center)
+	label(legend,202,0,61,26,"·· DIRT",14,rgb(239,165,77))
+	label(legend,269,0,69,26,"◇ TRAIL",14,dust)
+	label(legend,343,0,60,26,"~ WASH",14,rgb(116,182,162))
+	label(map,416,393,140,26,"SHEET  07-39",14,dust,true,right)
+	stroke(map,412,38,412,73,1.6,glow)
+	stroke(map,412,38,406,52,1.7,glow)
+	stroke(map,412,38,418,52,1.7,glow)
+	label(map,399,73,26,15,"N",15,glow,true,center)
 	local points={}
 	local function name(i)
 		if i==1 and s.town.name and s.town.name~="" then return s.town.name end
@@ -234,17 +233,23 @@ function Chart.draw(panel,s,ctx)
 	for i,l in C.locations do
 		local x,y=project(l.x,l.z)
 		-- Keep adjacent destinations readable without moving their waypoints.
-  local offset=({[1]={6,-70},[2]={-19,0},[3]={48,-12},[5]={38,-5},[6]={10,7},[8]={-6,54},[9]={-13,9}})[i]
   local px,py=x,y
-  if offset then
-   x+=offset[1] y+=offset[2]
-   stroke(map,px,py,x,y-3,1.6,U.dim)
-   rect(map,px-2,py-2,5,5,glow)
-  end
+  x,y=table.unpack(plaques[i])
+  local code=("%02d"):format(i)
+  local marker=Instance.new("TextButton")
+  marker.Name="MapPin"..i
+  marker.Size=UDim2.fromOffset(26,22)
+  marker.Position=UDim2.fromOffset(math.round(px)-13,math.round(py)-11)
+  marker.BorderSizePixel=0 marker.BackgroundColor3=dark
+  marker.Text=code marker.TextSize=15 marker.Font=Enum.Font.Code
+  marker.TextColor3=glow marker.Parent=map
+  U.rim(marker,bank)
+  label(map,x-60,y-34,24,20,code,15,dust,true,center).Name="Key"..i
   local icon=rect(map,x-34,y-47,68,48,dark,.12)
   symbol(icon,l.key,U.paper)
-		local cap=if i==1 then 138 else math.min(166,math.max(98,#name(i)*8.15+9))
+		local cap=126
 		local tag=label(map,math.clamp(x-cap/2,2,566-cap),y+3,cap,19,string.upper(name(i)),15,glow,true,center)
+		tag.Name="DistrictLabel"..i
 		tag.BackgroundColor3=dark tag.BackgroundTransparency=.02
 		tag.TextScaled=true
   local constraint=Instance.new("UITextSizeConstraint")
@@ -254,10 +259,9 @@ function Chart.draw(panel,s,ctx)
 		hit.Size=UDim2.fromOffset(86,68)
 		hit.Position=UDim2.fromOffset(x-43,y-46)
 		hit.Text="" hit.BackgroundTransparency=1 hit.Parent=map
-		points[i]={tag=tag,hit=hit}
+		points[i]={tag=tag,hit=hit,marker=marker}
 	end
-	local focus=rect(map,0,0,8,8,U.warning)
-	focus.Rotation=45
+
 	-- Vehicle roots already replicate to the party. Follow those roots
 	-- rather than putting moving coordinates on the campaign stream.
 	local pins,keys={},{}
@@ -276,6 +280,7 @@ function Chart.draw(panel,s,ctx)
 		pins[i]=pin
 	end
 	local me=rect(map,0,0,13,13,ink,0,7)
+	me.Name="CountyPosition"
 	U.rim(me,U.warning,2)
 	rect(me,5,1,3,11,U.warning)
 	rect(me,1,5,11,3,U.warning)
@@ -296,11 +301,12 @@ function Chart.draw(panel,s,ctx)
 		pick=i
 		inspector:ClearAllChildren()
 		local l=C.locations[i]
-		local x,y=project(l.x,l.z)
-		focus.Position=UDim2.fromOffset(x-4,y-4)
+
 		for j,p in points do
 			p.tag.BackgroundColor3=if j==i then glow else dark
 			p.tag.TextColor3=if j==i then ink else glow
+			p.marker.BackgroundColor3=if j==i then U.warning else ink
+			p.marker.TextColor3=p.tag.TextColor3
 		end
 		label(inspector,0,0,310,24,"DISPATCH   /   WAYBILL",16,U.soft,true)
 		local index=rect(inspector,0,27,310,189,dark,1)
@@ -347,7 +353,11 @@ function Chart.draw(panel,s,ctx)
 			label(inspector,0,381,308,41,"Select a stop on the map or index.",15,U.soft).TextWrapped=true
 		end
 	end
-	for i,item in points do item.hit.Activated:Connect(function() selectStop(i) end) end
+	for i,item in points do
+  local function choose() selectStop(i) end
+  item.hit.Activated:Connect(choose)
+  item.marker.Activated:Connect(choose)
+ end
 	selectStop(pick)
 	-- This stop has no entry in the public district catalog. Older saves
 	-- can close it again even if this sheet stays mounted.
@@ -375,13 +385,10 @@ function Chart.draw(panel,s,ctx)
 				local px,py=project(stop.x,stop.z)
 				call.Position=UDim2.fromOffset(math.round(px)-4,math.round(py)-4)
 				slip.Text=string.upper(stop.name)
-				-- The west siding and Loop glyphs sit directly under two road stops.
-				local line=if stage==0 then Rules.phone(day).id else 0
-				local east=line==6
-				local lift=if line==5 then 38 else 28
-				slip.Position=if east then UDim2.fromOffset(17,16) else UDim2.fromOffset(-96,-lift)
+				-- The call and discovery can both be active near the depot.
+				slip.Position=UDim2.fromOffset(151-call.Position.X.Offset,33-call.Position.Y.Offset)
 				if leader then leader:Destroy() end
-				leader=stroke(call,if east then 19 else -7,if east then 18 else 20-lift,4,4,2,U.warning)
+				leader=stroke(call,slip.Position.X.Offset+47,slip.Position.Y.Offset+24,4,4,1,U.warning,.62)
 			end
 		end
 		local scan=s.radar
@@ -397,8 +404,8 @@ function Chart.draw(panel,s,ctx)
 			local px,py=project(point.x,point.z)
 			surveyPin=rect(map,math.round(px)-3,math.round(py)-3,6,6,U.warning)
 			surveyPin.Name="DiscoveryPin"
-			stroke(surveyPin,3,3,3,-50,2,U.warning)
-			local tag=button(surveyPin,-59,-73,73,23,point.name,function()
+			stroke(surveyPin,3,3,48,-151,1,U.warning,.62)
+			local tag=button(surveyPin,12,-175,73,23,point.name,function()
 				if s.discovery then ctx.waypoint(100) ctx.close() end
 			end,true)
 			tag.TextSize=16
@@ -413,7 +420,10 @@ function Chart.draw(panel,s,ctx)
 			surveyPin=nil
 		end
 		local x,y=project(v.X,v.Z)
-		me.Position=UDim2.fromOffset(math.clamp(x-7,3,550),math.clamp(y-7,2,409))
+		local u,w=yard(v.X,v.Z)
+		localPin.Visible=u>=4 and u<=143 and w>=18 and w<=77
+		if localPin.Visible then localPin.Position=UDim2.fromOffset(math.round(u)-3,math.round(w)-3) end
+		me.Position=UDim2.fromOffset(math.clamp(math.round(x)-7,3,550),math.clamp(math.round(y)-7,2,409))
 		local props=workspace:FindFirstChild("Interactives")
 		for i,row in Road.slots do
 			local car=s.town[row.key] and Road.model(props,row)
@@ -422,10 +432,10 @@ function Chart.draw(panel,s,ctx)
 			if car then
 				local p=car.PrimaryPart.Position
 				local u,vv=project(p.X,p.Z)
-				pin.Position=UDim2.fromOffset(math.clamp(u-2,22,541),math.clamp(vv-2,2,390))
+				pin.Position=UDim2.fromOffset(math.clamp(math.round(u)-2,22,541),math.clamp(math.round(vv)-2,2,390))
 				if keys[i] then
 					local text=C.copy["MotorPin"..row.name]
-					keys[i].Text=text.."  "..math.round((p-v).Magnitude).."m"
+					keys[i].Text=text.."  "..math.round((p-v).Magnitude).." ST"
 				end
 			end
 		end
