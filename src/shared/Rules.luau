@@ -7,7 +7,7 @@ end
 function R.town():any
  return {day=1,cycle=3,phase=1,core=1200,maxCore=1200,scrap=22,pop=0,faction=0,allies=0,sponsored=0,pactDays=table.create(7,0),claimed={true,false,false,false,false,false,false},
   name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
-  shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
+  reactorTier=0,shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
   crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,units=0}
 end
@@ -19,6 +19,31 @@ function R.allyCount(t:any):number
  local n=0
  for id=1,7 do if R.allied(t,id) then n+=1 end end
  return n
+end
+-- Tier labels, base generation and radii follow the Brazos build sheet.
+-- Later installations are permanent even if a well or forge is destroyed.
+R.cores={
+ [0]={name="Cold Iron",radius=25,power=0},
+ [1]={name="Pilot Light",radius=45,power=4},
+ [2]={name="Governor Online",radius=70,power=12},
+ [3]={name="Overdrive Core",radius=95,power=24,item="Alloy Core",cost=60},
+ [4]={name="Lone Star Beacon",radius=120,power=40,item="Masterwork Capacitors",cost=90},
+}
+function R.tier(t:any):number
+ return if t.generator then math.max(2,t.reactorTier or 0) else (t.reactorTier or 0)
+end
+function R.radius(t:any):number return R.cores[R.tier(t)].radius end
+function R.siegeRadius(t:any):number return math.max(111,R.radius(t)+19) end
+function R.prime(t:any,buildings:any):boolean
+ if R.tier(t)>0 or not t.shed then return false end
+ for _,b in buildings do
+  if b.id==8 and not b.off then t.reactorTier=1 return true end
+ end
+ return false
+end
+function R.canForge(t:any,counts:any,nextTier:number):boolean
+ return not t.won and t.generator and nextTier==R.tier(t)+1 and (counts[17] or 0)>0
+  and ((nextTier==3 and R.allyCount(t)>=2) or (nextTier==4 and t.day>=45))
 end
 function R.rival(t:any,id:number):number
  -- Wells protects an existing corporate contract, otherwise takes the water market first.
@@ -104,11 +129,18 @@ function R.dim(row:any,r:number):(number,number)
  if r%2==1 then return row[3],row[2] end
  return row[2],row[3]
 end
-function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number):(boolean,string)
+-- Nil radius is reserved for validating the original 74-unit save format.
+function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,radius:number?,boundary:string?):(boolean,string)
  local w,d=R.dim(rows[id],r)
- if x*x+z*z>74*74 then return false,"Place inside the 74 stud town boundary" end
+ if radius then
+  if (math.abs(x)+w/2)^2+(math.abs(z)+d/2)^2>radius^2 then return false,boundary or "radius" end
+  -- Keep the approach to the interchange and the western service strip open.
+  if (math.abs(x-90)<17+w/2 and math.abs(z-80)<16+d/2)
+   or (math.abs(x+92)<12+w/2 and math.abs(z+12)<23+d/2) then return false,"Inside the roundhouse reserve" end
+ elseif x*x+z*z>74*74 then return false,"Place inside the 74 stud town boundary" end
  if math.max(0,math.abs(x)-w/2)^2+math.max(0,math.abs(z-12)-d/2)^2<17^2 then return false,"Keep the turntable clear" end
- if z-d/2<6 and z+d/2> -45 and math.abs(x)<54+w/2 then return false,"Inside the roundhouse reserve" end
+ local wellSite=radius~=nil and id==8 and math.abs(x)==19 and z==3
+ if not wellSite and z-d/2<6 and z+d/2> -45 and math.abs(x)<54+w/2 then return false,"Inside the roundhouse reserve" end
  if math.abs(math.abs(x)-57)<6+w/2 and z-d/2<43 and z+d/2> -19 then return false,"Derailed cars" end
  if math.abs(math.abs(x)-32)<5+w/2 and math.abs(z-38)<8+d/2 then return false,"Vehicle yard" end
  if math.abs(x+24)<6+w/2 and math.abs(z-21)<6+d/2 then return false,"Trader pitch" end
@@ -121,10 +153,15 @@ function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number):(b
  return true,"Place"
 end
 function R.grid(t:any,buildings:any,rows:any,tech:number):any
- local g:any={power=0,load=0,demand=0,water=0,food=if t.shed then 3 else 0,beds=if t.shed then 3 else 0,income=0,active={},counts=table.create(18,0),staff=t.pop}
+ local tier=R.tier(t)
+ local g:any={power=0,load=0,demand=0,water=0,food=if tier>=1 then 3 else 0,beds=if tier>=1 then 3 else 0,income=0,active={},counts=table.create(18,0),staff=t.pop}
  local total=table.create(18,0)
  for _,b in buildings do if not b.off then total[b.id]+=b.tier end end
- g.power=if t.generator then math.floor((8+6*total[10]+(if t.phase==3 then 4*total[12] else 5*total[11]))*(1+tech*.04))+(if R.allied(t,5) then 5 else 0) else 0
+ g.power=R.cores[tier].power
+ if tier>=2 then
+  local extra=6*total[10]+(if t.phase==3 then 4*total[12] else 5*total[11])
+  g.power=math.floor((g.power+extra)*(1+math.max(0,tech-3)*.04))+(if R.allied(t,5) then 5 else 0)
+ end
  local queue={}
  for _,b in buildings do if not b.off then table.insert(queue,b) end end
  table.sort(queue,function(a:any,b:any)

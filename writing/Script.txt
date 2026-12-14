@@ -42,8 +42,8 @@ MaraBeds Give the beds to the cotton girls.
 MaraLater Let me think it over.
 SealFirst Fix the roundhouse roof first.
 PartMissing No governor yet. Search the old lease at Poseidon Oil.
-PowerOn No. 6 hums. Every bulb in the yard catches at once.
-ShedPatched Roof patched. Three bunks ready. A well costs 14 scrap.
+PowerOn Governor fitted. The turntable lights are on.
+ShedPatched Roof patched. Build a 14-scrap well to light the bays.
 Scout1 Boss, there's smoke at the old railyard.
 Boss1 Smoke means a door. Go knock it down.
 Wall1 They put up a wall, boss.
@@ -93,11 +93,11 @@ GoalRoof Search the cases behind you. A roof costs 12 scrap.
 GoalReadyRoof Cross the turntable. Patch the shed for 12 scrap.
 TitleWater NO WATER HERE
 GoalWater Search cases south of here. A well costs 14 scrap.
-GoalReadyWater Build a well on open ground to draw a settler band.
+GoalReadyWater Build the well at either highlighted site by the turntable.
 TitlePart THE GOVERNOR
 GoalPart Clear Poseidon Oil, southeast. Find the governor.
 TitleEngine LIGHT THE YARD
-GoalEngine Bring the governor to the middle bay locomotive.
+GoalEngine Return the governor to No. 6 on the turntable.
 TitleBand A BAND ARRIVES
 GoalBand Have water, beds and food ready by dawn.
 TitleMara MARA'S TWO BEDS
@@ -179,3 +179,12 @@ ReadPaper Read this paper
 Filed File it away
 UnknownPaper Still out there
 ArchiveBack Back to decisions
+PilotOn Roof and well fixed. Work lamps and three bunks are ready.
+RadiusFail Entire build must stay in the ring.
+PilotHint Patch the roof and build a well for pilot power.
+GovernorHint Turn in a governor from Poseidon Oil to upgrade the core.
+AlloyHint Needs two allied factions and a staffed powered forge.
+BeaconHint Needs day 45 and a staffed powered forge.
+ReactorAuthority Only the leader can authorize this upgrade.
+CoreComplete All four core upgrades are complete.
+ForgeAction Forge upgrade

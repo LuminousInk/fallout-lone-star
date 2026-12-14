@@ -2,6 +2,20 @@
 
 ## Monday, December 14 · Pacific
 
+### 01:28 · No. 6, the first well and five construction radii
+
+[Seven Studio captures](Concepts/Roundhouse/No6.md) show the fixed switcher in the turntable pit, the new governor gauge, bay lights, strung bulbs, twin vents, the four outer lights and the Yard screen. Dustbowl is a test name. Local Studio rendered every frame. No cloud resources were needed. The train, signs, cab, running gear, rolled hood and outer lighting were built in Luau. Claude supplied thirteen revised or new cues through T3. The current manuscript passes 246 cue checks.
+
+The radius and base MW now progress together through 25/0, 45/4, 70/12, 95/24 and 120/40. Both starting well sites fit with a rotated barricade. The server checks every corner after rotation. Old FLS2 placements outside the new ring can survive a second save under their original limits. The first 4 MW and three bunks require the roof and a working well, in either order. Installing the governor still uses the existing Poseidon Oil claim until the district migration. The leader needs a staffed, powered equipment forge and two pacts for Overdrive, followed by day 45 for the Beacon. The 60 and 90 scrap prices are provisional balance choices. Installed tiers survive the loss of the forge or well.
+
+Both [two](reports/roundhouse-coop-2.json) and [four](reports/roundhouse-coop-4.json) Studio clients passed 47 checks per run. The shared opening includes a rejected outer build, roof before water, pilot lamps, switching, a saved siege and a leader disconnect. In a separate staged single-client run, a well before the roof supplied water at zero power. The real governor prompt accepted a hold from 7.3 studs away. Enabled light counts were 0, 7, 14, 14 and 18. Checked missing alliances, a disabled forge, repeat requests, day 44 refusal, day 45 purchase, a wall at x=110, save import and the destruction of both utilities. This test supplied the day, district claims, population, stats and scrap. No test code remains in the place.
+
+After the multiplayer runs, moved the stuck-unit fallback outside the active boundary. A final Studio test exercised both recovery directions and all three boss calls at every radius. Entries were at 111, 111, 111, 114 and 139. A staged day 50 breach returned to daylight on day 50 with the tier, well and water intact. The release passed 96 accelerated rule campaigns, including 1,109 days at tier four, and 2,000 randomized layouts checking every accepted corner. These simulations omit real-time combat and resource collection.
+
+With the temporary test script removed, a fresh run selected the well through Build, snapped to the west pad, then repaired the roof in Yard using the mouse. The wrist screen showed 38, 24 and 12 scrap in sequence. The final readout confirmed 4 water, 4 MW and three bunks.
+
+**Next checks.** Follow an unassisted new player from the first cache through dawn. Inspect the construction camera and load forecasts under power loss. Local distribution paths, structure debris, the new geography, faction migration and the full 60-day real-time run remain open. Keep restoring the clean Session script after any temporary QA scenario.
+
 ### 01:10 · First-person input and multiplayer stress
 
 Claude's 01:00 T3 review identified lost rapid slot selections and possible effect starvation. Confirmed the input race against 89bd750. A second press could use the old replicated slot before the next snapshot arrived. The client now navigates from its last request and waits for the matching server acknowledgment before predicting another action. The server retains authority over ownership, selected slot and ammo. Old or refused acknowledgments cannot spend the wrong slot. The offline tests cover 700 delayed acknowledgments plus cancellation, wrapping and rejection.

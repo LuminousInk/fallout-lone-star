@@ -33,7 +33,10 @@ function Yard.build(root)
  local bay=folder(m,"Engine shed")
  local train=folder(m,"No. 6")
  local patch=folder(m,"Patch")
+ local pilot=folder(m,"Pilot")
  local live=folder(m,"Live")
+ local overdrive=folder(m,"Overdrive")
+ local beacon=folder(m,"Beacon")
  local wall=folder(m,"Dead rolling stock")
  local home=folder(m,"Homes")
  local function radial(deg,r)
@@ -125,36 +128,140 @@ function Yard.build(root)
    local x=(i*111+j*41)%8-4
    part(bay,"Shingle",at(.13,29+(j*11+i)%20,x)*A(.01,j*1.98+i,.06),.75,.16,2.5,ash,M.Wood)
   end
-  local lamp=part(live,"Work light",at(9.9,24),2.5,.24,.75,rgb(255,205,119),M.Neon)
+  local lamp=part(pilot,"Work light",at(9.9,24),2.5,.24,.75,rgb(255,205,119),M.Neon)
   lamp.Transparency=1
   local l=Instance.new("PointLight") l.Color=lamp.Color l.Range=21 l.Brightness=1.85 l.Enabled=false l.Parent=lamp
  end
  -- The sign is bolted to the shed, high enough to see beyond the turntable.
- local p=part(bay,"Dispatch",F(0,13.6,-11),21,3.7,.65,green)
- label(p,"B I G   S P R I N G",cream)
- for _,y in {11.75,15.45} do part(bay,"Trim",F(0,y,-10.72),21.5,.21,.6,orange) end
+ local p=part(bay,"Dispatch",F(0,14.52,-8.05),21,3.7,.65,green,M.Metal)
+ label(p,"T H E   R O U N D H O U S E",cream)
+ for _,y in {12.67,16.37} do part(bay,"Trim",F(0,y,-7.77),21.5,.21,.6,orange,M.Metal) end
+ for _,x in {-7,7} do part(bay,"Bracket",F(x,13.36,-10.18),.4,.51,4,rail,M.Metal) end
  m.PrimaryPart=part(m,"Lintel",F(0,10.75,-12),9.8,.45,1.15,rail)
  -- A fixed, gutted atomic switcher. Grilled sides, chipped enamel, round cab eyes.
- local body=F(0,0,-25)
- part(train,"Bed",body*F(0,2,0),7,1.12,20,rail,M.Metal,true)
- part(train,"Boiler casing",body*F(0,4.62,1.8),5.9,4.6,15,rust,nil,true)
- part(train,"Cab",body*F(0,5,-6.7),6.5,6.2,5.4,green,nil,true)
- part(train,"Cap",body*F(0,8.45,-6.7),7,.62,6.3,rust)
- for _,side in {-1,1} do
-  for _,z in {-7,-4,4,7} do
-   cyl(train,"Seized wheel",body*F(2.37*side,1.42,z),.72,2.53,tar)
-   cyl(train,"Hub",body*F(2.78*side,1.42,z),.21,1.65,rust)
-  end
-  for z=-3,8 do
-   part(train,"Louvre",body*F(2.98*side,5.4,z),.14,1.8,.51,rail)
-  end
-  part(train,"Pinstripe",body*F(3.02*side,3.65,1.8),.07,.5,15,cream)
-  part(train,"Cab window",body*F(side*1.57,7.23,-3.96),2.45,1.36,.15,tar,M.Glass)
+ local body=F(0,.77,12)
+ local enamel,brass,shade=rgb(46,88,85),rgb(201,150,78),rgb(26,37,39)
+ local along=A(0,pi/2,0)
+ part(train,"Bed",body*F(0,2.25,0),7,.68,20,rail,M.Metal,true)
+ -- A rolled hood with three flanged service sections, above a steel running board.
+ part(train,"Boiler casing",body*F(0,3.65,1.8),5.64,2.58,15,enamel,M.Metal,true)
+ cyl(train,"Rolled hood",body*F(0,4.8,1.8)*along,15,5.64,rust,nil,true)
+ for _,z in {-3.6,.5,4.6,9.16} do
+  cyl(train,"Boiler strap",body*F(0,4.8,z)*along,.27,5.82,rail,M.Metal)
  end
- label(part(train,"Number",body*F(0,5.5,9.33),4.8,1.4,.22,rail),"T X   •   6",cream)
- local head=cyl(live,"Pilot lamp",body*F(0,4,9.56)*A(0,pi/2,0),.3,1.38,cream,M.Neon)
- head.Transparency=1
- part(train,"Governor",F(0,3.25,-14.3),3.6,2.55,1.3,green,M.Metal,true)
+ part(train,"Cab",body*F(0,5.61,-6.7),6.5,6.8,5.4,green,nil,true)
+ part(train,"Eaves",body*F(0,9.03,-6.7),7.26,.26,6.35,brass,M.Metal)
+ part(train,"Cap",body*F(0,9.21,-6.7),7.12,.33,6.21,rust)
+ part(train,"Crown",body*F(0,9.47,-6.7),5.6,.32,5.32,rail,M.Metal)
+ for _,side in {-1,1} do
+  local function offset(x,y,z) return body*F(x*side,y,z) end
+  for _,z in {-7,-4,4,7} do
+   cyl(train,"Seized wheel",offset(2.81,1.42,z),.72,2.53,tar,M.Metal)
+   cyl(train,"Hub",offset(3.19,1.42,z),.21,1.89,rust)
+   cyl(train,"Axle cap",offset(3.33,1.42,z),.16,.52,steel,M.Metal)
+  end
+  part(train,"Walkway",offset(3.22,2.58,0),.95,.16,20,ash,M.DiamondPlate)
+  part(train,"Door",offset(3.26,5.83,-6.7),.14,6.02,4.85,enamel,M.Metal)
+  cyl(train,"Cab rim",offset(3.39,7.31,-6.7),.18,2.68,brass,M.Metal)
+  cyl(train,"Cab glass",offset(3.5,7.31,-6.7),.12,2.35,shade,M.Glass)
+  part(train,"Window bar",offset(3.58,7.31,-6.7),.08,2.4,.11,rail,M.Metal)
+  local plaque=part(train,"Cab plate",offset(3.36,4.46,-6.7)*A(0,side*pi/2,0),3.43,2.1,.18,shade,M.Metal)
+  label(plaque,"6",cream)
+  plaque.Enamel.CanvasSize=Vector2.new(166,102)
+  part(train,"Grab rail",offset(3.53,5.08,-8.95),.14,3.52,.14,brass,M.Metal)
+  part(train,"Cab window",offset(1.57,8.24,-3.96),2.45,1.14,.15,shade,M.Glass)
+  for _,z in {-1.56,2.54,6.85} do
+   part(train,"Access panel",offset(2.85,4.72,z),.14,3.94,3.76,enamel,M.Metal)
+   part(train,"Radiator",offset(2.96,5.22,z),.16,1.89,3.36,shade,M.Metal)
+   for i=-2,2 do
+    part(train,"Louvre",offset(3.05,5.22+.34*i,z)*A(0,0,side*.34),.28,.14,3.29,steel,M.Metal)
+   end
+  end
+  part(train,"Pinstripe",offset(3.02,3.65,2.45),.07,.39,12.62,cream,M.Metal)
+  cyl(train,"Return pipe",offset(3.02,6.37,2.4)*along,12.82,.28,brass,M.Metal)
+  for _,z in {-3,1,5,8} do
+   cyl(train,"Clamp",offset(3.02,6.37,z)*along,.28,.41,rail,M.Metal)
+  end
+  part(train,"Front step",offset(2.67,1.78,10.37),1.59,.25,1.67,ash,M.DiamondPlate)
+  part(train,"Handhold",offset(3.29,3.35,10.46),.13,3.31,.13,brass,M.Metal)
+  part(train,"Handhold",offset(3.29,4.96,9.19),.13,.13,2.68,brass,M.Metal)
+  part(train,"Pilot skirt",offset(1.74,.92,11.34)*A(-.32,-side*.17,0),3.53,1.49,.36,orange,M.Metal)
+  for i=0,3 do
+   part(train,"Pilot rib",offset(.33+i*.87,.92,11.83-i*.15)*A(-.32,-side*.17,0),.24,1.45,.16,tar,M.Metal)
+  end
+ end
+ local nose=body*F(0,4.8,9.35)
+ cyl(train,"Head ring",nose*along,.36,5.64,brass,M.Metal)
+ cyl(train,"Head casting",nose*F(0,0,.24)*along,.27,5.23,enamel,M.Metal)
+ for j=0,11 do
+  cyl(train,"Dog",nose*A(0,0,j*pi/6)*F(0,2.39,.45)*along,.19,.22,steel,M.Metal)
+ end
+ cyl(train,"Lamp bezel",nose*F(0,.98,.54)*along,.49,2.06,rail,M.Metal)
+ cyl(train,"Lens",nose*F(0,.98,.83)*along,.18,1.64,shade,M.Glass)
+ local head=cyl(live,"Pilot lamp",nose*F(0,.98,.97)*along,.14,1.48,cream,M.Neon)
+ local spill=Instance.new("PointLight")
+ spill.Brightness=1.12 spill.Range=13 spill.Color=cream spill.Enabled=false spill.Parent=head
+ part(train,"Governor",body*F(0,2.7,10.7),3.6,2.55,1.3,enamel,M.Metal,true)
+ local port=body*F(0,2.71,11.41)*along
+ cyl(train,"Flange",port,.23,2.33,brass,M.Metal)
+ cyl(train,"Vacant slot",port*F(-.14,0,0),.21,1.98,shade,M.Metal)
+ cyl(live,"Installed",port*F(-.35,0,0),.36,1.87,steel,M.Metal)
+ cyl(live,"Gauge",port*F(-.56,0,0),.11,1.34,rgb(104,204,185),M.Neon)
+ part(live,"Needle",body*F(.16,2.88,12.07)*A(0,0,-.63),.11,.79,.09,tar,M.Metal)
+ -- Three separate cots in bay one leave the center track and piers clear.
+ for k=0,2 do
+  local bed=radial(-66,29+k*7.8)*F(4.1,0,0)
+  part(pilot,"Cot",bed*F(0,.84,0),2.52,.25,6.6,rail,M.Metal)
+  part(pilot,"Mattress",bed*F(0,1.09,0),2.46,.35,6.34,ash,M.Fabric)
+  part(pilot,"Blanket",bed*F(0,1.32,-.81),2.51,.16,4.26,if k==1 then green else rust,M.Fabric)
+  part(pilot,"Pillow",bed*F(0,1.42,2.34),1.93,.36,1.13,cream,M.Fabric)
+  for _,u in {-1,1} do
+   for _,v in {-1,1} do part(pilot,"Cot leg",bed*F(u*1.1,.42,v*2.98),.13,.86,.13,rail,M.Metal) end
+  end
+ end
+ -- Suspension lamps along the turntable rim. Each strand sags between posts.
+ local prior
+ for j=0,48 do
+  local cf=radial(-145+j*290/48,17.65)
+  local y=7.6-.86*math.sin((j%6)*pi/6)
+  local point=cf.Position+V(0,y,0)
+  if j%6==0 then part(live,"Light mast",cf*F(0,3.85,0),.15,7.7,.15,rail,M.Metal) end
+  if prior then
+   part(live,"Wire",F((point+prior)/2,point),.054,.054,(point-prior).Magnitude,tar,M.Metal)
+  end
+  if j%2==1 then
+   part(live,"Socket",cf*F(0,y-.13,0),.17,.26,.17,rail,M.Metal)
+   local bulb=part(live,"Festoon",cf*F(0,y-.36,0),.3,.4,.3,rgb(255,206,124),M.Neon)
+   bulb.Shape=Enum.PartType.Ball
+   if j%8==3 then
+    local light=Instance.new("PointLight")
+    light.Color=bulb.Color light.Brightness=.86 light.Range=13 light.Enabled=false light.Parent=bulb
+   end
+  end
+  prior=point
+ end
+ for _,side in {-1,1} do
+  local base=body*F(2*side,0,2.75)
+  cyl(overdrive,"Stack",base*F(0,8.2,0)*flat,3.6,1.02,rail,M.Metal)
+  for _,h in {6.7,9.4,9.98} do cyl(overdrive,"Collar",base*F(0,h,0)*flat,.21,1.31,orange,M.Metal) end
+  local top=cyl(overdrive,"Vent",base*F(0,10.1,0)*flat,.12,.91,tar,M.Metal)
+  local steam=Instance.new("Smoke")
+  steam.Color=rgb(232,222,204) steam.Opacity=.075 steam.Size=1.6 steam.RiseVelocity=6
+  steam.Enabled=false steam.Parent=top
+  for _,z in {-6,29} do
+   local tower=F(57*side,0,z)
+   for _,x in {-1.3,1.3} do part(beacon,"Tower",tower*F(x,12,0),.37,24,.37,rail,M.Metal) end
+   for i=0,5 do part(beacon,"Cross brace",tower*F(0,2+i*4,0)*A(0,0,if i%2==0 then .58 else -.58),.21,4.75,.24,rust) end
+   local baseLight=F(V(57*side,24,z),V(4*side,0,12))
+   part(beacon,"Reflector",baseLight,5,2.55,.8,rail,M.Metal)
+   local lamp=part(beacon,"Flood",baseLight*F(0,0,-.49),4.65,2.19,.25,rgb(255,236,184),M.Neon)
+   local light=Instance.new("SpotLight")
+   light.Angle=87 light.Range=60 light.Brightness=4.8 light.Color=lamp.Color light.Enabled=false light.Parent=lamp
+  end
+ end
+ for _,layer in {pilot,live,overdrive,beacon} do
+  for _,fixture in layer:GetChildren() do fixture.Transparency=1 end
+ end
  -- A row of stripped boxcars and a derailed one on each flank.
  for _,side in {-1,1} do
   for index=1,2 do
@@ -189,20 +296,24 @@ function Yard.build(root)
  return m
 end
 function Yard.update(m,t,C)
- m["Engine shed"].Dispatch.Enamel.Sign.Text=if t.name=="" then "B I G   S P R I N G" else string.upper(t.name)
+ m["Engine shed"].Dispatch.Enamel.Sign.Text=if t.name=="" then "T H E   R O U N D H O U S E" else string.upper(t.name)
  local flag=m.Colours
  flag.Color=Color3.fromHex(C.colors[t.flagBase])
  flag.Enamel.Sign.TextColor3=Color3.fromHex(C.colors[t.flagInk])
  flag.Enamel.Sign.Text=C.emblems[t.flagMark]
  flag.Back.Sign.TextColor3=flag.Enamel.Sign.TextColor3
  flag.Back.Sign.Text=flag.Enamel.Sign.Text
- for _,layer in {"Patch","Live","Homes"} do
-  local on=(layer=="Patch" and t.shed) or (layer=="Live" and t.generator) or (layer=="Homes" and t.pop>0)
+ local tier=t.reactorTier or (if t.generator then 2 else 0)
+ m:SetAttribute("ReactorTier",tier)
+ for layer,on in {Patch=t.shed,Pilot=tier>=1,Live=tier>=2,Overdrive=tier>=3,Beacon=tier>=4,Homes=t.pop>0} do
   for _,v in m[layer]:GetChildren() do
    v.Transparency=if on then 0 else 1
    v.CanCollide=on and (layer=="Patch" or v.Name=="Porch")
    v.CanQuery=v.CanCollide
-   if layer=="Live" and v:FindFirstChildOfClass("PointLight") then v.PointLight.Enabled=on end
+   local lamp=v:FindFirstChildWhichIsA("Light")
+   if lamp then lamp.Enabled=on end
+   local steam=v:FindFirstChildOfClass("Smoke")
+   if steam then steam.Enabled=on end
   end
  end
 end

@@ -82,7 +82,7 @@ function Combat.install(s)
     }
     local call=crew[e.call]
     s.all("Bullhorn",{speaker="BULLHORN",text=call[1]})
-    s.enemy(call[2],call[3],0)
+    s.enemy(call[2],call[3].Unit*R.siegeRadius(s.t),0)
     e.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
    end
   end
@@ -266,9 +266,12 @@ function Combat.install(s)
   for _,e in enemies do
    local siege=e.zone==0
    if siege and (e.turns or 0)>=24 then
-    e.turns=0 e.turn=nil e.pos=V((if e.pos.X>0 then 1 else -1)*36,0,75)
+    -- Re-enter on the southern approach outside even a fully expanded yard.
+    local direction=V(if e.pos.X>0 then 36 else -36,0,75).Unit
+    e.turns=0 e.turn=nil e.pos=direction*R.siegeRadius(s.t)
+    e.m.PrimaryPart.CFrame=CFrame.lookAt(e.pos,V(0,0,12))
    end
-   local pos,target,building,player=e.pos,if siege then V(0,0,-10) else e.home,nil,nil
+   local pos,target,building,player=e.pos,if siege then V(0,0,12) else e.home,nil,nil
    local nearestDist=if siege then 43 else 95
    for pl,q in s.runtime do
     local root=s.root(pl)
@@ -288,7 +291,7 @@ function Combat.install(s)
    end
    local reach=if e.kind=="Spitter" then 28 elseif e.kind=="Warboss" or e.kind=="Patchwork" or e.kind=="Scrap Hauler" then 8.5 else 4.8
    local gap=dist(pos,target)-(if player then 0 else 7)
-   if siege and pos.Magnitude<88 then
+   if siege and pos.Magnitude<math.max(88,R.radius(s.t)+16) then
     for _,b in s.b do
      local w,h=R.dim(C.buildings[b.id],b.r)
      local dx=math.max(math.abs(pos.X-b.x)-w*.5,0)

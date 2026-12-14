@@ -16,9 +16,9 @@ assert(t.pop==0 and initial.beds==0 and initial.water==0 and initial.power==0 an
 assert(R.grid(t,b,C.buildings,0).power==0)
 t.generator=true t.shed=true t.pop=2
 local grid=R.grid(t,b,C.buildings,0)
-assert(grid.power==14 and grid.support==4 and grid.load==4 and grid.counts[17]==0)
+assert(grid.power==18 and grid.support==4 and grid.load==4 and grid.counts[17]==0)
 b[2].off=true
-assert(R.grid(t,b,C.buildings,0).power==8)
+assert(R.grid(t,b,C.buildings,0).power==12)
 t.generator=false
 assert(R.grid(t,b,C.buildings,0).load==0)
 t.allies=16

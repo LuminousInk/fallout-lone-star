@@ -33,7 +33,7 @@ local function segment(parent,frame,size,color,transparency)
 	return p
 end
 
-local function bounds(parent)
+local function bounds(parent,radius,well)
 	-- Mark the actual placement radius and the town's setbacks.
 	local function border(x,z,w,d)
 		for _,side in {-1,1} do
@@ -41,13 +41,21 @@ local function bounds(parent)
 			segment(parent,CF(x,.19,z+side*d/2),V(w,.065,.085),amber,.42)
 		end
 	end
-	border(0,0,20,20)
+	parent:ClearAllChildren()
 	border(0,36,12,12)
 	for i=0,95 do
-		segment(parent,A(0,i*pi/48,0)*CF(0,.2,-74),V(4.23,.09,.168),sand,.16)
+		segment(parent,A(0,i*pi/48,0)*CF(0,.6,-radius),V(radius*.058,.09,.168),sand,.16)
+		segment(parent,CF(0,.65,12)*A(0,i*pi/48,0)*CF(0,0,-17),V(.95,.07,.105),amber,.45)
 	end
-	for i=-70,70,10 do
-		local d=math.sqrt(74*74-i*i)*2
+	if well then
+		for _,x in {-19,19} do
+			border(x,3,6,6)
+			segment(parent,CF(x,.54,3),V(6,.05,6),good,.36)
+		end
+	end
+	local span=math.floor((radius-1)/10)*10
+	for i=-span,span,10 do
+		local d=math.sqrt(radius*radius-i*i)*2
 		segment(parent,CF(i,.119,0),V(.045,.031,d),paper,.83)
 		segment(parent,CF(0,.119,i),V(d,.031,.045),paper,.83)
 	end
@@ -168,8 +176,9 @@ local function legal(a,s,x,z)
 	local cost=Rules.cost(s.p,a.row[4])
 	if #s.buildings>=90 then return false,"Settlement at capacity",cost end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or root.Position.Magnitude>=90 then return false,"Return to the roundhouse",cost end
-	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r)
+	local radius=Rules.radius(s.town)
+	if not root or root.Position.Magnitude>=math.max(90,radius+8) then return false,"Return to the roundhouse",cost end
+	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail)
 	if not valid then return false,reason,cost end
 	local w,d=Rules.dim(a.row,a.r)
 	for _,other in Players:GetPlayers() do
@@ -187,6 +196,9 @@ local function point(a,mouse)
 	if ray.Direction.Y>-.001 then return end
 	local ground=ray.Origin-ray.Direction*(ray.Origin.Y/ray.Direction.Y)
 	local x,z=math.round(ground.X),math.round(ground.Z)
+	if a.id==8 and (math.abs(x)-19)^2+(z-3)^2<=36 then
+		x,z=if x<0 then -19 else 19,3
+	end
 	local s=ctx.state()
 	local valid,reason,cost=legal(a,s,x,z)
 	local color=if valid then good else bad
@@ -249,10 +261,16 @@ local function view(dt)
 	a.zoom+=(a.targetZoom-a.zoom)*k
 	a.yaw+=(a.targetYaw-a.yaw)*k
 	local turn=A(0,a.yaw,0)
+	local state=ctx.state()
+	local radius=if state and state.town then Rules.radius(state.town) else 25
+	if a.radius~=radius then
+		a.radius=radius
+		bounds(a.boundary,radius,a.id==8)
+	end
 	local dir=V(held(key.D)-held(key.A),0,held(key.S)-held(key.W))
 	if dir.Magnitude>0 and not Input:GetFocusedTextBox() then
 		a.focus+=turn:VectorToWorldSpace(dir.Unit)*(math.min(85,a.zoom*.57)*dt)
-		if a.focus.Magnitude>73 then a.focus=a.focus.Unit*73 end
+		if a.focus.Magnitude>radius then a.focus=a.focus.Unit*radius end
 	end
 	a.cam.CameraType=Enum.CameraType.Scriptable
 	a.cam.FieldOfView=54
@@ -283,7 +301,14 @@ function Placement.begin(id)
 	cam.CameraType=Enum.CameraType.Scriptable
 	Input.MouseBehavior=Enum.MouseBehavior.Default
 	Input.MouseIconEnabled=true
-	bounds(folder)
+	a.boundary=Instance.new("Folder")
+	a.boundary.Name="Radius"
+	a.boundary.Parent=folder
+	local state=ctx.state()
+	if state and state.town and Rules.tier(state.town)==0 then
+		a.zoom,a.targetZoom=65,65
+		a.focus=V(0,0,3)
+	end
 	ghost(a)
 	ui(a)
 	folder.Parent=cam

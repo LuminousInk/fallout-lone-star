@@ -7,15 +7,20 @@ for seed=1,2000 do
  local t,b=R.town(),{}
  t.faction=seed%8
  t.allies=if t.faction>0 then 2^(t.faction-1) else 0
- t.generator=seed%3~=0 t.shed=seed%4~=0 or t.generator t.pop=seed%11 t.market=t.pop>0 t.compact=seed%3 t.refuge=seed%3
+ t.reactorTier=seed%5 t.generator=t.reactorTier>=2 t.shed=t.reactorTier>=1 t.pop=seed%11 t.market=t.pop>0 t.compact=seed%3 t.refuge=seed%3
  t.job=seed%4+1
  local tech=math.random(3,16)
+ local radius=R.radius(t)
  for j=1,38 do
-  local id,x,z,r=math.random(18),math.random(-72,72),math.random(-72,72),math.random(0,3)
-  if R.legal(C.buildings,b,id,x,z,r) then
+  local id,x,z,r=math.random(18),math.random(-radius,radius),math.random(-radius,radius),math.random(0,3)
+  if R.legal(C.buildings,b,id,x,z,r,radius) then
+   local w,d=R.dim(C.buildings[id],r)
+   for _,cx in {x-w/2,x+w/2} do
+    for _,cz in {z-d/2,z+d/2} do assert(cx*cx+cz*cz<=radius*radius) end
+   end
    local row={id=id,x=x,z=z,r=r,uid=j,tier=math.random(3),off=math.random()<.15}
    table.insert(b,row)
-   assert(not R.legal(C.buildings,b,id,x,z,r))
+   assert(not R.legal(C.buildings,b,id,x,z,r,radius))
   end
  end
  for phase=1,3 do

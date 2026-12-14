@@ -301,7 +301,7 @@
     "max": 51
   },
   "GoalReadyWater": {
-    "max": 51
+    "max": 60
   },
   "TitlePart": {
     "max": 19
@@ -777,5 +777,40 @@
   },
   "FEnding7": {
     "max": 155
+  },
+  "PilotOn": {
+    "max": 60
+  },
+  "RadiusFail": {
+    "max": 38,
+    "public": true
+  },
+  "PilotHint": {
+    "max": 60,
+    "public": true
+  },
+  "GovernorHint": {
+    "max": 60,
+    "public": true
+  },
+  "AlloyHint": {
+    "max": 60,
+    "public": true
+  },
+  "BeaconHint": {
+    "max": 60,
+    "public": true
+  },
+  "ReactorAuthority": {
+    "max": 45,
+    "public": true
+  },
+  "CoreComplete": {
+    "max": 45,
+    "public": true
+  },
+  "ForgeAction": {
+    "max": 18,
+    "public": true
   }
 }

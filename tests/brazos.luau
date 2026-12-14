@@ -1,6 +1,32 @@
 --!strict
 local C=require("../src/shared/Catalog")
 local R=require("../src/shared/Rules")
+local town=R.town()
+local well={id=8,uid=1,tier=1,x=-19,z=3,r=0,off=false}
+assert(not R.prime(town,{well}))
+town.shed=true
+assert(not R.prime(town,{}))
+assert(R.prime(town,{well}) and not R.prime(town,{well}) and R.tier(town)==1)
+assert(R.grid(town,{well},C.buildings,3).water==4)
+assert(R.grid(town,{},C.buildings,3).power==4)
+local b={{id=1,uid=1,x=18,z=11,r=1,tier=1}}
+assert(R.legal(C.buildings,{},1,18,11,1,25))
+assert(not R.legal(C.buildings,{},1,18,11,0,25))
+for _,x in {-19,19} do
+ for r=0,3 do assert(R.legal(C.buildings,b,8,x,3,r,25)) end
+end
+assert(not R.legal(C.buildings,{},8,15,53,0,45))
+assert(not R.legal(C.buildings,{},8,19,4,0,25))
+assert(not R.legal(C.buildings,{},1,-92,-12,0,120))
+assert(not R.legal(C.buildings,{},1,82,74,0,120))
+for tier=0,4 do
+ town.generator=tier>=2 town.reactorTier=tier
+ local radius=({25,45,70,95,120})[tier+1]
+ assert(R.radius(town)==radius and R.siegeRadius(town)>radius)
+ assert(R.grid(town,{},C.buildings,3).power==({0,4,12,24,40})[tier+1])
+ assert(not R.legal(C.buildings,{},1,radius-2,0,0,radius))
+ if tier>=1 then assert(R.legal(C.buildings,{},1,15,radius-7,0,radius)) end
+end
 local Siege=require("../src/server/Siege")
 assert(#C.phases==3 and C.seconds[1]==420 and C.seconds[2]==90 and C.seconds[3]==180)
 assert(C.enemies.Warboss[1]==1600 and C.enemies.Warboss[3]==36)

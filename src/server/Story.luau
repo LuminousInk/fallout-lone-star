@@ -257,15 +257,17 @@ function Story.install(s)
   local t=s.t
   if t.generator or t.won then return end
   if not t.shed then return s.notice(pl,W.SealFirst) end
+  if R.tier(t)==0 then return s.notice(pl,C.copy.PilotHint) end
   if not t.claimed[5] then s.emit(pl,"Track",5) return s.notice(pl,W.PartMissing) end
-  t.generator=true t.powerDay=t.day s.updateYard() s.regrid()
+  t.generator=true t.reactorTier=2 t.powerDay=t.day s.updateYard() s.regrid()
   s.notice(nil,W.PowerOn)
  end,10)
  function s.patch(pl)
   local t=s.t
   if t.shed or t.won or not s.spend(pl,12) then return end
   t.shed=true t.shelterDay=t.day t.maxCore=R.maxCore(t) t.core=t.maxCore
-  s.updateYard() s.regrid() s.notice(nil,W.ShedPatched)
+  s.updateYard() s.regrid()
+  if R.tier(t)==0 then s.notice(nil,W.ShedPatched) end
  end
  local post=Instance.new("Part") post.Name="Repair desk" post.Anchored=true post.Size=V(3.6,3,2)
  post.CFrame=CFrame.new(5.7,1.5,-7) post.Material=Enum.Material.WoodPlanks post.Color=Color3.fromRGB(102,72,44) post.Parent=s.tower

@@ -161,7 +161,7 @@ function Desk.new(gui,ctx)
 				chartUpdate(s,true)
 			end
 		elseif page=="Town" then
-			local f=rail(panel,199+#s.buildings*66)
+			local f=rail(panel,265+#s.buildings*66)
 			label(f,7,0,592,35,string.upper(townName(t)),22,paper,true).TextTruncate=Enum.TextTruncate.AtEnd
 			button(f,615,1,262,31,if s.leader and not t.won then "EDIT NAME AND FLAG" else "VIEW YARD COLORS",function() api.open("Identity") end)
 			label(f,7,37,873,23,("Beds %d/%d    Water %d    Food %d    Grid %d/%d MW    Idle %d    Mood %d%%"):format(t.pop,g.beds,g.water,g.food,g.load,g.power,g.staff,g.happiness),17,green,true)
@@ -170,9 +170,20 @@ function Desk.new(gui,ctx)
 			button(f,558,90,318,35,if not t.shed then "Repair roof   /   12 scrap" else ("Repair yard   %d / %d"):format(t.core,t.maxCore),send("Repair"),true)
 			label(f,7,134,268,37,"DAWN PRODUCTION",16,dust,true)
 			for i,mode in C.recipes do button(f,213+(i-1)*150,136,142,34,mode,send("Recipe",i),t.recipe==i) end
+			local tier=R.tier(t)
+			local core=R.cores[tier]
+			local hints={C.copy.PilotHint,C.copy.GovernorHint,C.copy.AlloyHint,C.copy.BeaconHint,C.copy.CoreComplete}
+			label(f,8,177,575,24,("No. 6   /   T%d   %s    •    %d m    •    %d MW"):format(tier,core.name,core.radius,core.power),17,green,true)
+			label(f,8,202,575,23,hints[tier+1],15,dust)
+			if tier==2 or tier==3 then
+				local upgrade=R.cores[tier+1]
+				local available=s.leader and R.canForge(t,{[17]=g.forge},tier+1) and t.scrap>=upgrade.cost
+				label(f,597,173,278,23,upgrade.item,15,amber,true,center)
+				button(f,597,197,278,33,C.copy.ForgeAction.."   /   "..upgrade.cost.." SCRAP",send("Reactor",tier+1),available)
+			end
 			for i,b in s.buildings do
 				local row=C.buildings[b.id]
-				local y=187+(i-1)*66
+				local y=243+(i-1)*66
 				rect(f,5,y,866,1,dim,.21)
 				label(f,8,y+2,344,30,row[1].."   T"..b.tier.."   ["..b.x..", "..b.z.."]",17,paper,true)
 				local on=table.find(s.online,b.uid)~=nil
@@ -359,7 +370,7 @@ function Desk.new(gui,ctx)
 			chartUpdate(s,false)
 			return
 		end
-		local serial={#t.crew,t.day,t.phase,t.faction,t.order,t.job,t.recipe,t.frameTier,t.pop,t.scrap,p.points,p.perkPoints,p.owned,p.plates,tostring(p.armor),s.vote,t.name or "",t.core,p.meds,p.bag,p.level,p.xp,p.reserve,tostring(s.leader),tostring(t.won),tostring(t.market),tostring(t.generator),tostring(t.shed)}
+		local serial={#t.crew,t.day,t.phase,t.faction,t.order,t.job,t.recipe,t.frameTier,t.pop,t.scrap,p.points,p.perkPoints,p.owned,p.plates,tostring(p.armor),s.vote,t.name or "",t.core,p.meds,p.bag,p.level,p.xp,p.reserve,tostring(s.leader),tostring(t.won),tostring(t.market),tostring(t.generator),tostring(t.shed),R.tier(t),t.allies}
 		for i,flag in t.claimed do if flag then table.insert(serial,"C"..i) end end
 		if api.page=="Pacts" then table.insert(serial,table.concat({t.allies or 0,t.sponsored or 0,s.voteCount or 0,s.electorate or s.players,table.concat(p.stats,",")},":")) end
 		if api.page=="Town" then

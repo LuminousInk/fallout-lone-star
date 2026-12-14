@@ -82,6 +82,10 @@ local function town(src: any): any
 		src.cycle=3
 	end
 	check(type(src)=="table" and src.cycle==3,"cycle")
+	if src.reactorTier==nil then
+		src=table.clone(src)
+		src.reactorTier=if src.generator then 2 else 0
+	end
 	-- Campaigns created before the discovery log have no collected pages.
 	if type(src)=="table" and src.folio==nil then src=table.clone(src) src.folio=0 end
 	-- Pre-coalition FLS2 saves used 1/2/3 for sentries, industry and trade.
@@ -134,6 +138,10 @@ local function town(src: any): any
  check(t.refuge==0 or t.orders,"drivers")
  check(t.maxCore==Rules.maxCore(t),"roundhouse")
  check(not t.generator or t.shed,"shed")
+	num(t.reactorTier,0,4,"reactor")
+	check((t.reactorTier>=2)==t.generator and (t.reactorTier==0 or t.shed),"reactor state")
+	check(t.reactorTier<3 or Rules.allyCount(t)>=2,"overdrive")
+	check(t.reactorTier<4 or t.day>=45,"beacon")
 	num(t.phase, 1, #Catalog.phases, "phase")
 	num(t.faction, 0, #Catalog.factions, "faction")
 	num(t.job, 1, #Catalog.jobs, "job")
@@ -178,14 +186,15 @@ local function clean(record: any): any
 		out.people[uid] = person(src)
 	end
 	local seen: { [number]: boolean } = {}
+	local oldTown = record.town.reactorTier==nil
 	for i = 1, arrayLength(record.buildings, 90, "buildings") do
 		local raw = record.buildings[i]
 		check(type(raw) == "table", "building")
 		local b = {
 			uid = num(raw.uid, 1, 1e12, "uid"),
 			id = num(raw.id, 1, #Catalog.buildings, "id"),
-			x = num(raw.x, -74, 74, "x", true),
-			z = num(raw.z, -74, 74, "z", true),
+			x = num(raw.x, -120, 120, "x", true),
+			z = num(raw.z, -120, 120, "z", true),
 			r = num(raw.r, 0, 3, "rotation"),
 			tier = num(raw.tier, 1, 3, "tier"),
 			hp = num(raw.hp, 0, 100000, "hp", true),
@@ -194,10 +203,18 @@ local function clean(record: any): any
 		check(raw.off == nil or type(raw.off) == "boolean", "power switch")
 		check(not seen[b.uid], "duplicate uid")
 		seen[b.uid] = true
-		local valid = Rules.legal(Catalog.buildings, out.buildings, b.id, b.x, b.z, b.r)
+		check(raw.legacy==nil or type(raw.legacy)=="boolean","legacy footprint")
+		local valid = Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r,Rules.radius(out.town))
+		if not valid and (oldTown or raw.legacy==true) then
+			-- Honor individual existing placements from the old center-point
+			-- boundary without raising the limit for any new construction.
+			valid=Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r)
+			b.legacy=true
+		end
 		check(valid, "building footprint")
 		out.buildings[i] = b
 	end
+	if oldTown then Rules.prime(out.town,out.buildings) end
 	return out
 end
 

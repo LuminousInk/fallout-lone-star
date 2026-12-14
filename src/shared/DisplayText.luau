@@ -52,4 +52,12 @@ return table.freeze({
     FLeader7 = "Dowser Winona Pruitt",
     FPitch7 = "They call it Hundred Wells and count ninety-one. The rest are a bet nobody collected. Trade pays double and your town grows faster.",
     FBonus7 = "Double trade income, faster settlement growth",
+    RadiusFail = "Entire build must stay in the ring.",
+    PilotHint = "Patch the roof and build a well for pilot power.",
+    GovernorHint = "Turn in a governor from Poseidon Oil to upgrade the core.",
+    AlloyHint = "Needs two allied factions and a staffed powered forge.",
+    BeaconHint = "Needs day 45 and a staffed powered forge.",
+    ReactorAuthority = "Only the leader can authorize this upgrade.",
+    CoreComplete = "All four core upgrades are complete.",
+    ForgeAction = "Forge upgrade",
 })

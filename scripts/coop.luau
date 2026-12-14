@@ -70,7 +70,7 @@ protect(function()
 		local uid,visible,well,off=0,false,0,false
 		for _,b in s.buildings do
 			if b.id==8 then well=b.uid off=b.off==true end
-			if b.id==1 and b.x==34 and b.z==20 and b.r==0 then uid=b.uid end
+			if b.id==1 and b.x==18 and b.z==11 and b.r==1 then uid=b.uid end
 		end
 		local built = workspace:FindFirstChild("Construction")
 		if built and uid>0 then
@@ -105,7 +105,7 @@ protect(function()
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
 			uid=uid, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
-			off=off,wellSnapshot=wellSnapshot,dropSnapshot=dropSnapshot,
+			off=off,wellSnapshot=wellSnapshot,dropSnapshot=dropSnapshot,coreTier=s.town.reactorTier,beds=s.grid.beds,
 			pool=poolCheck,clock=s.clock,relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,ack=s.equipAck,
 			optics=gui and gui:FindFirstChild("Dryline optics")~=nil or false,
 		})
@@ -274,33 +274,40 @@ local function exercise()
 	command("Sprint",{on=false})
 	all("Sprint released",5,function(s) return s.speed>0 and s.speed<20 end)
 	signal:FireClient(leader,"Build",{id=1,x=34,z=20,r=0})
+	task.wait(.5)
+	all("Cold ring rejects the old outer site without spending",6,function(s)
+		return s.count==0 and s.scrap==first.scrap and s.coreTier==0 and s.power==0 and s.beds==0
+	end)
+	signal:FireClient(leader,"Build",{id=1,x=18,z=11,r=1})
 	all("Shared construction and exact cost",9,function(s)
 		return s.uid>0 and s.uid==reports[leader].uid and s.visible and s.count==first.count+1 and s.scrap==first.scrap-cost
 	end)
 	local builtUid=reports[leader].uid
 	task.wait(.35)
     signal:FireClient(leader,"Repair",{})
-    all("Rebuild the shed",6,function(s) return s.roof and s.scrap==20 end)
+    all("Rebuild the shed",6,function(s) return s.roof and s.scrap==20 and s.power==0 and s.coreTier==0 end)
     task.wait(.35)
-    signal:FireClient(leader,"Build",{id=8,x=15,z=53,r=0})
-    all("Well without power",6,function(s) return s.water==4 and s.power==0 and s.scrap==6 end)
+    signal:FireClient(leader,"Build",{id=8,x=-19,z=3,r=0})
+    all("Roof plus manual well activates pilot power and bunks",6,function(s)
+        return s.water==4 and s.power==4 and s.scrap==6 and s.beds==3 and s.coreTier==1
+    end)
 	local well=reports[leader].well
 	task.wait(.32)
 	signal:FireClient(leader,"Service",{id=well,mode="Toggle"})
 	all("Every client receives the well switch",6,function(s)
-		return (s.rowPatch or s.wellSnapshot) and s.off and s.water==0 and s.well==well and s.uid==builtUid
+		return (s.rowPatch or s.wellSnapshot) and s.off and s.water==0 and s.power==4 and s.well==well and s.uid==builtUid
 	end)
 	task.wait(.32)
 	signal:FireClient(leader,"Service",{id=well,mode="Toggle"})
 	all("Well restored with at least one real row delta per client",6,function(s)
 		return s.rowPatch and not s.off and s.water==4 and s.well==well and s.uid==builtUid
 	end)
-    for _,v in workspace.Construction:GetDescendants() do
-        if v:IsA("Light") then assert(not v.Enabled,"Powerless fixture lit") end
-        if v:IsA("BasePart") then assert(v.Material~=Enum.Material.Neon,"Powerless bulb glowing") end
-    end
+    local station=assert(workspace:FindFirstChild("Roundhouse",true))
+    assert(station:GetAttribute("ReactorTier")==1)
+    assert(station.Pilot["Work light"].PointLight.Enabled)
+    assert(station.Live.Festoon.Transparency==1 and station.Beacon.Flood.Transparency==1)
     assert(#workspace.Interactives.Folio:GetChildren()==6,"Missing a paper station")
-    table.insert(checks,"Dark grid, six stations, empty party archive")
+    table.insert(checks,"Pilot lamps only, six stations, empty party archive")
     local phase=reports[leader].phase
 	-- Use the real player vote for all preparation phases. Only the completed
 	-- siege timer below is advanced by Studio's test hook.
@@ -320,7 +327,7 @@ local function exercise()
 	task.wait(.32)
 	signal:FireClient(leader,"RejoinRaid",{})
 	all("All clients rebase on the saved raid and construction",10,function(s)
-		return s.restored and s.phase==3 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.uid==builtUid and s.visible
+		return s.restored and s.phase==3 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.power==4 and s.coreTier==1 and s.uid==builtUid and s.visible
 	end)
 	workspace:SetAttribute("AdvancePhase",true)
 	all("Day two income and persistent wall",8,function(s)

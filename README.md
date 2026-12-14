@@ -9,11 +9,13 @@ Private Roblox co-op prototype for one to four players. The [73-hour production 
 Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use the local server with two to four clients for a party. This project has no public game listing. Screenshots were taken in Studio, including staged views of the characters and yard.
 
 1. Press Enter and choose a background. The first player names the settlement, designs the flag and sets difficulty. Guests sign on individually.
-2. Hold E by the brass conductor near the bridge. Collect the cases by the tracks. Walk home to unload scrap. Patch the shed for 12 scrap and place a well for 14. Leave at least three open beds for the first band.
-3. Find the governor at Poseidon Oil, southeast of the turntable. Bring it to the locomotive in the central bay. The engine stays on blocks. Its reactor powers your grid.
+2. Hold E by the brass conductor near the bridge. Collect the cases by the tracks. Walk home to unload scrap. Patch the shed for 12 scrap and place a well for 14 at either highlighted spot beside the turntable. Do these in either order. Together they give you three bunks and 4 MW.
+3. Find the governor at Poseidon Oil, southeast of the turntable. Bring it to the front of [No. 6 on the turntable](Concepts/Roundhouse/No6.md). Hold E to install it. This brings base power to 12 MW. The engine stays put.
 4. Secure districts, build housing and production, recruit help and vote on up to four pacts. Survive all 60 sieges. The log shows the crew's decisions and a short ending.
 
 From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. A pact requires more than half of the deployed players. A split ballot stays open for a change of vote. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
+
+With two pacts and a staffed, powered equipment forge, the leader can open Yard at home and spend 60 scrap on the Alloy Core. On day 45 or later the next upgrade costs 90 scrap. The build radius grows from 25 to 45, 70, 95 and finally 120. The entire building has to fit inside the ring.
 
 Daylight lasts seven minutes and dusk lasts 90 seconds. Unanimous readiness skips either phase. Siege arrivals span three minutes. The crew has to clear the last hostile before dawn.
 

@@ -22,7 +22,7 @@ function Campaign.install(s)
  -- Manual equipment still functions before the locomotive is online.
  -- Decorative fixtures only light up on a live, enabled, staffed circuit.
  local function energize(m,active)
-  local lit=active and s.t.generator
+  local lit=active and R.tier(s.t)>0
   if m:GetAttribute("Online")~=active then m:SetAttribute("Online",active) end
   if m:GetAttribute("Powered")==lit then return end
   m:SetAttribute("Powered",lit)
@@ -46,11 +46,13 @@ function Campaign.install(s)
   end
  end
  function s.regrid()
+  local primed=R.prime(s.t,s.b)
   s.grid=s.energy()
   for _,b in s.b do
    local m=s.models[b.uid]
    if m then energize(m,s.grid.active[b.uid]==true) end
   end
+  if primed then s.updateYard() s.notice(nil,W.PilotOn) end
  end
  function s.structure(b)
   local prev=s.models[b.uid]
@@ -169,7 +171,7 @@ function Campaign.install(s)
   local t,p,q=s.t,s.people[pl],s.runtime[pl]
   local root=s.root(pl)
   if not root then return end
-  local home=root.Position.Magnitude<90
+  local home=root.Position.Magnitude<math.max(90,R.radius(t)+8)
   local id=d.id
   if act=="Stat" and C.stats[id] and p.points>0 and p.stats[id]<10 then
    p.points-=1 p.stats[id]+=1 s.regrid()
@@ -196,13 +198,21 @@ function Campaign.install(s)
    q.travel=os.clock()
    pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 7)))
   elseif not home then
-   if table.find({"Buy","Build","Service","Repair","Forge","Armor","Sell","Recruit"},act) then s.notice(pl,"Return to the roundhouse") end
+   if table.find({"Buy","Build","Service","Repair","Forge","Armor","Sell","Recruit","Reactor"},act) then s.notice(pl,"Return to the roundhouse") end
   elseif (act=="Buy" or act=="Sell") and not t.market then
    s.notice(pl,"Bring in the first settlers or secure Hotel Settles to open trade.")
+  elseif act=="Reactor" and (id==3 or id==4) then
+   if pl~=s.leader then return s.notice(pl,C.copy.ReactorAuthority) end
+   if not R.canForge(t,s.grid.counts,id) then return s.notice(pl,if id==3 then C.copy.AlloyHint else C.copy.BeaconHint) end
+   local tier=R.cores[id]
+   if s.spend(pl,tier.cost) then
+    t.reactorTier=id
+    s.regrid() s.updateYard() s.notice(nil,tier.name)
+   end
   elseif act=="Build" and C.buildings[id] and #s.b<90 then
-   if not s.int(d.x,-74,74) or not s.int(d.z,-74,74) or not s.int(d.r,0,3) then return end
+   if not s.int(d.x,-120,120) or not s.int(d.z,-120,120) or not s.int(d.r,0,3) then return end
    if id>=10 and id<=12 and not t.generator then return s.notice(pl,"Bring No. 6 online at the roundhouse first.") end
-   local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r)
+   local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r,R.radius(t),C.copy.RadiusFail)
    if not ok then return s.notice(pl,why) end
    local w,h=R.dim(C.buildings[id],d.r)
    for other in s.people do

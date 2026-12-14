@@ -121,7 +121,7 @@ for _,i in {5,6,7} do vote("b",i) vote("a",i) end
 assert(R.allyCount(t)==4 and t.faction==4 and s.grid.income==115 and s.grid.power==0 and s.grid.production==1)
 t.generator=true
 s.regrid()
-assert(s.grid.power==16 and s.grid.production==2)
+assert(s.grid.power==20 and s.grid.production==2)
 -- An undeployed member never counts. An absent deployed member cannot
 -- block a strict majority, and a single ballot cannot dictate a two-player run.
 s.t=fresh()
@@ -147,5 +147,40 @@ for _,id in {1,2} do
 end
 assert(s.b[1].hp==504 and s.b[2].hp==450)
 assert(R.structureHP(s.t,C.buildings,2,1)==1008 and R.structureHP(s.t,C.buildings,6,1)==260)
+-- Only a leader with both pacts and a working forge can pay once per tier.
+local town=s.t
+town.shed=true town.generator=true town.reactorTier=2 town.scrap=160
+town.maxCore=R.maxCore(town)
+s.b={{id=17,uid=3,tier=1,off=true}}
+town.pop=1
+s.regrid()
+local function improve(pl,tier) s.manage(pl,"Reactor",{id=tier}) end
+improve("a",3)
+assert(town.reactorTier==2 and town.scrap==160)
+s.b[1].off=false s.regrid()
+improve("b",3)
+assert(town.reactorTier==2 and town.scrap==160)
+improve("a",3) improve("a",3)
+assert(town.reactorTier==3 and town.scrap==100 and roundtrip(town).reactorTier==3)
+improve("a",4)
+assert(town.scrap==100 and town.reactorTier==3)
+town.day=45
+improve("a",4) improve("a",4)
+assert(town.reactorTier==4 and town.scrap==10 and roundtrip(town).reactorTier==4)
+town.day=44
+assert(not encode(town))
+local old=fresh()
+old.reactorTier=nil old.shed=true
+old.maxCore=R.maxCore(old)
+local prior={town=old,people={["1"]=p},buildings={{uid=1,id=8,tier=1,x=15,z=53,r=0,hp=180}}}
+local loaded=assert(Saves.decode(assert(Saves.encode(prior))))
+assert(loaded.town.reactorTier==1 and loaded.buildings[1].legacy)
+assert(Saves.decode(assert(Saves.encode(loaded))).buildings[1].legacy)
+loaded.buildings[1].legacy=nil
+assert(not Saves.encode(loaded))
+prior.buildings[1].x=90
+assert(not Saves.encode(prior))
+old.generator=true
+assert(roundtrip(old).reactorTier==2)
 t.won=true assert(not R.available(t,C.factions[7]))
 print("PASS seven leaders, 5040 signing orders, co-op voting, legacy migration, save validation and stacked bonuses")
