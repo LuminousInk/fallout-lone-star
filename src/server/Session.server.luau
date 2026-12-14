@@ -235,7 +235,7 @@ local function sendState(pl,force)
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
   arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,
-  car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo} or nil,
+  car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo,capacity=Fleet.capacity} or nil,
  },force))
  s.sendPapers(pl)
 end

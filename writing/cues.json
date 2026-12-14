@@ -1047,5 +1047,47 @@
   "WorkshopReady": {
     "max": 24,
     "public": true
+  },
+  "MotorFull": {
+    "max": 66
+  },
+  "MotorSeats": {
+    "max": 26
+  },
+  "MotorRestore": {
+    "max": 22
+  },
+  "MotorBoard": {
+    "max": 11
+  },
+  "MotorPinTruck": {
+    "max": 13,
+    "public": true
+  },
+  "MotorPinBuggy": {
+    "max": 13,
+    "public": true
+  },
+  "MotorBlock": {
+    "max": 30,
+    "public": true
+  },
+  "MotorLoad": {
+    "max": 10,
+    "public": true
+  },
+  "MotorLimit": {
+    "max": 63
+  },
+  "MotorBank": {
+    "max": 30
+  },
+  "MotorDriver": {
+    "max": 58,
+    "public": true
+  },
+  "MotorGuest": {
+    "max": 40,
+    "public": true
   }
 }

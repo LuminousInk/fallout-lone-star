@@ -102,8 +102,52 @@ local function clear(dispatch)
 		task.wait(.33)
 	end
 end
+local function truck()
+	return workspace.Interactives.Truck.PrimaryPart.CFrame
+end
+function Route.motor(s,root)
+	local row=Route.read(s,root)
+	if not row then return end
+	-- Late joins can receive the first profile before the truck's root.
+	local props=workspace:FindFirstChild("Interactives")
+	local truckModel=props and props:FindFirstChild("Truck")
+	if not truckModel or not truckModel.PrimaryPart then return end
+	local cf=truckModel.PrimaryPart.CFrame
+	row.truck=s.town.truck
+	row.user=Players.LocalPlayer.UserId
+	row.cx=math.round(cf.X) row.cz=math.round(cf.Z)
+	row.heading=math.round(math.deg(math.atan2(cf.LookVector.X,-cf.LookVector.Z)))
+	row.driver=s.car and s.car.driver or false
+	row.riding=s.car~=nil
+	row.fuel=s.car and s.car.fuel
+	row.body=s.car and s.car.condition
+	return row
+end
+local function steer(d,dispatch)
+	-- Feed ordinary integer controls while the native camera keeps following.
+	local function drive(turn,throttle)
+		dispatch:FireServer("Drive",{turn=turn,throttle=throttle})
+		task.wait(.06)
+	end
+	local stop=os.clock()+10
+	if d.drive=="back" then
+		while truck().Z<47 and os.clock()<stop do drive(0,-1) end
+		drive(0,0)
+	elseif d.drive=="east" or d.drive=="return" then
+		local sign=if d.drive=="east" then 1 else -1
+		while (truck().X-d.untilX)*sign<0 and os.clock()<stop do
+			local cf=truck()
+			local heading=math.atan2(cf.LookVector.X,-cf.LookVector.Z)
+			local target=math.pi*.5+sign*math.clamp((56-cf.Z)*.055,-.35,.35)
+			local turn=if math.abs(target-heading)<.08 then 0 else math.sign(target-heading)
+			drive(turn,if math.abs(target-heading)>.32 then 0 else sign)
+		end
+		drive(0,0)
+	end
+end
 function Route.act(d,dispatch)
-	if d.walk then walk(d.walk,d.label)
+	if d.drive then steer(d,dispatch)
+	elseif d.walk then walk(d.walk,d.label)
 	elseif d.prompt then prompt(d.prompt,d.action)
 	elseif d.clear then clear(dispatch)
 	else error("Unknown opening step") end

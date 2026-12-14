@@ -8,7 +8,7 @@ process.chdir(path.join(__dirname, '..'))
 const globals = new Set([
   'game','script','workspace','task','warn','Enum','Instance','Content','TweenInfo',
   'CFrame','Color3','ColorSequence','ColorSequenceKeypoint','NumberRange','NumberSequence',
-  'NumberSequenceKeypoint','Random','RaycastParams','Region3','UDim','UDim2','Vector2','Vector3'
+  'NumberSequenceKeypoint','Random','RaycastParams','OverlapParams','Region3','UDim','UDim2','Vector2','Vector3'
 ])
 const src = fs.readdirSync('src',{recursive:true}).filter(file=>file.endsWith('.luau')).map(file=>path.join('src',file))
 const result = spawnSync('.tools/luau-analyze.exe',['--formatter=plain',...src],{

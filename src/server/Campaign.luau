@@ -4,6 +4,7 @@ local W=require(script.Parent.DialogueText)
 -- Server-owned settlement state. Clients submit intents, never deltas to balances.
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
+local Road=require(SS.Road)
 
 local Structures=require(script.Parent.Structures)
 local Campaign={}
@@ -119,6 +120,13 @@ function Campaign.install(s)
    end
   end
  end
+ local function vehicleHere(x,z,w,d)
+  if Road.parking(x,z,w,d) then return true end
+  for i,car in s.cars do
+   if Road.overlaps(Road.slots[i],car.cf,x,z,w,d) then return true end
+  end
+  return false
+ end
  local function tow(pl,d)
   if not s.int(d.uid,1,1e12) or not s.int(d.rev,0,1e12) or not s.int(d.r,0,3)
    or not s.int(d.x,-120,120) or not s.int(d.z,-120,120) then return end
@@ -134,7 +142,7 @@ function Campaign.install(s)
    local avatar=s.root(other)
    if avatar and overlap(avatar.Position,1.4) then return s.notice(pl,C.copy.CargoBlock) end
   end
-  for _,car in s.cars do if overlap(car.cf.Position,8) then return s.notice(pl,C.copy.CargoBlock) end end
+  if vehicleHere(d.x,d.z,w,h) then return s.notice(pl,C.copy.CargoBlock) end
   for _,npc in s.friends:GetChildren() do
    if npc:IsA("Model") and npc.PrimaryPart and overlap(npc.PrimaryPart.Position,1.6) then return s.notice(pl,C.copy.CargoBlock) end
   end
@@ -291,6 +299,7 @@ function Campaign.install(s)
    local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r,R.radius(t),C.copy.RadiusFail,s.cachePads)
    if not ok then return s.notice(pl,why) end
    local w,h=R.dim(C.buildings[id],d.r)
+   if vehicleHere(d.x,d.z,w,h) then return s.notice(pl,C.copy.MotorBlock) end
    for other in s.people do
     local rr=s.root(other)
     if rr and math.abs(rr.Position.X-d.x)<w/2+1 and math.abs(rr.Position.Z-d.z)<h/2+1 then return s.notice(pl,"Player inside footprint") end

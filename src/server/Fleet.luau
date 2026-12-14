@@ -2,6 +2,22 @@
 -- Only restored vehicles have durable state. Seats, velocity, input and
 -- network instances belong to the running session, never to the save.
 local Fleet={}
+Fleet.capacity=100
+function Fleet.load(car:any,p:any):boolean
+	if car.key~="truck" then return true end
+	-- Older codes may contain a larger load. Preserve it until delivery.
+	local moved=math.min(p.bag,math.max(0,Fleet.capacity-car.cargo))
+	p.bag-=moved
+	car.cargo+=moved
+	return p.bag==0
+end
+function Fleet.unload(car:any,town:any):number
+	if car.cargo<=0 or town.won or car.cf.Position.Magnitude>=60 then return 0 end
+	local n=car.cargo
+	car.cargo=0
+	town.scrap+=n
+	return n
+end
 
 function Fleet.capture(cars:any,town:any):any
 	local rows:any={version=1}

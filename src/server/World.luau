@@ -452,17 +452,62 @@ local function railroad(root)
 	end
 end
 
+-- The county highway crosses two straight tracks before the east points.
+-- Keep the rails exposed through the planking and the signals outside
+-- both loading gauges. The signals have no power.
+local function gradeCrossing(root)
+	local m=model(root,"Perdido crossing")
+	for _,z in {56,69} do
+		for _,dz in {-4.3,-3.05,-1.15,0,1.15,3.05,4.3} do
+			local timber=shape(m,F(103,.258,z+dz),V(14.1,.129,if math.abs(dz)<2 then 1.11 else 1.22),
+				if dz==0 or dz>3 then C(94,71,51) else C(117,93,70),wood)
+			timber.Name="Timber deck"
+			for _,side in {-1,1} do
+				shape(m,F(103+side*5.62,.326,z+dz),V(.23,.06,.23),steel,rust)
+			end
+		end
+	end
+	for _,side in {-1,1} do
+		local cf=F(103+side*9.6,0,62.5+side*16)*angle(if side==1 then 0 else 180)*A(0,0,side*.053)
+		shape(m,cf*F(0,.48,0),V(1.72,.92,1.71),soot,stone)
+		tube(m,cf*F(0,5.65,0),10.9,.45,copper,rust)
+		for _,d in {-1,1} do
+			local arm=cf*F(0,9.61,.29+.12*d)*A(0,0,d*.56)
+			shape(m,arm,V(6.31,.78,.19),chalk,metal)
+			for _,k in {-1,1} do
+				shape(m,arm*F(k*2.46,0,.099),V(.86,.77,.04),brick,rust)
+			end
+			local face=cf*F(d*1.14,6.53,.3)
+			shape(m,face,V(2.35,.24,.52),soot,rust)
+			tube(m,face*A(pi/2,0,0),.59,2.06,coal,metal)
+			tube(m,face*F(0,0,.32)*A(pi/2,0,0),.18,1.21,C(68,28,22),M.Glass)
+			shape(m,face*F(0,.76,.63)*A(.13,0,0),V(1.57,.11,1.32),dark,rust)
+		end
+	end
+end
+
 local function countyRoads(root)
 	local m=model(root,"Farm roads")
+	gradeCrossing(root)
+	-- Use the same count of road sections so the seeded ruins beyond
+	-- the yard keep their positions. Turn south clear of the switch.
+	local east={{103,40,0},{103,55,0},{103,70,0},{106,84,26},{117,93,70},
+		{131,96,84},{146,97.6,84},{161,99.2,84},{176,100.8,84}}
+	local function station(i)
+		local b=east[i]
+		return F(b[1],0,b[2])*angle(b[3]+180)
+	end
+	shape(m,F(191,.15,102.4)*angle(264),V(12.8,.12,15.34),C(81,72,62),M.Asphalt)
 	for j,s in sites do
 		local dest=V(s[1],0,s[2])
 		local road=CFrame.lookAt(V(0,0,0),dest)
 		local highway=j==2 or j==3 or j==4
 		local start=if j==1 then 174 elseif j==2 then 192 elseif j==5 then 202 else 84
-		local pieces=math.floor((dest.Magnitude-start-19)/15)
+		local pieces=if j==4 then #east else math.floor((dest.Magnitude-start-19)/15)
 		for i=1,pieces do
 			local mid=start+.27+(i-1)*15
-			local base=road*F(n(-.46,.46),.145+.01*(i%2),-mid)
+			local section=if j==4 then station(i) else road*F(0,0,-mid)
+			local base=section*F(n(-.46,.46),.145+.01*(i%2),0)
 			local edge=if highway then 6.4 else 4.56
 			local stripe=i%6~=4 and i%5~=1
 			local coat=if highway then C(86,76,64) else C(149,112,80)
@@ -482,7 +527,7 @@ local function countyRoads(root)
 				end
 			end
 			if i%3==0 then
-				local f=road*F(edge+1.17,0,-mid)
+				local f=section*F(edge+1.17,0,0)
 				tuft(m,f,n(.61,1.32))
 				gravel(m,f*F(1,0,.54),1.21)
 			elseif highway then
@@ -491,7 +536,8 @@ local function countyRoads(root)
 				rod(m,p,0,0,.72,2.11,0,-.59,.046,dark,M.Asphalt)
 			end
 		end
-		local f=road*F(10.6,0,-start-18)*angle(-16)*A(.04,0,n(-.27,.19))
+		local shoulder=if j==4 then station(6)*F(10.6,0,0) else road*F(10.6,0,-start-18)
+		local f=shoulder*angle(-16)*A(.04,0,n(-.27,.19))
 		shape(m,f*F(0,3.19,0),V(.34,7.72,.38),soot,M.Wood)
 		sign(m,f*F(0,6.24,.25),10.43,2.04,s[3],if highway then diesel else soot,bone,true)
 		shape(m,f*F(3.35,5.61,.373)*A(0,0,-.14),V(2.29,.41,.08),brick,rust)

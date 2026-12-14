@@ -118,4 +118,10 @@ return table.freeze({
     WorkshopCap = "NO LOTS LEFT",
     WorkshopWait = "WAITING FOR SETTLEMENT DATA",
     WorkshopReady = "READY TO PLACE",
+    MotorPinTruck = "TRUCK",
+    MotorPinBuggy = "BUGGY",
+    MotorBlock = "VEHICLE OR PARKING BAY IN WAY",
+    MotorLoad = "SCRAP LOAD",
+    MotorDriver = "W/S forward/back, A/D steer, F leave",
+    MotorGuest = "Press F to leave the vehicle.",
 })

@@ -1,5 +1,5 @@
 # Run only in the dedicated, unpublished place, with its source synced first.
-param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor)
+param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening,[switch]$Convoy,[switch]$Grid,[switch]$Reactor,[switch]$Haul)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $oldPlace=$env:PLACE
@@ -15,15 +15,15 @@ try {
  }
  $code=(Get-Content -LiteralPath scripts/coop.luau -Raw -Encoding utf8).Replace('local CLIENT_COUNT = 2',"local CLIENT_COUNT = $Count")
  $suite='coop'
- if(@($Grid,$Reactor,$Opening,$Convoy|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
- if($Opening -or $Convoy -or $Grid -or $Reactor){
+ if(@($Grid,$Reactor,$Opening,$Convoy,$Haul|Where-Object IsPresent).Count -gt 1){throw 'Choose one route per test'}
+ if($Opening -or $Convoy -or $Grid -or $Reactor -or $Haul){
   $suite='opening'
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($source.Contains(']====]')){throw 'Unexpected delimiter in opening module'}
   $code=$code.Replace('local OPENING_SOURCE = nil',("local OPENING_SOURCE = [====["+$source+"]====]"))
  }
- if($Convoy -or $Reactor -or $Grid){
-  $suite=if($Grid){'grid'}elseif($Reactor){'reactor'}else{'convoy'}
+ if($Convoy -or $Reactor -or $Grid -or $Haul){
+  $suite=if($Grid){'grid'}elseif($Reactor){'reactor'}elseif($Haul){'haul'}else{'convoy'}
   $source=Get-Content -LiteralPath "scripts/$suite.luau" -Raw -Encoding utf8
   if($source.Contains(']====]')){throw 'Unexpected delimiter in scenario module'}
   $code=$code.Replace('local SCENARIO_SOURCE = nil',("local SCENARIO_SOURCE = [====["+$source+"]====]"))
@@ -42,6 +42,8 @@ try {
  }
  if($Convoy){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Truck restored'){throw 'Incomplete convoy test'}
+ }elseif($Haul){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Dawn recall'){throw 'Incomplete cargo test'}
  }elseif($Reactor){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Beacon restored'){throw 'Incomplete reactor test'}
  }elseif($Grid){

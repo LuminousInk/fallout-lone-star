@@ -7,6 +7,7 @@ local Run = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
+local Road = require(Shared:WaitForChild("Road"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local rows = Catalog.buildings
 local player = Players.LocalPlayer
@@ -234,6 +235,16 @@ local function ui(a)
 	a.screen=screen
 end
 
+local function vehicleHere(a,x,z)
+	local w,d=Rules.dim(a.row,a.r)
+	if Road.parking(x,z,w,d) then return true end
+	local props=workspace:FindFirstChild("Interactives")
+	for _,row in Road.slots do
+		local m=Road.model(props,row)
+		if m and Road.overlaps(row,m.PrimaryPart.CFrame,x,z,w,d) then return true end
+	end
+	return false
+end
 local function legal(a,s,x,z)
 	if not s or not s.town or not s.p then return false,copy.WorkshopWait,0 end
 	local cost=if a.source then 0 else Rules.cost(s.p,a.row[4])
@@ -245,6 +256,7 @@ local function legal(a,s,x,z)
 	if not root or (root.Position.Magnitude>=math.max(90,radius+8) and not Rules.inDock(root.Position.X,root.Position.Z,0,0)) then return false,copy.WorkshopArea,cost end
 	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail,s.cachePads,false,a.source and a.source.uid)
 	if not valid then return false,reason,cost end
+	if vehicleHere(a,x,z) then return false,copy.MotorBlock,cost end
 	local w,d=Rules.dim(a.row,a.r)
 	for _,other in Players:GetPlayers() do
 		local p=other.Character and other.Character:FindFirstChild("HumanoidRootPart")
@@ -394,7 +406,7 @@ local function point(a)
 			local except=a.source and a.source.uid
 			local radius=if a.source then Rules.towRadius(s.town) else Rules.radius(s.town)
 			x,z,snap=Rules.snap(rows,s.buildings,a.id,a.r,x,z,except,function(nx,nz)
-				return Rules.legal(rows,s.buildings,a.id,nx,nz,a.r,radius,nil,s.cachePads,false,except)
+				return Rules.legal(rows,s.buildings,a.id,nx,nz,a.r,radius,nil,s.cachePads,false,except) and not vehicleHere(a,nx,nz)
 			end)
 		end
 	end

@@ -189,4 +189,10 @@ return table.freeze({
     FEnding7 = "Hundred Wells carts water and cash into Big Spring every week. Market stalls multiply faster than anyone planned, and half of them changed hands on a coin.",
     PilotOn = "Roof and well fixed. Work lamps and three bunks are ready.",
     GridTrip = "Power fault. Some buildings went dark. Check Yard.",
+    MotorFull = "Pack full. Board a truck to transfer scrap or go home to unload.",
+    MotorSeats = "All seats are full.",
+    MotorRestore = "Restore for 16 scrap",
+    MotorBoard = "Board",
+    MotorLimit = "Truck full. Extra scrap stays in your pack.",
+    MotorBank = "Truck unloaded",
 })

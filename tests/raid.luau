@@ -182,3 +182,18 @@ reject(stored,function(r) r.fleet.version=2 end)
 reject(stored,function(r) r.town.truck=false end)
 assert(not legacyCode.fleet)
 print("PASS returning HP, vehicle handoff, cargo, fuel, wear, pose and legacy reset")
+local stock={scrap=7}
+local pack={bag=80}
+assert(Fleet.load(buggy,pack) and pack.bag==80 and buggy.cargo==0)
+assert(not Fleet.load(truck,pack) and truck.cargo==100 and pack.bag==27)
+assert(Fleet.unload(truck,stock)==0 and stock.scrap==7)
+truck.driver=nil truck.passenger=nil truck.cf=truck.home
+assert(Fleet.unload(truck,stock)==100 and Fleet.unload(truck,stock)==0 and stock.scrap==107)
+assert(Fleet.load(truck,pack) and pack.bag==0 and truck.cargo==27)
+truck.cargo=165 pack.bag=3
+assert(not Fleet.load(truck,pack) and truck.cargo==165 and pack.bag==3)
+stock.won=true
+assert(Fleet.unload(truck,stock)==0 and truck.cargo==165)
+stock.won=false
+assert(Fleet.unload(truck,stock)==165 and stock.scrap==272)
+print("PASS cargo capacity, excess in pack, old loads, no-driver deposit, victory freeze")

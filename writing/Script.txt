@@ -247,3 +247,15 @@ WorkshopSafe ANOTHER PLAYER IN THIS LOT
 WorkshopCap NO LOTS LEFT
 WorkshopWait WAITING FOR SETTLEMENT DATA
 WorkshopReady READY TO PLACE
+MotorFull Pack full. Board a truck to transfer scrap or go home to unload.
+MotorSeats All seats are full.
+MotorRestore Restore for 16 scrap
+MotorBoard Board
+MotorPinTruck TRUCK
+MotorPinBuggy BUGGY
+MotorBlock VEHICLE OR PARKING BAY IN WAY
+MotorLoad SCRAP LOAD
+MotorLimit Truck full. Extra scrap stays in your pack.
+MotorBank Truck unloaded
+MotorDriver W/S forward/back, A/D steer, F leave
+MotorGuest Press F to leave the vehicle.

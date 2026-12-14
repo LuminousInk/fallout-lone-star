@@ -11,6 +11,7 @@ local RS=game:GetService("ReplicatedStorage")
 local Core=game:GetService("StarterGui")
 local shared=RS:WaitForChild("Shared")
 local C=require(shared:WaitForChild("Catalog"))
+local Road=require(shared:WaitForChild("Road"))
 local W=C.copy
 local Stream=require(shared:WaitForChild("StateStream"))
 local stream,requestAt={},0
@@ -89,7 +90,7 @@ local function current() return state end
 local function track(id)
 	if type(id)=="table" then id=id.id or id.index end
 	if id==0 or id==nil then tracking=nil
-	elseif C.locations[id] or C.factions[id-100] then tracking=id end
+	elseif C.locations[id] or C.factions[id-100] or Road.slots[-id] then tracking=id end
 end
 local function talking() return story and story.active() end
 local function close()
@@ -159,7 +160,8 @@ local function air(now)
  caption.Text=message.text
  radioUntil=now+math.clamp((utf8.len(message.text) or #message.text)*.057+1.2,2.25,6.4)
 end
-local waypoint=rect(ui,0,0,145,24,ink,.17)
+local waypoint=rect(gui,0,0,145,24,ink,.17)
+waypoint.Visible=false
 waypoint.AnchorPoint=Vector2.new(.5,.5)
 local pointText=text(waypoint,4,0,137,24,"",13,orange,code,center)
 pointText.TextTruncate=Enum.TextTruncate.AtEnd
@@ -333,6 +335,8 @@ local function repaint(s)
 		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
 	elseif raid then
 		order.Text=C.locations[1].detail
+	elseif tracking and tracking<0 then
+		order.Text=W["MotorPin"..Road.slots[-tracking].name]
 	elseif tracking then
 		local contact=C.factions[tracking-100]
 		order.Text=if contact then contact.leader.."   /   "..C.locations[contact.target].name else C.locations[tracking].detail
@@ -347,8 +351,10 @@ local function repaint(s)
 	if car and not s.car then workspace.CurrentCamera.CameraType=Enum.CameraType.Custom end
 	car=s.car
 	if car then
-		carInfo.Text=("%s    /    FUEL %d%%    /    BODY %d%%    /    CARGO %d"):format(string.upper(car.name),car.fuel,car.condition,car.cargo)
-		carGuide.Text=if car.driver then "W S  drive     /     A D  steer     /     F  leave vehicle" else "PASSENGER     /     F  leave vehicle"
+		if tracking and tracking<0 and Road.slots[-tracking].name==car.name then tracking=nil end
+		local load=if car.name=="Truck" then ("   /   %s %d/%d"):format(W.MotorLoad,car.cargo,car.capacity) else ""
+		carInfo.Text=("%s   /   FUEL %d%%   /   BODY %d%%"):format(string.upper(car.name),car.fuel,car.condition)..load
+		carGuide.Text=if car.driver then W.MotorDriver else W.MotorGuest
 	end
 	if t.won and not seenWin then
 		table.clear(queue)
@@ -430,6 +436,34 @@ end)
 local function held(key)
 	return if User:IsKeyDown(Enum.KeyCode[key]) then 1 else 0
 end
+-- The avatar may still face the door after boarding. Follow the replicated
+-- chassis for both seats so a passenger and driver see the same road.
+local follow,vehicle
+local sight=RaycastParams.new()
+sight.FilterType=Enum.RaycastFilterType.Include
+sight.RespectCanCollide=true
+local function chase(cam,dt)
+	local row=if car.name=="Truck" then Road.slots[2] else Road.slots[1]
+	local model=Road.model(workspace:FindFirstChild("Interactives"),row)
+	if not model then return end
+	local cf=model.PrimaryPart.CFrame
+	if model~=vehicle then
+		vehicle=model
+		follow=cf
+		sight.FilterDescendantsInstances={workspace:FindFirstChild("Frontier"),workspace:FindFirstChild("Construction")}
+	else
+		follow=follow:Lerp(cf,1-math.exp(-16*dt))
+	end
+	local pivot=follow.Position+V(0,row.roof+1.3,0)
+	local arm=-follow.LookVector*(row.rear+17)+V(0,if car.name=="Truck" then 8 else 6,0)
+	local hit=workspace:Spherecast(pivot,.68,arm,sight)
+	if hit then arm=arm.Unit*math.max(.05,hit.Distance-.18) end
+	local focus=follow.Position+follow.LookVector*10+V(0,1.7,0)
+	cam.CameraType=Enum.CameraType.Scriptable
+	cam.FieldOfView=64
+	cam.Focus=CFrame.new(focus)
+	cam.CFrame=CFrame.lookAt(pivot+arm,focus)
+end
 local driven,priorChat=0,false
 local function step(dt)
 	local cam=workspace.CurrentCamera
@@ -448,6 +482,7 @@ local function step(dt)
 	local reading=talking()
 	local transitioning=intro or raised or reading or Placement.active()
 	ui.Visible=not transitioning and not car
+	waypoint.Visible=false
 	titleScreen.Visible=intro and not raised and not reading
 	if not transitioning then air(now) end
 	radio.Visible=not transitioning and now<radioUntil
@@ -475,28 +510,33 @@ local function step(dt)
 	end
 	if not state then return end
 	if car then
-		local r=pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
-		if r then
-			cam.CameraType=Enum.CameraType.Scriptable
-			cam.CFrame=cam.CFrame:Lerp(CFrame.lookAt(r.Position-r.CFrame.LookVector*19+V(0,8,0),r.Position+r.CFrame.LookVector*7),1-math.exp(-12*dt))
-		end
+		chase(cam,dt)
 		if now>=driven and car.driver then
 			driven=now+.085
 			send("Drive",{throttle=held("W")-held("S"),turn=held("D")-held("A")})
 		end
-		return
+		if transitioning then return end
+	else
+		vehicle=nil
+		if reading then story.frame(cam) end
+		if not ui.Visible then return end
+		stamina.Size=U(FPS.stamina()*.01,0,1,0)
 	end
-	if reading then story.frame(cam) end
-	if not ui.Visible then return end
-	stamina.Size=U(FPS.stamina()*.01,0,1,0)
-	local id=if state.town.phase==3 or state.town.phase==2 then 1 else tracking
-	waypoint.Visible=false
+	local id=if tracking and tracking<0 then tracking elseif state.town.phase==3 or state.town.phase==2 then 1 else tracking
 	local loc=id and (C.locations[id] or C.factions[id-100])
+	if id and id<0 then
+		local row=Road.slots[-id]
+		local model=state.town[row.key] and Road.model(workspace:FindFirstChild("Interactives"),row)
+		if model then
+			local at=model.PrimaryPart.Position
+			loc={x=at.X,z=at.Z,name=row.name}
+		end
+	end
 	if loc then
 		local point=V(loc.x,8,loc.z)
 		local d=(pos()-point).Magnitude
 		local v,visible=cam:WorldToViewportPoint(point)
-		if d>(if id>100 then 10 else 22) and cam.ViewportSize.X>185 and cam.ViewportSize.Y>225 then
+		if d>(if id>100 or id<0 then 10 else 22) and cam.ViewportSize.X>185 and cam.ViewportSize.Y>225 then
 			waypoint.Visible=true
 			local x=math.clamp(v.X,78,cam.ViewportSize.X-78)
 			if not visible and v.Z<0 then x=if v.X>cam.ViewportSize.X*.5 then 78 else cam.ViewportSize.X-78 end

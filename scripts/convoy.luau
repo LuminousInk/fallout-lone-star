@@ -7,46 +7,8 @@ local Trip={log={}}
 local function truck()
 	return workspace.Interactives.Truck.PrimaryPart.CFrame
 end
-function Trip.read(s,root)
-	local row=route.read(s,root)
-	if not row then return end
-	-- Late joins can receive the first profile before the truck's root.
-	local props=workspace:FindFirstChild("Interactives")
-	local truckModel=props and props:FindFirstChild("Truck")
-	if not truckModel or not truckModel.PrimaryPart then return end
-	local cf=truckModel.PrimaryPart.CFrame
-	row.truck=s.town.truck
-	row.user=Players.LocalPlayer.UserId
-	row.cx=math.round(cf.X) row.cz=math.round(cf.Z)
-	row.heading=math.round(math.deg(math.atan2(cf.LookVector.X,-cf.LookVector.Z)))
-	row.driver=s.car and s.car.driver or false
-	row.riding=s.car~=nil
-	row.fuel=s.car and s.car.fuel
-	row.body=s.car and s.car.condition
-	return row
-end
-function Trip.act(d,dispatch)
-	if not d.drive then return route.act(d,dispatch) end
-	-- Feed ordinary integer controls while the native camera keeps following.
-	local function drive(turn,throttle)
-		dispatch:FireServer("Drive",{turn=turn,throttle=throttle})
-		task.wait(.06)
-	end
-	local stop=os.clock()+10
-	if d.drive=="back" then
-		while truck().Z<51 and os.clock()<stop do drive(0,-1) end
-		drive(0,0)
-	elseif d.drive=="east" then
-		while truck().X<d.untilX and os.clock()<stop do
-			local cf=truck()
-			local heading=math.atan2(cf.LookVector.X,-cf.LookVector.Z)
-			local target=math.pi*.5+math.clamp((56-cf.Z)*.055,-.35,.35)
-			local turn=if math.abs(target-heading)<.08 then 0 else math.sign(target-heading)
-			drive(turn,if math.abs(target-heading)>.4 then 0 else 1)
-		end
-		drive(0,0)
-	end
-end
+Trip.act=route.act
+Trip.read=route.motor
 function Trip.exercise(signal,reports,leader,await,all)
 	local guest
 	for pl in reports do if pl~=leader then guest=pl break end end
@@ -102,8 +64,11 @@ function Trip.exercise(signal,reports,leader,await,all)
 	task.wait(.7)
 	assert((truck().Position-parked.Position).Magnitude<1,"Vehicle kept moving after disconnect")
 	log("Handoff",leader)
-	send(leader,{drive="east",untilX=parked.X+13})
-	await("Replacement driver can move",9,function() return truck().X>=parked.X+8 end)
+	-- Pull back toward the yard before waiting for the cold client.
+	-- Waiting on foot beside the refinery lets its active guards down
+	-- the host during startup, which correctly prevents a manual import.
+	send(leader,{drive="return",untilX=76})
+	await("Replacement driver returns toward the yard",9,function() return truck().X<=78 and truck().X<parked.X-8 end)
 	task.wait(1)
 	signal:FireClient(leader,"Drive",{leave=true})
 	await("Return to normal controls",6,function() return not at(leader).riding and reports[leader].speed>12 end)

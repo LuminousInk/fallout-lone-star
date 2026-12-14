@@ -10,7 +10,7 @@ local R=module("shared/Rules")
 local private=module("server/DialogueText")
 local public=module("shared/DisplayText")
 local C=module("shared/Catalog",{script={Parent={DisplayText=public}},require=function(v) return v end})
-local shared={Rules=R,Catalog=C}
+local shared={Rules=R,Catalog=C,Road=module("shared/Road")}
 function shared:WaitForChild(k) return self[k] end
 local services={RunService={IsStudio=function() return true end},ReplicatedStorage={Shared=shared,WaitForChild=shared.WaitForChild},
  HttpService={JSONEncode=function(_,v) return serde.encode("json",v) end,JSONDecode=function(_,v) return serde.decode("json",v) end}}
@@ -251,6 +251,27 @@ assert(rig.gone and #s.b==1 and s.t.scrap==amount)
 local restored=assert(Saves.decode(assert(savedCargo())))
 assert(restored.freight and #restored.buildings==1 and restored.buildings[1].uid~=b.uid)
 print("PASS contested freight tow, collision, damage, destruction and reload")
+-- The hood is clear here, but the truck bed hangs across this lot.
+-- Moving the truck reopens the lot, never its reserved dawn position.
+do
+ s.t=fresh() s.t.shed=true s.t.generator=true s.t.reactorTier=2 s.t.scrap=100
+ s.b={} s.models={} s.uid=0 s.seedFreight()
+ local barrier={id=1,x=45,z=46,r=0}
+ local trailer={uid=s.b[1].uid,rev=0,x=31,z=51,r=0}
+ local cargo=s.b[1]
+ assert(R.legal(C.buildings,s.b,1,45,46,0,R.radius(s.t)))
+ assert(R.legal(C.buildings,s.b,R.cargo,31,51,0,R.towRadius(s.t),nil,nil,false,cargo.uid))
+ s.cars={{cf=rb.CFrame.new(-32,0,38)},{cf=rb.CFrame.new(54,0,47)*rb.CFrame.Angles(0,-math.pi/2,0)}}
+ s.manage("a","Build",barrier)
+ assert(#s.b==2 and s.t.scrap==100)
+ s.cars[2].cf=rb.CFrame.new(128,0,55)
+ s.manage("a","Tow",trailer)
+ assert(cargo.rev==0 and s.t.scrap==100)
+ s.manage("a","Build",barrier)
+ assert(#s.b==3 and s.t.scrap==100-R.cost(p,C.buildings[1][4]))
+ s.cars={}
+end
+print("PASS vehicle tail blocks purchase, away truck frees lot but retains its dawn bay")
 -- Assignment is a shared intention. Allocation, dawn work, model swaps,
 -- upgrades, scrapping and save validation go through production functions.
 do

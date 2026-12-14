@@ -3,6 +3,9 @@ local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
 local Stock=require(script.Parent.Stock)
 local Fleet=require(script.Parent.Fleet)
+local Drive=require(script.Parent.Drive)
+local Road=require(SS.Road)
+local W=require(script.Parent.DialogueText)
 local Props=require(script.Parent.Props)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
@@ -56,7 +59,7 @@ function Frontier.install(s)
    if s.stock~=ledger or Stock.taken(ledger,slot) then return end
    local p=s.people[pl]
    local reward=Stock.collect(ledger,slot,p,R.capacity(p)-p.bag)
-   if not reward then return s.notice(pl,"Pack full • return to town to unload") end
+   if not reward then return s.notice(pl,W.MotorFull) end
    promptInst.Enabled=false
    for i,pad in s.cachePads do
     if pad.slot==slot then table.remove(s.cachePads,i) break end
@@ -172,33 +175,36 @@ function Frontier.install(s)
  end
  local cars={}
  s.cars=cars
+ local physics=Drive.new(cars,s.built)
  local function leave(pl,car)
   Fleet.leave(car,pl)
   local q=s.runtime[pl]
   if q then q.car=nil end
   local root=s.root(pl)
-  if root then root.Anchored=false root.CFrame=car.cf*CFrame.new(6,4,0) end
+  if root then root.Anchored=false root.CFrame=physics.exit(car) end
  end
  s.exitCar=leave
- for i,k in {"Buggy","Truck"} do
-  local pos=V(if i==1 then -32 else 32,0,if i==1 then 38 else 36)
+ for _,row in Road.slots do
+  local k=row.name
+  local pos=V(row.x,0,row.z)
   local m=prop(k,pos)
   local car={name=k,m=m,home=CFrame.new(pos),cf=CFrame.new(pos),turn=0,speed=0,throttle=0,fuel=100,condition=100,cargo=0}
   table.insert(cars,car)
-  local key=if i==1 then "buggy" else "truck"
+  local key=row.key
+  Drive.attach(car,row)
   car.key=key
-  car.prompt=prompt(m.PrimaryPart,k,"Restore • 16 scrap",.25,function(pl)
+  car.prompt=prompt(m.PrimaryPart,k,W.MotorRestore,.25,function(pl)
    if not s.t[key] then
-    if s.spend(pl,16) then s.t[key]=true car.prompt.ActionText="Board" s.notice(nil,k.." restored.") end
+    if s.spend(pl,16) then s.t[key]=true car.prompt.ActionText=W.MotorBoard s.notice(nil,k.." restored.") end
     return
    end
    if not car.driver then car.driver=pl
    elseif not car.passenger then car.passenger=pl
-   else return s.notice(pl,"Seats full") end
+   else return s.notice(pl,W.MotorSeats) end
    s.runtime[pl].reloading=nil s.runtime[pl].refillSlot=nil
    s.runtime[pl].car=car s.runtime[pl].sprint=false s.runtime[pl].crouch=false
    s.root(pl).Anchored=true
-   if k=="Truck" then car.cargo+=s.people[pl].bag s.people[pl].bag=0 end
+   if not Fleet.load(car,s.people[pl]) then s.notice(pl,W.MotorLimit) end
   end,12)
  end
  function s.vehicle(pl,d)
@@ -209,30 +215,13 @@ function Frontier.install(s)
    car.turn=d.turn car.throttle=d.throttle car.last=os.clock()
   end
  end
- local filter=RaycastParams.new()
- filter.FilterType=Enum.RaycastFilterType.Include filter.FilterDescendantsInstances={workspace.Frontier,s.built}
- filter.RespectCanCollide=true
  function s.tickCars(dt)
+  local economy=if R.allied(s.t,6) then .019 else .038
   for _,car in cars do
-   if car.driver then
-    if os.clock()-(car.last or 0)>1 then car.throttle=0 car.turn=0 end
-    local ok=car.fuel>0 and car.condition>0
-    local maxSpeed=if car.name=="Buggy" then 52 else 37
-    car.speed+=((if ok then car.throttle*maxSpeed else 0)-car.speed)*math.min(1,dt*3.5)
-    local cf=car.cf*CFrame.Angles(0,-car.turn*dt*1.94,0)
-    local step=cf.LookVector*dt*car.speed
-    if step.Magnitude>.01 then
-     local nextPos=cf.Position+step
-     if math.abs(nextPos.X)>423 or math.abs(nextPos.Z)>423 or workspace:Raycast(cf.Position+V(0,2,0),step+step.Unit*4,filter) then
-      if math.abs(car.speed)>24 then car.condition=math.max(0,car.condition-4) end
-      car.speed=0
-     else
-      cf+=step car.fuel=math.max(0,car.fuel-step.Magnitude*(if R.allied(s.t,6) then .019 else .038))
-     end
-    end
-    car.cf=cf car.m:PivotTo(cf)
-    if cf.Position.Magnitude<60 and car.cargo>0 then s.t.scrap+=car.cargo car.cargo=0 end
-   end
+   if car.driver then physics.tick(car,dt,economy) end
+   local delivered=Fleet.unload(car,s.t)
+   if delivered>0 then s.notice(nil,W.MotorBank.." "..delivered.." scrap") end
+   Drive.present(car,s.t.phase)
    for i,pl in {car.driver,car.passenger} do
     local root=s.root(pl)
     if root then root.CFrame=car.cf*CFrame.new(0,4.6,(i-1)*2.5) end
@@ -249,7 +238,7 @@ function Frontier.install(s)
    end
   end
   for _,car in cars do
-   car.prompt.ActionText=if s.t[car.key] then "Board" else "Restore • 16 scrap"
+   car.prompt.ActionText=if s.t[car.key] then W.MotorBoard else W.MotorRestore
    if not car.driver and not car.passenger then
     if s.grid.counts[18]>0 then car.fuel=100 car.condition=100
     else car.fuel=math.max(30,car.fuel) car.condition=math.max(25,car.condition) end

@@ -2,6 +2,7 @@
 -- The 9's receiver draws a local survey from the same coordinates as the world.
 local U=require(script.Parent.Yardmaster)
 local C=require(game:GetService("ReplicatedStorage").Shared.Catalog)
+local Road=require(game:GetService("ReplicatedStorage").Shared.Road)
 local Chart={}
 local rect,label,stroke,button=U.rect,U.label,U.stroke,U.button
 local rgb=Color3.fromRGB
@@ -182,6 +183,23 @@ function Chart.draw(panel,s,ctx)
 	end
 	local focus=rect(map,0,0,8,8,U.warning)
 	focus.Rotation=45
+	-- Vehicle roots already replicate to the party. Follow those roots
+	-- rather than putting moving coordinates on the campaign stream.
+	local pins,keys={},{}
+	local function locate(i)
+		if not s.town[Road.slots[i].key] then return end
+		ctx.waypoint(-i)
+		ctx.close()
+	end
+	for i,row in Road.slots do
+		local pin=rect(map,0,0,4,4,U.warning)
+		pin.Name="Position"..row.name
+		local dx=if i==1 then -12 else 12
+		stroke(pin,2,2,dx+2,21,2,U.warning)
+		local letter=button(pin,dx-9,11,22,22,row.name:sub(1,1),function() locate(i) end,true)
+		letter.TextSize=16
+		pins[i]=pin
+	end
 	local me=rect(map,0,0,13,13,ink,0,7)
 	U.rim(me,U.warning,2)
 	rect(me,5,1,3,11,U.warning)
@@ -227,19 +245,46 @@ function Chart.draw(panel,s,ctx)
 			if open then ctx.send("Travel",{id=i}) ctx.close()
 			else ctx.notify(if known then "Travel closes during a siege" else "Secure this district to open travel") end
 		end,false)
-		label(inspector,0,381,308,41,"Select a stop on the map or index.",15,U.soft).TextWrapped=true
+		table.clear(keys)
+		if s.town.truck or s.town.buggy then
+			for slot,row in Road.slots do
+				if not s.town[row.key] then continue end
+				local title=C.copy["MotorPin"..row.name]
+				local btn=button(inspector,(slot-1)*160,388,150,34,title,function() locate(slot) end,ctx.tracked()==-slot)
+				btn.Name="Locate"..row.name btn.TextSize=15
+				keys[slot]=btn
+			end
+		else
+			label(inspector,0,381,308,41,"Select a stop on the map or index.",15,U.soft).TextWrapped=true
+		end
 	end
 	for i,item in points do item.hit.Activated:Connect(function() select(i) end) end
 	select(pick)
 	local function move(v)
 		local x,y=project(v.X,v.Z)
 		me.Position=UDim2.fromOffset(math.clamp(x-7,3,550),math.clamp(y-7,2,409))
+		local props=workspace:FindFirstChild("Interactives")
+		for i,row in Road.slots do
+			local car=s.town[row.key] and Road.model(props,row)
+			local pin=pins[i]
+			pin.Visible=not not car
+			if car then
+				local p=car.PrimaryPart.Position
+				local u,vv=project(p.X,p.Z)
+				pin.Position=UDim2.fromOffset(math.clamp(u-2,22,541),math.clamp(vv-2,2,390))
+				if keys[i] then
+					local text=C.copy["MotorPin"..row.name]
+					keys[i].Text=text.."  "..math.round((p-v).Magnitude).."m"
+				end
+			end
+		end
 	end
 	move(ctx.pos())
 	-- The survey is static. Update the index and selected stop only when the
 	-- shared ledger, tracked destination or active raid changes.
 	local function refresh(nextState,reopen)
 		local change=reopen or nextState.town.phase~=s.town.phase or nextState.town.name~=s.town.name
+			or nextState.town.truck~=s.town.truck or nextState.town.buggy~=s.town.buggy
 		for j in C.locations do
 			if nextState.town.claimed[j]~=s.town.claimed[j] then change=true end
 			local a,b=nextState.progress or {},s.progress or {}
