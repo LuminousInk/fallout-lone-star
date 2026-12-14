@@ -2,7 +2,7 @@
 
 Private Roblox co-op prototype for one to four players. This branch is the Big Spring revision. The original alpha remains on main.
 
-[Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The yard](Concepts/Roundhouse/yard5.png) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
+[World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The yard](Concepts/Roundhouse/yard5.png) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 
 ## Play
 

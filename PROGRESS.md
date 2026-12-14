@@ -37,6 +37,12 @@ Claude found that Inez’s display title hid her model from the scene camera. Th
 
 A staged day 51 conversation in Studio confirmed the driver rig and close-up. Inez retains scout range. The final two- and four-client Studio runs each passed 28 checks. The four-player ballot passed with one idle guest. The saved [cast gallery](Concepts/Roundhouse/Cast.md) shows the in-engine models and the wrist controls.
 
+### December 13 · 23:09 follow-up
+
+Claude in T3 reviewed 2d06718 read-only and checked both manuscripts twice. Accepted the host vacancy and departure issue for the next networking pass. The server needs to elect a deployed leader without writing over another owner's campaign. The proposed owner change needs a separate load and access test. Kept the two-person majority requirement because one idle or downed guest should not authorize a permanent exclusive pact. The writing review found repetition in faction endings. Diego requested a hold on creative writing, so no manuscript changes. His requested [world book](docs/Lone-Star-World-Book.md) is a full-spoiler reference assembled by `.tools/lune.exe run scripts/handbook.luau` from the current sources. All 237 authored lines are included once. Gameplay documentation stays outside the game.
+
+Diego rejected the rounded primitive models. Replacing them with skinned Blender meshes now takes visual priority. The early gallery is a historical record. New gallery captures must come from the running private place.
+
 ### Open work in priority order
 
 1. Play a normal solo opening and group run without test skips. Tune salvage, siege pacing, recoverability, pressure on the back of the shed and AI navigation around stepped walls. Check the raid clock at zero, day 50 loot access near obstacles and the day 60 win with a downed player. Verify late co-op stability and saved campaigns across host changes.
