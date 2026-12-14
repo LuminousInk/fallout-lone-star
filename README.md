@@ -2,9 +2,9 @@
 
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 
-[World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The yard](Concepts/Roundhouse/yard5.png) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
+[World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The flooded turntable](Concepts/Roundhouse/Dock.md) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 
-The [December 14 world bible](docs/Lone-Star-World-Book.md) now includes the human Sisters of the Dusk Bell, the ghoul-run Sinkhole Syndicate and the new center dock. The [smaller dialogue window](Concepts/Roundhouse/ticketCompact.jpg) is in the build. The screenshots and play instructions below still show the earlier yard and faction roster while their replacements are in development.
+The [December 14 world bible](docs/Lone-Star-World-Book.md) now includes the human Sisters of the Dusk Bell, the ghoul-run Sinkhole Syndicate and the new center dock. The [smaller dialogue window](Concepts/Roundhouse/ticketCompact.jpg) is in the build. The [nine-bay shed and flooded turntable](Concepts/Roundhouse/Dock.md) are in the playable place. The revised factions are still in development. Earlier galleries show historical builds.
 
 ## Play
 
@@ -12,8 +12,10 @@ Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use th
 
 1. Press Enter and choose a background. The first player names the settlement, designs the flag and sets difficulty. Guests sign on individually.
 2. Hold E by the brass conductor near the bridge. Collect the cases by the tracks. Walk home to unload scrap. Patch the shed for 12 scrap and place a well for 14 at either highlighted spot beside the turntable. Do these in either order. Together they give you three bunks and 4 MW.
-3. Find the governor at Poseidon Oil, southeast of the turntable. Bring it to the front of [No. 6 on the turntable](Concepts/Roundhouse/No6.md). Hold E to install it. This brings base power to 12 MW. The engine stays put.
+3. Find the governor at Poseidon Oil’s Perdido Refinery to the southeast. Cross the turntable bridge to the center bay. Stand at the socket on your right as you face [No. 6](Concepts/Roundhouse/Dock.md). Hold E to install it. This brings base power to 12 MW. The engine stays put.
 4. Secure districts, build housing and production, recruit help and vote on up to four pacts. Survive all 60 sieges. The log shows the crew's decisions and a short ending.
+
+In **Build**, select **Tow** beside the coordinates of either existing freight container, rotate with **R**, then click an open spot. Towing costs no scrap. The starting work area for freight extends to 55 studs. The building radius overtakes it once the governor is installed. The turntable has eight ramps for anyone who slips into the water.
 
 From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. A pact requires more than half of the deployed players. A split ballot stays open for a change of vote. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
 

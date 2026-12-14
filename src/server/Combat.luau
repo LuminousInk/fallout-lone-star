@@ -50,6 +50,11 @@ function Combat.install(s)
  collision.FilterDescendantsInstances={workspace.Frontier}
  collision.RespectCanCollide=true
  function s.enemy(kind,pos,zone)
+  -- Old siege saves can contain a standing unit under the replacement shed.
+  if zone==0 and R.yardObstacle(pos.X,pos.Z,3,3) then
+   local x,z=R.approach(s.t,math.atan2(pos.Z,pos.X))
+   pos=V(x,0,z)
+  end
   local row=C.enemies[kind]
   local hp=Siege.health(s.t,kind,row,s.raidPlayers or 1)
   local m=avatar(kind,pos,s.hostiles,hp)
@@ -172,7 +177,7 @@ function Combat.install(s)
  function s.resetCrew()
   table.clear(allies) s.friends:ClearAllChildren()
   local function add(kind,name,i,worker)
-   local pos=V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*22)
+   local pos=V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*14+13)
    local m=avatar(kind,pos,s.friends,100)
    m.Name=name
    local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=pos,worker=worker,seed=i}
@@ -213,7 +218,7 @@ function Combat.install(s)
   for _,a in allies do
    if a.worker then
     local phase=math.floor(now/7)+a.seed
-    move(a,V(math.sin(phase)*29,0,math.cos(phase*2)*26),dt*.25)
+    move(a,V(math.sin(phase)*29,0,13+math.cos(phase*2)*15),dt*.25)
     continue
    end
    local goal=a.home
@@ -267,11 +272,11 @@ function Combat.install(s)
    local siege=e.zone==0
    if siege and (e.turns or 0)>=24 then
     -- Re-enter on the southern approach outside even a fully expanded yard.
-    local direction=V(if e.pos.X>0 then 36 else -36,0,75).Unit
-    e.turns=0 e.turn=nil e.pos=direction*R.siegeRadius(s.t)
-    e.m.PrimaryPart.CFrame=CFrame.lookAt(e.pos,V(0,0,12))
+    local x,z=R.approach(s.t,math.pi)
+    e.turns=0 e.turn=nil e.pos=V(x,0,z)
+    e.m.PrimaryPart.CFrame=CFrame.lookAt(e.pos,V(0,0,7))
    end
-   local pos,target,building,player=e.pos,if siege then V(0,0,12) else e.home,nil,nil
+   local pos,target,building,player=e.pos,if siege then V(0,0,7) else e.home,nil,nil
    local nearestDist=if siege then 43 else 95
    for pl,q in s.runtime do
     local root=s.root(pl)
@@ -302,10 +307,9 @@ function Combat.install(s)
      end
     end
    end
-   -- Attacks on the exterior of the fan count as damage to the shed.
-   if siege and not building and not player and pos.Z<3 and pos.Z> -53 and math.abs(pos.X)<58 and (plane(pos)-V(0,0,12)).Magnitude<57 then
-    gap=0
-   end
+   -- The south feeder beside the bridge is the exposed core connection.
+   -- Attacks outside the fan no longer damage a fictitious exterior wall.
+   if siege and not building and not player then gap=dist(pos,target)-3 end
    if gap<=reach then
     if now>e.cool then
      e.cool=now+1.35

@@ -38,14 +38,14 @@ for offset=0,2 do
 		check(v,Stream.decode(r,serde.decode("json",json(packet))))
 	end
 end
-t.day=47 t.phase=3 t.shed=true t.generator=true t.claimed[5]=true t.pop=22
+t.day=47 t.phase=3 t.shed=true t.generator=true t.claimed[5]=true t.pop=22 t.reactorTier=4
 local town={buildings={},town=t,p=R.player(),progress={0,1,2,3,0,3,4},arrival=54,
 	hp=115,clock=0,ready=false,deployed=true,online={},grid={power=64,load=49,water=22},
 	decisions={{day=2,choice=2,options={"a","b"}}},objective={title="test"},leader=true}
-for z=-70,70,4 do
-	for x=-70,70,12 do
+for z=6,116,4 do
+	for x=-112,112,12 do
 		if #town.buildings>=90 then break end
-		if R.legal(C.buildings,town.buildings,1,x,z,0) then
+		if R.legal(C.buildings,town.buildings,1,x,z,0,R.radius(t)) then
 			local uid=#town.buildings+1
 			table.insert(town.buildings,{id=1,uid=uid,tier=1,r=0,hp=C.buildings[1][5],x=x,z=z,off=false})
 			table.insert(town.online,uid)

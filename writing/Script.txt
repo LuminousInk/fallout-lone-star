@@ -11,7 +11,7 @@ OldTimerReply I remember you on the early train, always the last one aboard. Two
 SmoothTalkerOffer Evening, Ticket. Lovely brass. Does the line still honor discounts?
 SmoothTalkerReply Forty caps in the unclaimed fares box. Nobody ever came back for them. Charm ought to pay something.
 EggheadOffer Your ledger must list No. 6's parts. Who made the governor?
-EggheadReply Poseidon Oil, southeast of the yard. I've marked it. The invoice was never paid, so ask for the manager and mention it.
+EggheadReply Poseidon Oil made it at Perdido Refinery, southeast of the yard. I've marked it. June Bell still lives there. The invoice was never paid.
 CaballeroOffer Six rounds and a long road, Conductor. I would hate to run dry.
 CaballeroReply Forty-five rounds in the guard's locker, never fired. Take them, friend. Aim at something that deserves them.
 GamblerOffer Flip a coin for whatever's in the till, Ticket. I'll call it.
@@ -28,7 +28,7 @@ TicketAdvice Cases along the south fence hold scrap. Twelve fixes the roof, four
 TicketBack Back
 TicketGo I'll head out.
 TicketEngineAsk Could that locomotive ever run again?
-TicketEngine Six stays on her rails, now and always. Her reactor still has a pulse, though. It lacks a governor, and the only one I know of is somewhere in the Poseidon Oil yard. Ask June Bell.
+TicketEngine Six stays in her bay for good. Her reactor still pulses but the governor is gone. Poseidon Oil kept it at Perdido Refinery, southeast. Ask June Bell. Seat it in the socket on the right side of her nose.
 TicketTrack Put it on my map.
 TicketSeeYou Thanks, Ticket. I'll find June.
 Recruit Come to the yard. We'll find you a bunk.
@@ -41,7 +41,7 @@ MaraWard Set up the ward in our shed.
 MaraBeds Give the beds to the cotton girls.
 MaraLater Let me think it over.
 SealFirst Fix the roundhouse roof first.
-PartMissing No governor yet. Search the old lease at Poseidon Oil.
+PartMissing No governor yet. Bring one from Perdido Refinery.
 PowerOn Governor fitted. The turntable lights are on.
 ShedPatched Roof patched. Build a 14-scrap well to light the bays.
 Scout1 Boss, there's smoke at the old railyard.
@@ -95,9 +95,9 @@ TitleWater NO WATER HERE
 GoalWater Search cases south of here. A well costs 14 scrap.
 GoalReadyWater Build the well at either highlighted site by the turntable.
 TitlePart THE GOVERNOR
-GoalPart Clear Poseidon Oil, southeast. Find the governor.
+GoalPart Clear Perdido Refinery. Recover the governor.
 TitleEngine LIGHT THE YARD
-GoalEngine Return the governor to No. 6 on the turntable.
+GoalEngine Fit the governor in No. 6's nose, right side.
 TitleBand A BAND ARRIVES
 GoalBand Have water, beds and food ready by dawn.
 TitleMara MARA'S TWO BEDS
@@ -157,11 +157,11 @@ MapHome Wake Ticket. Patch the roundhouse roof.
 MapGin Reach the wounded at the Cotton Gin.
 MapHotel Set up stalls in the Hotel Settles lobby.
 MapWebb Find Sol in the gutted hangars.
-MapOil Look for a governor in the dead oil lease.
+MapOil Recover the governor from Perdido Refinery.
 MapSignal Break the roadblock around the radio mast.
 MapSink Clear the entrance. Follow the ramp down to Atlas.
-OpeningTop Big Spring, two centuries on.
-OpeningBottom Six sits on her rails. We build around her.
+OpeningTop Brazos Scorch, 2294.
+OpeningBottom The turntable is empty. We mend No. 6 in dock.
 GinObject Wage Envelope, Cotton Gin
 GinPage Delia, eleven days at the stand, $214.50. Take out $9 for the broken belt, which was not her fault, Mr. Pruitt, you watched it snap. Please pay what's left. Her mother's rent is due the first.
 HotelObject Room Receipt, Hotel Settles
@@ -182,7 +182,7 @@ ArchiveBack Back to decisions
 PilotOn Roof and well fixed. Work lamps and three bunks are ready.
 RadiusFail Entire build must stay in the ring.
 PilotHint Patch the roof and build a well for pilot power.
-GovernorHint Turn in a governor from Poseidon Oil to upgrade the core.
+GovernorHint Fit the Perdido governor on No. 6 to upgrade the core.
 AlloyHint Needs two allied factions and a staffed powered forge.
 BeaconHint Needs day 45 and a staffed powered forge.
 ReactorAuthority Only the leader can authorize this upgrade.
@@ -200,10 +200,17 @@ GridDay Battery waiting
 GridGuide This site is cut off. Place a relay between it and No. 6.
 GridForecast Expected night load
 GridLost more offline
-GridPanel Extend power with relays. No. 6 reaches 44 m, relays 36 m.
+GridPanel Turntable junction covers 44 m. Relays extend 36 m each.
 GridPowered Would run correctly
 GridReach Relay reach
 GridTrip Power fault. Some buildings went dark. Check Yard.
 WallLocked Reinforced wall needs No. 6 governor installed.
 GridOffNow Now
 GridIdle In service
+CargoName Freight container
+CargoInfo Free cover. Tow it anywhere clear in build mode.
+CargoMove Tow
+CargoChanged Someone already moved or destroyed that container.
+CargoBlock Can't tow onto settlers, players or vehicles.
+CargoHint Pick one of the yard's containers to tow for free.
+CargoFixed A container can't be scrapped or upgraded.

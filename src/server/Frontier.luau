@@ -85,7 +85,7 @@ function Frontier.install(s)
   if pos.Magnitude<=132 then
    -- A previous town or a new day can put the intended location under a
    -- structure. Move it to an open corner of the protected arrival apron.
-   if not R.clear(C.buildings,s.b,pos.X,pos.Z,4,4) then
+   if R.yardObstacle(pos.X,pos.Z,5,5) or not R.clear(C.buildings,s.b,pos.X,pos.Z,4,4) then
     for _,p in {{-4,40},{4,40},{-4,32},{4,32}} do
      if R.clear(C.buildings,s.cachePads,p[1],p[2],4,4) then
       pos=V(p[1],0,p[2])
@@ -170,6 +170,7 @@ function Frontier.install(s)
   end
  end
  local cars={}
+ s.cars=cars
  local function leave(pl,car)
   if car.driver==pl then car.driver=nil car.speed=0 car.turn=0 car.throttle=0 end
   if car.passenger==pl then car.passenger=nil end

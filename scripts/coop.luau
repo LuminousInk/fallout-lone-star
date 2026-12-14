@@ -83,7 +83,12 @@ protect(function()
 		local h = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local uid,visible,well,off=0,false,0,false
+		local freight,cargo=0,nil
 		for _,b in s.buildings do
+			if b.id==20 then
+				freight+=1
+				if not cargo or b.uid<cargo.uid then cargo=b end
+			end
 			if b.id==8 then well=b.uid off=b.off==true end
 			if b.id==1 and b.x==18 and b.z==11 and b.r==1 then uid=b.uid end
 		end
@@ -118,7 +123,7 @@ protect(function()
 			cameraTest=cameraTest,cacheCount=#s.cachePads,
 			skinned=face~=nil and face:IsA("Bone") and mesh:IsA("MeshPart") and not mesh.CanQuery and mesh:GetAttribute("Triangles")>6000,agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
 			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
-			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
+			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings-freight,freight=freight,cargo=cargo,
 			uid=uid, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
 			off=off,wellSnapshot=wellSnapshot,dropSnapshot=dropSnapshot,coreTier=s.town.reactorTier,beds=s.grid.beds,
@@ -136,7 +141,7 @@ protect(function()
 				for _,b in s.buildings do
 					if b.id==8 and b.off then wellSnapshot=true end
 				end
-				if #before.buildings==2 and #s.buildings==1 then dropSnapshot=true end
+				if #before.buildings==4 and #s.buildings==3 then dropSnapshot=true end
 			end
 			if s and before and data.rows then
 				for _,edit in data.rows do
@@ -312,6 +317,24 @@ local function exercise()
 	command("CameraTest")
 	all("First-person camera recovers from an interrupted scripted view",8,function(s) return s.cameraTest end)
 	all("Four day-one salvage sites on every client",5,function(s) return s.cacheCount==4 end)
+	all("Two existing freight containers per yard",5,function(s)
+		return s.freight==2 and s.cargo.x==-42 and s.cargo.z==21 and s.cargo.rev==0
+	end)
+	local crate=first.cargo.uid
+	command("Tow",{uid=crate,rev=0,x=-34,z=14,r=1})
+	all("One shared tow revision, rotation and no cost",6,function(s)
+		return s.cargo.uid==crate and s.cargo.rev==1 and s.cargo.r==1 and s.cargo.x==-34 and s.cargo.z==14 and s.scrap==first.scrap
+	end)
+	task.wait(.34)
+	command("Tow",{uid=crate,rev=0,x=-42,z=21,r=0})
+	task.wait(.4)
+	command("Tow",{uid=crate,rev=1,x=0,z=-36,r=0})
+	task.wait(.4)
+	command("Build",{id=20,x=-41,z=24,r=0})
+	task.wait(.4)
+	all("Stale tow, flooded pit and extra freight rejected",5,function(s)
+		return s.cargo.x==-34 and s.cargo.rev==1 and s.freight==2 and s.scrap==first.scrap
+	end)
     local catalog=require(rs.Shared.Catalog)
 	local cost=catalog.buildings[1][4]
 	command("Sprint",{on=true})
@@ -385,6 +408,9 @@ local function exercise()
 		return s.restored and s.phase==3 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.power==4 and s.coreTier==1 and s.uid==builtUid and s.visible
 	end)
 	all("Used case stays empty through raid import",5,function(s) return s.cacheCount==3 and s.scrap==afterPickup end)
+	all("Freight survives saved raid",5,function(s)
+		return s.freight==2 and s.cargo.uid==crate and s.cargo.x==-34 and s.cargo.z==14 and s.cargo.r==1 and s.cargo.rev==1
+	end)
 	workspace:SetAttribute("AdvancePhase",true)
 	all("Day two income and persistent wall",8,function(s)
 		return s.day==2 and s.pop==3 and s.market and s.phase==1 and s.caps>first.caps and s.uid==builtUid and s.visible

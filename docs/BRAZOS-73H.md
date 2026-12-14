@@ -42,7 +42,7 @@ Protect the current private alpha and the last good roundhouse checkpoint at 67e
 
 ## No. 6 and the settlement
 
-Build the shed around a stationary No. 6 in the center dock, with repair shops on one side, bunks on the other and an empty turntable in front. Measure covered area against the original fan of roughly 3,000 square studs. Target at least 18,000 square studs, multiple track approaches, accessible side doors and a clear path around the locomotive. Use the supplied orange train image for the tall cab, multi-level body, silver front guard and wheel groups. Weather the steel and paint. Keep lights dead until repaired.
+Wrap nine stalls in a semicircle around a 90-stud flooded pit. Keep the bridge clear and leave No. 6 in the center stall. Use the orange train reference for the tall cab, stepped panels and paired wheel groups. The new 30,660-square-stud floor exceeds the sixfold minimum. The old fan covered about 3,000. The workshop and bunkhouse flank the locomotive. Keep lights dead until repaired. Check each rear exit and reopen the interrupted road approaches as districts move.
 
 Lay overturned cars along a broken semicircle. Allow players to pick up and rotate existing shipping containers in build mode. Preserve identity and damage on relocation. Validate occupied space and cost on the server, including simultaneous co-op edits. Test moving a wall, losing it, repairing it and reloading. Support both manual placement and staffed plots that develop over time.
 
@@ -58,7 +58,7 @@ Frame the yard with multiple ridgelines and distant Texas escarpments. Keep Perd
 
 Use one horizontal map unit per authored radius unit. Before enabling radius enforcement, test the entire rotated footprint for a reachable well at tier zero. Keep a clear path between depot, entrance, services and vehicle spawn. Extend old towns without demolishing valid existing placements. At full radius the I-20 approach nearly touches the boundary. Reserve its roadway, contacts and hostile entrances before placing structures. Move siege spawns outside the full build ring.
 
-**Construction and economy.** Keep preview, snap, turn, confirm, repair, upgrade, disable, remove, obstruction and refund calculations consistent across the ghost, server and save decoder. Maintain separate placement and service authorization. On destruction retire collision immediately, leave bounded local debris and recalculate connected power and pathing. Town utilities have visible working, idle and damaged states. Preview a brownout before committing a load. Simulate local circuits rooted at No. 6, generation, batteries, staff preference and day/night changes.
+**Construction and economy.** Keep preview, snap, turn, confirm, repair, upgrade, disable, remove, obstruction and refund calculations consistent across the ghost, server and save decoder. Maintain separate placement and service authorization. On destruction retire collision immediately, leave bounded local debris and recalculate connected power and pathing. Town utilities have visible working, idle and damaged states. Preview a brownout before committing a load. Trace the feeder from No. 6 to the turntable junction. Simulate local circuits, generation, batteries, staff preference and day/night changes.
 
 | Group | Scrap prices and outputs |
 |---|---|

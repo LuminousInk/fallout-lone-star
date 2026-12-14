@@ -1164,10 +1164,36 @@ B[19] = function(b, t)
 	end
 end
 
+B[20] = function(b)
+	b:pad(13.96,5.98,M.Metal,C.tungstenDark)
+	b:box("Body",v(13.28,5.87,5.57),v(0,3.07,0),M.Metal,C.tealDark)
+	for _,s in {-1,1} do
+		for i=-8,8 do
+			b:box("Pressed rib",v(.45,5.52,.17),v(i*.74,3.14,s*2.83),M.Metal,if i%7==0 then C.tealWorn else C.teal,nil,false)
+		end
+		for _,h in {.31,5.99} do
+			b:box("Rail",v(13.84,.32,.32),v(0,h,s*2.81),M.CorrodedMetal,C.rust,nil,false)
+			b:box("Lintel",v(.35,.32,5.94),v(s*6.73,h,0),M.Metal,C.tungstenLight,nil,false)
+		end
+		for _,side in {-1,1} do
+			b:box("Corner",v(.33,5.85,.32),v(s*6.71,3.15,side*2.8),M.CorrodedMetal,C.rust,nil,false)
+			b:box("Door",v(.16,5.51,2.53),v(s*6.71,3.13,side*1.31),M.Metal,C.tealWorn,nil,false)
+			b:cyl("Latch",5.36,.14,v(s*6.88,3,side*.57),"y",M.Metal,C.tungstenLight,false)
+			for _,h in {.94,2.45,5.02} do
+				b:box("Hinge",v(.15,.27,.74),v(s*6.89,h,side*2.23),M.Metal,C.tungstenDark,nil,false)
+			end
+			b:box("Lock",v(.21,.27,.91),v(s*6.89,2.73,side*.95),M.Metal,C.cream,nil,false)
+		end
+	end
+	for j=-6,6 do
+		b:box("Roof rib",v(.17,.13,5.48),v(j*.97,6.04,0),M.Metal,C.tealWorn,nil,false)
+	end
+end
+
 local NAMES = {
 	"ScrapBarricade", "ReinforcedWall", "Gate", "Watchtower", "ArcTurret", "Shack",
 	"Apartments", "Well", "WaterPurifier", "Generator", "SolarPanels", "BatteryBank",
-	"Greenhouse", "TradingPost", "Clinic", "AmmoFactory", "EquipmentForge", "Garage", "Relay",
+	"Greenhouse", "TradingPost", "Clinic", "AmmoFactory", "EquipmentForge", "Garage", "Relay", "Freight",
 }
 
 function Structures.create(id: number, cf: CFrame, tier: number): Model
@@ -1235,7 +1261,7 @@ function Structures.connect(model, source, station)
 	if not beam then return end
 	local outlet
 	if source==station then
-		local cap=station["No. 6"].Crown
+		local cap=station.Turntable.Feeder
 		outlet=cap:FindFirstChild("Outlet") or terminal(cap,"Outlet",.16,-1)
 	elseif source then
 		outlet=source.PrimaryPart.Outlet

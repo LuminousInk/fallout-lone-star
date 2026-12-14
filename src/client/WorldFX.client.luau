@@ -35,6 +35,7 @@ Prompts.PromptShown:Connect(function(prompt)
 	if part and part:IsA("Attachment") then part = part.Parent end
 	if not part or not part:IsDescendantOf(workspace) then return end
 	local subject = part:FindFirstAncestorWhichIsA("Model") or part
+	if subject.Name=="Roundhouse" then subject=part end
 	if part:IsA("Model") then subject = part end
 	if subject == player.Character then return end
 	hidePrompt(prompt)

@@ -80,10 +80,49 @@ function Campaign.install(s)
  function s.place(id,x,z,r)
   s.uid+=1
   local b={uid=s.uid,id=id,x=x,z=z,r=r,tier=1,hp=tierHP(id,1),off=false}
+  if id==R.cargo then b.rev=0 end
   table.insert(s.b,b)
   s.structure(b)
   s.regrid(true)
   return b
+ end
+ function s.seedFreight()
+  for _,side in {-1,1} do
+   for _,pad in {{42,21},{41,12},{42,26},{19,40}} do
+    local x,z=side*pad[1],pad[2]
+    if R.legal(C.buildings,s.b,R.cargo,x,z,0,R.towRadius(s.t)) then
+     s.place(R.cargo,x,z,0)
+     break
+    end
+   end
+  end
+ end
+ local function tow(pl,d)
+  if not s.int(d.uid,1,1e12) or not s.int(d.rev,0,1e12) or not s.int(d.r,0,3)
+   or not s.int(d.x,-120,120) or not s.int(d.z,-120,120) then return end
+  local b=R.container(s.b,d.uid,d.rev)
+  if not b then return s.notice(pl,C.copy.CargoChanged) end
+  local ok,why=R.legal(C.buildings,s.b,b.id,d.x,d.z,d.r,R.towRadius(s.t),C.copy.RadiusFail,s.cachePads,false,b.uid)
+  if not ok then return s.notice(pl,why) end
+  local w,h=R.dim(C.buildings[b.id],d.r)
+  local function overlap(position,padding)
+   return math.abs(position.X-d.x)<w/2+padding and math.abs(position.Z-d.z)<h/2+padding
+  end
+  for other in s.people do
+   local avatar=s.root(other)
+   if avatar and overlap(avatar.Position,1.4) then return s.notice(pl,C.copy.CargoBlock) end
+  end
+  for _,car in s.cars do if overlap(car.cf.Position,8) then return s.notice(pl,C.copy.CargoBlock) end end
+  for _,npc in s.friends:GetChildren() do
+   if npc:IsA("Model") and npc.PrimaryPart and overlap(npc.PrimaryPart.Position,1.6) then return s.notice(pl,C.copy.CargoBlock) end
+  end
+  for _,npc in s.enemies do if overlap(npc.pos,2.5) then return s.notice(pl,C.copy.CargoBlock) end end
+  if b.x==d.x and b.z==d.z and b.r==d.r then return end
+  -- No yielding between comparing the revision and committing the move.
+  -- The same model, damage and UID survive the tow, even during a siege.
+  b.x,b.z,b.r,b.rev=d.x,d.z,d.r,b.rev+1
+  s.models[b.uid]:PivotTo(CFrame.new(b.x,.075,b.z)*CFrame.Angles(0,b.r*math.pi/2,0))
+  s.regrid()
  end
  function s.remove(b)
   local index=table.find(s.b,b)
@@ -183,7 +222,7 @@ function Campaign.install(s)
   local t,p,q=s.t,s.people[pl],s.runtime[pl]
   local root=s.root(pl)
   if not root then return end
-  local home=root.Position.Magnitude<math.max(90,R.radius(t)+8)
+  local home=root.Position.Magnitude<math.max(90,R.radius(t)+8) or R.inDock(root.Position.X,root.Position.Z,0,0)
   local id=d.id
   if act=="Stat" and C.stats[id] and p.points>0 and p.stats[id]<10 then
    p.points-=1 p.stats[id]+=1 s.regrid()
@@ -210,7 +249,7 @@ function Campaign.install(s)
    q.travel=os.clock()
    pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 7)))
   elseif not home then
-   if table.find({"Buy","Build","Service","Repair","Forge","Armor","Sell","Recruit","Reactor"},act) then s.notice(pl,"Return to the roundhouse") end
+   if table.find({"Buy","Build","Tow","Service","Repair","Forge","Armor","Sell","Recruit","Reactor"},act) then s.notice(pl,"Return to the roundhouse") end
   elseif (act=="Buy" or act=="Sell") and not t.market then
    s.notice(pl,"Bring in the first settlers or secure Hotel Settles to open trade.")
   elseif act=="Reactor" and (id==3 or id==4) then
@@ -221,7 +260,9 @@ function Campaign.install(s)
     t.reactorTier=id
     s.regrid() s.updateYard() s.notice(nil,tier.name)
    end
-  elseif act=="Build" and C.buildings[id] and #s.b<90 then
+  elseif act=="Tow" then
+   tow(pl,d)
+  elseif act=="Build" and id~=R.cargo and C.buildings[id] and R.lotCount(s.b)<90 then
    if not s.int(d.x,-120,120) or not s.int(d.z,-120,120) or not s.int(d.r,0,3) then return end
    local blocked=R.unlock(t,id)
    if blocked then return s.notice(pl,C.copy[blocked]) end
@@ -240,6 +281,7 @@ function Campaign.install(s)
   elseif act=="Repair" then if not t.shed then s.patch(pl) else repair(pl,nil) end
   elseif act=="Service" then
    for _,b in s.b do if b.uid==id then
+    if b.id==R.cargo and d.mode~="Repair" then return s.notice(pl,C.copy.CargoFixed) end
     if d.mode=="Repair" then repair(pl,b)
     elseif d.mode=="Toggle" then b.off=not b.off
     elseif d.mode=="Upgrade" and b.tier<3 and s.spend(pl,C.buildings[b.id][4]*b.tier) then

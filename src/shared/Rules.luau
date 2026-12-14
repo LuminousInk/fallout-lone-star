@@ -129,16 +129,68 @@ function R.dim(row:any,r:number):(number,number)
  if r%2==1 then return row[3],row[2] end
  return row[2],row[3]
 end
-function R.clear(rows:any,lots:any,x:number,z:number,w:number,d:number):boolean
+R.cargo=20
+function R.lotCount(lots:any):number
+ local total=0
+ for _,b in lots do if b.id~=R.cargo then total+=1 end end
+ return total
+end
+function R.towRadius(t:any):number
+ return math.max(55,R.radius(t))
+end
+function R.container(lots:any,uid:number,revision:number):any
  for _,b in lots do
+  if b.uid==uid and b.id==R.cargo and b.rev==revision and b.hp>0 then return b end
+ end
+ return nil
+end
+function R.clear(rows:any,lots:any,x:number,z:number,w:number,d:number,except:number?):boolean
+ for _,b in lots do
+  if except and b.uid==except then continue end
   local a,c=4,4
   if b.id then a,c=R.dim(rows[b.id],b.r) end
   if math.abs(x-b.x)<(w+a)/2 and math.abs(z-b.z)<(d+c)/2 then return false end
  end
  return true
 end
+-- The rolling stock lies tangent to a broken semicircle. The box test uses
+-- both sets of axes, so a diagonal car does not reserve an entire square.
+R.wrecks={}
+for i,degrees in {9,45,63,101,119,137,172} do
+ local r=if i%2==1 then 90 else 87
+ local a=math.rad(degrees)
+ table.insert(R.wrecks,table.freeze({x=r*math.cos(a),z=r*math.sin(a),angle=-a,cos=math.cos(a),sin=math.sin(a)}))
+end
+table.freeze(R.wrecks)
+function R.inWreck(x:number,z:number,w:number,d:number):boolean
+ for _,v in R.wrecks do
+  local dx,dz=x-v.x,z-v.z
+  local c,s=math.abs(v.cos),math.abs(v.sin)
+  if math.abs(dx)<w/2+6*c+12.3*s and math.abs(dz)<d/2+6*s+12.3*c
+   and math.abs(dx*v.cos+dz*v.sin)<6+(w*c+d*s)/2
+   and math.abs(dz*v.cos-dx*v.sin)<12.3+(w*s+d*c)/2 then return true end
+ end
+ return false
+end
+function R.inDock(x:number,z:number,w:number,d:number):boolean
+ local distance=math.max(0,math.abs(x)-w/2)^2+math.max(0,math.abs(z+44)-d/2)^2
+ return distance<46.5^2 or (z-d/2 < -40 and distance<156^2)
+end
+function R.yardObstacle(x:number,z:number,w:number,d:number):boolean
+ return R.inDock(x,z,w,d) or R.inWreck(x,z,w,d)
+end
+-- Northbound waves on the old circular lane would begin inside the shop.
+-- Use the road mouths between wrecks, with room for the haulers at center.
+function R.approach(t:any,angle:number):(number,number)
+ local f=angle/(math.pi*2)%1*5
+ local lane=math.floor(f)
+ local center=({26,79,90,154,181})[lane+1]
+ local a=math.rad(center+(f-lane-.5)*(if lane==2 then 4 else 7))
+ local r=R.siegeRadius(t)
+ return r*math.cos(a),r*math.sin(a)
+end
 -- Nil radius is reserved for validating the original 74-unit save format.
-function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,radius:number?,boundary:string?,stock:any?):(boolean,string)
+function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,radius:number?,boundary:string?,stock:any?,beforeDock:boolean?,except:number?):(boolean,string)
  local w,d=R.dim(rows[id],r)
  if radius then
   if (math.abs(x)+w/2)^2+(math.abs(z)+d/2)^2>radius^2 then return false,boundary or "radius" end
@@ -147,14 +199,18 @@ function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,rad
    or (math.abs(x+92)<12+w/2 and math.abs(z+12)<23+d/2) then return false,"Inside the roundhouse reserve" end
  elseif x*x+z*z>74*74 then return false,"Place inside the 74 stud town boundary" end
  if math.max(0,math.abs(x)-w/2)^2+math.max(0,math.abs(z-12)-d/2)^2<17^2 then return false,"Keep the turntable clear" end
+ if not beforeDock then
+  if R.inDock(x,z,w,d) then return false,"Inside the roundhouse reserve" end
+  if R.inWreck(x,z,w,d) then return false,"Derailed cars" end
+ end
  local wellSite=radius~=nil and id==8 and math.abs(x)==19 and z==3
- if not wellSite and z-d/2<6 and z+d/2> -45 and math.abs(x)<54+w/2 then return false,"Inside the roundhouse reserve" end
+ if not wellSite and z-d/2<6 and z+d/2> (if beforeDock then -45 else -5) and math.abs(x)<54+w/2 then return false,"Inside the roundhouse reserve" end
  if math.abs(math.abs(x)-57)<6+w/2 and z-d/2<43 and z+d/2> -19 then return false,"Derailed cars" end
  if math.abs(math.abs(x)-32)<5+w/2 and math.abs(z-38)<8+d/2 then return false,"Vehicle yard" end
  if math.abs(x+24)<6+w/2 and math.abs(z-21)<6+d/2 then return false,"Trader pitch" end
  if math.abs(x-12)<4+w/2 and math.abs(z-24)<4+d/2 then return false,"Flagstaff" end
  if math.abs(x)<6+w/2 and math.abs(z-36)<6+d/2 then return false,"Arrival point" end
- if not R.clear(rows,buildings,x,z,w,d) or (stock and not R.clear(rows,stock,x,z,w,d)) then return false,"Occupied footprint" end
+ if not R.clear(rows,buildings,x,z,w,d,except) or (stock and not R.clear(rows,stock,x,z,w,d)) then return false,"Occupied footprint" end
  return true,"Place"
 end
 -- Circuit nodes live at footprint centers in X/Z. A parent of zero is No. 6.

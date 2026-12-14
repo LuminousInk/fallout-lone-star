@@ -27,15 +27,15 @@ local function label(p,words,tint)
  pcall(function() l.Font=Enum.Font.RobotoSlab end)
  l.Parent=g
 end
--- Center dock prototype. Local +Z faces the pit. Wheel contact is at rail height.
+-- Center dock. Local +Z faces the pit. Wheel contact is at rail height.
 function Yard.engine(train,live,boost,body)
  local along,up=A(0,-pi/2,0),A(0,0,pi/2)
- local black,oxide,paint,ivory,glass=rgb(39,39,38),rgb(104,54,32),rgb(193,88,29),rgb(204,190,159),rgb(29,47,48)
+ local black,oxide,paint,ivory,glass=rgb(39,39,38),rgb(104,54,32),rgb(227,113,39),rgb(221,205,167),rgb(46,69,72)
  local function block(n,x,y,z,w,h,d,c,rot,solid,mat)
-  return part(train,n,body*F(x,y,z)*(rot or F()),w,h,d,c,mat,solid)
+  return part(train,n,body*F(x,y,z)*(rot or F()),w,h,d,c,mat or (if c==oxide or c==rust then M.CorrodedMetal else M.Metal),solid)
  end
  local function drum(n,x,y,z,len,dia,c,rot,mat)
-  return cyl(train,n,body*F(x,y,z)*(rot or F()),len,dia,c,mat)
+  return cyl(train,n,body*F(x,y,z)*(rot or F()),len,dia,c,mat or (if c==oxide or c==rust then M.CorrodedMetal else M.Metal))
  end
  -- Continuous hull behind three stepped levels of running boards and cowls.
  block("Underslung cradle",0,4,-1,12.2,4,73,black,nil,true)
@@ -55,7 +55,7 @@ function Yard.engine(train,live,boost,body)
  block("Cab",0,16,17,13.4,9.1,15.8,black,nil,true)
  block("Cab apron",0,14.2,23,13.6,4.9,6.5,paint)
  block("Brow",0,21,17,14.3,1.1,17.3,rail)
- block("Crown",0,21.75,16.4,11.8,.62,15.8,ash)
+ block("Crown",0,21.59,16.4,11.8,.62,15.8,ash)
  block("Forward deck",0,9.7,30,16.7,.74,10,steel,nil,true,M.DiamondPlate)
  block("Brush bar",0,5.2,36,16,2.7,3,paint,nil,true)
  for _,s in {-1,1} do
@@ -106,17 +106,60 @@ function Yard.engine(train,live,boost,body)
   end
   -- Broad swept pilot with worn bright wear strips.
   local cf=body*F(4.42*s,3.79,38.7)*A(0,.33*s,0)*A(-.25,0,0)
-  part(train,"Plow",cf,9.41,6.59,.68,black,nil,true)
-  for j=-1,1 do part(train,"Guard",cf*F(j*3.55,0,.43),.66,6.72,.36,steel,M.Metal) end
-  for _,y in {-3.16,3.19} do part(train,"Wear bar",cf*F(0,y,.59),9.44,.52,.58,ash,M.Metal) end
+  part(train,"Plow",cf,9.41,6.59,.68,rail,M.Metal,true)
+  for j=-1,1 do part(train,"Guard",cf*F(j*3.55,0,.46),.94,6.72,.44,ivory,M.Metal) end
+  for _,y in {-3.16,3.19} do part(train,"Wear bar",cf*F(0,y,.59),9.44,.52,.58,ivory,M.Metal) end
  end
+  -- Rounded shoulders and a sun-faded stripe carry across the nose. The
+ -- orange side cowl projects past the cab before the housings step down.
+ for _,s in {-1,1} do
+  drum("Shoulder",6.57*s,14.21,25.39,4.86,2.23,paint,up)
+  drum("Shoulder trim",6.57*s,16.52,25.39,.23,2.29,ivory,up)
+  block("Waist",3.46*s,16.52,26.37,6.44,.23,.27,ivory)
+  block("Wrap",7.21*s,14.22,21.85,.86,4.67,7.41,paint)
+  block("Inspection door",7.71*s,14.27,22.1,.18,3.72,5.68,oxide)
+  block("Inset",7.85*s,14.2,22.11,.16,3.26,5.27,paint)
+  for j=-1,1 do
+   block("Door vent",7.98*s,14.16+j*.71,22.15,.24,.33,3.55,rail,A(0,0,s*.38))
+  end
+  drum("Rounded roof edge",6.62*s,20.89,17,16.6,1.37,steel,along)
+  drum("Cab post",6.31*s,18.77,24.95,4.31,1.34,black,up)
+  for j=0,1 do
+   block("Windshield seal",3.02*s,16.88+3.39*j,25.22,5.39,.21,.34,ash)
+  end
+  block("Wiper",3.41*s,18.48,25.51,.12,3.65,.12,steel,A(-.09,0,s*.83))
+  block("Pinstripe",8.26*s,11.52,-5.9,.24,.27,63.82,ivory)
+  drum("Sill end",8.02*s,10.01,25.92,4,1.25,paint,up)
+  block("Side step",8.18*s,8.04,30.16,.68,3.06,8.96,paint,A(.02,0,0))
+  for j=0,3 do
+   block("Fluting",8.58*s,7.21+j*.56,29.93,.14,.21,6.21,oxide,A(.02,0,0))
+  end
+  block("Strip",4.41*s,8.91,34.98,7.98,1.04,.86,paint)
+  block("Bumper",4.53*s,7.81,35.19,8.68,.59,.94,rail)
+  for k=0,3 do drum("Bolt",s*(1.55+k*1.73),8.92,35.44,.24,.29,ash,along) end
+  for j=0,2 do
+   block("Tread",4.19*s,10.26+j*.49,31.65-j*.75,6.44,.28,1.02,steel,nil,false,M.DiamondPlate)
+  end
+  for k=0,5 do
+   drum("Rivet",s*(2.7+(.7*k)),15.59,26.36,.19,.22,ash,along)
+   drum("Bolt",s*7.85,12.3+k*.63,24.33,.29,.2,steel)
+  end
+ end
+ block("Deck chase",0,10.83,29.46,2.28,2.18,6.58,rail)
+ block("Center mullion",0,18.53,25.21,.44,3.34,.64,steel,A(-.09,0,0))
+ drum("Visor",0,20.87,25.42,13.37,1.25,steel)
+ for j=0,9 do
+  local a=j*pi/5
+  drum("Bezel dog",1.68*math.cos(a),14.28+1.68*math.sin(a),27.04,.25,.24,ivory,along)
+ end
+ drum("Lamp face",0,14.28,27.58,.07,2.12,rgb(128,151,140),along,M.Glass)
  for _,a in {{1.3,3.82,steel},{1.66,3.24,tar},{1.93,2.54,glass}} do
   drum("Lamp housing",0,14.28,25.31+a[1],.72,a[2],a[3],along)
  end
  local lens=cyl(live,"Pilot lamp",body*F(0,14.28,27.66)*along,.23,2.24,cream,M.Neon)
  local lamp=Instance.new("PointLight") lamp.Brightness=1.42 lamp.Range=30 lamp.Color=cream lamp.Enabled=false lamp.Parent=lens
 end
-function Yard.build(root)
+function Yard.build(root,layout,preview)
  local m=Instance.new("Model") m.Name="Roundhouse" m.Parent=root
  local hub=folder(m,"Turntable")
  local bay=folder(m,"Engine shed")
@@ -129,7 +172,7 @@ function Yard.build(root)
  local wall=folder(m,"Dead rolling stock")
  local home=folder(m,"Homes")
  local function radial(deg,r)
-  return F(0,0,12)*A(0,math.rad(deg),0)*F(0,0,-r)
+  return F(0,0,-44)*A(0,math.rad(deg),0)*F(0,0,-r)
  end
  local function track(cf,len,approach)
   local parent=if approach then bay else hub
@@ -141,165 +184,261 @@ function Yard.build(root)
    part(parent,"Rail",cf*F(x,.32,0),.27,.1,len,steel,M.Metal)
   end
  end
- for _,dir in {-1,1} do track(F(46*dir,0,12)*A(0,pi/2,0),60,true) end
+ track(F(0,0,12)*A(0,pi/2,0),152,true)
+ track(F(0,0,6),11,true)
  local flat=A(0,0,pi/2)
- for i,k in {{34,ash},{31.8,tar},{29,rail},{27.9,tar},{8,rust},{6,rail}} do
-  cyl(hub,"Ring",F(0,.015*i,12)*flat,.08,k[1],k[2],if i==1 then M.Concrete else M.Metal)
+ local pitZ=-44
+ local function spoke(i,r) return radial(-20*i,r) end
+ local function iron(g,n,p,q,w,c)
+  local length=(p-q).Magnitude
+  return part(g,n,F((p+q)*.5,q),w,w,length,c,M.Metal)
  end
- for i=0,47 do
-  local cf=radial(7.5*i,16.55)
-  part(hub,"Coping",cf*F(0,.13,0),2.04,.27,.97,if i%3==0 then ash else steel,M.Concrete)
-  if i%2==0 then part(hub,"Anchor",cf*F(0,.33,0),.19,.18,.19,rust) end
+ -- The 90-stud pit carries the full 81-stud engine on a frozen bridge.
+ -- Terrain supplies water in Play. The editor preview has a dark waterline.
+ if preview then
+  local pool=cyl(hub,"Standing water",F(0,.13,pitZ)*flat,.16,90,rgb(72,79,54),M.Glass)
+  pool.Reflectance=.09
  end
- track(F(0,.34,12),31)
- part(hub,"Seized bridge",F(0,.25,12),8.6,.43,31,rail,M.DiamondPlate,true)
- for _,side in {-1,1} do
-  for i=0,5 do
-   part(hub,"Stanchion",F(side*4,1.75,i*5.6-2),.15,2.7,.15,rust)
-  end
-  for _,y in {1.7,3.1} do part(hub,"Handrail",F(side*4,y,12),.18,.16,28.2,orange) end
-  for i=0,13 do
-   part(hub,"Worn caution",F(side*3.45,.48,i*2.15-2)*A(0,.38,0),.78,.04,.72,cream)
+ cyl(hub,"Silt bed",F(0,-2.97,pitZ)*flat,.7,89,rail,M.Mud,true)
+ for i=0,7 do
+  local cf=radial(22.5+45*i,41.3)
+  part(hub,"Access ramp",cf*F(0,-1.37,0)*A(.47,0,0),5.5,.44,8.6,rail,M.DiamondPlate,true)
+  for j=-2,2 do
+   part(hub,"Cleat",cf*F(0,-1.37,0)*A(.47,0,0)*F(0,.26,j*1.45),5.37,.15,.29,steel,M.Metal)
   end
  end
- -- Clear the voxel surface. The outer spurs stay at grade.
- for _,p in hub:GetChildren() do p.CFrame+=V(0,.47,0) end
- cyl(hub,"Turntable footing",F(0,.22,12)*flat,.49,34,rail,M.Concrete,true)
- for i=-3,3 do
-  local a=i*22
-  local function at(y,r,x) return radial(a,r)*F(x or 0,y,0) end
-  track(radial(a,34.5),37,true)
-  -- Sawtooth sections, punched out clerestories and missing roof sheets.
-  for _,x in {-6,6} do
-   part(bay,"Spandrel",at(5,53,x),8.74,10,.86,brick,M.Brick,true)
-   part(bay,"Lintel",at(12.9,53,x),8.74,.5,.95,ash,M.Concrete)
-  end
-  for j=-4,4 do
-   part(bay,"Mullion",at(11.35,53,j*2.27),.15,2.9,.3,rail)
-   if (j+i*3)%4~=0 and j<4 then
-    local pane=part(bay,"Grimy pane",at(11.4,53,j*2.27+1.1),2.08,2.5,.12,green,M.Glass)
-    pane.Transparency=.42
-   end
-  end
-  part(bay,"Name board",at(11.65,24),9.5,2.4,.48,if i==0 then green else rust)
-  if i~=0 then label(part(bay,"Stall",at(11.55,23.72),3.4,1.65,.16,rail),string.format("0%d",i+4),cream) end
-  for side=-1,1,2 do
-   local seam=a+side*11
-   if side==-1 or i==3 then
-    for _,r in {24,39,53} do
-     local cf=radial(seam,r)
-     part(bay,"Pier",cf*F(0,1.75,0),1.18,3.5,1.18,brick,M.Brick,true)
-     part(bay,"Riveted column",cf*F(0,8.3,0),.46,10.3,.86,rail,M.Metal,true)
-     part(bay,"Knee",cf*F(0,11.1,2)*A(-.79,0,0),.41,.45,5.6,rust)
-    end
-    part(bay,"Rafter",radial(seam,38.6)*F(0,13,0),.57,.54,31,rail)
-   end
-   if math.abs(seam)>76 then
-    part(bay,"End wall",radial(seam,38.6)*F(0,5.45,0),.76,10.9,30,brick,M.Brick,true)
-   end
-  end
-  for j=0,6 do
-   local r=25.6+j*4.29
-   local gap=(j*5+i*8+6)%9<3
-   local width=r*.402
-   local plate=part(if gap then patch else bay,"Tin",at(13.5,r)*A(.018,0,if gap then 0 else (.024*((i+j)%4-2))),width,.24,4.36,if gap then green elseif (i+j)%2==0 then rust else rail,nil,true)
-   if gap then plate.Transparency=1 plate.CanCollide=false plate.CanQuery=false end
-   part(bay,"Purlin",at(13,r+2),width+.4,.34,.26,rust)
-   if not gap then
-    for n=-2,2 do part(bay,"Rib",plate.CFrame*F(n*width*.18,.18,0),.12,.2,4.3,rail) end
-   end
-  end
+ for i=0,79 do
+  local cf=radial(i*4.5,45)
+  part(hub,"Retaining wall",cf*F(0,-2.19,0),3.62,5.12,1.83,if i%9==0 then rail else ash,M.Concrete,true)
+  part(hub,"Rim rail",cf*F(0,.47,0),3.58,.19,.28,steel,M.Metal)
   if i%2==0 then
-   cyl(bay,"Flue",at(15.1,42)*flat,4.6,1.8,rust)
-   cyl(bay,"Cap",at(17.3,42)*flat,.4,2.3,rail)
+   part(hub,"Clamp",cf*F(0,.51,0),.33,.21,1.12,rust)
+   part(hub,"Tide stain",cf*F(0,-.89,.93),3.41,1.66,.13,rgb(66,66,42),M.Slate)
   end
-  for j=1,6 do
-   local x=(i*111+j*41)%8-4
-   part(bay,"Shingle",at(.13,29+(j*11+i)%20,x)*A(.01,j*1.98+i,.06),.75,.16,2.5,ash,M.Wood)
-  end
-  local lamp=part(pilot,"Work light",at(9.9,24),2.5,.24,.75,rgb(255,205,119),M.Neon)
-  lamp.Transparency=1
-  local l=Instance.new("PointLight") l.Color=lamp.Color l.Range=21 l.Brightness=1.85 l.Enabled=false l.Parent=lamp
  end
- -- The sign is bolted to the shed, high enough to see beyond the turntable.
- local p=part(bay,"Dispatch",F(0,14.52,-8.05),21,3.7,.65,green,M.Metal)
- label(p,"T H E   R O U N D H O U S E",cream)
- for _,y in {12.67,16.37} do part(bay,"Trim",F(0,y,-7.77),21.5,.21,.6,orange,M.Metal) end
- for _,x in {-7,7} do part(bay,"Bracket",F(x,13.36,-10.18),.4,.51,4,rail,M.Metal) end
- m.PrimaryPart=part(m,"Lintel",F(0,10.75,-12),9.8,.45,1.15,rail)
- -- A fixed, gutted atomic switcher. Grilled sides, chipped enamel, round cab eyes.
- local body=F(0,.77,12)
- local enamel,brass,shade=rgb(46,88,85),rgb(201,150,78),rgb(26,37,39)
- local along=A(0,pi/2,0)
- part(train,"Bed",body*F(0,2.25,0),7,.68,20,rail,M.Metal,true)
- -- A rolled hood with three flanged service sections, above a steel running board.
- part(train,"Boiler casing",body*F(0,3.65,1.8),5.64,2.58,15,enamel,M.Metal,true)
- cyl(train,"Rolled hood",body*F(0,4.8,1.8)*along,15,5.64,rust,nil,true)
- for _,z in {-3.6,.5,4.6,9.16} do
-  cyl(train,"Boiler strap",body*F(0,4.8,z)*along,.27,5.82,rail,M.Metal)
- end
- part(train,"Cab",body*F(0,5.61,-6.7),6.5,6.8,5.4,green,nil,true)
- part(train,"Eaves",body*F(0,9.03,-6.7),7.26,.26,6.35,brass,M.Metal)
- part(train,"Cap",body*F(0,9.21,-6.7),7.12,.33,6.21,rust)
- part(train,"Crown",body*F(0,9.47,-6.7),5.6,.32,5.32,rail,M.Metal)
- for _,side in {-1,1} do
-  local function offset(x,y,z) return body*F(x*side,y,z) end
-  for _,z in {-7,-4,4,7} do
-   cyl(train,"Seized wheel",offset(2.81,1.42,z),.72,2.53,tar,M.Metal)
-   cyl(train,"Hub",offset(3.19,1.42,z),.21,1.89,rust)
-   cyl(train,"Axle cap",offset(3.33,1.42,z),.16,.52,steel,M.Metal)
+ for _,s in {-1,1} do
+  part(hub,"Plate girder",F(s*6.53,-.93,pitZ),.61,3.36,87.2,rail,M.Metal,true)
+  for i=-7,7 do
+   local z=pitZ+i*5.63
+   part(hub,"Stiffener",F(s*6.89,-.92,z),.4,3.06,.36,rust)
+   part(hub,"Stanchion",F(s*7.76,1.86,z),.18,2.74,.18,rust)
+   for n=0,1 do part(hub,"Worn caution",F(s*7.35,.69,z+n*2.69)*A(0,.38,0),.73,.04,1.41,cream,M.Metal) end
   end
-  part(train,"Walkway",offset(3.22,2.58,0),.95,.16,20,ash,M.DiamondPlate)
-  part(train,"Door",offset(3.26,5.83,-6.7),.14,6.02,4.85,enamel,M.Metal)
-  cyl(train,"Cab rim",offset(3.39,7.31,-6.7),.18,2.68,brass,M.Metal)
-  cyl(train,"Cab glass",offset(3.5,7.31,-6.7),.12,2.35,shade,M.Glass)
-  part(train,"Window bar",offset(3.58,7.31,-6.7),.08,2.4,.11,rail,M.Metal)
-  local plaque=part(train,"Cab plate",offset(3.36,4.46,-6.7)*A(0,side*pi/2,0),3.43,2.1,.18,shade,M.Metal)
-  label(plaque,"6",cream)
-  plaque.Enamel.CanvasSize=Vector2.new(166,102)
-  part(train,"Grab rail",offset(3.53,5.08,-8.95),.14,3.52,.14,brass,M.Metal)
-  part(train,"Cab window",offset(1.57,8.24,-3.96),2.45,1.14,.15,shade,M.Glass)
-  for _,z in {-1.56,2.54,6.85} do
-   part(train,"Access panel",offset(2.85,4.72,z),.14,3.94,3.76,enamel,M.Metal)
-   part(train,"Radiator",offset(2.96,5.22,z),.16,1.89,3.36,shade,M.Metal)
-   for i=-2,2 do
-    part(train,"Louvre",offset(3.05,5.22+.34*i,z)*A(0,0,side*.34),.28,.14,3.29,steel,M.Metal)
+  for _,y in {1.88,3.18} do part(hub,"Handrail",F(s*7.76,y,pitZ),.18,.16,79,orange,M.Metal) end
+  for _,x in {2.2,6.27} do
+   part(hub,"Web",F(s*x,.73,pitZ),.2,.16,90,rust)
+   part(hub,"Rail",F(s*x,.82,pitZ),.36,.11,90,steel,M.Metal)
+  end
+ end
+ cyl(hub,"Pivot",F(0,-1.56,pitZ)*flat,3.47,14.23,rail,M.Concrete,true)
+ part(hub,"Seized bridge",F(0,.32,pitZ),15.94,.68,90,rail,M.DiamondPlate,true)
+ -- Blown-in driftwood, an abandoned drive housing and half submerged rims.
+ for j,a in {-139,-108,-98,-92,-51,42,69,73,116} do
+  local cf=radial(a,39-(j*17)%12)
+  part(hub,"Drift",cf*F(0,if preview then .28 else -1.02,0)*A(.14,.63*j,.09),2.3+j%5,.22,.67,ash,M.Wood)
+  if j%3==0 then
+   cyl(hub,"Drowned rim",cf*F(.34,if preview then .18 else -1.59,3.7)*A(.14,.42,j*.32),.56,3.32,rust)
+  end
+  for i=1,4 do
+   local p=part(hub,"Reed",radial(a+i*.73,42.4-i*.24)*F(0,0,0)*A(.15*i,.46*j,.28*i-.52),.11,1.8+i*.29,.09,if i%2==0 then ash else green,M.Grass)
+   p.CastShadow=false
+  end
+ end
+ local drive=F(-8.68,1.61,pitZ+24)
+ part(hub,"Motor box",drive,2.47,3.8,5.24,green,nil,true)
+ part(hub,"Motor lid",drive*F(0,2,0),2.73,.31,5.52,ash,M.Metal)
+ for j=-2,2 do part(hub,"Inset",drive*F(1.27,.22+j*.39,0),.16,.21,3.81,tar) end
+ -- Nine twenty-degree radial stalls. Each floor slice is a rectangle plus
+ -- two triangular wings. Its vertices meet the adjacent slice exactly.
+ local inside,outside=59,151
+ local tangent=math.tan(pi/18)
+ local function wedge(g,n,cf,w,h,d,c,mat,solid)
+  local p=Instance.new("WedgePart")
+  p.Size=V(w,h,d) p.CFrame=cf p.Name=n p.Color=c p.Material=mat p.Anchored=true
+  p.CanCollide=solid p.CanQuery=solid p.CanTouch=false p.Parent=g
+  return p
+ end
+ local function slice(g,n,i,r1,r2,y,h,c,mat,hidden)
+  local span,extra=r1*tangent,(r2-r1)*tangent
+  local origin=spoke(i,(r1+r2)/2)*F(0,y,0)
+  local center=part(g,n,origin,span*2,h,r2-r1,c,mat,not hidden)
+  if hidden then center.Transparency=1 end
+  for _,s in {-1,1} do
+   local side=origin*F((span+extra/2)*s,0,0)*A(0,pi,0)*A(0,0,s*pi/2)
+   local wing=wedge(g,n,side,h,extra,r2-r1,c,mat,not hidden)
+   if hidden then wing.Transparency=1 end
+  end
+ end
+ m:SetAttribute("FloorArea",9*tangent*(outside^2-inside^2))
+ m:SetAttribute("PitDiameter",90)
+ for i=-4,4 do
+  local height=if i==0 then 29 elseif math.abs(i)==1 then 23 elseif math.abs(i)==4 then 17 else 19
+  local function at(x,y,r) return spoke(i,r)*F(x,y,0) end
+  local gauge=if i==0 then 6.27 else 2.2
+  slice(bay,"Shop floor",i,inside,outside,.08,.47,ash,M.Concrete,false)
+  for r=47,149,3.56 do
+   part(bay,"Tie",at(0,.39,r),gauge*2+2.28,.155,.64,rail,M.Wood)
+  end
+  for _,s in {-1,1} do
+   part(bay,"Rail web",at(s*gauge,.52,97.74),.23,.21,104.54,rust)
+   part(bay,"Rail head",at(s*gauge,.624,97.74),.37,.11,104.54,steel,M.Metal)
+  end
+  for k=0,4 do
+   local r=inside+23*k
+   local half=tangent*r
+   for _,s in {-1,1} do
+    local edge=half*s
+    if s==1 and i~=4 then continue end
+    local h=if i>0 then (if i==1 then 29 elseif i==2 then 23 else 19) else height
+    local anchor=at(edge,0,r)*A(0,-s*pi/18,0)
+    local width=if k==0 then 1.72 else 1.32
+    part(bay,"Pier",anchor*F(0,3.29,0),width+.36,6.07,width+.53,brick,M.Brick,true)
+    part(bay,"Capstone",anchor*F(0,6.44,0),width+.65,.46,width+.67,ash,M.Concrete)
+    part(bay,"Column",anchor*F(0,3.25+h/2,0),width*.62,h-6,width*.69,rail,M.Metal,true)
+    if k==0 then
+     part(bay,"Front brick",anchor*F(0,3.44+h/2,.43),width,h-6,width*.77,brick,M.Brick)
+     part(bay,"Cornice",anchor*F(0,h-.22,0),width+.54,.63,width+.48,ash,M.Concrete)
+    end
+    if k<4 then
+     part(bay,"Tie beam",anchor*F(0,h-.33,-11.67),.76,.66,23.47,rail)
+     if i==-4 or (i==4 and s==1) then
+      if k~=1 and k~=3 then part(bay,"End walls",anchor*F(0,5.05,-11.67),1,9.61,23.6,brick,M.Brick,true) end
+      part(bay,"Grimy panes",anchor*F(0,12.95,-11.67),.24,5.9,23.47,green,M.Glass).Transparency=.54
+     end
+    end
+   end
+   -- Open lattice trusses span the wider rear of each wedge.
+   part(bay,"Bottom chord",at(0,height-1.21,r),half*2,.4,.42,rail)
+   for _,s in {-1,1} do
+    iron(bay,"Rafter",at(0,height+1.2,r).Position,at(s*half,height-.29,r).Position,.36,rust)
+    for j=0,2 do
+     local function point(n) return at(s*half*n/3,height+(if n%2==0 then 1.03-n*.47 else -1.21),r).Position end
+     iron(bay,"Diagonal",point(j),point(j+1),.19,rail)
+    end
+   end
+   if k==4 then break end
+   for j=0,1 do
+    local start=r+j*11.5
+    local gap=(i*7+k*3+j*5)%9<2
+    slice(if gap then patch else bay,"Tin",i,start,start+11.5,height+1.36,.26,if gap then green elseif (i+k+j)%3==0 then rust else rail,M.CorrodedMetal,gap)
+    if not gap then
+     for q=-1,1 do part(bay,"Seam",at(q*half*.66,height+1.52,start+5.75),.18,.16,11.46,steel,M.Metal) end
+    end
+   end
+   local rise=if i==0 then 6 elseif math.abs(i)==1 then 4 elseif math.abs(i)==3 then 2 else 0
+   if rise>0 then
+    for _,s in {-1,1} do
+     if i*s<0 then continue end
+     local cf=at((r+11.5)*tangent*s,height+1-rise/2,r+11.5)*A(0,-s*pi/18,0)
+     part(bay,"Clerestory",cf,.26,rise+.32,23.36,green,M.Glass).Transparency=.62
+     for j=-1,1 do part(bay,"Mullion",cf*F(0,0,j*5.77),.31,rise+.72,.24,rail) end
+    end
    end
   end
-  part(train,"Pinstripe",offset(3.02,3.65,2.45),.07,.39,12.62,cream,M.Metal)
-  cyl(train,"Return pipe",offset(3.02,6.37,2.4)*along,12.82,.28,brass,M.Metal)
-  for _,z in {-3,1,5,8} do
-   cyl(train,"Clamp",offset(3.02,6.37,z)*along,.28,.41,rail,M.Metal)
+  local half=outside*tangent
+  for _,s in {-1,1} do
+   local opening=if i==0 or i==4 then 0 else 7.6
+   part(bay,"Rear wall",at((opening+half)*.5*s,6.23,outside),half-opening,12,1.13,brick,M.Brick,true)
+   part(bay,"Windows",at(s*half*.5,(height+13)/2,outside),half,height-11,.31,green,M.Glass).Transparency=.57
+   for j=1,4 do part(bay,"Mullion",at(s*half*j/4,(height+13)/2,outside),.39,height-10,.73,rail) end
   end
-  part(train,"Front step",offset(2.67,1.78,10.37),1.59,.25,1.67,ash,M.DiamondPlate)
-  part(train,"Handhold",offset(3.29,3.35,10.46),.13,3.31,.13,brass,M.Metal)
-  part(train,"Handhold",offset(3.29,4.96,9.19),.13,.13,2.68,brass,M.Metal)
-  part(train,"Pilot skirt",offset(1.74,.92,11.34)*A(-.32,-side*.17,0),3.53,1.49,.36,orange,M.Metal)
+  local fascia=part(bay,if i==0 then "Dispatch" else "Stall",at(0,height-.79,inside-1.08),if i==0 then 23.6 else 19.26,if i==0 then 3.63 else 3.1,.76,if i==0 then green else rust,M.Metal)
+  label(fascia,if i==0 then "THE ROUNDHOUSE" else string.format("0%d",i+5),cream)
+  for _,s in {-1,1} do
+   part(bay,"Coping",fascia.CFrame*F(0,s*fascia.Size.Y*.5,.42),fascia.Size.X+.55,.24,.38,ash,M.Concrete)
+  end
+  for k=0,1 do
+   local x=if i==0 then 12*(2*k-1) else 0
+   local y=if i==0 then 20 else 12
+   local r=inside+22+k*42
+   part(bay,"Pendant",at(x,(height+y)/2,r),.17,height-y,.15,rail)
+   part(bay,"Shade",at(x,y+.17,r),4.75,.51,1.22,rail)
+   local bulb=part(pilot,"Work light",at(x,y-.18,r),4.23,.23,.91,rgb(255,204,135),M.Neon)
+   local lamp=Instance.new("PointLight") lamp.Range=if i==0 then 33 else 24 lamp.Brightness=1.79 lamp.Color=bulb.Color lamp.Enabled=false lamp.Parent=bulb
+  end
+ end
+ m.PrimaryPart=part(m,"Lintel",F(0,26.35,-103),20.7,.41,.65,rail)
+ local body=F(0,.673,-151)
+ Yard.engine(train,live,overdrive,body)
+ local along=A(0,-pi/2,0)
+ local plug=F(8.21,3.69,-107.21)
+ part(train,"Governor",plug,3.95,4.32,2.55,green,M.Metal,true)
+ part(train,"Plinth",plug*F(0,-2.53,0),4.5,1.66,3.2,rail,M.DiamondPlate,true)
+ cyl(train,"Flange",plug*F(0,0,1.33)*along,.36,3.44,cream,M.Metal)
+ cyl(train,"Vacant slot",plug*F(0,0,1.63)*along,.32,2.74,tar,M.Metal)
+ cyl(live,"Installed",plug*F(0,0,1.89)*along,.34,2.4,steel,M.Metal)
+ cyl(live,"Gauge",plug*F(0,0,2.1)*along,.21,1.85,rgb(125,226,189),M.Neon)
+ part(live,"Needle",plug*F(.23,.29,2.23)*A(0,0,-.63),.15,1.03,.1,tar,M.Metal)
+ for _,h in {2.94,4.4} do cyl(train,"Coupling",F(8.3,h,-110.34),2.35,.66,rust) end
+ -- The fixed feeder runs at the edge of the dock to a pole on the bridge.
+ local pole=part(hub,"Feeder",F(7.78,10.14,8),1.67,.44,1,steel,M.Metal)
+ part(hub,"Pole",F(7.78,5.16,8),.44,9.82,.38,rail)
+ local points={V(7,16,-134),V(10,18,-132),V(10,18,-103),V(8,14,-84),V(8,13,-44),V(8,11,-4),pole.CFrame.Position}
+ for i=1,#points-1 do
+  local a,b=points[i],points[i+1]
+  local mid=(a+b)/2-V(0,.87,0)
+  iron(hub,"Feeder cable",a,mid,.16,tar) iron(hub,"Feeder cable",mid,b,.16,tar)
+  if i<3 then part(hub,"Strut",F(b+V(0,5.9,0)),.35,11.8,.29,steel)
+  elseif i<#points-1 then part(hub,"Post",F(b.X,b.Y/2,b.Z),.22,b.Y,.31,rail) end
+ end
+ -- Repair shop west, crew berths east. Leave two side tracks open through the shop.
+ for _,s in {-1,1} do
+  for _,r in {72,96,120,141} do
+   part(bay,"Service apron",spoke(s,r)*F(s*7,.47,0),9,.29,22,rail,M.DiamondPlate,true)
+   for _,edge in {-1,1} do part(bay,"Paint stripe",spoke(s,r)*F(s*7+edge*4.24,.64,0),.27,.06,21,orange,M.Metal) end
+  end
+  local holder=spoke(s,71)*F(-s*6,0,0)
   for i=0,3 do
-   part(train,"Pilot rib",offset(.33+i*.87,.92,11.83-i*.15)*A(-.32,-side*.17,0),.24,1.45,.16,tar,M.Metal)
+   local cf=holder*F(0,0,-i*2)
+   cyl(bay,"Parts drum",cf*F(0,1.97,0)*flat,3.28,2,if i%2==0 then rust else green)
+   for _,h in {1.11,2.82} do cyl(bay,"Hoop",cf*F(0,h,0)*flat,.19,2.11,steel) end
   end
  end
- local nose=body*F(0,4.8,9.35)
- cyl(train,"Head ring",nose*along,.36,5.64,brass,M.Metal)
- cyl(train,"Head casting",nose*F(0,0,.24)*along,.27,5.23,enamel,M.Metal)
- for j=0,11 do
-  cyl(train,"Dog",nose*A(0,0,j*pi/6)*F(0,2.39,.45)*along,.19,.22,steel,M.Metal)
+ for i=0,2 do
+  local bench=spoke(-1,69+i*12)*F(-7,0,0)
+  part(bay,"Bench",bench*F(0,2.24,0),4,3.33,9,green,M.Metal,true)
+  part(bay,"Butcher block",bench*F(0,3.98,0),4.33,.37,9.31,ash,M.WoodPlanks)
+  for j=0,2 do
+   part(bay,"Drawer",bench*F(2.06,1.29+1.03*j,0),.21,.89,8.33,if j==0 then rust else rail)
+   part(bay,"Pull",bench*F(2.27,1.41+1.03*j,0),.21,.16,1.66,steel,M.Metal)
+   cyl(bay,"Spare",bench*F(.63,4.32,-2+j*1.57)*flat,.43,1.52,steel)
+  end
+  local roller=spoke(-2,83+11*i)*F(0,4.32,0)
+  cyl(bay,"Wheel set",roller,12,.86,steel)
+  for _,side in {-1,1} do
+   cyl(bay,"Tread",roller*F(5.2*side,0,0),1.25,8,tar,nil,true)
+   cyl(bay,"Casting",roller*F(5.89*side,0,0),.29,6.46,rust)
+   cyl(bay,"Spindle",roller*F(6.21*side,0,0),.53,1.78,rail)
+  end
  end
- cyl(train,"Lamp bezel",nose*F(0,.98,.54)*along,.49,2.06,rail,M.Metal)
- cyl(train,"Lens",nose*F(0,.98,.83)*along,.18,1.64,shade,M.Glass)
- local head=cyl(live,"Pilot lamp",nose*F(0,.98,.97)*along,.14,1.48,cream,M.Neon)
- local spill=Instance.new("PointLight")
- spill.Brightness=1.12 spill.Range=13 spill.Color=cream spill.Enabled=false spill.Parent=head
- part(train,"Governor",body*F(0,2.7,10.7),3.6,2.55,1.3,enamel,M.Metal,true)
- local port=body*F(0,2.71,11.41)*along
- cyl(train,"Flange",port,.23,2.33,brass,M.Metal)
- cyl(train,"Vacant slot",port*F(-.14,0,0),.21,1.98,shade,M.Metal)
- cyl(live,"Installed",port*F(-.35,0,0),.36,1.87,steel,M.Metal)
- cyl(live,"Gauge",port*F(-.56,0,0),.11,1.34,rgb(104,204,185),M.Neon)
- part(live,"Needle",body*F(.16,2.88,12.07)*A(0,0,-.63),.11,.79,.09,tar,M.Metal)
- -- Three separate cots in bay one leave the center track and piers clear.
+ local hoist=spoke(-1,87)*F(0,16.3,0)
+ part(bay,"Gantry",hoist,29,1.77,3.41,orange)
+ for j=-6,6 do part(bay,"Gantry stripe",hoist*F(j*2,0,1.72)*A(0,0,.58),.71,2.02,.11,tar) end
+ part(bay,"Trolley",hoist*F(1.38,-1.51,0),4.19,1.44,3.62,rail)
+ for _,s in {-1,1} do part(bay,"Chain",hoist*F(1.38+s*.51,-4.36,0),.14,5.25,.11,steel) end
+ cyl(bay,"Block",hoist*F(1.38,-7,0)*along,1.34,2.26,orange)
+ -- Sealed storage bay. Its contents stay inside the siding through the whole campaign.
+ local nine=folder(m,"Shed_09")
+ local vault=spoke(4,124)
+ local tanker=folder(nine,"WestTek_TankCar_17")
+ cyl(tanker,"Tank",vault*F(0,5.9,0)*along,30,9.3,rail,nil,true)
+ for i=-2,2 do cyl(tanker,"Band",vault*F(0,5.9,i*7.21)*along,.57,9.66,rust) end
+ for _,s in {-1,1} do
+  part(nine,"Shutter",vault*F(s*11.3,6.38,0),.66,12.44,39,rail,nil,true)
+  part(nine,"End wall",vault*F(0,6.38,s*19.5),23.15,12.44,.7,rust,nil,true)
+ end
+ part(nine,"Roof",vault*F(0,12.67,0),23.31,.5,40,tar,nil,true)
+ for j=-10,10 do part(nine,"Rib",vault*F(j,6.37,19.89),.24,12.31,.25,rail) end
+ part(nine,"Canvas",vault*F(-2.11,7.55,20.2)*A(.044,0,-.063),16.4,9.38,.16,ash,M.Fabric)
+ for _,s in {-1,1} do part(nine,"Crossbar",vault*F(0,5.5,20.69)*A(0,0,.41*s),23,.63,.41,rail) end
+ label(part(nine,"Stall",vault*F(0,10.4,20.96),4,2.62,.26,tar),"09",cream)
+ for j=0,76 do
+  local x=(if j%2==0 then 1 else -1)*(28+(j*7)%49)
+  part(bay,"Loose batten",spoke(j%9-4,66+(j*19)%78)*F(x*.11,.48,0)*A(.03,1.612*j,.02),.59,.22,3+j%5,if j%4==0 then rust else ash,M.Wood)
+ end
+ -- Three separate cots in bay four leave the center track and piers clear.
  for k=0,2 do
-  local bed=radial(-66,29+k*7.8)*F(4.1,0,0)
+  local bed=spoke(1,68+k*8.3)*F(7,.63,0)*A(0,pi/2,0)
   part(pilot,"Cot",bed*F(0,.84,0),2.52,.25,6.6,rail,M.Metal)
   part(pilot,"Mattress",bed*F(0,1.09,0),2.46,.35,6.34,ash,M.Fabric)
   part(pilot,"Blanket",bed*F(0,1.32,-.81),2.51,.16,4.26,if k==1 then green else rust,M.Fabric)
@@ -311,7 +450,7 @@ function Yard.build(root)
  -- Suspension lamps along the turntable rim. Each strand sags between posts.
  local prior
  for j=0,48 do
-  local cf=radial(-145+j*290/48,17.65)
+  local cf=radial(-162+j*324/48,46.12)
   local y=7.6-.86*math.sin((j%6)*pi/6)
   local point=cf.Position+V(0,y,0)
   if j%6==0 then part(live,"Light mast",cf*F(0,3.85,0),.15,7.7,.15,rail,M.Metal) end
@@ -330,14 +469,7 @@ function Yard.build(root)
   prior=point
  end
  for _,side in {-1,1} do
-  local base=body*F(2*side,0,2.75)
-  cyl(overdrive,"Stack",base*F(0,8.2,0)*flat,3.6,1.02,rail,M.Metal)
-  for _,h in {6.7,9.4,9.98} do cyl(overdrive,"Collar",base*F(0,h,0)*flat,.21,1.31,orange,M.Metal) end
-  local top=cyl(overdrive,"Vent",base*F(0,10.1,0)*flat,.12,.91,tar,M.Metal)
-  local steam=Instance.new("Smoke")
-  steam.Color=rgb(232,222,204) steam.Opacity=.075 steam.Size=1.6 steam.RiseVelocity=6
-  steam.Enabled=false steam.Parent=top
-  for _,z in {-6,29} do
+  for _,z in {0,34} do
    local tower=F(57*side,0,z)
    for _,x in {-1.3,1.3} do part(beacon,"Tower",tower*F(x,12,0),.37,24,.37,rail,M.Metal) end
    for i=0,5 do part(beacon,"Cross brace",tower*F(0,2+i*4,0)*A(0,0,if i%2==0 then .58 else -.58),.21,4.75,.24,rust) end
@@ -351,32 +483,41 @@ function Yard.build(root)
  for _,layer in {pilot,live,overdrive,beacon} do
   for _,fixture in layer:GetChildren() do fixture.Transparency=1 end
  end
- -- A row of stripped boxcars and a derailed one on each flank.
- for _,side in {-1,1} do
-  for index=1,2 do
-   local base=F(side*57,if index==1 then 4.95 else 3.91,if index==1 then -6 else 29)*A(0,.13*side,if index==1 then .04 else side*1.45)
-   local paint=if side==1 then rust else green
-   part(wall,"Boxcar",base,7,7.1,22,paint,nil,true)
-   for j=-10,10 do
-    part(wall,"Corrugation",base*F(-side*3.56,0,j),.28,6.92,.22,if j%3==1 then rust else rail)
+ -- A broken arc of tipped cars. The same transforms reserve footprints in Rules.
+ for i,car in layout do
+  local base=F(car.x,4.06,car.z)*A(0,car.angle,0)*A(0,0,if i%2==0 then 1.51 else -1.52)
+  local paint=({green,rust,rail,orange})[(i-1)%4+1]
+  part(wall,"Derailment",base,7.83,8.09,23.6,paint,M.Metal,true)
+  for _,x in {-1,1} do
+   for j=-7,7 do
+    part(wall,"Corrugation",base*F(x*3.96,0,j*1.51),.24,8.03,.29,if j%3==0 then rail else paint)
    end
-   for _,y in {-3.51,3.51} do part(wall,"Sill",base*F(0,y,0),7.5,.4,22.4,rail) end
-   for _,z in {-9,-6,6,9} do cyl(wall,"Axle",base*F(0,-3.9,z),6.8,2,tar) end
-   if index==1 then
-    part(wall,"Sliding door",base*F(-side*3.8,-.3,0),.3,6,6.7,tar)
-    for i=0,4 do part(home,"Porch",F(side*(51.8-i*.64),1.96-i*.38,-6),1.7,.36,7,ash,M.Wood,true) end
-    part(home,"Door",base*F(-side*4,0,0),.24,5.86,4.5,ash,M.Wood)
-    part(home,"Porch roof",F(side*52,9,-6)*A(0,0,side*.18),5,.26,10,orange)
+   part(wall,"Door panel",base*F(x*4.11,0,0),.21,7.27,6.13,rail)
+   for _,y in {-3.84,3.84} do part(wall,"Angle",base*F(x*4.12,y,0),.16,.33,24,ash) end
+  end
+  for _,j in {-9.2,-6.4,6.4,9.2} do
+   cyl(wall,"Axle",base*F(0,-4.8,j),6.62,.7,tar)
+   for _,s in {-1,1} do
+    cyl(wall,"Rusted wheel",base*F(2.52*s,-4.8,j),.66,2.67,rail)
    end
   end
+  for _,s in {-1,1} do
+   part(wall,"Center sill",base*F(s*1.7,-4.23,0),.54,.59,24,rail)
+   part(wall,"Faded band",base*F(0,4.08,s*7.36),7.65,.13,1.87,ash,M.Metal)
+  end
+ end
+ -- One upright car on each outer siding becomes an occupied home after dawn.
+ for _,side in {-1,1} do
+  local base=spoke(3*side,89)*F(0,5.08,0)
+  part(wall,"Bunk car",base,7.3,7.21,24,if side==1 then green else rust,nil,true)
+  for j=-11,11 do part(wall,"Beading",base*F(-side*3.73,0,j),.24,7.1,.21,rail) end
+  for _,z in {-9,-6,6,9} do cyl(wall,"Axle",base*F(0,-3.71,z),7.2,2,tar) end
+  part(wall,"Sliding door",base*F(-side*3.92,0,0),.21,6.82,6.6,tar)
+  for i=0,3 do part(home,"Porch",base*F(-side*(4.8+i*.78),-3.48-i*.41,0),1.27,.36,7,ash,M.Wood,true) end
+  part(home,"Door",base*F(-side*4.1,0,0),.35,6.59,4.5,ash,M.Wood)
+  part(home,"Awning",base*F(-side*5.81,3.26,0)*A(0,0,side*.23),5,.28,9,orange)
  end
  for _,v in home:GetChildren() do v.Transparency=1 v.CanCollide=false v.CanQuery=false end
- local tank=F(-36,3.9,-39)*A(.08,.32,-.11)
- cyl(wall,"Oxidized tank",tank,20,7.6,rust,nil,true)
- for i=-2,2 do cyl(wall,"Band",tank*F(4.83*i,0,0),.33,7.87,rail) end
- for i=0,9 do
-  part(wall,"Fallen sheet",tank*F(i*1.7-8,-1.21,3.6)*A(.33,i*.05,.17*(i%3)),3,6,.31,if i%2==0 then rail else ash,nil,true)
- end
  cyl(m,"Staff",F(12,9,24)*flat,18,.28,rail)
  local flag=part(m,"Colours",F(15.33,15.7,24),6.6,4.1,.16,green,M.SmoothPlastic)
  label(flag,"★",cream)
@@ -385,7 +526,7 @@ function Yard.build(root)
  return m
 end
 function Yard.update(m,t,C)
- m["Engine shed"].Dispatch.Enamel.Sign.Text=if t.name=="" then "T H E   R O U N D H O U S E" else string.upper(t.name)
+ m["Engine shed"].Dispatch.Enamel.Sign.Text=if t.name=="" then "THE ROUNDHOUSE" else string.upper(t.name)
  local flag=m.Colours
  flag.Color=Color3.fromHex(C.colors[t.flagBase])
  flag.Enamel.Sign.TextColor3=Color3.fromHex(C.colors[t.flagInk])

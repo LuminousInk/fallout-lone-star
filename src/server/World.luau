@@ -1,8 +1,9 @@
 --!nonstrict
--- Howard County • 200 years gone. The horizon stays flat enough to read from the tracks.
+-- The Brazos Scorch • 2294. A low rail basin ringed by escarpments.
 -- Fictional compressed districts. Asset-free geometry handspun for Studio and Rojo.
 local Embassies = require(script.Parent.Embassies)
 local Yard = require(script.Parent.Yard)
+local R = require(game:GetService("ReplicatedStorage").Shared.Rules)
 local World = {}
 local editPreview=false
 local V, F, A, C = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
@@ -114,14 +115,14 @@ local function ambience()
 	l.GlobalShadows=true
 	l.ShadowSoftness=.27
 	l.GeographicLatitude=32
-	l.Ambient=C(70,64,67)
-	l.OutdoorAmbient=C(107,107,114)
+	l.Ambient=C(112,104,99)
+	l.OutdoorAmbient=C(130,127,123)
 	l.Brightness=2.85
 	l.ColorShift_Top=C(255,227,189)
 	l.ColorShift_Bottom=C(90,57,35)
 	l.EnvironmentDiffuseScale=.48
 	l.EnvironmentSpecularScale=.62
-	l.ExposureCompensation=-.115
+	l.ExposureCompensation=-.055
 	-- LightingStyle is studio-only on some engine versions.
 	pcall(function() l.LightingStyle=Enum.LightingStyle.Realistic end)
 	local function effect(cls,root,props)
@@ -129,10 +130,10 @@ local function ambience()
 		for key,value in pairs(props) do effect[key]=value end
 		effect.Parent=root
 	end
-	effect("Atmosphere",l,{Density=.43,Offset=.091,Color=C(231,213,186),Decay=C(171,146,124),Glare=.37,Haze=2.91})
+	effect("Atmosphere",l,{Density=.47,Offset=.081,Color=C(231,213,186),Decay=C(171,146,124),Glare=.31,Haze=2.84})
 	effect("SunRaysEffect",l,{Intensity=.059,Spread=.67})
 	effect("BloomEffect",l,{Intensity=.26,Threshold=1.48,Size=19})
-	effect("ColorCorrectionEffect",l,{Contrast=.073,Saturation=-.264,TintColor=C(255,246,228)})
+	effect("ColorCorrectionEffect",l,{Contrast=.055,Saturation=-.19,TintColor=C(255,246,228)})
 	effect("Clouds",workspace.Terrain,{Cover=.325,Density=.47,Color=C(227,212,195)})
 	workspace.GlobalWind=V(14,0,3)
 end
@@ -141,10 +142,78 @@ local sites={
 	{-190,-100,"COTTON   GIN"},
 	{155,-180,"HOTEL   SETTLES"},
 	{-300,120,"WEBB   FIELD"},
-	{220,110,"POSEIDON   OIL"},
+	{220,110,"PERDIDO"},
 	{-95,-300,"SIGNAL   HILL"},
 	{40,310,"THE   SINK"},
 }
+-- Eroded caprock benches, shallow draws and a second, darker row of peaks.
+-- Write only the outer tiles. Reuse layer rows and bound scratch memory to
+-- one tile. Paths within the county keep their traversable grades.
+local function escarpment()
+ local terrain=workspace.Terrain
+ terrain:SetMaterialColor(M.Limestone,C(155,121,88))
+ terrain:SetMaterialColor(M.Basalt,C(101,86,83))
+ local function fade(x)
+  x=math.clamp(x,0,1)
+  return x*x*(3-2*x)
+ end
+ local noise=math.noise
+ local function elevation(x,z)
+  local r=math.sqrt(x*x+z*z)
+  local wav=noise(x/168,z/146,2.75)
+  local k=r+wav*78+noise(x/53,z/43,19.1)*13
+  local near=fade((k-398)/127)*(1-fade((k-516)/83))
+  local far=fade((k-512)/158)*(1-fade((k-700)/74))
+  local spine=1-math.min(1,math.abs(noise(x/116,z/112,11.23))*1.66)
+  local channels=math.abs(noise(x/57,z/44,29.45))*.81+math.abs(noise(x/22,z/19,7.4))*.26
+  local top=math.max(0,near*(66+wav*40+spine*28-channels*64)+far*(104+wav*102+spine*82-channels*87))
+  top+=math.min(1,top/26)*noise(x/12,z/12,6.76)*3
+  local valley=.29+.71*fade((noise(x/225,z/238,5.18)+.49)/.7)
+  top*=valley*(.81-.31*near)
+  -- Resistant beds leave a ledge. Break up their edges with scree.
+  local h=math.floor(top/22)*22
+  local rough=fade((top-h-4)/11)
+  return math.max(0,(h+.56*(top-h)+rough*9.68)*fade((r-369)/60)/4)
+ end
+ local edge=32
+ for x0=-192,160,edge do
+  for z0=-192,160,edge do
+   local cx,cz=math.abs(x0+16),math.abs(z0+16)
+   if (cx+16)^2+(cz+16)^2<92^2 or (cx-16)^2+(cz-16)^2>201^2 then continue end
+   local profile,peak={},0
+   for i=1,edge do
+    local row=table.create(edge)
+    for j=1,edge do
+     local value=elevation((x0+i-.5)*4,(z0+j-.5)*4)
+     row[j]=value peak=math.max(value,peak)
+    end
+    profile[i]=row
+   end
+   local height=math.ceil(peak)
+   if height<1 then continue end
+   local mats,dens={},{}
+   for i=1,edge do
+    local column,fill={},{}
+    local row=profile[i]
+    for y=1,height do
+     local material=if y>27 then M.Basalt elseif y%13==0 then M.Limestone elseif y%13<4 then M.Rock else M.Sandstone
+     local a,b=table.create(edge,material),table.create(edge,0)
+     for j=1,edge do
+      local v=row[j]-y+1
+      if v>0 then
+       b[j]=math.min(1,v)
+       if v<1.4 and y<9 then a[j]=M.Ground end
+      end
+     end
+     column[y]=a fill[y]=b
+    end
+    mats[i]=column dens[i]=fill
+   end
+   terrain:WriteVoxels(Region3.new(V(x0*4,0,z0*4),V((x0+edge)*4,height*4,(z0+edge)*4)),4,mats,dens)
+  end
+ end
+end
+
 local function mapFloor()
 	-- Sample the geological layers in 192-stud tiles to avoid a large allocation.
 	-- A half-occupied top cell keeps the smooth terrain surface at Y~0.016.
@@ -156,7 +225,7 @@ local function mapFloor()
 	t:SetMaterialColor(M.Rock,C(122,86,70))
 	t:SetMaterialColor(M.Slate,C(177,141,103))
 	t:SetMaterialColor(M.Mud,C(131,94,66))
-	t:FillBlock(F(0,-16,0),V(1792,24,1792),M.Sandstone)
+	t:FillBlock(F(0,-14,0),V(1792,28,1792),M.Sandstone)
 	for x0=-144,96,48 do
 		for z0=-144,96,48 do
 			local region=Region3.new(V(x0*4,-8,z0*4),V((x0+48)*4,0,(z0+48)*4))
@@ -180,6 +249,34 @@ local function mapFloor()
 	end
 	-- Hollow out the old field plant below The Sink. The west railbed stays level.
 	t:FillBlock(F(40,-8,368),V(72,32,80),M.Air)
+	escarpment()
+	-- A shallow, stagnant basin with a silt bed and eight exit ramps.
+	t.WaterColor=C(51,66,43)
+	t.WaterTransparency=.13 t.WaterReflectance=.26
+	t.WaterWaveSize=.063 t.WaterWaveSpeed=2
+	local pit=Region3.new(V(-48,-8,-92),V(48,4,4))
+	local beds,depths=t:ReadVoxels(pit,4)
+	for i=1,24 do
+		for k=1,24 do
+			local x,z=4*i-50,4*k-50
+			if x*x+z*z<45^2 then
+				beds[i][1][k]=M.Mud depths[i][1][k]=1
+				beds[i][2][k]=M.Air depths[i][2][k]=0
+				beds[i][3][k]=M.Air depths[i][3][k]=0
+			end
+		end
+	end
+	t:WriteVoxels(pit,4,beds,depths)
+	-- Water is stored separately from solid occupancy. Clear the caliche
+	-- first or a half-full surface voxel will continue to render as sand.
+	for i=1,24 do
+		for k=1,24 do
+			if (4*i-50)^2+(4*k-50)^2<45^2 then
+				beds[i][2][k]=M.Water depths[i][2][k]=.73
+			end
+		end
+	end
+	t:WriteVoxels(pit,4,beds,depths)
 	-- Keep arrivals inside the playable county. Only the far skyline lies outside.
 	local boundary=model(workspace.Frontier,"Outer rim")
 	for i=0,3 do
@@ -239,7 +336,7 @@ local function gravel(m,f,r)
 end
 
 local function nearSite(x,z)
-	if x*x+z*z<96^2 or math.abs(z-12)<12 then return true end
+	if R.inDock(x,z,16,16) or x*x+z*z<98^2 or math.abs(z-12)<12 then return true end
 	if x>-7 and x<86 and z>317 and z<425 then return true end
 	for _,s in sites do
 		if (x-s[1])^2+(z-s[2])^2<70^2 then return true end
@@ -250,10 +347,31 @@ local function nearSite(x,z)
 end
 
 local function plains(root)
+ -- Low broken ridges between, never across, the main approaches. They
+ -- create occlusion and cover on foot without burying district objectives.
+ if not editPreview then
+  local t=workspace.Terrain
+  for _,ridge in {
+   {-219,8,49,11},{-328,-88,36,18},{-241,-219,63,17},{-27,-205,44,13},
+   {65,-276,65,24},{242,-43,59,14},{355,13,47,24},{275,216,50,17},
+   {130,241,51,14},{-116,230,73,21},{-240,244,43,25},{-279,359,55,19},
+   {377,224,44,17},{-323,-333,52,25},{218,-330,76,24},{-74,338,54,16}
+  } do
+   for k=-4,4 do
+    local x=ridge[1]+k*ridge[3]/4
+    local z=ridge[2]+math.sin(.51*k+ridge[1])*.26*ridge[3]
+    if not nearSite(x,z) and not R.inDock(x,z,100,100) and math.abs(z-12)>38 then
+     local r=ridge[4]*(1.28-.12*math.abs(k))
+     t:FillBall(V(x,-.43*r,z),r,if k%3==0 then M.Sandstone else M.Ground)
+    end
+   end
+  end
+ end
 	local m=model(root,"Llano Estacado")
 	for i=1,38 do
 		local f=angle(i*360/38)*F(0,0,n(582,684))*angle(n(-33,33))
-		shelf(m,f,n(112,213),n(3,11),n(82,141))
+		local w,h,d=n(112,213),n(3,11),n(82,141)
+		if editPreview then shelf(m,f,w,h*11,d) end
 	end
 	for i=1,290 do
 		local x,z=n(-427,427),n(-432,432)
@@ -340,9 +458,10 @@ local function countyRoads(root)
 		local dest=V(s[1],0,s[2])
 		local road=CFrame.lookAt(V(0,0,0),dest)
 		local highway=j==2 or j==3 or j==4
-		local pieces=math.floor((dest.Magnitude-103)/15)
+		local start=if j==1 then 174 elseif j==2 then 192 elseif j==5 then 202 else 84
+		local pieces=math.floor((dest.Magnitude-start-19)/15)
 		for i=1,pieces do
-			local mid=84.27+(i-1)*15
+			local mid=start+.27+(i-1)*15
 			local base=road*F(n(-.46,.46),.145+.01*(i%2),-mid)
 			local edge=if highway then 6.4 else 4.56
 			local stripe=i%6~=4 and i%5~=1
@@ -372,7 +491,7 @@ local function countyRoads(root)
 				rod(m,p,0,0,.72,2.11,0,-.59,.046,dark,M.Asphalt)
 			end
 		end
-		local f=road*F(10.6,0,-94)*angle(-16)*A(.04,0,n(-.27,.19))
+		local f=road*F(10.6,0,-start-18)*angle(-16)*A(.04,0,n(-.27,.19))
 		shape(m,f*F(0,3.19,0),V(.34,7.72,.38),soot,M.Wood)
 		sign(m,f*F(0,6.24,.25),10.43,2.04,s[3],if highway then diesel else soot,bone,true)
 		shape(m,f*F(3.35,5.61,.373)*A(0,0,-.14),V(2.29,.41,.08),brick,rust)
@@ -519,10 +638,10 @@ local function oilLeases(root)
 	boneyard(m,-287,-195,-42)
 	terrainSeed=keep
 	-- Two sketched against the horizon, the others long since knocked over.
-	rig(m,F(93,-.51,-67)*A(0,.27,.036),48,14,6,false)
-	jack(m,F(-91,0,-18)*angle(36)*A(.07,0,.19),true)
+	rig(m,F(202,-.51,-47)*A(0,.27,.036),48,14,6,false)
+	jack(m,F(-128,0,-12)*angle(36)*A(.07,0,.19),true)
 	for _,r in {
-		{-106,-112,-26},{-165,128,30},{247,-251,-102},{-95,277,34},{377,233,120},
+		{-182,-195,-26},{-165,128,30},{247,-251,-102},{-95,277,34},{377,233,120},
 		{-382,-227,47},{301,-61,-27},{-229,-312,-30},{177,270,52},{89,-368,23}
 	} do
 		local f=F(r[1],0,r[2])*angle(r[3])
@@ -860,7 +979,7 @@ local function field(root,f)
 end
 
 local function refinery(root,f)
-	local m=model(root,"Poseidon Oil")
+	local m=model(root,"Perdido Refinery")
 	-- Diameter and band spacing vary between process vessels.
 	local function stack(at,h,r,col)
 		tube(m,at*F(0,h/2,0),h,r*2,col,rust,true)
@@ -877,6 +996,29 @@ local function refinery(root,f)
 			if i%7~=1 then shape(m,at*F(0,1.29*i,r+.52),V(1.52,.16,.17),steel,metal) end
 		end
 	end
+	 -- Paired, unlit exhaust towers and a broken transfer bridge carry
+ -- Perdido above the nearer pump jacks when seen from the yard.
+ local tops={f*F(-13,0,-42),f*F(-32,0,-42)}
+ for index,anchor in tops do
+  local h=if index==1 then 93 else 76
+  local lean=anchor*A(0,0,if index==1 then .021 else -.037)
+  for i=0,8 do
+   local diameter=7.2-i*.29
+   tube(m,lean*F(0,h*(i+.5)/9,0),h/9+.08,diameter,if i>=5 and i%2==0 then chalk elseif i>=4 then brick else soot,if i>=4 then stone else rust,true)
+   tube(m,lean*F(0,h*(i+1)/9,0),.53,diameter+.38,steel,rust)
+  end
+  tube(m,lean*F(0,h+.27,0),.12,4.36,coal,metal)
+  for _,y in {18,39,57} do
+   tube(m,lean*F(0,y,0),.48,10,steel,panel)
+   for j=0,7 do shape(m,lean*angle(j*45)*F(0,y+1.34,4.8),V(.17,2.6,.17),brick,rust) end
+  end
+ end
+ for j=0,1 do
+  local bridge=f*F(-22.5,39.27,-42+j*4-2)
+  shape(m,bridge,V(17,.54,.38),steel,rust)
+  shape(m,bridge*F(0,2.41,0),V(17,.31,.26),steel,rust)
+  for i=-3,3 do shape(m,bridge*F(i*2.21,1.19,0)*A(0,0,if i%2==1 then .73 else -.73),V(.27,3.29,.28),brick,rust) end
+ end
 	local f1=f*F(-25,0,-11)
 	stack(f1*A(.014,0,.049),41.62,4.18,sage)
 	stack(f1*F(-11,0,2.6)*A(.18,0,-.13),34,3.12,brick)
@@ -910,7 +1052,7 @@ local function refinery(root,f)
 		for i=-2,2 do shape(m,p*F(i*9.26,0,0),V(.67,1.86,1.86),soot,metal,false,"Drum") end
 	end
 	shape(m,rack*F(0,15.65,0),V(34.4,6,.7),brick,rust)
-	sign(m,rack*F(0,15.63,.42)*A(0,0,-.019),32,5.06,"P O S E I D O N     O I L",dust,coal,true)
+	sign(m,rack*F(0,15.63,.42)*A(0,0,-.019),32,5.06,"P E R D I D O    /    P O S E I D O N",dust,coal,true)
 	for _,k in {-1,1} do shape(m,rack*F(13*k,15.82,.71)*A(0,0,.11*k),V(.47,5.58,.13),brick,rust) end
 	shed(m,f*F(4,0,-48),"PAYROLL",true)
 	leanFence(m,f*F(17,0,36),6)
@@ -1087,7 +1229,7 @@ function World.build(previewOnly)
 	local root=model(workspace,"Frontier")
 	ambience()
 	if not editPreview then mapFloor() end
-	local station=Yard.build(root)
+	local station=Yard.build(root,R.wrecks,editPreview)
 	plains(root)
 	railroad(root)
 	countyRoads(root)

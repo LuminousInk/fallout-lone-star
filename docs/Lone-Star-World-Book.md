@@ -21,15 +21,15 @@ When the bombs fell, subterranean shale and crude seams ignited beneath the dry 
 ## 2. THE HUB: THE ROUNDHOUSE & LOCOMOTIVE NO. 6
 
 ### 2.1 Frostpunk-Style Reactor Progression
-The Roundhouse is a brick Santa Fe freight depot at the center of the basin, built long before the bombs and patched since. Locomotive No. 6 fills the middle bay, a stationary orange giant of a pre-war nuclear engine that will never roll again. Her reactor still keeps a pulse. The turntable pit lies out front and catches the rain. The workshop crowds one side of her and the bunks the other. Every wall and wire the crew adds grows outward from her wheels.
+The Roundhouse is a brick Santa Fe freight depot at the center of the basin, built long before the bombs and patched since. Locomotive No. 6 fills the middle bay, a stationary orange giant of a pre-war nuclear engine that will never roll again. Her reactor still keeps a pulse. Nine bays curve around a broad turntable. Murky water fills the pit below its empty bridge. The workshop crowds one side of her and the bunks the other. Every wall and wire the crew adds grows outward from her wheels.
 
-Players name the settlement and design its flag. The Roundhouse remains the name of the depot. The yard starts without water or electricity. Overturned railcars form a broken semicircle around the outer tracks. Crews can move shipping containers to close gaps.
+Players name the settlement and design its flag. The Roundhouse remains the name of the depot. The yard starts without water or electricity. Overturned railcars form a broken semicircle around the outer tracks. Crews can move shipping containers to close gaps. Standing water in the pit cannot supply the settlement. The first well still has to be built.
 
 Everything in your settlement grows outward from No. 6 in concentric rings. Power conduits, defensive turret grids, and industrial workshops draw directly from her core. If No. 6's core is breached during a night siege, the settlement falls and the day resets with emergency reserves.
 
 | Reactor Tier | Unlock Requirement | Build Radius | Grid Power | Visual Transformation |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 0: Cold Iron** | Day 1 Start | 25m (Depot Interior) | 0 | Leaking corrugated roof, dark bays, rain puddles on the turntable. |
+| **Tier 0: Cold Iron** | Day 1 Start | 25m (Depot Interior) | 0 | Leaking corrugated roof, dark bays, murky water in the turntable pit. |
 | **Tier 1: Pilot Light** | Patch Roof (12 Scrap) + Build Well (14 Scrap) | 45m (Inner Yard) | 4 | Patched skylights, warm work-lamps, first 3 settler bunks in Bay 1. |
 | **Tier 2: Governor Online** | Recover Poseidon Governor from Perdido Refinery | 70m (Switchyard) | 12 | No. 6 hums to life; string lights snap on across the turntable rail; outer concrete walls unlock. |
 | **Tier 3: Overdrive Core** | Alloy Core + 2 Allied Factions | 95m (Outer Perimeter) | 24 | Steam stacks vent rhythmic white plumes; heavy artillery pads, T-51 forges, and faction shrines unlock. |

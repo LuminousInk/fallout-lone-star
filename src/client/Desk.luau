@@ -136,7 +136,7 @@ function Desk.new(gui,ctx)
 		if page=="Folio" then
 			PaperLog.draw(panel,entries,selected,function(i) selected=i draw() end,function() api.open("Decisions") end,ctx.close)
 		elseif page=="Build" then
-			local f=rail(panel,6*81+49)
+			local f=rail(panel,6*81+94)
 			local relay=R.relay
 			local function choose(id)
 				local key=R.unlock(t,id)
@@ -146,9 +146,19 @@ function Desk.new(gui,ctx)
 			label(f,8,3,578,36,if locked then C.copy[locked] else C.copy.GridPanel,15,dust)
 			local pole=C.buildings[relay]
 			button(f,595,4,282,34,pole[1].."  /  "..R.cost(p,pole[4]).." SCRAP",function() choose(relay) end,not locked).TextSize=16
+			local slot=0
+			for _,source in s.buildings do
+				if source.id~=R.cargo then continue end
+				local title=("%s   [%+d, %+d]"):format(C.copy.CargoMove,source.x,source.z)
+				local b=button(f,451+slot*216,45,208,35,title,function() ctx.place(R.cargo,source) end,true)
+				b.Name="Tow"..source.uid
+				b.TextSize=16
+				slot+=1
+			end
+			if slot>0 then label(f,9,46,440,34,C.copy.CargoHint,15,dust) end
 			for i,row in C.buildings do
-				if i==relay then continue end
-				local x,y=5+(i-1)%3*295,49+math.floor((i-1)/3)*81
+				if i==relay or i==R.cargo then continue end
+				local x,y=5+(i-1)%3*295,(if slot>0 then 90 else 49)+math.floor((i-1)/3)*81
 				local locked=R.unlock(t,i)
 				local b=button(f,x,y,284,71,"",function() choose(i) end,false)
 				b.Name=row[1]
@@ -199,6 +209,11 @@ function Desk.new(gui,ctx)
 				if on and b.id==R.relay then status=C.copy.GridReach.." "..R.reach(b.tier).." m"
 				elseif on and b.id>=10 and b.id<=12 then status=C.copy.GridIdle end
 				label(f,8,y+30,340,23,math.ceil(b.hp).." HP    "..status,15,if on then green else amber)
+				if b.id==R.cargo then
+					button(f,353,y+13,122,36,"Repair",send("Service",b.uid,"Repair"))
+					button(f,485,y+13,122,36,C.copy.CargoMove,function() ctx.place(R.cargo,b) end,true)
+					continue
+				end
 				for j,verb in {"Repair","Upgrade","Toggle","Remove"} do
 					local name=if j==2 then (if b.tier>=3 then "Max tier" else "Tier + "..row[4]*b.tier) elseif j==3 then (if b.off then "Enable" else "Disable") else verb
 					if j~=4 or s.leader then button(f,353+(j-1)*132,y+13,122,36,name,send("Service",b.uid,verb)) end
@@ -387,6 +402,11 @@ function Desk.new(gui,ctx)
 		if api.page=="Town" then
 			table.insert(serial,table.concat({s.grid.tech or 0,s.grid.power,s.grid.load,s.grid.staff,s.grid.income,t.compact,t.refuge},","))
 			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp)) end
+		end
+		if api.page=="Town" or api.page=="Build" then
+			for _,b in s.buildings do
+				if b.id==R.cargo then table.insert(serial,"tow"..b.uid.."/"..b.rev) end
+			end
 		end
 		if api.page=="Decisions" then
 			for _,d in (s.decisions or {}) do table.insert(serial,d.choice or 0) end

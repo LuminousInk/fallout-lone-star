@@ -78,7 +78,7 @@ local function newPhase(phase,raid,preparation)
   s.raidRadio()
   s.warlord=false
   s.raidPlayers=math.max(1,Party.count(s.runtime))
-  siegeQueue=R.wave(s.t.day,s.raidPlayers,#s.b,s.t.difficulty)
+  siegeQueue=R.wave(s.t.day,s.raidPlayers,R.lotCount(s.b),s.t.difficulty)
   spawnAt=os.clock()
   s.notice(nil,W.NewsSiege)
  elseif phase==2 then s.notice(nil,W.NewsSunset)
@@ -90,7 +90,7 @@ local function snapshot()
  for pl,p in s.people do people[tostring(pl.UserId)]=p end
  local now=os.clock()
  local remaining=math.clamp(phaseEnd-now,0,C.seconds[s.t.phase])
- return {town=s.t,buildings=s.b,people=people,stock=s.stock,
+ return {yardLayout=1,freight=true,town=s.t,buildings=s.b,people=people,stock=s.stock,
   preparation=if s.t.phase~=3 and not s.t.won then remaining else nil,
   raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,remaining)}
 end
@@ -120,6 +120,7 @@ local function restore(record)
   s.b=record.buildings
   for _,b in s.b do s.uid=math.max(b.uid,s.uid) s.structure(b) end
  end
+ if not record or not record.freight then s.seedFreight() end
  for pl,q in s.runtime do
   if q.car then s.exitCar(pl,q.car) end
   if q.prompt then q.prompt:Destroy() end
@@ -286,8 +287,11 @@ local function siege(now)
   local kind=table.remove(siegeQueue,1)
   local a=if kind=="Warboss" then math.pi/2 elseif kind=="Scrap Hauler" then math.pi/2+.38 else math.random()*math.pi*2
   if kind=="Warboss" then s.all("Bullhorn",{speaker="BULLHORN",text=W.BossArrives50}) end
-  local radius=R.siegeRadius(s.t)
-  s.enemy(kind,V(radius*math.cos(a),0,radius*math.sin(a)),0)
+  local x,z=R.approach(s.t,a)
+  if kind=="Warboss" or kind=="Scrap Hauler" then
+   x,z=R.approach(s.t,math.pi)
+  end
+  s.enemy(kind,V(x,0,z),0)
   spawnAt=now+Siege.gap(phaseEnd-now,#siegeQueue)
  end
  if s.t.core<=0 then

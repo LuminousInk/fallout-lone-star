@@ -182,5 +182,65 @@ prior.buildings[1].x=90
 assert(not Saves.encode(prior))
 old.generator=true
 assert(roundtrip(old).reactorTier==2)
+-- A pre-dock lot under the new basin moves without losing its upgrades,
+-- identity, switch or structural damage. Occupied old lots remain in place.
+local priorLots={
+ {uid=2,id=1,tier=2,x=0,z=-54,r=0,hp=108,off=true},
+ {uid=3,id=8,tier=1,x=21,z=12,r=0,hp=92},
+ {uid=4,id=5,tier=2,x=-61,z=-26,r=1,hp=117},
+}
+local before={town=old,people=prior.people,buildings=priorLots}
+local moved=assert(Saves.decode(assert(Saves.encode(before))))
+assert(#moved.buildings==3 and moved.buildings[2].x==21 and moved.buildings[2].z==12)
+for i,b in moved.buildings do
+ local src=priorLots[i]
+ assert(b.uid==src.uid and b.id==src.id and b.tier==src.tier and b.hp==src.hp and b.r==src.r)
+ assert(not R.yardObstacle(b.x,b.z,R.dim(C.buildings[b.id],b.r)))
+end
+assert(moved.buildings[1].off and moved.yardLayout==1)
+assert(Saves.decode(assert(Saves.encode(moved))).buildings[1].z==moved.buildings[1].z)
+before.yardLayout=1
+assert(not Saves.encode(before))
+-- Run the real tow and damage paths with a model stand-in. A transfer moves
+-- only this model. Checks must also reject an old revision after an import.
+s.t=fresh() s.b={} s.uid=0 s.models={} s.cars={} s.enemies={}
+s.friends=rb.Instance.new("Folder") s.all=function() end
+s.int=function(n,lo,hi) return type(n)=="number" and n%1==0 and n>=lo and n<=hi end
+s.structure=function(b)
+ local part={PivotTo=function(self,cf) self.cf=cf end,Destroy=function(self) self.gone=true end,SetAttribute=function() end}
+ s.models[b.uid]=part
+end
+s.seedFreight()
+assert(#s.b==2 and R.lotCount(s.b)==0)
+local b=s.b[1]
+local rig=s.models[b.uid]
+s.damageBuilding(b,103)
+local tow={uid=b.uid,rev=b.rev,r=1,x=-34,z=14}
+local amount=s.t.scrap
+s.cars={{cf=rb.CFrame.new(-35,1,13)}}
+s.manage("a","Tow",tow)
+assert(b.rev==0 and not rig.cf)
+s.cars={}
+s.enemies={{pos=rb.Vector3.new(-33,0,18)}}
+s.manage("a","Tow",tow)
+assert(b.rev==0)
+s.enemies={}
+s.manage("a","Tow",tow)
+assert(rig.cf.Position.X==-34 and b.rev==1 and b.r==1 and b.hp==242)
+tow.x=-40
+s.manage("b","Tow",tow)
+for _,mode in {"Upgrade","Remove","Toggle"} do s.manage("a","Service",{id=b.uid,mode=mode}) end
+assert(#s.b==2 and not b.off and b.tier==1 and b.x==-34 and b.hp==242 and s.t.scrap==amount)
+local function savedCargo()
+ return Saves.encode({town=s.t,buildings=s.b,people={},freight=true,yardLayout=1})
+end
+local copy=assert(Saves.decode(assert(savedCargo())))
+assert(copy.freight and copy.buildings[1].hp==242 and not R.container(copy.buildings,b.uid,0))
+b.rev=-1 assert(not savedCargo()) b.rev=1
+s.damageBuilding(b,242)
+assert(rig.gone and #s.b==1 and s.t.scrap==amount)
+local restored=assert(Saves.decode(assert(savedCargo())))
+assert(restored.freight and #restored.buildings==1 and restored.buildings[1].uid~=b.uid)
+print("PASS contested freight tow, collision, damage, destruction and reload")
 t.won=true assert(not R.available(t,C.factions[7]))
 print("PASS seven leaders, 5040 signing orders, co-op voting, legacy migration, save validation and stacked bonuses")

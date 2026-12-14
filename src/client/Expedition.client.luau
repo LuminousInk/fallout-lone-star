@@ -178,7 +178,7 @@ local board=dock(titleScreen,"Broadside",0,.5,0,0,513,421)
 board.Position=U(.06,0,.505,0)
 local railGold=rgb(238,182,100)
 local emboss=rgb(91,47,23)
-text(board,-2,0,408,32,"B I G   S P R I N G     /     T E X A S",16,paper,code)
+text(board,-2,0,408,32,"B R A Z O S   S C O R C H   /   T E X A S",16,paper,code)
 rect(board,0,42,150,2,railGold)
 rect(board,0,47,150,1,railGold,.31)
 text(board,151,24,60,42,"★",29,railGold,big,center)
@@ -244,7 +244,7 @@ local function deployAck()
 end
 desk=Desk.new(gui,{
 	send=send,state=current,pos=pos,waypoint=track,tracked=function() return tracking end,close=close,
-	notify=notify,settings=settings,place=function(id) close() Placement.begin(id) end,
+	notify=notify,settings=settings,place=function(id,source) close() Placement.begin(id,source) end,
 })
 story=StoryUI.new(gui,{send=send,notify=notify,state=current,track=track})
 local function toggle(page)
@@ -432,8 +432,8 @@ local function step(dt)
 	if intro then
 		cam.CameraType=Enum.CameraType.Scriptable
 		cam.FieldOfView=54
-		cam.CFrame=CFrame.lookAt(V(-26+math.sin(now*.068)*3.4,13+math.sin(now*.16)*.45,56),V(0,7,-14))
-		cam.Focus=CFrame.new(0,7,-14)
+		cam.CFrame=CFrame.lookAt(V(-19+math.sin(now*.068)*2.7,11.8+math.sin(now*.16)*.45,-45),V(-15,9,-107))
+		cam.Focus=CFrame.new(0,12,-107)
 		return
 	end
 	if not state then return end

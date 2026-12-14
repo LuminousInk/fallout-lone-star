@@ -171,9 +171,54 @@ local function town(src: any): any
 	return t
 end
 
+-- Only unversioned yards can be displaced by the center dock. First validate
+-- every old footprint against the fan, reserve the survivors, then rehouse
+-- affected lots on a deterministic integer grid. Never debit scrap or reset HP.
+local function rehouse(out:any,moving:any)
+ if #moving==0 then return end
+ local occupied={}
+ for _,b in out.buildings do
+  if not b.move then table.insert(occupied,b) end
+ end
+ local radius=Rules.radius(out.town)
+ for _,b in moving do
+  b.move=nil
+  local w,d=Rules.dim(Catalog.buildings[b.id],b.r)
+  local function place(limit:number?):boolean
+   -- Search outward from the closest clear edge of the old dock.
+   local x0,z0=math.round(b.x),math.max(7+math.ceil(d/2),math.round(b.z))
+   local function try(x:number,z:number):boolean
+    if x*x+z*z>(limit or 74)^2 or z<0 or math.abs(x)>120 then return false end
+    if Rules.legal(Catalog.buildings,occupied,b.id,x,z,b.r,limit) then
+     b.x,b.z=x,z
+     b.legacy=if limit then nil else true
+     table.insert(occupied,b)
+     return true
+    end
+    return false
+   end
+   if try(x0,z0) then return true end
+   for ring=1,240 do
+    for delta=-ring,ring do
+     if try(x0+delta,z0+ring) or try(x0+delta,z0-ring) then return true end
+    end
+    for delta=1-ring,ring-1 do
+     if try(x0+ring,z0+delta) or try(x0-ring,z0+delta) then return true end
+    end
+   end
+   return false
+  end
+  check(place(radius) or (radius<=74 and place(nil)),"dock relocation")
+ end
+end
+
 local function clean(record: any): any
 	check(type(record) == "table", "record")
-	local out: any = { town = town(record.town), people = {}, buildings = {} }
+	check(record.yardLayout==nil or record.yardLayout==1,"yard layout")
+	local moving = {}
+	local out: any = { yardLayout=1, town = town(record.town), people = {}, buildings = {} }
+	check(record.freight==nil or record.freight==true,"freight version")
+	out.freight=record.freight
 	out.raid = Siege.validate(record.raid, out.town, Catalog.enemies)
 	out.stock = Stock.validate(record.stock, out.town)
 	if record.preparation~=nil then
@@ -193,10 +238,11 @@ local function clean(record: any): any
 	end
 	local seen: { [number]: boolean } = {}
 	local oldTown = record.town.reactorTier==nil
-	for i = 1, arrayLength(record.buildings, 90, "buildings") do
+	local cargoCount=0
+	for i = 1, arrayLength(record.buildings, 92, "buildings") do
 		local raw = record.buildings[i]
 		check(type(raw) == "table", "building")
-		local b = {
+		local b:any = {
 			uid = num(raw.uid, 1, 1e12, "uid"),
 			id = num(raw.id, 1, #Catalog.buildings, "id"),
 			x = num(raw.x, -120, 120, "x", true),
@@ -210,16 +256,34 @@ local function clean(record: any): any
 		check(not seen[b.uid], "duplicate uid")
 		seen[b.uid] = true
 		check(raw.legacy==nil or type(raw.legacy)=="boolean","legacy footprint")
-		local valid = Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r,Rules.radius(out.town))
-		if not valid and (oldTown or raw.legacy==true) then
+		local cargo=b.id==Rules.cargo
+		if cargo then
+			cargoCount+=1
+			check(out.freight==true and cargoCount<=2 and b.tier==1 and not b.off and b.hp>0 and b.hp<=Catalog.buildings[b.id][5] and not raw.legacy,"cargo")
+			b.rev=num(raw.rev,0,1e12,"cargo version")
+		end
+		local valid = Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r,if cargo then Rules.towRadius(out.town) else Rules.radius(out.town))
+		if not valid and not cargo and (oldTown or raw.legacy==true) then
 			-- Honor individual existing placements from the old center-point
 			-- boundary without raising the limit for any new construction.
 			valid=Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r)
 			b.legacy=true
 		end
+		if not valid and not cargo and record.yardLayout==nil then
+			local w,d=Rules.dim(Catalog.buildings[b.id],b.r)
+			if Rules.yardObstacle(b.x,b.z,w,d) then
+				valid=Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r,Rules.radius(out.town),nil,nil,true)
+				if not valid and (oldTown or raw.legacy==true) then
+					valid=Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r,nil,nil,nil,true)
+				end
+				if valid then b.move=true table.insert(moving,b) end
+			end
+		end
 		check(valid, "building footprint")
 		out.buildings[i] = b
 	end
+	check(#out.buildings-cargoCount<=90,"structure count")
+	rehouse(out,moving)
 	if oldTown then Rules.prime(out.town,out.buildings) end
 	return out
 end

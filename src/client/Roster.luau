@@ -55,7 +55,7 @@ local function classPage(panel,d:any,s:any,select,proceed,cancel)
 	rect(panel,345,5,1,414,dim)
 	local selected=C.classes[d.id]
 	local c=selected or C.classes[1]
-	label(panel,365,0,513,27,if locked then "CLASS ON FILE" else "CREW MANIFEST   /   BIG SPRING",17,soft,true)
+	label(panel,365,0,513,27,if locked then "CLASS ON FILE" else "CREW MANIFEST   /   BRAZOS SCORCH",17,soft,true)
 	label(panel,365,34,510,44,string.upper(c.name),31,paper,true)
 	paragraph(panel,365,82,510,62,c.line,18,green)
 	paragraph(panel,365,148,510,49,c.trait,17,YM.warning)

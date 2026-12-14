@@ -11,7 +11,7 @@ C.locations={
  {name="Cotton Gin",x=-190,z=-100,detail=W.MapGin,ally="Medic",reward="Field healing",person="Mara Quintero"},
  {name="Hotel Settles",x=155,z=-180,detail=W.MapHotel,reward="+35 caps per dawn"},
  {name="Webb Field",x=-300,z=120,detail=W.MapWebb,ally="Scout",reward="+20 scrap per dawn",person="Sol Reyes"},
- {name="Poseidon Oil",x=220,z=110,detail=W.MapOil,ally="Engineer",reward="Locomotive governor",person="June Bell"},
+ {name="Perdido Refinery",x=220,z=110,detail=W.MapOil,ally="Engineer",reward="Locomotive governor",person="June Bell"},
  {name="Signal Hill",x=-95,z=-300,detail=W.MapSignal,ally="Officer",reward="Veteran support",person="Hollis West"},
  {name="The Sink",x=40,z=310,detail=W.MapSink,reward="Exoskeleton frame"},
 }
@@ -83,6 +83,7 @@ C.buildings={
  {"Equipment forge",12,10,40,300,"Forge equipment and armor",3},
  {"Motor pool",16,13,36,330,"Repairs and refuels vehicles",2},
  {W.RelayTitle,2,2,5,100,W.RelayInfo,0},
+ {W.CargoName,14,6,0,345,W.CargoInfo,0},
 }
 C.enemies={
  -- max hp, speed, hit, scale, bounty

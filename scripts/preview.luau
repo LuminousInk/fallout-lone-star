@@ -37,7 +37,9 @@ end})
 local yard=luau.load(modules.Yard.Source,{environment=fontless,debugName="Yard.luau"})()
 local embassies=luau.load(modules.Embassies.Source,{environment=fontless,debugName="Embassies.luau"})()
 env.script=modules.World
+local rulesModule=game:GetService("ReplicatedStorage").Shared.Rules
 env.require=function(module)
+	if module==rulesModule then return luau.load(module.Source)() end
 	if module==modules.Embassies then return embassies end
 	assert(module==modules.Yard,"Unknown preview dependency")
 	return yard
@@ -94,8 +96,8 @@ caliche(76,328,770,408)
 local camera = workspace:FindFirstChildOfClass("Camera") or rb.Instance.new("Camera")
 camera.Name = "Camera"
 camera.Parent = workspace
-local target = V(1,5,-14)
-camera.CFrame = rb.CFrame.lookAt(V(-30,17,58),target)
+local target = V(0,4,-67)
+camera.CFrame = rb.CFrame.lookAt(V(-38,62,44),target)
 camera.Focus = F(target)
 camera.FieldOfView = 54
 workspace.CurrentCamera = camera
@@ -105,7 +107,7 @@ local contents=roundtrip.Preview:GetDescendants()
 local count=#contents
 assert(count>3000 and roundtrip.Preview:FindFirstChild("Roundhouse"),"Preview lost during serialization")
 assert(roundtrip.Preview.Roundhouse.PrimaryPart and roundtrip.CurrentCamera,"Missing arrival scene")
-for _,name in {"Cotton Gin","Hotel Settles","Webb Field","Poseidon Oil","Signal Hill","The Sink"} do
+for _,name in {"Cotton Gin","Hotel Settles","Webb Field","Perdido Refinery","Signal Hill","The Sink"} do
 	assert(roundtrip.Preview:FindFirstChild(name),"Missing district: "..name)
 end
 -- The repaired generator can activate hidden fixtures in play. The starting

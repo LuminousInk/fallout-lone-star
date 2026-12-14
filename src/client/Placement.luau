@@ -45,7 +45,8 @@ local function bounds(parent,radius,well)
 	border(0,36,12,12)
 	for i=0,95 do
 		segment(parent,A(0,i*pi/48,0)*CF(0,.6,-radius),V(radius*.058,.09,.168),sand,.16)
-		segment(parent,CF(0,.65,12)*A(0,i*pi/48,0)*CF(0,0,-17),V(.95,.07,.105),amber,.45)
+		segment(parent,CF(0,.68,-44)*A(0,i*pi/48,0)*CF(0,0,-46.5),V(2.91,.07,.105),amber,.45)
+		segment(parent,CF(0,.65,12)*A(0,i*pi/48,0)*CF(0,0,-17),V(.95,.07,.105),amber,.55)
 	end
 	if well then
 		for _,x in {-19,19} do
@@ -178,14 +179,14 @@ end
 
 local function legal(a,s,x,z)
 	if not s or not s.town or not s.p then return false,"Waiting for station ledger",0 end
-	local cost=Rules.cost(s.p,a.row[4])
+	local cost=if a.source then 0 else Rules.cost(s.p,a.row[4])
 	local locked=Rules.unlock(s.town,a.id)
 	if locked then return false,Catalog.copy[locked],cost end
-	if #s.buildings>=90 then return false,"Settlement at capacity",cost end
+	if not a.source and Rules.lotCount(s.buildings)>=90 then return false,"Settlement at capacity",cost end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local radius=Rules.radius(s.town)
-	if not root or root.Position.Magnitude>=math.max(90,radius+8) then return false,"Return to the roundhouse",cost end
-	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail,s.cachePads)
+	local radius=if a.source then Rules.towRadius(s.town) else Rules.radius(s.town)
+	if not root or (root.Position.Magnitude>=math.max(90,radius+8) and not Rules.inDock(root.Position.X,root.Position.Z,0,0)) then return false,"Return to the roundhouse",cost end
+	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail,s.cachePads,false,a.source and a.source.uid)
 	if not valid then return false,reason,cost end
 	local w,d=Rules.dim(a.row,a.r)
 	for _,other in Players:GetPlayers() do
@@ -287,7 +288,7 @@ local function point(a,mouse)
 	end
 	local s=ctx.state()
 	local valid,reason,cost=legal(a,s,x,z)
-	local forecast=project(a,s,x,z,valid)
+	local forecast=project(a,s,x,z,valid and not a.source)
 	if forecast and forecast.hint then
 		reason=forecast.hint
 	elseif forecast and Rules.electric(rows,a.id) and not forecast.warn then
@@ -331,6 +332,11 @@ local function place(a)
 		return
 	end
 	a.delay=os.clock()+.27
+	if a.source then
+		ctx.send("Tow",{uid=a.source.uid,rev=a.source.rev,x=a.x,z=a.z,r=a.r})
+		a.submitted=true
+		return
+	end
 	ctx.send("Build",{id=a.id,x=a.x,z=a.z,r=a.r})
 end
 local function control(_,phase,input)
@@ -364,6 +370,14 @@ local function view(dt)
 	local turn=A(0,a.yaw,0)
 	local state=ctx.state()
 	local radius=if state and state.town then Rules.radius(state.town) else 25
+	if a.source and state then
+		if not Rules.container(state.buildings,a.source.uid,a.source.rev) then
+			if not a.submitted then ctx.notify(Catalog.copy.CargoChanged) end
+			ctx.close()
+			return
+		end
+		radius=Rules.towRadius(state.town)
+	end
 	if a.radius~=radius then
 		a.radius=radius
 		bounds(a.boundary,radius,a.id==8)
@@ -387,8 +401,9 @@ end
 function Placement.start(context)
 	ctx=context
 end
-function Placement.begin(id)
+function Placement.begin(id,source)
 	if not ctx or not rows[id] or not workspace.CurrentCamera then return end
+	if (id==Rules.cargo)~=(source~=nil) then return end
 	if active then Placement.finish() end
 	local cam=workspace.CurrentCamera
 	local folder=Instance.new("Folder")
@@ -407,7 +422,12 @@ function Placement.begin(id)
 	a.boundary.Name="Radius"
 	a.boundary.Parent=folder
 	local state=ctx.state()
-	if state and state.town and Rules.tier(state.town)==0 then
+	if source then
+		a.source=source
+		a.r=source.r
+		a.focus=V(source.x*.72,0,source.z)
+		a.zoom,a.targetZoom=82,82
+	elseif state and state.town and Rules.tier(state.town)==0 then
 		a.zoom,a.targetZoom=65,65
 		a.focus=V(0,0,3)
 	end

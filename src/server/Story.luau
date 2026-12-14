@@ -270,7 +270,7 @@ function Story.install(s)
   if R.tier(t)==0 then s.notice(nil,W.ShedPatched) end
  end
  local post=Instance.new("Part") post.Name="Repair desk" post.Anchored=true post.Size=V(3.6,3,2)
- post.CFrame=CFrame.new(5.7,1.5,-7) post.Material=Enum.Material.WoodPlanks post.Color=Color3.fromRGB(102,72,44) post.Parent=s.tower
+ post.CFrame=CFrame.new(-8.8,1.5,-97.2) post.Material=Enum.Material.WoodPlanks post.Color=Color3.fromRGB(102,72,44) post.Parent=s.tower
  local desk=s.prompt(post,"Roundhouse","Patch roof • 12 scrap",.5,function(pl)
   if not s.t.shed then s.patch(pl) else s.manage(pl,"Repair",{}) end
  end,10)

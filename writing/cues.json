@@ -887,5 +887,33 @@
   "GridIdle": {
     "max": 15,
     "public": true
+  },
+  "CargoName": {
+    "max": 18,
+    "public": true
+  },
+  "CargoInfo": {
+    "max": 58,
+    "public": true
+  },
+  "CargoMove": {
+    "max": 10,
+    "public": true
+  },
+  "CargoChanged": {
+    "max": 52,
+    "public": true
+  },
+  "CargoBlock": {
+    "max": 56,
+    "public": true
+  },
+  "CargoHint": {
+    "max": 59,
+    "public": true
+  },
+  "CargoFixed": {
+    "max": 53,
+    "public": true
   }
 }
