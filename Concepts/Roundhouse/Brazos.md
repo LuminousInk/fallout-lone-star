@@ -1,6 +1,6 @@
 # The Brazos Scorch
 
-![All nine regions on the wrist map](brazos-map.jpg)
+[Current county road survey](County.png) · [Earlier wrist map screenshot](brazos-map.jpg)
 
 Press **M** to pick a destination. **Track** marks the destination on foot. **Travel** takes you to a secured district in daylight or at dusk. The whole crew gets access when one player clears the guards and holds the prompt. A return trip normally takes 15 seconds to become available. Cutter's pact cuts that wait in half.
 

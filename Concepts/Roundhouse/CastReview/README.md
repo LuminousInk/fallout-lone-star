@@ -1,8 +1,10 @@
 # Cast review · December 14
 
-| [Odessa](odessa.png) | [Cole](rangers.png) | [Winona](sinkhole.png) |
-|---|---|---|
-| ![Odessa](odessa-tripo.webp) | ![Cole](cole-tripo.webp) | ![Winona](winona-tripo.webp) |
+| [Odessa](odessa.png) | [Cole](rangers.png) |
+|---|---|
+| ![Odessa](odessa-tripo.webp) | ![Cole](cole-tripo.webp) |
+| **[Winona](sinkhole.png)** | **[Dolores](dolores.png)** |
+| ![Winona](winona-tripo.webp) | ![Dolores](dolores-tripo.webp) |
 
 The names link to the approved source sheets. The images are Tripo previews. Cole and Winona use the center figures. Winona's facial scarring looks subtle at this distance. Inspect the halo openings, coat backs and hand contact before rigging.
 
@@ -18,8 +20,6 @@ All four generation tasks succeeded. GLB export requires an entitlement absent f
 ## Sisters of the Dusk Bell
 
 [Full-body reference](dolores.png) adapted from the supplied portrait. Check the halo and shoulder clearance, bell and tabard when the mesh becomes available.
-
-![Prioress Dolores](dolores-tripo.webp)
 
 ## 312th Hellfighters
 
