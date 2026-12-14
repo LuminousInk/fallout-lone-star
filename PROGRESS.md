@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 14:36 · Road shoulders and horizon
+
+Compare the Perdido bend [before](Concepts/Roundhouse/Perdido-before.png) and [after](Concepts/Roundhouse/Perdido-verge.png) at the same camera position. Added uneven gravel shoulders and local patches of grass, mesquite and stones. Distant caprock follows the survey so drivers can see the terrain beyond the streaming radius. The [Webb](Concepts/Roundhouse/Webb-verge.png) and [Phantom](Concepts/Roundhouse/Phantom-verge.png) views show how much the skyline changes. The ground is still level in the flats and the cliffs look angular. All three captures are from private Studio play.
+
+All 68 road drives and four wash drives passed. The [Webb camera run](reports/roundhouse-webb-stream.json) at 88 studs/s had ground under all 165 samples. Local scenery peaked at 2,897 descendants with no interactive parts detected. Studio frame times were 66.7 ms median and 68.5 ms p95. This leaves mobile performance unverified. Rebuilt the private place and confirmed the county SVG still matches the generator.
+
 ### 14:05 · County chart and rail inset
 
 The chart now uses 46 studs per pixel on both axes. The scale bar and square grid each cover 2,300 studs. The old enlarged rail drawing moved into a separate 10× inset with a live yard position. After the 14:00 Claude review identified roads under labels, moved the district artwork and names into the margins and made the numbered pins selectable. Added the trail symbol to the key.

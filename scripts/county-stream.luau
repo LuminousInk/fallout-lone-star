@@ -74,6 +74,14 @@ event.OnClientEvent:Connect(function(now)
   if t>=sample then
    sample=t+.2
    r.samples+=1
+   if r.samples%10==0 then
+    local verge=workspace:FindFirstChild("County verge")
+    local items=if verge then verge:GetDescendants() else {}
+    r.peakVerge=math.max(r.peakVerge or 0,#items)
+    for _,p in items do
+     if p:IsA("BasePart") and (p.CanCollide or p.CanTouch or p.CanQuery) then r.interactive=true break end
+    end
+   end
    local w=workspace:FindFirstChild("Frontier")
    local branches=w and w:FindFirstChild("Back roads")
    local crash=branches and branches:FindFirstChild("Forced landing")
@@ -111,6 +119,7 @@ event.OnClientEvent:Connect(function(now)
    r.fordAt=math.round(cross.t)
    r.turnAt=H.excursions(H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations))[3].station
    r.ok=r.groundMiss==0 and r.seen>=4 and r.samples>=100 and r.bankPeak>0
+    and not r.interactive and (r.peakVerge or 0)>0 and r.peakVerge<5000
     and r.fordDistance~=nil and r.fordDistance<r.fordAt-100
    event:FireServer(r)
   end

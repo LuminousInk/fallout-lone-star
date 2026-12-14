@@ -607,6 +607,12 @@ local function countyRoads(root,plan)
    local mid=V((s.x+s.u)*.5,0,(s.z+s.v)*.5)
    if mid.Magnitude<860 then continue end
    local cf=CFrame.lookAt(mid,mid+V(s.dx,0,s.dz))
+   -- Let one shoulder widen as the outside of a bend crumbles.
+   -- A single lower course runs under the asphalt and clears the wash.
+   local width=6+2.4*math.sin(s.t/77+i)
+   local shoulder=shape(m,cf*F(1.56*math.sin(s.t/94),.038+.003*(j%2),0),
+    V(s.w+width,.07,s.d+6),if s.w==17 then dust else C(126,106,84),M.Pebble)
+   shoulder.CastShadow=false
    -- Broken center paint distinguishes the county highway from the two dirt links.
    if s.w>17 and (j+3*i)%11~=1 then
     local paint=shape(m,cf*F(0,.143,0),V(.31,.035,s.d*(if j%4==0 then .24 else .46)),
@@ -2070,6 +2076,18 @@ local function deposits(root,ridges,beds)
 end
 
 local function backcountry(root,plan)
+ if not editPreview then
+  local survey={lots={},ridges={}}
+  for _,p in plan.stops do
+   table.insert(survey.lots,{math.round(p.x),math.round(p.z),math.round(p.ax),math.round(p.az)})
+  end
+  for _,p in plan.ridges do
+   if p.h>=22 then
+    table.insert(survey.ridges,{math.round(p.x),math.round(p.z),math.round(p.r),math.round(p.h),math.round(p.yaw*100)})
+   end
+  end
+  workspace:SetAttribute("CountySurvey",game:GetService("HttpService"):JSONEncode(survey))
+ end
  local m=model(root,"Palo Pinto Divide")
  local beds={
   [2]={C(181,152,114),M.Limestone},[3]={C(157,133,109),M.Sandstone},

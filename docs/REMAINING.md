@@ -10,7 +10,8 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 - [x] Give the wash raised banks and recognizable crossings. Keep its center passable and clear of road traffic.
 - [x] Give each outbound road a different side destination. Test access and room to turn at all eight.
 - [x] Vary the smaller roadside lots by district and approach. Add outcrop deposits independently of floor tiles.
-- [ ] Inspect the sediment edges and ground texture at driving speed. Vary the remaining open flats beyond the outcrops.
+- [x] Break up open flats with scattered vegetation, gravel shoulders and distant ridge silhouettes. Check streaming on Webb.
+- [ ] Inspect sediment seams and skyline transitions in motion. Soften the straight cliff edges and vary the level ground away from driving routes.
 - [x] Restore equal chart scale on both axes and check district labels, road samples and pin positions in Studio.
 - [ ] Check actual touch targets, moving vehicle pins and road sign readability on small screens.
 
