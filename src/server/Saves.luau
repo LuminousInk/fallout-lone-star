@@ -7,8 +7,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Saves = {}
-local VERSION = 1
-local CODE = "FLS1"
+local VERSION = 2
+local CODE = "FLS2"
 local MAX_BYTES = 512 * 1024
 local MAX_CODE = 65536
 local loaded: { [number]: string } = {}
@@ -47,6 +47,7 @@ end
 local function person(src: any): any
 	local p = Rules.player()
 	scalars(src, p)
+	num(p.class, 0, #Catalog.classes, "class")
 	num(p.level, 1, 1000000, "level")
 	num(p.plates, 0, 3, "plates")
 	num(p.xp, 0, Rules.nextXP(p) - 1, "experience")
@@ -74,24 +75,44 @@ end
 local function town(src: any): any
 	local t = Rules.town()
 	scalars(src, t)
-	num(t.day, 1, 1000000, "day")
+	num(t.day, 1, 60, "day")
+ check(type(src.name)=="string" and #src.name<=24 and not string.find(src.name,"[^%w %-'%.]"),"settlement name")
+ t.name=src.name
+ num(t.flagBase,1,#Catalog.colors,"flag base")
+ num(t.flagInk,1,#Catalog.colors,"flag ink")
+ check(t.flagInk~=t.flagBase,"flag contrast")
+ num(t.flagMark,1,#Catalog.emblems,"emblem")
+ num(t.difficulty,1,3,"difficulty")
+ num(t.compact,0,2,"beds")
+ num(t.dropX,1,255,"fallen boss X",true)
+ num(t.dropZ,1,255,"fallen boss Z",true)
+ num(t.refuge,0,2,"drivers")
+ for _,key in {"pledgeDay","shelterDay","powerDay","firstBand","readDay","refugeDay","compactDay"} do
+  num(t[key],0,t.day,key)
+ end
+ check(not t.won or (t.day==60 and t.phase==1),"victory")
+ check(not t.orders or (t.day>50 and t.readDay>50),"orders")
+ check(t.refuge==0 or t.orders,"drivers")
+ check(t.maxCore==(if t.shed then 1800 else 1200),"roundhouse")
+ check(not t.generator or t.shed,"shed")
 	num(t.phase, 1, #Catalog.phases, "phase")
 	num(t.faction, 0, #Catalog.factions, "faction")
 	num(t.job, 1, #Catalog.jobs, "job")
 	num(t.order, 1, #Catalog.orders, "order")
 	num(t.recipe, 1, #Catalog.recipes, "recipe")
-	num(t.pop, 1, 30, "population")
+	num(t.pop, 0, 30, "population")
 	num(t.frameTier, 0, 3, "frame tier")
-	num(t.core, 0, t.maxCore, "reservoir", true)
+	num(t.core, 0, t.maxCore, "roundhouse", true)
 	check(arrayLength(src.claimed, #Catalog.locations, "claimed") == #Catalog.locations, "claimed")
 	for i = 1, #Catalog.locations do
 		check(type(src.claimed[i]) == "boolean", "claimed")
 		t.claimed[i] = src.claimed[i]
 	end
 	check(t.claimed[1], "home")
+ check(not t.generator or t.claimed[5],"governor")
 	local roster = { Medic = true, Engineer = true, Scout = true, Officer = true, Mercenary = true }
 	-- Compact reinforcements arrive even when all eight contracts are filled.
-	for i = 1, arrayLength(src.crew, if t.faction == 1 then 10 else 8, "crew") do
+	for i = 1, arrayLength(src.crew, 8 + (if t.faction == 1 then 2 else 0) + (if t.refuge==1 then 1 else 0), "crew") do
 		local member = src.crew[i]
 		check(type(member) == "table" and roster[member.kind] and type(member.paid) == "boolean", "crew")
 		check(type(member.name) == "string" and #member.name > 0 and #member.name <= 64, "crew name")
@@ -180,7 +201,7 @@ end
 local function attempt(op: (DataStore) -> any): (boolean, any)
 	for i = 1, 3 do
 		local ok, result = pcall(function()
-			local store = game:GetService("DataStoreService"):GetDataStore("LoneStarCampaign", "private")
+			local store = game:GetService("DataStoreService"):GetDataStore("LoneStarRoundhouse", "private")
 			return op(store)
 		end)
 		if ok then return true, result end

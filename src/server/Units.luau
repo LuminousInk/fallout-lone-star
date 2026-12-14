@@ -2,6 +2,7 @@
 -- All poses are authored in the same character space. Motors have an identity
 -- rest frame at the anatomical pivot, so client animation is independent of size.
 local Tags = game:GetService("CollectionService")
+local Machines = require(script.Parent.IronMachines)
 local Units = {}
 local cf, vec, rgb = CFrame.new, Vector3.new, Color3.fromHex
 local function rot(x: number, y: number, z: number): CFrame
@@ -16,14 +17,14 @@ local amber, jade, bone = rgb("FFB321"), rgb("69FFE3"), rgb("FFEACB")
 
 type Brute = { scale: number, bulk: number, skin: string, plates: string, glow: string }
 local mutants: { [string]: Brute } = {
-	Scrapper = { scale = 1.08, bulk = 1, skin = "856961", plates = "A44825", glow = "FFAA2C" },
-	Runner = { scale = 1, bulk = 0.79, skin = "725666", plates = "75332E", glow = "FF5031" },
-	Brute = { scale = 1.32, bulk = 1.14, skin = "645056", plates = "5A6263", glow = "FFB336" },
-	Wrecker = { scale = 1.29, bulk = 1.08, skin = "886250", plates = "D58524", glow = "FF722A" },
-	Howler = { scale = 1.14, bulk = 0.93, skin = "746180", plates = "78415D", glow = "FF89BE" },
+	Scrapper = { scale = 1.08, bulk = 1, skin = "879358", plates = "A44825", glow = "FFAA2C" },
+	Runner = { scale = 1, bulk = 0.79, skin = "7D865A", plates = "75332E", glow = "FF5031" },
+	Brute = { scale = 1.32, bulk = 1.14, skin = "657D44", plates = "5A6263", glow = "FFB336" },
+	Wrecker = { scale = 1.29, bulk = 1.08, skin = "8C904D", plates = "D58524", glow = "FF722A" },
+	Howler = { scale = 1.14, bulk = 0.93, skin = "67774D", plates = "78415D", glow = "FF89BE" },
 	Spitter = { scale = 1.05, bulk = 0.91, skin = "60664C", plates = "39756E", glow = "BFFF41" },
-	["Iron Chief"] = { scale = 1.45, bulk = 1.08, skin = "704338", plates = "9C2523", glow = "FFC047" },
-	Colossus = { scale = 1.92, bulk = 1.18, skin = "4B4246", plates = "9A4836", glow = "FF5722" },
+	["Iron Chief"] = { scale = 1.45, bulk = 1.08, skin = "787C40", plates = "9C2523", glow = "FFC047" },
+	Colossus = { scale = 1.92, bulk = 1.18, skin = "4E6034", plates = "9A4836", glow = "FF5722" },
 }
 type Outfit = { coat: string, band: string, skin: string, hair: string, height: number }
 local town: { [string]: Outfit } = {
@@ -709,17 +710,21 @@ local function template(kind: string): Model
 	root.Parent = model
 	model.PrimaryPart = root
 	local mutant = mutants[kind]
+	local machine = Machines.profiles[kind]
 	local human = town[kind] or town.Worker
-	local scale = if mutant then mutant.scale else human.height
+	local scale = if machine then machine.scale elseif mutant then mutant.scale else human.height
 	local add = rig(model, root, scale)
-	if mutant then
+	if machine then
+		machine.build(add, root)
+		model:SetAttribute("NameplateHeight", machine.height)
+	elseif mutant then
 		badlands(add, root, kind, mutant)
 	else
 		residents(add, root, kind, human)
 	end
 	model:SetAttribute("Kind", kind)
 	model:SetAttribute("RigScale", scale)
-	model:SetAttribute("Mutant", mutant ~= nil)
+	model:SetAttribute("Mutant", if machine then machine.mutant else mutant ~= nil)
 	return model
 end
 
@@ -727,10 +732,11 @@ function Units.create(kind: string, at: Vector3): Model
 	local source = templates[kind]
 	if not source then
 		source = template(kind)
-		if mutants[kind] or town[kind] then templates[kind] = source end
+		if mutants[kind] or town[kind] or Machines.profiles[kind] then templates[kind] = source end
 	end
 	local unit = source:Clone()
 	unit:PivotTo(cf(at))
+	if kind == "Conductor" then Machines.bindConductor(unit) end
 	Tags:AddTag(unit, "FrontierUnit")
 	return unit
 end

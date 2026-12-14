@@ -1,275 +1,421 @@
 --!nonstrict
--- Player shell. Interface and local effects never own campaign progress.
+-- Entry, dispatcher, field instruments and transport. The server decides when
+-- registration is complete and broadcasts all progression to the crew.
 local Players=game:GetService("Players")
 local pl=Players.LocalPlayer
 local User=game:GetService("UserInputService")
+local Input=game:GetService("ContextActionService")
+local Prompts=game:GetService("ProximityPromptService")
 local Run=game:GetService("RunService")
-
 local RS=game:GetService("ReplicatedStorage")
+local Core=game:GetService("StarterGui")
 local shared=RS:WaitForChild("Shared")
-local C,R=require(shared:WaitForChild("Catalog")),require(shared:WaitForChild("Rules"))
+local C=require(shared:WaitForChild("Catalog"))
 local dispatch=RS:WaitForChild("Dispatch")
 local FPS=require(script.Parent:WaitForChild("FPS"))
 local Placement=require(script.Parent:WaitForChild("Placement"))
 local Desk=require(script.Parent:WaitForChild("Desk"))
+local StoryUI=require(script.Parent:WaitForChild("StoryUI"))
+local YM=require(script.Parent:WaitForChild("Yardmaster"))
 local V,U,rgb=Vector3.new,UDim2.new,Color3.fromRGB
-local ink,paper,orange,sea,rust=rgb(16,26,28),rgb(255,242,213),rgb(255,188,77),rgb(123,225,193),rgb(224,87,52)
+local ink,paper,orange,sea,rust=rgb(15,22,20),rgb(255,236,195),rgb(242,174,85),rgb(169,239,159),rgb(248,109,66)
+local center,right=Enum.TextXAlignment.Center,Enum.TextXAlignment.Right
+local code,bold,big=Enum.Font.Code,Enum.Font.GothamBold,Enum.Font.GothamBlack
 local gui=Instance.new("ScreenGui")
-gui.Name="Dryline" gui.IgnoreGuiInset=true gui.ResetOnSpawn=false gui.DisplayOrder=7
-gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling gui.Parent=pl:WaitForChild("PlayerGui")
-pcall(function()
- local core=game:GetService("StarterGui")
- core:SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false)
- core:SetCoreGuiEnabled(Enum.CoreGuiType.Health,false)
- core:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack,false)
- core:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false)
-end)
-local function rect(parent,x,y,w,h,c,alpha)
- local f=Instance.new("Frame")
- f.BorderSizePixel=0 f.BackgroundColor3=c or ink f.BackgroundTransparency=alpha or 0
- f.Position=U(0,x,0,y) f.Size=U(0,w,0,h) f.Parent=parent
- return f
+gui.Name="Roundhouse"
+gui.IgnoreGuiInset=true
+gui.ResetOnSpawn=false
+gui.DisplayOrder=7
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+gui.Parent=pl:WaitForChild("PlayerGui")
+local function coreGui(id,enabled)
+	pcall(function() Core:SetCoreGuiEnabled(id,enabled) end)
 end
-local function text(parent,x,y,w,h,txt,n,color,font,align)
- local t=Instance.new("TextLabel")
- t.TextColor3=color or paper t.Font=font or Enum.Font.GothamBold t.TextSize=n
- t.BackgroundTransparency=1 t.Text=txt t.TextXAlignment=align or Enum.TextXAlignment.Left
- t.Position=U(0,x,0,y) t.Size=U(0,w,0,h) t.TextStrokeTransparency=.8 t.TextStrokeColor3=ink
- t.Parent=parent return t
+for _,k in {Enum.CoreGuiType.Chat,Enum.CoreGuiType.Health,Enum.CoreGuiType.Backpack,Enum.CoreGuiType.PlayerList} do coreGui(k,false) end
+
+local rect=YM.rect
+local function text(parent,x,y,w,h,value,n,color,font,align)
+	local t=Instance.new("TextLabel")
+	t.TextColor3=color or paper
+	t.Font=font or code
+	t.TextSize=n
+	t.BackgroundTransparency=1
+	t.Text=value
+	t.TextXAlignment=align or Enum.TextXAlignment.Left
+	t.Position=U(0,x,0,y)
+	t.Size=U(0,w,0,h)
+	t.TextStrokeTransparency=.56
+	t.TextStrokeColor3=ink
+	t.Parent=parent
+	return t
 end
-local function scale(f)
- local u=Instance.new("UIScale") u.Parent=f
- local function resize() u.Scale=math.clamp(math.min(gui.AbsoluteSize.X/1200,gui.AbsoluteSize.Y/720),.55,1.55) end
- gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize) resize()
+local function fade(f,angle,range)
+	local grad=Instance.new("UIGradient")
+	local keys={}
+	for _,pair in range do table.insert(keys,NumberSequenceKeypoint.new(pair[1],pair[2])) end
+	grad.Transparency=NumberSequence.new(keys)
+	grad.Rotation=angle
+	grad.Parent=f
 end
 local function dock(parent,name,x,y,ax,ay,w,h)
- local f=rect(parent,0,0,w,h,ink,1) f.Name=name f.AnchorPoint=Vector2.new(x,y) f.Position=U(x,ax,y,ay) scale(f)
- return f
-end
-local function line(parent,w)
- local a=rect(parent,0,0,w,2,orange)
- return a
+	local f=rect(parent,0,0,w,h,ink,1)
+	f.Name=name
+	f.AnchorPoint=Vector2.new(x,y)
+	f.Position=U(x,ax,y,ay)
+	local scale=Instance.new("UIScale")
+	scale.Parent=f
+	local function resize()
+		scale.Scale=math.clamp(math.min(gui.AbsoluteSize.X/1190,gui.AbsoluteSize.Y/685),.32,1.86)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
+	return f
 end
 local function send(action,data) dispatch:FireServer(action,data or {}) end
-local state,desk,car,tracking
+local state,desk,story,car,tracking
 local settings={fov=76,sensitivity=1,shake=1,volume=.8}
 local intro=true
+local queue={}
+local recapDue,seenWin=false,false
 local function pos()
- local character=pl.Character
- local r=character and character:FindFirstChild("HumanoidRootPart")
- return if r then r.Position else Vector3.zero
+	local character=pl.Character
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	return if root then root.Position else Vector3.zero
 end
 local function current() return state end
-local function track(id) tracking=id end
+local function track(id)
+	if type(id)=="table" then id=id.id or id.index end
+	if id==0 or id==nil then tracking=nil
+	elseif C.locations[id] then tracking=id end
+end
+local function talking() return story and story.active() end
 local function close()
- if desk then desk.close() end
- Placement.finish()
+	if desk then desk.close() end
+	Placement.finish()
 end
 local function blocked()
- return intro or not state or state.down or car or Placement.active() or (desk and desk.page~=nil)
+	return intro or not state or state.down or car or Placement.active() or (desk and desk.page~=nil) or talking()
 end
-local center=Enum.TextXAlignment.Center
-local right=Enum.TextXAlignment.Right
-local bold=Enum.Font.GothamBold
-local big=Enum.Font.GothamBlack
-local ui=rect(gui,0,0,0,0,ink,1) ui.Size=UDim2.fromScale(1,1) ui.Name="FieldHUD"
-local top=dock(ui,"Day",.5,0,0,13,328,53)
-local back=rect(top,0,0,328,53,ink,.13)
-rect(back,0,0,4,53,orange)
-local phase=text(top,14,3,300,26,"",17,paper,bold,center)
-local direction=text(top,7,28,314,20,"",13,orange,bold,center)
-local objective=dock(ui,"Town",1,0,-20,22,226,99)
-rect(objective,0,0,226,72,ink,.16)
-text(objective,14,6,175,25,"DRYLINE  STATION",14,paper,bold)
-local corePct=text(objective,140,5,71,25,"100%",15,sea,bold,right)
-local coreBar=rect(rect(objective,14,34,198,4,rgb(75,80,68)),0,0,198,4,sea)
-local resources=text(objective,14,41,203,23,"",13,orange,bold)
-local votes=text(objective,0,76,225,22,"",14,paper,bold,right)
-votes.TextStrokeTransparency=.24
-local left=dock(ui,"VitalSigns",0,1,20,-45,264,92)
-rect(left,0,0,264,92,ink,.15)
-rect(left,0,0,4,92,sea)
-local health=text(left,15,6,120,27,"",19,paper,big)
-local meds=text(left,132,6,115,27,"",15,sea,bold,right)
-local healthbar=rect(rect(left,15,37,232,7,rgb(66,76,74)),0,0,232,7,sea)
-local stamina=rect(rect(left,15,49,232,3,rgb(66,76,74)),0,0,232,3,orange)
-local bag=text(left,15,59,245,25,"",14,paper,bold)
-local gun=dock(ui,"Equipment",1,1,-20,-45,217,92)
-rect(gun,0,0,217,92,ink,.15) rect(gun,213,0,4,92,orange)
-local name=text(gun,12,5,187,22,"EMBER",14,orange,bold,right)
-local ammo=text(gun,9,27,190,39,"",34,paper,big,right)
-local reload=text(gun,10,65,189,21,"",13,sea,bold,right)
-local hot=dock(ui,"Guide",.5,1,0,-11,1120,27)
-local hint=text(hot,0,0,1120,27,"[B] BUILD      [T] TOWN      [M] MAP      [K] SKILLS      [V] TRADE      [J] CREW      [P] PACTS      [L] GUIDE",14,paper,bold,center)
-hint.TextStrokeTransparency=.12
-local quest=dock(ui,"Contract",0,0,20,74,301,66)
-rect(quest,0,0,301,66,ink,.22) rect(quest,0,0,3,66,orange)
-local taskName=text(quest,14,4,280,25,"",15,orange,bold)
-local detail=text(quest,14,28,282,32,"",14,paper,Enum.Font.GothamMedium)
-detail.TextWrapped=true
-local waypoint=rect(ui,0,0,138,23,ink,.16) waypoint.AnchorPoint=Vector2.new(.5,.5)
-local pointText=text(waypoint,0,0,138,23,"",12,orange,bold,center)
-local carbox=dock(gui,"MotorPool",.5,1,0,-30,740,66)
-rect(carbox,0,0,740,66,ink,.08)
-local carInfo=text(carbox,0,3,740,30,"",19,orange,bold,center)
-text(carbox,0,35,740,23,"W S   drive     /     A D   turn     /     F   leave vehicle     /     Truck auto-loads your pack",15,paper,bold,center)
+local function home()
+	local t=state and state.town
+	return if t and t.name and t.name~="" then t.name else C.locations[1].name
+end
+
+-- The field view keeps vitals, ammunition, the immediate order, and one way
+-- back into the dispatcher. The rest of the ledger lives on its glass.
+local ui=rect(gui,0,0,0,0,ink,1)
+ui.Size=UDim2.fromScale(1,1)
+ui.Name="FieldHUD"
+local top=dock(ui,"Watch",.5,0,0,14,630,71)
+fade(rect(top,0,0,630,57,ink,.28),0,{{0,1},{.19,.18},{.5,.04},{.81,.18},{1,1}})
+local phase=text(top,3,1,624,22,"",17,paper,code,center)
+local order=text(top,4,24,622,28,"",15,sea,code,center)
+order.TextWrapped=true
+order.TextStrokeTransparency=.22
+order.TextTruncate=Enum.TextTruncate.AtEnd
+local watch=rect(top,225,55,180,2,ink,.41)
+local timeBar=rect(watch,0,0,180,2,orange,.13)
+local vitals=dock(ui,"VitalSigns",0,1,22,-24,252,60)
+fade(rect(vitals,-22,-6,288,74,ink,.37),0,{{0,.2},{.4,.29},{1,1}})
+local health=text(vitals,0,2,124,27,"",20,paper,code)
+local meds=text(vitals,127,3,91,24,"",16,sea,code,right)
+local healthbar=rect(rect(vitals,0,33,218,5,ink,.18),0,0,218,5,sea)
+local stamina=rect(rect(vitals,0,43,218,2,ink,.15),0,0,218,2,orange)
+local gear=dock(ui,"Equipment",1,1,-21,-24,209,60)
+fade(rect(gear,-55,-6,288,74,ink,.37),0,{{0,1},{.6,.29},{1,.2}})
+local ammo=text(gear,0,-1,205,31,"",25,paper,bold,right)
+local gun=text(gear,0,31,204,22,"",15,orange,code,right)
+local saveWarning=dock(gui,"SaveWarning",1,1,-12,-5,235,23)
+saveWarning.ZIndex=13
+saveWarning.Visible=false
+rect(saveWarning,0,0,235,23,ink,.08,3)
+text(saveWarning,0,0,235,23,"!  PROGRESS WILL NOT SAVE",15,orange,code,center)
+local tab=dock(ui,"Dispatcher",.5,1,0,-24,198,33)
+local tabKey=rect(tab,0,2,52,28,ink,.18,5)
+YM.rim(tabKey,paper,1,.28)
+text(tabKey,0,0,52,27,"TAB",16,paper,bold,center)
+text(tab,63,0,134,32,"YARDMASTER",17,paper,code)
+local radio=dock(gui,"Bullhorn",.5,1,0,-17,654,64)
+radio.ZIndex=9
+radio.Visible=false
+fade(rect(radio,0,0,654,64,ink,.16),0,{{0,1},{.08,0},{.92,0},{1,1}})
+local speaker=text(radio,37,1,580,20,"",16,orange,code,center)
+local caption=text(radio,37,22,580,39,"",17,paper,code,center)
+caption.TextWrapped=true
+local radioUntil=0
+local waypoint=rect(ui,0,0,145,24,ink,.17)
+waypoint.AnchorPoint=Vector2.new(.5,.5)
+local pointText=text(waypoint,4,0,137,24,"",13,orange,code,center)
+pointText.TextTruncate=Enum.TextTruncate.AtEnd
+local carbox=dock(gui,"MotorPool",.5,1,0,-27,686,60)
+fade(rect(carbox,0,0,686,60,ink,.15),0,{{0,1},{.14,0},{.86,0},{1,1}})
+local carInfo=text(carbox,0,3,686,27,"",19,orange,code,center)
+local carGuide=text(carbox,0,31,686,23,"",15,paper,code,center)
 carbox.Visible=false
-local introUI=rect(gui,0,0,0,0,ink,1) introUI.Size=UDim2.fromScale(1,1) introUI.Name="Title"
-local veil=rect(introUI,0,0,0,0,ink,.015) veil.Size=UDim2.fromScale(1,1)
-local grad=Instance.new("UIGradient")
-grad.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.02),NumberSequenceKeypoint.new(.32,.20),NumberSequenceKeypoint.new(.66,.93),NumberSequenceKeypoint.new(1,1)})
-grad.Parent=veil
-local introStack=dock(introUI,"TitleCard",0,.5,math.max(36,gui.AbsoluteSize.X*.065),0,530,436)
-text(introStack,0,0,52,58,"★",43,orange,Enum.Font.GothamBlack)
-text(introStack,56,6,409,43,"D R Y L I N E    /    W E S T   T E X A S",15,paper,bold)
-rect(introStack,0,63,416,3,orange)
-text(introStack,-3,78,500,59,"F A L L O U T",42,paper,big)
-local title=text(introStack,-6,128,542,89,"LONE STAR",85,orange,big)
-title.TextStrokeTransparency=.5
-rect(introStack,0,229,417,1,paper,.52)
-text(introStack,0,243,490,31,"Restore the last water station.",23,paper,bold)
-text(introStack,0,276,490,30,"Build by day. Hold the line at night.",19,paper,Enum.Font.GothamMedium)
+
+-- Live rail-yard panorama with a typeset railway broadside.
+local titleScreen=rect(gui,0,0,0,0,ink,1)
+titleScreen.Size=UDim2.fromScale(1,1)
+titleScreen.Name="Title"
+local veil=rect(titleScreen,0,0,0,0,rgb(9,16,15),0)
+veil.Size=UDim2.fromScale(1,1)
+fade(veil,0,{{0,.035},{.22,.17},{.46,.73},{.67,.975},{1,1}})
+local lower=rect(titleScreen,0,0,0,0,rgb(20,15,10),0)
+lower.Size=UDim2.fromScale(1,1)
+fade(lower,90,{{0,.69},{.24,1},{.73,.97},{1,.47}})
+local board=dock(titleScreen,"Broadside",0,.5,0,0,513,421)
+board.Position=U(.06,0,.505,0)
+local railGold=rgb(238,182,100)
+local emboss=rgb(91,47,23)
+text(board,-2,0,408,32,"B I G   S P R I N G     /     T E X A S",16,paper,code)
+rect(board,0,42,150,2,railGold)
+rect(board,0,47,150,1,railGold,.31)
+text(board,151,24,60,42,"★",29,railGold,big,center)
+rect(board,212,42,185,2,railGold)
+rect(board,212,47,185,1,railGold,.31)
+local function poster(x,y,w,h,content,n,color)
+	text(board,x+2,y+5,w,h,content,n,emboss,big)
+	local title=text(board,x,y,w,h,content,n,color,big)
+	title.TextStrokeTransparency=.75
+	local shade=Instance.new("UIGradient")
+	shade.Rotation=87
+	shade.Color=ColorSequence.new(Color3.new(1,1,1),rgb(220,199,166))
+	shade.Parent=title
+	return title
+end
+poster(-2,70,462,60,"F A L L O U T",46,paper)
+poster(-5,117,526,102,"LONE STAR",82,rgb(255,180,81))
+rect(board,0,227,397,1,railGold,.2)
+text(board,0,245,475,28,"A town at the end of the line.",23,paper,bold)
+text(board,0,274,481,25,"Six hasn’t moved in 200 years. Neither will we.",18,paper,Enum.Font.GothamMedium)
 local start=Instance.new("TextButton")
-start.Name="Deploy" start.Position=U(0,0,0,334) start.Size=U(0,320,0,62) start.Modal=true start.BackgroundColor3=orange
-start.Font=big start.TextSize=19 start.BorderSizePixel=0 start.TextColor3=ink start.Text="ARRIVING…" start.Parent=introStack
-text(introStack,0,409,433,25,"1–4 PLAYERS     /     CO-OP SURVIVAL",13,paper,bold)
-Players.PlayerAdded:Connect(function() if not intro then pcall(function() game:GetService('StarterGui'):SetCoreGuiEnabled(Enum.CoreGuiType.Chat,true) end) end end)
-local function deploy()
- if not intro or not state then return end
- intro=false introUI:Destroy()
- if #Players:GetPlayers()>1 then pcall(function() game:GetService('StarterGui'):SetCoreGuiEnabled(Enum.CoreGuiType.Chat,true) end) end
- workspace.CurrentCamera.CameraType=Enum.CameraType.Custom
- send("Deploy")
+start.Name="Deploy"
+start.Modal=true
+start.Text="TUNING SIGNAL…"
+start.Position=U(0,0,0,327)
+start.Size=U(0,292,0,57)
+start.BackgroundColor3=railGold
+start.Font=big
+start.TextSize=18
+start.TextColor3=ink
+start.BorderSizePixel=0
+start.Parent=board
+YM.rim(start,emboss,2,.21)
+text(board,0,395,416,25,"1–4 PLAYERS     /     CO-OP SURVIVAL",14,paper,code)
+local notice=dock(gui,"Notice",.5,0,0,90,570,40)
+notice.Visible=false
+notice.ZIndex=12
+local message=text(notice,0,0,570,40,"",17,paper,code,center)
+message.BackgroundColor3=ink
+message.BackgroundTransparency=.08
+message.TextWrapped=true
+local untilTime=0
+local function notify(value)
+	message.Text=tostring(value)
+	untilTime=os.clock()+3.25
+	notice.Visible=true
 end
-start.Activated:Connect(deploy)
-local toast=dock(gui,"Notice",.5,0,0,133,540,40)
-toast.Visible=false toast.ZIndex=10
-local message=text(toast,0,0,540,40,"",17,paper,bold,center) message.BackgroundTransparency=.13 message.BackgroundColor3=ink
-local hide=0
-local function notify(txt)
- message.Text=tostring(txt) hide=os.clock()+3.4 toast.Visible=true
+local function signOn()
+	if not intro or not state or desk.page then return end
+	if (state.p.class or 0)>0 then send("Deploy",{}) else desk.open("Register") end
 end
-desk=Desk.new(gui,{send=send,state=current,pos=pos,waypoint=track,close=close,notify=notify,settings=settings,
- place=function(id) close() Placement.begin(id) end})
+start.Activated:Connect(signOn)
+
+local function deployAck()
+	if not intro then return end
+	intro=false
+	close()
+	titleScreen.Visible=false
+	local camera=workspace.CurrentCamera
+	camera.CameraType=Enum.CameraType.Custom
+	local point=pos()+V(0,2,0)
+	camera.CFrame=CFrame.lookAt(point,point+V(0,.04,-1))
+end
+desk=Desk.new(gui,{
+	send=send,state=current,pos=pos,waypoint=track,tracked=function() return tracking end,close=close,
+	notify=notify,settings=settings,place=function(id) close() Placement.begin(id) end,
+})
+story=StoryUI.new(gui,{send=send,notify=notify,state=current,track=track})
 local function toggle(page)
- if not state or intro or car or state.down or Placement.active() then return end
- if desk.page==page then close() else desk.open(page) desk.refresh(state) end
+	if not state or intro or car or state.down or Placement.active() or talking() then return end
+	if desk.page==page then close() else desk.open(page) desk.refresh(state) end
 end
 Placement.start({state=current,send=send,notify=notify,close=close})
 FPS.start({state=current,send=send,blocked=blocked,settings=function() return settings end})
 local pages={B="Build",M="Map",V="Trade",K="Skills",T="Town",P="Pacts",J="Crew",L="Fieldbook"}
+Input:BindActionAtPriority("YardmasterToggle",function(_,phaseKey)
+	if User:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+	if phaseKey==Enum.UserInputState.Begin and not intro and not talking() then
+		if desk.page then close() else toggle("Map") end
+	end
+	return Enum.ContextActionResult.Sink
+end,false,Enum.ContextActionPriority.High.Value+12,Enum.KeyCode.Tab)
 User.InputBegan:Connect(function(input,processed)
- if User:GetFocusedTextBox() then return end
- local k=input.KeyCode.Name
- if intro then if k=="Return" or k=="Space" then deploy() end return end
- if processed then return end
- if car then if k=="F" then send("Drive",{leave=true}) end return end
- if k=="Q" and not Placement.active() then close() return end
- if pages[k] then toggle(pages[k]) return end
- if blocked() then return end
- if k=="G" then send("Ready") elseif k=="H" then send("Med") end
+	if User:GetFocusedTextBox() or talking() then return end
+	local k=input.KeyCode.Name
+	if processed then return end
+	if desk.page and desk.key(k) then return end
+	if intro then
+		if k=="Return" or k=="Space" then signOn() end
+		return
+	end
+	if car then
+		if k=="F" then send("Drive",{leave=true}) end
+		return
+	end
+	if Placement.active() then return end
+	if k=="Q" then close() return end
+	if pages[k] then toggle(pages[k]) return end
+	if blocked() then return end
+	if k=="G" then send("Ready") elseif k=="H" then send("Med") end
 end)
+
 local function repaint(s)
- local p,t=s.p,s.town
- local raid=t.phase==4
- local power=s.grid.power
- phase.Text=("DAY  %02d    /    %s    %d:%02d"):format(t.day,string.upper(C.phases[t.phase]),math.floor(s.clock/60),s.clock%60)
- phase.TextColor3=if raid then orange else paper
- health.Text=("%d / %d"):format(s.hp,s.maxHp)
- healthbar.Size=U(math.clamp(s.hp/s.maxHp,0,1),0,1,0)
- healthbar.BackgroundColor3=if s.hp<40 then rust else sea
- meds.Text=if p.armor then "ATLAS  "..t.frameTier else "[H]  "..p.meds.." KITS"
- bag.Text=("LV %d     PACK %d/%d     %d CAPS"):format(p.level,p.bag,R.capacity(p),p.caps)
- name.Text=string.upper(C.weapons[s.weapon].name).."    /    0"..s.weapon
- ammo.Text=("%02d    /    %03d"):format(s.ammo,s.reserve)
- reload.Text=if s.reloading then "RELOADING" elseif s.ammo==0 then (if s.reserve>0 then "[R]  RELOAD" else "[V]  BUY AMMO") else " [R]   RELOAD"
- corePct.Text=math.ceil(t.core/t.maxCore*100).."%"
- coreBar.Size=U(t.core/t.maxCore,0,1,0)
- resources.Text=("%d SCRAP    /    %d of %d MW"):format(t.scrap,s.grid.load,power)
- votes.Text=if raid then "◈   "..s.arrival.." HOSTILES" else (if s.ready then "READY" else "[G]  SKIP PHASE").."   "..s.votes.."/"..s.players
- if s.down then
-  taskName.Text="DOWN   /   "..s.down.."s" detail.Text="Wait for revival or return to town."
- elseif raid then
-  taskName.Text="HOLD DRYLINE" detail.Text="Protect the tank. Repair in [T] Town."
- elseif p.points>0 and t.day==1 then
-  taskName.Text="MAKE YOUR MARK" detail.Text="Spend "..p.points.." attribute points in [K] Skills."
- elseif tracking then
-  local l=C.locations[tracking]
-  taskName.Text=string.upper(l.name)
-  detail.Text=if t.claimed[tracking] then "Destination secured  •  [M] Routes" else l.detail
- elseif t.phase==3 then taskName.Text="RETURN TO DRYLINE" detail.Text="Set defenses before the siren."
- elseif t.day>=3 and t.faction==0 then taskName.Text="CHOOSE AN ALLY" detail.Text="Visit [P] Pacts to pledge allegiance."
- else taskName.Text="SUPPLY RUN" detail.Text="Open cases with E. Build with B." end
- if s.down and (desk.page or Placement.active()) then close() end
- if s.car and not car then close() end
- if car and not s.car then workspace.CurrentCamera.CameraType=Enum.CameraType.Custom end
- car=s.car
- if car then carInfo.Text=("%s     /     FUEL %d%%     /     BODY %d%%     /     CARGO %d"):format(string.upper(car.name),car.fuel,car.condition,car.cargo) end
- desk.refresh(s)
+	local p,t=s.p,s.town
+	saveWarning.Visible=s.saveLocked==true and not Run:IsStudio()
+	local raid=t.phase==4
+	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
+		elseif s.ready or s.votes>0 then ("READY  %d/%d"):format(s.votes,s.players)
+		else string.upper(C.phases[t.phase])
+	phase.Text=("DAY %02d    /    %s    /    %d:%02d"):format(t.day,phaseLabel,math.floor(s.clock/60),s.clock%60)
+	phase.TextColor3=if raid then orange else paper
+	timeBar.Size=U(math.clamp(s.clock/C.seconds[t.phase],0,1),0,1,0)
+	health.Text=("+ %d / %d"):format(s.hp,s.maxHp)
+	healthbar.Size=U(math.clamp(s.hp/s.maxHp,0,1),0,1,0)
+	healthbar.BackgroundColor3=if s.hp<40 then rust else sea
+	meds.Text=if p.armor then "ATLAS "..t.frameTier else p.meds.." KITS"
+	ammo.Text=("%02d  /  %03d"):format(s.ammo,s.reserve)
+	gun.Text=if s.reloading then "RELOADING" elseif s.ammo==0 then (if s.reserve>0 then "R  RELOAD" else "OUT OF AMMO") else string.upper(C.weapons[s.weapon].name)
+	order.TextColor3=if s.down then rust elseif raid then paper else sea
+	if s.down then
+		order.Text="DOWN   /   "..s.down.." s    Wait for a teammate or return to the yard."
+	elseif s.objective then
+		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
+	elseif raid then
+		order.Text="Defend "..home()..".  Keep the Roundhouse standing."
+	elseif tracking then
+		order.Text=C.locations[tracking].detail
+	else
+		order.Text="Search the sidings for scrap."
+	end
+	if s.down then
+		if desk.page or Placement.active() then close() end
+		if talking() then story.close() end
+	end
+	if s.car and not car then close() end
+	if car and not s.car then workspace.CurrentCamera.CameraType=Enum.CameraType.Custom end
+	car=s.car
+	if car then
+		carInfo.Text=("%s    /    FUEL %d%%    /    BODY %d%%    /    CARGO %d"):format(string.upper(car.name),car.fuel,car.condition,car.cargo)
+		carGuide.Text=if car.driver then "W S  drive     /     A D  steer     /     F  leave vehicle" else "PASSENGER     /     F  leave vehicle"
+	end
+	if t.won and not seenWin then recapDue=true end
+	if not t.won then recapDue=false end
+	seenWin=t.won==true
+	desk.refresh(s)
 end
+
 dispatch.OnClientEvent:Connect(function(kind,data)
- if kind=="State" then
-  state=data
-  if intro then start.Text="ENTER DRYLINE    /    PLAY" end
-  repaint(data)
- elseif kind=="Notice" then notify(data)
- elseif kind=="Menu" then toggle(data)
- elseif kind=="SaveCode" then desk.code(data)
- else FPS.effect(kind,data) end
+	if kind=="State" then
+		state=data
+		if intro and state.deployed==true then deployAck() end
+		if not intro and state.deployed==false then
+			-- Studio imports start a fresh session for each connected crew member.
+			intro=true
+			seenWin=false
+			tracking=nil
+			table.clear(queue)
+			story.close()
+			close()
+		end
+		if intro then start.Text=if (data.p.class or 0)>0 then "RESUME   /   ENTER" else "BEGIN   /   ENTER" end
+		repaint(data)
+	elseif kind=="Notice" then notify(data)
+	elseif kind=="Menu" then toggle(data)
+	elseif kind=="SaveCode" then desk.code(data)
+	elseif kind=="Track" then track(data)
+	elseif kind=="Dialogue" then table.insert(queue,data)
+	elseif kind=="Bullhorn" then
+		speaker.Text=string.upper(data.speaker or "Bullhorn")
+		caption.Text=data.text
+		radioUntil=os.clock()+7
+	else FPS.effect(kind,data) end
 end)
-local function held(key) return if User:IsKeyDown(Enum.KeyCode[key]) then 1 else 0 end
-local driven=0
-local cardinal={"N","NE","E","SE","S","SW","W","NW"}
-Run:BindToRenderStep("DrylineInterface",Enum.RenderPriority.Camera.Value+8,function(dt)
- local cam=workspace.CurrentCamera
- local now=os.clock()
- ui.Visible=not intro and not desk.page and not Placement.active() and not car
- carbox.Visible=car~=nil
- if now>hide then toast.Visible=false end
- if intro then
-  cam.CameraType=Enum.CameraType.Scriptable cam.FieldOfView=55
-  cam.CFrame=CFrame.lookAt(V(-36+math.sin(now*.095)*7,10+math.sin(now*.19)*1.3,66),V(-17,13,-4))
-  cam.Focus=CFrame.new(0,11,0)
-  User.MouseBehavior=Enum.MouseBehavior.Default User.MouseIconEnabled=true
-  pl:Move(Vector3.zero,false)
-  return
- end
- if desk.page then
-  User.MouseIconEnabled=true User.MouseBehavior=Enum.MouseBehavior.Default pl:Move(Vector3.zero,false)
- end
- if not state then return end
- if car then
-  local r=pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
-  if r then
-   cam.CameraType=Enum.CameraType.Scriptable
-   cam.CFrame=cam.CFrame:Lerp(CFrame.lookAt(r.Position-r.CFrame.LookVector*19+V(0,8,0),r.Position+r.CFrame.LookVector*7),1-math.exp(-12*dt))
-  end
-  if now>=driven and car.driver then
-   driven=now+.085 send("Drive",{throttle=held("W")-held("S"),turn=held("D")-held("A")})
-  end
-  return
- end
- if not ui.Visible then return end
- local look=cam.CFrame.LookVector
- local heading=math.deg(math.atan2(look.X,-look.Z))%360
- direction.Text=("%03d°    •    %s    /    %s"):format(heading,cardinal[1+math.floor((heading+22.5)/45)%8],if state.town.phase==4 then "DEFEND" else "DRYLINE COUNTY")
- stamina.Size=U(FPS.stamina()*.01,0,1,0)
- local id=if state.town.phase==4 or state.town.phase==3 then 1 else tracking
- waypoint.Visible=false
- if id then
-  local loc=C.locations[id]
-  local point=V(loc.x,9,loc.z)
-  local d=(pos()-point).Magnitude
-  local v,visible=cam:WorldToViewportPoint(point)
-  if d>22 then
-   waypoint.Visible=true
-   local x=math.clamp(v.X,78,cam.ViewportSize.X-78)
-   if not visible and v.Z<0 then x=if v.X>cam.ViewportSize.X*.5 then 78 else cam.ViewportSize.X-78 end
-   waypoint.Position=U(0,x,0,math.clamp(v.Y,130,cam.ViewportSize.Y-140))
-   pointText.Text=("◆  %s  %d"):format(string.upper(string.sub(loc.name,1,7)),d)
-  end
- end
-end)
+local function held(key)
+	return if User:IsKeyDown(Enum.KeyCode[key]) then 1 else 0
+end
+local driven,priorChat=0,false
+local function step(dt)
+	local cam=workspace.CurrentCamera
+	if not cam then return end
+	local now=os.clock()
+	if not intro and state and not state.down and not car and not talking() then
+		if #queue>0 then
+			close()
+			story.show(table.remove(queue,1))
+		elseif recapDue and not Placement.active() then
+			recapDue=false
+			desk.open("Decisions")
+		end
+	end
+	local raised=desk.page~=nil
+	local reading=talking()
+	local transitioning=intro or raised or reading or Placement.active()
+	ui.Visible=not transitioning and not car
+	titleScreen.Visible=intro and not raised and not reading
+	radio.Visible=not transitioning and now<radioUntil
+	tab.Visible=not radio.Visible
+	carbox.Visible=car~=nil and not transitioning and not radio.Visible
+	if now>untilTime then notice.Visible=false end
+	local allowPrompts=not transitioning and not car and not (state and state.down)
+	if Prompts.Enabled~=allowPrompts then Prompts.Enabled=allowPrompts end
+	local allowChat=not transitioning and state and state.players>1
+	if priorChat~=allowChat then
+		priorChat=allowChat
+		coreGui(Enum.CoreGuiType.Chat,allowChat==true)
+	end
+	if intro or raised or reading then
+		User.MouseBehavior=Enum.MouseBehavior.Default
+		User.MouseIconEnabled=true
+		pl:Move(Vector3.zero,false)
+	end
+	if intro then
+		cam.CameraType=Enum.CameraType.Scriptable
+		cam.FieldOfView=54
+		cam.CFrame=CFrame.lookAt(V(-26+math.sin(now*.068)*3.4,13+math.sin(now*.16)*.45,56),V(0,7,-14))
+		cam.Focus=CFrame.new(0,7,-14)
+		return
+	end
+	if not state then return end
+	if car then
+		local r=pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+		if r then
+			cam.CameraType=Enum.CameraType.Scriptable
+			cam.CFrame=cam.CFrame:Lerp(CFrame.lookAt(r.Position-r.CFrame.LookVector*19+V(0,8,0),r.Position+r.CFrame.LookVector*7),1-math.exp(-12*dt))
+		end
+		if now>=driven and car.driver then
+			driven=now+.085
+			send("Drive",{throttle=held("W")-held("S"),turn=held("D")-held("A")})
+		end
+		return
+	end
+	if not ui.Visible then return end
+	stamina.Size=U(FPS.stamina()*.01,0,1,0)
+	local id=if state.town.phase==4 or state.town.phase==3 then 1 else tracking
+	waypoint.Visible=false
+	if id and C.locations[id] then
+		local loc=C.locations[id]
+		local point=V(loc.x,8,loc.z)
+		local d=(pos()-point).Magnitude
+		local v,visible=cam:WorldToViewportPoint(point)
+		if d>22 and cam.ViewportSize.X>185 and cam.ViewportSize.Y>225 then
+			waypoint.Visible=true
+			local x=math.clamp(v.X,78,cam.ViewportSize.X-78)
+			if not visible and v.Z<0 then x=if v.X>cam.ViewportSize.X*.5 then 78 else cam.ViewportSize.X-78 end
+			waypoint.Position=U(0,x,0,math.clamp(v.Y,91,cam.ViewportSize.Y-101))
+			pointText.Text=("◆ %s  %d"):format(string.upper(string.sub(if id==1 then home() else loc.name,1,11)),d)
+		end
+	end
+end
+Run:BindToRenderStep("RoundhouseInterface",Enum.RenderPriority.Camera.Value+8,step)
 send("Sync")
-
-

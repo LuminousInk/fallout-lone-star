@@ -1,0 +1,201 @@
+--!nonstrict
+-- One static model for edit preview and runtime. Rigging repairs work by layer.
+local Yard={}
+local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
+local pi=math.pi
+local rgb=Color3.fromRGB
+local rust,orange,rail,steel,brick,ash,cream,tar,green=rgb(112,54,31),rgb(168,83,43),rgb(73,65,55),rgb(97,103,94),rgb(129,67,48),rgb(122,108,90),rgb(211,184,126),rgb(43,40,36),rgb(55,80,72)
+local M=Enum.Material
+local function folder(root,name)
+ local f=Instance.new("Folder") f.Name=name f.Parent=root return f
+end
+local function part(g,n,cf,w,h,d,c,mat,solid)
+ local p=Instance.new("Part") p.Name=n p.Size=V(w,h,d) p.CFrame=cf
+ p.Color=c p.Material=mat or M.CorrodedMetal p.Anchored=true
+ p.CanCollide=solid==true p.CanTouch=false p.CanQuery=p.CanCollide
+ p.TopSurface=Enum.SurfaceType.Smooth p.BottomSurface=Enum.SurfaceType.Smooth
+ p.Parent=g return p
+end
+local function cyl(g,n,cf,w,d,c,mat,solid)
+ local p=part(g,n,cf,w,d,d,c,mat,solid) p.Shape=Enum.PartType.Cylinder return p
+end
+local function label(p,words,tint)
+ local g=Instance.new("SurfaceGui") g.Name="Enamel" g.Face=Enum.NormalId.Back
+ g.CanvasSize=Vector2.new(800,math.floor(p.Size.Y/p.Size.X*800)) g.Parent=p
+ local l=Instance.new("TextLabel") l.Name="Sign" l.Size=UDim2.fromScale(1,1) l.BackgroundTransparency=1
+ l.TextScaled=true l.Text=words l.TextColor3=tint
+ pcall(function() l.Font=Enum.Font.RobotoSlab end)
+ l.Parent=g
+end
+function Yard.build(root)
+ local m=Instance.new("Model") m.Name="Roundhouse" m.Parent=root
+ local hub=folder(m,"Turntable")
+ local bay=folder(m,"Engine shed")
+ local train=folder(m,"No. 6")
+ local patch=folder(m,"Patch")
+ local live=folder(m,"Live")
+ local wall=folder(m,"Dead rolling stock")
+ local home=folder(m,"Homes")
+ local function radial(deg,r)
+  return F(0,0,12)*A(0,math.rad(deg),0)*F(0,0,-r)
+ end
+ local function track(cf,len)
+  for z=-len*.5+1,len*.5,2.15 do
+   part(hub,"Split tie",cf*F(0,.07,z),6.4,.16,.57,rail,M.Wood)
+  end
+  for _,x in {-2.2,2.2} do
+   part(hub,"Web",cf*F(x,.23,0),.18,.22,len,rust)
+   part(hub,"Rail",cf*F(x,.32,0),.27,.1,len,steel,M.Metal)
+  end
+ end
+ for _,dir in {-1,1} do track(F(46*dir,0,12)*A(0,pi/2,0),60) end
+ local flat=A(0,0,pi/2)
+ for i,k in {{34,ash},{31.8,tar},{29,rail},{27.9,tar},{8,rust},{6,rail}} do
+  cyl(hub,"Ring",F(0,.015*i,12)*flat,.08,k[1],k[2],if i==1 then M.Concrete else M.Metal)
+ end
+ for i=0,47 do
+  local cf=radial(7.5*i,16.55)
+  part(hub,"Coping",cf*F(0,.13,0),2.04,.27,.97,if i%3==0 then ash else steel,M.Concrete)
+  if i%2==0 then part(hub,"Anchor",cf*F(0,.33,0),.19,.18,.19,rust) end
+ end
+ track(F(0,.34,12),31)
+ part(hub,"Seized bridge",F(0,.25,12),8.6,.43,31,rail,M.DiamondPlate,true)
+ for _,side in {-1,1} do
+  for i=0,5 do
+   part(hub,"Stanchion",F(side*4,1.75,i*5.6-2),.15,2.7,.15,rust)
+  end
+  for _,y in {1.7,3.1} do part(hub,"Handrail",F(side*4,y,12),.18,.16,28.2,orange) end
+  for i=0,13 do
+   part(hub,"Worn caution",F(side*3.45,.48,i*2.15-2)*A(0,.38,0),.78,.04,.72,cream)
+  end
+ end
+ for i=-3,3 do
+  local a=i*22
+  local function at(y,r,x) return radial(a,r)*F(x or 0,y,0) end
+  track(radial(a,34.5),37)
+  -- Sawtooth sections, punched out clerestories and missing roof sheets.
+  for _,x in {-6,6} do
+   part(bay,"Spandrel",at(5,53,x),8.74,10,.86,brick,M.Brick,true)
+   part(bay,"Lintel",at(12.9,53,x),8.74,.5,.95,ash,M.Concrete)
+  end
+  for j=-4,4 do
+   part(bay,"Mullion",at(11.35,53,j*2.27),.15,2.9,.3,rail)
+   if (j+i*3)%4~=0 and j<4 then
+    local pane=part(bay,"Grimy pane",at(11.4,53,j*2.27+1.1),2.08,2.5,.12,green,M.Glass)
+    pane.Transparency=.42
+   end
+  end
+  part(bay,"Name board",at(11.65,24),9.5,2.4,.48,if i==0 then green else rust)
+  if i~=0 then label(part(bay,"Stall",at(11.55,23.72),3.4,1.65,.16,rail),string.format("0%d",i+4),cream) end
+  for side=-1,1,2 do
+   local seam=a+side*11
+   if side==-1 or i==3 then
+    for _,r in {24,39,53} do
+     local cf=radial(seam,r)
+     part(bay,"Pier",cf*F(0,1.75,0),1.18,3.5,1.18,brick,M.Brick,true)
+     part(bay,"Riveted column",cf*F(0,8.3,0),.46,10.3,.86,rail,M.Metal,true)
+     part(bay,"Knee",cf*F(0,11.1,2)*A(-.79,0,0),.41,.45,5.6,rust)
+    end
+    part(bay,"Rafter",radial(seam,38.6)*F(0,13,0),.57,.54,31,rail)
+   end
+   if math.abs(seam)>76 then
+    part(bay,"End wall",radial(seam,38.6)*F(0,5.45,0),.76,10.9,30,brick,M.Brick,true)
+   end
+  end
+  for j=0,6 do
+   local r=25.6+j*4.29
+   local gap=(j*5+i*8+6)%9<3
+   local width=r*.402
+   local plate=part(if gap then patch else bay,"Tin",at(13.5,r)*A(.018,0,if gap then 0 else (.024*((i+j)%4-2))),width,.24,4.36,if gap then green elseif (i+j)%2==0 then rust else rail,nil,true)
+   if gap then plate.Transparency=1 plate.CanCollide=false plate.CanQuery=false end
+   part(bay,"Purlin",at(13,r+2),width+.4,.34,.26,rust)
+   if not gap then
+    for n=-2,2 do part(bay,"Rib",plate.CFrame*F(n*width*.18,.18,0),.12,.2,4.3,rail) end
+   end
+  end
+  if i%2==0 then
+   cyl(bay,"Flue",at(15.1,42)*flat,4.6,1.8,rust)
+   cyl(bay,"Cap",at(17.3,42)*flat,.4,2.3,rail)
+  end
+  for j=1,6 do
+   local x=(i*111+j*41)%8-4
+   part(bay,"Shingle",at(.13,29+(j*11+i)%20,x)*A(.01,j*1.98+i,.06),.75,.16,2.5,ash,M.Wood)
+  end
+  local lamp=part(live,"Work light",at(9.9,24),2.5,.24,.75,rgb(255,205,119),M.Neon)
+  lamp.Transparency=1
+  local l=Instance.new("PointLight") l.Color=lamp.Color l.Range=21 l.Brightness=1.85 l.Enabled=false l.Parent=lamp
+ end
+ -- The sign is bolted to the shed, high enough to see beyond the turntable.
+ local p=part(bay,"Dispatch",F(0,13.6,-11),21,3.7,.65,green)
+ label(p,"B I G   S P R I N G",cream)
+ for _,y in {11.75,15.45} do part(bay,"Trim",F(0,y,-10.72),21.5,.21,.6,orange) end
+ m.PrimaryPart=part(m,"Lintel",F(0,10.75,-12),9.8,.45,1.15,rail)
+ -- A fixed, gutted atomic switcher. Grilled sides, chipped enamel, round cab eyes.
+ local body=F(0,0,-25)
+ part(train,"Bed",body*F(0,2,0),7,1.12,20,rail,M.Metal,true)
+ part(train,"Boiler casing",body*F(0,4.62,1.8),5.9,4.6,15,rust,nil,true)
+ part(train,"Cab",body*F(0,5,-6.7),6.5,6.2,5.4,green,nil,true)
+ part(train,"Cap",body*F(0,8.45,-6.7),7,.62,6.3,rust)
+ for _,side in {-1,1} do
+  for _,z in {-7,-4,4,7} do
+   cyl(train,"Seized wheel",body*F(2.37*side,1.42,z),.72,2.53,tar)
+   cyl(train,"Hub",body*F(2.78*side,1.42,z),.21,1.65,rust)
+  end
+  for z=-3,8 do
+   part(train,"Louvre",body*F(2.98*side,5.4,z),.14,1.8,.51,rail)
+  end
+  part(train,"Pinstripe",body*F(3.02*side,3.65,1.8),.07,.5,15,cream)
+  part(train,"Cab window",body*F(side*1.57,7.23,-3.96),2.45,1.36,.15,tar,M.Glass)
+ end
+ label(part(train,"Number",body*F(0,5.5,9.33),4.8,1.4,.22,rail),"T X   •   6",cream)
+ local head=cyl(live,"Pilot lamp",body*F(0,4,9.56)*A(0,pi/2,0),.3,1.38,cream,M.Neon)
+ head.Transparency=1
+ part(train,"Governor",F(0,3.25,-14.3),3.6,2.55,1.3,green,M.Metal,true)
+ -- A row of stripped boxcars and a derailed one on each flank.
+ for _,side in {-1,1} do
+  for index=1,2 do
+   local base=F(side*57,if index==1 then 4.95 else 3.91,if index==1 then -6 else 29)*A(0,.13*side,if index==1 then .04 else side*1.45)
+   local paint=if side==1 then rust else green
+   part(wall,"Boxcar",base,7,7.1,22,paint,nil,true)
+   for j=-10,10 do
+    part(wall,"Corrugation",base*F(-side*3.56,0,j),.28,6.92,.22,if j%3==1 then rust else rail)
+   end
+   for _,y in {-3.51,3.51} do part(wall,"Sill",base*F(0,y,0),7.5,.4,22.4,rail) end
+   for _,z in {-9,-6,6,9} do cyl(wall,"Axle",base*F(0,-3.9,z),6.8,2,tar) end
+   if index==1 then
+    part(wall,"Sliding door",base*F(-side*3.8,-.3,0),.3,6,6.7,tar)
+    for i=0,4 do part(home,"Porch",F(side*(51.8-i*.64),1.96-i*.38,-6),1.7,.36,7,ash,M.Wood,true) end
+    part(home,"Door",base*F(-side*4,0,0),.24,5.86,4.5,ash,M.Wood)
+    part(home,"Porch roof",F(side*52,9,-6)*A(0,0,side*.18),5,.26,10,orange)
+   end
+  end
+ end
+ for _,v in home:GetChildren() do v.Transparency=1 v.CanCollide=false v.CanQuery=false end
+ local tank=F(-36,3.9,-39)*A(.08,.32,-.11)
+ cyl(wall,"Oxidized tank",tank,20,7.6,rust,nil,true)
+ for i=-2,2 do cyl(wall,"Band",tank*F(4.83*i,0,0),.33,7.87,rail) end
+ for i=0,9 do
+  part(wall,"Fallen sheet",tank*F(i*1.7-8,-1.21,3.6)*A(.33,i*.05,.17*(i%3)),3,6,.31,if i%2==0 then rail else ash,nil,true)
+ end
+ cyl(m,"Staff",F(12,9,24)*flat,18,.28,rail)
+ local flag=part(m,"Colours",F(15.33,15.7,24),6.6,4.1,.16,green,M.Fabric)
+ label(flag,"★",cream)
+ return m
+end
+function Yard.update(m,t,C)
+ m["Engine shed"].Dispatch.Enamel.Sign.Text=if t.name=="" then "B I G   S P R I N G" else string.upper(t.name)
+ local flag=m.Colours
+ flag.Color=Color3.fromHex(C.colors[t.flagBase])
+ flag.Enamel.Sign.TextColor3=Color3.fromHex(C.colors[t.flagInk])
+ flag.Enamel.Sign.Text=C.emblems[t.flagMark]
+ for _,layer in {"Patch","Live","Homes"} do
+  local on=(layer=="Patch" and t.shed) or (layer=="Live" and t.generator) or (layer=="Homes" and t.pop>0)
+  for _,v in m[layer]:GetChildren() do
+   v.Transparency=if on then 0 else 1
+   v.CanCollide=on and (layer=="Patch" or v.Name=="Porch")
+   v.CanQuery=v.CanCollide
+   if layer=="Live" and v:FindFirstChildOfClass("PointLight") then v.PointLight.Enabled=on end
+  end
+ end
+end
+return Yard

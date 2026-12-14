@@ -8,12 +8,11 @@
 	Every model comes back UNPARENTED with:
 	  * an invisible, non-colliding `Root` PrimaryPart at ground level (pivot = cf)
 	  * all parts Anchored, CanCollide=false, CanQuery=true, CanTouch=false
-	  * Y up, X/Z ground, -Z forward, built only from Parts / Neon / lights (no assets)
+	  * Y up, X/Z ground, -Z forward, passive materials and dead lamps throughout
 
 	Part budgets (Root included): Buggy <= 100, Truck <= 100, Cache <= 14.
 	Vehicles: driver's seat base centred at local (0, 2, 0), passenger at (0, 2, 2.5).
-	Vehicle models also carry attributes (WheelRadius*, DriverSeat, PassengerSeat,
-	HeadlightColor ...) so the motion code can read them. No VehicleSeat is created.
+	Vehicle models carry wheel and seat attributes used by motion code.
 ]]
 
 local Props = {}
@@ -28,38 +27,38 @@ local M = Enum.Material
 ----------------------------------------------------------------------
 local PAL = {
 	-- metals
-	steel = C(62, 66, 72),
-	gun = C(88, 94, 100),
+	steel = C(70, 65, 58),
+	gun = C(91, 89, 79),
 	darkSteel = C(38, 40, 44),
 	black = C(24, 25, 28),
 	cage = C(72, 76, 80),
 	-- rust family
-	rust = C(156, 82, 42),
-	rustDark = C(112, 58, 34),
-	rustLight = C(190, 112, 60),
+	rust = C(134, 74, 42),
+	rustDark = C(92, 56, 37),
+	rustLight = C(155, 103, 66),
 	-- paint & cloth
 	tan = C(196, 164, 118),
-	cream = C(228, 212, 174),
-	yellow = C(234, 182, 48),
+	cream = C(195, 175, 139),
+	yellow = C(189, 132, 55),
 	brass = C(192, 150, 72),
 	olive = C(98, 108, 78),
-	teal = C(70, 108, 106),
+	teal = C(75, 90, 82),
 	tealDark = C(48, 76, 78),
 	slate = C(78, 94, 102),
-	red = C(158, 52, 40),
+	red = C(140, 61, 46),
 	leather = C(132, 88, 54),
 	leatherDark = C(92, 62, 42),
 	tire = C(24, 24, 26),
 	wood = C(150, 106, 64),
 	woodDark = C(104, 72, 44),
 	woodPale = C(184, 140, 90),
-	glass = C(150, 205, 215),
-	-- emissives
-	glowAmber = C(255, 168, 56),
-	glowMint = C(96, 255, 196),
-	glowCyan = C(84, 226, 255),
-	glowRed = C(255, 54, 38),
-	glowWhite = C(255, 238, 198),
+	glass = C(101, 109, 102),
+	-- Tarnished lens covers, muted reflector enamel and badges
+	amber = C(154, 110, 54),
+	verdigris = C(85, 109, 99),
+	clasp = C(166, 156, 122),
+	lensRed = C(97, 42, 33),
+	lens = C(91, 85, 73),
 }
 
 ----------------------------------------------------------------------
@@ -165,25 +164,6 @@ function Builder:ball(name, dia, pos, color, mat, ex)
 	return p
 end
 
-function Builder:light(part, kind, color, brightness, range, angle, face)
-	if not part then
-		return
-	end
-	local l
-	if kind == "Spot" then
-		l = Instance.new("SpotLight")
-		l.Angle = angle or 60
-		l.Face = face or Enum.NormalId.Front
-	else
-		l = Instance.new("PointLight")
-	end
-	l.Color = color
-	l.Brightness = brightness
-	l.Range = range * self.scale
-	l.Shadows = false
-	l.Parent = part
-end
-
 function Builder:attr(name, value)
 	self.model:SetAttribute(name, value)
 end
@@ -194,7 +174,8 @@ local function label(part, text, face, color, font)
 	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
-	gui.LightInfluence = 0.2
+	gui.LightInfluence = 1
+	gui.MaxDistance = 92
 	gui.Parent = part
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
@@ -260,22 +241,21 @@ local function buildBuggy(b)
 	b:box("BullBar_Top", V3(4.75, 0.25, 0.25), V3(0, 3.6, -5.45), P.gun, M.Metal)
 	b:box("RearBumper", V3(4.4, 0.9, 0.6), V3(0, 2.1, 7.0), P.rustDark, M.CorrodedMetal)
 	for _, s in ipairs(SIDES) do
-		b:box("Taillight_" .. sideName(s), V3(0.5, 0.5, 0.14), V3(s * 1.9, 2.1, 7.33), P.glowRed, M.Neon)
+		b:box("Taillight_" .. sideName(s), V3(0.5, 0.5, 0.14), V3(s * 1.9, 2.1, 7.33), P.lensRed, M.Metal)
 	end
 	b:box("NumberPlate", V3(1.0, 0.5, 0.08), V3(0, 1.55, -5.74), P.cream, M.SmoothPlastic)
 
-	-- nose: hood, stripe, scoop, grille, glowing slit, headlamps (9)
+	-- nose: hood, stripe, scoop, grille, rusted seam, headlamps (9)
 	local tiltDown = V3(-8, 0, 0)
 	b:box("Hood", V3(4.2, 0.5, 3.4), V3(0, 2.45, -3.5), P.rust, M.CorrodedMetal, tiltDown)
 	b:box("HoodStripe", V3(0.7, 0.06, 3.3), V3(0, 2.73, -3.5), P.cream, M.Metal, tiltDown)
 	b:box("HoodScoop", V3(1.3, 0.45, 1.3), V3(0, 2.98, -3.3), P.darkSteel, M.Metal, tiltDown)
 	b:box("Grille", V3(3.4, 0.9, 0.3), V3(0, 2.0, -5.25), P.darkSteel, M.Metal)
-	b:box("GrilleGlow", V3(1.9, 0.12, 0.08), V3(0, 2.1, -5.42), P.glowAmber, M.Neon)
+	b:box("GrilleSeam", V3(1.9, 0.12, 0.08), V3(0, 2.1, -5.42), P.amber, M.CorrodedMetal)
 	for _, s in ipairs(SIDES) do
 		local n = sideName(s)
 		b:cyl("HeadlampHousing_" .. n, "z", 0.5, 1.0, V3(s * 1.6, 2.1, -5.6), P.darkSteel, M.Metal)
-		local lens = b:cyl("Headlamp_" .. n, "z", 0.12, 0.72, V3(s * 1.6, 2.1, -5.86), P.glowWhite, M.Neon, nil, { NoShadow = true })
-		b:light(lens, "Spot", P.glowWhite, 2.2, 36, 55, Enum.NormalId.Right)
+		b:cyl("Headlamp_" .. n, "z", 0.12, 0.72, V3(s * 1.6, 2.1, -5.86), P.lens, M.Metal, nil, { NoShadow = true })
 	end
 
 	-- body panels (6)
@@ -318,8 +298,7 @@ local function buildBuggy(b)
 
 	-- roof light bar (2) + side mirrors (4)
 	b:box("LightBar", V3(2.8, 0.3, 0.3), V3(0, 6.35, -1.0), P.black, M.Metal)
-	local bar = b:box("LightBarLEDs", V3(2.6, 0.1, 0.08), V3(0, 6.35, -1.17), P.glowWhite, M.Neon, nil, { NoShadow = true })
-	b:light(bar, "Spot", P.glowWhite, 1.6, 40, 70, Enum.NormalId.Front)
+	b:box("LightBarLens", V3(2.6, 0.1, 0.08), V3(0, 6.35, -1.17), P.lens, M.Metal, nil, { NoShadow = true })
 	for _, s in ipairs(SIDES) do
 		local n = sideName(s)
 		b:box("MirrorArm_" .. n, V3(0.7, 0.1, 0.1), V3(s * 2.3, 4.5, -1.1), P.darkSteel, M.Metal)
@@ -329,7 +308,7 @@ local function buildBuggy(b)
 	-- windscreen, dash, gauge pod (3)
 	b:box("Windscreen", V3(3.4, 1.0, 0.08), V3(0, 3.95, -1.95), P.glass, M.Glass, V3(25, 0, 0), { T = 0.6, R = 0.15 })
 	b:box("Dashboard", V3(3.4, 0.8, 0.5), V3(0, 2.9, -2.0), P.darkSteel, M.Metal)
-	b:box("GaugePod", V3(1.2, 0.3, 0.06), V3(0, 3.0, -1.72), P.glowAmber, M.Neon, nil, { NoShadow = true })
+	b:box("GaugePod", V3(1.2, 0.3, 0.06), V3(0, 3.0, -1.72), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 
 	-- steering yoke (4)
 	b:cyl("SteeringColumn", "y", 1.4, 0.22, V3(0, 3.25, -1.5), P.gun, M.Metal, V3(55, 0, 0))
@@ -395,17 +374,16 @@ local function buildTruck(b)
 		b:box("BullGuard_" .. sideName(s), V3(0.3, 2.4, 0.3), V3(s * 1.6, 3.0, -8.75), P.gun, M.Metal)
 	end
 
-	-- nose: hood, scoop, grille, glow, fenders, headlamps (10)
+	-- nose: hood, scoop, grille, seam, fenders, headlamps (10)
 	b:box("Hood", V3(4.4, 1.7, 5.0), V3(0, 2.8, -5.5), P.rust, M.CorrodedMetal, V3(-4, 0, 0))
 	b:box("HoodScoop", V3(1.6, 0.5, 2.0), V3(0, 3.95, -5.3), P.darkSteel, M.Metal, V3(-4, 0, 0))
 	b:box("Grille", V3(3.6, 1.4, 0.3), V3(0, 2.7, -8.15), P.darkSteel, M.Metal)
-	b:box("GrilleGlow", V3(2.8, 0.15, 0.08), V3(0, 2.7, -8.34), P.glowAmber, M.Neon, nil, { NoShadow = true })
+	b:box("GrilleSeam", V3(2.8, 0.15, 0.08), V3(0, 2.7, -8.34), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 	for _, s in ipairs(SIDES) do
 		local n = sideName(s)
 		b:box("FenderF_" .. n, V3(2.0, 0.25, 4.4), V3(s * 3.1, 4.05, -5.8), P.rustDark, M.CorrodedMetal)
 		b:cyl("HeadlampHousing_" .. n, "z", 0.6, 1.2, V3(s * 2.35, 3.0, -8.2), P.darkSteel, M.Metal)
-		local lens = b:cyl("Headlamp_" .. n, "z", 0.12, 0.95, V3(s * 2.35, 3.0, -8.56), P.glowWhite, M.Neon, nil, { NoShadow = true })
-		b:light(lens, "Spot", P.glowWhite, 2.4, 44, 55, Enum.NormalId.Right)
+		b:cyl("Headlamp_" .. n, "z", 0.12, 0.95, V3(s * 2.35, 3.0, -8.56), P.lens, M.Metal, nil, { NoShadow = true })
 	end
 
 	-- cab shell (13)
@@ -424,7 +402,7 @@ local function buildTruck(b)
 
 	-- dash, gauge, steering yoke (6)
 	b:box("Dashboard", V3(4.4, 1.2, 0.8), V3(0, 2.9, -2.5), P.darkSteel, M.Metal)
-	b:box("GaugePod", V3(1.6, 0.4, 0.06), V3(0, 3.25, -2.07), P.glowAmber, M.Neon, nil, { NoShadow = true })
+	b:box("GaugePod", V3(1.6, 0.4, 0.06), V3(0, 3.25, -2.07), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 	b:cyl("SteeringColumn", "y", 1.6, 0.26, V3(0, 3.5, -2.0), P.gun, M.Metal, V3(50, 0, 0))
 	b:box("SteeringYoke", V3(1.8, 0.2, 0.2), V3(0, 4.05, -1.35), P.black, M.Metal)
 	for _, s in ipairs(SIDES) do
@@ -442,10 +420,8 @@ local function buildTruck(b)
 
 	-- roof lamps + beacon (3) + spare on roof (2)
 	b:box("RoofLampBar", V3(3.6, 0.4, 0.5), V3(0, 6.9, -2.6), P.black, M.Metal)
-	local bar = b:box("RoofLampLEDs", V3(3.4, 0.2, 0.12), V3(0, 6.9, -2.89), P.glowWhite, M.Neon, nil, { NoShadow = true })
-	b:light(bar, "Spot", P.glowWhite, 1.8, 46, 70, Enum.NormalId.Front)
-	local beacon = b:cyl("Beacon", "y", 0.5, 0.7, V3(1.9, 6.95, 3.7), P.glowAmber, M.Neon, nil, { NoShadow = true })
-	b:light(beacon, "Point", P.glowAmber, 0.8, 9)
+	b:box("RoofLampLens", V3(3.4, 0.2, 0.12), V3(0, 6.9, -2.89), P.lens, M.Metal, nil, { NoShadow = true })
+	b:cyl("Beacon", "y", 0.5, 0.7, V3(1.9, 6.95, 3.7), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 	b:cyl("SpareTire", "y", 1.1, 3.2, V3(0, 7.2, 1.4), P.tire, M.Rubber)
 	b:cyl("SpareRim", "y", 1.2, 1.7, V3(0, 7.2, 1.4), P.rustLight, M.CorrodedMetal)
 
@@ -459,7 +435,7 @@ local function buildTruck(b)
 	-- freight bed: walls, headboard, tailgate (4) + tail lamps (2)
 	for _, s in ipairs(SIDES) do
 		b:box("BedWall_" .. sideName(s), V3(0.3, 1.5, 10.0), V3(s * 2.4, 3.25, 11.4), P.rustDark, M.CorrodedMetal)
-		b:box("Taillight_" .. sideName(s), V3(0.6, 0.5, 0.15), V3(s * 2.0, 2.1, 16.5), P.glowRed, M.Neon, nil, { NoShadow = true })
+		b:box("Taillight_" .. sideName(s), V3(0.6, 0.5, 0.15), V3(s * 2.0, 2.1, 16.5), P.lensRed, M.Metal, nil, { NoShadow = true })
 	end
 	b:box("Headboard", V3(4.8, 2.2, 0.3), V3(0, 3.6, 6.4), P.rust, M.CorrodedMetal)
 	b:box("Tailgate", V3(4.8, 1.4, 0.3), V3(0, 3.2, 16.3), P.rust, M.CorrodedMetal)
@@ -486,7 +462,7 @@ local function buildTruck(b)
 end
 
 ----------------------------------------------------------------------
--- CACHE  (stylish field case, yellow lid, glowy latch)   <= 14 parts
+-- CACHE  (oxidized field case, ochre lid and exposed latch)   <= 14 parts
 ----------------------------------------------------------------------
 local function buildCache(b)
 	local P = PAL
@@ -496,21 +472,20 @@ local function buildCache(b)
 	end
 	b:box("Body", V3(3.5, 1.3, 2.3), V3(0, 0.95, 0), P.steel, M.DiamondPlate) -- 4
 	b:box("BodyBand", V3(3.56, 0.22, 2.36), V3(0, 0.56, 0), P.darkSteel, M.Metal) -- 5
-	b:box("Lid", V3(3.6, 0.8, 2.4), V3(0, 2.0, 0), P.yellow, M.Metal) -- 6
+	b:box("Lid", V3(3.6, 0.8, 2.4), V3(0, 2.0, 0), P.yellow, M.CorrodedMetal) -- 6
 	b:box("LidStripe", V3(3.3, 0.1, 0.6), V3(0, 2.42, 0.6), P.black, M.Metal) -- 7 hazard band
 	b:cyl("Hinge", "x", 3.0, 0.3, V3(0, 1.62, 1.2), P.gun, M.Metal) -- 8
-	b:box("LidSeam", V3(3.5, 0.07, 0.07), V3(0, 1.64, -1.2), P.glowCyan, M.Neon, nil, { NoShadow = true }) -- 9
+	b:box("LidSeam", V3(3.5, 0.07, 0.07), V3(0, 1.64, -1.2), P.clasp, M.Metal, nil, { NoShadow = true }) -- 9
 	b:box("LatchHousing", V3(0.9, 0.9, 0.3), V3(0, 1.55, -1.3), P.darkSteel, M.Metal) -- 10
-	local latch = b:box("Latch", V3(0.5, 0.45, 0.12), V3(0, 1.55, -1.5), P.glowCyan, M.Neon, nil, { NoShadow = true }) -- 11
+	b:box("Latch", V3(0.5, 0.45, 0.12), V3(0, 1.55, -1.5), P.clasp, M.Metal, nil, { NoShadow = true }) -- 11
 	for _, s in ipairs(SIDES) do -- 12-13 handle posts
 		b:box("HandlePost_" .. sideName(s), V3(0.2, 0.35, 0.2), V3(s * 0.8, 2.55, 0), P.gun, M.Metal)
 	end
 	b:box("Handle", V3(1.8, 0.2, 0.22), V3(0, 2.75, 0), P.leatherDark, M.Leather) -- 14
-	b:light(latch, "Point", P.glowCyan, 1.1, 8)
 end
 
 ----------------------------------------------------------------------
--- LOCKER  (industrial standing locker, mint indicator glow)
+-- LOCKER  (industrial standing locker, seized door)
 ----------------------------------------------------------------------
 local function buildLocker(b)
 	local P = PAL
@@ -525,35 +500,35 @@ local function buildLocker(b)
 		local n = sideName(s)
 		b:box("Door_" .. n, V3(1.5, 6.0, 0.18), V3(s * 0.83, 3.7, -1.19), doorCol, M.CorrodedMetal)
 		b:box("VentPanel_" .. n, V3(1.1, 0.8, 0.06), V3(s * 0.83, 6.1, -1.31), P.black, M.Metal)
-		b:box("VentGlow_" .. n, V3(0.9, 0.07, 0.04), V3(s * 0.83, 5.55, -1.31), P.glowMint, M.Neon, nil, { NoShadow = true })
+		b:box("VentStrip_" .. n, V3(0.9, 0.07, 0.04), V3(s * 0.83, 5.55, -1.31), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 		b:box("Handle_" .. n, V3(0.14, 1.3, 0.22), V3(s * 0.3, 3.5, -1.4), P.brass, M.Metal)
-		b:box("LightStrip_" .. n, V3(0.1, 5.2, 0.1), V3(s * 1.66, 3.7, -1.12), P.glowMint, M.Neon, nil, { NoShadow = true })
+		b:box("Patina_" .. n, V3(0.1, 5.2, 0.1), V3(s * 1.66, 3.7, -1.12), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 		b:box("SideRib_A_" .. n, V3(0.14, 5.6, 0.35), V3(s * 1.74, 3.7, -0.5), P.steel, M.Metal)
 		b:box("SideRib_B_" .. n, V3(0.14, 5.6, 0.35), V3(s * 1.74, 3.7, 0.5), P.steel, M.Metal)
 	end
-	b:box("DoorSeam", V3(0.1, 5.6, 0.08), V3(0, 3.7, -1.3), P.glowMint, M.Neon, nil, { NoShadow = true })
+	b:box("DoorSeam", V3(0.1, 5.6, 0.08), V3(0, 3.7, -1.3), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 
 	-- keypad + screen on the right door
 	b:box("KeypadPanel", V3(0.6, 0.95, 0.08), V3(1.2, 4.7, -1.32), P.black, M.Metal)
-	b:box("KeypadScreen", V3(0.4, 0.25, 0.04), V3(1.2, 4.95, -1.37), P.glowMint, M.Neon, nil, { NoShadow = true })
+	b:box("KeypadScreen", V3(0.4, 0.25, 0.04), V3(1.2, 4.95, -1.37), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 	b:box("KeypadButtons", V3(0.4, 0.4, 0.04), V3(1.2, 4.5, -1.37), P.gun, M.Metal)
 
 	-- stencilled id plate
 	local plate = b:box("IdPlate", V3(1.0, 0.5, 0.05), V3(-0.85, 5.1, -1.31), P.cream, M.SmoothPlastic)
 	label(plate, "LKR-07", Enum.NormalId.Front, P.darkSteel, Enum.Font.Code)
 
-	-- rooftop status lamps
-	local lamp
-	for i = -1, 1 do
-		local l = b:cyl("StatusLamp_" .. (i + 2), "y", 0.3, 0.45, V3(i * 0.9, 7.45, -0.6), P.glowMint, M.Neon, nil, { NoShadow = true })
-		if i == 0 then
-			lamp = l
-		end
+	-- Sheared feed-throughs and a sprung latch.
+	for i=-1,1 do
+		b:cyl("Terminal_" .. (i+2), "y", 0.31, 0.46, V3(i*.9,7.43,-.6), P.rustDark, M.CorrodedMetal)
 	end
-	b:light(lamp, "Point", P.glowMint, 1.0, 12)
+	b:box("Torn latch", V3(1.34,.21,.18), V3(0,3.38,-1.59), P.rustLight, M.CorrodedMetal, V3(0,0,-19))
+	for i=1,4 do
+		local h=.35+.21*(i%3)
+		b:box("Oxide stain", V3(.11,h,.06), V3(-1.39+i*.52,5.89-h*.5,-1.31), P.rustDark, M.CorrodedMetal)
+	end
 
-	-- base glow + conduit
-	b:box("BaseGlow", V3(3.0, 0.08, 0.06), V3(0, 0.3, -1.38), P.glowMint, M.Neon, nil, { NoShadow = true })
+	-- base trim + conduit
+	b:box("BaseTrim", V3(3.0, 0.08, 0.06), V3(0, 0.3, -1.38), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 	b:cyl("Conduit", "y", 6.4, 0.28, V3(1.95, 3.7, 0.7), P.gun, M.Metal)
 	b:cyl("ConduitClamp_Top", "y", 0.3, 0.45, V3(1.95, 6.3, 0.7), P.brass, M.Metal)
 	b:cyl("ConduitClamp_Bottom", "y", 0.3, 0.45, V3(1.95, 1.1, 0.7), P.brass, M.Metal)
@@ -569,7 +544,7 @@ local function buildAtlas(b)
 
 	-- display stand
 	b:cyl("Plinth", "y", 0.8, 9.5, V3(0, 0.4, 0), P.darkSteel, M.DiamondPlate)
-	b:cyl("PlinthGlowRing", "y", 0.1, 8.2, V3(0, 0.82, 0), P.glowMint, M.Neon, nil, { NoShadow = true })
+	b:cyl("PlinthTrimRing", "y", 0.1, 8.2, V3(0, 0.82, 0), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 	b:cyl("PlinthTop", "y", 0.2, 7.6, V3(0, 0.9, 0), P.steel, M.Metal)
 	for _, s in ipairs(SIDES) do
 		local n = sideName(s)
@@ -600,7 +575,7 @@ local function buildAtlas(b)
 	b:box("Pelvis", V3(3.6, 1.1, 2.0), V3(0, 8.7, 0), P.steel, M.Metal)
 	b:box("Belt", V3(3.8, 0.35, 2.2), V3(0, 9.4, 0), P.brass, M.Metal)
 	b:box("Fauld", V3(2.2, 1.4, 0.35), V3(0, 8.3, -1.1), plate, M.CorrodedMetal)
-	b:box("BeltBuckle", V3(0.5, 0.4, 0.1), V3(0, 9.4, -1.15), P.glowAmber, M.Neon, nil, { NoShadow = true })
+	b:box("BeltBuckle", V3(0.5, 0.4, 0.1), V3(0, 9.4, -1.15), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 
 	-- torso
 	b:box("Abdomen", V3(2.6, 1.2, 1.6), V3(0, 10.0, 0), P.darkSteel, M.Metal)
@@ -609,14 +584,13 @@ local function buildAtlas(b)
 		b:box("Pectoral_" .. sideName(s), V3(1.7, 1.6, 0.4), V3(s * 0.95, 12.2, -1.3), P.brass, M.Metal, V3(-12, 0, 0))
 	end
 	b:cyl("ReactorRing", "z", 0.3, 1.5, V3(0, 11.2, -1.25), P.darkSteel, M.Metal)
-	local core = b:cyl("ReactorCore", "z", 0.2, 1.0, V3(0, 11.2, -1.45), P.glowAmber, M.Neon, nil, { NoShadow = true })
-	b:light(core, "Point", P.glowAmber, 1.4, 18)
+	b:cyl("ReactorCore", "z", 0.2, 1.0, V3(0, 11.2, -1.45), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 	b:box("Gorget", V3(2.4, 0.7, 1.8), V3(0, 13.55, -0.1), P.steel, M.Metal)
 
 	-- power pack
 	b:box("PowerPack", V3(2.8, 3.2, 1.5), V3(0, 11.7, 1.9), P.gun, M.Metal)
-	b:box("PackVent_1", V3(2.2, 0.12, 0.06), V3(0, 12.6, 2.68), P.glowAmber, M.Neon, nil, { NoShadow = true })
-	b:box("PackVent_2", V3(2.2, 0.12, 0.06), V3(0, 12.0, 2.68), P.glowAmber, M.Neon, nil, { NoShadow = true })
+	b:box("PackVent_1", V3(2.2, 0.12, 0.06), V3(0, 12.6, 2.68), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
+	b:box("PackVent_2", V3(2.2, 0.12, 0.06), V3(0, 12.0, 2.68), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 	for _, s in ipairs(SIDES) do
 		b:cyl("PackStack_" .. sideName(s), "y", 2.2, 0.5, V3(s * 1.0, 13.6, 2.2), P.darkSteel, M.Metal)
 	end
@@ -627,10 +601,7 @@ local function buildAtlas(b)
 		local x = s * 2.8
 		b:ball("Pauldron_" .. n, 2.6, V3(s * 2.7, 13.0, 0), plateDark, M.CorrodedMetal)
 		b:box("PauldronCap_" .. n, V3(2.2, 0.35, 2.2), V3(s * 2.7, 14.0, 0), plate, M.Metal, V3(0, 0, -s * 12))
-		local lamp = b:cyl("ShoulderLamp_" .. n, "z", 0.3, 0.5, V3(s * 2.9, 13.1, -1.35), P.glowMint, M.Neon, nil, { NoShadow = true })
-		if s > 0 then
-			b:light(lamp, "Point", P.glowMint, 0.7, 7)
-		end
+		b:cyl("ShoulderLamp_" .. n, "z", 0.3, 0.5, V3(s * 2.9, 13.1, -1.35), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 		b:box("UpperArm_" .. n, V3(1.2, 2.3, 1.3), V3(x, 11.1, 0), plate, M.CorrodedMetal)
 		b:ball("Elbow_" .. n, 1.3, V3(x, 9.8, 0), P.steel, M.Metal)
 		b:box("Forearm_" .. n, V3(1.3, 2.4, 1.4), V3(x, 8.5, 0), plateDark, M.CorrodedMetal)
@@ -643,8 +614,7 @@ local function buildAtlas(b)
 	b:cyl("Neck", "y", 0.8, 1.0, V3(0, 13.9, 0), P.darkSteel, M.Metal)
 	b:box("Helmet", V3(2.2, 2.0, 2.3), V3(0, 14.9, -0.1), plate, M.CorrodedMetal)
 	b:box("Faceplate", V3(1.9, 1.3, 0.3), V3(0, 14.8, -1.3), P.darkSteel, M.Metal)
-	local visor = b:box("Visor", V3(1.5, 0.28, 0.1), V3(0, 15.0, -1.5), P.glowAmber, M.Neon, nil, { NoShadow = true })
-	b:light(visor, "Point", P.glowAmber, 0.8, 8)
+	b:box("Visor", V3(1.5, 0.28, 0.1), V3(0, 15.0, -1.5), P.glass, M.Glass, nil, { NoShadow = true })
 	b:box("ChinGuard", V3(1.4, 0.7, 0.5), V3(0, 14.1, -1.15), P.steel, M.Metal)
 	b:box("HelmetCrest", V3(0.35, 0.9, 2.0), V3(0, 16.15, 0), P.brass, M.Metal)
 	for _, s in ipairs(SIDES) do
@@ -669,19 +639,18 @@ local function buildFlag(b)
 	b:cyl("PoleCollar", "y", 1.4, 1.2, V3(0, 1.5, 0), P.darkSteel, M.Metal)
 	b:cyl("PoleCollarBand", "y", 0.2, 1.4, V3(0, 2.1, 0), P.brass, M.Metal)
 
-	-- pole, finial, claim beacon
+	-- pole, finial and stub
 	b:cyl("Pole", "y", 16, 0.45, V3(0, 9.0, 0), P.gun, M.Metal)
 	b:ball("Finial", 0.9, V3(0, 17.3, 0), P.brass, M.Metal)
-	local tip = b:cyl("ClaimBeacon", "y", 0.8, 0.24, V3(0, 18.1, 0), P.glowAmber, M.Neon, nil, { NoShadow = true })
-	b:light(tip, "Point", P.glowAmber, 1.2, 16)
+	b:cyl("ClaimStub", "y", 0.8, 0.24, V3(0, 18.1, 0), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 
 	-- cloth: four segments with a little ripple and a swallow-tail
-	local heights = { 4.4, 4.2, 3.9, 3.4 }
+	local heights = { 4.4, 4.2, 3.9, 2.75 }
 	local wobble = { 3, -5, 6, -4 }
 	for i = 1, 4 do
 		local h = heights[i]
 		local x = 0.3 + 0.9 + (i - 1) * 1.7
-		b:box("Cloth_" .. i, V3(1.85, h, 0.12), V3(x, 16.2 - h / 2 - (i - 1) * 0.08, 0), P.red, M.Fabric, V3(0, wobble[i], 0))
+		b:box("Cloth_" .. i, V3(1.85, h, 0.12), V3(x, 16.2 - h / 2 - (i - 1) * 0.08, 0), if i==4 then P.rustDark else P.red, M.Fabric, V3(0, wobble[i], 0))
 	end
 	b:box("ClothHem", V3(7.0, 0.25, 0.2), V3(3.8, 16.25, 0), P.brass, M.Metal)
 	b:box("ClothBack", V3(2.4, 0.5, 0.06), V3(3.5, 14.0, 0.12), P.cream, M.Fabric)
@@ -689,6 +658,10 @@ local function buildFlag(b)
 		b:box("PoleClip_" .. y, V3(0.7, 0.3, 0.7), V3(0.2, y, 0), P.brass, M.Metal)
 	end
 
+	-- Strips of old canvas still caught by the top seam.
+	for i=0,2 do
+		b:box("Canvas tear", V3(1.2-.22*i, .47, .11), V3(7.45-.09*i,15.72-.84*i,.04), P.red, M.Fabric, V3(0,8*i,-11*i))
+	end
 	-- lone-star emblem: five crossing blades
 	for i = 0, 4 do
 		b:box("StarBlade_" .. (i + 1), V3(0.3, 2.5, 0.05), V3(3.4, 14.0, -0.17), P.cream, M.SmoothPlastic, V3(0, 0, i * 36))
@@ -719,15 +692,15 @@ local function buildMerchant(b)
 		local x = -3.85 + i * 1.1
 		local col = (i % 2 == 0) and P.rust or P.cream
 		b:box("Awning_" .. (i + 1), V3(1.1, 0.18, 6.9), V3(x, 7.15, 0.1), col, M.Fabric, tilt)
-		b:box("Valance_" .. (i + 1), V3(1.1, 0.7, 0.1), V3(x, 6.2, -3.3), col, M.Fabric, nil)
+		b:box("Valance_" .. (i + 1), V3(1.1, 0.52+.13*(i%3), 0.1), V3(x, 6.2, -3.3), col, M.Fabric, V3(0,0,if i==4 then -15 else 0))
 	end
 
 	-- back wall + shelves + goods
 	b:box("BackWall", V3(8.2, 6.0, 0.3), V3(0, 3.0, 3.3), P.woodDark, M.WoodPlanks)
 	b:box("ShelfLow", V3(7.2, 0.25, 1.2), V3(0, 2.9, 2.6), P.wood, M.Wood)
 	b:box("ShelfHigh", V3(7.2, 0.25, 1.2), V3(0, 4.6, 2.6), P.wood, M.Wood)
-	b:cyl("Jar_Amber", "y", 0.9, 0.6, V3(-2.6, 3.5, 2.6), P.glowAmber, M.Neon, nil, { NoShadow = true })
-	b:cyl("Jar_Mint", "y", 0.9, 0.6, V3(2.4, 5.2, 2.6), P.glowMint, M.Neon, nil, { NoShadow = true })
+	b:cyl("Jar_Amber", "y", 0.9, 0.6, V3(-2.6, 3.5, 2.6), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
+	b:cyl("Jar_Mint", "y", 0.9, 0.6, V3(2.4, 5.2, 2.6), P.verdigris, M.CorrodedMetal, nil, { NoShadow = true })
 	b:cyl("Jar_Glass", "y", 0.9, 0.6, V3(-1.2, 5.2, 2.6), P.glass, M.Glass, nil, { T = 0.4 })
 	b:box("GoodsCrate", V3(1.3, 0.9, 1.0), V3(1.3, 3.45, 2.6), P.woodPale, M.WoodPlanks)
 	b:box("GoodsBolt", V3(2.2, 0.8, 0.8), V3(-2.3, 5.1, 2.6), P.teal, M.Fabric)
@@ -748,8 +721,7 @@ local function buildMerchant(b)
 
 	-- hanging lantern
 	b:box("LanternCord", V3(0.06, 1.1, 0.06), V3(2.9, 5.9, -2.2), P.black, M.Fabric)
-	local lantern = b:cyl("Lantern", "y", 0.9, 0.7, V3(2.9, 5.0, -2.2), P.glowAmber, M.Neon, nil, { NoShadow = true })
-	b:light(lantern, "Point", P.glowAmber, 1.3, 20)
+	b:cyl("Lantern", "y", 0.9, 0.7, V3(2.9, 5.0, -2.2), P.amber, M.CorrodedMetal, nil, { NoShadow = true })
 
 	-- hanging pots
 	for i = 1, 3 do

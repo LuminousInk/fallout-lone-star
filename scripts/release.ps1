@@ -5,5 +5,5 @@ Set-Location (Join-Path $PSScriptRoot '..')
 if($LASTEXITCODE){throw 'Simulation failed'}
 & .\.tools\lune.exe run scripts/preview.luau build/Runtime.rbxl build/Release.rbxl
 if($LASTEXITCODE){throw 'Preview failed'}
-Copy-Item -LiteralPath build/Release.rbxl -Destination FalloutLoneStar.rbxl -Force
-(Get-FileHash FalloutLoneStar.rbxl).Hash + '  FalloutLoneStar.rbxl' | Set-Content -LiteralPath reports/sha256.txt
+Copy-Item -LiteralPath build/Release.rbxl -Destination FalloutLoneStar-Roundhouse.rbxl -Force
+(Get-FileHash FalloutLoneStar-Roundhouse.rbxl).Hash + '  FalloutLoneStar-Roundhouse.rbxl' | Set-Content -LiteralPath reports/roundhouse-sha256.txt

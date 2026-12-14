@@ -3,7 +3,7 @@
 -- <absolute path to this file> --outputFile <log> --quitAfterExecution
 -- The only permanent output is the log line prefixed LONESTAR_COOP.
 local CLIENT_COUNT = 2 -- change to 4 for the full party
-local SIGNAL = "_DrylineCoopProbe"
+local SIGNAL = "_RoundhouseCoopProbe"
 local http = game:GetService("HttpService")
 local test = game:GetService("StudioTestService")
 local created = {}
@@ -11,7 +11,7 @@ local created = {}
 local clientSource = [==[
 local RS = game:GetService("ReplicatedStorage")
 local player = game:GetService("Players").LocalPlayer
-local signal = RS:WaitForChild("_DrylineCoopProbe",15)
+local signal = RS:WaitForChild("_RoundhouseCoopProbe",15)
 if not signal or not game:GetService("RunService"):IsStudio() then return end
 local seq,shots = 0,0
 local function protect(fn,...)
@@ -21,6 +21,12 @@ end
 protect(function()
 	local dispatch = assert(RS:WaitForChild("Dispatch",20),"Dispatch missing")
 	local function sample(s)
+        if not s.deployed then
+            if s.leader or s.town.name~="" then
+                dispatch:FireServer("Deploy",{id=if s.leader then 3 else 9,name="Coyote Yard",difficulty=1,flagBase=2,flagInk=3,flagMark=5})
+            end
+            return
+        end
 		local char = player.Character
 		local h = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -48,7 +54,7 @@ protect(function()
 		local gui=player:FindFirstChildOfClass("PlayerGui")
 		seq+=1
 		signal:FireServer("state",{
-			name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
+			deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
 			uid=uid, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
@@ -80,7 +86,7 @@ local test=game:GetService("StudioTestService")
 local http=game:GetService("HttpService")
 local players=game:GetService("Players")
 local rs=game:GetService("ReplicatedStorage")
-local signal=rs:WaitForChild("_DrylineCoopProbe")
+local signal=rs:WaitForChild("_RoundhouseCoopProbe")
 local n=signal:GetAttribute("Clients")
 local reports,notices,checks={},{},{}
 local started=os.clock()
@@ -147,7 +153,10 @@ local function exercise()
 	assert(leader,"No settlement leader")
 	local first=reports[leader]
 	assert(first.day==1 and first.phase<=2 and first.uid==0,"Expected a fresh Studio campaign")
-	local catalog=require(rs.Shared.Catalog)
+	all("Chosen origins and a dry, unpowered settlement",6,function(s)
+        return s.deployed and s.settlement=="Coyote Yard" and s.flag==5 and s.power==0 and s.water==0 and s.pop==0 and s.count==0 and s.class==(if s.leader then 3 else 9)
+    end)
+    local catalog=require(rs.Shared.Catalog)
 	local cost=catalog.buildings[1][4]
 	command("Sprint",{on=true})
 	all("Sprint replicated",5,function(s,pl)
@@ -161,7 +170,13 @@ local function exercise()
 		return s.uid>0 and s.uid==reports[leader].uid and s.visible and s.count==first.count+1 and s.scrap==first.scrap-cost
 	end)
 	local builtUid=reports[leader].uid
-	local phase=reports[leader].phase
+	task.wait(.35)
+    signal:FireClient(leader,"Repair",{})
+    all("Rebuild the shed",6,function(s) return s.roof and s.scrap==20 end)
+    task.wait(.35)
+    signal:FireClient(leader,"Build",{id=8,x=15,z=53,r=0})
+    all("Well without power",6,function(s) return s.water==4 and s.power==0 and s.scrap==6 end)
+    local phase=reports[leader].phase
 	-- Use the real player vote for all preparation phases. Only the completed
 	-- siege timer below is advanced by Studio's test hook.
 	for nextPhase=phase+1,4 do
@@ -176,7 +191,7 @@ local function exercise()
 	end)
 	workspace:SetAttribute("AdvancePhase",true)
 	all("Day two income and persistent wall",8,function(s)
-		return s.day==2 and s.phase==1 and s.caps>first.caps and s.uid==builtUid and s.visible
+		return s.day==2 and s.pop==3 and s.market and s.phase==1 and s.caps>first.caps and s.uid==builtUid and s.visible
 	end)
 	-- Dawn's income lets every player buy slot two through the regular store.
 	command("Buy",{id=4})
@@ -214,7 +229,7 @@ local function run()
 	attach("LocalScript",SIGNAL,game:GetService("StarterPlayer").StarterPlayerScripts,clientSource)
 	local complete,ok,result=false,false,nil
 	task.spawn(function()
-		ok,result=pcall(function() return test:ExecuteMultiplayerTestAsync(CLIENT_COUNT,"DrylineCoop") end)
+		ok,result=pcall(function() return test:ExecuteMultiplayerTestAsync(CLIENT_COUNT,"RoundhouseCoop") end)
 		complete=true
 	end)
 	local limit=os.clock()+135

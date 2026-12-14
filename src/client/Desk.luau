@@ -1,241 +1,355 @@
 --!nonstrict
--- One shared interface for field logistics, squad orders, map and the building catalogue.
+-- All field panels share one case and display. Local drafts never own the
+-- settlement, inventory, classes, votes or campaign record.
 local Shared=game:GetService("ReplicatedStorage").Shared
 local C,R=require(Shared.Catalog),require(Shared.Rules)
 local Studio=game:GetService("RunService"):IsStudio()
+local YM=require(script.Parent.Yardmaster)
+local Chart=require(script.Parent.RailChart)
+local Roster=require(script.Parent.Roster)
 local Desk={}
-local rgb=Color3.fromRGB
-local ink,shade,brass,mint,paper,dust=rgb(17,27,28),rgb(30,45,45),rgb(255,191,86),rgb(141,218,191),rgb(245,237,211),rgb(170,188,179)
-local function place(o,x,y,w,h)
- o.Position=UDim2.fromOffset(x,y) o.Size=UDim2.fromOffset(w,h)
- return o
+local rect,label,button=YM.rect,YM.label,YM.button
+local ink,green,paper,dust,dim,amber=YM.ink,YM.phosphor,YM.paper,YM.soft,YM.dim,YM.warning
+local right,center=Enum.TextXAlignment.Right,Enum.TextXAlignment.Center
+local pages={"Skills","Trade","Map","Crew","Town","Build","Pacts","Decisions","Fieldbook"}
+local captions={"STATUS","PACK","MAP","CREW","YARD","BUILD","RADIO","LOG","GUIDE"}
+
+local function rail(parent,h)
+	local f=Instance.new("ScrollingFrame")
+	f.Size=UDim2.fromScale(1,1)
+	f.CanvasSize=UDim2.fromOffset(0,h)
+	f.BorderSizePixel=0
+	f.BackgroundTransparency=1
+	f.ScrollBarThickness=5
+	f.ScrollBarImageColor3=green
+	f.ScrollingDirection=Enum.ScrollingDirection.Y
+	f.Parent=parent
+	return f
 end
-local function rect(parent,x,y,w,h,c)
- local o=Instance.new("Frame") o.BackgroundColor3=c o.BorderSizePixel=0 o.Parent=parent
- return place(o,x,y,w,h)
+local function card(host,y,title,body,cmd,cb,mark)
+	local row=rect(host,3,y,880,61,ink,1)
+	label(row,6,0,663,27,title,19,paper,true).TextTruncate=Enum.TextTruncate.AtEnd
+	label(row,7,25,667,28,body,16,dust).TextTruncate=Enum.TextTruncate.AtEnd
+	if cmd then button(row,686,5,185,41,cmd,cb,mark) end
+	rect(row,6,56,862,1,dim,.36)
+	return row
 end
-local function label(parent,x,y,w,h,str,size,col,bold)
- local t=Instance.new("TextLabel")
- t.Font=if bold then Enum.Font.GothamBold else Enum.Font.GothamMedium
- t.BackgroundTransparency=1 t.TextSize=size t.TextColor3=col or paper
- t.TextXAlignment=Enum.TextXAlignment.Left t.Text=tostring(str) t.Parent=parent
- return place(t,x,y,w,h)
+local function townName(t)
+	return if t.name and t.name~="" then t.name else C.locations[1].name
 end
-local function button(parent,x,y,w,h,text,handler,marked)
- local b=Instance.new("TextButton")
- b.Name=string.sub(text,1,45) b.Font=Enum.Font.GothamBold
- b.BorderSizePixel=0 b.TextSize=14 b.Text=text
- b.TextColor3=if marked then ink else paper b.BackgroundColor3=if marked then brass else shade
- b.AutoButtonColor=false b.Parent=parent
- b.MouseEnter:Connect(function() b.TextColor3=ink b.BackgroundColor3=if text=="" then rgb(53,87,81) else mint end)
- b.MouseLeave:Connect(function() b.TextColor3=if marked then ink else paper b.BackgroundColor3=if marked then brass else shade end)
- b.Activated:Connect(handler)
- return place(b,x,y,w,h)
+local function logbook(panel,s,ctx)
+	local t=s.town
+	local name=townName(t)
+	label(panel,5,0,656,30,if t.won then "END OF THE LINE   /   THE CREW'S DECISIONS" else "DECISIONS   /   DISPATCH RECORD",21,paper,true)
+	button(panel,692,0,190,34,"BACK TO YARD",ctx.close,true)
+	local summary=if t.faction>0 then C.factions[t.faction].name else "Independent"
+	label(panel,5,34,880,27,("%s   /   %s   /   %d settlers   /   Day %d"):format(name,summary,t.pop,t.day),17,dust)
+	rect(panel,5,68,877,1,dim)
+	local f=rect(panel,0,77,894,350,ink,1)
+	local y=0
+	for i,line in (s.decisions or {}) do
+		if i>8 then break end
+		if ((line.choice or 0)>0 and line.day>0 and (i~=1 or s.p.spoken)) or t.won then
+			local day=if line.day>0 then ("DAY %02d"):format(line.day) else "MISSED"
+			label(f,2,y,68,36,day,15,dust)
+			rect(f,68,y-4,2,43,dim)
+			rect(f,65,y+14,8,8,if line.day>0 then green else dim).Rotation=45
+			label(f,85,y,196,36,string.upper(line.title),16,paper,true).TextWrapped=true
+			local step=math.floor(600/math.max(1,math.min(#line.options,4)))
+			for n,text in line.options do
+				if n>4 then break end
+				local chosen=line.choice==n
+				local choice=rect(f,284+(n-1)*step,y,step-6,36,if chosen then green else ink,if chosen then 0 else .39)
+				YM.rim(choice,if chosen then green else dim)
+				label(choice,3,0,step-12,36,text,16,if chosen then ink else dust,chosen,center).TextWrapped=true
+			end
+			y+=43
+		end
+	end
+	if y==0 then
+		label(f,0,58,874,41,"NO DECISIONS FILED",20,green,true,center)
+		label(f,0,100,874,40,"Your crew’s choices will appear here as the story unfolds.",17,dust,false,center)
+	end
 end
-local pages={"Map","Build","Town","Trade","Crew","Pacts","Skills","Fieldbook"}
+
 function Desk.new(gui,ctx)
- local modal=Instance.new("TextButton")
- modal.Name="Operations" modal.Text="" modal.Visible=false modal.Size=UDim2.fromScale(1,1) modal.BorderSizePixel=0
- modal.AutoButtonColor=false modal.Modal=true modal.BackgroundColor3=ink modal.BackgroundTransparency=.38 modal.Parent=gui
- local root=rect(modal,0,0,940,574,ink)
- root.AnchorPoint=Vector2.new(.5,.5) root.Position=UDim2.fromScale(.5,.52)
- local scale=Instance.new("UIScale") scale.Parent=root
- local function resize() scale.Scale=math.min(1.25,(gui.AbsoluteSize.X-36)/940,(gui.AbsoluteSize.Y-58)/574) end
- gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize) resize()
- rect(root,0,0,940,4,brass)
- label(root,24,9,410,50,"★   DRYLINE   /   FIELD OFFICE",18,paper,true)
- local balance=label(root,310,12,544,46,"",15,mint,true) balance.TextXAlignment=Enum.TextXAlignment.Right
- button(root,873,15,43,35,"X",ctx.close,false)
- local bar=rect(root,20,62,900,38,ink)
- local panel=rect(root,22,112,896,437,ink)
- local api={page=nil}
+	local shell=YM.create(gui)
+	local bar,panel=shell.nav,shell.panel
+	local api={page=nil}
+	local saveBox,roster,chartRoot,chartUpdate
+	local cached,last="",nil
+	local function send(act,id,mode)
+		return function() ctx.send(act,{id=id,mode=mode}) end
+	end
+	local function isForm()
+		return api.page=="Register" or api.page=="Identity"
+	end
+	local function draw()
+		local page=api.page
+		local s=ctx.state()
+		if not s or not page then return end
+		saveBox=nil
+		if chartRoot then chartRoot.Parent=nil end
+		bar:ClearAllChildren()
+		panel:ClearAllChildren()
+		shell.refresh(s,C.phases[s.town.phase])
+		local p,t,g=s.p,s.town,s.grid
+		local roles=if isForm() then {"BACK","CHANGE","NEXT","SIGN ON"} else {"STATUS","ROUTE","SWITCH","DISPATCH"}
+		for i,b in shell.keys do b.Text=roles[i] end
+		if isForm() then
+			roster.draw(bar,panel)
+			shell.tune(if roster.stage==2 then 8 else 2)
+			return
+		end
+		for i,pageName in pages do
+			local x=3+(i-1)*99
+			local tab=button(bar,x,2,95,28,captions[i],function() api.open(pageName) end,page==pageName)
+			tab.TextSize=18
+			tab.Name=pageName
+			if page~=pageName then
+				local border=tab:FindFirstChildOfClass("UIStroke")
+				if border then border.Transparency=1 end
+				tab.BackgroundTransparency=.74
+				tab.MouseEnter:Connect(function() tab.BackgroundTransparency=0 end)
+				tab.MouseLeave:Connect(function() tab.BackgroundTransparency=.74 end)
+			end
+		end
+		shell.tune(table.find(pages,page) or 1)
+		if page=="Build" then
+			local f=rail(panel,6*81)
+			for i,row in C.buildings do
+				local x,y=5+(i-1)%3*295,5+math.floor((i-1)/3)*81
+				local locked=i>=10 and i<=12 and not t.generator
+				local b=button(f,x,y,284,71,"",function()
+					if locked then ctx.notify("Bring locomotive No. 6 online at the Roundhouse first.")
+					else ctx.place(i) end
+				end,false)
+				b.Name=row[1]
+				label(b,9,2,201,26,row[1],17,paper,true)
+				label(b,9,28,267,20,row[6],14,dust).TextTruncate=Enum.TextTruncate.AtEnd
+				local attr=if row[7]>0 then row[7].." MW" else row[2].." × "..row[3].." STUDS"
+				label(b,9,49,260,18,if locked then "REQUIRES NO. 6 ONLINE" else attr,14,if locked then amber else dust)
+				local cost=R.cost(p,row[4])
+				label(b,185,2,89,25,cost.." SCRAP",15,if cost>t.scrap then amber else green,true,right)
+			end
+		elseif page=="Map" then
+			if not chartRoot then
+				chartRoot=rect(panel,0,0,896,428,ink,1)
+				chartUpdate=Chart.draw(chartRoot,s,ctx)
+			else
+				chartRoot.Parent=panel
+				chartUpdate(s,true)
+			end
+		elseif page=="Town" then
+			local f=rail(panel,199+#s.buildings*66)
+			label(f,7,0,592,35,string.upper(townName(t)),22,paper,true).TextTruncate=Enum.TextTruncate.AtEnd
+			button(f,615,1,262,31,if s.leader and not t.won then "EDIT NAME AND FLAG" else "VIEW YARD COLORS",function() api.open("Identity") end)
+			label(f,7,37,873,23,("Beds %d/%d    Water %d    Food %d    Grid %d/%d MW    Idle %d    Mood %d%%"):format(t.pop,g.beds,g.water,g.food,g.load,g.power,g.staff,g.happiness),17,green,true)
+			label(f,7,60,870,24,("Daily income +%d caps     Power shortfall %d MW     Work priority"):format(g.income,g.demand-g.load),15,dust)
+			for i,job in C.jobs do button(f,7+(i-1)*125,90,116,35,job,send("Job",i),t.job==i) end
+			button(f,558,90,318,35,if not t.shed then "Repair roof   /   12 scrap" else ("Repair yard   %d / %d"):format(t.core,t.maxCore),send("Repair"),true)
+			label(f,7,134,268,37,"DAWN PRODUCTION",16,dust,true)
+			for i,mode in C.recipes do button(f,213+(i-1)*150,136,142,34,mode,send("Recipe",i),t.recipe==i) end
+			for i,b in s.buildings do
+				local row=C.buildings[b.id]
+				local y=187+(i-1)*66
+				rect(f,5,y,866,1,dim,.21)
+				label(f,8,y+2,344,30,row[1].."   T"..b.tier.."   ["..b.x..", "..b.z.."]",17,paper,true)
+				local on=table.find(s.online,b.uid)~=nil
+				label(f,8,y+30,340,23,math.ceil(b.hp).." HP    "..(if b.off then "OFF" elseif on then "ONLINE" else "NEEDS POWER OR STAFF"),15,if on then green else amber)
+				for j,verb in {"Repair","Upgrade","Toggle","Remove"} do
+					local name=if j==2 then (if b.tier>=3 then "Max tier" else "Tier + "..row[4]*b.tier) elseif j==3 then (if b.off then "Enable" else "Disable") else verb
+					if j~=4 or s.leader then button(f,353+(j-1)*132,y+13,122,36,name,send("Service",b.uid,verb)) end
+				end
+			end
+		elseif page=="Trade" then
+			local f=rail(panel,639)
+			label(f,8,0,866,26,("PACK  %d/%d     %d MEDKITS     %d RESERVE     %d CAPS"):format(p.bag,R.capacity(p),p.meds,p.reserve,p.caps),18,green,true)
+			label(f,8,29,860,25,if t.market then "YARD EXCHANGE    /    Select an offer while inside the settlement." else "CLOSED   /   Provide a roof and water for the first band, or secure Hotel Settles.",16,if t.market then dust else amber)
+			local nextW=C.weapons[p.owned+1]
+			local items={{"Ammo parcel","45 reserve rounds",22},{"Field kit","Restore health with H",18},{"Salvage bundle","18 scrap for the yard",35},
+				{if nextW then nextW.name else "All equipment acquired",if nextW then nextW.style else "All five loadouts available",if nextW then nextW.cost else 0},
+				{"Contract guard","Crew leader pays 12 caps at each dawn",70},{"Armor plate","8% protection each   /   "..p.plates.." of 3",105}}
+			for i,it in items do
+				card(f,62+(i-1)*64,it[1],it[2],if it[3]>0 then R.price(p,it[3]).." caps" else nil,if t.market then send("Buy",i) else function() ctx.notify("Trade opens after the first band arrives or Hotel Settles is secured.") end,i==4 and t.market)
+			end
+			card(f,446,"Salvage shipment","Trade 10 town scrap for "..(15+p.stats[4]).." caps",if t.market then "Sell" else nil,send("Sell"))
+			card(f,510,"Atlas frame   /   T"..t.frameTier,if t.frame then "Restore and improve at a powered forge" else "Recover at The Sink",if t.frameTier<3 then "Forge "..(30+20*t.frameTier).." scrap" else "Max tier",send("Forge"),true)
+			if t.frameTier>0 then button(f,8,577,248,38,if p.armor then "Remove Atlas" else "Equip Atlas",send("Armor")) end
+		elseif page=="Crew" then
+			local f=rail(panel,352+#t.crew*43)
+			for i,order in C.orders do button(f,5+(i-1)*221,3,210,38,order,send("Order",i),t.order==i) end
+			label(f,5,51,870,28,"Secure districts to recruit companions. Contract guards are available in Pack.",16,dust)
+			local y=87
+			for i,l in C.locations do
+				if l.ally then
+					local hired=false
+					for _,u in t.crew do if u.kind==l.ally then hired=true end end
+					card(f,y,l.person.."   /   "..l.ally,l.name.."    /    "..l.reward,if hired then "In squad" elseif not t.claimed[i] then "Track district" else R.price(p,40).." caps",
+						function()
+							if hired then return end
+							if t.claimed[i] then send("Recruit",i)() else ctx.waypoint(i) ctx.close() end
+						end,t.claimed[i] and not hired)
+					y+=65
+				end
+			end
+			for i,u in t.crew do label(f,6,y+(i-1)*43,866,42,u.name.."    /    "..(if u.paid then "12 caps per dawn" else "Ally"),17,green,true) end
+		elseif page=="Pacts" then
+			label(panel,4,0,890,35,if t.faction==0 then "DAY 3   /   Secure the district, then vote for one charter." else "Sworn to "..C.factions[t.faction].name,20,paper,true)
+			label(panel,4,39,890,33,"The leader breaks ties. Other major alliances close for this campaign.",16,dust)
+			for i,faction in C.factions do
+				local target=faction.target
+				local available=t.day>=3 and t.claimed[target]
+				local bg=card(panel,84+(i-1)*113,faction.name,faction.bonus,if t.faction~=0 then (if t.faction==i then "Allied" else "Closed") elseif s.vote==i then "Vote cast" elseif available then "Vote for pact" else "Track district",
+					function()
+						if t.faction~=0 then return end
+						if available then send("Vote",i)() else ctx.waypoint(target) ctx.close() end
+					end,s.vote==i or t.faction==i)
+				label(bg,7,61,820,26,"Contract   /   "..C.locations[target].name.."   /   "..(if t.claimed[target] then "Secured" else "Clear the district and claim the site"),15,dust)
+			end
+		elseif page=="Skills" then
+			local class=C.classes[p.class]
+			local who=if class then class.name else "Crew"
+			label(panel,5,0,888,28,("%s  /  LEVEL %d   %d of %d XP   /   %d attribute points   %d perks"):format(who,p.level,p.xp,R.nextXP(p),p.points,p.perkPoints),17,paper,true)
+			for i,name in C.stats do
+				local y=37+(i-1)*55
+				label(panel,6,y,292,24,name.."    "..p.stats[i].." / 10",18,green,true)
+				label(panel,6,y+24,289,22,C.bonuses[i],15,dust)
+				button(panel,304,y+3,49,39,"+",send("Stat",i),p.points>0 and p.stats[i]<10)
+			end
+			rect(panel,368,40,1,376,dim)
+			local f=rail(rect(panel,386,37,510,383,ink,1),12*55)
+			for i,perk in C.perks do
+				local y=(i-1)*55
+				label(f,0,y,353,25,perk[1],17,if p.perks[i] then green else paper,true)
+				label(f,0,y+25,351,23,perk[2],15,dust)
+				button(f,352,y+4,140,36,if p.perks[i] then "Learned" else "Unlock",send("Perk",i),p.perkPoints>0 and not p.perks[i])
+			end
+		elseif page=="Decisions" then
+			logbook(panel,s,ctx)
+		else
+			local keys={
+				"WASD  Move    /    Shift  Sprint    /    C  Crouch    /    E  Interact    /    H  Medkit",
+				"Click  Fire    /    RMB  Aim    /    R  Reload    /    1–5  Equip    /    F  Exit vehicle",
+				"B  Build    /    T  Yard    /    M  Map    /    K  Status    /    J  Crew    /    P  Radio",
+				"V  Pack    /    G  Vote to advance    /    L  Guide    /    Tab  Wrist    /    Q  Close",
+				"Deposit salvage near the Roundhouse. Build defenses, hire guards and restore the line.",
+				"Survey controls    /    R Rotate   WASD Pan   Q / E Turn   Scroll Zoom   X Cancel",
+			}
+			for i,line in keys do label(panel,5,(i-1)*30,885,28,line,16,if i<=4 then paper else dust,i<=4) end
+			for i,key in {"fov","shake","sensitivity","volume"} do
+				local ranges={{60,100,5},{0,1,.25},{.25,2,.25},{0,1,.25}}
+				local r=ranges[i]
+				button(panel,5+(i-1)*222,192,211,39,string.upper(key).."  "..ctx.settings[key],function()
+					local value=ctx.settings[key]+r[3]
+					ctx.settings[key]=if value>r[2] then r[1] else value
+					draw()
+				end)
+			end
+			if Studio and s.leader then
+				label(panel,5,246,880,30,"STUDIO SAVE    /    Export and copy the code to resume this campaign.",16,green,true)
+				saveBox=Instance.new("TextBox")
+				saveBox.ClearTextOnFocus=false
+				saveBox.PlaceholderText="Paste a campaign code here to restore"
+				saveBox.Text=cached
+				saveBox.Font=Enum.Font.Code
+				saveBox.TextSize=16
+				saveBox.TextColor3=paper
+				saveBox.BackgroundColor3=ink
+				saveBox.BorderSizePixel=0
+				saveBox.TextTruncate=Enum.TextTruncate.AtEnd
+				saveBox.Position=UDim2.fromOffset(6,285)
+				saveBox.Size=UDim2.fromOffset(878,46)
+				saveBox.Parent=panel
+				YM.rim(saveBox,dim)
+				button(panel,6,348,182,42,"Export code",send("Export"),true)
+				button(panel,200,348,228,42,"Restore campaign",function() ctx.send("Import",{code=saveBox.Text}) end)
+			end
+		end
+	end
 
- local cached=""
- local function send(act,id,mode) return function() ctx.send(act,{id=id,mode=mode}) end end
- local saveBox
-
- local function rail(parent,h)
-  local f=Instance.new("ScrollingFrame") f.Size=UDim2.fromScale(1,1) f.CanvasSize=UDim2.fromOffset(0,h)
-  f.BorderSizePixel=0 f.BackgroundTransparency=1 f.ScrollBarThickness=5 f.ScrollBarImageColor3=brass f.Parent=parent
-  return f
- end
- local function card(host,y,title,body,cmd,cb,mark)
-  local row=rect(host,0,y,880,58,shade) row.BackgroundTransparency=.51
-  label(row,15,3,620,26,title,17,paper,true)
-  label(row,15,29,665,23,body,14,dust)
-  if cmd then button(row,682,9,185,40,cmd,cb,mark) end
-  return row
- end
- local function draw()
-  local page=api.page
-  local s=ctx.state()
-  if not s or not page then return end
-  saveBox=nil
-  bar:ClearAllChildren() panel:ClearAllChildren()
-  for i,p in pages do button(bar,(i-1)*113,0,108,36,string.upper(p),function() api.open(p) end,page==p) end
-  local p,t,g=s.p,s.town,s.grid
-  if page=="Build" then
-   local f=rail(panel,6*79)
-   for i,row in C.buildings do
-    local col=(i-1)%3
-    local x,y=col*295,math.floor((i-1)/3)*79
-    local b=button(f,x,y,285,71,"",function() ctx.place(i) end,false)
-    b.Name=row[1]
-    label(b,11,5,205,27,row[1],16,paper,true).TextStrokeTransparency=.55
-    label(b,11,31,270,20,row[6],13,paper).TextStrokeTransparency=.33
-    local attr=if row[7]>0 then row[7].." POWER" else row[2].." × "..row[3].." STUDS"
-    label(b,11,50,260,17,attr,11,dust,true).TextStrokeTransparency=.32
-    local value=R.cost(p,row[4])
-    local l=label(b,164,7,109,23,value.." scrap",14,if value>t.scrap then rgb(240,131,97) else brass,true)
-    l.TextXAlignment=Enum.TextXAlignment.Right l.TextStrokeTransparency=.4
-   end
-  elseif page=="Map" then
-   local map=rect(panel,0,0,419,419,shade)
-   for i=1,9 do rect(map,i*42,0,1,419,rgb(46,63,60)) rect(map,0,i*42,419,1,rgb(46,63,60)) end
-   label(map,14,5,110,31,"N   ↑",16,mint,true)
-   label(map,14,382,385,24,"WEST TEXAS    /    DRYLINE COUNTY",12,dust,true)
-   local you=rect(map,0,0,9,9,paper) you.Rotation=45 you.ZIndex=3
-   api.you=you
-   local function pin(i)
-    ctx.waypoint(i) ctx.close() ctx.notify("Tracking "..C.locations[i].name)
-   end
-   for i,l in C.locations do
-    local x,y=210+l.x*.517,210+l.z*.517
-    local known=t.claimed[i]
-    button(map,x-14,y-14,28,28,tostring(i),function() pin(i) end,known)
-    local rowY=(i-1)*60
-    label(panel,436,rowY,370,22,i.."    "..l.name,16,if known then mint else paper,true)
-    label(panel,436,rowY+22,355,22,if known then "Secured  /  "..(l.reward or "Headquarters") else l.detail,12,dust)
-    button(panel,747,rowY+2,61,36,"Pin",function() pin(i) end)
-    if known then button(panel,812,rowY+2,78,36,"Travel",function() send("Travel",i)() ctx.close() end,true)
-    else label(panel,816,rowY,80,38,((s.progress[i] or s.progress[tostring(i)]) or 0).." left",14,brass,true) end
-   end
-   label(panel,438,413,470,20,"Clear each district, then raise its flag. Travel closes during sieges.",12,dust)
-  elseif page=="Town" then
-   local f=rail(panel,164+#s.buildings*66)
-   label(f,0,0,870,27,("Population  %d / %d      Water  %d      Food  %d      Grid  %d / %d      Idle  %d      Mood  %d%%"):format(t.pop,g.beds,g.water,g.food,g.load,g.power,g.staff,g.happiness),16,mint,true)
-   label(f,0,28,700,24,"DAILY INCOME   +"..g.income.." caps      /      Unserved power   "..(g.demand-g.load).."      /      Priority",13,dust,true)
-   for i,job in C.jobs do button(f,(i-1)*119,57,113,34,job,send("Job",i),t.job==i) end
-   button(f,579,53,298,40,("Repair tower     %d / %d"):format(t.core,t.maxCore),send("Repair"),true)
-   label(f,0,96,290,43,"FORGE QUEUE AT DAWN",14,dust,true)
-   for i,mode in C.recipes do button(f,211+(i-1)*128,101,120,33,mode,send("Recipe",i),t.recipe==i) end
-   for i,b in s.buildings do
-    local row=C.buildings[b.id]
-    local yy=150+(i-1)*66
-    local bg=rect(f,0,yy,880,60,shade) bg.BackgroundTransparency=.6
-    label(bg,12,1,352,33,row[1].."   /   T"..b.tier.."   ["..b.x..", "..b.z.."]",16,paper,true)
-    local on=table.find(s.online,b.uid)
-    label(bg,12,30,345,23,math.ceil(b.hp).." HP    "..(if b.off then "OFF" elseif on then "ONLINE" else "NEEDS POWER OR STAFF"),13,if on then mint else brass)
-    for j,verb in {"Repair","Upgrade","Toggle","Remove"} do
-     local name=if j==2 then (if b.tier>=3 then "Max tier" else "Tier +   "..row[4]*b.tier) elseif j==3 then (if b.off then "Enable" else "Disable") else verb
-     if j~=4 or s.leader then button(bg,360+(j-1)*129,11,122,38,name,send("Service",b.uid,verb)) end
-    end
-   end
-  elseif page=="Trade" then
-   local f=rail(panel,590)
-   local nextW=C.weapons[p.owned+1]
-   local items={{"Ammo parcel","45 reserve rounds",22},{"Field kit","Restore health with H",18},{"Salvage bundle","18 scrap for Dryline",35},
-    {if nextW then nextW.name else "All equipment acquired",if nextW then nextW.style else "All five loadouts available",if nextW then nextW.cost else 0},
-    {"Contract guard","Town leader pays 12 caps at each dawn",70},{"Armor plate","8% protection each   •   "..p.plates.." / 3",105}}
-   for i,it in items do
-    card(f,(i-1)*64,it[1],it[2],if it[3]>0 then R.price(p,it[3]).." caps" else nil,send("Buy",i),i==4)
-   end
-   card(f,384,"Salvage shipment","Trade 10 town scrap for "..15+p.stats[4].." caps","Sell",send("Sell"))
-   card(f,448,"Atlas frame   /   T"..t.frameTier,if t.frame then "Restore and improve at a powered forge" else "Recover from Facility 19",if t.frameTier<3 then "Forge • "..(30+20*t.frameTier).." scrap" else "Max tier",send("Forge"),true)
-   if t.frameTier>0 then button(f,0,518,250,38,if p.armor then "Remove Atlas" else "Equip Atlas",send("Armor")) end
-  elseif page=="Crew" then
-   local f=rail(panel,352+#t.crew*43)
-   for i,order in C.orders do button(f,(i-1)*221,2,214,42,order,send("Order",i),t.order==i) end
-   label(f,0,52,870,28,"Rescue companions by securing districts. Hire contracted guards in Trade.",14,dust)
-   local yy=86
-   for i,l in C.locations do if l.ally then
-    local hired=false for _,u in t.crew do if u.kind==l.ally then hired=true end end
-    card(f,yy,l.person.."   /   "..l.ally,l.name.."    •    "..l.reward,if hired then "In squad" elseif not t.claimed[i] then "Track district" else R.price(p,40).." caps",
-     function() if t.claimed[i] then send("Recruit",i)() else ctx.waypoint(i) ctx.close() end end,t.claimed[i] and not hired)
-    yy+=65
-   end end
-   for i,u in t.crew do label(f,0,yy+(i-1)*43,875,42,u.name.."    /    "..(if u.paid then "12 caps per dawn" else "Ally"),16,mint,true) end
-  elseif page=="Pacts" then
-   label(panel,0,0,890,35,if t.faction==0 then "Day 3  /  Secure the district, then vote for one permanent alliance." else "Sworn to "..C.factions[t.faction].name,19,brass,true)
-   label(panel,0,39,890,33,"The leader breaks ties. Other major alliances close for this campaign.",15,paper)
-   for i,faction in C.factions do
-    local target=faction.target
-    local available=t.day>=3 and t.claimed[target]
-    local bg=card(panel,88+(i-1)*108,faction.name,faction.bonus,if t.faction~=0 then (if t.faction==i then "Allied" else "Closed") elseif s.vote==i then "Vote cast" elseif available then "Vote for pact" else "Track district",
-    function() if t.faction~=0 then return end if available then send("Vote",i)() else ctx.waypoint(target) ctx.close() end end,s.vote==i or t.faction==i)
-    label(bg,14,60,800,26,"Contract  /  "..C.locations[target].name.."   •   "..(if t.claimed[target] then "Secured" else "Eliminate the garrison and claim the site"),13,dust)
-   end
-  elseif page=="Skills" then
-   label(panel,2,0,890,28,("LEVEL %d    /    %d of %d XP       •       %d points       •       %d perks available"):format(p.level,p.xp,R.nextXP(p),p.points,p.perkPoints),17,brass,true)
-   for i,name in C.stats do
-    local y=37+(i-1)*56
-    label(panel,0,y,300,25,name.."    "..p.stats[i].." / 10",17,paper,true)
-    label(panel,0,y+24,305,20,C.bonuses[i],13,dust)
-    button(panel,298,y,49,40,"+",send("Stat",i),p.points>0 and p.stats[i]<10)
-   end
-   local area=rect(panel,382,37,516,397,ink)
-   local f=rail(area,12*55)
-   for i,perk in C.perks do
-    local y=(i-1)*55
-    label(f,0,y,360,23,perk[1],16,if p.perks[i] then mint else paper,true)
-    label(f,0,y+23,354,24,perk[2],14,dust)
-    button(f,353,y+3,142,38,if p.perks[i] then "Learned" else "Unlock",send("Perk",i),p.perkPoints>0 and not p.perks[i])
-   end
-  else
-   local keys={"WASD    Move     /     Shift    Sprint     /     C    Crouch     /     E    Interact","Click    Fire     /     RMB    Aim     /     R    Reload     /     1–5    Equip     /     H    Medkit",
-    "B    Build     /     T    Manage town     /     M    Map     /     K    Skills     /     J    Crew     /     P    Pacts",
-    "V    Trade     /     G    Vote to skip a phase     /     F    Exit vehicle     /     Q    Close panel",
-    "Salvage auto-deposits near the tower. Break crates to expose extra cases.",
-    "Survive five nights to restore the pipeline. Hire guards and power defenses before sunset."}
-   for i,line in keys do label(panel,0,(i-1)*31,888,29,line,15,if i<=4 then paper else mint,i<=4) end
-   for i,key in {"fov","shake","sensitivity","volume"} do
-    local ranges={{60,100,5},{0,1,.25},{.25,2,.25},{0,1,.25}}
-    local r=ranges[i]
-    button(panel,(i-1)*223,202,216,40,string.upper(key).."   "..ctx.settings[key],function()
-     local value=ctx.settings[key]+r[3] ctx.settings[key]=if value>r[2] then r[1] else value draw()
-    end)
-   end
-   if Studio and s.leader then
-    label(panel,0,258,880,30,"STUDIO SAVE   /   Export, copy the text and keep it for the next session.",15,brass,true)
-    saveBox=Instance.new("TextBox")
-    saveBox.ClearTextOnFocus=false saveBox.PlaceholderText="Paste a campaign code here to restore" saveBox.Text=cached
-    saveBox.Font=Enum.Font.Code saveBox.TextSize=15 saveBox.TextColor3=paper saveBox.BackgroundColor3=shade
-    saveBox.BorderSizePixel=0 saveBox.TextTruncate=Enum.TextTruncate.AtEnd saveBox.Parent=panel place(saveBox,0,300,880,46)
-    button(panel,0,359,180,43,"Export code",send("Export"),true)
-    button(panel,190,359,230,43,"Restore campaign",function() ctx.send("Import",{code=saveBox.Text}) end)
-   end
-  end
- end
- function api.open(page)
-  api.page=page modal.Visible=true draw()
- end
- function api.code(value)
-  cached=value
-  if saveBox then saveBox.Text=value saveBox:CaptureFocus() saveBox.CursorPosition=#value+1 saveBox.SelectionStart=1 end
- end
- function api.close() api.page=nil modal.Visible=false end
- local old=""
- function api.refresh(s)
-  if not api.page then return end
-  balance.Text=s.p.caps.." CAPS      /      "..s.town.scrap.." SCRAP      /      "..s.town.pop.." SETTLERS"
-  local t,p=s.town,s.p
-  local serial={#t.crew,t.phase,t.faction,t.order,t.job,t.recipe,t.frameTier,t.pop,t.scrap,p.points,p.perkPoints,p.owned,p.plates,tostring(p.armor),s.vote}
-  for i,flag in t.claimed do if flag then table.insert(serial,"C"..i) end end
-  for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)) end
-  local hash=table.concat(serial,".")
-  if hash~=old and api.page~="Fieldbook" then
-   local positions={}
-   for _,o in panel:GetDescendants() do if o:IsA("ScrollingFrame") then table.insert(positions,o.CanvasPosition) end end
-   draw()
-   for _,o in panel:GetDescendants() do if o:IsA("ScrollingFrame") and #positions>0 then o.CanvasPosition=table.remove(positions,1) end end
-  end
-  old=hash
-  if api.page=="Map" and api.you then
-   local pos=ctx.pos()
-   api.you.Position=UDim2.fromOffset(205+pos.X*.517,205+pos.Z*.517)
-  end
- end
- return api
+	roster=Roster.new(ctx,draw,function()
+		if api.page=="Identity" then api.open("Town") else ctx.close() end
+	end)
+	function api.open(page)
+		if not ctx.state() then return end
+		api.page=page
+		if isForm() then roster.begin(page=="Identity") end
+		shell.open()
+		last=nil
+		draw()
+	end
+	function api.key(key)
+		if isForm() then roster.key(key) return true end
+		return false
+	end
+	function api.code(value)
+		cached=value
+		if saveBox then
+			saveBox.Text=value
+			saveBox:CaptureFocus()
+			saveBox.CursorPosition=#value+1
+			saveBox.SelectionStart=1
+		end
+	end
+	function api.close()
+		api.page=nil
+		saveBox=nil
+		shell.modal.Visible=false
+	end
+	local function cycle()
+		if isForm() then roster.next() return end
+		api.open(pages[1+(table.find(pages,api.page) or 0)%#pages])
+	end
+	shell.exit.Activated:Connect(ctx.close)
+	shell.dial.Activated:Connect(cycle)
+	for i,b in shell.keys do
+		b.Activated:Connect(function()
+			if isForm() then
+				if i==1 then roster.back()
+				elseif i==2 then roster.next()
+				else roster.advance() end
+			elseif i==1 then api.open("Skills")
+			elseif i==2 then api.open("Map")
+			elseif i==3 then cycle()
+			else api.open("Decisions") end
+		end)
+	end
+	function api.refresh(s)
+		if not api.page then return end
+		shell.refresh(s,C.phases[s.town.phase])
+		local t,p=s.town,s.p
+		if isForm() then
+			local current=tostring(s.leader).."."..tostring(t.difficulty).."."..tostring(p.class)
+			if last and last~=current then
+				roster.begin(api.page=="Identity")
+				draw()
+			end
+			last=current
+			return
+		end
+		if api.page=="Fieldbook" then return end
+		if api.page=="Map" and chartUpdate then
+			chartUpdate(s,false)
+			return
+		end
+		local serial={#t.crew,t.day,t.phase,t.faction,t.order,t.job,t.recipe,t.frameTier,t.pop,t.scrap,p.points,p.perkPoints,p.owned,p.plates,tostring(p.armor),s.vote,t.name or "",t.core,p.meds,p.bag,p.level,p.xp,p.reserve,tostring(s.leader),tostring(t.won),tostring(t.market),tostring(t.generator),tostring(t.shed)}
+		for i,flag in t.claimed do if flag then table.insert(serial,"C"..i) end end
+		if api.page=="Town" then
+			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp)) end
+		end
+		if api.page=="Decisions" then
+			for _,d in (s.decisions or {}) do table.insert(serial,d.choice or 0) end
+		end
+		local hash=table.concat(serial,".")
+		if last and hash~=last then
+			local positions={}
+			for _,o in panel:GetDescendants() do if o:IsA("ScrollingFrame") then table.insert(positions,o.CanvasPosition) end end
+			draw()
+			for _,o in panel:GetDescendants() do if o:IsA("ScrollingFrame") and #positions>0 then o.CanvasPosition=table.remove(positions,1) end end
+		end
+		last=hash
+	end
+	return api
 end
 return Desk
-

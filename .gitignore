@@ -11,3 +11,4 @@ build/
 *.env
 .private/
 sourcemap.json
+Concepts/Big Spring/

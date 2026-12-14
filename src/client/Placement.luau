@@ -168,7 +168,7 @@ local function legal(a,s,x,z)
 	local cost=Rules.cost(s.p,a.row[4])
 	if #s.buildings>=90 then return false,"Settlement at capacity",cost end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or root.Position.Magnitude>=90 then return false,"Return to Dryline Station",cost end
+	if not root or root.Position.Magnitude>=90 then return false,"Return to the roundhouse",cost end
 	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r)
 	if not valid then return false,reason,cost end
 	local w,d=Rules.dim(a.row,a.r)

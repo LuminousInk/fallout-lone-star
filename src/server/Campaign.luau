@@ -83,7 +83,7 @@ function Campaign.install(s)
  function s.deposit(pl)
   local p=s.people[pl]
   if not p or p.bag==0 then return end
-  s.notice(pl,"Delivered "..p.bag.." scrap to Dryline")
+  s.notice(pl,"Delivered "..p.bag.." scrap to "..s.t.name)
   s.t.scrap+=p.bag p.bag=0
  end
  function s.award(pl,xp,caps)
@@ -104,11 +104,11 @@ function Campaign.install(s)
   local mx=math.max(table.unpack(counts))
   if mx==0 then return end
   local chosen=if ownerChoice and counts[ownerChoice]==mx then ownerChoice else table.find(counts,mx)
-  s.t.faction=chosen
+  s.t.faction=chosen s.t.pledgeDay=s.t.day
   if chosen==1 then
    for _,b in s.b do if b.id<=5 then b.hp=math.floor(b.hp*1.5) s.structure(b) end end
-   s.hire("Mercenary","Compact Guard",false)
-   s.hire("Mercenary","Compact Guard",false)
+   s.hire("Mercenary","Basin Volunteer",false)
+   s.hire("Mercenary","Basin Volunteer",false)
   end
   s.regrid()
   s.notice(nil,"Alliance sealed • "..C.factions[chosen].name)
@@ -148,7 +148,7 @@ function Campaign.install(s)
    if not t.claimed[i] then return s.notice(pl,"Secure "..C.locations[i].name.." first") end
    s.votes[pl]=id s.pledge()
   elseif act=="Med" and p.meds>0 and q.hp<R.health(p) then
-   p.meds-=1 q.hp=math.min(q.hp+(if p.perks[10] then 110 else 55),R.health(p))
+   p.meds-=1 q.hp=math.min(q.hp+(if p.perks[10] or p.class==8 then 110 else 55),R.health(p))
    s.notice(pl,"Field kit applied")
   elseif act=="Travel" and C.locations[id] and t.claimed[id] and t.phase~=4 and not q.car then
    local loc=C.locations[id]
@@ -156,9 +156,12 @@ function Campaign.install(s)
    q.travel=os.clock()
    pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 7)))
   elseif not home then
-   if table.find({"Buy","Build","Service","Repair","Forge","Armor","Sell","Recruit"},act) then s.notice(pl,"Return to Dryline Station") end
+   if table.find({"Buy","Build","Service","Repair","Forge","Armor","Sell","Recruit"},act) then s.notice(pl,"Return to the roundhouse") end
+  elseif (act=="Buy" or act=="Sell") and not t.market then
+   s.notice(pl,"Bring in the first settlers or secure Hotel Settles to open trade.")
   elseif act=="Build" and C.buildings[id] and #s.b<90 then
    if not s.int(d.x,-74,74) or not s.int(d.z,-74,74) or not s.int(d.r,0,3) then return end
+   if id>=10 and id<=12 and not t.generator then return s.notice(pl,"Bring No. 6 online at the roundhouse first.") end
    local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r)
    if not ok then return s.notice(pl,why) end
    local w,h=R.dim(C.buildings[id],d.r)
@@ -171,7 +174,7 @@ function Campaign.install(s)
     s.award(pl,9,0)
     s.notice(pl,C.buildings[id][1].." built")
    end
-  elseif act=="Repair" then repair(pl,nil)
+  elseif act=="Repair" then if not t.shed then s.patch(pl) else repair(pl,nil) end
   elseif act=="Service" then
    for _,b in s.b do if b.uid==id then
     if d.mode=="Repair" then repair(pl,b)
@@ -197,24 +200,29 @@ function Campaign.install(s)
     if #t.crew<8 and cost(pl,p,40) then s.hire(loc.ally,loc.person,false) s.notice(nil,loc.person.." joined the crew") end
   elseif act=="Forge" then
    if s.grid.counts[17]==0 then return s.notice(pl,"Requires a powered, staffed equipment forge") end
-   if not t.frame then return s.notice(pl,"Recover the Atlas frame at Facility 19") end
+   if not t.frame then return s.notice(pl,"Recover the Atlas frame at The Sink") end
    if t.frameTier<3 and s.spend(pl,30+t.frameTier*20) then t.frameTier+=1 p.armor=true s.notice(nil,"Atlas frame • tier "..t.frameTier) end
   elseif act=="Armor" and t.frameTier>0 then p.armor=not p.armor end
  end
  function s.dawn()
   local t=s.t
   local g=s.grid
-  t.day+=1
-  t.pop=math.clamp(t.pop+(if g.support<t.pop then -1 else math.min(g.support-t.pop,if t.faction==3 then 2 else 1)),1,30)
+  local joined=if t.pop==0 then 3 elseif t.faction==3 then 2 else 1
+  local wasEmpty=t.pop==0
+  t.pop=math.clamp(t.pop+(if g.support<t.pop then -1 else math.min(g.support-t.pop,joined)),0,30)
+  if t.pop>0 then
+   if t.firstBand==0 then t.firstBand=t.day end
+   t.market=true
+  end
   local scavengers=if t.order==4 then #t.crew*5 else 0
-  t.scrap+=10+scavengers+(if t.claimed[4] then 20 else 0)
+  t.scrap+=math.min(10,t.pop*2)+scavengers+(if t.claimed[4] then 20 else 0)
   local tech=1
   local chief=s.people[s.leader]
   for _,p in s.people do tech=math.max(tech,1+p.stats[5]*.05+(if p.perks[7] then .4 else 0)) end
   local mult=g.production*tech*(if t.claimed[5] then 1.3 else 1)
   for pl,p in s.people do
    p.reserve+=math.floor(g.counts[16]*30*mult)
-   p.meds+=g.counts[15]
+   p.meds+=g.counts[15]+(if t.compact==1 then 1 else 0)
    local forge=g.counts[17]
    if forge>0 then
     if t.recipe==1 then p.reserve+=math.floor(20*mult*forge)
@@ -233,7 +241,8 @@ function Campaign.install(s)
   s.resetCrew()
   s.restocks()
   s.regrid()
-  s.notice(nil,(if t.day==6 then "Pipeline restored • endless survival" else "Day "..t.day.." • Dryline stands").."   +"..(35+g.income).." caps")
+  s.updateYard()
+  s.notice(nil,(if wasEmpty and t.pop>0 then "The first band moves into the boxcars • market open" elseif t.day==51 then "Bullhorn fell. Search his pack at the gold marker." else "Day "..t.day.." • "..t.name.." stands").."   +"..(35+g.income).." caps")
  end
 end
 return Campaign

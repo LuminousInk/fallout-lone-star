@@ -131,7 +131,8 @@ local function make(t: Target): Plate
 	local pip = frame(back, "Pip", 8, 7, 5, 5, t.color)
 	pip.Rotation = 45
 	local title = if t.building and t.model:GetAttribute("Building") == nil
-		then "RESERVOIR"
+		then "ROUNDHOUSE"
+		elseif t.model.Name == "Warboss" then "BULLHORN"
 		else string.upper(t.model.Name)
 	if t.elite then title = "ELITE  /  " .. title end
 	label(back, 19, if meter then width - 63 else width - 21, title, cream)
@@ -209,7 +210,7 @@ end
 local function district(inst: Instance)
 	if inst.Name == "Frontier" then
 		local function pump(child: Instance)
-			if child.Name == "Dryline Station" then structure(child) end
+			if child.Name == "Roundhouse" then structure(child) end
 		end
 		for _, child in inst:GetChildren() do
 			pump(child)
@@ -249,7 +250,7 @@ local function consider(model: Model, building: boolean, camera: Camera, storm: 
 	if ratio == 0 then return nil end
 	local enemy = model:GetAttribute("Mutant") == true
 	local kind = tostring(model:GetAttribute("Kind"))
-	local elite = kind == "Iron Chief" or kind == "Colossus"
+	local elite = kind == "Iron Chief" or kind == "Colossus" or kind == "Warboss" or kind == "Patchwork"
 	local top, point
 	if building then
 		if ratio >= 1 or distance > (if selected then 72 else 28) then return nil end
@@ -266,7 +267,7 @@ local function consider(model: Model, building: boolean, camera: Camera, storm: 
 		end
 		local size = model:GetAttribute("RigScale")
 		local scale = if type(size) == "number" then size else 1
-		top = part.Position + v(0, (heights[kind] or 6.05) * scale + 0.58, 0)
+		top = part.Position + v(0, (model:GetAttribute("NameplateHeight") or (heights[kind] or 6.05) * scale) + 0.58, 0)
 		point = part.Position + v(0, (if enemy then 4.08 else 3.74) * scale, 0)
 	end
 	local pos, onScreen = camera:WorldToViewportPoint(top)

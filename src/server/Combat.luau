@@ -22,6 +22,10 @@ function Combat.install(s)
    e.check=os.clock()+.32
    local block=workspace:Raycast(e.pos+up*2,forward*4,e.collision)
    e.turn=block and (e.turn or (if math.random(2)==1 then 1 else -1))
+   if e.turn then
+    e.turns=(e.turns or 0)+1
+    if e.turns==10 then e.turn=-e.turn end
+   else e.turns=0 end
   end
   if e.turn then
    forward=forward:Cross(up)*e.turn
@@ -44,9 +48,11 @@ function Combat.install(s)
  collision.RespectCanCollide=true
  function s.enemy(kind,pos,zone)
   local row=C.enemies[kind]
-  local hp=math.floor(row[1]*(1+math.min(8,(s.t.day-1)*.09)))
+  local hp=math.floor(row[1]*(1+math.min(3,(s.t.day-1)*.041))*({.77,1,1.24})[s.t.difficulty])
+  if kind=="Warboss" then hp=math.floor(hp*(1+.45*math.max(0,#game:GetService("Players"):GetPlayers()-1))) end
   local m=avatar(kind,pos,s.hostiles,hp)
   local e={m=m,kind=kind,hp=hp,home=pos,pos=pos,zone=zone,base=row[2],speed=row[2],cool=0,collision=collision}
+  e.maxHp=hp e.call=0
   enemies[m]=e
   return e
  end
@@ -62,8 +68,27 @@ function Combat.install(s)
   if not e or e.hp<=0 then return end
   e.hp-=n e.m:SetAttribute("Health",math.max(0,e.hp))
   if source then s.emit(source,"Hit",{damage=n,position=e.pos+up*4,kill=e.hp<=0}) end
-  if e.hp>0 then return end
+  if e.hp>0 then
+   if e.kind=="Warboss" and e.call<3 and e.hp/e.maxHp <= (.99-e.call*.3) then
+    e.call+=1
+    local crew={
+     {"TANK RATS! Get those heaps in here. I can still see daylight!","Scrap Hauler",V(-102,0,12)},
+     {"STAMPEDE! First one through gets my good eye!","Patchwork",V(102,0,12)},
+     {"DOG BOYS! You wanted my crown? COME GET IT!","Howler",V(0,0,105)},
+    }
+    local call=crew[e.call]
+    s.all("Bullhorn",{speaker="BULLHORN",text=call[1]})
+    s.enemy(call[2],call[3],0)
+    e.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
+   end
+   return
+  end
   enemies[e.m]=nil
+  if e.zone==0 and e.kind=="Warboss" then
+   s.warlord=true
+   s.t.dropX=math.clamp(128+e.pos.X,1,255) s.t.dropZ=math.clamp(128+e.pos.Z,1,255)
+   s.all("Bullhorn",{speaker="TANK RATS",text="Get his horns! Get ’em before the Dog Boys do!"})
+  end
   e.m:SetAttribute("Dead",true)
   game:GetService("Debris"):AddItem(e.m,.7)
   if source and s.people[source] then
@@ -77,8 +102,8 @@ function Combat.install(s)
  end
  function s.hurt(pl,n)
   local q,p=s.runtime[pl],s.people[pl]
-  if not p or not q or q.down or q.car or (q.grace or 0)>os.clock() then return end
-  local amount=math.ceil(n*math.max(.26,1-p.plates*.08-(if p.armor then .24+s.t.frameTier*.09 else 0)))
+  if not p or not q or not q.deployed or q.down or q.car or (q.grace or 0)>os.clock() then return end
+  local amount=math.ceil(n*math.max(.26,1-(if p.class==9 then .18 else 0)-p.plates*.08-(if p.armor then .24+s.t.frameTier*.09 else 0)))
   q.hp=math.max(0,q.hp-amount)
   s.emit(pl,"Hurt",{damage=amount})
   if q.hp<=0 then
@@ -117,8 +142,9 @@ function Combat.install(s)
     while m and not enemies[m] and m.Parent and m.Parent~=workspace do m=m:FindFirstAncestorWhichIsA("Model") end
     local e=if m then enemies[m] else nil
     if e then
-     local critical=math.random(100)<=p.stats[7]*2+p.stats[2]+(if p.perks[12] then 10 else 0)
+     local critical=math.random(100)<=p.stats[7]*2+p.stats[2]+(if p.class==2 then 10 else 0)+(if p.perks[12] then 10 else 0)
      local power=row.power*(1+p.stats[if id==4 then 5 else 1]*.043)*(if p.perks[2] then 1.18 else 1)
+     if id==1 and p.class==6 then power*=1.4 end
      if id==3 then power*=math.clamp(1.38-hit.Distance/85,.5,1.3) end
      if critical or hit.Instance.Name=="Head" then power*=1.65 end
      s.hit(e,math.floor(power),pl)
@@ -180,7 +206,7 @@ function Combat.install(s)
       local root=s.root(pl)
       if root and dist(root.Position,a.pos)<28 and not q.down then q.hp=math.min(R.health(s.people[pl]),q.hp+5) end
      end
-    elseif a.kind=="Engineer" and a.pos.Magnitude<60 then s.t.core=math.min(s.t.maxCore,s.t.core+2) end
+    elseif a.kind=="Engineer" and a.pos.Magnitude<60 then s.t.core=math.min(s.t.maxCore,s.t.core+2) s.tower:SetAttribute("Health",s.t.core) end
     local e=nearest(a.pos,if a.kind=="Scout" then 105 else 60)
     if e then
      a.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
@@ -206,11 +232,14 @@ function Combat.install(s)
   for _,e in enemies do if e.kind=="Howler" and e.zone==0 then rally=true break end end
   for _,e in enemies do
    local siege=e.zone==0
-   local pos,target,building,player=e.pos,if siege then V(0,0,0) else e.home,nil,nil
+   if siege and (e.turns or 0)>=24 then
+    e.turns=0 e.turn=nil e.pos=V((if e.pos.X>0 then 1 else -1)*36,0,75)
+   end
+   local pos,target,building,player=e.pos,if siege then V(0,0,-10) else e.home,nil,nil
    local nearestDist=if siege then 43 else 95
    for pl,q in s.runtime do
     local root=s.root(pl)
-    if root and not q.down and not q.car then
+    if root and q.deployed and not q.down and not q.car then
      local r=dist(pos,root.Position)
      if r<nearestDist then nearestDist=r target=plane(root.Position) player=pl end
     end
@@ -219,7 +248,7 @@ function Combat.install(s)
     if dist(pos,e.home)>1 then move(e,e.home,dt) end
     continue
    end
-   local reach=if e.kind=="Spitter" then 28 else 4.8
+   local reach=if e.kind=="Spitter" then 28 elseif e.kind=="Warboss" or e.kind=="Patchwork" or e.kind=="Scrap Hauler" then 8.5 else 4.8
    local gap=dist(pos,target)-(if player then 0 else 7)
    if siege and pos.Magnitude<88 then
     for _,b in s.b do
@@ -232,12 +261,16 @@ function Combat.install(s)
      end
     end
    end
+   -- Attacks on the exterior of the fan count as damage to the shed.
+   if siege and not building and not player and pos.Z<3 and pos.Z> -53 and math.abs(pos.X)<58 and (plane(pos)-V(0,0,12)).Magnitude<57 then
+    gap=0
+   end
    if gap<=reach then
     if now>e.cool then
      e.cool=now+1.35
      if dist(target,pos)>.1 then e.m.PrimaryPart.CFrame=CFrame.lookAt(pos,target) end
      e.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
-     local n=math.ceil(C.enemies[e.kind][3]*(1+.03*(s.t.day-1)))
+     local n=math.ceil(C.enemies[e.kind][3]*(1+.019*(s.t.day-1))*({.72,1,1.18})[s.t.difficulty])
      if player then s.hurt(player,n) else s.damageBuilding(building,n) end
      if e.kind=="Spitter" then s.all("Shot",{origin=pos+up*4,position=target+up*2,weapon=4}) end
     end

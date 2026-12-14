@@ -1,0 +1,516 @@
+--!strict
+-- A removable cosmetic shell for R6 and R15. The avatar's joints, movement,
+-- body proportions, equipment, health and collision bodies are left intact.
+local OriginRig = {}
+local v, cf, hex = Vector3.new, CFrame.new, Color3.fromHex
+local function r(x: number, y: number, z: number): CFrame
+	return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
+end
+local face, rod = r(0, 90, 0), r(0, 0, 90)
+local M = Enum.Material
+local steel, iron, enamel, glow, cloth, hide =
+	M.Metal, M.CorrodedMetal, M.SmoothPlastic, M.Neon, M.Fabric, M.Leather
+local rubber = M.Rubber
+local black, coal, tin, navy = hex("171C20"), hex("393B3D"), hex("8E9D96"), hex("2B363B")
+local brass, copper, amber, ice = hex("DC9A42"), hex("A54F30"), hex("FFB341"), hex("70FFE9")
+local jade, oxidized, primer = hex("396C6C"), hex("275051"), hex("CC682D")
+local dust, umber, earth, linen = hex("A57850"), hex("52352B"), hex("754732"), hex("D3B892")
+local sunburn, bark, shade, bloodwood = hex("AB795B"), hex("82523E"), hex("5C392F"), hex("943B24")
+local grey, cream = hex("AD9D85"), hex("FFDC9A")
+type Shape = (string, Vector3, CFrame, Color3, Enum.Material, string?) -> BasePart
+type State = {
+	folder: Folder,
+	classId: number,
+	hidden: { [Instance]: number },
+	signals: { RBXScriptConnection },
+}
+local active: { [Model]: State } = {}
+
+local function skin(root: Folder, part: BasePart, origin: CFrame, scale: number): Shape
+	return function(name, size, position, color, material, shape)
+		local p: BasePart
+		if shape == "w" then
+			p = Instance.new("WedgePart")
+		else
+			local piece = Instance.new("Part")
+			if shape == "c" then
+				piece.Shape = Enum.PartType.Cylinder
+			elseif shape == "b" then
+				piece.Shape = Enum.PartType.Ball
+			end
+			p = piece
+		end
+		local localPose = origin * (position.Rotation + position.Position * scale)
+		p.Name = name
+		p.Size = size * scale
+		p.Color = color
+		p.Material = material
+		p.CFrame = part.CFrame * localPose
+		p.Anchored = false
+		p.Massless = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = size.Magnitude > 0.71 and material ~= glow
+		p.Parent = root
+		local weld = Instance.new("Weld")
+		weld.Name = "Fit"
+		weld.C0 = localPose
+		weld.Part0 = part
+		weld.Part1 = p
+		weld.Parent = p
+		return p
+	end
+end
+
+-- Age reads from the uneven sockets, dark folds, cloudy left eye and a
+-- sun-cracked cheek. A long, wind-bent brim frames the face from a distance.
+local function drifter(add: Shape)
+	add("Skull", v(1.144, 1.158, 1.096), cf(0, 0.05, 0.023), bark, hide, "b")
+	add("Brow", v(0.983, 0.451, 0.829), cf(0, 0.219, -0.14) * r(3, 0, -2), sunburn, hide)
+	add("Lower face", v(0.791, 0.519, 0.784), cf(0, -0.226, -0.099), bark, hide)
+	add("Chin", v(0.718, 0.192, 0.478), cf(-0.019, -0.411, -0.273) * r(5, 0, 5), sunburn, hide)
+	add("Stubble", v(0.497, 0.121, 0.321), cf(-0.022, -0.459, -0.322) * r(12, 0, -9), grey, cloth)
+	for _, s in { -1, 1 } do
+		local x = 0.232 * s
+		add("Hollow", v(0.382, 0.284, 0.134), cf(x, 0.019, -0.51) * r(0, -s * 11, s * 7), shade, hide)
+		add("Lower lid", v(0.23, 0.074, 0.089), cf(x, -0.041, -0.553) * r(0, -s * 11, s * 8), bark, hide)
+		add(
+			"Eye",
+			v(0.139, 0.092, 0.061),
+			cf(x, 0.026, -0.582) * r(0, -s * 11, s * 4),
+			if s == -1 then cream else amber,
+			if s == -1 then enamel else glow
+		)
+		if s == 1 then add("Pupil", v(0.039, 0.086, 0.035), cf(x, 0.023, -0.617), black, enamel) end
+		add("Salt brow", v(0.373, 0.097, 0.145), cf(x, 0.133, -0.547) * r(-6, -s * 11, s * 13), grey, cloth)
+		add("Cheek", v(0.282, 0.157, 0.249), cf(s * 0.35, -0.133, -0.421) * r(7, -s * 17, s * 19), sunburn, hide)
+		add("Laugh line", v(0.055, 0.212, 0.04), cf(0.278 * s, -0.196, -0.526) * r(0, -s * 11, s * 25), shade, hide)
+		add("Ears", v(0.117, 0.299, 0.226), cf(s * 0.533, -0.055, 0.039) * r(7, 0, s * 6), bark, hide, "b")
+		add("Temple", v(0.155, 0.511, 0.406), cf(s * 0.475, 0.091, 0.177) * r(16, 0, s * 6), grey, cloth)
+		add(
+			"Sideburn",
+			v(0.133, if s == -1 then 0.31 else 0.406, 0.179),
+			cf(s * 0.493, -0.022, -0.179) * r(-11, 0, 0),
+			grey,
+			cloth
+		)
+		add("Whisker", v(0.181, 0.113, 0.063), cf(s * 0.214, -0.27, -0.534) * r(0, 0, -s * 26), grey, cloth)
+	end
+	add("Nasal shadow", v(0.135, 0.236, 0.085), cf(-0.019, -0.098, -0.557) * r(4, 0, -7), shade, hide, "w")
+	add("Nasal bridge", v(0.074, 0.164, 0.096), cf(0.033, -0.043, -0.575) * r(11, 0, 16), sunburn, hide)
+	add("Mouth", v(0.444, 0.045, 0.103), cf(-0.02, -0.279, -0.478) * r(0, 0, -5), black, enamel)
+	add("Notch", v(0.062, 0.049, 0.027), cf(0.066, -0.287, -0.524), linen, enamel)
+	for j = 1, 3 do
+		add(
+			"Scar",
+			v(0.105, 0.038, 0.036),
+			cf(-0.389 + 0.026 * j, -0.048 - 0.041 * j, -0.571) * r(0, 0, -14),
+			shade,
+			hide
+		)
+	end
+	add("Hair", v(1.041, 0.566, 0.392), cf(0, -0.078, 0.332) * r(11, 0, 0), grey, cloth)
+	local hat = cf(0.018, 0.401, 0.036) * r(-6, 3, -5)
+	add("Crown", v(0.533, 1.281, 1.35), hat * cf(0, 0.225, 0) * rod, umber, hide, "c")
+	add("Crease", v(0.664, 0.115, 0.136), hat * cf(0.05, 0.471, 0) * r(0, 86, 0), coal, hide)
+	add("Brim", v(0.084, 1.837, 1.907), hat * rod, earth, hide, "c")
+	for _, s in { -1, 1 } do
+		add(
+			"Rolled lip",
+			v(0.069, 0.459, 1.041),
+			hat * cf(0.83 * s, 0.055, 0) * r(0, 0, 90 + s * 17),
+			earth,
+			hide,
+			"c"
+		)
+	end
+	add("Hat cord", v(0.123, 1.319, 1.378), hat * cf(0, 0.133, 0) * rod, bloodwood, cloth, "c")
+	add(
+		"Toll token",
+		v(0.07, 0.191, 0.191),
+		hat * cf(0.245, 0.152, -0.647) * r(0, -24, 0) * face,
+		brass,
+		steel,
+		"c"
+	)
+	add("Ticket stub", v(0.162, 0.305, 0.04), hat * cf(-0.404, 0.226, -0.54) * r(3, 27, 13), linen, cloth)
+end
+
+-- The Rust Bucket uses an offset survey optic, a porcelain pressure dial and
+-- visibly separate compressor jaws. No imported face or accessory assets.
+local function bucket(add: Shape)
+	add("Casting", v(1.206, 1.104, 1.037), cf(0, 0.041, 0.009), jade, iron)
+	add("Top rim", v(1.298, 0.132, 1.186), cf(0, 0.551, -0.029) * r(-3, 0, 0), primer, steel)
+	add("Dome", v(1.104, 0.323, 0.971), cf(0, 0.571, 0.047), navy, steel, "b")
+	add("Front inset", v(1.146, 0.593, 0.144), cf(0, 0.169, -0.551), black, enamel)
+	add("Drip rail", v(1.278, 0.124, 0.279), cf(0, 0.433, -0.545) * r(-7, 0, 0), tin, steel)
+	for _, s in { -1, 1 } do
+		add("Temple coupling", v(0.255, 0.619, 0.619), cf(0.622 * s, 0.034, 0.023), coal, rubber, "c")
+		add("Hinge", v(0.118, 0.462, 0.462), cf(0.77 * s, 0.034, 0.023), primer, iron, "c")
+		add("Pin", v(0.08, 0.2, 0.2), cf(0.856 * s, 0.034, 0.023), brass, steel, "c")
+		add("Jaw clamp", v(0.211, 0.495, 0.255), cf(0.471 * s, -0.229, -0.47) * r(4, 0, -s * 16), tin, steel)
+	end
+	local lens = cf(-0.15, 0.139, -0.689) * face
+	add("Optic housing", v(0.323, 0.602, 0.602), lens, brass, steel, "c")
+	add("Gasket", v(0.073, 0.491, 0.491), lens * cf(0.174, 0, 0), black, rubber, "c")
+	add("Optic", v(0.066, 0.378, 0.378), lens * cf(0.211, 0, 0), ice, glow, "c")
+	add("Aperture", v(0.056, 0.213, 0.213), lens * cf(0.253, 0, 0), oxidized, enamel, "c")
+	add("Focal", v(0.049, 0.087, 0.087), lens * cf(0.288, 0.021, 0.059), cream, glow, "c")
+	for i = 1, 2 do
+		add(
+			"Survey strip",
+			v(0.236, 0.085, 0.078),
+			cf(0.362, 0.318 - i * 0.124, -0.65),
+			if i == 1 then amber else ice,
+			glow
+		)
+	end
+	add("Jaw", v(0.847, 0.376, 0.324), cf(0, -0.324, -0.443) * r(-11, 0, 0), navy, steel)
+	for i = -2, 2 do
+		add("Fin", v(0.064, 0.256, 0.14), cf(i * 0.132, -0.328, -0.611) * r(-11, 0, 0), tin, steel)
+	end
+	add("Signal lead", v(0.067, 0.749, 0.067), cf(0.539, 0.582, 0.327) * r(12, 0, -9), tin, steel)
+	add("Signal tip", v(0.128, 0.173, 0.128), cf(0.603, 0.945, 0.396) * r(12, 0, -9), amber, glow)
+end
+
+-- Chest space is 2 by 1.55 by 1 before scaling to the underlying skeleton.
+local function chest(add: Shape, machine: boolean)
+	if machine then
+		add("Bootleather gaskets", v(2.003, 1.449, 1.047), cf(), black, rubber)
+		add("Boiler", v(1.974, 1.253, 1.256), cf(0, 0.017, 0.016), jade, iron)
+		add("Breast plate", v(1.857, 0.651, 0.219), cf(0, 0.238, -0.611) * r(-11, 0, 0), oxidized, steel)
+		add("Seam", v(1.887, 0.097, 0.267), cf(0, 0.559, -0.679) * r(-11, 0, 0), tin, steel)
+		add("Reactor", v(0.184, 0.765, 0.765), cf(-0.286, 0.117, -0.765) * face, brass, steel, "c")
+		add("Recess", v(0.134, 0.592, 0.592), cf(-0.286, 0.117, -0.82) * face, navy, enamel, "c")
+		for j = -1, 1 do
+			add(
+				"Cooling fins",
+				v(if j == 0 then 0.501 else 0.377, 0.075, 0.083),
+				cf(-0.286, 0.117 + j * 0.143, -0.882),
+				ice,
+				glow
+			)
+		end
+		add("Serial", v(0.437, 0.31, 0.117), cf(0.51, 0.281, -0.753) * r(-9, 0, 0), primer, steel)
+		for j = -1, 1 do
+			add("Rank", v(0.055, 0.193, 0.034), cf(0.51 + 0.106 * j, 0.281, -0.812) * r(-9, 0, -12), cream, enamel)
+		end
+		for _, s in { -1, 1 } do
+			add("Collar", v(0.705, 0.234, 0.854), cf(s * 0.68, 0.702, 0.043) * r(0, 0, -s * 9), tin, iron)
+			add("Plate", v(0.351, 1.025, 1.186), cf(s * 0.935, -0.167, 0.034) * r(0, 0, -s * 5), primer, iron)
+			add("Air tank", v(1.353, 0.523, 0.523), cf(s * 0.67, -0.031, 0.759) * rod, tin, steel, "c")
+			for _, sign in { -1, 1 } do
+				add("Band", v(0.17, 0.564, 0.564), cf(s * 0.67, 0.385 * sign, 0.759) * rod, copper, iron, "c")
+			end
+		end
+		add("Condensor", v(0.95, 1.06, 0.411), cf(0, 0, 0.751), navy, steel)
+		for k = 1, 4 do
+			add("Vent", v(0.639, 0.078, 0.171), cf(0, 0.542 - k * 0.218, 0.965) * r(17, 0, 0), tin, steel)
+		end
+	else
+		add("Undershirt", v(1.881, 1.537, 1.029), cf(), coal, cloth)
+		for _, s in { -1, 1 } do
+			add("Jacket", v(0.793, 1.558, 1.083), cf(s * 0.564, 0.007, 0.006), umber, hide)
+			add("Lapel", v(0.204, 1.099, 0.137), cf(s * 0.283, 0.133, -0.576) * r(0, 0, -s * 11), dust, hide)
+			add("Pocket", v(0.424, 0.488, 0.189), cf(s * 0.646, -0.282, -0.547), earth, hide)
+			add("Clasp", v(0.097, 0.073, 0.073), cf(s * 0.646, -0.163, -0.658), brass, steel)
+		end
+		add("Serape", v(2.083, 0.422, 1.236), cf(0, 0.511, -0.007) * r(-3, 1, -6), bloodwood, cloth)
+		add("Scarf", v(1.44, 0.305, 1.258), cf(-0.034, 0.731, -0.02) * r(0, 0, 3), bloodwood, cloth)
+		add("Knot", v(0.613, 0.489, 0.159), cf(0.196, 0.351, -0.622) * r(3, 0, 37), bloodwood, cloth)
+		add("Sling", v(0.224, 2.15, 0.11), cf(0.036, -0.04, -0.699) * r(0, 0, 50), earth, hide)
+		add("Chain", v(0.082, 0.607, 0.103), cf(0.289, -0.112, -0.712) * r(0, 0, 6), brass, steel)
+		add("Watch", v(0.089, 0.325, 0.325), cf(0.313, -0.38, -0.779) * face, brass, steel, "c")
+		add("Dial", v(0.052, 0.249, 0.249), cf(0.313, -0.38, -0.834) * face, cream, enamel, "c")
+		add("Hand", v(0.026, 0.156, 0.022), cf(0.313, -0.38, -0.862) * r(0, 0, -34), coal, enamel)
+		add("Bedroll", v(2.151, 0.58, 0.592), cf(0, 0.413, 0.721) * r(0, 0, -7), dust, cloth, "c")
+		for _, s in { -1, 1 } do
+			add(
+				"Loop",
+				v(0.164, 0.625, 0.627),
+				cf(0.657 * s, 0.413 - 0.079 * s, 0.721) * r(0, 0, -7),
+				earth,
+				hide,
+				"c"
+			)
+		end
+		add("Satchel", v(1.58, 0.901, 0.581), cf(0, -0.279, 0.665), earth, hide)
+		add("Satchel lip", v(1.483, 0.391, 0.103), cf(0, -0.151, 0.96), dust, hide)
+	end
+end
+
+local function waist(add: Shape, machine: boolean)
+	add("Girdle", v(1.875, 0.47, 1.019), cf(), if machine then navy else coal, if machine then rubber else cloth)
+	add("Belt", v(1.935, 0.215, 1.103), cf(), if machine then tin else umber, if machine then steel else hide)
+	add("Catch", v(0.39, 0.301, 0.146), cf(0.052, 0, -0.58), brass, steel)
+	add(
+		"Lock",
+		v(0.214, 0.092, 0.067),
+		cf(0.052, 0, -0.662),
+		if machine then ice else earth,
+		if machine then glow else enamel
+	)
+	for _, s in { -1, 1 } do
+		add(
+			"Pouch",
+			v(0.445, 0.448, 0.276),
+			cf(s * 0.731, -0.056, -0.511) * r(0, -s * 12, 0),
+			if machine then primer else earth,
+			if machine then iron else hide
+		)
+	end
+end
+
+-- A segmented shape can be attached directly to a hand or foot on R15 and
+-- occupy the last quarter of an R6 limb without adding any physical joints.
+local function segment(add: Shape, machine: boolean, arm: boolean, section: number, s: number)
+	local d = if arm then 0.88 else 0.925
+	local boot = not arm and section == 3
+	local length = if section == 3 then 0.45 else 1
+	local mat = if machine then steel elseif section == 1 then cloth else hide
+	local coating = if machine
+		then coal
+		elseif arm then umber
+		elseif section == 3 then coal
+		elseif section == 2 then hex("3C302A")
+		else navy
+	local depth = if boot then 1.422 else d
+	add("Underlayer", v(d, length, depth), cf(0, 0, if boot then -0.168 else 0), coating, mat)
+	if machine then
+		if section == 1 then
+			add("Shell", v(1.014, 0.797, 1.017), cf(0, 0.097, 0), if arm then jade else oxidized, iron)
+			add("Servo", v(0.178, 0.741, 0.741), cf(0.52 * s, 0.105, 0), coal, rubber, "c")
+			add("Bearing", v(0.09, 0.61, 0.61), cf(0.641 * s, 0.108, 0), if s == 1 then primer else tin, steel, "c")
+			add("Pin", v(0.112, 0.238, 0.238), cf(0.696 * s, 0.108, 0), brass, steel, "c")
+			if arm then
+				add(
+					"Pauldron",
+					v(1.232, 0.298, 1.19),
+					cf(0.049 * s, 0.497, 0) * r(0, 0, -s * 9),
+					if s == 1 then primer else tin,
+					iron
+				)
+				add(
+					"Reflector",
+					v(0.618, 0.075, 0.069),
+					cf(0.103 * s, 0.496, -0.621) * r(0, 0, -s * 9),
+					amber,
+					glow
+				)
+			end
+		elseif section == 2 then
+			add("Sleeve", v(1.01, 0.701, 1.023), cf(0, -0.149, 0), jade, iron)
+			add("Cuff", v(1.067, 0.163, 1.054), cf(0, -0.384, 0), primer, iron)
+			add("Brace", v(0.775, 0.48, 0.233), cf(0, 0.197, -0.488) * r(-7, 0, 0), tin, steel)
+			add("Gauge", v(0.174, 0.42, 0.42), cf(0.485 * s, 0.043, 0), coal, steel, "c")
+			add("LED", v(0.116, 0.225, 0.225), cf(0.596 * s, 0.043, 0), ice, glow, "c")
+		elseif arm then
+			for i = -1, 1 do
+				add("Grip", v(0.203, 0.379, 0.163), cf(0.249 * i, -0.056, -0.479), tin, steel)
+			end
+		else
+			add("Toe", v(0.997, 0.405, 0.636), cf(0, -0.023, -0.594), tin, iron)
+			add("Tread", v(1.013, 0.12, 1.472), cf(0, -0.168, -0.185), black, rubber)
+		end
+	elseif section == 1 then
+		if arm then
+			add(
+				"Epaulette",
+				v(0.98, 0.36, 0.992),
+				cf(0.048 * s, 0.35, 0) * r(0, 0, -s * 8),
+				if s == -1 then bloodwood else earth,
+				cloth
+			)
+			add("Old patch", v(0.072, 0.305, 0.447), cf(0.444 * s, 0.051, 0.022) * r(17, 0, 0), dust, hide)
+		else
+			add("Holster", v(0.156, 0.602, 0.622), cf(0.448 * s, 0.127, 0.081), umber, hide)
+		end
+	elseif section == 2 then
+		add("Cuff", v(0.914, 0.271, 0.923), cf(0, -0.365, 0), earth, hide)
+		if arm then
+			for i = -1, 1 do
+				add(
+					"Wrap",
+					v(0.924, 0.148, 0.945),
+					cf(0, 0.115 + 0.178 * i, 0) * r(0, 0, 4 * s * i),
+					if i == 1 then linen else dust,
+					cloth
+				)
+			end
+		else
+			add("Kneepad", v(0.718, 0.476, 0.189), cf(0, 0.255, -0.452), if s == 1 then dust else earth, hide)
+			add("Boot rim", v(0.99, 0.137, 0.996), cf(0, -0.186, 0), umber, hide)
+			add("Stitching", v(0.658, 0.05, 0.055), cf(0, 0.435, -0.548), linen, cloth)
+			add("Buckle", v(0.169, 0.116, 0.109), cf(s * 0.434, -0.332, -0.432), brass, steel)
+		end
+	elseif boot then
+		add("Toe cap", v(0.943, 0.356, 0.649), cf(0, 0.033, -0.615), earth, hide)
+		add("Outsole", v(0.966, 0.081, 1.538), cf(0, -0.185, -0.2), black, rubber)
+	else
+		add("Knuckles", v(0.689, 0.23, 0.121), cf(0, 0.023, -0.452), bark, hide)
+	end
+end
+
+type Mount = { body: string, side: number, segment: number }
+local mounts: { [string]: Mount } = {
+	Head = { body = "head", side = 0, segment = 0 },
+	Torso = { body = "chest", side = 0, segment = 0 },
+	UpperTorso = { body = "chest", side = 0, segment = 1 },
+	LowerTorso = { body = "chest", side = 0, segment = 2 },
+}
+for _, s in { -1, 1 } do
+	local side = if s == -1 then "Left" else "Right"
+	for _, name in { "Arm", "Leg" } do
+		local endName = if name == "Arm" then "Hand" else "Foot"
+		mounts[side .. " " .. name] = { body = name, side = s, segment = 0 }
+		mounts[side .. "Upper" .. name] = { body = name, side = s, segment = 1 }
+		mounts[side .. "Lower" .. name] = { body = name, side = s, segment = 2 }
+		mounts[side .. endName] = { body = name, side = s, segment = 3 }
+	end
+end
+
+local function fit(state: State, anchor: BasePart, mount: Mount)
+	local machine = state.classId == 9
+	local size = anchor.Size
+	-- Preserve coverage on slim and broad avatars independently along each axis.
+	local function layer(y: number, w: number, h: number, d: number, base: Vector3): Shape
+		local draw = skin(state.folder, anchor, cf(0, y, 0), 1)
+		local mult = v(w, h, d) / base
+		return function(name, dimensions, pose, color, mat, shape)
+			local axes = pose.Rotation
+			local function stretch(axis: Vector3): number return (axis * mult).Magnitude end
+			local stretchAxes = v(stretch(axes.RightVector), stretch(axes.UpVector), stretch(axes.LookVector))
+			return draw(name, dimensions * stretchAxes, axes + pose.Position * mult, color, mat, shape)
+		end
+	end
+	if mount.body == "head" then
+		local scale = math.clamp(math.max(size.Y, size.Z), 0.8, 1.44)
+		local add = skin(state.folder, anchor, cf(), scale)
+		if machine then
+			bucket(add)
+		else
+			drifter(add)
+		end
+	elseif mount.body == "chest" then
+		local both = mount.segment == 0
+		if mount.segment ~= 2 then
+			chest(
+				layer(
+					if both then 0.1125 * size.Y else 0,
+					size.X,
+					size.Y * (if both then 0.775 else 1),
+					size.Z,
+					v(2, 1.55, 1)
+				),
+				machine
+			)
+		end
+		if mount.segment ~= 1 then
+			waist(
+				layer(
+					if both then -0.3875 * size.Y else 0,
+					size.X,
+					size.Y * (if both then 0.225 else 1),
+					size.Z,
+					v(2, 0.45, 1)
+				),
+				machine
+			)
+		end
+	else
+		local arm = mount.body == "Arm"
+		if mount.segment == 0 then
+			for i = 1, 3 do
+				local y = ({ 0.292, -0.103, -0.395 })[i] * size.Y
+				local h = ({ 0.416, 0.374, 0.21 })[i] * size.Y
+				segment(
+					layer(y, size.X, h, size.Z, v(1, if i == 3 then 0.45 else 1, 1)),
+					machine,
+					arm,
+					i,
+					mount.side
+				)
+			end
+		else
+			local depth = if not arm and mount.segment == 3 then math.max(size.Z * 0.748, size.X) else size.Z
+			segment(
+				layer(0, size.X, size.Y, depth, v(1, if mount.segment == 3 then 0.45 else 1, 1)),
+				machine,
+				arm,
+				mount.segment,
+				mount.side
+			)
+		end
+	end
+end
+
+local function reveal(state: State, obj: Instance)
+	local previous = state.hidden[obj]
+	if previous == nil then return end
+	if obj:IsA("BasePart") or obj:IsA("Decal") then obj.Transparency = previous end
+	state.hidden[obj] = nil
+end
+local function clear(character: Model)
+	local state = active[character]
+	if not state then return end
+	active[character] = nil
+	for _, conn in state.signals do
+		conn:Disconnect()
+	end
+	state.folder:Destroy()
+	for obj in state.hidden do
+		if obj.Parent then reveal(state, obj) end
+	end
+end
+
+function OriginRig.apply(character: Model, classId: number)
+	local existing = active[character]
+	if existing and existing.classId == classId and existing.folder.Parent == character then return end
+	clear(character)
+	if classId ~= 3 and classId ~= 9 then return end
+	local folder = Instance.new("Folder")
+	folder.Name = "OriginAppearance"
+	folder:SetAttribute("Origin", classId)
+	local state: State = { folder = folder, classId = classId, hidden = {}, signals = {} }
+	active[character] = state
+
+	local function dress(obj: Instance)
+		if state.hidden[obj] ~= nil or obj:IsDescendantOf(folder) then return end
+		if not (obj:IsA("BasePart") or obj:IsA("Decal")) then return end
+		local base = if obj:IsA("BasePart") then obj else obj.Parent
+		local mount = if base and base.Parent == character then mounts[base.Name] else nil
+		if not mount and not obj:FindFirstAncestorWhichIsA("Accessory") then return end
+		state.hidden[obj] = obj.Transparency
+		obj.Transparency = 1
+		if mount and obj:IsA("BasePart") then fit(state, obj, mount) end
+	end
+	for _, obj in character:GetDescendants() do
+		dress(obj)
+	end
+	folder.Parent = character
+	table.insert(state.signals, character.DescendantAdded:Connect(dress))
+	table.insert(
+		state.signals,
+		character.DescendantRemoving:Connect(function(obj)
+			if state.hidden[obj] == nil then return end
+			reveal(state, obj)
+			if not obj:IsA("BasePart") or not mounts[obj.Name] then return end
+			for _, piece in folder:GetChildren() do
+				local link = piece:FindFirstChild("Fit")
+				if link and link:IsA("Weld") and link.Part0 == obj then piece:Destroy() end
+			end
+		end)
+	)
+	table.insert(
+		state.signals,
+		character.Destroying:Connect(function()
+			active[character] = nil
+			for _, conn in state.signals do
+				conn:Disconnect()
+			end
+		end)
+	)
+end
+
+return OriginRig

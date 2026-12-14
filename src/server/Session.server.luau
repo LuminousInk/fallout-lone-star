@@ -44,6 +44,7 @@ script.Parent.Structures:Clone().Parent=RS
 require(script.Parent.Campaign).install(s)
 require(script.Parent.Combat).install(s)
 require(script.Parent.Frontier).install(s)
+require(script.Parent.Story).install(s)
 local phaseEnd=0
 local siegeQueue,spawnAt={},0
 local function newPhase(phase)
@@ -52,10 +53,12 @@ local function newPhase(phase)
  for _,q in s.runtime do q.ready=false end
  workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==2)
  if phase==4 then
-  siegeQueue=R.wave(s.t.day,#Players:GetPlayers(),#s.b)
+  s.raidRadio()
+  s.warlord=false
+  siegeQueue=R.wave(s.t.day,#Players:GetPlayers(),#s.b,s.t.difficulty)
   spawnAt=os.clock()
-  s.notice(nil,"Ironhide at the perimeter • defend the water tower")
- elseif phase==3 then s.notice(nil,"Sunset • fall back to Dryline Station")
+  s.notice(nil,"Ironhides at the perimeter • defend the roundhouse")
+ elseif phase==3 then s.notice(nil,"Sunset • fall back to the roundhouse")
  elseif phase==2 then s.notice(nil,"Daylight • secure districts and recover supplies") end
  s.regrid()
 end
@@ -88,20 +91,22 @@ local function restore(record)
  if record then
   s.b=record.buildings
   for _,b in s.b do s.uid=math.max(b.uid,s.uid) s.structure(b) end
- else
-  s.place(1,-13,-27,0) s.place(1,-3,-27,0) s.place(1,23,4,1)
-  s.place(6,-34,-13,0) s.place(10,21,-15,0)
  end
+ deployed=false
  for pl,q in s.runtime do
   if q.car then s.exitCar(pl,q.car) end
   if q.prompt then q.prompt:Destroy() end
   profile(pl)
+  local active=s.people[pl].class>0
+  s.runtime[pl].deployed=active
+  if active then deployed=true end
+  s.outfit(pl)
   if pl.Character then pl.Character:PivotTo(origin()) end
  end
  s.tower:SetAttribute("Health",s.t.core)
  table.clear(siegeQueue)
  s.resetCrew() s.resetZones() newPhase(s.t.phase)
- if record then s.restocks() end
+ s.restocks() s.updateYard()
 end
 local loading=false
 local function join(pl)
@@ -131,6 +136,7 @@ local function join(pl)
   if q.down then s.revive(pl,true) end
   char:PivotTo(origin()) h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
   h:SetStateEnabled(Enum.HumanoidStateType.Seated,false)
+  s.outfit(pl)
   q.grace=os.clock()+4
  end
  pl.CharacterAdded:Connect(spawn)
@@ -163,7 +169,7 @@ local function sendState(pl)
  local online={}
  for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
  s.emit(pl,"State",{
-  p=p,town=s.t,buildings=s.b,online=online,clock=math.max(0,math.ceil(phaseEnd-os.clock())),
+  saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(phaseEnd-os.clock())),
   grid={power=g.power,load=g.load,demand=g.demand,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,reloading=q.reloading~=nil,armor=p.armor,agility=p.stats[6],
@@ -180,7 +186,12 @@ remote.OnServerEvent:Connect(function(pl,action,d)
  q.limit+=1
  if q.limit>38 then return end
  if action=="Sync" then return sendState(pl) end
- deployed=true if q.down then return end
+ if action=="Deploy" then
+  if s.deploy(pl,d) then deployed=true end
+  return sendState(pl)
+ end
+ if not q.deployed or q.down then return end
+ if action=="Reply" then return s.reply(pl,d) end
  if q.car then
   if action=="Drive" then s.vehicle(pl,d) end
   return
@@ -188,8 +199,11 @@ remote.OnServerEvent:Connect(function(pl,action,d)
  if acts[action] then s.combat(pl,action,d) return end
  if now<(q.nextUse or 0) then return end
  q.nextUse=now+.12
- if action=="Deploy" then return end
- if action=="Ready" and s.t.phase~=4 then
+ if action=="Identity" and not s.t.won then
+  if s.identity(s,pl,d) then s.notice(nil,"New colors over "..s.t.name) end
+  return sendState(pl)
+ end
+ if action=="Ready" and not s.t.won and s.t.phase~=4 then
   q.ready=not q.ready
   local all=true for _,r in s.runtime do if not r.ready then all=false end end
   if all then phaseEnd=math.min(phaseEnd,now+1) end
@@ -201,14 +215,15 @@ remote.OnServerEvent:Connect(function(pl,action,d)
   if record then restore(record) s.notice(nil,"Campaign restored") else s.notice(pl,err or "Check save code") end
  else
   if d.id~=nil and not s.int(d.id,1,10000000) then return end
-  s.manage(pl,action,d)
+  if not s.t.won then s.manage(pl,action,d) end
  end
  sendState(pl)
 end)
 local function siege(now)
  if #siegeQueue>0 and now>=spawnAt and s.count(0)<18 then
   local kind=table.remove(siegeQueue,1)
-  local a=math.random()*math.pi*2
+  local a=if kind=="Warboss" then math.pi/2 elseif kind=="Scrap Hauler" then math.pi/2+.38 else math.random()*math.pi*2
+  if kind=="Warboss" then s.all("Bullhorn",{speaker="BULLHORN",text="THAT ONE. THE ONE STILL STANDIN’. THAT ONE’S MINE."}) end
   s.enemy(kind,V(111*math.cos(a),0,111*math.sin(a)),0)
   spawnAt=now+math.clamp(66/(#siegeQueue+8),.6,3)
  end
@@ -217,10 +232,14 @@ local function siege(now)
   s.tower:SetAttribute("Health",s.t.core)
   s.clearEnemies(0) table.clear(siegeQueue)
   newPhase(1) s.restocks()
-  s.notice(nil,"Dryline breached • retry this day with emergency reserves")
- elseif (#siegeQueue==0 and s.count(0)==0) or now>=phaseEnd then
-  s.clearEnemies(0) table.clear(siegeQueue)
-  s.dawn() newPhase(1)
+  s.notice(nil,"Roundhouse breached • retry this day with emergency reserves")
+ elseif R.finish(s.t,#siegeQueue==0 and s.count(0)==0,s.warlord) then
+  if s.t.won then
+   s.clearEnemies() newPhase(1) s.updateYard()
+   s.notice(nil,s.t.name.." held for sixty days. The town is yours.")
+  else
+   s.dawn() newPhase(1)
+  end
   task.spawn(writeCampaign)
  end
 end
@@ -230,15 +249,17 @@ local function step(dt)
  local now=os.clock()
  if Studio and workspace:GetAttribute("AdvancePhase")==true then
   workspace:SetAttribute("AdvancePhase",false) phaseEnd=now
+  if s.t.phase==4 and s.t.day<50 then s.clearEnemies(0) table.clear(siegeQueue) end
  end
  fight+=dt net+=dt autosave+=dt
- if not deployed then phaseEnd=now+C.seconds[s.t.phase] end
- if s.t.phase==4 then siege(now) elseif now>=phaseEnd then newPhase(s.t.phase+1) end
+ if not deployed or s.t.won then phaseEnd=now+C.seconds[s.t.phase]
+ elseif s.t.phase==4 then siege(now)
+ elseif now>=phaseEnd then newPhase(s.t.phase+1) end
  local phase=s.t.phase
  local alpha=math.clamp(1-(phaseEnd-now)/C.seconds[phase],0,1)
  Lighting.ClockTime=(C.clocks[phase]+alpha*(C.clocks[phase+1]-C.clocks[phase]))%24
  s.tickCars(math.min(dt,.1))
- if fight>=.085 then s.tickFight(math.min(fight,.25)) fight=0 end
+ if deployed and not s.t.won and fight>=.085 then s.tickFight(math.min(fight,.25)) fight=0 end
  if autosave>=70 then autosave=0 task.spawn(writeCampaign) end
  if net<.18 then return end
  net=0
@@ -251,12 +272,12 @@ local function step(dt)
   end
   if q.down and now>=q.down then s.revive(pl,true) end
   if root then
-   if root.Position.Magnitude<70 then s.deposit(pl) end
+   if q.deployed and root.Position.Magnitude<70 then s.deposit(pl) end
    local humanoid=pl.Character:FindFirstChildOfClass("Humanoid")
    if humanoid then
-    humanoid.WalkSpeed=if q.down or q.car then 0 else (14+p.stats[6]*.65)*(if q.crouch then .52 elseif q.sprint then 1.55 else 1)*(if p.perks[8] then 1.15 else 1)*(if p.armor then .91 else 1)
-    humanoid.JumpPower=if q.down or q.car then 0 else 47
-    humanoid.JumpHeight=if q.down or q.car then 0 else 6.5
+    humanoid.WalkSpeed=if not q.deployed or q.down or q.car then 0 else (14+p.stats[6]*.65)*(if q.crouch then .52 elseif q.sprint then 1.55 else 1)*(if p.perks[8] then 1.15 else 1)*(if p.armor then .91 else 1)
+    humanoid.JumpPower=if not q.deployed or q.down or q.car then 0 else 47
+    humanoid.JumpHeight=if not q.deployed or q.down or q.car then 0 else 6.5
    end
    if math.abs(root.Position.X)>460 or math.abs(root.Position.Z)>460 or root.Position.Y< -18 then pl.Character:PivotTo(origin()) end
   end

@@ -18,10 +18,31 @@ type Actor = {
 	elapsed: number,
 	speed: number,
 	stride: number,
+	travel: number,
+	wake: number,
+	awake: boolean,
+	started: number,
 	offset: number,
 	death: number?,
 }
 local actors: { [Model]: Actor } = {}
+local riderJoints = {
+	"Hips",
+	"Driver",
+	"RiderL",
+	"RiderR",
+	"Flag",
+	"WheelL1",
+	"WheelL2",
+	"WheelL3",
+	"WheelR1",
+	"WheelR2",
+	"WheelR3",
+}
+local ticketJoints =
+	{ "Hips", "Chest", "Head", "Hat", "Slip", "WheelL", "WheelR", "ArmL", "ArmR", "ElbowL", "ElbowR" }
+local walkerJoints =
+	{ "Hips", "Chest", "Head", "ArmL", "ArmR", "ElbowL", "ElbowR", "ThighL", "ThighR", "ShinL", "ShinR" }
 local function attach(model: Instance)
 	if not model:IsA("Model") or actors[model] or not model:IsDescendantOf(workspace) then return end
 	local root = model.PrimaryPart or model:FindFirstChild("Root")
@@ -30,13 +51,16 @@ local function attach(model: Instance)
 	for _, obj in model:GetDescendants() do
 		if obj:IsA("Motor6D") and obj.Name:sub(1, 5) == "Drive" then joints[obj.Name:sub(6)] = obj end
 	end
-	for _, name in
-		{ "Hips", "Chest", "Head", "ArmL", "ArmR", "ElbowL", "ElbowR", "ThighL", "ThighR", "ShinL", "ShinR" }
-	do
+	local kind, scale = model:GetAttribute("Kind"), model:GetAttribute("RigScale")
+	local rig = if kind == "Scrap Hauler"
+		then riderJoints
+		elseif kind == "Conductor" then ticketJoints
+		else walkerJoints
+	for _, name in rig do
 		if not joints[name] then return end
 	end
 	local phase = rng:NextNumber(0, math.pi * 2)
-	local kind, scale = model:GetAttribute("Kind"), model:GetAttribute("RigScale")
+	local active = model:GetAttribute("Awake") == true
 	actors[model] = {
 		root = root,
 		motor = joints,
@@ -47,8 +71,73 @@ local function attach(model: Instance)
 		elapsed = 0,
 		speed = 0,
 		stride = phase,
+		travel = 0,
+		wake = if active then 1 else 0,
+		awake = active,
+		started = -100,
 		offset = phase,
 	}
+end
+
+local function truck(actor: Actor, now: number, hit: number)
+	local m = actor.motor
+	local rolling = clamp(actor.speed / 12, 0, 1)
+	local bump = sin(actor.travel * 1.27) * rolling
+	local sway = cos(actor.travel * 0.72) * rolling
+	local engine = 0.009 * sin(now * 28 + actor.offset)
+	local collapse = if actor.death then clamp((now - actor.death) * 1.95, 0, 1) else 0
+	-- The large front tires share the same road speed as the smaller rears.
+	local front = rot(-actor.travel / 1.373, 0, 0)
+	local rear = rot(-actor.travel / 1.208, 0, 0)
+	m.WheelL1.Transform = front
+	m.WheelR1.Transform = front
+	m.WheelL2.Transform = rear
+	m.WheelR2.Transform = rear
+	m.WheelL3.Transform = rear
+	m.WheelR3.Transform = rear
+	m.Hips.Transform = cf(0, bump * 0.09 + engine - 0.61 * collapse, -0.58 * hit)
+		* rot(0.021 * bump - 0.103 * hit - 0.12 * collapse, 0, 0.024 * sway + 0.29 * collapse)
+	m.Driver.Transform =
+		rot(-0.07 + 0.04 * bump - 0.1 * hit - 0.67 * collapse, 0.099 * sin(now * 0.81), -0.06 * sway)
+	m.RiderL.Transform = rot(-0.14 - 0.09 * bump + 0.37 * hit + 0.64 * collapse, -0.138 * cos(now), -0.13 * sway)
+	m.RiderR.Transform =
+		rot(-0.09 + 0.088 * bump + 0.19 * hit - 0.96 * collapse, 0.18 * sin(now * 0.87), -0.10 * sway - 0.05)
+	m.Flag.Transform =
+		rot(0.03 * sin(now * 5.2) + 0.12 * rolling, 0.092 * sin(now * 6.9), 0.11 * sway - 0.095 * hit)
+end
+
+local function ticket(unit: Model, actor: Actor, now: number, dt: number, distance: number)
+	local m = actor.motor
+	local awake = unit:GetAttribute("Awake") == true
+	if awake ~= actor.awake then
+		actor.awake = awake
+		actor.started = now
+	end
+	local t = now - actor.started
+	local pulse = if awake and t < 1.4 then sin(math.pi * (t / 1.4)) ^ 2 else 0
+	actor.wake += ((if awake then 1 else 0) - actor.wake) * (1 - math.exp(-dt * 6.2))
+	local on = actor.wake
+	local rest = 1 - on
+	local bow = sin(now * 2.7 + actor.offset) * on
+	local track = 0
+	local camera = workspace.CurrentCamera
+	if camera and distance < 20 then
+		local here = actor.root.CFrame:PointToObjectSpace(camera.CFrame.Position)
+		track = clamp(math.atan2(-here.X, -here.Z), -0.77, 0.77) * on
+	end
+	local drive = rot(-actor.travel / 0.5, 0, 0)
+	m.WheelL.Transform = drive
+	m.WheelR.Transform = drive
+	m.Hips.Transform = rot(-0.015 * bow, 0, 0.02 * bow)
+	m.Chest.Transform = cf(0, -0.208 * rest + 0.027 * bow, 0) * rot(-0.153 * rest + 0.051 * pulse, track * 0.29, 0)
+	m.Head.Transform = cf(0, -0.25 * rest + 0.013 * bow + 0.11 * pulse, 0)
+		* rot(-0.414 * rest + 0.053 * bow + 0.064 * pulse, track * 0.75, 0.078 * bow)
+	m.Hat.Transform = cf(0, 0.124 * pulse, 0) * rot(-0.061 * bow, 0.051 * bow, -0.101 * pulse)
+	m.ArmL.Transform = rot(0.49 * on - 0.115 * bow, 0, -0.186 * on)
+	m.ArmR.Transform = rot(0.31 * on + 0.071 * bow + 1.41 * pulse, 0, 0.051 * on + 0.97 * pulse)
+	m.ElbowL.Transform = rot(0.28 * on, -0.16 * on, 0)
+	m.ElbowR.Transform = rot(0.379 * on + 0.422 * pulse, 0.2 * on, -0.67 * pulse)
+	m.Slip.Transform = cf(0, 0.092 * rest - 0.071 * pulse, 0.019 * rest) * rot(0.04 * bow, 0, 0)
 end
 local function register(model: Instance)
 	-- Atomic streaming normally supplies the whole rig at once. Allow a tag to
@@ -116,11 +205,21 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	-- extra delay to the server-owned root, collision or attack feedback.
 	local decay = math.exp(-dt * 6.5)
 	actor.speed = actor.speed * decay + speed * (1 - decay)
-	actor.stride += math.min(0.86, actor.speed * dt * 1.69)
+	actor.travel += actor.speed * dt
+	actor.stride += math.min(0.86, actor.speed * dt * (if kind == "Patchwork" then 1.02 else 1.69))
+	if kind == "Conductor" then
+		ticket(unit, actor, now, dt, distance)
+		return
+	end
 	local walk = math.min(1, actor.speed / 6)
 	local attack = unit:GetAttribute("AttackAt")
 	local elapsed = now - (if type(attack) == "number" then attack else -100)
-	local age = if kind == "Colossus" or kind == "Wrecker" then elapsed * 0.74 else elapsed
+	local age = if kind == "Colossus"
+			or kind == "Wrecker"
+			or kind == "Warboss"
+			or kind == "Patchwork"
+		then elapsed * 0.74
+		else elapsed
 	local strike = if age >= 0 and age < 0.5 then sin(math.pi * (age / 0.5) ^ 0.61) ^ 2 else 0
 	local follow = if age >= 0 and age < 0.65 then sin(age * math.pi / 0.65) ^ 2 else 0
 	local arm = if actor.mutant then 0 else 0.07
@@ -135,6 +234,10 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 		death = now
 		actor.death = death
 		if big and distance < 185 then spall(actor) end
+	end
+	if kind == "Scrap Hauler" then
+		truck(actor, now, strike)
+		return
 	end
 	if death then
 		local fallen = clamp((now - death) / 0.52, 0, 1) ^ 1.8
@@ -176,6 +279,23 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	)
 	joints.ElbowL.Transform = rot(arm + 0.17 * walk - 0.095 * step + 0.23 * follow, 0, 0)
 	joints.ElbowR.Transform = rot(arm + 0.17 * walk + 0.095 * step - 0.53 * strike + 0.33 * follow, 0, 0)
+	if kind == "Warboss" then
+		joints.Crown.Transform = rot(0, 0, 0.054 * twist - 0.08 * step + 0.189 * follow)
+		joints.Chime.Transform = rot(-0.31 * step + 0.49 * follow, 0, 0.101 * breath + 0.36 * strike)
+		joints.Banner.Transform = rot(0.193 * math.abs(step) + 0.018 * breath, 0, -0.06 * step)
+		joints.ArmL.Transform = rot(lean - step * 0.39 + 1.71 * strike, -0.31 * follow, -0.21 - 0.55 * follow)
+		joints.ArmR.Transform = rot(lean + step * 0.46 - 0.33 * strike, 0.16 * follow, 0.151 + 0.37 * follow)
+		joints.ElbowL.Transform = rot(0.21 * walk - 0.33 * strike + 0.18 * follow, 0, 0)
+	elseif kind == "Patchwork" then
+		-- A stiff press cycle, a looser replacement claw and a searching lens.
+		local jack = math.min(1, math.max(0, follow * 2))
+		joints.Chest.Transform =
+			rot(-0.034 - 0.127 * jack + 0.021 * lift, step * 0.083 + 0.23 * strike, 0.068 * step)
+		joints.Head.Transform = rot(0.051 * breath, 0.36 * twist * (1 - strike) - 0.128 * step, 0.046 * lift)
+		joints.ArmL.Transform = rot(-0.124 - 0.281 * step - 0.25 * follow, 0, -0.126)
+		joints.ArmR.Transform = rot(0.23 * step + 0.955 * jack, 0, 0.071)
+		joints.ElbowR.Transform = cf(0, 0, -0.508 * strike) * rot(-0.044 - 0.144 * jack, 0, 0)
+	end
 end
 
 RunService.PreSimulation:Connect(function(dt: number)
@@ -196,5 +316,45 @@ RunService.PreSimulation:Connect(function(dt: number)
 			else 0.16
 		actor.elapsed += dt
 		if actor.elapsed >= interval then pose(unit, actor, now, distance) end
+	end
+end)
+
+-- Late-streaming costumes can miss the default camera's initial fade. Apply
+-- this local-only override after the first-person camera updates, without ever
+-- changing another player's visibility or touching the FPS viewmodel.
+local localPlayer = game:GetService("Players").LocalPlayer
+local costume: Instance? = nil
+local hidden = false
+local added: RBXScriptConnection? = nil
+local function localVisibility(piece: Instance)
+	if piece:IsA("BasePart") then piece.LocalTransparencyModifier = if hidden then 1 else 0 end
+end
+RunService:BindToRenderStep("DrylineOriginVisibility", Enum.RenderPriority.Camera.Value + 3, function()
+	local character = localPlayer.Character
+	local nextCostume = if character then character:FindFirstChild("OriginAppearance") else nil
+	local changed = nextCostume ~= costume
+	if changed then
+		if added then
+			added:Disconnect()
+			added = nil
+		end
+		costume = nextCostume
+		if nextCostume then added = nextCostume.ChildAdded:Connect(localVisibility) end
+	end
+	if not character or not nextCostume then return end
+	local camera = workspace.CurrentCamera
+	local head = character:FindFirstChild("Head")
+	if not camera or not head or not head:IsA("BasePart") then return end
+	local inside = (camera.CFrame.Position - head.Position).Magnitude < 1.53
+	local inFPS = inside
+		or (
+			localPlayer.CameraMode == Enum.CameraMode.LockFirstPerson
+			and camera.CameraType ~= Enum.CameraType.Scriptable
+		)
+	if changed or hidden ~= inFPS then
+		hidden = inFPS
+		for _, piece in nextCostume:GetChildren() do
+			localVisibility(piece)
+		end
 	end
 end)

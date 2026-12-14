@@ -11,16 +11,22 @@ function Frontier.install(s)
   p.RequiresLineOfSight=false
   p.ObjectText=title p.ActionText=action
   p.HoldDuration=hold p.MaxActivationDistance=range or 10
-  p.Parent=root
+  local mouth=Instance.new("Attachment")
+  mouth.Name="Interaction"
+  mouth.Position=Vector3.new(0,math.clamp(3.4-root.Position.Y,.15,3.4),0)
+  mouth.Parent=root
+  p.Parent=mouth
+  p.Destroying:Connect(function() if mouth.Parent then task.defer(function() mouth:Destroy() end) end end)
   p.Triggered:Connect(function(pl)
    local rp=s.root(pl)
    local q=s.runtime[pl]
-   if not rp or not q or q.car or q.down or not p.Enabled or not root:IsDescendantOf(workspace) then return end
-   if (rp.Position-root.Position).Magnitude>p.MaxActivationDistance+3 then return end
+   if not rp or not q or not q.deployed or q.car or q.down or not p.Enabled or not root:IsDescendantOf(workspace) then return end
+   if (rp.Position-mouth.WorldPosition).Magnitude>p.MaxActivationDistance+3 then return end
    callback(pl,p)
   end)
   return p
  end
+ s.prompt=prompt
  local function prop(kind,pos,parent)
   local model=Props.create(kind,CFrame.new(pos))
   model.Parent=parent or s.drops
@@ -58,7 +64,7 @@ function Frontier.install(s)
    promptInst.Enabled=false
    local rounds=math.random(8,20)
    local found=""
-   local chance=(p.stats[7]*2+(if locker then 30 else 4))*(if p.perks[9] then 2 else 1)
+   local chance=(if p.class==7 then 18 else 0)+(p.stats[7]*2+(if locker then 30 else 4))*(if p.perks[9] then 2 else 1)
    if math.random(100)<=chance then
     if p.owned<5 then p.owned+=1 found="  •  "..C.weapons[p.owned].name
     else p.meds+=2 found="  •  2 medkits" end
@@ -71,15 +77,19 @@ function Frontier.install(s)
  end
  local function loot()
   stock:ClearAllChildren() scenery:ClearAllChildren() table.clear(crates)
-  for _,point in {{-6,27},{8,20},{-18,32},{29,-21},{-38,-24},{-50,14},{0,55},{15,-48}} do
-   s.cache(V(point[1],0,point[2]),false)
+  if s.t.day==1 then
+   for _,point in {{6,32},{-18,34},{28,26},{0,55}} do s.cache(V(point[1],0,point[2]),false) end
+  else
+   local a=s.t.day*1.32
+   s.cache(V(80*math.sin(a),0,80*math.cos(a)),false)
   end
+  s.cache(V(33,-13.5,391),true) s.cache(V(47,-13.5,391),true)
   for i=2,#C.locations do
    local l=C.locations[i]
-   for j=1,5 do
-    local a=j*1.257
+   for j=1,3 do
+    local a=j*2.09+s.t.day*.69
     local pos=V(l.x+math.sin(a)*9,0,l.z+math.cos(a)*9)
-    if j==2 then crates[prop("Crate",pos,scenery)]=true else s.cache(pos,j==1 or j==4) end
+    if j==2 then crates[prop("Crate",pos,scenery)]=true else s.cache(pos,j==1 and not s.t.claimed[i]) end
    end
   end
  end
@@ -94,7 +104,7 @@ function Frontier.install(s)
      s.enemy(kind,point+V(math.sin(n*1.4)*9,0,math.cos(n*1.4)*9),i)
     end
     if claims[i] then claims[i]:Destroy() end
-    local flag=prop(if i==7 then "Atlas" else "Flag",point)
+    local flag=prop(if i==7 then "Atlas" else "Flag",if i==7 then V(40,-13.5,395) else point)
     claims[i]=flag
     prompt(flag.PrimaryPart,l.name,if i==7 then "Salvage frame" else "Secure outpost",.7,function(pl,pr)
      if s.t.claimed[i] then return end
@@ -103,6 +113,8 @@ function Frontier.install(s)
      pr.Enabled=false
      s.t.claimed[i]=true
      if i==7 then s.t.frame=true flag:Destroy() end
+     if i==3 then s.t.market=true end
+     s.updateYard()
      for other in s.people do s.award(other,90,65) end
      s.regrid()
      s.notice(nil,l.name.." secured • "..l.reward.."   +65 caps")
@@ -115,15 +127,21 @@ function Frontier.install(s)
    local m=Units.create(l.ally,V(l.x+5,0,l.z+4))
    m.Name=l.person m.Parent=s.drops
    prompt(m.PrimaryPart,l.person,"Talk • "..l.ally,.15,function(pl)
-    if not s.t.claimed[i] then s.notice(pl,"“Clear this district and raise the flag. I'll join you.”")
-    else s.notice(pl,"“I'll meet you at Dryline. Sign me on in the Crew tab.”") end
+    s.talkLocal(pl,i,m)
    end)
   end
  end
- local store=prop("Merchant",V(-22,0,14))
- prompt(store.PrimaryPart,"County Exchange","Trade",0,function(pl) s.emit(pl,"Menu","Trade") end)
- local trader=Units.create("Trader",V(-20,0,16))
- trader.Parent=s.drops
+ local store,trader
+ function s.refreshMarket()
+  if s.t.market and not store then
+   store=prop("Merchant",V(-24,0,21))
+   prompt(store.PrimaryPart,"County Exchange","Trade",0,function(pl) s.emit(pl,"Menu","Trade") end)
+   trader=Units.create("Trader",V(-21,0,23))
+   trader.Parent=s.drops
+  elseif not s.t.market and store then
+   store:Destroy() trader:Destroy() store=nil trader=nil
+  end
+ end
  local cars={}
  local function leave(pl,car)
   if car.driver==pl then car.driver=nil car.speed=0 car.turn=0 car.throttle=0 end
@@ -139,7 +157,13 @@ function Frontier.install(s)
   local m=prop(k,pos)
   local car={name=k,m=m,home=CFrame.new(pos),cf=CFrame.new(pos),turn=0,speed=0,throttle=0,fuel=100,condition=100,cargo=0}
   table.insert(cars,car)
-  prompt(m.PrimaryPart,k,"Board",.25,function(pl)
+  local key=if i==1 then "buggy" else "truck"
+  car.key=key
+  car.prompt=prompt(m.PrimaryPart,k,"Restore • 16 scrap",.25,function(pl)
+   if not s.t[key] then
+    if s.spend(pl,16) then s.t[key]=true car.prompt.ActionText="Board" s.notice(nil,k.." restored.") end
+    return
+   end
    if not car.driver then car.driver=pl
    elseif not car.passenger then car.passenger=pl
    else return s.notice(pl,"Seats full") end
@@ -189,6 +213,7 @@ function Frontier.install(s)
  function s.restocks()
   loot()
   for _,car in cars do
+   car.prompt.ActionText=if s.t[car.key] then "Board" else "Restore • 16 scrap"
    if not car.driver and not car.passenger then
     if s.grid.counts[18]>0 then car.fuel=100 car.condition=100
     else car.fuel=math.max(30,car.fuel) car.condition=math.max(25,car.condition) end
@@ -196,7 +221,6 @@ function Frontier.install(s)
    end
   end
  end
- loot()
 end
 return Frontier
 
