@@ -27,6 +27,95 @@ local function label(p,words,tint)
  pcall(function() l.Font=Enum.Font.RobotoSlab end)
  l.Parent=g
 end
+-- Center dock prototype. Local +Z faces the pit. Wheel contact is at rail height.
+function Yard.engine(train,live,boost,body)
+ local along,up=A(0,-pi/2,0),A(0,0,pi/2)
+ local black,oxide,paint,ivory,glass=rgb(39,39,38),rgb(104,54,32),rgb(193,88,29),rgb(204,190,159),rgb(29,47,48)
+ local function block(n,x,y,z,w,h,d,c,rot,solid,mat)
+  return part(train,n,body*F(x,y,z)*(rot or F()),w,h,d,c,mat,solid)
+ end
+ local function drum(n,x,y,z,len,dia,c,rot,mat)
+  return cyl(train,n,body*F(x,y,z)*(rot or F()),len,dia,c,mat)
+ end
+ -- Continuous hull behind three stepped levels of running boards and cowls.
+ block("Underslung cradle",0,4,-1,12.2,4,73,black,nil,true)
+ block("Box girder",0,7,-3,14.8,2.5,72,rail,nil,true)
+ block("Enamel belt",0,10,-6,16.2,4.4,64,paint,nil,true)
+ block("Reactor house",0,14,-10,13.6,5.8,52,black,nil,true)
+ drum("Turbine jacket",0,15,-12,49,12,rail,along)
+ for _,z in {-35,-27,-16,-5,6,12} do
+  drum("Expansion joint",0,15,z,.56,12.42,oxide,along)
+ end
+ for _,z in {-24,-8} do
+  for i=0,3 do drum("Cooling ring",0,21+i*.65,z,.56,5.4-i*.43,if i%2==0 then black else steel,up) end
+  local port=cyl(boost,"Vent",body*F(0,23.4,z)*up,.12,3.84,tar,M.Metal)
+  local vapor=Instance.new("Smoke")
+  vapor.Color=ivory vapor.Opacity=.065 vapor.Size=2 vapor.RiseVelocity=5 vapor.Enabled=false vapor.Parent=port
+ end
+ block("Cab",0,16,17,13.4,9.1,15.8,black,nil,true)
+ block("Cab apron",0,14.2,23,13.6,4.9,6.5,paint)
+ block("Brow",0,21,17,14.3,1.1,17.3,rail)
+ block("Crown",0,21.75,16.4,11.8,.62,15.8,ash)
+ block("Forward deck",0,9.7,30,16.7,.74,10,steel,nil,true,M.DiamondPlate)
+ block("Brush bar",0,5.2,36,16,2.7,3,paint,nil,true)
+ for _,s in {-1,1} do
+  -- Leading idlers are smaller than the rear traction groups.
+  for _,z in {-32,-23,-14,-5,5,14,23,29,35} do
+   local r=if z>20 then 2.68 else 3.91
+   local x=if z>20 then 5.9 else 6.45
+   drum("Driving wheel",x*s,r,z,1.24,2*r,tar,nil,M.Metal)
+   drum("Tread",(x+.59)*s,r,z,.27,1.91*r,steel)
+   drum("Dish",(x+.76)*s,r,z,.24,1.67*r,rail)
+   for j=0,3 do
+    block("Spoke",(x+.92)*s,r,z,.2,.29,1.52*r,ash,A(j*pi/4,0,0))
+   end
+   drum("Journal",(x+1.12)*s,r,z,.64,r*.72,black)
+   drum("Boss",(x+1.5)*s,r,z,.19,r*.43,oxide)
+  end
+  block("Sill",8.21*s,8.31,-6,.69,.57,65,ivory)
+  block("Fairing",8.35*s,7.21,-9,1.22,1.82,57,ivory)
+  drum("Streamline",8.34*s,7.46,20,6.35,2.07,ivory,along)
+  for _,z in {-33,-25,-17,-9,-1,7,15} do
+   block("Panel seam",8.14*s,10.34,z,.11,3.64,.12,oxide)
+   block("Skirt seam",8.98*s,7.23,z,.08,1.74,.15,black,A(.43,0,0))
+   for k=0,2 do drum("Rivet",8.26*s,9.1+k*1.26,z+.37,.16,.22,steel) end
+  end
+  for _,z in {-30,-16,-2,15} do
+   block("Air intake",6.94*s,14.87,z,.74,4.62,11.8,tar)
+   for j=0,5 do block("Slat",7.41*s,13.05+j*.69,z,.58,.29,11.15,rail,A(0,0,s*.4)) end
+  end
+  block("Gangway",8*s,12.22,-13,2.31,.22,49,steel,nil,false,M.DiamondPlate)
+  for j=0,7 do block("Stanchion",9*s,13.72,-37+j*6.8,.14,3.1,.14,rail) end
+  for _,y in {13.67,15.23} do drum("Safety rail",9*s,y,-13.25,48,.17,steel,along) end
+  block("Windshield",3.04*s,18.55,25.09,5.37,3.1,.22,glass,A(-.09,0,0),false,M.Glass)
+  block("Cab glass",6.76*s,18.56,19,.23,3.14,8,glass,nil,false,M.Glass)
+  block("Window post",6.95*s,18.56,19,.24,3.36,.21,steel)
+  local sign=block("Road number",6.93*s,18.55,12,.24,3.4,4.5,tar)
+  sign.CFrame*=A(0,s*pi/2,0) sign.Size=V(4.5,3.4,.24)
+  label(sign,"6",cream)
+  for i=0,2 do
+   drum("Marker rim",s*6,17.25+i*1.36,25.27,.59,1.07,steel,along)
+   drum("Marker glass",s*6,17.25+i*1.36,25.6,.21,.82,oxide,along,M.Glass)
+   cyl(live,"Marker",body*F(s*6,17.25+i*1.36,25.73)*along,.11,.62,orange,M.Neon)
+  end
+  for k=0,3 do block("Nose grille",s*4.58,10.84+k*.63,26.42,4.73,.32,.16,rail) end
+  for j=0,3 do block("Deck rail",7.79*s,11.62,25.6+j*3,.19,3.26,.19,tar) end
+  for _,h in {11.7,13.2} do
+   drum("Side rail",7.79*s,h,30,9.23,.17,steel,along)
+   drum("End rail",4.46*s,h,34.52,6.67,.17,steel)
+  end
+  -- Broad swept pilot with worn bright wear strips.
+  local cf=body*F(4.42*s,3.79,38.7)*A(0,.33*s,0)*A(-.25,0,0)
+  part(train,"Plow",cf,9.41,6.59,.68,black,nil,true)
+  for j=-1,1 do part(train,"Guard",cf*F(j*3.55,0,.43),.66,6.72,.36,steel,M.Metal) end
+  for _,y in {-3.16,3.19} do part(train,"Wear bar",cf*F(0,y,.59),9.44,.52,.58,ash,M.Metal) end
+ end
+ for _,a in {{1.3,3.82,steel},{1.66,3.24,tar},{1.93,2.54,glass}} do
+  drum("Lamp housing",0,14.28,25.31+a[1],.72,a[2],a[3],along)
+ end
+ local lens=cyl(live,"Pilot lamp",body*F(0,14.28,27.66)*along,.23,2.24,cream,M.Neon)
+ local lamp=Instance.new("PointLight") lamp.Brightness=1.42 lamp.Range=30 lamp.Color=cream lamp.Enabled=false lamp.Parent=lens
+end
 function Yard.build(root)
  local m=Instance.new("Model") m.Name="Roundhouse" m.Parent=root
  local hub=folder(m,"Turntable")

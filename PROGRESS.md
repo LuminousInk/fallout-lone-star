@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 01:59 · No. 6 model for the new center dock
+
+The staged `Yard.engine(train,live,boost,body)` geometry uses the supplied train image. It spans 80.84 studs with nine wheel pairs, a high cab, orange and cream body, split guard, side walkways, inset grilles and separate power layers. [Dock checks](tests/dock.luau) measure all 409 parts, nine colliders and rail contact at (0, 0.62, −54). These are bounds tests. The new model still needs a visual inspection and the expanded shed before activation. The previous train remains in the playable yard.
+
+Next replace the old fan and switcher inside Yard.build, call Yard.engine with the three layers and dock transform, and remove duplicate stack fixtures. Keep the hub electrical connection at the turntable via a feeder. Move the governor interaction and its visible socket together. Recheck the approach camera, track gauge, placement, district roads, enemy paths and opening budget in Studio.
+
 ### 01:57 · First night, shared salvage, dialogue and lore
 
 * In the [hardest solo opening](reports/roundhouse-opening.json), the Wrecker took Ticket’s background option and recovered four cases for 43 scrap. With 65 total, the crew could pay for the roof, well and one arc turret. The player drew the last two stragglers back toward the turret after the three-minute minimum. The yard survived at 369/1800, with three settlers at dawn. This was an automated Studio run with client movement, prompts and actions. Both preparation phases used ready votes. No grants or night acceleration.
