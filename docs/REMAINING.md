@@ -8,9 +8,12 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 
 ## Next terrain pass, in order
 
-- [ ] Rebuild the Fort Phantom bend as a native Roblox Terrain test. Start with the [Terrain Editor](https://create.roblox.com/docs/studio/terrain-editor) heightmap and material workflow. Compare [ShiroKSH terrain_generate](https://glama.ai/mcp/servers/ShiroKSH/skills/tools/terrain_generate), [Worldloop](https://worldloop.io/learn/roblox-terrain-generator), [Roblox Build coverage](https://www.theverge.com/games/1051753/roblox-build-ai-game-making-tool-us) and [Nilo MCP](https://mcp.nilo.io/mcp) for repeatable edits on a small private test area.
-- [ ] Replace the flat floor and rectangular cliffs in that area with a continuous slope from the ridge to a dry creek. Cut shallow gullies, vary rock exposures and let windblown sand follow the slope. Leave the curved cobbles passable and the side roads visible.
-- [ ] Compare driver, walking and aerial views against [the current screenshots](../Concepts/Roundhouse/Fieldbook.md). Test vehicle clearance, off-road access, streaming gaps, frame time and memory against the Webb baseline before extending the method across the county.
+- [x] Rebuild the Fort Phantom bend as a native Roblox Terrain test. Start with the [Terrain Editor](https://create.roblox.com/docs/studio/terrain-editor) heightmap and material workflow. Compare [ShiroKSH terrain_generate](https://glama.ai/mcp/servers/ShiroKSH/skills/tools/terrain_generate), [Worldloop](https://worldloop.io/learn/roblox-terrain-generator), [Roblox Build coverage](https://www.theverge.com/games/1051753/roblox-build-ai-game-making-tool-us) and [Nilo MCP](https://mcp.nilo.io/mcp) for repeatable edits on a small private test area.
+- [x] Give the pilot hills sloping approaches, dry channels, sand and exposed rock bands. Preserve the curve, turnouts and side trail.
+- [x] Compare [three matched camera views](../Concepts/Roundhouse/Fieldbook.md), check grade and off-road samples, and repeat the Phantom streaming run with memory readings. The earlier Webb test recorded frame times only.
+- [ ] Blend the dark road shoulders into the surrounding sand. Check the creek gravel color and the upper edge of the side road at distance. Time startup and measure terrain memory separately before extending the pilot.
+
+The [local generator](../src/server/Phantom.luau) samples the current road and turnout coordinates directly. It writes heights and materials in 128-stud squares. ShiroKSH exposes terrain through a Studio plugin and Worldloop describes voxel and building placement. Roblox Build covers mobile creation. [Nilo's setup guide](https://help.nilo.io/en/articles/7622575-how-to-setup-nilo-mcp) describes work in a Nilo world. This was a documentation comparison. No external map service received the private place.
 
 ## County and character checklist
 

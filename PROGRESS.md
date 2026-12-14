@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 15:40 · Fort Phantom bend
+
+Replaced 23 block ridges in a 2,176 × 2,432 stud area with native terrain during Play. [Compare driver, walking-height and aerial views](Concepts/Roundhouse/Fieldbook.md#fort-phantom-bend--native-terrain-pilot). A dry channel cuts the western slope. The first pass had jagged dark edges, so the second laid a continuous sand bed beneath the hills. The material test caught missing gravel along the creek. All six surface types and tile seams passed after widening the gravel band. The county survey regenerated identically.
+
+The [private Studio comparison](reports/roundhouse-phantom.json) found clear ground at all 1,818 route and trail probes. Of 102 straight lines out from the road, 89 had no step over three studs per four horizontal studs. These were ray samples. All 68 accelerated road runs and four wash drives passed. Over 25 seconds at 88 studs/s, the camera missed no ground, median frame time held at 66.7 ms and p95 changed from 68.4 to 69.9 ms. The earlier Webb p95 was 68.5 ms. Peak client memory rose from 2,020 to 2,053 MB in the paired runs. This measures the entire Studio client and does not predict phone performance. Rebuilt the private place. The offline edit preview keeps placeholder cliffs. Further work on shoulders, distance transitions and performance remains local to this pilot.
+
 ### 15:28 · Buried roads and five character exports
 
 [Field gallery](Concepts/Roundhouse/Fieldbook.md) · [Five profiles](Concepts/Roundhouse/CastReview/Travelers.md) · [Download models and compare faces](Concepts/Roundhouse/CastReview/Meshes/README.md)

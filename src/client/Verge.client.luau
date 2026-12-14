@@ -45,6 +45,10 @@ while not surveyData do
  surveyData=workspace:GetAttribute("CountySurvey")
 end
 local survey=game:GetService("HttpService"):JSONDecode(surveyData)
+local bounds=workspace:GetAttribute("PhantomBounds")
+local terrainOnly=RaycastParams.new()
+terrainOnly.FilterType=Enum.RaycastFilterType.Include
+terrainOnly.FilterDescendantsInstances={workspace.Terrain}
 for _,s in survey.lots do
  index(s[1],s[2],s[3],s[4],10)
  index(s[1],s[2],s[1]+1,s[2],43)
@@ -171,7 +175,13 @@ local function cell(a,b,id)
  for _=1,density do
   local x,z=x0+n(0,span),z0+n(0,span)
   if not clear(id,x,z) then continue end
-  local base=F(x,0,z)*A(0,n(0,6.28),0)
+  local y=0
+  if bounds and x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y then
+   local hit=workspace:Raycast(V(x,300,z),V(0,-301,0),terrainOnly)
+   if hit and hit.Normal.Y<.86 then continue end
+   if hit then y=hit.Position.Y-.18 end
+  end
+  local base=F(x,y,z)*A(0,n(0,6.28),0)
   local r=n(.66,1.62)
   local k=n(0,1)
   if k<.085 and moisture>-.21 then

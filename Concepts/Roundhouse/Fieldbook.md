@@ -8,9 +8,21 @@ Private Roblox Studio play captures. The tracks at left run past the flooded tur
 
 ![Roundhouse, flooded turntable and sidings](RailHome.png)
 
+## Fort Phantom bend · native terrain pilot
+
+The same cameras along road 5 in private Studio Play. Each station measures distance along the curve from the yard. Only the pilot area uses this new terrain. The offline edit preview retains the older ridges until Play begins.
+
+| Earlier ground | Native terrain |
+|---|---|
+| ![Station 4270, driver before](PhantomSand.png) | ![Station 4270, driver now](DriverPhantom.png) |
+| ![Station 4480, eye height before](PhantomWalkBefore.png) | ![Station 4480, eye height now](WalkPhantom.png) |
+| ![Station 3950, high view before](FortSand.png) | ![Station 3950, high view now](AirPhantom.png) |
+
+Look past the white post for the saddle between the ridges. The road follows the low ground and bends back toward the radio site. A dry creek runs west of the road. The shoulders still show a distinct color change, especially from above.
+
 ## Roads worn down to stone
 
-| Earlier pass | Current build |
+| Earlier pass | Cobble pass before the terrain pilot |
 |---|---|
 | ![Webb before](Webb-verge.png) | ![Webb today](WebbSand.png) |
 | ![Phantom before](Phantom-verge.png) | ![Phantom today](PhantomSand.png) |

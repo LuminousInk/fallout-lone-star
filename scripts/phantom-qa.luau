@@ -1,0 +1,55 @@
+-- Run in the server context of the private QA place during Play.
+assert(game.PlaceId==0 and game.RunService:IsStudio() and game.RunService:IsServer())
+local shared=game.ReplicatedStorage.Shared
+local H=require(shared.Highways)
+local routes=H.routes(require(shared.Catalog).locations)
+local bounds=workspace:GetAttribute("PhantomBounds")
+local terrain=workspace.Terrain
+local report={samples=0,exits=0,raised=0,crossings=0,blocked=0,maxGradeHeight=-100,
+ columns=terrain:GetAttribute("PhantomColumns"),peak=terrain:GetAttribute("PhantomPeak")}
+local params=RaycastParams.new()
+params.FilterType=Enum.RaycastFilterType.Include
+params.FilterDescendantsInstances={terrain,workspace.Frontier["County surface"]}
+local function height(x,z)
+ local hit=workspace:Raycast(Vector3.new(x,300,z),Vector3.new(0,-310,0),params)
+ assert(hit,"No ground")
+ return hit.Position.Y
+end
+local function inside(x,z)
+ return x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y
+end
+local function check(x,z)
+ if not inside(x,z) then return end
+ local y=height(x,z)
+ report.samples+=1
+ report.maxGradeHeight=math.max(y,report.maxGradeHeight)
+ if math.abs(y)>.14 then report.blocked+=1 end
+end
+for _,r in routes do
+ for t=0,r.d,5 do
+  local x,z,dx,dz=H.sample(r,t)
+  for side=-1,1 do check(x+side*dz*r.w/2,z-side*dx*r.w/2) end
+ end
+end
+for _,p in H.excursions(routes) do
+ for j=2,#p.nodes do
+  local a,b=p.nodes[j-1],p.nodes[j]
+  for i=0,10 do check(a.x+(b.x-a.x)*i/10,a.z+(b.z-a.z)*i/10) end
+ end
+end
+for t=3650,5150,30 do
+ local x,z,dx,dz=H.sample(routes[5],t)
+ for side=-1,1,2 do
+  local y,pass=0,true
+  for d=4,116,4 do
+   local g=height(x+dz*d*side,z-dx*d*side)
+   if math.abs(g-y)>3 then pass=false end
+   y=g
+  end
+  report.exits+=1
+  if y>4 then report.raised+=1 end
+  if pass then report.crossings+=1 end
+ end
+end
+report.ok=report.samples>1000 and report.blocked==0 and report.raised>40 and report.crossings>=report.exits*.5
+return game.HttpService:JSONEncode(report)

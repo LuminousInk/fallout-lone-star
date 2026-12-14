@@ -1,0 +1,43 @@
+{
+  "before": {
+    "ok": true,
+    "bankPeak": 0,
+    "peakVerge": 4101,
+    "samples": 104,
+    "frames": 372,
+    "route": "Phantom bend at 88 studs/s",
+    "offRoadHits": 0,
+    "p95ms": 68.4,
+    "groundMiss": 0,
+    "seen": 6,
+    "peakMB": 2020,
+    "p50ms": 66.7,
+    "peak": 1028
+  },
+  "after": {
+    "ok": true,
+    "bankPeak": 0,
+    "peakVerge": 4014,
+    "samples": 106,
+    "frames": 374,
+    "route": "Phantom bend at 88 studs/s",
+    "offRoadHits": 196,
+    "p95ms": 69.9,
+    "groundMiss": 0,
+    "seen": 6,
+    "peakMB": 2053,
+    "p50ms": 66.7,
+    "peak": 798
+  },
+  "ground": {
+    "raised": 87,
+    "columns": 281790,
+    "crossings": 89,
+    "samples": 1818,
+    "peak": 273.4372458164469,
+    "maxGradeHeight": 0,
+    "blocked": 0,
+    "exits": 102,
+    "ok": true
+  }
+}

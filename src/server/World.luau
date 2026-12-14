@@ -2097,13 +2097,17 @@ local function deposits(root,ridges,beds)
 end
 
 local function backcountry(root,plan)
+ local pilot
  if not editPreview then
+  pilot=require(script.Parent.Phantom)
+  pilot.write(workspace.Terrain,plan)
+  workspace:SetAttribute("PhantomBounds",Rect.new(pilot.west,pilot.north,pilot.east,pilot.south))
   local survey={lots={},ridges={}}
   for _,p in plan.stops do
    table.insert(survey.lots,{math.round(p.x),math.round(p.z),math.round(p.ax),math.round(p.az)})
   end
   for index,p in plan.ridges do
-   if p.h>=22 then
+   if p.h>=22 and not pilot.contains(p) then
     table.insert(survey.ridges,{math.round(p.x),math.round(p.z),math.round(p.r),math.round(p.h),math.round(p.yaw*1000),index,p.id})
    end
   end
@@ -2117,6 +2121,7 @@ local function backcountry(root,plan)
   [8]={C(143,117,92),M.Rock},[9]={C(112,69,53),M.Slate},
  }
  for index,p in plan.ridges do
+  if pilot and pilot.contains(p) then continue end
   local base=F(p.x,0,p.z)*A(0,p.yaw,0)
   local ridge=model(m,"Ridge "..index)
   if not editPreview then ridge.ModelStreamingMode=Enum.ModelStreamingMode.Atomic end
