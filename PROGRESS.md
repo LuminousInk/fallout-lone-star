@@ -2,6 +2,10 @@
 
 ## Monday, December 14 · Pacific
 
+### 11:17 · Cast review
+
+Tripo completed Odessa, Cole and Winona. Saved and inspected all three [model previews](Concepts/Roundhouse/CastReview/README.md). The account denied GLB export. No subscription changes or playable replacements. Added a concept sheet for the 312th based on Diego’s green T-51b reference. Other designs are on hold.
+
 ### 11:02 · Truck handoff and tool verification
 
 The [two-client convoy test](reports/roundhouse-convoy-2.json) passed 17 checks in 82 seconds in private Studio. The guest drove a repaired truck with a passenger, the passenger took over after disconnection, a replacement joined and the parked truck restored at the saved location. This was a yard trip. The 11 a.m. T3 review flagged disabled vehicles left occupied at dawn and map edge clipping. Add stalled recovery and edge tracking tests before changing the recovery rules or map projection.

@@ -4,7 +4,7 @@
 
 Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
 
-**Free Hugging Face trials allowed as of 10:29 a.m.** The previous pause still applies to other modeling. Leave the existing models in the place. Outside the free trials, no new model generation, sculpting, mesh changes or render jobs. Meshy can be integrated when Diego resumes that work. The schedule below uses those hours for gameplay, controls and tests. Existing assets are sufficient for rules and interaction tests.
+**Cast exception, December 14.** Diego requested Tripo models for Odessa, Cole and Winona only. The 312th Hellfighters are a concept review only. Preserve the current playable cast. Tripo denied GLB export on the current plan. Keep other modeling on hold and use existing assets for gameplay tests.
 
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
 
