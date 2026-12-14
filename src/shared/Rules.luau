@@ -9,7 +9,7 @@ function R.town():any
   name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
   reactorTier=0,shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
-  crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,attempt=1,inspectDay=0,units=0}
+  crew={},order=3,job=1,recipe=1,frame=false,frameTier=0,defeats=0,attempt=1,inspectDay=0,units=0,call=0}
 end
 local pairsById={4,6,5,1,3,2,4}
 local function bit(id:number):number return bit32.lshift(1,id-1) end
@@ -133,6 +133,34 @@ function R.experience(p:any,n:number):boolean
 end
 function R.price(p:any,base:number):number
  return math.max(1,math.ceil(base*(1-p.stats[4]*.03-(if p.class==4 then .12 else 0)-(if p.perks[5] then .15 else 0))))
+end
+-- The two sides of this spread must also hold between *different* players
+-- sharing a stockpile. Even nine bundles sold as sixteen shipments lose caps.
+R.bundle=18
+R.shipment=10
+function R.ask(p:any):number return math.max(27,R.price(p,35)) end
+function R.bid(p:any):number return 8+math.floor(p.stats[4]*.6) end
+
+-- Road phones sit beyond the final construction radius. One contract per
+-- calendar day. A new attempt keeps both the call and any payment already made.
+local lines={{-8,148},{-156,27},{165,16},{45,216},{-220,72},{167,170}}
+R.lines=#lines
+R.payBox=table.freeze({x=-28,z=16.5})
+R.wages=12
+R.recoveryScrap=26
+function R.phone(day:number):any
+ local n=(day-1)%#lines+1
+ return {id=n,x=lines[n][1],z=lines[n][2]}
+end
+function R.contract(t:any,posts:number):number
+ return (30+8*math.min(3,posts))*(if R.allied(t,7) then 2 else 1)
+end
+function R.callMarker(t:any,copy:any):any
+ if t.won or t.phase==3 or t.call==2 then return nil end
+ local ring=t.call==0
+ local point=if ring then R.phone(t.day) else R.payBox
+ return {guide="Exchange",name=if ring then copy.RunField else copy.RunHome,x=point.x,z=point.z,
+  title=copy.RunTitle,detail=if ring then copy.RunFirst else copy.RunSecond}
 end
 function R.cost(p:any,base:number):number return math.ceil(base*(if p.class==5 then .85 else 1)*(if p.perks[6] then .8 else 1)) end
 function R.dim(row:any,r:number):(number,number)
@@ -423,10 +451,34 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  g.water=math.max(0,g.water-(if t.refuge==1 then 2 else 0))
  g.support=if t.shed then math.min(g.beds,g.food,g.water) else 0
  g.happiness=math.clamp(85+5*s[15]+math.min(10,g.support-t.pop)-math.max(0,t.pop-g.support)*15,0,100)
- g.income=if t.market or t.claimed[3] then math.floor(math.min(t.pop,g.beds)*4+(s[14]*24+(if t.claimed[3] then 35 else 0)+math.max(0,g.water-t.pop)*2)*(if R.allied(t,7) then 2 else 1)*(if t.job==3 then 1.5 else 1)) else 0
- if R.allied(t,4) then g.income+=45 end
+ local open=t.market or t.claimed[3]
+ local factor=if open then (if R.allied(t,7) then 2 else 1)*(if t.job==3 then 1.5 else 1) else 0
+ g.rent=if open then math.min(t.pop,g.beds)*4 else 0
+ g.caravan=s[14]*24*factor
+ g.waterSales=math.max(0,g.water-t.pop)*2*factor
+ g.wattz=if t.claimed[3] then math.floor(35*factor) else 0
+ g.dividend=if R.allied(t,4) then 45 else 0
+ g.income=g.rent+g.caravan+g.waterSales+g.wattz+g.dividend
  g.production=R.forgeYield(t)*(if t.job==2 then 1.5 else 1)
  return g
+end
+-- Preview and settlement share the same staffed, night-time counts. Rank
+-- and equipment limits are personal. Payroll comes out of the leader's purse.
+function R.shift(t:any,g:any,p:any,chief:boolean,craft:number):any
+ local gross=35+g.income
+ local contracts=0
+ for _,u in t.crew do if u.paid then contracts+=1 end end
+ local retained=if chief then math.min(contracts,math.floor((p.caps+gross)/R.wages)) else 0
+ local wages=retained*R.wages
+ local scale=g.production*(1+craft*.05)*(if t.claimed[5] then 1.3 else 1)
+ local forge=g.counts[17]
+ local crafted=math.floor(forge*g.production)
+ local supply=math.floor(g.counts[16]*30*scale)
+ if t.recipe==1 then supply+=math.floor(20*scale*forge) end
+ return {caps=gross,net=gross-wages,wages=wages,guards=contracts,lost=if chief then contracts-retained else 0,
+  reserve=supply,kits=g.counts[15]+(if R.allied(t,3) then 1 else 0)+(if t.compact==1 then 1 else 0),
+  equipment=if t.recipe==2 then math.min(5-p.owned,crafted) else 0,
+  plates=if t.recipe==3 then math.min(3-p.plates,crafted) else 0}
 end
 -- Use the settled night grid, before plot upgrades or new staff. The
 -- caller controls whether a dawn happens (no payout on defeat or day 60).
@@ -538,7 +590,7 @@ end
 function R.finish(t:any,cleared:boolean,warlord:boolean):boolean
  -- The orders can only exist after a clean defense and Bullhorn's defeat.
  if t.won or t.phase~=3 or t.core<=0 or not cleared or (t.day==50 and not warlord) then return false end
- if t.day==60 then t.won=true else t.day+=1 t.attempt=1 end
+ if t.day==60 then t.won=true else t.day+=1 t.attempt=1 t.call=0 end
  t.phase=1
  return true
 end

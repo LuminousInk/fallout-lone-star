@@ -115,10 +115,11 @@ local function town(src: any): any
 	check(src.regions==1,"region version")
 	-- The prior FLS2 record only kept a lifetime loss count. It cannot
 	-- establish when the last loss occurred, or imply a visit to the door.
-	if src.attempt==nil or src.inspectDay==nil then
+	if src.attempt==nil or src.inspectDay==nil or src.call==nil then
 		src=table.clone(src)
 		if src.attempt==nil then src.attempt=1 end
 		if src.inspectDay==nil then src.inspectDay=0 end
+		if src.call==nil then src.call=0 end
 	end
 	scalars(src, t)
 	num(t.allies,0,127,"alliances")
@@ -144,6 +145,7 @@ local function town(src: any): any
 	num(t.defeats,0,1e12,"defeats")
 	num(t.attempt,1,t.defeats+1,"current attempt")
 	num(t.inspectDay,0,t.day,"inspection day")
+	num(t.call,0,2,"roadside call")
  check(type(src.name)=="string" and #src.name<=24 and not string.find(src.name,"[^%w %-'%.]"),"settlement name")
  t.name=src.name
  num(t.flagBase,1,#Catalog.colors,"flag base")

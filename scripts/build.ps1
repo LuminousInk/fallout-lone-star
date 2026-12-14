@@ -6,6 +6,8 @@ New-Item -Type Directory -Force -Path build | Out-Null
 if ($LASTEXITCODE) {throw 'Manuscript validation failed'}
 & node tests/cast.cjs
 if ($LASTEXITCODE) {throw 'Cast mesh validation failed'}
+& node tests/pilot.cjs
+if($LASTEXITCODE){throw 'Locomotive mesh checks failed'}
 & node tests/relics.cjs
 if ($LASTEXITCODE) {throw 'Equipment checks failed'}
 & node tests/manuscript.cjs

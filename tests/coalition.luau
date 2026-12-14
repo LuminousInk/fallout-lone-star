@@ -594,3 +594,155 @@ do
  assert(q.meds==meds+1 and q.caps<100)
  print("PASS acolyte field work, production, defensive luck and west shop trade boundary")
 end
+
+-- The counter is a closed economy between any two players. An optimally
+-- discounted buyer must not create value for the crew's best seller.
+do
+ local function desk(t)
+  local sim={t=t,b={},models={},uid=0,cars={},runtime={a={deployed=true},b={deployed=true},c={deployed=false}},
+   people={a=R.player(),b=R.player(),c=R.player()},leader="a",votes={}}
+  Campaign.install(sim)
+  sim.int=function(k,lo,hi) return type(k)=="number" and k%1==0 and k>=lo and k<=hi end
+  sim.root=function() return {Position=rb.Vector3.new(0,4,36)} end
+  sim.notice=function() end sim.restocks=sim.notice sim.updateYard=sim.notice sim.resetCrew=sim.notice
+  sim.structure=sim.notice
+  sim.regrid()
+  return sim
+ end
+ local prices={}
+ for cha=1,10 do
+  for _,class in {1,4} do
+   for _,perk in {false,true} do
+    local member=R.player()
+    member.stats[4]=cha member.class=class member.perks[5]=perk
+    table.insert(prices,member)
+   end
+  end
+ end
+ local sim=desk(R.town())
+ sim.t.market=true sim.t.scrap=0
+ for _,buyer in prices do
+  for _,seller in prices do
+   assert(R.ask(buyer)*R.shipment>R.bid(seller)*R.bundle)
+   local b=table.clone(buyer) local v=table.clone(seller)
+   sim.people.a=b sim.people.b=v b.caps=999 v.caps=0
+   for _=1,5 do sim.manage("a","Buy",{id=3}) end
+   for _=1,9 do sim.manage("b","Sell",{}) end
+   assert(sim.t.scrap==0 and b.caps==999-5*R.ask(b) and v.caps==9*R.bid(v) and b.caps+v.caps<999)
+  end
+ end
+ -- Scrapping discounted construction can never return more than it cost.
+ for id,row in C.buildings do
+  if id==R.cargo then continue end
+  local lowest=R.player() lowest.class=5 lowest.perks[6]=true
+  assert(R.cost(lowest,row[4])>math.floor(row[4]*.5))
+ end
+ print("PASS",(#prices)^2,"cross-player counter round trips, plus cheapest-build refund bounds")
+ -- Exhaust the starting purse on all difficulties and origins. A call
+ -- recovery is affordable even with an empty pack and no local cases.
+ local n=0
+ for diff,start in {38,22,10} do
+  for class=1,9 do
+   local t=R.town()
+   t.difficulty=diff t.scrap=start
+   local run=desk(t)
+   local a,b=run.people.a,run.people.b
+   R.origin(a,class)
+   a.caps=0 b.caps=0
+   while t.scrap>=6 do assert(run.spend("a",6)) end
+   assert(t.scrap<6 and not t.market)
+   run.manage("a","Buy",{id=3})
+   assert(a.caps==0 and t.scrap<6)
+   assert(not run.callBox("a",t,t.day,1) and not run.callBox("c",t,t.day,0))
+   assert(not run.callBox("a",table.clone(t),1,0))
+   assert(run.callBox("b",t,1,0) and not run.callBox("a",t,1,0))
+   assert(roundtrip(t).call==1)
+   assert(run.callBox("a",t,1,1) and not run.callBox("b",t,1,1))
+   assert(a.caps==30 and b.caps==30 and a.xp==30 and run.people.c.caps==95 and t.scrap==26+start%6)
+   assert(run.spend("a",12))
+   t.shed=true t.maxCore=R.maxCore(t) t.core=t.maxCore
+   run.manage("a","Build",{id=8,x=19,z=3,r=0})
+   assert(run.grid.power==4 and run.grid.water==4 and t.reactorTier==1)
+   t.phase=3 t.core=0
+   assert(R.breach(t) and t.call==2 and roundtrip(t).call==2 and not run.callBox("a",t,1,1))
+   t.phase=3
+   assert(R.finish(t,true,false) and t.day==2 and t.call==0)
+   run.dawn()
+   assert(t.pop==3 and t.market and a.caps==65 and b.caps==65)
+   assert(not run.callBox("a",t,1,0))
+   n+=1
+  end
+ end
+ local legacy=R.town() legacy.call=nil
+ assert(roundtrip(legacy).call==0)
+ for _,bad in {-1,.5,3,true,"0"} do legacy.call=bad assert(not encode(legacy)) end
+ for day=1,60 do
+  local point=R.phone(day)
+  local t=R.town() t.day=day
+  assert(point.id==1+(day-1)%R.lines)
+  assert(point.x^2+point.z^2>126^2 and not R.yardObstacle(point.x,point.z,6,6))
+  local run=desk(t)
+  assert(R.callMarker(t,C.copy).x==point.x)
+  t.phase=3
+  assert(not R.callMarker(t,C.copy) and not run.callBox("a",t,day,0))
+  t.call=1 t.core=0
+  assert(R.breach(t) and t.call==1 and R.callMarker(t,C.copy).x==R.payBox.x)
+  assert(run.callBox("b",t,day,1))
+  t.phase=3
+  assert(R.finish(t,true,true))
+  assert(t.call==(if day<60 then 0 else 2))
+ end
+ print("PASS",n,"spent openings, 60 call sites, dusk, breach, migration and duplicate payout protection")
+ -- Forecast worker priority, unlinked factories, industry focus, water
+ -- surplus and dividend separately, under all job and recipe combinations.
+ local shifts=0
+ for people=0,5 do
+  for job=1,4 do
+   for recipe=1,3 do
+    for pact=0,3 do
+     local t=fresh()
+     t.day=8 t.pop=people t.job=job t.recipe=recipe t.market=true
+     t.generator=true t.shed=true t.reactorTier=2 t.phase=1
+     t.crew={{paid=true},{paid=false},{paid=true},{paid=true}}
+     t.allies=24+(if pact%2==1 then 64 else 0)
+     local run=desk(t)
+     local a,b,c=run.people.a,run.people.b,run.people.c
+     a.caps=2 b.caps=3 a.owned=4 b.plates=2
+     b.stats[5]=7 b.perks[7]=true
+     c.stats[5]=10 c.perks[7]=true
+     for i,id in {8,14,15,16,17,18,14,17,12,11} do
+      local lot={id=id,uid=i,x=if i==8 then 65 else 20,z=10+i,tier=if i>=4 and i<=5 then 2 else 1,r=0,
+       off=pact>=2 and i==5,hp=100}
+      table.insert(run.b,lot)
+     end
+     local day=run.energy()
+     local night=R.night(t,run.b,C.buildings,day.tech,day)
+     assert(day.craft==15 and not night.active[8])
+     assert(R.contract(t,night.counts[14])==(30+8*night.counts[14])*(if pact%2==1 then 2 else 1))
+     local price=math.floor((35+night.counts[14]*24+math.max(0,4-people)*2)*(if pact%2==1 then 2 else 1)*(if job==3 then 1.5 else 1))
+     assert(night.income==math.min(people,3)*4+price+45)
+     local pa=R.shift(t,night,a,true,day.craft)
+     local pb=R.shift(t,night,b,false,day.craft)
+     assert(pa.wages==36 and pb.wages==0 and pa.net==pb.net-36)
+     local before=c.caps
+     t.phase=3 run.regrid()
+     assert(R.finish(t,true,false)) run.dawn()
+     assert(a.caps==2+pa.net and b.caps==3+pb.net and c.caps==before)
+     assert(a.owned==4+pa.equipment and b.plates==2+pb.plates and a.owned<=5 and b.plates<=3)
+     assert(a.reserve==80+pa.reserve and a.meds==2+pa.kits and b.reserve==a.reserve)
+     assert(pa.kits==night.counts[15])
+     shifts+=1
+    end
+   end
+  end
+ end
+ local t=R.town()
+ local run=desk(t)
+ run.people.a.caps=0
+ t.crew={{name="one",paid=true},{name="two",paid=true},{name="unpaid"},{name="three",paid=true},{name="four",paid=true}}
+ local pay=R.shift(t,run.grid,run.people.a,true,3)
+ assert(pay.lost==2 and pay.wages==24 and pay.net==11)
+ run.dawn()
+ assert(#t.crew==3 and t.crew[1].name=="unpaid" and t.crew[2].name=="three" and run.people.a.caps==11)
+ print("PASS",shifts,"night ledgers, equipment and armor limits, production, guard retention and absent worker")
+end

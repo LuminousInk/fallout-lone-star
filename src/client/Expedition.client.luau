@@ -92,7 +92,8 @@ local function current() return state end
 local function track(id)
 	if type(id)=="table" then id=id.id or id.index end
 	if id==0 or id==nil then tracking=nil
-	elseif (id==100 and state and state.discovery)
+	elseif (id==99 and state and Rules.callMarker(state.town,W))
+		or (id==100 and state and state.discovery)
 		or (C.factions[id-200] and state and Rules.allied(state.town,id-200)) or C.locations[id] or C.factions[id-100] or Road.slots[-id] then tracking=id end
 end
 local function talking() return story and story.active() end
@@ -359,6 +360,8 @@ local function repaint(s)
 	order.TextColor3=if s.down then rust elseif raid then paper else sea
 	if s.down then
 		order.Text="DOWN   /   "..s.down.." s    Wait for a teammate or return to the yard."
+	elseif tracking==99 and t.phase~=3 and not t.won then
+		order.Text=if t.call==0 then W.RunFirst else W.RunSecond
 	elseif s.objective and (not tracking or t.phase~=1 or t.won) then
 		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
 	elseif raid or not tracking then
@@ -439,6 +442,7 @@ dispatch.OnClientEvent:Connect(function(kind,data)
 			recapDue,seenWin=false,false
 		end
 		if tracking and tracking>200 and (data.town.won or not Rules.allied(data.town,tracking-200)) then tracking=nil end
+		if tracking==99 and (data.town.call==2 or data.town.won or (state and state.town.day~=data.town.day)) then tracking=nil end
 		if tracking==100 and (not data.discovery or (state and state.town.inspectDay==0 and data.town.inspectDay>0)) then tracking=nil end
 		if tracking==5 and state and not state.town.claimed[5] and data.town.claimed[5] then tracking=nil end
 		state=data
@@ -509,7 +513,7 @@ local function guidance(obj,here)
 	if key=="Perdido" then return 5 end
 	if not obj.x then return nil end
 	local x,z=obj.x,obj.z
-	local near=if key=="Ticket" then 6 elseif key=="Well pad" then 5 else 9
+	local near=if key=="Ticket" then 6 elseif key=="Well pad" or key=="Exchange" then 5 else 9
 	-- From the bridge, follow the inner apron around the pit. A straight
 	-- bearing would lead into the water or the side of a parked coach.
 	if key=="Site" and here.X> -50 and (here.Z<=-84 or (here.X< -12 and here.Z< -56)) then
@@ -611,9 +615,10 @@ local function step(dt)
 		if not ui.Visible then return end
 		stamina.Size=U(FPS.stamina()*.01,0,1,0)
 	end
-	local id=if state.town.phase==1 or (tracking and tracking<0) then tracking else nil
+	local id=if state.town.phase==1 or (tracking==99 and state.town.phase==2) or (tracking and tracking<0) then tracking else nil
 	local loc
 	if id and id>200 then id,loc=stationGuide(C.factions[id-200],pos())
+	elseif id==99 then id,loc=guidance(Rules.callMarker(state.town,W),pos())
 	elseif id==100 then id,loc=guidance(state.discovery,pos())
 	elseif not id and not state.down then id,loc=guidance(state.objective,pos()) end
 	if id and not loc then loc=C.locations[id] or C.factions[id-100] end

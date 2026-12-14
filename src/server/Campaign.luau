@@ -14,11 +14,16 @@ function Campaign.install(s)
   return R.structureHP(s.t,C.buildings,id,tier)
  end
  function s.energy()
-  local tech=0
+  local tech,craft=0,0
   for pl,p in s.people do
-   if s.runtime[pl].deployed then tech=math.max(tech,p.stats[5]+(if p.perks[7] then 6 else 0)) end
+   if s.runtime[pl].deployed then
+    tech=math.max(tech,p.stats[5]+(if p.perks[7] then 6 else 0))
+    craft=math.max(craft,p.stats[5]+(if p.perks[7] then 8 else 0))
+   end
   end
-  return R.grid(s.t,s.b,C.buildings,tech)
+  local grid=R.grid(s.t,s.b,C.buildings,tech)
+  grid.craft=craft
+  return grid
  end
  -- Manual equipment still functions before the locomotive is online.
  -- Decorative fixtures only light up on a live, enabled, staffed circuit.
@@ -208,8 +213,8 @@ function Campaign.install(s)
   end
   return target
  end
- local function cost(pl,p,n)
-  n=R.price(p,n)
+ local function cost(pl,p,n,quoted)
+  if not quoted then n=R.price(p,n) end
   if p.caps<n then s.notice(pl,"Need "..n.." caps") return false end
   p.caps-=n return true
  end
@@ -228,6 +233,25 @@ function Campaign.install(s)
   if not p then return end
   p.caps+=caps or 0
   if R.experience(p,xp) then s.notice(pl,"Level "..p.level.." • press K to improve your character") end
+ end
+ -- Triggered only by a validated proximity prompt. Pin the town, day and
+ -- stage to reject delayed callbacks after a rewind or a simultaneous pickup.
+ function s.callBox(pl,town,day,step)
+  local t,q=s.t,s.runtime[pl]
+  if not q or not q.deployed or q.down or q.car or town~=t or day~=t.day
+   or t.won or t.phase==3 or t.call~=step or (step~=0 and step~=1) then return false end
+  t.call+=1
+  if step==0 then
+   s.notice(nil,C.copy.RunCall)
+  else
+   local caps=R.contract(t,s.grid.counts[14])
+   t.scrap+=R.recoveryScrap
+   for other,member in s.runtime do
+    if member.deployed then s.award(other,30,caps) end
+   end
+   s.notice(nil,("%s  +%d caps  /  +%d scrap"):format(C.copy.RunThanks,caps,R.recoveryScrap))
+  end
+  return true
  end
  function s.pledge()
   local counts=table.create(#C.factions,0)
@@ -358,13 +382,13 @@ function Campaign.install(s)
   elseif act=="Buy" then
    if id==1 and cost(pl,p,22) then p.reserve+=45
    elseif id==2 and cost(pl,p,18) then p.meds+=1
-   elseif id==3 and cost(pl,p,35) then t.scrap+=18
+   elseif id==3 and cost(pl,p,R.ask(p),true) then t.scrap+=R.bundle
    elseif id==4 and p.owned<5 and cost(pl,p,C.weapons[p.owned+1].cost) then p.owned+=1 s.notice(pl,C.weapons[p.owned].name.." acquired • press "..p.owned)
    elseif id==5 and #t.crew<8 and cost(pl,p,70) then s.hire("Mercenary","Contract guard",true)
    elseif id==6 and p.plates<3 and cost(pl,p,105) then p.plates+=1
    else return end
    s.notice(pl,"Trade complete")
-  elseif act=="Sell" and s.spend(pl,10) then p.caps+=15+p.stats[4]
+  elseif act=="Sell" and s.spend(pl,R.shipment) then p.caps+=R.bid(p)
   elseif act=="Recruit" and C.locations[id] and t.claimed[id] and C.locations[id].ally then
     local loc=C.locations[id]
     for _,member in t.crew do if member.kind==loc.ally then return end end
@@ -411,31 +435,25 @@ function Campaign.install(s)
    t.market=true
   end
   t.scrap+=dawn.scrap
-  local tech=1
   local activeChief=s.runtime[s.leader] and s.runtime[s.leader].deployed
-  local chief=s.people[if activeChief then s.leader else Party.elect(s.runtime,nil)]
-  for pl,p in s.people do
-   if s.runtime[pl].deployed then tech=math.max(tech,1+p.stats[5]*.05+(if p.perks[7] then .4 else 0)) end
-  end
-  local mult=g.production*tech*(if t.claimed[5] then 1.3 else 1)
+  local chief=if activeChief then s.leader else Party.elect(s.runtime,nil)
+  local leaving=0
   for pl,p in s.people do
    if not s.runtime[pl].deployed then continue end
-   p.reserve+=math.floor(g.counts[16]*30*mult)
-   p.meds+=g.counts[15]+(if R.allied(t,3) then 1 else 0)+(if t.compact==1 then 1 else 0)
-   local forge=g.counts[17]
-   if forge>0 then
-    if t.recipe==1 then p.reserve+=math.floor(20*mult*forge)
-    elseif t.recipe==2 then p.owned=math.min(5,p.owned+R.forgeYield(t))
-    else p.plates=math.min(3,p.plates+R.forgeYield(t)) end
-   end
-   s.award(pl,85,dawn.caps)
+   local pay=R.shift(t,g,p,pl==chief,g.craft)
+   p.reserve+=pay.reserve p.meds+=pay.kits
+   p.owned+=pay.equipment p.plates+=pay.plates
+   s.award(pl,85,pay.net)
+   if pl==chief then leaving=pay.lost end
    s.runtime[pl].hp=R.health(p)
   end
-  for i=#t.crew,1,-1 do
+  -- Pay existing contracts in their former (newest first) order.
+  local i=1
+  while leaving>0 and i<=#t.crew do
    local member=t.crew[i]
    if member.paid then
-    if chief and chief.caps>=12 then chief.caps-=12 else table.remove(t.crew,i) s.notice(nil,"An unpaid guard has left") end
-   end
+    table.remove(t.crew,i) leaving-=1 s.notice(nil,"An unpaid guard has left")
+   else i+=1 end
   end
   local built=develop(g)
   s.resetCrew(dawn.change)

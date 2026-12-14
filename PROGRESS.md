@@ -2,6 +2,16 @@
 
 ## Monday, December 14 · Pacific
 
+### 08:58 · No. 6 gets a cast front, plus the daily job and payroll
+
+[Same-camera Studio comparison](Concepts/Roundhouse/Pilot.md) · [Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [Call and ledger guide](Concepts/Roundhouse/Exchange.md).
+
+Diego rejected the overall modeling quality. Switched the art priority to fitted meshes with inspection at player distance. Installed Manifold, Trimesh and their supporting tools in .tools/coach. Used them on the front of No. 6. The new ribbed pilot, enamel end beam, windows, lamp and relief casting have 13,912 triangles. Fixed the missing top of the six and the exposed corners of the old brush bar. The textured mesh loaded in Play mode, released beyond range and came back with the texture. The native collision shell stays. The editor shows the old front. No models sent out for reconstruction, no trial credits spent. The next pass should prioritize the exposed side, wheel assemblies and unconvincing faces and clothing. Check profiles, warm and cold light, memory and a moving shot before scaling up. The rest of the yard and cast still need art work.
+
+A crew with empty pockets can now salvage a lost start by ringing a roadside phone. Another player can collect 26 town scrap at the pay box even before trade opens. The pack forecasts pay, guard costs and staffed factory output. Closed a cross-player scrap resale loop. Studio passed 17 checks each in the two- and four-person call runs, then 22 each using the actual ledger labels through three accelerated nights. An early syntax error stalled one disposable Studio test server. Closed that server, corrected the test and reran it. All co-op tests used LoneStarQA. Offline tests cover 1,600 price combinations, all 27 spent openings, 60 daily rotations and 288 production cases. The release passed 96 accelerated campaigns, mesh validation and all 87 script comparisons. Selene was clean for the edited runtime and probes. The 08:00 Claude review was recorded at 08:27. T3 supplied the exchange text and second pass.
+
+Remaining gameplay includes the emergency Wattz contract, mounted support, independent squad orders and an uninterrupted 60-day test. The daily phone is separate from Wattz.
+
 ### 08:27 · Seven pact stations, the west workshop and the dusk watch
 
 [Studio views and test reports](Concepts/Roundhouse/Stations.md). Each pact now installs a different working radio on a concrete pier. The crew can track it from P, cross the bridge, walk up to it and open the right channel with E. The west workshop has wheel chocks, ribbed castings and a bridge crane on steel runways with four concrete supports. No. 6 remains parked in the middle. A second look at the card table caught its water tank hiding the faction sign. The smaller tank clears it.

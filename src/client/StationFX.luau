@@ -2,6 +2,7 @@
 -- The server switches the permanent fixtures. Droplets, the short steam
 -- releases and a filtered motor loop exist only on the viewing client.
 local StationFX={}
+local Pilot=require(script.Parent.Pilot)
 local V,F,A=Vector3.new,CFrame.new,CFrame.Angles
 local flat=A(0,0,math.pi/2)
 local parts={}
@@ -200,6 +201,7 @@ function StationFX.step(cam,settings,now)
  local tier=yard and yard:GetAttribute("ReactorTier") or 0
  if now>=nextScan then
   scan(cam,tier,settings)
+  Pilot.scan(yard,cam)
   nextScan=now+.4
  end
  for p,binding in parts do

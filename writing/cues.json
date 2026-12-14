@@ -1276,5 +1276,141 @@
   "NextLane": {
     "max": 8,
     "public": true
+  },
+  "RunTitle": {
+    "max": 20,
+    "public": true
+  },
+  "RunTrack": {
+    "max": 15,
+    "public": true
+  },
+  "RunField": {
+    "max": 11,
+    "public": true
+  },
+  "RunHome": {
+    "max": 11,
+    "public": true
+  },
+  "RunRing": {
+    "max": 19,
+    "public": true
+  },
+  "RunCollect": {
+    "max": 19,
+    "public": true
+  },
+  "RunFirst": {
+    "max": 69,
+    "public": true
+  },
+  "RunSecond": {
+    "max": 69,
+    "public": true
+  },
+  "RunThanks": {
+    "max": 52,
+    "public": true
+  },
+  "RunCall": {
+    "max": 63,
+    "public": true
+  },
+  "RunNew": {
+    "max": 51,
+    "public": true
+  },
+  "RunDone": {
+    "max": 16,
+    "public": true
+  },
+  "RunCash": {
+    "max": 14,
+    "public": true
+  },
+  "RunPosts": {
+    "max": 16,
+    "public": true
+  },
+  "RunLimit": {
+    "max": 66,
+    "public": true
+  },
+  "BooksTitle": {
+    "max": 20,
+    "public": true
+  },
+  "BooksOpen": {
+    "max": 14,
+    "public": true
+  },
+  "BooksClose": {
+    "max": 14,
+    "public": true
+  },
+  "BooksDue": {
+    "max": 18,
+    "public": true
+  },
+  "BooksLeft": {
+    "max": 19,
+    "public": true
+  },
+  "BooksIncome": {
+    "max": 18,
+    "public": true
+  },
+  "BooksShared": {
+    "max": 16,
+    "public": true
+  },
+  "BooksRoute": {
+    "max": 20,
+    "public": true
+  },
+  "BooksRent": {
+    "max": 18,
+    "public": true
+  },
+  "BooksCargo": {
+    "max": 18,
+    "public": true
+  },
+  "BooksDividend": {
+    "max": 16,
+    "public": true
+  },
+  "BooksShift": {
+    "max": 16,
+    "public": true
+  },
+  "BooksPay": {
+    "max": 18,
+    "public": true
+  },
+  "BooksStaff": {
+    "max": 24,
+    "public": true
+  },
+  "BooksBroke": {
+    "max": 52,
+    "public": true
+  },
+  "BooksTrade": {
+    "max": 18,
+    "public": true
+  },
+  "BooksFactory": {
+    "max": 17,
+    "public": true
+  },
+  "BooksStopped": {
+    "max": 60,
+    "public": true
+  },
+  "BooksOutput": {
+    "max": 21,
+    "public": true
   }
 }

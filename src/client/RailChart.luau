@@ -299,6 +299,13 @@ function Chart.draw(panel,s,ctx)
 	-- This stop has no entry in the public district catalog. Older saves
 	-- can close it again even if this sheet stays mounted.
 	local surveyPin
+	local call=rect(map,0,0,9,9,U.warning)
+	call.Name="ExchangePin"
+	local slip=button(call,-96,-28,94,24,"",function() ctx.waypoint(99) ctx.close() end)
+	slip.TextSize=14
+	slip.BackgroundColor3=ink slip.TextColor3=U.warning
+	local leader
+	local day,stage,phase
 	local incoming=rect(map,0,0,12,12,ink,.35,6)
 	incoming.Name="NextApproach"
 	U.rim(incoming,U.warning,2)
@@ -307,6 +314,23 @@ function Chart.draw(panel,s,ctx)
 	forecast.Name="RadarCount" forecast.BackgroundColor3=ink forecast.BackgroundTransparency=.04
 	local lastScan
 	local function move(v)
+		if day~=s.town.day or stage~=s.town.call or phase~=s.town.phase then
+			day,stage,phase=s.town.day,s.town.call,s.town.phase
+			local stop=Rules.callMarker(s.town,C.copy)
+			call.Visible=stop~=nil
+			if stop then
+				local px,py=project(stop.x,stop.z)
+				call.Position=UDim2.fromOffset(math.round(px)-4,math.round(py)-4)
+				slip.Text=string.upper(stop.name)
+				-- The west siding and Loop glyphs sit directly under two road stops.
+				local line=if stage==0 then Rules.phone(day).id else 0
+				local east=line==6
+				local lift=if line==5 then 38 else 28
+				slip.Position=if east then UDim2.fromOffset(17,16) else UDim2.fromOffset(-96,-lift)
+				if leader then leader:Destroy() end
+				leader=stroke(call,if east then 19 else -7,if east then 18 else 20-lift,4,4,2,U.warning)
+			end
+		end
 		local scan=s.radar
 		incoming.Visible=scan~=nil forecast.Visible=incoming.Visible legend.Visible=not incoming.Visible
 		if scan and lastScan~=scan then

@@ -8,6 +8,7 @@ local YM=require(script.Parent.Yardmaster)
 local Chart=require(script.Parent.RailChart)
 local Roster=require(script.Parent.Roster)
 local PaperLog=require(script.Parent.PaperLog)
+local Exchange=require(script.Parent.Exchange)
 local Desk={}
 local rect,label,button=YM.rect,YM.label,YM.button
 local ink,green,paper,dust,dim,amber=YM.ink,YM.phosphor,YM.paper,YM.soft,YM.dim,YM.warning
@@ -123,6 +124,7 @@ function Desk.new(gui,ctx)
 	local api={page=nil}
 	local saveBox,roster,chartRoot,chartUpdate,ending
 	local cached,last="",nil
+	local books=false
 	local entries,selected={},nil
 	local function send(act,id,mode,tier)
 		return function() ctx.send(act,{id=id,mode=mode,tier=tier}) end
@@ -243,19 +245,7 @@ function Desk.new(gui,ctx)
 				end
 			end
 		elseif page=="Trade" then
-			local f=rail(panel,639)
-			label(f,8,0,866,26,("PACK  %d/%d     %d MEDKITS     %d RESERVE     %d CAPS"):format(p.bag,R.capacity(p),p.meds,p.reserve,p.caps),18,green,true)
-			label(f,8,29,860,25,if t.market then "YARD EXCHANGE    /    Select an offer while inside the settlement." else "CLOSED   /   Provide a roof and water for the first band, or secure "..C.locations[3].name..".",16,if t.market then dust else amber)
-			local nextW=C.weapons[p.owned+1]
-			local items={{"Ammo parcel","45 reserve rounds",22},{"Field kit","Restore health with H",18},{"Salvage bundle","18 scrap for the yard",35},
-				{if nextW then nextW.name else "All equipment acquired",if nextW then nextW.style else "All five loadouts available",if nextW then nextW.cost else 0},
-				{"Contract guard","Crew leader pays 12 caps at each dawn",70},{"Armor plate","8% protection each   /   "..p.plates.." of 3",105}}
-			for i,it in items do
-				card(f,62+(i-1)*64,it[1],it[2],if it[3]>0 then R.price(p,it[3]).." caps" else nil,if t.market then send("Buy",i) else function() ctx.notify("Trade opens after the first band arrives or "..C.locations[3].name.." is secured.") end,i==4 and t.market)
-			end
-			card(f,446,"Salvage shipment","Trade 10 town scrap for "..(15+p.stats[4]).." caps",if t.market then "Sell" else nil,send("Sell"))
-			card(f,510,"Atlas frame   /   T"..t.frameTier,if t.frame then "Restore and improve at a powered forge" else "Recover at "..C.locations[7].name,if t.frameTier<3 then "Forge "..(30+20*t.frameTier).." scrap" else "Max tier",send("Forge"),true)
-			if t.frameTier>0 then button(f,8,577,248,38,if p.armor then "Remove Atlas" else "Equip Atlas",send("Armor")) end
+			Exchange.draw(panel,s,ctx,books,function() books=not books draw() end)
 		elseif page=="Crew" then
 			local f=rail(panel,352+#t.crew*43)
 			for i,order in C.orders do button(f,5+(i-1)*221,3,210,38,order,send("Order",i),t.order==i) end
@@ -353,6 +343,7 @@ function Desk.new(gui,ctx)
 	function api.open(page)
 		if not ctx.state() then return end
 		api.page=page
+		books=false
 		if isForm() then roster.begin(page=="Identity") end
 		shell.open()
 		last=nil
@@ -431,8 +422,8 @@ function Desk.new(gui,ctx)
 		local serial={#t.crew,t.day,t.phase,t.faction,t.order,t.job,t.recipe,t.frameTier,t.pop,t.scrap,p.points,p.perkPoints,p.owned,p.plates,tostring(p.armor),s.vote,t.name or "",t.core,p.meds,p.bag,p.level,p.xp,p.reserve,tostring(s.leader),tostring(t.won),tostring(t.market),tostring(t.generator),tostring(t.shed),R.tier(t),t.allies}
 		for i,flag in t.claimed do if flag then table.insert(serial,"C"..i) end end
 		if api.page=="Pacts" then table.insert(serial,table.concat({t.allies or 0,t.sponsored or 0,s.voteCount or 0,s.electorate or s.players,table.concat(p.stats,",")},":")) end
-		if api.page=="Town" then
-			table.insert(serial,table.concat({s.grid.tech or 0,s.grid.power,s.grid.load,s.grid.staff,s.grid.income,t.compact,t.refuge},","))
+		if api.page=="Town" or api.page=="Trade" then
+			table.insert(serial,table.concat({s.grid.tech or 0,s.grid.craft or 0,t.call,p.caps,tostring(t.frame),s.grid.power,s.grid.load,s.grid.staff,s.grid.income,t.compact,t.refuge},","))
 			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp).."/"..tostring(b.assigned).."/"..(b.dawns or 0)) end
 		end
 		if api.page=="Town" then

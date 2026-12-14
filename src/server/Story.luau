@@ -113,6 +113,10 @@ function Story.install(s)
    if d<best then best=d hint.x=x hint.z=z end
   end
   for _,pad in s.cachePads do try(pad.x,pad.z) end
+  -- When the local cases run out, offer the payout before pointing a
+  -- broke crew at a distant guarded locker. No market unlock is required.
+  local call=R.callMarker(s.t,C.copy)
+  if call and (s.t.call==1 or not hint.x) then return call end
   if not hint.x then
    local stock=s.drops:FindFirstChild("CountyStock")
    if stock then

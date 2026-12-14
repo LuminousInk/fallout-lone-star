@@ -4,6 +4,8 @@
 
 These are screenshots from the private Roblox Studio test place. Some scenes use a fixed camera and staged saves to show later upgrades. Sundown and Sidewinder are player-chosen settlement names.
 
+[New comparison of the locomotive before and after remodeling](Pilot.md) · [Daily calls and payroll](Exchange.md)
+
 ## The new rail yard
 
 ![Main line, curved lead, water tower, tower cabin, concrete roundhouse and flooded pit](recovery-yard.jpg)

@@ -35,6 +35,7 @@ function Frontier.install(s)
   return p
  end
  s.prompt=prompt
+ require(script.Parent.CallBoxes).install(s,R,C)
  local function prop(kind,pos,parent)
   local model=Props.create(kind,CFrame.new(pos))
   model.Parent=parent or s.drops
