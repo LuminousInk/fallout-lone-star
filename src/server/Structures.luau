@@ -1,0 +1,1164 @@
+--!nonstrict
+--[[
+	Structures.luau - Fallout Lone Star settlement building kit.
+
+	Structures.create(id, cf, tier) -> Model
+
+	Original weathered-teal + tungsten desert scrapyard design language, built
+	only from Parts and built-in Materials. Everything is anchored, grounded on a
+	0.15-stud pad (Y=0 floor), faces -Z, and stays inside the footprint listed:
+
+	 1 scrap barricade 10x2      7 apartments 14x12     13 greenhouse 12x10
+	 2 reinforced wall 10x2      8 well 6x6             14 trading post 12x9
+	 3 gate (open) 12x3          9 water purifier 9x7   15 clinic 12x9
+	 4 watchtower 9x9           10 generator 7x5        16 ammo factory 10x10
+	 5 arc turret 5x5           11 solar panels 9x7     17 equipment forge 12x10
+	 6 shack 12x10              12 battery bank 6x5     18 garage 16x13
+
+	Tier 1 = basic, tier 2 = upgraded (lamps, trim, extra plating),
+	tier 3 = fortified (spikes, banners, beacons). All kits stay at 12-55 parts.
+]]
+
+local Structures = {}
+
+local M = Enum.Material
+local function v(x, y, z)
+	return Vector3.new(x, y, z)
+end
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+local C = {
+	teal = rgb(38, 116, 118),
+	tealDark = rgb(24, 70, 76),
+	tealWorn = rgb(92, 142, 134),
+	tealPale = rgb(130, 172, 160),
+	plaster = rgb(172, 194, 184),
+	tungsten = rgb(78, 82, 88),
+	tungstenDark = rgb(44, 47, 52),
+	tungstenLight = rgb(128, 133, 138),
+	rust = rgb(142, 78, 46),
+	rustDark = rgb(98, 54, 36),
+	brick = rgb(132, 84, 62),
+	adobe = rgb(170, 134, 98),
+	sand = rgb(196, 170, 128),
+	wood = rgb(118, 86, 56),
+	woodDark = rgb(78, 56, 38),
+	black = rgb(24, 25, 28),
+	amber = rgb(255, 178, 66),
+	cyan = rgb(96, 232, 226),
+	red = rgb(226, 62, 50),
+	fire = rgb(255, 120, 40),
+	copper = rgb(184, 112, 64),
+	glass = rgb(126, 196, 196),
+	solar = rgb(18, 40, 78),
+	concrete = rgb(140, 136, 126),
+	slab = rgb(128, 120, 106),
+	slabDark = rgb(96, 90, 82),
+	stone = rgb(138, 128, 112),
+	stoneDark = rgb(108, 100, 90),
+	soil = rgb(70, 52, 40),
+	plant = rgb(92, 150, 72),
+	water = rgb(40, 98, 114),
+	cream = rgb(222, 212, 184),
+}
+
+local function rotCF(r)
+	return CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z))
+end
+
+--------------------------------------------------------------------------------
+-- Builder: places parts in the structure's local space (X width, Z depth,
+-- Y up, -Z front) and transforms them by the world cframe.
+--------------------------------------------------------------------------------
+local Builder = {}
+Builder.__index = Builder
+
+function Builder.new(cf, tier, name)
+	local self = setmetatable({}, Builder)
+	self.cf = cf
+	self.tier = tier
+	self.model = Instance.new("Model")
+	self.model.Name = name
+	return self
+end
+
+function Builder:part(name, size, lcf, mat, col, solid)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = self.cf * lcf
+	p.Material = mat
+	p.Color = col
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if solid == nil then
+		solid = math.max(size.X, size.Y, size.Z) >= 0.5
+	end
+	p.CanCollide = solid
+	p.Parent = self.model
+	return p
+end
+
+function Builder:box(name, size, pos, mat, col, rot, solid)
+	local lcf = CFrame.new(pos)
+	if rot then
+		lcf = lcf * rotCF(rot)
+	end
+	return self:part(name, size, lcf, mat, col, solid)
+end
+
+-- axis: "x" | "y" | "z" (length direction)
+function Builder:cyl(name, len, dia, pos, axis, mat, col, solid)
+	local r = CFrame.identity
+	if axis == "y" then
+		r = CFrame.Angles(0, 0, math.pi / 2)
+	elseif axis == "z" then
+		r = CFrame.Angles(0, math.pi / 2, 0)
+	end
+	local p = self:part(name, v(len, dia, dia), CFrame.new(pos) * r, mat, col, solid)
+	p.Shape = Enum.PartType.Cylinder
+	return p
+end
+
+function Builder:ball(name, dia, pos, mat, col, solid)
+	local p = self:part(name, v(dia, dia, dia), CFrame.new(pos), mat, col, solid)
+	p.Shape = Enum.PartType.Ball
+	return p
+end
+
+-- square beam between two local points
+function Builder:beam(name, a, b, t, mat, col, solid)
+	local d = b - a
+	if d.Magnitude < 0.01 then
+		return nil
+	end
+	local up = Vector3.yAxis
+	if math.abs(d.Unit.Y) > 0.99 then
+		up = Vector3.xAxis
+	end
+	return self:part(name, v(t, t, d.Magnitude), CFrame.lookAt((a + b) / 2, b, up), mat, col, solid)
+end
+
+function Builder:truss(name, size, pos, col)
+	local p = Instance.new("TrussPart")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = self.cf * CFrame.new(pos)
+	p.Material = M.Metal
+	p.Color = col
+	p.Parent = self.model
+	return p
+end
+
+-- ground pad = PrimaryPart (exact footprint, 0.15 thick)
+function Builder:pad(w, d, mat, col)
+	local p = self:box("Pad", v(w, 0.15, d), v(0, 0.075, 0), mat or M.Concrete, col or C.slab, nil, true)
+	self.model.PrimaryPart = p
+	return p
+end
+
+function Builder:sign(name, size, pos, text, bg, fg, rot, mat)
+	local p = self:box(name, size, pos, mat or M.Metal, bg, rot, false)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 50
+	gui.Parent = p
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = text
+	lbl.TextColor3 = fg
+	lbl.TextScaled = true
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.Parent = gui
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.12, 0)
+	pad.PaddingBottom = UDim.new(0.12, 0)
+	pad.PaddingLeft = UDim.new(0.04, 0)
+	pad.PaddingRight = UDim.new(0.04, 0)
+	pad.Parent = lbl
+	return p
+end
+
+function Builder:lamp(name, pos, col, range)
+	local p = self:ball(name, 0.4, pos, M.Neon, col, false)
+	local l = Instance.new("PointLight")
+	l.Color = col
+	l.Range = range or 14
+	l.Brightness = 0.9
+	l.Shadows = false
+	l.Parent = p
+	return p
+end
+
+function Builder:window(pos, w, h, rot)
+	local base = CFrame.new(pos)
+	if rot then
+		base = base * rotCF(rot)
+	end
+	self:part("WindowFrame", v(w + 0.3, h + 0.3, 0.14), base * CFrame.new(0, 0, -0.02), M.Metal, C.tungstenDark)
+	local g = self:part("WindowGlass", v(w, h, 0.1), base * CFrame.new(0, 0, -0.08), M.Glass, C.glass)
+	g.Transparency = 0.4
+	g.Reflectance = 0.12
+end
+
+-- door set into a solid wall (frame, leaf, knob)
+function Builder:door(pos, w, h, col)
+	local base = CFrame.new(pos)
+	self:part("DoorFrame", v(w + 0.4, h + 0.25, 0.2), base * CFrame.new(0, 0.125, 0.04), M.Metal, C.tungstenDark)
+	self:part("Door", v(w, h, 0.12), base * CFrame.new(0, 0, -0.06), M.CorrugatedMetal, col or C.tealWorn)
+	self:part("DoorKnob", v(0.14, 0.14, 0.14), base * CFrame.new(w * 0.35, 0, -0.16), M.Metal, C.amber, false)
+end
+
+function Builder:crate(pos, s, rot)
+	local c = pos + v(0, s * 0.4, 0)
+	self:box("Crate", v(s, s * 0.8, s), c, M.WoodPlanks, C.wood, rot)
+	self:box("CrateBand", v(s * 1.04, s * 0.12, s * 1.04), c, M.Metal, C.tungstenDark, rot, false)
+end
+
+function Builder:barrel(pos, col)
+	local c = pos + v(0, 0.55, 0)
+	self:cyl("Barrel", 1.1, 0.8, c, "y", M.Metal, col or C.rust)
+	self:cyl("BarrelBand", 0.12, 0.86, c, "y", M.Metal, C.tungstenDark, false)
+end
+
+-- alternating amber/black hazard blocks along X, centered on pos
+function Builder:hazard(pos, n, w, h, t)
+	for i = 1, n do
+		local x = pos.X + (i - (n + 1) / 2) * w
+		self:box("Hazard", v(w, h, t), v(x, pos.Y, pos.Z), M.Metal, (i % 2 == 1) and C.amber or C.black, nil, false)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Builders. Each receives (b, tier).
+--------------------------------------------------------------------------------
+local B = {}
+
+-- 1 SCRAP BARRICADE 10x2 ------------------------------------------------------
+B[1] = function(b, t)
+	b:pad(10, 2)
+	for _, x in {-4.6, 4.6} do
+		b:box("Post", v(0.6, 3.4, 0.8), v(x, 1.7, 0.15), M.Metal, C.tungstenDark)
+		b:box("PostCap", v(0.85, 0.2, 1.0), v(x, 3.5, 0.15), M.DiamondPlate, C.tungsten)
+	end
+	local hs = {2.4, 3.0, 2.2}
+	local xs = {-3.0, 0, 3.0}
+	for i = 1, 3 do
+		local h = hs[i]
+		b:box("Sheet", v(2.9, h, 0.3), v(xs[i], h / 2, 0.3), M.CorrugatedMetal, (i == 2) and C.teal or C.tealWorn, v(0, (i - 2) * 3, 0))
+		b:box("RustPatch", v(1.1, 0.7, 0.05), v(xs[i] + (i - 2) * 0.4, h * 0.55, 0.06), M.CorrodedMetal, C.rust, nil, false)
+	end
+	b:beam("Rebar", v(-4.4, 0.4, -0.05), v(-1.6, 3.2, -0.05), 0.16, M.Metal, C.rustDark)
+	b:beam("Rebar", v(4.4, 0.4, -0.05), v(1.6, 3.2, -0.05), 0.16, M.Metal, C.rustDark)
+	b:cyl("TopPipe", 8.6, 0.28, v(0, 3.3, -0.12), "x", M.Metal, C.rustDark)
+	for _, x in {-1.9, 1.9} do
+		b:cyl("Tire", 0.7, 1.5, v(x, 0.75, -0.55), "z", M.Slate, C.black)
+		b:cyl("TireHub", 0.72, 0.6, v(x, 0.75, -0.55), "z", M.Metal, C.tungstenLight, false)
+	end
+	for _, x in {-3.6, 3.7} do
+		local c = v(x, 0.75, -0.35)
+		for _, d in {v(1, 1, 0), v(-1, 1, 0), v(0, 1, 0.6)} do
+			local u = d.Unit * 0.85
+			b:beam("Hedgehog", c - u, c + u, 0.2, M.Metal, C.rustDark)
+		end
+	end
+	if t >= 2 then
+		b:cyl("WireCoil", 8.6, 0.38, v(0, 3.75, 0.1), "x", M.Metal, C.black, false)
+		b:lamp("PostLamp", v(-4.6, 3.95, -0.2), C.amber)
+		b:box("Plate", v(2.4, 0.9, 0.06), v(-3.0, 1.0, 0.0), M.DiamondPlate, C.tungsten, nil, false)
+	end
+	if t >= 3 then
+		for i = 0, 6 do
+			local x = -4 + i * 1.33
+			b:beam("Barb", v(x, 3.55, 0.15), v(x + 0.25, 4.1, -0.2), 0.08, M.Metal, C.black, false)
+		end
+		b:sign("HaltSign", v(1.8, 0.6, 0.06), v(0, 1.9, -0.02), "HALT", C.black, C.amber)
+		for _, x in {-1.0, 0.3, 1.6} do
+			b:box("Sandbag", v(1.1, 0.45, 0.55), v(x, 0.38, 0.78), M.Fabric, C.sand, v(0, (x - 0.3) * 4, 0))
+		end
+	end
+end
+
+-- 2 REINFORCED WALL 10x2 -------------------------------------------------------
+B[2] = function(b, t)
+	b:pad(10, 2)
+	b:box("Footing", v(9.8, 0.6, 1.8), v(0, 0.45, 0), M.Concrete, C.concrete)
+	for i = 0, 4 do
+		b:box("Plate", v(1.8, 3.4, 0.5), v(-4 + i * 2, 2.45, 0), M.Metal, (i % 2 == 0) and C.tungsten or C.tealDark)
+	end
+	for _, x in {-4.78, -3, -1, 1, 3, 4.78} do
+		b:box("Pillar", v(0.4, 4.3, 0.9), v(x, 2.3, 0), M.DiamondPlate, C.tungstenLight)
+	end
+	b:box("Cap", v(9.9, 0.3, 1.3), v(0, 4.6, 0), M.Metal, C.teal)
+	b:box("HazardBand", v(9.4, 0.3, 0.25), v(0, 3.7, -0.375), M.Metal, C.amber)
+	b:box("RustPatch", v(1.1, 0.9, 0.06), v(-2, 1.7, -0.28), M.CorrodedMetal, C.rust, nil, false)
+	b:box("RustPatch", v(1.3, 0.7, 0.06), v(2, 2.4, -0.28), M.CorrodedMetal, C.rustDark, nil, false)
+	b:box("RustPatch", v(0.9, 1.0, 0.06), v(0, 1.4, -0.28), M.CorrodedMetal, C.rust, nil, false)
+	for _, x in {-3, 0, 3} do
+		b:beam("Strut", v(x, 0.4, 0.9), v(x, 3.7, 0.3), 0.22, M.Metal, C.rustDark)
+	end
+	if t >= 2 then
+		b:sign("WallSign", v(3.2, 0.8, 0.06), v(1.0, 2.3, -0.5), "SECTOR WALL", C.tealDark, C.amber)
+		b:cyl("RazorCoil", 9.6, 0.4, v(0, 4.95, 0), "x", M.Metal, C.black, false)
+		b:lamp("WallLamp", v(-4.7, 5.05, 0), C.amber)
+		b:lamp("WallLamp", v(4.7, 5.05, 0), C.amber)
+	end
+	if t >= 3 then
+		for _, x in {-4, -2, 0, 2, 4} do
+			b:beam("Spike", v(x, 4.75, -0.35), v(x, 5.5, -0.65), 0.14, M.Metal, C.tungstenDark)
+		end
+		b:box("ArmorStrip", v(9.4, 0.25, 0.1), v(0, 1.3, -0.3), M.DiamondPlate, C.tungsten, nil, false)
+	end
+end
+
+-- 3 GATE (OPEN PASSAGE) 12x3 -----------------------------------------------------
+B[3] = function(b, t)
+	b:pad(12, 3)
+	for _, s in {-1, 1} do
+		local x = s * 5.2
+		b:box("PylonBase", v(1.6, 0.5, 2.8), v(x, 0.4, 0), M.Concrete, C.concrete)
+		b:box("Pylon", v(1.4, 4.8, 2.4), v(x, 3.05, 0), M.CorrugatedMetal, C.tealDark)
+		b:box("PylonCap", v(1.6, 0.3, 2.6), v(x, 5.6, 0), M.DiamondPlate, C.tungsten)
+		b:box("PylonPanel", v(1.1, 3.0, 0.1), v(x, 3.0, -1.25), M.Metal, C.teal)
+		b:box("PylonHazard", v(1.1, 0.35, 0.08), v(x, 1.2, -1.32), M.Metal, C.amber, nil, false)
+		b:box("LampHousing", v(0.5, 0.5, 0.5), v(x, 6.0, -1.0), M.Metal, C.tungstenDark)
+		b:lamp("GateLamp", v(x, 6.0, -1.3), C.amber)
+		-- open gate leaf folded against the pylon (passage stays clear)
+		b:box("GateLeaf", v(0.16, 3.5, 2.4), v(s * 4.3, 1.95, 0), M.CorrugatedMetal, C.tealWorn)
+		b:box("LeafRib", v(0.26, 0.25, 2.5), v(s * 4.3, 1.0, 0), M.Metal, C.tungsten, nil, false)
+		b:box("LeafRib", v(0.26, 0.25, 2.5), v(s * 4.3, 3.0, 0), M.Metal, C.tungsten, nil, false)
+		b:beam("LeafBrace", v(s * 4.18, 0.5, -1.1), v(s * 4.18, 3.4, 1.1), 0.14, M.Metal, C.rustDark)
+		b:box("Hinge", v(0.25, 0.5, 0.3), v(s * 4.38, 0.9, -1.15), M.Metal, C.tungstenDark, nil, false)
+		b:box("Hinge", v(0.25, 0.5, 0.3), v(s * 4.38, 3.0, -1.15), M.Metal, C.tungstenDark, nil, false)
+	end
+	b:box("Lintel", v(11.2, 0.9, 1.6), v(0, 5.9, 0), M.Metal, C.teal)
+	b:box("TopTruss", v(11.6, 0.25, 1.9), v(0, 6.5, 0), M.Metal, C.tungstenDark)
+	b:sign("GateSign", v(5.4, 0.7, 0.08), v(0, 5.9, -0.84), "LONE STAR YARD", C.tealDark, C.amber)
+	if t >= 2 then
+		for _, x in {-2.5, 2.5} do
+			b:beam("Chain", v(x, 5.45, -0.3), v(x, 4.95, -0.3), 0.06, M.Metal, C.tungstenDark, false)
+			b:lamp("HangLamp", v(x, 4.75, -0.3), C.amber, 16)
+		end
+		for _, s in {-1, 1} do
+			b:beam("Bracket", v(s * 4.6, 4.5, -0.9), v(s * 3.5, 5.45, -0.9), 0.2, M.Metal, C.tungsten)
+		end
+	end
+	if t >= 3 then
+		for i = 0, 4 do
+			local x = -4 + i * 2
+			b:beam("Spike", v(x, 6.6, -0.5), v(x, 7.4, -0.5), 0.14, M.Metal, C.tungstenDark)
+		end
+		for _, s in {-1, 1} do
+			b:box("Banner", v(1.0, 2.0, 0.05), v(s * 3.2, 4.4, -0.9), M.Fabric, C.rust, nil, false)
+		end
+	end
+end
+
+-- 4 WATCHTOWER 9x9 ---------------------------------------------------------------
+B[4] = function(b, t)
+	b:pad(9, 9)
+	for _, sx in {-3.5, 3.5} do
+		for _, sz in {-3.5, 3.5} do
+			b:box("Footing", v(1.3, 0.3, 1.3), v(sx, 0.3, sz), M.Concrete, C.concrete)
+			b:box("Leg", v(0.7, 6.2, 0.7), v(sx, 3.25, sz), M.Metal, C.tungsten)
+		end
+	end
+	for _, d in {1, -1} do
+		b:beam("Brace", v(-3.5 * d, 0.6, -3.5), v(3.5 * d, 5.8, -3.5), 0.22, M.Metal, C.rustDark)
+		b:beam("Brace", v(-3.5, 0.6, -3.5 * d), v(-3.5, 5.8, 3.5 * d), 0.22, M.Metal, C.rustDark)
+		b:beam("Brace", v(3.5, 0.6, -3.5 * d), v(3.5, 5.8, 3.5 * d), 0.22, M.Metal, C.rustDark)
+	end
+	b:box("RingBeam", v(7, 0.3, 0.3), v(0, 3.2, -3.5), M.Metal, C.tungstenDark)
+	b:box("RingBeam", v(0.3, 0.3, 7), v(-3.5, 3.2, 0), M.Metal, C.tungstenDark)
+	b:box("RingBeam", v(0.3, 0.3, 7), v(3.5, 3.2, 0), M.Metal, C.tungstenDark)
+	-- deck with a ladder hole at the back (x -1..1, z 2.4..4.3)
+	b:box("Deck", v(8.6, 0.3, 6.6), v(0, 6.5, -0.9), M.DiamondPlate, C.tungsten)
+	b:box("DeckSide", v(3.3, 0.3, 1.9), v(-2.65, 6.5, 3.35), M.DiamondPlate, C.tungsten)
+	b:box("DeckSide", v(3.3, 0.3, 1.9), v(2.65, 6.5, 3.35), M.DiamondPlate, C.tungsten)
+	b:truss("Ladder", v(2, 7.1, 2), v(0, 3.6, 3.3), C.tungstenLight)
+	-- railings
+	for _, x in {-4.2, 4.2} do
+		b:box("RailPost", v(0.18, 1.0, 0.18), v(x, 7.15, -4.1), M.Metal, C.tungstenDark)
+		b:box("RailPost", v(0.18, 1.0, 0.18), v(x, 7.15, 4.2), M.Metal, C.tungstenDark)
+	end
+	for _, y in {7.65, 7.15} do
+		b:box("Rail", v(8.4, 0.14, 0.14), v(0, y, -4.1), M.Metal, C.tungstenDark, nil, false)
+		b:box("Rail", v(0.14, 0.14, 8.3), v(-4.2, y, 0.05), M.Metal, C.tungstenDark, nil, false)
+		b:box("Rail", v(0.14, 0.14, 8.3), v(4.2, y, 0.05), M.Metal, C.tungstenDark, nil, false)
+	end
+	b:box("Rail", v(2.9, 0.14, 0.14), v(-2.75, 7.65, 4.2), M.Metal, C.tungstenDark, nil, false)
+	b:box("Rail", v(2.9, 0.14, 0.14), v(2.75, 7.65, 4.2), M.Metal, C.tungstenDark, nil, false)
+	-- canopy
+	for _, x in {-3.4, 3.4} do
+		b:box("CanopyPost", v(0.25, 2.5, 0.25), v(x, 7.9, -3.4), M.Metal, C.tungsten)
+		b:box("CanopyPost", v(0.25, 2.5, 0.25), v(x, 7.9, 0.6), M.Metal, C.tungsten)
+	end
+	b:box("Canopy", v(8.4, 0.25, 5.2), v(0, 9.3, -1.4), M.CorrugatedMetal, C.teal, v(-4, 0, 0))
+	b:box("Shield", v(6.8, 1.1, 0.2), v(0, 7.2, -3.4), M.Metal, C.tealDark)
+	b:sign("TowerSign", v(2.6, 0.7, 0.06), v(-1.9, 7.2, -3.53), "RIDGE WATCH", C.tealDark, C.amber)
+	b:box("LightBase", v(0.7, 0.4, 0.7), v(2.3, 7.95, -3.4), M.Metal, C.tungstenDark)
+	b:cyl("Searchlight", 1.1, 0.8, v(2.3, 8.55, -3.6), "z", M.Metal, C.tungsten)
+	b:cyl("SearchLens", 0.1, 0.7, v(2.3, 8.55, -4.17), "z", M.Neon, C.amber, false)
+	if t >= 2 then
+		for _, p in {v(-2.6, 6.88, -2.8), v(-1.5, 6.88, -2.8), v(-2.05, 7.3, -2.8)} do
+			b:box("Sandbag", v(1.1, 0.45, 0.6), p, M.Fabric, C.sand)
+		end
+		b:lamp("DeckLamp", v(0, 8.75, -1.4), C.amber, 20)
+	end
+	if t >= 3 then
+		b:cyl("Mast", 2.6, 0.18, v(-3.4, 10.7, -3.4), "y", M.Metal, C.tungstenDark)
+		b:lamp("Beacon", v(-3.4, 12.1, -3.4), C.red, 30)
+		b:box("Flag", v(0.05, 0.9, 1.2), v(-3.4, 11.5, -2.7), M.Fabric, C.teal, nil, false)
+		b:box("Visor", v(7, 0.15, 0.9), v(0, 7.85, -3.8), M.Metal, C.tungsten, v(-20, 0, 0), false)
+		b:sign("HazardPlate", v(1.2, 0.6, 0.06), v(3.2, 7.2, -3.53), "ARMED", C.black, C.red)
+	end
+end
+
+-- 5 ARC TURRET 5x5 ----------------------------------------------------------------
+B[5] = function(b, t)
+	b:pad(5, 5)
+	b:cyl("Plinth", 0.5, 4.2, v(0, 0.4, 0), "y", M.DiamondPlate, C.tungsten)
+	b:cyl("PlinthPaint", 0.08, 3.4, v(0, 0.69, 0), "y", M.Metal, C.teal, false)
+	b:cyl("Pedestal", 1.4, 1.6, v(0, 1.35, 0), "y", M.Metal, C.tungstenDark)
+	for _, sx in {-1, 1} do
+		for _, sz in {-1, 1} do
+			b:beam("Strut", v(sx * 0.65, 1.0, sz * 0.65), v(sx * 1.6, 0.65, sz * 1.6), 0.28, M.Metal, C.tungsten)
+		end
+	end
+	b:cyl("Turntable", 0.3, 2.5, v(0, 2.2, 0), "y", M.Metal, C.tealDark)
+	b:box("Body", v(2.0, 1.2, 2.0), v(0, 2.95, 0), M.Metal, C.teal)
+	b:ball("Dome", 1.6, v(0, 3.55, 0.3), M.Metal, C.tealWorn)
+	b:box("Visor", v(2.2, 0.2, 0.9), v(0, 3.7, -0.95), M.Metal, C.tealDark, v(-20, 0, 0))
+	for _, x in {-0.5, 0.5} do
+		b:cyl("Emitter", 1.4, 0.35, v(x, 3.0, -1.6), "z", M.Metal, C.tungsten)
+		for _, z in {-1.25, -1.65, -2.05} do
+			b:cyl("Coil", 0.2, 0.7, v(x, 3.0, z), "z", M.Metal, C.copper)
+		end
+		b:ball("ArcTip", 0.3, v(x, 3.0, -2.35), M.Neon, C.cyan, false)
+	end
+	b:beam("Arc", v(-0.5, 3.0, -2.35), v(0.5, 3.0, -2.35), 0.06, M.Neon, C.cyan, false)
+	for _, x in {-1.3, 1.3} do
+		b:box("PowerCell", v(0.5, 1.0, 1.4), v(x, 2.9, 0.2), M.Metal, C.tungstenDark)
+		b:box("CellGlow", v(0.06, 0.7, 0.12), v(x * 1.2, 2.9, -0.2), M.Neon, C.cyan, nil, false)
+	end
+	b:beam("Antenna", v(0.8, 3.5, 0.7), v(0.9, 5.2, 0.8), 0.07, M.Metal, C.tungstenLight, false)
+	b:lamp("AntennaLamp", v(0.9, 5.3, 0.8), C.amber, 10)
+	b:sign("ArcLabel", v(1.0, 0.35, 0.05), v(0, 2.5, -1.03), "ARC-5", C.black, C.cyan)
+	if t >= 2 then
+		b:beam("Arc", v(-0.5, 3.0, -2.35), v(0, 3.3, -2.38), 0.05, M.Neon, C.cyan, false)
+		b:beam("Arc", v(0, 3.3, -2.38), v(0.5, 3.0, -2.35), 0.05, M.Neon, C.cyan, false)
+		for _, sx in {-1, 1} do
+			for _, sz in {-1, 1} do
+				b:box("Sandbag", v(1.1, 0.5, 0.6), v(sx * 1.9, 0.4, sz * 1.9), M.Fabric, C.sand, v(0, 45, 0))
+			end
+		end
+	end
+	if t >= 3 then
+		b:cyl("TopEmitter", 1.2, 0.3, v(0, 4.1, -0.7), "z", M.Metal, C.tungsten)
+		b:cyl("TopCoil", 0.2, 0.62, v(0, 4.1, -0.95), "z", M.Metal, C.copper)
+		b:ball("TopTip", 0.3, v(0, 4.1, -1.35), M.Neon, C.cyan, false)
+	end
+end
+
+-- 6 SHACK 12x10 ---------------------------------------------------------------------
+B[6] = function(b, t)
+	b:pad(12, 10)
+	b:box("Floor", v(11, 0.2, 8.6), v(0, 0.25, 0), M.WoodPlanks, C.woodDark)
+	local function fw(x0, x1, y0, y1, mat, col)
+		b:box("FrontWall", v(x1 - x0, y1 - y0, 0.3), v((x0 + x1) / 2, (y0 + y1) / 2, -4.15), mat, col)
+	end
+	fw(-5.5, -3.2, 0.15, 3.75, M.WoodPlanks, C.wood)
+	fw(-3.2, -1.0, 2.75, 3.75, M.CorrugatedMetal, C.tealWorn)
+	fw(-1.0, 1.2, 0.15, 3.75, M.CorrugatedMetal, C.teal)
+	fw(1.2, 4.2, 0.15, 1.1, M.WoodPlanks, C.wood)
+	fw(1.2, 4.2, 2.7, 3.75, M.WoodPlanks, C.wood)
+	fw(4.2, 5.5, 0.15, 3.75, M.CorrugatedMetal, C.tealWorn)
+	b:window(v(2.7, 1.9, -4.28), 2.9, 1.6)
+	b:box("Shutter", v(1.1, 1.7, 0.08), v(0.6, 1.9, -4.36), M.WoodPlanks, C.tealDark, v(0, 6, 0))
+	b:box("Shutter", v(1.1, 1.7, 0.08), v(4.8, 1.9, -4.36), M.WoodPlanks, C.tealDark, v(0, -6, 0))
+	b:box("DoorLeaf", v(1.9, 2.6, 0.12), v(-3.03, 1.45, -3.21), M.WoodPlanks, C.woodDark, v(0, -80, 0))
+	b:box("WallL", v(0.3, 3.6, 8.6), v(-5.35, 1.95, 0), M.WoodPlanks, C.wood)
+	b:box("WallR", v(0.3, 3.6, 8.6), v(5.35, 1.95, 0), M.CorrugatedMetal, C.tealWorn)
+	b:box("WallBack", v(10.4, 3.6, 0.3), v(0, 1.95, 4.15), M.CorrugatedMetal, C.teal)
+	b:box("Patch", v(0.06, 1.4, 2.0), v(-5.52, 1.8, -1.0), M.CorrodedMetal, C.rust, nil, false)
+	b:box("Patch", v(0.06, 1.2, 1.6), v(5.52, 2.2, 1.5), M.CorrugatedMetal, C.tealPale, nil, false)
+	for _, sx in {-5.45, 5.45} do
+		for _, sz in {-4.4, 4.4} do
+			b:box("CornerPost", v(0.5, 3.9, 0.5), v(sx, 2.0, sz), M.Metal, C.tungstenDark)
+		end
+	end
+	b:box("Roof", v(12, 0.25, 9.6), v(0, 3.95, 0), M.CorrugatedMetal, C.teal, v(-2, 0, 0))
+	b:box("RoofLip", v(12, 0.3, 0.2), v(0, 4.0, -4.75), M.Metal, C.tungsten, nil, false)
+	b:box("RoofPatch", v(3, 0.06, 2.2), v(-3, 4.12, 1.5), M.CorrodedMetal, C.rust, v(-2, 0, 0), false)
+	b:box("RoofPatch", v(2.4, 0.06, 2.0), v(3.5, 4.12, -1), M.CorrugatedMetal, C.tealPale, v(-2, 0, 0), false)
+	b:cyl("Chimney", 1.9, 0.55, v(3.6, 4.9, 2.2), "y", M.Metal, C.tungstenDark)
+	b:cyl("ChimneyCap", 0.1, 0.85, v(3.6, 5.9, 2.2), "y", M.Metal, C.tungsten, false)
+	b:cyl("WaterTank", 1.8, 1.0, v(-3.4, 4.65, 2.5), "x", M.Metal, C.tealWorn)
+	b:cyl("TankBand", 0.12, 1.06, v(-3.4, 4.65, 2.5), "x", M.Metal, C.tungstenDark, false)
+	for _, x in {-3.8, -0.4} do
+		b:box("PorchPost", v(0.2, 3.1, 0.2), v(x, 1.7, -4.75), M.WoodPlanks, C.woodDark)
+	end
+	b:box("Awning", v(3.8, 0.15, 1.0), v(-2.1, 3.35, -4.55), M.CorrugatedMetal, C.teal, v(-8, 0, 0))
+	b:sign("ShackSign", v(2.4, 0.5, 0.06), v(-2.1, 2.85, -4.93), "DUSTY REST", C.woodDark, C.cream, nil, M.WoodPlanks)
+	b:box("BenchSeat", v(1.8, 0.18, 0.5), v(3.0, 0.65, -4.7), M.WoodPlanks, C.wood)
+	for _, x in {2.2, 3.8} do
+		b:box("BenchLeg", v(0.15, 0.5, 0.4), v(x, 0.4, -4.7), M.Metal, C.tungstenDark, nil, false)
+	end
+	b:box("Cot", v(2.2, 0.35, 1.0), v(3.6, 0.55, 2.9), M.Fabric, C.tealWorn)
+	b:crate(v(-3.4, 0.35, 2.9), 0.9)
+	b:box("TableTop", v(1.4, 0.15, 0.9), v(-3.4, 1.15, 2.9), M.WoodPlanks, C.wood)
+	b:lamp("CeilingLamp", v(0, 3.2, 0), C.amber, 18)
+	if t >= 2 then
+		b:barrel(v(5.2, 0.15, -4.6), C.teal)
+		b:window(v(5.52, 1.9, 0.5), 1.4, 1.1, v(0, -90, 0))
+	end
+	if t >= 3 then
+		b:beam("Antenna", v(-4.6, 4.1, 3.5), v(-4.4, 6.6, 3.6), 0.08, M.Metal, C.tungstenLight, false)
+		b:lamp("AntennaLamp", v(-4.4, 6.7, 3.6), C.red, 10)
+		for _, x in {-1.2, 0, 1.2} do
+			b:box("Sandbag", v(1.1, 0.45, 0.6), v(x, 0.4, -5.0 + 0.55), M.Fabric, C.sand, nil, false)
+		end
+	end
+end
+
+-- 7 APARTMENTS 14x12 ----------------------------------------------------------------
+B[7] = function(b, t)
+	b:pad(14, 12)
+	b:box("GroundFloor", v(13, 3.15, 8.2), v(0, 1.725, 1.3), M.Brick, C.adobe)
+	b:box("FloorBand", v(13.4, 0.35, 8.6), v(0, 3.475, 1.3), M.Concrete, C.concrete)
+	b:box("UpperFloor", v(12.6, 3.1, 8.0), v(0, 5.2, 1.3), M.CorrugatedMetal, C.teal)
+	b:box("Roof", v(13.4, 0.3, 8.6), v(0, 6.9, 1.3), M.Metal, C.tungsten)
+	-- balcony walkway (x -2.4..6.5) and outside stair at the left
+	b:box("Balcony", v(8.9, 0.25, 1.7), v(2.05, 3.55, -3.65), M.DiamondPlate, C.tungsten)
+	for _, x in {-2.2, 2.0, 6.3} do
+		b:box("Column", v(0.35, 3.3, 0.35), v(x, 1.8, -4.35), M.Metal, C.tungstenDark)
+	end
+	b:box("BalconyRail", v(8.9, 0.12, 0.12), v(2.05, 4.65, -4.4), M.Metal, C.tungstenDark, nil, false)
+	b:box("BalconyRail", v(8.9, 0.12, 0.12), v(2.05, 4.15, -4.4), M.Metal, C.tungstenDark, nil, false)
+	for _, x in {-2.3, 0.4, 3.1, 5.8} do
+		b:box("RailPost", v(0.12, 1.0, 0.12), v(x, 4.17, -4.4), M.Metal, C.tungstenDark, nil, false)
+	end
+	for i = 1, 7 do
+		local top = 0.15 + i * 0.5
+		b:box("Step", v(0.64, top - 0.15, 1.6), v(-6.9 + (i - 0.5) * 0.64, 0.15 + (top - 0.15) / 2, -4.2), M.DiamondPlate, C.tungstenLight)
+	end
+	b:beam("StairRail", v(-6.8, 1.1, -4.95), v(-2.6, 4.6, -4.95), 0.1, M.Metal, C.black, false)
+	-- facade
+	b:door(v(0, 1.45, -2.9), 1.6, 2.6, C.tealDark)
+	b:window(v(4.4, 1.9, -2.8), 1.5, 1.2)
+	b:door(v(1.0, 4.95, -2.8), 1.5, 2.5, C.tealWorn)
+	b:window(v(-4.2, 5.2, -2.7), 1.4, 1.2)
+	b:window(v(4.0, 5.2, -2.7), 1.4, 1.2)
+	-- side services
+	for _, z in {1.0, 4.0} do
+		b:box("ACUnit", v(0.5, 0.8, 1.1), v(6.75, 5.0, z), M.Metal, C.tungstenLight)
+	end
+	b:cyl("DrainPipe", 6.7, 0.28, v(6.7, 3.5, -2.6), "y", M.Metal, C.rustDark)
+	-- rooftop sign and tank
+	for _, x in {-3, 3} do
+		b:box("SignLeg", v(0.2, 1.0, 0.2), v(x, 7.55, -2.4), M.Metal, C.tungstenDark)
+	end
+	b:sign("RoofSign", v(6.6, 1.3, 0.15), v(0, 8.0, -2.4), "LODGINGS", C.tealDark, C.amber)
+	b:cyl("RoofTank", 1.6, 1.6, v(-4.5, 8.6, 3.2), "y", M.Metal, C.tealWorn)
+	for _, x in {-5.2, -3.8} do
+		b:box("TankLeg", v(0.2, 1.2, 0.2), v(x, 7.65, 3.2), M.Metal, C.tungstenDark)
+	end
+	if t >= 2 then
+		b:lamp("DoorLamp", v(0, 3.05, -3.1), C.amber)
+		b:lamp("BalconyLamp", v(1.0, 6.4, -3.2), C.amber)
+		b:box("Awning", v(2.2, 0.12, 0.9), v(0, 3.0, -3.3), M.Fabric, C.tealWorn, v(-10, 0, 0), false)
+	end
+	if t >= 3 then
+		b:beam("Antenna", v(4.5, 7.05, 4.0), v(4.5, 9.8, 4.0), 0.1, M.Metal, C.tungstenLight, false)
+		b:lamp("AntennaLamp", v(4.5, 9.9, 4.0), C.red, 12)
+		b:box("DishBase", v(0.8, 0.8, 0.5), v(3.2, 7.45, 4.0), M.Metal, C.tungstenLight)
+		b:box("RoofVent", v(1.2, 0.6, 1.2), v(1.0, 7.35, 3.6), M.Metal, C.tungstenDark)
+	end
+end
+
+-- 8 WELL 6x6 ---------------------------------------------------------------------------
+B[8] = function(b, t)
+	b:pad(6, 6, M.Slate, C.slabDark)
+	for k = 0, 7 do
+		local a = math.rad(k * 45)
+		b:box("WellStone", v(1.3, 1.2, 0.75), v(math.sin(a) * 1.55, 0.75, math.cos(a) * 1.55), M.Cobblestone, (k % 2 == 0) and C.stone or C.stoneDark, v(0, k * 45, 0))
+	end
+	local w = b:cyl("Water", 0.06, 2.3, v(0, 0.45, 0), "y", M.Glass, C.water, false)
+	w.Transparency = 0.2
+	w.Reflectance = 0.2
+	for _, x in {-2.25, 2.25} do
+		b:box("Post", v(0.35, 3.6, 0.35), v(x, 1.95, 0), M.WoodPlanks, C.woodDark)
+	end
+	b:box("Beam", v(4.9, 0.3, 0.3), v(0, 3.55, 0), M.WoodPlanks, C.woodDark)
+	b:box("RoofL", v(2.9, 0.14, 2.6), v(-1.4, 4.15, 0), M.CorrugatedMetal, C.teal, v(0, 0, 27))
+	b:box("RoofR", v(2.9, 0.14, 2.6), v(1.4, 4.15, 0), M.CorrugatedMetal, C.tealWorn, v(0, 0, -27))
+	b:box("Ridge", v(0.35, 0.2, 2.7), v(0, 4.85, 0), M.Metal, C.tungstenDark, nil, false)
+	b:cyl("Windlass", 4.2, 0.3, v(0, 3.0, 0), "x", M.Wood, C.wood)
+	b:beam("CrankArm", v(2.1, 3.0, 0), v(2.1, 2.45, 0.55), 0.1, M.Metal, C.tungstenDark, false)
+	b:cyl("CrankKnob", 0.35, 0.14, v(2.25, 2.45, 0.55), "x", M.Wood, C.woodDark, false)
+	b:cyl("Rope", 1.6, 0.07, v(0, 2.2, 0), "y", M.Fabric, C.sand, false)
+	b:cyl("Bucket", 0.5, 0.6, v(0, 1.15, 0), "y", M.Metal, C.rust, false)
+	b:box("SignStake", v(0.15, 1.4, 0.15), v(-2.4, 0.85, -1.9), M.WoodPlanks, C.woodDark)
+	b:sign("WellSign", v(1.6, 0.55, 0.08), v(-2.4, 1.75, -1.9), "CLEAN WATER", C.tealDark, C.cream)
+	b:box("Trough", v(2.4, 0.6, 0.9), v(1.5, 0.45, -2.2), M.WoodPlanks, C.wood)
+	local tw = b:box("TroughWater", v(2.1, 0.05, 0.65), v(1.5, 0.72, -2.2), M.Glass, C.water, nil, false)
+	tw.Transparency = 0.25
+	b:barrel(v(-2.2, 0.1, 2.0), C.rust)
+	b:barrel(v(-1.0, 0.1, 2.3), C.teal)
+	b:box("Rock", v(0.9, 0.5, 0.7), v(2.3, 0.35, 1.9), M.Slate, C.stoneDark, v(0, 20, 0))
+	b:box("Rock", v(0.6, 0.4, 0.5), v(2.7, 0.3, 1.2), M.Slate, C.stone, v(0, -15, 0))
+	b:box("Rock", v(0.7, 0.45, 0.6), v(-2.5, 0.32, -0.4), M.Slate, C.stone, v(0, 35, 0))
+	if t >= 2 then
+		b:lamp("WellLamp", v(1.2, 3.0, 0.4), C.amber, 14)
+		for _, a in {0, 90, 180, 270} do
+			local r = math.rad(a)
+			b:box("RimCap", v(1.0, 0.15, 0.9), v(math.sin(r) * 1.55, 1.4, math.cos(r) * 1.55), M.Cobblestone, C.stone, v(0, a, 0), false)
+		end
+	end
+	if t >= 3 then
+		b:beam("Pipe", v(1.4, 0.7, -1.4), v(1.4, 0.7, -1.75), 0.22, M.Metal, C.copper)
+		b:ball("Valve", 0.35, v(1.4, 0.95, -1.6), M.Metal, C.red, false)
+		b:lamp("TroughLamp", v(2.6, 1.3, -2.2), C.cyan, 10)
+	end
+end
+
+-- 9 WATER PURIFIER 9x7 ------------------------------------------------------------------
+B[9] = function(b, t)
+	b:pad(9, 7)
+	for _, dx in {-1.1, 1.1} do
+		for _, dz in {-1.1, 1.1} do
+			b:box("TankLeg", v(0.3, 1.5, 0.3), v(-2.4 + dx, 0.9, 0.6 + dz), M.Metal, C.tungsten)
+		end
+	end
+	b:cyl("Tank", 3.0, 3.2, v(-2.4, 3.15, 0.6), "y", M.Metal, C.teal)
+	for _, y in {2.3, 3.15, 4.0} do
+		b:cyl("TankBand", 0.14, 3.28, v(-2.4, y, 0.6), "y", M.Metal, C.tealDark, false)
+	end
+	b:cyl("TankLid", 0.4, 2.2, v(-2.4, 4.85, 0.6), "y", M.DiamondPlate, C.tungsten)
+	b:truss("TankLadder", v(2, 4.6, 2), v(-2.4, 2.45, -1.6), C.tungstenLight)
+	for _, x in {1.0, 2.5} do
+		b:cyl("FilterColumn", 3.6, 1.1, v(x, 1.95, -1.3), "y", M.Metal, C.tealWorn)
+		b:box("FilterGlow", v(0.18, 1.8, 0.06), v(x, 2.0, -1.87), M.Neon, C.cyan, nil, false)
+		b:cyl("ColumnCap", 0.3, 0.7, v(x, 3.9, -1.3), "y", M.Metal, C.tungstenDark)
+		b:cyl("Connector", 0.4, 0.26, v(x, 4.1, -1.3), "y", M.Metal, C.copper, false)
+	end
+	b:cyl("Manifold", 3.5, 0.32, v(0.85, 4.25, -1.3), "x", M.Metal, C.copper)
+	b:beam("Elbow", v(-0.9, 4.25, -1.3), v(-1.3, 4.25, -0.5), 0.28, M.Metal, C.copper)
+	b:box("PumpHouse", v(2.6, 1.5, 1.6), v(2.6, 0.9, 1.9), M.Metal, C.teal)
+	b:box("PumpVent", v(0.9, 0.3, 0.9), v(2.6, 1.8, 1.9), M.DiamondPlate, C.tungsten)
+	b:sign("PumpSign", v(2.2, 0.6, 0.06), v(2.6, 1.1, 1.07), "PURE H2O", C.tealDark, C.cyan)
+	b:box("Cabinet", v(1.0, 1.8, 0.7), v(3.9, 1.05, -0.4), M.Metal, C.tungsten)
+	b:box("CabinetScreen", v(0.6, 0.35, 0.05), v(3.9, 1.6, -0.77), M.Neon, C.cyan, nil, false)
+	b:cyl("SpigotPipe", 1.0, 0.28, v(2.5, 0.95, -2.35), "z", M.Metal, C.copper)
+	b:cyl("Spout", 0.4, 0.22, v(2.5, 0.75, -2.85), "y", M.Metal, C.copper, false)
+	b:box("Basin", v(1.8, 0.35, 1.1), v(2.5, 0.33, -2.9), M.Metal, C.tungstenDark)
+	local bw = b:box("BasinWater", v(1.5, 0.05, 0.8), v(2.5, 0.5, -2.9), M.Glass, C.water, nil, false)
+	bw.Transparency = 0.2
+	for _, x in {3.6, 4.1} do
+		b:box("JerryCan", v(0.4, 0.6, 0.25), v(x, 0.45, -2.5), M.Metal, C.rust)
+	end
+	b:lamp("CabinetLamp", v(3.9, 2.2, -0.4), C.cyan, 12)
+	if t >= 2 then
+		b:ball("Gauge", 0.35, v(1.0, 3.0, -1.88), M.Metal, C.cream, false)
+		b:box("Plate", v(2.8, 0.9, 0.06), v(-2.4, 1.0, -1.02), M.DiamondPlate, C.tungsten, nil, false)
+		b:lamp("TankLamp", v(-2.4, 5.2, 0.6), C.amber, 16)
+	end
+	if t >= 3 then
+		b:ball("Gauge", 0.35, v(2.5, 3.0, -1.88), M.Metal, C.cream, false)
+		b:cyl("RoofPipe", 3.0, 0.22, v(2.6, 2.1, 0.2), "z", M.Metal, C.copper, false)
+		b:box("Banner", v(0.9, 1.6, 0.05), v(-4.35, 2.2, -1.5), M.Fabric, C.teal, v(0, 90, 0), false)
+		b:hazard(v(0, 0.2, 3.4), 6, 0.8, 0.12, 0.06)
+	end
+end
+
+-- 10 GENERATOR 7x5 -------------------------------------------------------------------------
+B[10] = function(b, t)
+	b:pad(7, 5)
+	b:box("Skid", v(6.2, 0.3, 3.8), v(0, 0.3, 0), M.Metal, C.tungstenDark)
+	b:box("Engine", v(2.6, 1.6, 1.9), v(-1.4, 1.25, 0), M.Metal, C.teal)
+	b:box("HeadCover", v(2.2, 0.3, 1.5), v(-1.4, 2.2, 0), M.DiamondPlate, C.tungsten)
+	for _, y in {1.55, 1.75, 1.95} do
+		b:box("Louver", v(1.8, 0.08, 0.05), v(-1.4, y, -0.97), M.Metal, C.black, nil, false)
+	end
+	b:sign("GenSign", v(1.6, 0.5, 0.06), v(-1.4, 1.0, -0.98), "GEN-A", C.black, C.amber)
+	b:cyl("Alternator", 2.0, 1.5, v(1.2, 1.3, 0), "x", M.Metal, C.tungsten)
+	for _, x in {0.5, 0.9, 1.3, 1.7} do
+		b:cyl("Fin", 0.12, 1.62, v(x, 1.3, 0), "x", M.Metal, C.tungstenDark, false)
+	end
+	b:box("TerminalBox", v(0.9, 0.5, 0.7), v(1.2, 2.25, 0), M.Metal, C.tealDark)
+	b:cyl("Exhaust", 2.6, 0.4, v(-2.3, 3.35, 0.5), "y", M.Metal, C.rustDark)
+	b:cyl("ExhaustCap", 0.15, 0.7, v(-2.3, 4.7, 0.5), "y", M.Metal, C.tungstenDark, false)
+	b:cyl("HeatBand", 0.6, 0.55, v(-2.3, 2.6, 0.5), "y", M.Metal, C.copper, false)
+	b:cyl("FuelTank", 2.4, 1.0, v(0.2, 1.1, 1.45), "x", M.Metal, C.rust)
+	for _, x in {-0.7, 1.1} do
+		b:box("Cradle", v(0.25, 0.5, 1.1), v(x, 0.7, 1.45), M.Metal, C.tungstenDark)
+	end
+	b:cyl("Filler", 0.2, 0.3, v(0.2, 1.65, 1.45), "y", M.Metal, C.tungstenLight, false)
+	b:box("ControlPanel", v(1.4, 1.2, 0.5), v(1.2, 1.05, -1.3), M.Metal, C.tungsten)
+	b:box("Screen", v(0.9, 0.35, 0.05), v(1.2, 1.3, -1.58), M.Neon, C.cyan, nil, false)
+	b:box("Indicator", v(0.18, 0.18, 0.05), v(0.8, 0.85, -1.58), M.Neon, C.amber, nil, false)
+	b:box("Indicator", v(0.18, 0.18, 0.05), v(1.2, 0.85, -1.58), M.Neon, C.red, nil, false)
+	b:box("Indicator", v(0.18, 0.18, 0.05), v(1.6, 0.85, -1.58), M.Neon, rgb(110, 240, 120), nil, false)
+	b:beam("Cable", v(2.2, 0.9, 0), v(3.1, 0.25, -0.5), 0.14, M.Metal, C.black, false)
+	b:box("JunctionBox", v(0.5, 0.9, 0.7), v(3.25, 0.65, -0.5), M.Metal, C.tealDark)
+	b:hazard(v(0, 0.3, -1.93), 4, 0.7, 0.25, 0.05)
+	if t >= 2 then
+		b:lamp("ExhaustLamp", v(-2.3, 5.0, 0.5), C.amber, 14)
+		b:box("JerryCan", v(0.4, 0.6, 0.25), v(-2.9, 0.75, -1.4), M.Metal, C.rust)
+		b:box("JerryCan", v(0.4, 0.6, 0.25), v(-2.4, 0.75, -1.4), M.Metal, C.teal)
+	end
+	if t >= 3 then
+		b:cyl("FanHousing", 0.4, 1.4, v(-3.05, 1.5, 0), "x", M.Metal, C.tungsten)
+		b:box("Grille", v(0.05, 1.0, 1.0), v(-3.28, 1.5, 0), M.Metal, C.black, nil, false)
+		b:cyl("CoolantPipe", 1.0, 0.2, v(-2.7, 2.35, -0.6), "z", M.Metal, C.copper, false)
+		b:lamp("StatusLamp", v(1.2, 2.7, 0), C.cyan, 12)
+	end
+end
+
+-- 11 SOLAR PANELS 9x7 ---------------------------------------------------------------------------
+B[11] = function(b, t)
+	b:pad(9, 7)
+	for _, zc in {-1.7, 1.4} do
+		for _, x in {-2.9, 0, 2.9} do
+			local base = CFrame.new(x, 1.525, zc) * CFrame.Angles(math.rad(-30), 0, 0)
+			b:part("PanelFrame", v(2.7, 0.1, 2.1), base, M.Metal, C.tungsten)
+			local cell = b:part("PanelCells", v(2.5, 0.05, 1.9), base * CFrame.new(0, 0.06, 0), M.Glass, C.solar, false)
+			cell.Reflectance = 0.15
+			b:box("PostFront", v(0.18, 0.85, 0.18), v(x, 0.575, zc - 0.91), M.Metal, C.tungstenDark)
+			b:box("PostRear", v(0.18, 1.9, 0.18), v(x, 1.1, zc + 0.91), M.Metal, C.tungstenDark)
+		end
+		b:cyl("TorqueTube", 8.6, 0.16, v(0, 1.4, zc), "x", M.Metal, C.tungstenLight, false)
+	end
+	b:box("Inverter", v(1.2, 1.7, 0.7), v(3.3, 1.0, -3.0), M.Metal, C.teal)
+	b:box("InverterScreen", v(0.6, 0.3, 0.05), v(3.3, 1.5, -3.37), M.Neon, C.cyan, nil, false)
+	for _, x in {-4.1, -1.5} do
+		b:box("SignPost", v(0.15, 1.8, 0.15), v(x, 1.05, -3.1), M.Metal, C.tungstenDark)
+	end
+	b:sign("ArraySign", v(2.9, 0.7, 0.08), v(-2.8, 1.9, -3.1), "SOLAR ARRAY", C.tealDark, C.amber)
+	if t >= 2 then
+		b:lamp("InverterLamp", v(3.3, 2.1, -3.0), C.cyan, 12)
+		b:beam("Conduit", v(3.3, 0.2, -2.6), v(2.9, 0.2, 0.4), 0.15, M.Metal, C.black, false)
+	end
+	if t >= 3 then
+		b:beam("WeatherMast", v(-4.1, 0.15, 3.0), v(-4.1, 3.0, 3.0), 0.1, M.Metal, C.tungstenLight, false)
+		b:box("Vane", v(0.8, 0.25, 0.05), v(-4.1, 3.1, 3.0), M.Metal, C.rust, nil, false)
+		b:lamp("MastLamp", v(-4.1, 3.3, 3.0), C.red, 10)
+	end
+end
+
+-- 12 BATTERY BANK 6x5 -------------------------------------------------------------------------------
+B[12] = function(b, t)
+	b:pad(6, 5)
+	b:box("Base", v(5.8, 0.25, 2.6), v(0, 0.275, 0), M.Metal, C.tungstenDark)
+	for _, sx in {-2.75, 2.75} do
+		for _, sz in {-1.15, 1.15} do
+			b:box("Upright", v(0.3, 2.6, 0.3), v(sx, 1.7, sz), M.Metal, C.tungsten)
+		end
+	end
+	b:box("Shelf", v(5.4, 0.15, 2.4), v(0, 1.48, 0), M.DiamondPlate, C.tungsten)
+	local glows = {C.cyan, C.amber, rgb(110, 240, 120)}
+	for r = 0, 1 do
+		local base = (r == 0) and 0.4 or 1.55
+		for c = -1, 1 do
+			local x = c * 1.75
+			b:box("Module", v(1.6, 1.05, 1.8), v(x, base + 0.525, 0), M.Metal, ((c + r) % 2 == 0) and C.teal or C.tungstenDark)
+			b:box("ChargeLevel", v(0.12, 0.7, 0.05), v(x, base + 0.525, -0.93), M.Neon, glows[(c + 1 + r) % 3 + 1], nil, false)
+		end
+		b:box("Busbar", v(4.8, 0.1, 0.1), v(0, base + 1.2, 0), M.Metal, C.copper, nil, false)
+	end
+	b:box("Roof", v(5.8, 0.2, 2.8), v(0, 3.1, 0), M.CorrugatedMetal, C.teal)
+	for _, x in {-1.4, 1.4} do
+		b:box("Vent", v(1.0, 0.25, 0.8), v(x, 3.3, 0), M.DiamondPlate, C.tungsten)
+	end
+	for _, x in {-1.7, 1.7} do
+		b:box("SignPost", v(0.15, 0.6, 0.15), v(x, 3.4, -1.2), M.Metal, C.tungstenDark, nil, false)
+	end
+	b:sign("BankSign", v(3.8, 0.7, 0.08), v(0, 3.95, -1.2), "BATTERY BANK", C.black, C.cyan)
+	b:box("Controller", v(1.1, 1.4, 0.5), v(2.1, 0.85, -1.95), M.Metal, C.tungsten)
+	b:box("ControllerScreen", v(0.6, 0.4, 0.05), v(2.1, 1.2, -2.23), M.Neon, C.cyan, nil, false)
+	b:beam("Cable", v(2.45, 2.6, -1.0), v(2.45, 1.3, -1.7), 0.14, M.Metal, C.black, false)
+	b:sign("VoltSign", v(0.9, 0.5, 0.04), v(-2.75, 2.3, -1.33), "480V", C.amber, C.black)
+	if t >= 2 then
+		b:lamp("BankLamp", v(0, 2.85, -1.0), C.cyan, 12)
+		b:cyl("FanHousing", 0.2, 1.2, v(0, 2.1, 1.35), "z", M.Metal, C.tungstenDark)
+	end
+	if t >= 3 then
+		b:beam("Antenna", v(2.5, 3.2, 1.0), v(2.6, 4.9, 1.0), 0.08, M.Metal, C.tungstenLight, false)
+		b:lamp("AntennaLamp", v(2.6, 5.0, 1.0), C.red, 10)
+		b:hazard(v(0, 0.2, -1.5), 6, 0.8, 0.12, 0.06)
+	end
+end
+
+-- 13 GREENHOUSE 12x10 ----------------------------------------------------------------------------------
+B[13] = function(b, t)
+	b:pad(12, 10, M.Sand, C.sand)
+	-- knee walls
+	b:box("KneeWall", v(4.2, 0.9, 0.3), v(-3.2, 0.6, -4.35), M.Concrete, C.concrete)
+	b:box("KneeWall", v(4.2, 0.9, 0.3), v(3.2, 0.6, -4.35), M.Concrete, C.concrete)
+	b:box("KneeWall", v(10.6, 0.9, 0.3), v(0, 0.6, 4.35), M.Concrete, C.concrete)
+	b:box("KneeWall", v(0.3, 0.9, 8.4), v(-5.15, 0.6, 0), M.Concrete, C.concrete)
+	b:box("KneeWall", v(0.3, 0.9, 8.4), v(5.15, 0.6, 0), M.Concrete, C.concrete)
+	-- glazing helper
+	local function glass(size, pos)
+		local g = b:box("Glazing", size, pos, M.Glass, C.glass)
+		g.Transparency = 0.5
+		g.Reflectance = 0.1
+	end
+	glass(v(4.2, 1.55, 0.08), v(-3.2, 1.825, -4.35))
+	glass(v(4.2, 1.55, 0.08), v(3.2, 1.825, -4.35))
+	glass(v(2.2, 0.5, 0.08), v(0, 2.35, -4.35))
+	glass(v(10.6, 1.55, 0.08), v(0, 1.825, 4.35))
+	glass(v(0.08, 1.55, 8.4), v(-5.15, 1.825, 0))
+	glass(v(0.08, 1.55, 8.4), v(5.15, 1.825, 0))
+	for _, z in {-4.35, 4.35} do
+		glass(v(6.3, 1.0, 0.08), v(0, 3.1, z))
+		glass(v(2.0, 1.0, 0.08), v(0, 4.1, z))
+	end
+	-- frame
+	for _, sx in {-5.15, 5.15} do
+		for _, sz in {-4.35, 4.35} do
+			b:box("CornerPost", v(0.3, 2.6, 0.3), v(sx, 1.45, sz), M.Metal, C.teal)
+		end
+		b:box("EaveBeam", v(0.3, 0.3, 9.2), v(sx, 2.7, 0), M.Metal, C.teal)
+	end
+	for _, x in {-1.1, 1.1} do
+		b:box("DoorPost", v(0.25, 2.5, 0.25), v(x, 1.4, -4.35), M.Metal, C.tealDark)
+		b:box("DoorPost", v(0.25, 2.5, 0.25), v(x, 1.4, 4.35), M.Metal, C.tealDark)
+	end
+	b:box("RidgeBeam", v(0.3, 0.3, 9.2), v(0, 5.15, 0), M.Metal, C.teal)
+	local gl = b:box("RoofGlassL", v(5.9, 0.1, 9.2), v(-2.65, 3.84, 0), M.Glass, C.glass, v(0, 0, 25))
+	gl.Transparency = 0.5
+	local gr = b:box("RoofGlassR", v(5.9, 0.1, 9.2), v(2.65, 3.84, 0), M.Glass, C.glass, v(0, 0, -25))
+	gr.Transparency = 0.5
+	for _, z in {-4.3, 4.3} do
+		b:beam("Rafter", v(-5.15, 2.7, z), v(0, 5.1, z), 0.14, M.Metal, C.tealDark, false)
+		b:beam("Rafter", v(5.15, 2.7, z), v(0, 5.1, z), 0.14, M.Metal, C.tealDark, false)
+	end
+	-- planters
+	for _, x in {-3.0, 3.0} do
+		b:box("PlanterBed", v(2.4, 0.6, 7.0), v(x, 0.45, 0.2), M.WoodPlanks, C.wood)
+		b:box("Soil", v(2.2, 0.08, 6.8), v(x, 0.77, 0.2), M.Mud, C.soil, nil, false)
+		for _, z in {-1.6, 1.8} do
+			b:ball("Plant", 0.8, v(x, 1.15, z), M.Grass, C.plant, false)
+		end
+	end
+	b:sign("GreenSign", v(3.0, 0.55, 0.06), v(0, 3.1, -4.44), "GREEN HOUSE", C.tealDark, C.cream)
+	for _, x in {-3.0, 3.0} do
+		b:box("GrowLight", v(0.25, 0.12, 6.0), v(x, 2.3, 0.2), M.Neon, rgb(255, 120, 220), nil, false)
+	end
+	if t >= 2 then
+		b:barrel(v(-4.2, 0.1, 3.6), C.teal)
+		b:lamp("Lamp", v(0, 2.2, -3.9), C.amber, 16)
+	end
+	if t >= 3 then
+		b:cyl("Fan", 0.15, 1.2, v(0, 4.6, 4.45), "z", M.Metal, C.tungstenDark)
+		b:cyl("FanHub", 0.2, 0.3, v(0, 4.6, 4.4), "z", M.Metal, C.tungstenLight, false)
+		b:box("Banner", v(0.9, 1.4, 0.05), v(-5.5, 2.2, -3.5), M.Fabric, C.teal, v(0, 90, 0), false)
+		b:lamp("RidgeLamp", v(0, 5.5, -4.4), C.amber, 18)
+	end
+end
+
+-- 14 TRADING POST 12x9 -------------------------------------------------------------------------------------
+B[14] = function(b, t)
+	b:pad(12, 9)
+	b:box("ShopBody", v(10.6, 3.8, 3.7), v(0, 2.05, 2.45), M.WoodPlanks, C.wood)
+	b:box("ShopRoof", v(11.0, 0.3, 4.0), v(0, 4.1, 2.45), M.Metal, C.teal)
+	b:box("FalseFrontFrame", v(10.8, 1.8, 0.25), v(0, 4.8, 0.62), M.Metal, C.tungstenDark)
+	b:sign("TradingSign", v(10.2, 1.5, 0.15), v(0, 4.8, 0.45), "TRADING POST", C.tealDark, C.amber)
+	b:box("VerandaDeck", v(11.4, 0.25, 4.2), v(0, 0.275, -1.5), M.WoodPlanks, C.woodDark)
+	for _, x in {-5.4, -1.8, 1.8, 5.4} do
+		b:box("VerandaPost", v(0.3, 3.3, 0.3), v(x, 2.05, -3.4), M.WoodPlanks, C.woodDark)
+	end
+	b:box("Awning", v(11.8, 0.18, 4.4), v(0, 3.85, -1.6), M.Fabric, C.tealDark, v(-8, 0, 0))
+	for _, x in {-4.4, -2.2, 0, 2.2, 4.4} do
+		b:box("AwningStripe", v(1.1, 0.05, 4.4), v(x, 3.96, -1.6), M.Fabric, C.cream, v(-8, 0, 0), false)
+	end
+	b:door(v(-3.0, 1.7, 0.55), 1.6, 2.6)
+	b:window(v(3.2, 1.9, 0.5), 3.0, 1.4)
+	b:box("Counter", v(4.6, 1.1, 0.8), v(3.3, 0.95, -1.0), M.WoodPlanks, C.wood)
+	b:box("CounterTop", v(5.0, 0.12, 1.0), v(3.3, 1.56, -1.0), M.Metal, C.tungsten)
+	b:box("Goods", v(0.4, 0.3, 0.4), v(2.0, 1.78, -1.0), M.Metal, C.rust, nil, false)
+	b:box("Goods", v(0.5, 0.25, 0.4), v(3.0, 1.75, -1.0), M.Metal, C.tealWorn, nil, false)
+	b:box("Goods", v(0.4, 0.4, 0.4), v(4.2, 1.82, -1.0), M.Fabric, C.sand, nil, false)
+	b:lamp("CounterLamp", v(4.8, 2.0, -1.0), C.amber, 14)
+	b:box("ShelfFrame", v(1.8, 2.0, 0.5), v(-0.7, 1.4, 0.35), M.WoodPlanks, C.woodDark)
+	b:box("Shelf", v(1.8, 0.1, 0.56), v(-0.7, 1.2, 0.35), M.Metal, C.tungstenDark, nil, false)
+	b:box("Shelf", v(1.8, 0.1, 0.56), v(-0.7, 1.9, 0.35), M.Metal, C.tungstenDark, nil, false)
+	b:box("ShelfGoods", v(0.5, 0.4, 0.4), v(-1.1, 1.45, 0.0), M.Metal, C.teal, nil, false)
+	b:box("ShelfGoods", v(0.5, 0.4, 0.4), v(-0.3, 2.15, 0.0), M.WoodPlanks, C.sand, nil, false)
+	b:crate(v(-4.7, 0.4, -2.9), 1.0)
+	b:crate(v(-5.0, 0.4, -1.7), 0.9, v(0, 20, 0))
+	b:barrel(v(-2.0, 0.4, -2.8), C.rust)
+	b:sign("TradeSign", v(2.6, 0.55, 0.06), v(-3.4, 3.1, -3.55), "BUY SELL TRADE", C.woodDark, C.cream, nil, M.WoodPlanks)
+	b:box("HitchRail", v(3.0, 0.15, 0.15), v(3.5, 0.95, -4.2), M.WoodPlanks, C.woodDark)
+	for _, x in {2.1, 4.9} do
+		b:box("HitchPost", v(0.2, 1.0, 0.2), v(x, 0.65, -4.2), M.WoodPlanks, C.woodDark)
+	end
+	if t >= 2 then
+		b:lamp("PorchLamp", v(-0.5, 3.3, -3.3), C.amber, 16)
+		b:crate(v(-4.4, 0.4, -0.6), 0.8)
+	end
+	if t >= 3 then
+		b:beam("FlagPole", v(5.4, 5.6, 0.6), v(5.4, 7.4, 0.6), 0.1, M.Metal, C.tungstenLight, false)
+		b:box("Flag", v(0.05, 0.8, 1.3), v(5.4, 7.0, 0.0), M.Fabric, C.teal, nil, false)
+		b:lamp("SignLamp", v(0, 5.9, 0.2), C.amber, 16)
+		b:barrel(v(-5.2, 0.4, -3.4), C.teal)
+	end
+end
+
+-- 15 CLINIC 12x9 -----------------------------------------------------------------------------------------------
+B[15] = function(b, t)
+	b:pad(12, 9)
+	b:box("ClinicBody", v(10.4, 3.6, 6.4), v(0, 1.95, 0.7), M.Concrete, C.plaster)
+	b:box("Roof", v(11.0, 0.3, 7.0), v(0, 3.9, 0.7), M.Metal, C.teal)
+	b:box("Parapet", v(11.0, 0.35, 0.25), v(0, 4.15, -2.7), M.Metal, C.tealDark, nil, false)
+	-- rooftop cross
+	b:box("CrossBoard", v(2.2, 2.2, 0.2), v(0, 5.2, -1.6), M.Metal, C.cream)
+	b:box("CrossV", v(0.6, 1.7, 0.06), v(0, 5.2, -1.74), M.Neon, C.red, nil, false)
+	b:box("CrossH", v(1.7, 0.6, 0.06), v(0, 5.2, -1.74), M.Neon, C.red, nil, false)
+	b:sign("ClinicSign", v(5.4, 0.7, 0.08), v(0, 3.2, -2.54), "CLINIC", C.tealDark, C.cream)
+	b:door(v(-1.6, 1.4, -2.6), 1.8, 2.5, C.cream)
+	b:window(v(3.0, 1.9, -2.5), 2.2, 1.3)
+	b:window(v(-4.0, 1.9, -2.5), 1.2, 1.2)
+	b:window(v(-5.22, 1.9, 0.5), 1.6, 1.2, v(0, 90, 0))
+	b:window(v(5.22, 1.9, 0.5), 1.6, 1.2, v(0, -90, 0))
+	-- porch
+	b:box("PorchDeck", v(6.2, 0.3, 1.9), v(-2.3, 0.3, -3.45), M.Concrete, C.concrete)
+	for _, x in {-5.2, 0.6} do
+		b:box("PorchPost", v(0.25, 3.3, 0.25), v(x, 2.1, -4.2), M.Metal, C.tungstenDark)
+	end
+	b:box("PorchRoof", v(6.6, 0.2, 2.2), v(-2.3, 3.8, -3.4), M.CorrugatedMetal, C.teal, v(-6, 0, 0))
+	b:box("Ramp", v(3.4, 0.15, 1.5), v(2.5, 0.3, -3.45), M.DiamondPlate, C.tungsten, v(0, 0, -5))
+	b:beam("RampRail", v(0.8, 1.3, -4.25), v(4.2, 0.9, -4.25), 0.1, M.Metal, C.tungstenLight, false)
+	b:box("BenchSeat", v(1.8, 0.2, 0.5), v(-4.0, 0.95, -3.9), M.WoodPlanks, C.wood)
+	for _, x in {-4.8, -3.2} do
+		b:box("BenchLeg", v(0.15, 0.5, 0.4), v(x, 0.7, -3.9), M.Metal, C.tungstenDark, nil, false)
+	end
+	-- oxygen tanks and roof gear
+	for i = 0, 2 do
+		b:cyl("OxygenTank", 1.5, 0.45, v(5.6, 0.9, -1.8 + i * 0.6), "y", M.Metal, (i == 1) and C.cream or C.teal)
+	end
+	b:beam("TankChain", v(5.6, 1.4, -1.8), v(5.6, 1.4, -0.6), 0.06, M.Metal, C.black, false)
+	b:box("ACUnit", v(1.4, 0.9, 1.0), v(-3.5, 4.5, 2.5), M.Metal, C.tungstenLight)
+	b:cyl("ACFan", 0.1, 0.8, v(-3.5, 5.0, 2.5), "y", M.Metal, C.tungstenDark, false)
+	b:cyl("VentPipe", 1.2, 0.3, v(3.5, 4.6, 3.0), "y", M.Metal, C.tungsten)
+	b:lamp("DoorLamp", v(-1.6, 3.0, -3.0), C.cyan, 14)
+	if t >= 2 then
+		b:lamp("PorchLamp", v(-4.0, 3.5, -4.0), C.amber, 16)
+		b:box("MedCrate", v(0.8, 0.6, 0.6), v(-0.2, 0.75, -3.8), M.Metal, C.cream)
+		b:box("MedCross", v(0.4, 0.12, 0.04), v(-0.2, 0.78, -4.11), M.Neon, C.red, nil, false)
+	end
+	if t >= 3 then
+		b:beam("Antenna", v(4.2, 4.05, 3.5), v(4.2, 6.5, 3.5), 0.1, M.Metal, C.tungstenLight, false)
+		b:lamp("AntennaLamp", v(4.2, 6.6, 3.5), C.red, 12)
+		b:box("Banner", v(0.9, 1.7, 0.05), v(5.0, 2.6, -2.6), M.Fabric, C.cream, nil, false)
+		b:box("BannerCross", v(0.5, 0.15, 0.03), v(5.0, 2.8, -2.64), M.Neon, C.red, nil, false)
+	end
+end
+
+-- 16 AMMO FACTORY 10x10 ------------------------------------------------------------------------------------------
+B[16] = function(b, t)
+	b:pad(10, 10)
+	b:box("Plinth", v(6.8, 0.5, 5.8), v(-1.4, 0.4, 1.8), M.Concrete, C.concrete)
+	b:box("Hall", v(6.6, 3.6, 5.6), v(-1.4, 1.95, 1.8), M.Brick, C.brick)
+	b:box("RoofDeck", v(6.8, 0.2, 5.8), v(-1.4, 3.85, 1.8), M.Metal, C.tungsten)
+	for i = 0, 2 do
+		local x = -3.6 + i * 2.2
+		b:box("SawtoothRoof", v(2.35, 0.14, 5.6), v(x, 4.4, 1.8), M.CorrugatedMetal, C.teal, v(0, 0, 22))
+		local g = b:box("ClerestoryGlass", v(0.1, 0.9, 5.4), v(x + 1.1, 4.4, 1.8), M.Glass, C.glass, nil, false)
+		g.Transparency = 0.45
+	end
+	-- roll-up door + man door + sign
+	b:box("DoorFrame", v(3.4, 3.0, 0.15), v(-3.1, 1.65, -1.0), M.Metal, C.tungstenDark)
+	b:box("RollDoor", v(3.0, 2.7, 0.12), v(-3.1, 1.5, -1.08), M.CorrugatedMetal, C.tealWorn)
+	b:box("DoorSlat", v(3.0, 0.08, 0.06), v(-3.1, 1.6, -1.16), M.Metal, C.tungstenDark, nil, false)
+	b:door(v(0.9, 1.45, -1.1), 1.0, 2.6, C.tealDark)
+	b:sign("AmmoSign", v(5.2, 0.8, 0.1), v(-1.9, 3.3, -1.07), "AMMO WORKS", C.black, C.amber)
+	-- boiler house and tall stack
+	b:box("Boiler", v(2.0, 2.6, 2.2), v(3.4, 1.45, 3.5), M.Brick, C.rustDark)
+	b:box("FurnaceDoor", v(0.8, 0.8, 0.05), v(3.4, 0.9, 2.37), M.Neon, C.fire, nil, false)
+	b:cyl("Stack", 7.0, 1.1, v(3.4, 6.25, 3.5), "y", M.Brick, C.brick)
+	b:cyl("StackBand", 0.25, 1.3, v(3.4, 6.0, 3.5), "y", M.Metal, C.tealDark, false)
+	b:cyl("StackBand", 0.25, 1.3, v(3.4, 8.5, 3.5), "y", M.Metal, C.tealDark, false)
+	b:cyl("StackCap", 0.3, 1.5, v(3.4, 9.85, 3.5), "y", M.Metal, C.tungstenDark, false)
+	-- conveyor
+	b:box("Belt", v(1.0, 0.2, 3.8), v(-3.1, 0.9, -3.0), M.Metal, C.tungstenDark)
+	for _, x in {-3.5, -2.7} do
+		for _, z in {-4.5, -1.7} do
+			b:box("BeltLeg", v(0.15, 0.65, 0.15), v(x, 0.475, z), M.Metal, C.tungsten)
+		end
+	end
+	b:box("AmmoBox", v(0.5, 0.3, 0.4), v(-3.1, 1.15, -2.0), M.Metal, C.copper, nil, false)
+	b:box("AmmoBox", v(0.5, 0.3, 0.4), v(-3.1, 1.15, -3.6), M.Metal, C.copper, nil, false)
+	-- crates, pallet, shells
+	b:crate(v(-0.8, 0.15, -3.8), 1.2)
+	b:crate(v(-0.8, 0.15, -2.5), 1.0)
+	b:crate(v(0.6, 0.15, -3.6), 1.0, v(0, 15, 0))
+	b:box("Pallet", v(1.4, 0.15, 1.4), v(2.4, 0.22, -3.2), M.WoodPlanks, C.woodDark)
+	b:cyl("ShellCasing", 0.55, 0.22, v(2.1, 0.6, -3.2), "y", M.Metal, C.copper)
+	b:cyl("ShellCasing", 0.55, 0.22, v(2.7, 0.6, -3.2), "y", M.Metal, C.copper)
+	b:box("StakeDanger", v(0.15, 1.3, 0.15), v(3.9, 0.8, -2.2), M.Metal, C.tungstenDark)
+	b:sign("DangerSign", v(2.0, 0.7, 0.06), v(3.9, 1.5, -2.25), "EXPLOSIVES", C.black, C.red)
+	if t >= 2 then
+		b:lamp("DoorLamp", v(-3.1, 3.05, -1.3), C.amber, 18)
+		b:lamp("DoorLamp", v(0.9, 3.05, -1.3), C.amber, 14)
+		b:hazard(v(-3.1, 3.0, -1.12), 6, 0.5, 0.18, 0.05)
+	end
+	if t >= 3 then
+		b:lamp("StackBeacon", v(3.4, 10.2, 3.5), C.red, 30)
+		b:cyl("ShellCasing", 0.55, 0.22, v(2.4, 0.6, -2.7), "y", M.Metal, C.copper)
+		b:beam("Pipe", v(2.4, 1.5, 2.4), v(1.9, 1.5, -0.9), 0.2, M.Metal, C.copper, false)
+		b:box("ArmorStrip", v(6.6, 0.3, 0.1), v(-1.4, 0.6, -1.12), M.DiamondPlate, C.tungsten, nil, false)
+	end
+end
+
+-- 17 EQUIPMENT FORGE 12x10 --------------------------------------------------------------------------------------------
+B[17] = function(b, t)
+	b:pad(12, 10)
+	for _, x in {-5.5, -1.8, 1.8, 5.5} do
+		b:box("CanopyPost", v(0.35, 3.8, 0.35), v(x, 2.05, -3.6), M.Metal, C.tungstenDark)
+	end
+	b:box("BackWall", v(11.4, 4.4, 0.3), v(0, 2.35, 4.3), M.CorrugatedMetal, C.tealDark)
+	b:box("Roof", v(11.8, 0.25, 8.8), v(0, 4.3, 0.4), M.CorrugatedMetal, C.teal, v(-5, 0, 0))
+	-- furnace
+	b:box("Furnace", v(3.6, 2.4, 2.4), v(-2.8, 1.35, 2.9), M.Brick, C.brick)
+	b:box("FurnaceMouth", v(1.6, 1.0, 0.1), v(-2.8, 1.2, 1.67), M.Slate, C.black, nil, false)
+	b:box("FurnaceFire", v(1.3, 0.5, 0.1), v(-2.8, 0.95, 1.64), M.Neon, C.fire, nil, false)
+	b:box("Hood", v(2.8, 0.6, 2.0), v(-2.8, 2.85, 2.9), M.Metal, C.tungsten)
+	b:box("Chimney", v(1.0, 5.3, 1.0), v(-2.8, 5.8, 2.9), M.Brick, C.brick)
+	b:box("ChimneyCap", v(1.4, 0.25, 1.4), v(-2.8, 8.55, 2.9), M.Metal, C.tungstenDark, nil, false)
+	b:lamp("EmberLight", v(-2.8, 1.0, 1.4), C.fire, 18)
+	-- anvil
+	b:cyl("AnvilStump", 0.8, 0.9, v(1.2, 0.55, 0.2), "y", M.Wood, C.woodDark)
+	b:box("AnvilWaist", v(0.5, 0.35, 0.4), v(1.2, 1.12, 0.2), M.Metal, C.tungstenDark)
+	b:box("AnvilFace", v(1.3, 0.25, 0.5), v(1.2, 1.43, 0.2), M.Metal, C.tungsten)
+	b:beam("AnvilHorn", v(1.85, 1.43, 0.2), v(2.5, 1.4, 0.2), 0.25, M.Metal, C.tungsten, false)
+	-- quench trough, bellows
+	b:box("Trough", v(2.0, 0.7, 1.0), v(1.4, 0.5, 2.9), M.WoodPlanks, C.wood)
+	local tw = b:box("TroughWater", v(1.8, 0.05, 0.8), v(1.4, 0.86, 2.9), M.Glass, C.water, nil, false)
+	tw.Transparency = 0.2
+	b:box("Bellows", v(0.6, 0.6, 1.1), v(-5.1, 0.75, 2.9), M.WoodPlanks, C.wood)
+	b:beam("BellowsHandle", v(-5.1, 0.9, 3.4), v(-5.1, 1.6, 3.9), 0.1, M.Metal, C.tungstenDark, false)
+	-- workbench with vise
+	b:box("BenchTop", v(3.0, 0.2, 1.0), v(4.2, 1.0, 2.6), M.WoodPlanks, C.wood)
+	for _, x in {2.85, 5.55} do
+		b:box("BenchSide", v(0.2, 0.9, 0.9), v(x, 0.6, 2.6), M.WoodPlanks, C.woodDark)
+	end
+	b:box("Vise", v(0.35, 0.3, 0.3), v(5.1, 1.25, 2.3), M.Metal, C.tungstenDark, nil, false)
+	-- tool rack
+	b:box("ToolBar", v(3.0, 0.12, 0.12), v(4.2, 2.6, 4.1), M.Metal, C.tungstenDark, nil, false)
+	for _, x in {3.2, 4.2, 5.0} do
+		b:beam("HangTool", v(x, 2.6, 4.1), v(x, 1.7, 4.1), 0.08, M.Metal, C.tungstenLight, false)
+	end
+	-- grindstone
+	b:cyl("Grindstone", 0.35, 1.1, v(4.5, 1.05, -0.2), "z", M.Slate, C.stone)
+	b:box("GrindLeg", v(0.12, 0.9, 0.12), v(4.5, 0.6, -0.55), M.Metal, C.tungstenDark, nil, false)
+	b:box("GrindLeg", v(0.12, 0.9, 0.12), v(4.5, 0.6, 0.15), M.Metal, C.tungstenDark, nil, false)
+	-- ingots, barrels, sign
+	for i = 0, 2 do
+		b:box("Ingot", v(0.7, 0.2, 0.3), v(-0.5 + (i - 1) * 0.75, 0.25, -1.5), M.Metal, C.tungsten)
+	end
+	b:box("Ingot", v(0.7, 0.2, 0.3), v(-0.5, 0.45, -1.5), M.Metal, C.tungstenLight)
+	b:barrel(v(-5.2, 0.1, -1.0), C.rust)
+	b:barrel(v(-5.2, 0.1, 0.2), C.tungstenDark)
+	b:sign("ForgeSign", v(4.0, 1.0, 0.1), v(0, 3.3, -3.85), "FORGE", C.black, C.fire)
+	if t >= 2 then
+		b:lamp("CanopyLamp", v(-1.8, 3.4, -3.0), C.amber, 18)
+		b:lamp("CanopyLamp", v(3.2, 3.4, -1.0), C.amber, 18)
+		b:box("SparkShield", v(1.2, 1.0, 0.1), v(4.5, 1.9, -0.9), M.Metal, C.tealDark, nil, false)
+	end
+	if t >= 3 then
+		b:box("Ingot", v(0.7, 0.2, 0.3), v(-1.25, 0.25, -1.2), M.Neon, C.fire, nil, false)
+		b:box("Banner", v(0.9, 1.8, 0.05), v(5.5, 2.4, -3.9), M.Fabric, C.rust, nil, false)
+		b:lamp("ChimneyGlow", v(-2.8, 8.8, 2.9), C.fire, 25)
+		b:beam("Cable", v(-5.0, 4.0, 4.0), v(-5.0, 0.2, 4.0), 0.12, M.Metal, C.black, false)
+	end
+end
+
+-- 18 GARAGE 16x13 ---------------------------------------------------------------------------------------------------------
+B[18] = function(b, t)
+	b:pad(16, 13)
+	b:box("WallL", v(0.4, 4.4, 9.5), v(-7.2, 2.35, 2.25), M.CorrugatedMetal, C.tealWorn)
+	b:box("WallR", v(0.4, 4.4, 9.5), v(7.2, 2.35, 2.25), M.CorrugatedMetal, C.tealWorn)
+	b:box("WallBack", v(14.8, 4.4, 0.4), v(0, 2.35, 5.8), M.CorrugatedMetal, C.teal)
+	b:box("PierL", v(1.0, 4.4, 0.4), v(-6.9, 2.35, -3.3), M.Concrete, C.concrete)
+	b:box("PierMid", v(3.6, 4.4, 0.4), v(0, 2.35, -3.3), M.Concrete, C.concrete)
+	b:box("PierR", v(1.0, 4.4, 0.4), v(6.9, 2.35, -3.3), M.Concrete, C.concrete)
+	for _, x in {-4.1, 4.1} do
+		b:box("BayHeader", v(4.6, 1.2, 0.4), v(x, 3.75, -3.3), M.Metal, C.tealDark)
+		b:cyl("RolledDoor", 4.4, 0.5, v(x, 3.4, -3.0), "x", M.Metal, C.tungstenLight, false)
+	end
+	b:box("Roof", v(15.4, 0.35, 10.0), v(0, 4.55, 1.1), M.Metal, C.tungsten)
+	b:sign("GarageSign", v(11.0, 1.3, 0.15), v(0, 5.35, -3.6), "LONE STAR GARAGE", C.black, C.amber)
+	b:door(v(0, 1.45, -3.55), 1.6, 2.6, C.tealDark)
+	b:sign("OfficeSign", v(1.4, 0.4, 0.05), v(0, 3.0, -3.53), "OFFICE", C.tealDark, C.cream)
+	b:lamp("OfficeLamp", v(0, 3.5, -3.75), C.amber, 16)
+	b:window(v(-7.42, 2.6, 2.0), 1.6, 1.2, v(0, 90, 0))
+	-- truck under repair (left bay)
+	b:box("TruckChassis", v(2.4, 0.5, 5.0), v(-4.1, 1.6, 1.5), M.Metal, C.tungstenDark)
+	b:box("TruckCab", v(2.3, 1.3, 1.6), v(-4.1, 2.4, -0.2), M.Metal, C.teal)
+	b:box("TruckGlass", v(2.0, 0.6, 0.08), v(-4.1, 2.6, -1.03), M.Glass, C.glass, nil, false)
+	b:box("TruckBonnet", v(2.2, 0.7, 1.4), v(-4.1, 2.0, -1.7), M.Metal, C.tealWorn)
+	b:box("TruckBed", v(2.3, 0.6, 2.4), v(-4.1, 2.15, 2.6), M.CorrodedMetal, C.rust)
+	for _, x in {-5.3, -2.9} do
+		for _, z in {-0.8, 3.0} do
+			b:cyl("TruckWheel", 0.4, 1.2, v(x, 0.75, z), "x", M.Slate, C.black)
+		end
+	end
+	-- workshop corner (right bay)
+	b:box("Workbench", v(3.2, 0.2, 1.0), v(4.5, 1.1, 4.9), M.WoodPlanks, C.wood)
+	for _, x in {3.0, 6.0} do
+		b:box("BenchSide", v(0.2, 0.95, 0.9), v(x, 0.625, 4.9), M.Metal, C.tungstenDark)
+	end
+	b:box("Pegboard", v(3.2, 1.2, 0.1), v(4.5, 2.6, 5.55), M.Metal, C.tungsten, nil, false)
+	b:cyl("Compressor", 1.4, 0.7, v(6.2, 0.85, 2.5), "z", M.Metal, C.rust)
+	b:lamp("ShopLamp", v(-4, 4.0, 2), C.amber, 22)
+	b:lamp("ShopLamp", v(4, 4.0, 2), C.amber, 22)
+	-- fuel island
+	b:box("PumpIsland", v(4.2, 0.2, 1.4), v(0, 0.25, -5.2), M.Concrete, C.concrete)
+	for _, x in {-1.4, 1.4} do
+		b:box("FuelPump", v(0.9, 1.9, 0.7), v(x, 1.2, -5.2), M.Metal, C.teal)
+		b:box("PumpScreen", v(0.5, 0.3, 0.05), v(x, 1.7, -5.57), M.Neon, C.cyan, nil, false)
+	end
+	b:barrel(v(6.8, 0.1, -4.8), C.rust)
+	b:barrel(v(6.8, 0.1, -5.8), C.teal)
+	if t >= 2 then
+		b:box("PumpCanopyBeam", v(4.6, 0.2, 0.3), v(0, 3.3, -5.2), M.Metal, C.tungsten, nil, false)
+		for _, x in {-1.4, 1.4} do
+			b:box("PumpTop", v(1.0, 0.25, 0.8), v(x, 2.25, -5.2), M.Metal, C.amber, nil, false)
+		end
+		b:box("Hazard", v(1.0, 0.3, 0.05), v(-6.9, 0.5, -3.55), M.Metal, C.amber, nil, false)
+		b:box("Hazard", v(1.0, 0.3, 0.05), v(6.9, 0.5, -3.55), M.Metal, C.amber, nil, false)
+	end
+	if t >= 3 then
+		b:beam("Antenna", v(6.5, 4.7, 5.0), v(6.5, 7.2, 5.0), 0.1, M.Metal, C.tungstenLight, false)
+		b:lamp("AntennaLamp", v(6.5, 7.3, 5.0), C.red, 14)
+		b:window(v(7.42, 2.6, 2.0), 1.6, 1.2, v(0, -90, 0))
+	end
+end
+
+--------------------------------------------------------------------------------
+local NAMES = {
+	"ScrapBarricade", "ReinforcedWall", "Gate", "Watchtower", "ArcTurret", "Shack",
+	"Apartments", "Well", "WaterPurifier", "Generator", "SolarPanels", "BatteryBank",
+	"Greenhouse", "TradingPost", "Clinic", "AmmoFactory", "EquipmentForge", "Garage",
+}
+
+function Structures.create(id: number, cf: CFrame, tier: number): Model
+	id = math.clamp(math.floor(tonumber(id) or 1), 1, 18)
+	tier = math.clamp(math.floor(tonumber(tier) or 1), 1, 3)
+	local b = Builder.new(cf or CFrame.new(), tier, NAMES[id])
+	B[id](b, tier)
+	local model = b.model
+	model:SetAttribute("StructureId", id)
+	model:SetAttribute("Tier", tier)
+	return model
+end
+
+return Structures
