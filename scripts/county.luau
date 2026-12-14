@@ -12,6 +12,18 @@ local params=RaycastParams.new()
 params.FilterType=Enum.RaycastFilterType.Include
 params.FilterDescendantsInstances={workspace.Terrain,workspace.Frontier["County surface"]}
 local report={maxDeviation=0,passes=0,problems={},studs=0,samples=0,longest=0}
+local wash={parts={},d=0,w=math.huge}
+for i=2,#plan.wash do
+ local a,b=plan.wash[i-1],plan.wash[i]
+ local dx,dz=b.x-a.x,b.z-a.z
+ local d=math.sqrt(dx*dx+dz*dz)
+ table.insert(wash.parts,{x=a.x,z=a.z,dx=dx/d,dz=dz/d,t=wash.d,d=d})
+ wash.d+=d
+ wash.w=math.min(wash.w,a.width,b.width)
+end
+report.washDrives=0
+report.bankSections=#plan.banks
+report.crossings=#plan.fords
 for _,row in Road.slots do
  local car={m=Instance.new("Model"),key=row.key,turn=0,throttle=1}
  Drive.attach(car,row)
@@ -40,6 +52,10 @@ for _,row in Road.slots do
     return
    end
    if progress>=length-4 then
+    if r==wash then
+     report.washDrives+=1
+     return
+    end
     report.passes+=1
     report.studs+=math.round(length)
     report.longest=math.max(report.longest,k*.08)
@@ -70,6 +86,8 @@ for _,row in Road.slots do
   leg(r,i,1)
   leg(r,i,-1)
  end
+ leg(wash,"wash",1)
+ leg(wash,"wash",-1)
  car.m:Destroy()
 end
 local query=OverlapParams.new()
@@ -114,5 +132,6 @@ for _,a in plan.signs do
  for _,row in a.rows do assert(labels[locations[row.target].key]) end
  report.approaches+=1
 end
-report.ok=report.approaches==26 and report.turns==60 and report.washSegments>0 and report.passes==68 and #report.problems==0
+report.ok=report.approaches==26 and report.turns==60 and report.washSegments>0 and report.passes==68
+ and report.washDrives==4 and report.crossings==3 and #report.problems==0
 return game:GetService("HttpService"):JSONEncode(report)

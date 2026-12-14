@@ -1,12 +1,15 @@
 {
   "ok": true,
-  "approaches": 26,
+  "maxDeviation": 4.887459754943848,
   "studs": 365000,
-  "samples": 29792,
+  "samples": 35302,
   "washSegments": 207,
   "problems": [],
   "longest": 122.8,
   "passes": 68,
+  "approaches": 26,
+  "bankSections": 361,
   "turns": 60,
-  "maxDeviation": 2.4900918006896973
+  "crossings": 3,
+  "washDrives": 4
 }

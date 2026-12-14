@@ -8,6 +8,7 @@ local TrackPlan=require(game:GetService("ReplicatedStorage").Shared.TrackPlan)
 local Highways=require(game:GetService("ReplicatedStorage").Shared.Highways)
 local routes=Highways.routes(C.locations)
 local wash=Highways.wash()
+local fords=Highways.fords(routes,wash)
 local Chart={}
 local rect,label,stroke,button=U.rect,U.label,U.stroke,U.button
 local rgb=Color3.fromRGB
@@ -197,6 +198,14 @@ function Chart.draw(panel,s,ctx)
    table.insert(points,{project(x,z)})
   end
   route(map,points,if road.w==17 then "dirt" else "road")
+ end
+ for i,cross in fords do
+  local x,y=project(cross.x,cross.z)
+  local dx,dy=if i==2 then 14 else -20,if i==3 then 20 else 15
+  local water=rgb(116,182,162)
+  stroke(map,x,y,x+dx,y+dy,1,water)
+  rect(map,x-2,y-2,5,5,water).Rotation=45
+  label(map,x+dx-10,y+dy-5,20,16,("0%d"):format(i),12,water,true,center)
  end
 	label(map,10,0,273,27,"SANTA FE   /   BRAZOS SCORCH",14,dust,true)
 	label(map,288,0,269,27,"N O R T H   T E X A S",14,dust,true,right)

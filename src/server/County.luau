@@ -91,6 +91,33 @@ function County.plan(locations)
    ridge(x+dz*offset,z-dx*offset,r,math.atan2(-dz,dx)+rand()*.46)
   end
  end
- return {roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,signs=Highways.directions(roads)}
+ local fords=Highways.fords(roads,wash)
+ local banks={}
+ local distance=0
+ for i=2,#wash do
+  local a,b=wash[i-1],wash[i]
+  local dx,dz=b.x-a.x,b.z-a.z
+  local len=length(dx,dz)
+  local station=distance+len*.5
+  distance+=len
+  local width=(a.width+b.width)*.5
+  local zone=if station<5600 then 1 elseif station<11700 then 2 else 3
+  for side=-1,1,2 do
+   -- Stagger breaks for side trails. Outer terraces rise above the inner beach.
+   local gap=math.abs((station+side*281)%1160-580)
+   local slope=math.clamp((gap-52)/108,0,1)
+   if slope==0 then continue end
+   local toe=width*.5+6
+   local depth=24+9*math.sin(station/230+side)
+   local offset=side*(toe+depth*.5)
+   local x,z=(a.x+b.x)*.5-offset*dz/len,(a.z+b.z)*.5+offset*dx/len
+   local radius=math.sqrt((len*.5+6)^2+(depth*.5+16)^2)
+   if not clear(x,z,radius) then continue end
+   local height=({22,14,8})[zone]*(.68+side*.34*math.sin(station/338)+.17*math.cos(station/115))
+   table.insert(banks,{section=i,side=side,zone=zone,depth=depth,toe=toe,height=height*slope})
+  end
+ end
+ return {roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,
+  signs=Highways.directions(roads),banks=banks,fords=fords}
 end
 return County

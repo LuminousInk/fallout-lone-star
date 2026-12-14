@@ -1809,6 +1809,55 @@ end
 
 -- The cars use part bounds for collisions. Keep the layered rock faces solid
 -- and the highway grade open, including off-road cuts between the benches.
+local function washBanks(m,plan)
+ local banks=model(m,"Cut banks")
+ local strata={{C(168,143,111),M.Limestone},{C(154,100,69),M.Sandstone},{C(197,171,134),M.Sand}}
+ for _,s in plan.banks do
+  local a,b=plan.wash[s.section-1],plan.wash[s.section]
+  local p,q=V(a.x,0,a.z),V(b.x,0,b.z)
+  local frame=CFrame.lookAt((p+q)*.5,q)*angle(s.side*90)
+  local col,mat=table.unpack(strata[s.zone])
+  local h,d=s.height,(p-q).Magnitude
+  local edge=s.toe+s.depth
+  local f=frame*F(0,0,edge)
+  -- The local positive Z axis points up the bank, away from the wheel path.
+  shape(banks,f*F(0,h*.5-.35,-s.depth*.5),V(d+9,h+.7,s.depth),col,mat,true,"Wedge")
+  shape(banks,f*F(0,h*.46-.5,5),V(d+5,h*.92+1,11),shade(col,.84),mat,true)
+  if h>11 then
+   shape(banks,f*F(0,h*.97,5),V(d+6,h*.13,13),shade(col,1.12),M.Limestone,true)
+  end
+ end
+ local H=require(game.ReplicatedStorage.Shared.Highways)
+ local palette={chalk,brick,diesel}
+ for i,cross in plan.fords do
+  local site=model(m,"Ford "..i)
+  local r=plan.roads[cross.road]
+  -- Flood gauges flank the two approaches. Keep the bed open across the highway.
+  local span=(cross.width*.5+36)/cross.sine
+  for side=-1,1,2 do
+   local x,z,dx,dz=H.sample(r,cross.t+side*span)
+   local p=V(x,0,z)
+   local road=CFrame.lookAt(p,p-V(dx,0,dz)*side)
+   local f=road*F(r.w*.5+6,0,0)
+   shape(site,f*F(0,6,0),V(1.9,12,.85),soot,rust,true)
+   for j=1,6 do
+    shape(site,f*F(0,j*1.65, .47),V(1.6,1.56,.12),if j%2==0 then chalk else brick,metal)
+   end
+   sign(site,f*F(0,12,.62),5.2,3.7,("0%d"):format(i),coal,palette[i] or chalk,true)
+   if i==1 then
+    for k=1,4 do
+     shape(site,f*F(0,1.7,-k*7),V(3.4,3.4,5.7),chalk,M.Limestone,true)
+    end
+   elseif i==2 then
+    leanFence(site,f*F(4,0,4)*angle(-12),7)
+    wrecker(site,f*F(17,0,-9)*angle(64),brick)
+   else
+    tank(site,f*F(14,5,6)*A(.03,.17,1.57),18,11,diesel,true)
+   end
+  end
+ end
+end
+
 local function dryWash(root,plan)
  local m=model(root,"Seasonal wash")
  local gravelColor=C(146,119,97)
@@ -1846,6 +1895,7 @@ local function dryWash(root,plan)
     if i>141 then bone else dust,M.Limestone,true,"Wedge")
   end
  end
+ washBanks(m,plan)
 end
 
 local function backcountry(root,plan)

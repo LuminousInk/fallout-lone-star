@@ -25,7 +25,7 @@ event.OnServerEvent:Connect(function(player,result)
  repeat task.wait(.2) until workspace:GetAttribute("Booted")
  local C=require(game.ReplicatedStorage.Shared.Catalog)
  local H=require(game.ReplicatedStorage.Shared.Highways)
- local road=H.routes(C.locations)[4]
+ local road=H.routes(C.locations)[3]
  local function position(t)
   local x,z=H.sample(road,t)
   return Vector3.new(x,6,z)
@@ -51,8 +51,8 @@ local event=game.ReplicatedStorage:WaitForChild("_CountyStreaming")
 local run=game:GetService("RunService")
 event.OnClientEvent:Connect(function(now)
  local H=require(game.ReplicatedStorage.Shared.Highways)
- local road=H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations)[4]
- local r={ok=false,route="yard to Perdido, scripted camera at 88 studs/s",samples=0,groundMiss=0,seen=0,peak=0}
+ local road=H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations)[3]
+ local r={ok=false,route="Webb road through ford 02, scripted camera at 88 studs/s",samples=0,groundMiss=0,seen=0,peak=0,bankPeak=0}
  local frames={}
  local seen={}
  local sample=0
@@ -79,6 +79,13 @@ event.OnClientEvent:Connect(function(now)
    params.FilterDescendantsInstances={floor}
    if not floor or not workspace:Raycast(p,Vector3.new(0,-10,0),params) then r.groundMiss+=1 end
    local hills=w and w:FindFirstChild("Palo Pinto Divide")
+   local wash=w and w:FindFirstChild("Seasonal wash")
+   local banks=wash and wash:FindFirstChild("Cut banks")
+   local ford=wash and wash:FindFirstChild("Ford 2")
+   if banks then r.bankPeak=math.max(r.bankPeak,#banks:GetChildren()) end
+   if not r.fordDistance and ford and ford:FindFirstChildWhichIsA("BasePart") then
+    r.fordDistance=math.round(distance)
+   end
    if hills then
     r.peak=math.max(r.peak,#hills:GetDescendants())
     for _,obj in hills:GetChildren() do
@@ -94,7 +101,10 @@ event.OnClientEvent:Connect(function(now)
    r.frames=#frames
    r.p50ms=math.round(frames[math.ceil(#frames*.50)]*10000)/10
    r.p95ms=math.round(frames[math.ceil(#frames*.95)]*10000)/10
-   r.ok=r.groundMiss==0 and r.seen>=4 and r.samples>=100
+   local cross=H.fords(H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations),H.wash())[2]
+   r.fordAt=math.round(cross.t)
+   r.ok=r.groundMiss==0 and r.seen>=4 and r.samples>=100 and r.bankPeak>0
+    and r.fordDistance~=nil and r.fordDistance<r.fordAt-100
    event:FireServer(r)
   end
  end)

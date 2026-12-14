@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 12:33 · Wash crossings
+
+The 16,913-stud channel now runs between 361 raised bank sections. Limestone gives way to red sandstone and lower pale banks in the south. The three crossings use the actual road intersections. Each has a pair of numbered gauges, a different landmark and a matching number on the [survey](Concepts/Roundhouse/County.png) and in-game chart.
+
+Private Studio passed [four full channel drives, 68 road drives and 207 clearance checks](reports/roundhouse-county.json). A [scripted client on the Webb approach](reports/roundhouse-webb-stream.json) saw the first crossing geometry 765 studs before ford 02 with zero ground misses across 162 samples. Median frame time remained 66.7 ms. Confirmed chart labels in Studio and rebuilt the local place. Check actual legibility on mobile separately.
+
 ### 12:05 · Finding the turn
 
 Added 26 advance boards before district junctions. The header names the district ahead. Each branch arrow uses the exit tangent relative to the approaching driver. Tested all 60 turns against road geometry. Private Studio verified the labels, sign direction and sightlines from 125 studs before each board, plus 68 drives and 207 wash segments. The camera sampled uninterrupted ground 162 times. Median frame time stayed at 66.6 ms. Road geometry and the exported survey are unchanged.

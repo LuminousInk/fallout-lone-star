@@ -101,3 +101,17 @@ for i,q in p.wash do
 end
 assert(distance>14000)
 print(math.round(distance),"studs of seasonal wash")
+local highways=require("../src/shared/Highways")
+assert(#p.fords==3)
+for i,cross in p.fords do
+ local x,z=highways.sample(p.roads[cross.road],cross.t)
+ assert(math.abs(x-cross.x)+math.abs(z-cross.z)<.01)
+ assert(cross.sine>.65 and (i==1 or cross.station>p.fords[i-1].station+500))
+end
+local coverage={0,0,0}
+for _,b in p.banks do
+ assert(b.toe>=20 and b.height>0 and b.depth>0)
+ coverage[b.zone]+=1
+end
+for _,n in coverage do assert(n>75) end
+print(#p.banks,"bank sections",#p.fords,"crossings")

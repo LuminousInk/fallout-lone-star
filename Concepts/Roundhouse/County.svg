@@ -1100,6 +1100,15 @@
 <circle cx="1375" cy="4572" r="48" fill="#83e3c5"/>
 <circle cx="1219" cy="5189" r="48" fill="#83e3c5"/>
 </g>
+<path d="M338 617l-42 -34" fill="none" stroke="#85d3e6" stroke-width="2"/>
+<circle cx="338" cy="617" r="7" fill="#172528" stroke="#85d3e6" stroke-width="3"/>
+<text x="296" y="588" text-anchor="middle" font-size="20" fill="#85d3e6" stroke="#172528" stroke-width="6" paint-order="stroke">01</text>
+<path d="M412 789l39 33" fill="none" stroke="#85d3e6" stroke-width="2"/>
+<circle cx="412" cy="789" r="7" fill="#172528" stroke="#85d3e6" stroke-width="3"/>
+<text x="451" y="827" text-anchor="middle" font-size="20" fill="#85d3e6" stroke="#172528" stroke-width="6" paint-order="stroke">02</text>
+<path d="M645 1131l-42 -34" fill="none" stroke="#85d3e6" stroke-width="2"/>
+<circle cx="645" cy="1131" r="7" fill="#172528" stroke="#85d3e6" stroke-width="3"/>
+<text x="603" y="1102" text-anchor="middle" font-size="20" fill="#85d3e6" stroke="#172528" stroke-width="6" paint-order="stroke">03</text>
 <circle cx="640" cy="695" r="10" fill="#ffb755" stroke="#172528" stroke-width="4"/>
 <text x="640" y="663" text-anchor="middle" font-size="22" font-weight="bold" stroke="#172528" stroke-width="8" paint-order="stroke">ROUNDHOUSE</text>
 <circle cx="368" cy="552" r="10" fill="#ffb755" stroke="#172528" stroke-width="4"/>
@@ -1124,4 +1133,5 @@
 <g font-size="19"><text x="55" y="1342" fill="#83e3c5">●  ROADSIDE STOPS</text><text x="360" y="1342" fill="#ff8851">━  I-20 LINKS</text><text x="650" y="1342">━  COUNTY ROADS</text><text x="975" y="1342" fill="#d7ac77">◆  HIGH GROUND</text></g>
 <path d="M59 1380h44" stroke="#a99b82" stroke-width="6"/>
 <text x="120" y="1387" font-size="18" fill="#d4c9af">SEASONAL WASH</text>
+<text x="360" y="1387" font-size="18" fill="#85d3e6">01–03  DRY CROSSINGS</text>
 </g></svg>

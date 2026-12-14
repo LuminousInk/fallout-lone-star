@@ -33,6 +33,13 @@ for _,s in p.stops do
  emit('<circle cx="%d" cy="%d" r="48" fill="#83e3c5"/>',s.x,s.z)
 end
 print('</g>')
+for i,q in p.fords do
+ local x,z=640+q.x*1170/16384,695+q.z*1170/16384
+ local dx,dz=if i==2 then 39 else -42,if i==2 then 33 else -34
+ emit('<path d="M%d %dl%d %d" fill="none" stroke="#85d3e6" stroke-width="2"/>',x,z,dx,dz)
+ emit('<circle cx="%d" cy="%d" r="7" fill="#172528" stroke="#85d3e6" stroke-width="3"/>',x,z)
+ emit('<text x="%d" y="%d" text-anchor="middle" font-size="20" fill="#85d3e6" stroke="#172528" stroke-width="6" paint-order="stroke">0%d</text>',x+dx,z+dz+5,i)
+end
 for i,l in locations do
  local x,z=640+l.x*1170/16384,695+l.z*1170/16384
  local shift=({-32,-30,-30,44,-30,-30,48,46,-30})[i]
@@ -45,4 +52,5 @@ print([[<path d="M1165 211v-55l-10 25 10-5 10 5-10-25" stroke="#ecd6a3" stroke-w
 <g font-size="19"><text x="55" y="1342" fill="#83e3c5">●  ROADSIDE STOPS</text><text x="360" y="1342" fill="#ff8851">━  I-20 LINKS</text><text x="650" y="1342">━  COUNTY ROADS</text><text x="975" y="1342" fill="#d7ac77">◆  HIGH GROUND</text></g>
 <path d="M59 1380h44" stroke="#a99b82" stroke-width="6"/>
 <text x="120" y="1387" font-size="18" fill="#d4c9af">SEASONAL WASH</text>
+<text x="360" y="1387" font-size="18" fill="#85d3e6">01–03  DRY CROSSINGS</text>
 </g></svg>]])

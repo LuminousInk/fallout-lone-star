@@ -147,4 +147,31 @@ function Highways.wash()
  end
  return wash
 end
+-- Both the road and the stream meander. Locate the actual intersection,
+-- including the distances along both paths, for the survey and the markers.
+function Highways.fords(roads,wash)
+ local result={}
+ local distance=0
+ for i=2,#wash do
+  local a,b=wash[i-1],wash[i]
+  local dx,dz=b.x-a.x,b.z-a.z
+  local len=norm(dx,dz)
+  for j,r in roads do
+   for _,s in r.parts do
+    local x,z=s.x-a.x,s.z-a.z
+    if math.abs(x)>len+s.d or math.abs(z)>len+s.d then continue end
+    local det=dx*s.dz-dz*s.dx
+    if math.abs(det)<.0001 then continue end
+    local t=(x*s.dz-z*s.dx)/det
+    local u=(x*dz-z*dx)/det
+    if t>=0 and t<1 and u>=0 and u<s.d then
+     table.insert(result,{x=a.x+dx*t,z=a.z+dz*t,road=j,t=s.t+u,station=distance+len*t,
+      width=a.width+(b.width-a.width)*t,sine=math.abs(det)/len})
+    end
+   end
+  end
+  distance+=len
+ end
+ return result
+end
 return Highways
