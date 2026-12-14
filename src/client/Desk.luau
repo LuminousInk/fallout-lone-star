@@ -341,6 +341,15 @@ function Desk.new(gui,ctx)
 		if api.page=="Identity" then api.open("Town") else ctx.close() end
 	end)
 	function api.tune(id) panel:SetAttribute("PactChannel",id) end
+	-- A receiver or a detached map can still hold an old campaign's pins
+	-- and callbacks after the shell closes. Discard both on import.
+	function api.reset()
+		if chartRoot then chartRoot:Destroy() end
+		chartRoot,chartUpdate,ending,selected=nil,nil,nil,nil
+		panel:SetAttribute("PactChannel",nil)
+		bar:ClearAllChildren()
+		panel:ClearAllChildren()
+	end
 	function api.open(page)
 		if not ctx.state() then return end
 		api.page=page

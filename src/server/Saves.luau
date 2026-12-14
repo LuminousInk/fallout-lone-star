@@ -15,6 +15,9 @@ local CODE = "FLS2"
 local MAX_BYTES = 512 * 1024
 local MAX_CODE = 65536
 local loaded: { [number]: string } = {}
+-- One candidate per writer. UpdateAsync can commit and then lose all
+-- three replies. Only the token we actually offered can be reconciled.
+local uncertain: { [number]: string } = {}
 
 local function check(value: any, field: string)
 	if not value then error("Invalid campaign field " .. field, 0) end
@@ -395,7 +398,7 @@ end
 function Saves.load(owner: Player): (any, string?)
 	if studio then return nil, nil end
 	local id = owner.UserId
-	loaded[id] = nil
+	loaded[id], uncertain[id] = nil, nil
 	local ok, item = attempt(function(store) return store:GetAsync("owner_" .. id) end)
 	if not ok then return nil, "Campaign temporarily unavailable. Saving locked." end
 	if item == nil then
@@ -424,27 +427,37 @@ function Saves.write(ownerId: number, record: any): (boolean, string?)
 	if not valid then return false, tostring(data) end
 	local revision = Http:GenerateGUID(false)
 	local package = { version = VERSION, revision = revision, data = data }
+	local offered = uncertain[ownerId]
+	local observed: string? = nil
 	local ok, item = attempt(function(store)
 		return store:UpdateAsync("owner_" .. ownerId, function(old: any, _info: DataStoreKeyInfo)
 			-- An acknowledged retry is safe. If any other server advanced the
 			-- revision, cancel this transaction instead of replacing its data.
 			if old == nil then
 				if previous ~= "" then return nil, nil, nil end
-			elseif type(old) ~= "table" or old.version ~= VERSION then
+			elseif type(old) ~= "table" or old.version ~= VERSION or type(old.revision) ~= "string" or old.revision == "" then
 				return nil, nil, nil
 			elseif old.revision == revision then
 				return old, { ownerId }, nil
-			elseif previous == "" or old.revision ~= previous then
+			elseif old.revision ~= previous and old.revision ~= offered then
 				return nil, nil, nil
 			end
+			observed = if old then old.revision else ""
 			return package, { ownerId }, nil
 		end)
 	end)
-	if not ok then return false, "Campaign write failed. Retry later." end
+	if not ok then
+		-- A failure before invoking the transform tells us nothing. Otherwise
+		-- retain exactly the revision we saw and the one that may have landed.
+		if observed ~= nil then
+			loaded[ownerId], uncertain[ownerId] = observed, revision
+		end
+		return false, "Campaign write failed. Retry later."
+	end
 	if not item or item.revision ~= revision then
 		return false, "Another server changed this campaign. Save cancelled."
 	end
-	loaded[ownerId] = revision
+	loaded[ownerId], uncertain[ownerId] = revision, nil
 	return true, nil
 end
 

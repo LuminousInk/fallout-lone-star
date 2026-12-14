@@ -61,6 +61,13 @@ function R.structureHP(t:any,rows:any,id:number,tier:number):number
  local perception=if id<=5 and R.allied(t,2) then 150 else 100
  return math.floor(rows[id][5]*(100+65*(tier-1))*strength*perception/1000000)
 end
+-- The Syndicate's extra percentage applies only while defending.
+function R.ricochet(t:any):number
+ return if t.phase==3 and not t.won and R.allied(t,7) then 15 else 0
+end
+function R.forgeYield(t:any):number
+ return if t.generator and R.allied(t,5) then 2 else 1
+end
 function R.maxCore(t:any):number
  return (if t.shed then 18 else 12)*(if R.allied(t,1) then 140 else 100)
 end
@@ -188,6 +195,16 @@ function R.inDock(x:number,z:number,w:number,d:number):boolean
  local distance=math.max(0,math.abs(x)-w/2)^2+math.max(0,math.abs(z+44)-d/2)^2
  return distance<46.5^2 or (z-d/2 < -40 and distance<156^2)
 end
+-- The placement exclusion includes space behind the masonry. For
+-- people, test the *inside* of the nine flat rear wall sections instead.
+function R.shopFloor(x:number,z:number):boolean
+ local run=-44-z
+ if run<0 then return false end
+ local n=x*x+run*run
+ if n<46.5^2 or n>153^2 then return false end
+ local angle=math.rad(20*math.clamp(math.round(math.deg(math.atan2(x,run))/20),-4,4))
+ return x*math.sin(angle)+run*math.cos(angle)<=150.14
+end
 -- Solid cabinet on the east shoulder. It sits inside the existing 17-stud
 -- reserve, so no saved lots move and the old distribution radius is unchanged.
 R.feeder=table.freeze({x=10.5,z=8,w=5,d=3.5})
@@ -198,6 +215,7 @@ function R.yardObstacle(x:number,z:number,w:number,d:number):boolean
 end
 -- Northbound waves on the old circular lane would begin inside the shop.
 -- Use the road mouths between wrecks, with room for the haulers at center.
+R.lanes=table.freeze({"ESE","SSE","S","WSW","W"})
 function R.approach(t:any,angle:number):(number,number)
  local f=angle/(math.pi*2)%1*5
  local lane=math.floor(f)
@@ -407,7 +425,7 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  g.happiness=math.clamp(85+5*s[15]+math.min(10,g.support-t.pop)-math.max(0,t.pop-g.support)*15,0,100)
  g.income=if t.market or t.claimed[3] then math.floor(math.min(t.pop,g.beds)*4+(s[14]*24+(if t.claimed[3] then 35 else 0)+math.max(0,g.water-t.pop)*2)*(if R.allied(t,7) then 2 else 1)*(if t.job==3 then 1.5 else 1)) else 0
  if R.allied(t,4) then g.income+=45 end
- g.production=(if t.generator and R.allied(t,5) then 2 else 1)*(if t.job==2 then 1.5 else 1)
+ g.production=R.forgeYield(t)*(if t.job==2 then 1.5 else 1)
  return g
 end
 -- Use the settled night grid, before plot upgrades or new staff. The

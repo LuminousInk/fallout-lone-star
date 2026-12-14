@@ -1232,5 +1232,49 @@
   },
   "LogPass": {
     "max": 18
+  },
+  "Station1": {
+    "max": 18,
+    "public": true
+  },
+  "Station2": {
+    "max": 18,
+    "public": true
+  },
+  "Station3": {
+    "max": 18,
+    "public": true
+  },
+  "Station4": {
+    "max": 18,
+    "public": true
+  },
+  "Station5": {
+    "max": 18,
+    "public": true
+  },
+  "Station6": {
+    "max": 18,
+    "public": true
+  },
+  "Station7": {
+    "max": 18,
+    "public": true
+  },
+  "StationUse": {
+    "max": 18,
+    "public": true
+  },
+  "StationTrack": {
+    "max": 20,
+    "public": true
+  },
+  "RadarLabel": {
+    "max": 10,
+    "public": true
+  },
+  "NextLane": {
+    "max": 8,
+    "public": true
   }
 }

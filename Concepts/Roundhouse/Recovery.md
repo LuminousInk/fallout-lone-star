@@ -10,7 +10,7 @@ The map and physical tracks now use the same curves. Trace the lead from the emp
 
 ![Day three on the second try, with a 40 percent reading and a 39 scrap repair quote at the cabinet](recovery-board.jpg)
 
-The cabinet beside the bridge shows **40%** because this crew already repaired the roof. They have 720 of 1,800 health. The red lamp goes out after one 39-scrap repair, even if several players try to pay together. Earlier crews with a smaller maximum or crews with a faction bonus get a different price.
+The cabinet beside the bridge shows 40% because this crew already repaired the roof. They have 720 of 1,800 health. The red lamp goes out after one 39-scrap repair, even if several players try to pay together. Earlier crews with a smaller maximum or crews with a faction bonus get a different price.
 
 | Moment | Day | Shared scrap | Feeder | Loaded truck |
 |---|---|---:|---:|---|
@@ -19,7 +19,7 @@ The cabinet beside the bridge shows **40%** because this crew already repaired t
 | Everyone tries to repair | 3, try 2 | 24 | 1,800 | 28 in the field |
 | First successful dawn | 4 | 58 | 1,800 | Empty at home |
 
-Those balances come from the [two-client test](../../reports/roundhouse-breach-2.json) and [four-client test](../../reports/roundhouse-breach-4.json). The night began from a staged save with a damaged well and one remaining enemy. The attacker caused the loss. Reloading the record from just before the breach reproduced the penalty once. Loading the emergency save after repairing put the crew back at the same 63 scrap. On the second attempt, the test advanced the night after counting the full wave. The 34 scrap at dawn came from the truck and the settlement. Only then did the well advance to tier two.
+Those balances come from the [two-client test](../../reports/roundhouse-breach-2.json) and [four-client test](../../reports/roundhouse-breach-4.json). The night began from a staged save with a damaged well and one remaining enemy who landed the final hit. Reloading the record from just before the breach reproduced the penalty once. Loading the emergency save after repairing put the crew back at the same 63 scrap. On the second attempt, the test advanced the night after counting the full wave. The 34 scrap at dawn came from the truck and the settlement. Only then did the well advance to tier two.
 
 <details>
 <summary>Story spoilers for night 50 and the following morning</summary>

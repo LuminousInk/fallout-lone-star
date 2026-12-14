@@ -246,7 +246,8 @@ do
  local service=table.clone(services)
  local stub,slots={},{}
  local serial,updates,reads,delays=0,0,0,0
- local during,loseResponse,offline=nil,false,false
+ local during,loseResponse,offline=nil,0,false
+ local loseBeforeCommit=false
  service.RunService={IsStudio=function() return false end}
  service.HttpService=table.clone(services.HttpService)
  function service.HttpService:GenerateGUID() serial+=1 return "rev-"..serial end
@@ -264,11 +265,12 @@ do
   end
   if offline then error("offline") end
   local value,ids=transform(slots[key])
+  if loseBeforeCommit then error("no commit") end
   if value then
    assert(ids[1]==27)
    slots[key]=value
   end
-  if loseResponse then loseResponse=false error("lost response") end
+  if loseResponse>0 then loseResponse-=1 error("lost response") end
   return value
  end
  service.DataStoreService={GetDataStore=function(_,name,scope)
@@ -318,7 +320,7 @@ do
  local day=assert(cold.load(owner))
  assert(day.town.scrap==63 and day.town.attempt==2 and day.preparation==410.5)
  record.town.scrap=54
- loseResponse=true
+ loseResponse=1
  saveNow()
  assert(updates==4 and calls==3 and errors==0 and delays==4)
  local ok=cold.write(27,day)
@@ -334,6 +336,36 @@ do
  record.town.scrap=48
  saveNow()
  assert(errors==2 and server().load(owner).town.scrap==48)
+ -- Losing every acknowledgement may roll the local writer forward only
+ -- if the very next revision belongs to this writer. An intervening outage
+ -- or a failed transaction must not lose the last confirmed revision.
+ record.town.scrap=46
+ loseResponse=3
+ saveNow()
+ assert(errors==3 and server().load(owner).town.scrap==46)
+ offline=true
+ saveNow()
+ offline=false
+ loseBeforeCommit=true
+ record.town.scrap=44
+ saveNow()
+ loseBeforeCommit=false
+ assert(errors==5 and server().load(owner).town.scrap==46)
+ record.town.scrap=42
+ saveNow()
+ assert(errors==5 and server().load(owner).town.scrap==42)
+ -- Never accept an unrelated revision after an uncertain write.
+ loseResponse=3
+ record.town.scrap=40
+ saveNow()
+ local alternate=server()
+ local other=assert(alternate.load(owner))
+ assert(errors==6 and other.town.scrap==40)
+ other.town.scrap=37
+ assert(alternate.write(27,other))
+ record.town.scrap=39
+ saveNow()
+ assert(errors==7 and server().load(owner).town.scrap==37)
  slots.owner_27.data="corrupt"
  local absent,reason=cloud.load(owner)
  local before=calls
@@ -341,6 +373,6 @@ do
  assert(absent==nil and reason and calls==before)
  local dev=Saves.writer(function() error("Studio cloud write") end,function() errors+=1 end)
  dev.request(27)
- assert(errors==2 and not dev.busy)
- print("PASS in-memory store, missed read, concurrent breach, merged requests, lost acknowledgement, stale revision, retry and write locks")
+ assert(errors==7 and not dev.busy)
+ print("PASS in-memory store, missed read, concurrent breach, merged requests, three missed acknowledgements, intervening outage, stale revision, retry and write locks")
 end

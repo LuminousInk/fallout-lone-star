@@ -62,9 +62,14 @@ C.perks={
  {"Deadeye","Raise critical chance 10%"},
 }
 C.factions={}
+-- Stations face the center of the pit. Reserve the heavy rail pair in
+-- the middle and the access route to the western maintenance barn.
+local piers={-30,30,-70,50,10,70,-50}
 -- The contact and the district flag have distinct positions. Radio pins lead to the speaker.
 for id,row in {{4,-287,95},{6,-68,-272},{2,-168,-70},{3,165,-170},{5,175,106},{8,87,94},{7,63.5,388}} do
- C.factions[id]={name=W["FName"..id],leader=W["FLeader"..id],bonus=W["FBonus"..id],pitch=W["FPitch"..id],
+ local theta=math.rad(piers[id])
+ C.factions[id]={pier=piers[id],station=W["Station"..id],sx=55.72*math.sin(theta),sz=-44-55.72*math.cos(theta),
+  name=W["FName"..id],leader=W["FLeader"..id],bonus=W["FBonus"..id],pitch=W["FPitch"..id],
   stat=id,target=row[1],x=row[2],z=row[3]}
 end
 C.buildings={

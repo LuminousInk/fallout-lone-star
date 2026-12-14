@@ -185,6 +185,29 @@ function Campaign.install(s)
   end
   if crossed and b.hp>0 then s.regrid() end
  end
+ -- Acolytes tend one standing fortification each, never a plot, the
+ -- engine, a destroyed lot or a movable container. Restore smoke and
+ -- circuit state at the same threshold used for paid repairs.
+ function s.mend(origin)
+  if s.t.phase~=3 or not R.allied(s.t,5) then return end
+  local target,limit,best=nil,nil,32^2
+  for _,b in s.b do
+   if b.id>5 or b.hp<=0 or not s.models[b.uid] then continue end
+   local maximum=tierHP(b.id,b.tier)
+   local d=(b.x-origin.X)^2+(b.z-origin.Z)^2
+   if b.hp<maximum and d<best then target,limit,best=b,maximum,d end
+  end
+  if not target then return end
+  local before=target.hp
+  target.hp=math.min(limit,before+2)
+  if before*2<limit and target.hp*2>=limit then
+   s.structure(target)
+   s.regrid()
+  else
+   s.models[target.uid]:SetAttribute("Health",target.hp)
+  end
+  return target
+ end
  local function cost(pl,p,n)
   n=R.price(p,n)
   if p.caps<n then s.notice(pl,"Need "..n.." caps") return false end
@@ -252,7 +275,7 @@ function Campaign.install(s)
   local t,p,q=s.t,s.people[pl],s.runtime[pl]
   local root=s.root(pl)
   if not root then return end
-  local home=root.Position.Magnitude<math.max(90,R.radius(t)+8) or R.inDock(root.Position.X,root.Position.Z,0,0)
+  local home=root.Position.Magnitude<math.max(90,R.radius(t)+8) or R.shopFloor(root.Position.X,root.Position.Z)
   local id=d.id
   if act=="Stat" and C.stats[id] and p.points>0 and p.stats[id]<10 then
    p.points-=1 p.stats[id]+=1 s.regrid()
@@ -402,8 +425,8 @@ function Campaign.install(s)
    local forge=g.counts[17]
    if forge>0 then
     if t.recipe==1 then p.reserve+=math.floor(20*mult*forge)
-    elseif t.recipe==2 then p.owned=math.min(5,p.owned+1)
-    else p.plates=math.min(3,p.plates+1) end
+    elseif t.recipe==2 then p.owned=math.min(5,p.owned+R.forgeYield(t))
+    else p.plates=math.min(3,p.plates+R.forgeYield(t)) end
    end
    s.award(pl,85,dawn.caps)
    s.runtime[pl].hp=R.health(p)

@@ -463,3 +463,134 @@ do
 end
 t.won=true assert(not R.available(t,C.factions[7]))
 print("PASS seven leaders, 5040 signing orders, co-op voting, legacy migration, save validation and stacked bonuses")
+-- Each installation must be inside its bay with a route on the apron,
+-- regardless of pact order. Use the live station builder, not a parts list.
+do
+ local assets=table.clone(env)
+ assets.Vector2=rb.Vector2 assets.UDim2=rb.UDim2
+ assets.Enum=setmetatable({}, {__index=function(_,k)
+  if k=="Font" then return nil end
+  return rb.Enum[k]
+ end})
+ local stations=module("server/PactStations",assets)
+ local pivot=rb.Vector3.new(0,0,-44)
+ local distinct={}
+ for id,f in C.factions do
+  local post=stations.mount(id,f)
+  assert(post.Name=="Station"..id and post:GetAttribute("Channel")==id)
+  assert(post.PrimaryPart==post.Plate and post.Plate.Enamel.Sign.Text==string.upper(f.station))
+  assert(post.Board.Enamel.Sign.Text==string.upper(f.name) and not distinct[f.pier])
+  distinct[f.pier]=true
+  assert(R.shopFloor(f.sx,f.sz))
+  local solids=0
+  for _,p in post:GetDescendants() do
+   if p:IsA("BasePart") then
+    assert(p.Anchored)
+    if p.CanCollide then
+     local offset=p.CFrame.Position-pivot
+     local bearing=math.deg(math.atan2(offset.X,-offset.Z))
+     assert(math.abs(bearing-f.pier)<.1)
+     assert(offset.Magnitude-p.Size.Z*.5>54,"apron blocked")
+     assert(offset.Magnitude*math.sin(math.rad(10))-p.Size.X*.5>7.1,"track blocked")
+     solids+=1
+    end
+   end
+  end
+  assert(solids==2 and #post:GetDescendants()>=40)
+  post:Destroy()
+ end
+ assert(R.inDock(-150,-80,0,0) and not R.shopFloor(-150,-80))
+ assert(R.shopFloor(-95,-60) and R.shopFloor(0,-171) and not R.shopFloor(0,-196))
+ assert(not R.shopFloor(-95,-41) and not R.shopFloor(0,-42))
+ for k=-4,4 do
+  local a=math.rad(k*20)
+  for _,r in {50,78,143,150,151.2,155} do
+   assert(R.shopFloor(math.sin(a)*r,-44-math.cos(a)*r)==(r<=150))
+  end
+ end
+ print("PASS seven independent stations, solid clearance and the nine interior wall planes")
+end
+
+-- The signalman counts only scheduled contacts. Sharing, saving and
+-- resuming a queue preserves every direction, including the heavy lane.
+do
+ local siege=env.script.Parent.Siege
+ local n,m=0,0
+ local totalByLane=table.create(5,0)
+ for day=1,60 do
+  for crew=1,4 do
+   for difficulty=1,3 do
+    local t=R.town()
+    t.day=day t.attempt=1+day%3 t.difficulty=difficulty t.phase=2
+    local list=R.wave(day,crew,(day*3)%90,difficulty)
+    assert(not siege.forecast(t,list,R))
+    t.allies=2
+    local scan=siege.forecast(t,list,R)
+    assert(scan and scan.total==#list)
+    local counts=table.clone(scan.counts)
+    t.phase=3
+    while #list>0 do
+     local updated=siege.forecast(t,list,R)
+     assert(updated.first==scan.first and updated.degrees==scan.degrees and updated.total==#list)
+     local lane,a=siege.bearing(t,list[1],#list)
+     local x,z=R.approach(t,a)
+     assert(lane==scan.first and x==scan.x and z==scan.z and not R.yardObstacle(x,z,3,3))
+     if list[1]=="Warboss" or list[1]=="Scrap Hauler" then assert(lane==3 and math.abs(x)<.01) end
+     for i,value in counts do assert(updated.counts[i]==value) end
+     counts[lane]-=1 totalByLane[lane]+=1
+     table.remove(list,1) m+=1
+     scan=siege.forecast(t,list,R)
+    end
+    for _,value in counts do assert(value==0) end
+    assert(not scan)
+    t.phase=1
+    assert(not siege.forecast(t,{"Scrapper"},R))
+    n+=1
+   end
+  end
+ end
+ for _,value in totalByLane do assert(value>0) end
+ print("PASS",n,"dusk forecasts and",m,"matching night entries",table.concat(totalByLane,","))
+end
+
+-- An acolyte can only mend an existing defense during a raid. Check
+-- both the powered threshold and the cap on the last two HP.
+do
+ local u=fresh()
+ local q=R.player()
+ local sim={t=u,models={},b={},runtime={a={deployed=true}},people={a=q},votes={},leader="a"}
+ Campaign.install(sim)
+ local refresh,redraw=0,0
+ sim.regrid=function() refresh+=1 end
+ sim.structure=function(b) assert(b.uid==1) redraw+=1 end
+ local max=R.structureHP(u,C.buildings,2,1)
+ local half=math.ceil(max/2)
+ local b={id=2,tier=1,uid=1,x=7,z=2,hp=half-1}
+ sim.b={b,{id=7,uid=2,x=0,z=0,hp=1},{id=2,uid=3,x=1,z=2,hp=0},{id=2,uid=4,x=2,z=2,hp=3}}
+ for i=1,3 do sim.models[i]=rb.Instance.new("Model") end
+ local home=rb.Vector3.zero
+ u.phase=3
+ assert(not sim.mend(home) and R.ricochet(u)==0)
+ u.phase=1 u.allies=80
+ assert(not sim.mend(home) and R.ricochet(u)==0 and R.forgeYield(u)==1)
+ u.phase=3 u.generator=true
+ assert(R.ricochet(u)==15 and R.forgeYield(u)==2)
+ assert(not sim.mend(rb.Vector3.new(47,0,2)))
+ assert(sim.mend(home)==b and refresh==1 and redraw==1 and b.hp==half+1)
+ b.hp=max-1
+ assert(sim.mend(home)==b and sim.models[1]:GetAttribute("Health")==max and b.hp==max)
+ assert(not sim.mend(home) and refresh==1 and redraw==1)
+ u.phase=1 u.market=true
+ local position=rb.Vector3.new(-150,4,-80)
+ local errorText
+ sim.root=function() return {Position=position} end
+ sim.notice=function(_,msg) errorText=msg end
+ q.caps=100
+ local meds=q.meds
+ sim.manage("a","Buy",{id=2})
+ assert(q.meds==meds and q.caps==100 and errorText=="Return to the roundhouse")
+ position=rb.Vector3.new(-95,4,-60)
+ sim.manage("a","Buy",{id=2})
+ assert(q.meds==meds+1 and q.caps<100)
+ print("PASS acolyte field work, production, defensive luck and west shop trade boundary")
+end

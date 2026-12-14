@@ -256,7 +256,7 @@ local function legal(a,s,x,z)
 	if not a.source and Rules.lotCount(s.buildings)>=90 then return false,copy.WorkshopCap,cost end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local radius=if a.source then Rules.towRadius(s.town) else Rules.radius(s.town)
-	if not root or (root.Position.Magnitude>=math.max(90,radius+8) and not Rules.inDock(root.Position.X,root.Position.Z,0,0)) then return false,copy.WorkshopArea,cost end
+	if not root or (root.Position.Magnitude>=math.max(90,radius+8) and not Rules.shopFloor(root.Position.X,root.Position.Z)) then return false,copy.WorkshopArea,cost end
 	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail,s.cachePads,false,a.source and a.source.uid)
 	if not valid then return false,reason,cost end
 	if vehicleHere(a,x,z) then return false,copy.MotorBlock,cost end

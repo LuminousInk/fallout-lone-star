@@ -299,3 +299,14 @@ GoalBay Follow the orders to the welded west barn 09.
 LogBay West barn 09
 LogInspect Stood at the door
 LogPass Skipped the door
+Station1 Red Chain Gantry
+Station2 Phantom Radar Dish
+Station3 Great Curfew Bell
+Station4 Green Wattz Kiosk
+Station5 Valve Shrine
+Station6 Checkered Pit Stop
+Station7 Water Card Table
+StationUse Open Radio
+StationTrack TRACK STATION
+RadarLabel LANE RADAR
+NextLane NEXT UP

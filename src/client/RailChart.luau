@@ -3,6 +3,7 @@
 local U=require(script.Parent.Yardmaster)
 local C=require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Road=require(game:GetService("ReplicatedStorage").Shared.Road)
+local Rules=require(game:GetService("ReplicatedStorage").Shared.Rules)
 local TrackPlan=require(game:GetService("ReplicatedStorage").Shared.TrackPlan)
 local Chart={}
 local rect,label,stroke,button=U.rect,U.label,U.stroke,U.button
@@ -180,7 +181,7 @@ function Chart.draw(panel,s,ctx)
 	route(map,{{147,397},{168,379},{189,317},{205,301},{214,257},{227,231},{237,193},{260,159},{273,86},{290,74},{325,66},{348,25},{371,0}})
 	label(map,10,0,273,27,"SANTA FE   /   BRAZOS SCORCH",14,dust,true)
 	label(map,288,0,269,27,"N O R T H   T E X A S",14,dust,true,right)
-	label(map,12,393,357,26,"+  YOU      ═  RAIL      --  ROAD",14,dust)
+	local legend=label(map,12,393,357,26,"+  YOU      ═  RAIL      --  ROAD",14,dust)
 	label(map,382,393,174,26,"SHEET  07-39",14,dust,true,right)
 	stroke(map,531,38,531,73,1.6,glow)
 	stroke(map,531,38,525,52,1.7,glow)
@@ -298,7 +299,22 @@ function Chart.draw(panel,s,ctx)
 	-- This stop has no entry in the public district catalog. Older saves
 	-- can close it again even if this sheet stays mounted.
 	local surveyPin
+	local incoming=rect(map,0,0,12,12,ink,.35,6)
+	incoming.Name="NextApproach"
+	U.rim(incoming,U.warning,2)
+	rect(incoming,4,4,4,4,U.warning)
+	local forecast=label(map,8,393,358,26,"",16,U.warning,true,center)
+	forecast.Name="RadarCount" forecast.BackgroundColor3=ink forecast.BackgroundTransparency=.04
+	local lastScan
 	local function move(v)
+		local scan=s.radar
+		incoming.Visible=scan~=nil forecast.Visible=incoming.Visible legend.Visible=not incoming.Visible
+		if scan and lastScan~=scan then
+			local x,y=project(scan.x,scan.z)
+			incoming.Position=UDim2.fromOffset(math.round(x)-6,math.round(y)-6)
+			forecast.Text=("%s  /  %s  %s  %03d°"):format(C.copy.RadarLabel,C.copy.NextLane,Rules.lanes[scan.first],scan.degrees)
+		end
+		lastScan=scan
 		if s.discovery and not surveyPin then
 			local point=s.discovery
 			local px,py=project(point.x,point.z)

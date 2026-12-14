@@ -67,7 +67,13 @@ local function details(host,s,ctx,id,count)
 		ctx.waypoint(100+id)
 		ctx.close()
 	end)
-	if canVote then
+	if signed and not t.won then
+		local marker=button(host,256,374,276,42,C.copy.StationTrack,function()
+			ctx.waypoint(200+id)
+			ctx.close()
+		end,true)
+		marker.Name="TrackStation"
+	elseif canVote then
 		local action=if s.vote>0 then "CHANGE VOTE" elseif t.faction==0 then "VOTE PRIMARY" else "VOTE FOR PACT"
 		button(host,256,374,276,42,action,function() ctx.send("Vote",{id=id}) end,true)
 	else

@@ -100,6 +100,57 @@ local function motor(mount)
  return {update=update,remove=function() engine:Stop() engine:Destroy() end}
 end
 
+-- All clients use the same server clock. Animate the anchored submodels
+-- locally, from their original pivot even after a distance cull.
+local mounts=setmetatable({},{__mode="k"})
+local function mechanism(axle)
+ local assembly=axle.Parent
+ local row=assembly.Parent.Parent
+ local home=mounts[axle] or axle.CFrame
+ mounts[axle]=home
+ local lastHit,previous=0,0
+ local function toll(volume)
+  if volume<=0 then return end
+  for i,pitch in {.55,.817,1.11} do
+   local tone=Instance.new("Sound")
+   tone.Name="Curfew"
+   tone.SoundId="rbxasset://sounds/volume_slider.ogg"
+   tone.Volume=volume*.55/i tone.PlaybackSpeed=pitch
+   tone.RollOffMinDistance=15 tone.RollOffMaxDistance=148
+   local tail=Instance.new("ReverbSoundEffect")
+   tail.DecayTime=2.7 tail.Density=.92 tail.WetLevel=1 tail.Parent=tone
+   tone.Parent=axle tone:Play()
+   game:GetService("Debris"):AddItem(tone,3.6)
+  end
+ end
+ local function update(_,settings)
+  local phase=row:GetAttribute("Watch")
+  local now=workspace:GetServerTimeNow()
+  local angle=0
+  if assembly.Name=="Scanner" then
+   if phase==2 or phase==3 then angle=math.sin(now*.79)*1.15 end
+   if previous~=angle then assembly:PivotTo(home*A(0,angle,0)) end
+  else
+   local start=row:GetAttribute("Curfew") or 0
+   local elapsed=now-start
+   if phase==2 and elapsed>=0 and elapsed<8 then
+    angle=.69*math.sin(elapsed*math.pi/1.4)*math.min(1,(8-elapsed)*.45)
+    local beat=math.floor(elapsed/1.4+.5)
+    if beat>0 and beat<=4 and start+beat>lastHit then
+     lastHit=start+beat
+     if math.abs(elapsed-(beat-.5)*1.4)<.18 then toll(settings.volume or .8) end
+    end
+   end
+   if previous~=angle then assembly:PivotTo(home*A(angle,0,0)) end
+  end
+  previous=angle
+ end
+ local function remove()
+  if axle.Parent and assembly.Parent then assembly:PivotTo(home) end
+ end
+ return {update=update,remove=remove}
+end
+
 -- Reconcile streaming, a reset to day one or a loaded campaign. Never
 -- require the whole station to be present in order to draw one fixture.
 local function scan(cam,tier,settings)
@@ -113,6 +164,14 @@ local function scan(cam,tier,settings)
   end
  end
  if yard then
+  local row=yard:FindFirstChild("PactStations")
+  if row then
+   for i,name in {[2]="Scanner",[3]="Bell"} do
+    local station=row:FindFirstChild("Station"..i)
+    local mechanismModel=station and station:FindFirstChild(name)
+    if mechanismModel and mechanismModel.PrimaryPart then consider(mechanismModel.PrimaryPart,mechanism,168) end
+   end
+  end
   local wet=yard:FindFirstChild("Leaks")
   if wet and not yard:GetAttribute("RoofSealed") then
    for _,p in wet:GetChildren() do

@@ -65,6 +65,7 @@ local function identity(s,pl,d)
  return true
 end
 function Story.install(s)
+ require(script.Parent.PactStations).install(s,C,R)
  s.identity=identity
  function s.outfit(pl)
   local p=s.people[pl]
@@ -403,6 +404,7 @@ function Story.install(s)
  function s.updateYard()
   local t=s.t
   Yard.update(s.tower,t,C)
+  s.stations()
   refreshService()
   s.tower:SetAttribute("MaxHealth",t.maxCore) s.tower:SetAttribute("Health",t.core)
   bot:SetAttribute("Awake",t.awake)

@@ -16,6 +16,35 @@ function Siege.gap(seconds:number,remaining:number):number
 	return math.clamp(seconds/math.max(remaining,1),.6,36)
 end
 
+-- Index from the tail. After removing an arrival (or resuming the same
+-- save with a different crew) every remaining entry keeps its lane.
+-- The armored column always uses the widest, central approach.
+function Siege.bearing(t:any,kind:string,left:number):(number,number)
+ if kind=="Warboss" or kind=="Scrap Hauler" then return 3,math.pi end
+ local seed=(t.day*71+(t.attempt or 1)*133+t.difficulty*97)%65521
+ local mix=bit32.bxor(seed*38117,left*79843)
+ mix=bit32.bxor(mix,bit32.rshift(mix,7),bit32.lshift(mix,9))
+ local roads=math.min(5,2+math.floor(t.day/12))
+ local lane=(seed+((mix%roads)*3))%5
+ local f=.08+(bit32.rshift(mix,5)%997)*.84/997
+ return lane+1,(lane+f)*2*math.pi/5
+end
+
+function Siege.forecast(t:any,pending:{string},rules:any):any
+ if t.phase==1 or t.won or not rules.allied(t,2) or #pending==0 then return nil end
+ local scan:any={counts={0,0,0,0,0},total=#pending}
+ for i,kind in pending do
+  local lane,angle=Siege.bearing(t,kind,#pending-i+1)
+  scan.counts[lane]+=1
+  if i==1 then
+   local x,z=rules.approach(t,angle)
+   scan.first=lane scan.x=x scan.z=z
+   scan.degrees=math.round(90+math.deg(math.atan2(z,x)))%360
+  end
+ end
+ return scan
+end
+
 function Siege.health(t:any,kind:string,row:any,crew:number):number
 	local hp=math.floor(row[1]*(1+math.min(3,(t.day-1)*.041))*({.77,1,1.24})[t.difficulty])
 	if kind=="Warboss" then hp=math.floor(hp*(1+.45*(crew-1))) end

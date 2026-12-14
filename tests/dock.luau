@@ -86,6 +86,43 @@ for _,p in shed:GetChildren() do
 end
 assert(headers==9 and piers==50 and depot["Switch cabin"] and depot["Water tower"])
 print("PASS 12 rail runs, continuous joints, matching gauge, switch approach angles, concrete portals and 50 piers")
+do
+ local groups={Runway={},Corbel={},Carrier={},Chock={},Tread={}}
+ for _,p in shed:GetChildren() do
+  local bin=groups[p.Name]
+  if bin then table.insert(bin,p) end
+ end
+ assert(#groups.Runway==2 and #groups.Corbel==4 and #groups.Carrier==2)
+ for _,run in groups.Runway do
+  local bases,trolleys=0,0
+  for _,post in groups.Corbel do
+   local p=run.CFrame:PointToObjectSpace(post.CFrame.Position)
+   if math.abs(p.X)<post.Size.X/2 and math.abs(p.Z)<run.Size.Z/2 then
+    assert(post.Material==rb.Enum.Material.Concrete)
+    assert(math.abs(p.Y+post.Size.Y/2+.72)<.025)
+    bases+=1
+   end
+  end
+  for _,saddle in groups.Carrier do
+   local p=run.CFrame:PointToObjectSpace(saddle.CFrame.Position)
+   if math.abs(p.X)<.05 and math.abs(p.Z)<run.Size.Z/2 then trolleys+=1 end
+  end
+  assert(bases==2 and trolleys==1)
+ end
+ assert(#groups.Chock==12 and #groups.Tread==6)
+ for _,wheel in groups.Tread do
+  local sides={}
+  for _,stop in groups.Chock do
+   local p=wheel.CFrame:PointToObjectSpace(stop.CFrame.Position)
+   if math.abs(p.X)<.05 and math.abs(p.Z)<wheel.Size.Z*.5 then
+    assert(p.Y<0 and stop.Material==rb.Enum.Material.Wood)
+    sides[math.sign(p.Z)]=true
+   end
+  end
+  assert(sides[-1] and sides[1])
+ end
+ print("PASS bridge crane seats, four concrete supports and paired chocks for each spare wheel")
+end
 for _,v in shed:GetChildren() do
  if v.Name=="Stall" then
   bays+=1

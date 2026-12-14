@@ -118,6 +118,7 @@ local function newPhase(phase,raid,preparation,dawnNews)
  readyAt=nil
  raidPausedAt=nil
  s.t.phase=phase
+ s.stationPhase(phase)
  phaseEnd=os.clock()+(preparation or C.seconds[phase])
  for _,q in s.runtime do q.ready=false end
  workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==1)
@@ -264,6 +265,25 @@ for _,pl in Players:GetPlayers() do task.spawn(join,pl) end
 game:BindToClose(function()
  if not Studio then while writer.busy do task.wait(.2) end writeCampaign() end
 end)
+-- Cache one shared prediction per roster. A new ballot, join, departure,
+-- build or reload can change the dusk plan before the night locks it in.
+local priorWatch,radar
+local function forecast(deployed)
+ local t=s.t
+ if t.phase==1 or t.won or not R.allied(t,2) then return nil end
+ local n=if t.phase==2 then math.max(1,deployed) else s.raidPlayers
+ local lots=if t.phase==2 then R.lotCount(s.b) else 0
+ local key={t,t.phase,t.day,t.attempt,n,lots,#siegeQueue,R.siegeRadius(t)}
+ if priorWatch then
+  local same=true
+  for i,k in key do if k~=priorWatch[i] then same=false break end end
+  if same then return radar end
+ end
+ priorWatch=key
+ local future=if t.phase==2 then R.wave(t.day,n,lots,t.difficulty) else siegeQueue
+ radar=Siege.forecast(t,future,R)
+ return radar
+end
 local function sendState(pl,force)
  local p,q=s.people[pl],s.runtime[pl]
  if not p then return end
@@ -287,7 +307,7 @@ local function sendState(pl,force)
   cachePads=s.cachePads,grid={power=g.power,load=g.load,demand=g.demand,tech=g.tech,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17]},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
-  arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,
+  radar=forecast(total),arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,
   car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo,capacity=Fleet.capacity} or nil,
  },force))
  s.sendPapers(pl)
@@ -367,14 +387,13 @@ end
 local function siege(now)
  if breach() then return end
  if #siegeQueue>0 and now>=spawnAt and s.count(0)<18 then
+  local lane,a=Siege.bearing(s.t,siegeQueue[1],#siegeQueue)
   local kind=table.remove(siegeQueue,1)
-  local a=if kind=="Warboss" then math.pi/2 elseif kind=="Scrap Hauler" then math.pi/2+.38 else math.random()*math.pi*2
   if kind=="Warboss" then s.all("Bullhorn",{speaker="BULLHORN",text=W.BossArrives50}) end
   local x,z=R.approach(s.t,a)
-  if kind=="Warboss" or kind=="Scrap Hauler" then
-   x,z=R.approach(s.t,math.pi)
-  end
-  s.enemy(kind,V(x,0,z),0)
+  local enemy=s.enemy(kind,V(x,0,z),0)
+  enemy.m:SetAttribute("Approach",lane)
+  enemy.m:SetAttribute("EntryPoint",enemy.pos)
   spawnAt=now+Siege.gap(phaseEnd-now,#siegeQueue)
  end
  if now>=phaseEnd and R.finish(s.t,#siegeQueue==0 and s.count(0)==0,s.warlord) then

@@ -828,7 +828,34 @@ function Yard.build(root,layout,preview,feeder,trackPlan)
    cyl(bay,"Tread",roller*F(5.2*side,0,0),1.25,8,tar,nil,true)
    cyl(bay,"Casting",roller*F(5.89*side,0,0),.29,6.46,rust)
    cyl(bay,"Spindle",roller*F(6.21*side,0,0),.53,1.78,rail)
+   for j=0,7 do
+    local radialFace=roller*A(j*pi/4,0,0)
+    part(bay,"Wheel rib",radialFace*F(6.07*side,1.94,0),.17,2.28,.23,rail,M.Metal)
+    cyl(bay,"Stud",radialFace*F(6.21*side,1.22,0),.18,.28,steel,M.Metal)
+   end
+   for _,stop in {-1,1} do
+    local foot=roller*F(5.2*side,-3.53,2.27*stop)
+    part(bay,"Chock",foot,2.19,.97,1.07,ash,M.Wood)
+    part(bay,"Chock band",foot*F(0,.49,0),.29,.08,1.08,rust)
+   end
   end
+ end
+ -- The bridge crane hangs from two runways on the concrete bents.
+ -- Corbels lengthen as the radial aisle widens toward the rear.
+ for _,s in {-1,1} do
+  local beam=spoke(-1,93.5)*F(11.9*s,17.86,0)
+  part(bay,"Runway",beam,.32,1.27,27,rail,M.Metal)
+  for _,h in {-.64,.64} do part(bay,"Flange",beam*F(0,h,0),1.24,.16,27,rust) end
+  for _,r in {82,105} do
+   local edge=r*tangent
+   local frame=spoke(-1,r)
+   local length=edge-10.98
+   part(bay,"Corbel",frame*F((edge-length*.5)*s,16.51,0),length,1.29,2.21,spall,M.Concrete)
+   iron(bay,"Knee",frame*V(edge*s,12.7,0),frame*V(11.92*s,16.26,0),.65,grout)
+  end
+  local saddle=spoke(-1,87)*F(11.9*s,17.21,0)
+  part(bay,"Carrier",saddle,1.81,.41,3.6,rail,M.Metal)
+  for _,j in {-1,1} do cyl(bay,"Roller",saddle*F(0,.4,1.07*j),1.03,.77,tar,M.Metal) end
  end
  local hoist=spoke(-1,87)*F(0,16.3,0)
  part(bay,"Gantry",hoist,29,1.77,3.41,orange)

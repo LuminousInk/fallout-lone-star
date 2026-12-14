@@ -12,6 +12,7 @@ local Core=game:GetService("StarterGui")
 local shared=RS:WaitForChild("Shared")
 local C=require(shared:WaitForChild("Catalog"))
 local Road=require(shared:WaitForChild("Road"))
+local Rules=require(shared:WaitForChild("Rules"))
 local W=C.copy
 local Stream=require(shared:WaitForChild("StateStream"))
 local stream,requestAt={},0
@@ -91,7 +92,8 @@ local function current() return state end
 local function track(id)
 	if type(id)=="table" then id=id.id or id.index end
 	if id==0 or id==nil then tracking=nil
-	elseif (id==100 and state and state.discovery) or C.locations[id] or C.factions[id-100] or Road.slots[-id] then tracking=id end
+	elseif (id==100 and state and state.discovery)
+		or (C.factions[id-200] and state and Rules.allied(state.town,id-200)) or C.locations[id] or C.factions[id-100] or Road.slots[-id] then tracking=id end
 end
 local function talking() return story and story.active() end
 local function close()
@@ -120,6 +122,28 @@ order.TextStrokeTransparency=.22
 order.TextTruncate=Enum.TextTruncate.None
 local watch=rect(top,225,55,180,2,ink,.41)
 local timeBar=rect(watch,0,0,180,2,orange,.13)
+local strip=rect(top,26,60,578,27,ink,.23)
+strip.Name="Phantom" strip.Visible=false
+local radarHeading=text(strip,7,0,177,27,"",15,sea,code,center)
+local columns={}
+for i=1,5 do
+	local lamp=text(strip,184+(i-1)*78,2,74,23,"",16,paper,code,center)
+	lamp.Name="Lane"..i
+	columns[i]=lamp
+end
+local function scope(scan)
+	strip.Visible=scan~=nil
+	if not scan then return end
+	radarHeading.Text=("%s   %03d°"):format(W.RadarLabel,scan.degrees)
+	for i,n in scan.counts do
+		local cell=columns[i]
+		cell.Text=("%s %02d"):format(Rules.lanes[i],n)
+		cell.BackgroundColor3=orange
+		cell.BackgroundTransparency=if i==scan.first then 0 else 1
+		cell.TextStrokeTransparency=if i==scan.first then 1 else .64
+		cell.TextColor3=if i==scan.first then ink elseif n>0 then paper else rgb(138,142,129)
+	end
+end
 local vitals=dock(ui,"VitalSigns",0,1,22,-24,252,60)
 fade(rect(vitals,-22,-6,288,74,ink,.37),0,{{0,.2},{.4,.29},{1,1}})
 local health=text(vitals,0,2,124,27,"",20,paper,code)
@@ -316,6 +340,7 @@ local function repaint(s)
 	if t.phase~=3 and (radioUntil>0 or #radioQueue>0) then silence() end
 	saveWarning.Visible=s.saveLocked==true and not Run:IsStudio()
 	local raid=t.phase==3
+	scope(if s.down then nil else s.radar)
 	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
 		elseif s.ready or s.votes>0 then ("READY  %d/%d"):format(s.votes,s.electorate or s.players)
 		else string.upper(C.phases[t.phase])
@@ -338,6 +363,9 @@ local function repaint(s)
 		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
 	elseif raid or not tracking then
 		order.Text=C.locations[1].detail
+	elseif tracking>200 then
+		local contact=C.factions[tracking-200]
+		order.Text=string.upper(contact.station).."   /   "..contact.name
 	elseif tracking==100 and s.discovery then
 		order.Text=s.discovery.title.."   /   "..s.discovery.detail
 	elseif tracking<0 then
@@ -406,9 +434,11 @@ dispatch.OnClientEvent:Connect(function(kind,data)
 			table.clear(queue)
 			story.close()
 			close()
+			desk.reset()
 			tracking=nil
 			recapDue,seenWin=false,false
 		end
+		if tracking and tracking>200 and (data.town.won or not Rules.allied(data.town,tracking-200)) then tracking=nil end
 		if tracking==100 and (not data.discovery or (state and state.town.inspectDay==0 and data.town.inspectDay>0)) then tracking=nil end
 		if tracking==5 and state and not state.town.claimed[5] and data.town.claimed[5] then tracking=nil end
 		state=data
@@ -505,6 +535,24 @@ local function guidance(obj,here)
 	end
 	return 0,{x=x,z=z,y=5.5,name=obj.name or key,near=near}
 end
+local function stationGuide(f,here)
+	-- Start on the bridge, then walk the apron on the inner face of
+	-- the piers. The longest straight segment stays outside the rim.
+	local function via(x,z,name,near)
+		return 0,{x=x,z=z,name=name,y=5,near=near}
+	end
+	if math.abs(here.X)<46 and here.Z> -85 and (here.Z> -49 or math.abs(here.X)<10) then
+		if here.Z>0 and (here.Z>10 or math.abs(here.X)>6) then return via(0,3,"Bridge",3) end
+		return via(0,-92,"Bridge",3)
+	end
+	local angle=math.deg(math.atan2(here.X,-44-here.Z))
+	local gap=(f.pier-angle+180)%360-180
+	if math.abs(gap)>24 and math.abs(angle)<116 then
+		local heading=math.rad(angle+math.sign(gap)*21)
+		return via(51.45*math.sin(heading),-44-51.45*math.cos(heading),f.station,2)
+	end
+	return via(f.sx,f.sz,f.station,6)
+end
 local function step(dt)
 	local cam=workspace.CurrentCamera
 	if not cam then return end
@@ -565,7 +613,8 @@ local function step(dt)
 	end
 	local id=if state.town.phase==1 or (tracking and tracking<0) then tracking else nil
 	local loc
-	if id==100 then id,loc=guidance(state.discovery,pos())
+	if id and id>200 then id,loc=stationGuide(C.factions[id-200],pos())
+	elseif id==100 then id,loc=guidance(state.discovery,pos())
 	elseif not id and not state.down then id,loc=guidance(state.objective,pos()) end
 	if id and not loc then loc=C.locations[id] or C.factions[id-100] end
 	if id and id<0 then
@@ -595,7 +644,7 @@ local function step(dt)
 			waypoint.Visible=true
 			local x=math.clamp(v.X,78,cam.ViewportSize.X-78)
 			if not visible and v.Z<0 then x=if v.X>cam.ViewportSize.X*.5 then 78 else cam.ViewportSize.X-78 end
-			waypoint.Position=U(0,x,0,math.clamp(v.Y,91,cam.ViewportSize.Y-101))
+			waypoint.Position=U(0,x,0,math.clamp(v.Y,if strip.Visible then math.min(cam.ViewportSize.Y-101,math.max(91,strip.AbsolutePosition.Y+strip.AbsoluteSize.Y+18)) else 91,cam.ViewportSize.Y-101))
 			pointText.Text=("◆ %s  %d"):format(string.upper(string.sub(captionName,1,11)),d)
 		end
 	end

@@ -115,9 +115,13 @@ function Combat.install(s)
   end
   if C.locations[e.zone] and s.count(e.zone)==0 then s.notice(nil,C.locations[e.zone].name.." is clear • "..(if e.zone==7 then C.copy.MapSink else "claim the flag")) end
  end
- function s.hurt(pl,n)
+ function s.hurt(pl,n,siege)
   local q,p=s.runtime[pl],s.people[pl]
   if not p or not q or not q.deployed or q.down or q.car or (q.grace or 0)>os.clock() then return end
+  if siege and R.ricochet(s.t)>0 and math.random(100)<=R.ricochet(s.t) then
+   s.emit(pl,"PactEffect",{at=s.root(pl).Position,healing=true})
+   return
+  end
   local amount=math.ceil(n*math.max(.26,1-(if p.class==9 then .18 else 0)-p.plates*.08-(if p.armor then .24+s.t.frameTier*.09 else 0)))
   q.hp=math.max(0,q.hp-amount)
   s.emit(pl,"Hurt",{damage=amount})
@@ -163,7 +167,7 @@ function Combat.install(s)
     while m and not enemies[m] and m.Parent and m.Parent~=workspace do m=m:FindFirstAncestorWhichIsA("Model") end
     local e=if m then enemies[m] else nil
     if e then
-     local critical=math.random(100)<=p.stats[7]*2+p.stats[2]+(if p.class==2 then 10 else 0)+(if p.perks[12] then 10 else 0)
+     local critical=math.random(100)<=R.ricochet(s.t)+p.stats[7]*2+p.stats[2]+(if p.class==2 then 10 else 0)+(if p.perks[12] then 10 else 0)
      local power=row.power*(1+p.stats[if id==4 then 5 else 1]*.043)*(if p.perks[2] then 1.18 else 1)
      if id==1 and p.class==6 then power*=1.4 end
      if id==3 then power*=math.clamp(1.38-hit.Distance/85,.5,1.3) end
@@ -185,9 +189,10 @@ function Combat.install(s)
    else a.m:Destroy() end
   end
   table.clear(allies)
-  local function add(kind,name,i,worker)
+  local function add(kind,name,i,worker,channel,road)
    if worker and returning[i] then table.insert(allies,returning[i]) return end
    local pos=if worker then WorkerRoute.home(i) else V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*14+13)
+   if road then pos=V(224,0,-177+road*16) end
    local home=pos
    if worker and i-9>before then
     pos=WorkerRoute.entry(R,C.buildings,s.b,i-9-before,home)
@@ -195,27 +200,45 @@ function Combat.install(s)
    local m=avatar(kind,pos,s.friends,100)
    if pos~=home then m:SetAttribute("Arriving",true) end
    m.Name=name
-   local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=home,worker=worker,seed=i,town=s.t}
+   if channel then m:SetAttribute("Pact",channel) end
+   if road then m:SetAttribute("RoadPatrol",road) end
+   local a={channel=channel,road=road,kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=home,worker=worker,seed=i,town=s.t}
    table.insert(allies,a)
   end
   for i,u in s.t.crew do add(u.kind,u.name,i,false) end
-  if R.allied(s.t,1) then add("Envoy1",C.factions[1].name,15,false) end
-  if R.allied(s.t,2) then
-   for i=16,17 do add("Officer",C.factions[2].name,i,false) end
+  -- Contract units are derived from signed channels. They never occupy
+  -- a paid hire slot or duplicate on a save/load cycle.
+  local function team(id,kind,first,last)
+   if not R.allied(s.t,id) then return end
+   for i=first,last do add(kind,C.factions[id].name,i,false,id) end
   end
-  if R.allied(s.t,3) then add("Envoy3",C.factions[3].name,18,false) end
+  team(1,"Envoy1",14,15)
+  team(2,"Officer",16,17)
+  team(3,"Envoy3",18,18)
+  team(3,"Envoy3",28,29)
+  team(4,"Envoy4",19,20)
   if R.allied(s.t,4) then
-   for i=19,20 do add("Envoy4",C.factions[4].name,i,false) end
+   for _,side in {-1,1} do add("Collector",C.factions[4].name,26+side,false,4,side) end
   end
+  team(5,"Engineer",21,22)
+  team(6,"Driver",23,23)
+  team(7,"Mercenary",24,24)
+  team(7,"Mercenary",30,30)
   for i=1,math.min(WorkerRoute.visible,s.t.pop) do add(WorkerRoute.figures[i],"Resident",i+9,true) end
  end
  function s.hire(kind,name,paid)
   table.insert(s.t.crew,{kind=kind,name=name,paid=paid})
   s.resetCrew()
  end
+ -- Don't clear a nearby district from the yard. Patrols join a fight
+ -- when their own guards have acquired a player inside their territory.
+ local function engaged(e)
+  return e.zone==0 or e.engaged==true
+ end
  local function nearest(pos,range)
   local best
   for _,e in enemies do
+   if not engaged(e) then continue end
    local r=dist(e.pos,pos)
    if r<range then range=r best=e end
   end
@@ -238,6 +261,16 @@ function Combat.install(s)
    local path=WorkerRoute.plan(R,C.buildings,s.b,start,spot)
    if path then return spot,path end
   end
+ end
+ local function nearWall(pos)
+  for _,b in s.b do
+   if b.id>3 or b.hp<=0 then continue end
+   local w,d=R.dim(C.buildings[b.id],b.r)
+   local x=math.max(math.abs(pos.X-b.x)-w*.5,0)
+   local z=math.max(math.abs(pos.Z-b.z)-d*.5,0)
+   if x*x+z*z<=12^2 then return true end
+  end
+  return false
  end
  local function support(dt,now)
   local leader=s.root(s.leader)
@@ -270,33 +303,43 @@ function Combat.install(s)
     continue
    end
    local goal=a.home
-   if s.t.order==1 and leader then goal=plane(leader.Position)+a.offset
+   if a.road then
+    goal=a.home+V(a.road*22*math.sin(now*.26),0,5*math.cos(now*.26))
+   elseif s.t.order==1 and leader then goal=plane(leader.Position)+a.offset
    elseif s.t.order==2 and s.hold then goal=plane(s.hold)+a.offset
    elseif s.t.order==4 and s.t.phase~=3 then goal=a.home*2.2 end
    if dist(goal,a.pos)>3 then move(a,goal,dt) end
    if now>a.cool then
     a.cool=now+1.35
-    if a.kind=="Medic" or a.kind=="Envoy3" then
+    if a.kind=="Medic" or (a.kind=="Envoy3" and a.seed==18) then
      for pl,q in s.runtime do
       local root=s.root(pl)
       local nun=a.kind=="Envoy3"
-      if root and q.deployed and not q.down and dist(root.Position,a.pos)<(if nun then 42 else 28) then
+      if root and q.deployed and not q.down and q.hp<R.health(s.people[pl])
+       and (dist(root.Position,a.pos)<(if nun then 42 else 28) or (nun and nearWall(root.Position))) then
        local hp=q.hp
        q.hp=math.min(R.health(s.people[pl]),q.hp+(if nun then 9 else 5))
        if nun and q.hp>hp then s.emit(pl,"PactEffect",{at=root.Position,healing=true}) end
       end
      end
+    elseif a.channel==5 then
+     local repaired=s.mend(a.pos)
+     if repaired then
+      a.m:SetAttribute("Mending",repaired.uid)
+      s.all("PactEffect",{at=V(repaired.x,3,repaired.z),healing=true})
+     elseif a.m:GetAttribute("Mending") then a.m:SetAttribute("Mending",nil) end
     elseif a.kind=="Engineer" and a.pos.Magnitude<60 then s.t.core=math.min(s.t.maxCore,s.t.core+2) s.tower:SetAttribute("Health",s.t.core) end
-    local e=nearest(a.pos,if a.kind=="Scout" or a.kind=="Driver" then 105 else 60)
+    local e=nearest(a.pos,if a.road then 42 elseif a.channel==2 then 112 elseif a.kind=="Scout" or a.kind=="Driver" then 105 else 60)
     if e then
      a.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
+     local mult=if R.ricochet(s.t)>0 and math.random(100)<=R.ricochet(s.t) then boost*1.65 else boost
      if a.kind=="Envoy1" then
       local at=e.pos
       s.all("PactEffect",{at=at+up*2})
       for _,target in enemies do
-       if dist(at,target.pos)<11 then s.hit(target,math.ceil(33*boost),nil) end
+       if engaged(target) and dist(at,target.pos)<11 then s.hit(target,math.ceil(33*mult),nil) end
       end
-     else beam(a.pos+up*4,e,(if a.kind=="Officer" then 34 else 21)*boost) end
+     else beam(a.pos+up*4,e,(if a.kind=="Officer" then 34 else 21)*mult) end
     end
    end
   end
@@ -341,12 +384,13 @@ function Combat.install(s)
     if root and q.deployed and not q.down and not q.car and not (e.zone==7 and root.Position.Y<0) then
      -- Outpost sentries do not chase through the concrete shop walls.
      -- The mission patrol used to reach the west bay during an inspection.
-     if not siege and R.inDock(root.Position.X,root.Position.Z,0,0) then continue end
+     if not siege and R.shopFloor(root.Position.X,root.Position.Z) then continue end
      local r=dist(pos,root.Position)
      if r<nearestDist and (not loop or dist(V(C.locations[8].x,0,C.locations[8].z),root.Position)<21) then nearestDist=r target=plane(root.Position) player=pl end
     end
    end
-   if not siege and (not player or dist(pos,e.home)>120) then
+   e.engaged=player~=nil and dist(pos,e.home)<=120
+   if not siege and not e.engaged then
     local goal=e.home
     if e.kind=="Collector" then
      local theta=now*.32+e.home.X*.2
@@ -373,7 +417,7 @@ function Combat.install(s)
      if dist(target,pos)>.1 then e.m.PrimaryPart.CFrame=CFrame.lookAt(pos,target) end
      e.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
      local n=math.ceil(C.enemies[e.kind][3]*(1+.019*(s.t.day-1))*({.72,1,1.18})[s.t.difficulty])
-     if player then s.hurt(player,n) else s.damageBuilding(building,n) end
+     if player then s.hurt(player,n,siege) else s.damageBuilding(building,n) end
      if siege and s.t.core<=0 then break end
      if e.kind=="Spitter" then s.all("Shot",{origin=pos+up*4,position=target+up*2,weapon=4}) end
     end

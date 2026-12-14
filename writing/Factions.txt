@@ -8,8 +8,8 @@ FAllied1 My cinder carts sit on your north wall. Tell your rookies to stay clear
 FEnding1 Haskell's cinder carts hold the north wall and her medics keep a tent at the gate. Anyone pulled from wreckage gets a cot first, questions second.
 FName2 Texas Republic Rangers
 FLeader2 Captain Quanah Cole
-FPitch2 The last Rangers of Fort Phantom's radar dish. Fortifications get 50% tougher and two sentries guard your wall.
-FBonus2 +50% fortifications, two sentries
+FPitch2 Fort Phantom's Rangers. Fortifications get 50% tougher, two sentries guard the wall and radar forecasts raids from dusk.
+FBonus2 +50% fortifications, two sentries, radar forecast
 FGreeting2 Easy on that sling, stranger. Two spotters on the dish have your chest. Captain Cole, Texas Republic. The Republic's gone, my warrant ledger isn't. Prove your yard's no den of buzzards and Fort Phantom covers your flanks.
 FReply2 Three spotters. The third's under canvas on the west shack.
 FAllied2 Miller, you owe me five caps. The kid spotted your glare. Friend, pin this tin star on your gatepost. Two of my sentries stand your wall now. When Ironhides crest your ridge, they hold it.
@@ -32,8 +32,8 @@ FAllied4 Contract ratified! My patrols guard your gate and invoice every mutant 
 FEnding4 Wattz opened a franchise at the Roundhouse gate. Dale still bills for every raider his patrols stop, and layaway statements keep reaching the dead.
 FName5 Ordo Machina
 FLeader5 Arch-Cantrix Odessa Lamb
-FPitch5 Refinery engineers' heirs who recite old maintenance cards as scripture. Every machine they bless runs at double capacity.
-FBonus5 +5 power, 2x manufacturing with a generator
+FPitch5 Ordo gives +5 power and 2x manufacturing on a working generator. Two acolytes slowly mend nearby defenses at night.
+FBonus5 +5 power, 2x manufacturing, acolytes mend at night
 FGreeting5 Wipe your boots at the yellow line. I am Odessa, Cantrix of Perdido. My halo-lenses see the heat in your wires. Your locomotive sleeps cold. Let my choir keep vigil and it will hum. Skip a verse and we all become light.
 FReply5 Your Litany of the Red Valve skips the bleed-off on page 12.
 FAllied5 Each dawn my acolytes recite my mother's card over your valves. It says turn the red wheel until it sighs. I never learned what the sigh is for, only that the town sleeps well when it comes.
@@ -48,8 +48,8 @@ FAllied6 Your trucks go twice as far now. I won't let a mechanic idle an engine,
 FEnding6 Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over his shoulder and still never waits for an answer.
 FName7 Sinkhole Syndicate
 FLeader7 Winona Pruitt
-FPitch7 Ghoul mob, thugs and mercenaries run the water racket. Trade doubles. After your first band, two extra arrive daily if room.
-FBonus7 2x trade, +2 settlers/day after first band, if room
+FPitch7 Ghoul mob runs the water racket. 2x trade, +2 settlers per dawn after the first if there's room, +15% dodge at night.
+FBonus7 2x trade, +2 settlers/dawn if room, +15% night dodge
 FGreeting7 Pull up a crate, sugar, we're one short at the table. Winona Pruitt. Every settled town on the Brazos buys water from my family and pays extra so nothing happens to the well. Yours is next on my ledger. Deal us in.
 FReply7 Cut the deck, Winona. Ace of Spades says you double our trade.
 FAllied7 We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger with the protection fee beside it. You're family now. Watch the caps roll in.

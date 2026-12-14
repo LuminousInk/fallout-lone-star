@@ -2,6 +2,18 @@
 
 ## Monday, December 14 · Pacific
 
+### 08:27 · Seven pact stations, the west workshop and the dusk watch
+
+[Studio views and test reports](Concepts/Roundhouse/Stations.md). Each pact now installs a different working radio on a concrete pier. The crew can track it from P, cross the bridge, walk up to it and open the right channel with E. The west workshop has wheel chocks, ribbed castings and a bridge crane on steel runways with four concrete supports. No. 6 remains parked in the middle. A second look at the card table caught its water tank hiding the faction sign. The smaller tank clears it.
+
+The two and four client station tests passed 19 checks each, including a minority ballot, both sets of four installations, friendly patrols, a guest radio visit, moving bell and dish, and a return to day one. The first rewind left a hidden radio button alive. Imports now discard it and the cached map. The Rangers’ forecast matched the first arrival in each run. Offline tests matched 32,424 arrivals across 720 forecasts. Both support tests passed 18 checks each. The wall went from 239 to 243 at night, healing paused away from the Sisters and the defenses, and the Loop guards survived. Tests staged claims and advanced the clock. Full recruitment and an uninterrupted 60 days remain separate checks.
+
+Accepted the 08:00 T3 review on missing benefits, the west boundary and three lost save acknowledgements. Service access and guard behavior use the nine rear walls. Trade at (−150, −80) failed and trade inside succeeded. The [west door retest](reports/roundhouse-seal-2.json) passed all 14 checks. The writer keeps one uncertain revision and rejects a different server’s changes. Tested with an in-memory store only. T3 supplied the new interface text and editorial pass. Kept the older progress entries for test history.
+
+Release passed 96 simulated campaigns, 12 track runs, 50 concrete piers and comparison of 81 scripts to the serialized place. Separate geometry checks covered the crane and all six wheels. Selene reported no errors or warnings in the affected runtime and Studio probes. Only the unpublished LoneStarQA place was used. No cloud workers.
+
+Next exercise trade, staff and factory output through a bad opening on all three difficulties. The Comanche driver is on foot. Mounted support, independent squad orders, final crew art and the emergency Wattz contract are still pending.
+
 ### 07:57 · The second try and the west end of the shed
 
 [New Studio views of the track layout, repair cabinet and west aisle](Concepts/Roundhouse/Recovery.md). Story spoilers are folded away. The map now uses the same track curves as the model. The east and west points rejoin the through line, the three dead ends have buffer beams and the shop lead bends into the main. The 09 signs and welded enclosure are on the western end. No. 6 remains in the center with the flooded turntable clear.
