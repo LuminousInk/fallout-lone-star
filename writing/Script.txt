@@ -188,3 +188,22 @@ BeaconHint Needs day 45 and a staffed powered forge.
 ReactorAuthority Only the leader can authorize this upgrade.
 CoreComplete All four core upgrades are complete.
 ForgeAction Forge upgrade
+RelayTitle Salvaged relay pole
+RelayInfo Relays No. 6 power up to 36 m.
+RelayLocked Requires Pilot Light tier 1 to build a relay.
+GridLink No path to No. 6
+GridLow Not enough MW
+GridStaff No settler free
+GridCold No pilot power
+GridNight Solar dormant
+GridDay Battery waiting
+GridGuide This site is cut off. Place a relay between it and No. 6.
+GridForecast Expected night load
+GridLost more offline
+GridPanel Extend power with relays. No. 6 reaches 44 m, relays 36 m.
+GridPowered Would run correctly
+GridReach Relay reach
+GridTrip Power fault. Some buildings went dark. Check Yard.
+WallLocked Reinforced wall needs No. 6 governor installed.
+GridOffNow Now
+GridIdle In service

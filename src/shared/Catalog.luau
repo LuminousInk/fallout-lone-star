@@ -82,6 +82,7 @@ C.buildings={
  {"Ammo works",10,10,30,250,"Produces reserve ammo",2},
  {"Equipment forge",12,10,40,300,"Forge equipment and armor",3},
  {"Motor pool",16,13,36,330,"Repairs and refuels vehicles",2},
+ {W.RelayTitle,2,2,5,100,W.RelayInfo,0},
 }
 C.enemies={
  -- max hp, speed, hit, scale, bounty

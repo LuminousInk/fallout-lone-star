@@ -147,7 +147,7 @@ local function ui(a)
 	panel.BorderSizePixel=0
 	panel.BackgroundColor3=ink
 	panel.BackgroundTransparency=.04
-	panel.Size=UDim2.fromOffset(610,82)
+	panel.Size=UDim2.fromOffset(610,107)
 	panel.AnchorPoint=Vector2.new(.5,1)
 	panel.Position=UDim2.new(.5,0,1,-21)
 	panel.Active=true
@@ -166,7 +166,12 @@ local function ui(a)
 	advice.TextXAlignment=Enum.TextXAlignment.Right
 	tally.Size=UDim2.fromOffset(307,24)
 	tally.TextXAlignment=Enum.TextXAlignment.Right
-	label(panel,18,53,579,22,Enum.Font.Code,14,sand,"LMB Build    R Rotate    WASD Pan    Q/E Orbit    Wheel Zoom    X/RMB Exit")
+	a.now=label(panel,18,53,215,20,Enum.Font.Code,13,good,"")
+	a.night=label(panel,240,53,354,20,Enum.Font.Code,13,good,"")
+	a.now.TextTruncate=Enum.TextTruncate.AtEnd
+	a.night.TextTruncate=Enum.TextTruncate.AtEnd
+	a.night.TextXAlignment=Enum.TextXAlignment.Right
+	label(panel,18,78,579,22,Enum.Font.Code,14,sand,"LMB Build    R Rotate    WASD Pan    Q/E Orbit    Wheel Zoom    X/RMB Exit")
 	screen.Parent=player:WaitForChild("PlayerGui")
 	a.screen,a.block,a.stripe,a.scale,a.dims,a.tally,a.advice=screen,block,stripe,scale,dims,tally,advice
 end
@@ -174,6 +179,8 @@ end
 local function legal(a,s,x,z)
 	if not s or not s.town or not s.p then return false,"Waiting for station ledger",0 end
 	local cost=Rules.cost(s.p,a.row[4])
+	local locked=Rules.unlock(s.town,a.id)
+	if locked then return false,Catalog.copy[locked],cost end
 	if #s.buildings>=90 then return false,"Settlement at capacity",cost end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local radius=Rules.radius(s.town)
@@ -191,6 +198,85 @@ local function legal(a,s,x,z)
 	return true,"Ready to place",cost
 end
 
+local function clearLinks(a)
+	for _,line in a.lines do line.Transparency=1 end
+end
+
+-- Draw the affected path above the yard. Reuse segments while the pointer
+-- moves. A branch changes color if the extra load would leave it idle.
+local function routes(a,s,proposal,x,z)
+	local nodes={[0]=V(0,10,12),[proposal.uid]=V(x,10,z)}
+	local used=0
+	local function edge(p,q,color,size)
+		local span=(p-q).Magnitude
+		if span<.05 then return end
+		used+=1
+		local part=a.lines[used]
+		if not part then
+			part=segment(a.folder,CF(),V(.1,.1,.1),color,1)
+			a.lines[used]=part
+		end
+		part.CFrame=CF((p+q)/2,q)
+		part.Size=V(size,size,span)
+		part.Color=color part.Transparency=.16
+	end
+	for _,b in s.buildings do nodes[b.uid]=V(b.x,10,b.z) end
+	local now=proposal.now
+	for _,b in s.buildings do
+		local parent=now.links[b.uid]
+		if parent and Rules.electric(rows,b.id) then
+			local tint=if not now.active[b.uid] then amber elseif not proposal.night.active[b.uid] then sand else good
+			edge(nodes[b.uid],nodes[parent],tint,if b.id==Rules.relay then .17 else .083)
+		end
+	end
+	local parent=now.links[proposal.uid]
+	local center=nodes[proposal.uid]
+	if parent and Rules.electric(rows,a.id) then
+		local tint=if now.reason then amber else paper
+		edge(center,nodes[parent],tint,.22)
+		edge(center,V(x,1,z),tint,.12)
+	end
+	if a.id==Rules.relay then
+		local reach=Rules.reach(1)
+		local color=if parent then good else amber
+		local p=V(x+reach,.74,z)
+		for i=1,64 do
+			local angle=i*pi/32
+			local q=V(x+reach*cos(angle),.74,z+reach*sin(angle))
+			edge(p,q,color,.12)
+			p=q
+		end
+	end
+	for i=used+1,#a.lines do a.lines[i].Transparency=1 end
+end
+local function project(a,s,x,z,valid)
+	if not valid then
+		if a.prediction then clearLinks(a) end
+		a.prediction=nil
+		a.now.Text,a.night.Text="",""
+		return
+	end
+	local old=a.prediction
+	if old and old.town==s.town and old.grid==s.grid and old.lots==s.buildings and old.x==x and old.z==z then return old end
+	local projection=Rules.forecast(s.town,s.buildings,rows,s.grid.tech or 0,a.id,x,z)
+	routes(a,s,projection,x,z)
+	local copy=Catalog.copy
+	local function write(line,title,result)
+		local hint=""
+		if result.lost>0 then hint=" / "..result.lost.." "..copy.GridLost
+		elseif result.reason and result.reason~=projection.now.reason then hint=" / "..copy[result.reason] end
+		line.Text=("%s %d/%d MW%s"):format(title,result.load,result.power,hint)
+		line.TextColor3=if result.reason or result.lost>0 then amber else good
+	end
+	write(a.now,copy.GridOffNow,projection.now)
+	write(a.night,copy.GridForecast,projection.night)
+	local now,night=projection.now,projection.night
+	a.prediction={town=s.town,lots=s.buildings,grid=s.grid,x=x,z=z,
+		warn=now.reason or night.reason or now.lost>0 or night.lost>0,
+		hint=if now.reason=="GridLink" then copy.GridGuide elseif now.reason then copy[now.reason] else nil}
+	return a.prediction
+end
+
 local function point(a,mouse)
 	local ray=a.cam:ViewportPointToRay(mouse.X,mouse.Y)
 	if ray.Direction.Y>-.001 then return end
@@ -201,9 +287,15 @@ local function point(a,mouse)
 	end
 	local s=ctx.state()
 	local valid,reason,cost=legal(a,s,x,z)
-	local color=if valid then good else bad
-	if valid~=a.valid then
-		a.valid=valid
+	local forecast=project(a,s,x,z,valid)
+	if forecast and forecast.hint then
+		reason=forecast.hint
+	elseif forecast and Rules.electric(rows,a.id) and not forecast.warn then
+		reason=Catalog.copy.GridPowered
+	end
+	local color=if not valid then bad elseif forecast and forecast.warn then amber else good
+	if color~=a.tint then
+		a.tint=color
 		a.glow.FillColor,a.glow.OutlineColor=color,color
 		for _,g in a.guides do g.Color=color end
 		a.stripe.BackgroundColor3=color
@@ -218,6 +310,15 @@ local function point(a,mouse)
 	end
 	local stock=s and s.town and s.town.scrap or 0
 	a.tally.Text=string.format("%d SCRAP    /    %d IN STOCK",cost,stock)
+	if #reason>39 then
+		a.dims.Visible=false
+		a.advice.Position=UDim2.fromOffset(18,31)
+		a.advice.Size=UDim2.fromOffset(576,18)
+	else
+		a.dims.Visible=true
+		a.advice.Position=UDim2.fromOffset(256,31)
+		a.advice.Size=UDim2.fromOffset(338,18)
+	end
 	a.advice.Text=reason
 	return valid,reason
 end
@@ -301,6 +402,7 @@ function Placement.begin(id)
 	cam.CameraType=Enum.CameraType.Scriptable
 	Input.MouseBehavior=Enum.MouseBehavior.Default
 	Input.MouseIconEnabled=true
+	a.lines={}
 	a.boundary=Instance.new("Folder")
 	a.boundary.Name="Radius"
 	a.boundary.Parent=folder

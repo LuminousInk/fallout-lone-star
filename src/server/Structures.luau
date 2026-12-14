@@ -14,6 +14,7 @@
 	 4 watchtower 9x9           10 generator 7x5        16 ammo factory 10x10
 	 5 arc turret 5x5           11 solar panels 9x7     17 equipment forge 12x10
 	 6 shack 12x10              12 battery bank 6x5     18 garage 16x13
+	19 relay pole 2x2
 
 	Tier 1 = basic, tier 2 = upgraded (lamps, trim, extra plating),
 	tier 3 = fortified (spikes, banners, beacons). All kits stay at 12-55 parts.
@@ -1144,14 +1145,33 @@ B[18] = function(b, t)
 end
 
 --------------------------------------------------------------------------------
+B[19] = function(b, t)
+	b:pad(2, 2)
+	b:cyl("Porcelain foot", 1.3, 1.12, v(0, .8, 0), "y", M.Concrete, C.slabDark)
+	b:cyl("Telegraph pole", 11.6, .46, v(0, 5.95, 0), "y", M.Wood, C.woodDark)
+	b:box("Switch cabinet", v(1.14, 1.8, .7), v(0, 3.2, -.38), M.DiamondPlate, C.tealDark)
+	b:box("Meter", v(.87, .56, .08), v(0, 3.63, -.77), M.Glass, C.cream, nil, false)
+	b:box("Needle", v(.06, .32, .05), v(.12, 3.59, -.84), M.Metal, C.black, v(0, 0, -31), false)
+	b:lamp("Service", v(0, 2.75, -.77), C.cyan, 7)
+	for i=1,t do
+		local h=12.36-i*1.08
+		b:box("Crossarm", v(1.97, .22, .3), v(0, h, 0), M.Metal, C.rust, nil, false)
+		for _,side in {-1,1} do
+			b:beam("Bracket", v(0, h-.73, 0), v(.85*side, h, 0), .1, M.Metal, C.tungstenLight, false)
+			b:cyl("Insulator", .48, .29, v(.78*side, h+.29, 0), "y", M.Glass, C.tealPale, false)
+			b:cyl("Lip", .12, .39, v(.78*side, h+.39, 0), "y", M.Metal, C.teal, false)
+		end
+	end
+end
+
 local NAMES = {
 	"ScrapBarricade", "ReinforcedWall", "Gate", "Watchtower", "ArcTurret", "Shack",
 	"Apartments", "Well", "WaterPurifier", "Generator", "SolarPanels", "BatteryBank",
-	"Greenhouse", "TradingPost", "Clinic", "AmmoFactory", "EquipmentForge", "Garage",
+	"Greenhouse", "TradingPost", "Clinic", "AmmoFactory", "EquipmentForge", "Garage", "Relay",
 }
 
 function Structures.create(id: number, cf: CFrame, tier: number): Model
-	id = math.clamp(math.floor(tonumber(id) or 1), 1, 18)
+	id = math.clamp(math.floor(tonumber(id) or 1), 1, #NAMES)
 	tier = math.clamp(math.floor(tonumber(tier) or 1), 1, 3)
 	local b = Builder.new(cf or CFrame.new(), tier, NAMES[id])
 	B[id](b, tier)
@@ -1161,5 +1181,73 @@ function Structures.create(id: number, cf: CFrame, tier: number): Model
 	return model
 end
 
+-- Cables are presentation only. The server resolves every connection from
+-- the immutable lot centers, even while the models are streaming in.
+local function terminal(parent, name, height, direction)
+	local port=Instance.new("Attachment")
+	port.Name=name
+	port.Position=v(0,height,0)
+	port.Axis=v(0,direction,0)
+	port.SecondaryAxis=v(1,0,0)
+	port.Parent=parent
+	return port
+end
+
+function Structures.socket(model, id, row)
+	local pole
+	if id==19 then
+		pole=model["Telegraph pole"]
+	else
+		local _,size=model:GetBoundingBox()
+		local h=math.clamp(size.Y+2,10.5,17)
+		local anchor=model.PrimaryPart.CFrame*CFrame.new(row[2]*.5-.44,0,row[3]*.5-.44)
+		local b=Builder.new(anchor,1,"Service post")
+		pole=b:cyl("Drop",h,.17,v(0,h*.5,0),"y",M.Metal,C.tungstenDark,false)
+		b:cyl("Coupler",.38,.36,v(0,h,0),"y",M.Metal,C.rust,false)
+		b:ball("Indicator",.35,v(0,h+.32,0),M.Neon,C.amber,false)
+		for _,obj in b.model:GetChildren() do
+			obj.CanQuery=false
+			obj.CanTouch=false
+			obj.Parent=model
+		end
+		b.model:Destroy()
+	end
+	-- The pole cylinders' own X axes point up. Anchor the line to the pad
+	-- instead, so all drop curves stay vertical when a player rotates a lot.
+	local height=pole.Position.Y+pole.Size.X*.5-model.PrimaryPart.Position.Y
+	local offset=model.PrimaryPart.CFrame:PointToObjectSpace(pole.Position)
+	local pad=model.PrimaryPart
+	local input=terminal(pad,"Intake",height,1)
+	input.Position=v(offset.X,height,offset.Z)
+	if id==19 then terminal(pad,"Outlet",height,-1) end
+	local cable=Instance.new("Beam")
+	cable.Name="Feed"
+	cable.Width0=.074 cable.Width1=.074
+	cable.FaceCamera=true cable.LightInfluence=1 cable.Segments=8
+	cable.Color=ColorSequence.new(C.black)
+	cable.Attachment1=input
+	cable.Enabled=false
+	cable.Parent=pad
+end
+
+function Structures.connect(model, source, station)
+	local beam=model.PrimaryPart:FindFirstChild("Feed")
+	if not beam then return end
+	local outlet
+	if source==station then
+		local cap=station["No. 6"].Crown
+		outlet=cap:FindFirstChild("Outlet") or terminal(cap,"Outlet",.16,-1)
+	elseif source then
+		outlet=source.PrimaryPart.Outlet
+	end
+	if beam.Attachment0==outlet and beam.Enabled==(outlet~=nil) then return end
+	beam.Enabled=false
+	beam.Attachment0=outlet
+	if outlet then
+		local sag=math.clamp((outlet.WorldPosition-beam.Attachment1.WorldPosition).Magnitude*.056,.45,2.9)
+		beam.CurveSize0=sag beam.CurveSize1=sag
+		beam.Enabled=true
+	end
+end
 return Structures
 

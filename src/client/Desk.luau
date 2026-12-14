@@ -136,14 +136,21 @@ function Desk.new(gui,ctx)
 		if page=="Folio" then
 			PaperLog.draw(panel,entries,selected,function(i) selected=i draw() end,function() api.open("Decisions") end,ctx.close)
 		elseif page=="Build" then
-			local f=rail(panel,6*81)
+			local f=rail(panel,6*81+49)
+			local relay=R.relay
+			local function choose(id)
+				local key=R.unlock(t,id)
+				if key then ctx.notify(C.copy[key]) else ctx.place(id) end
+			end
+			local locked=R.unlock(t,relay)
+			label(f,8,3,578,36,if locked then C.copy[locked] else C.copy.GridPanel,15,dust)
+			local pole=C.buildings[relay]
+			button(f,595,4,282,34,pole[1].."  /  "..R.cost(p,pole[4]).." SCRAP",function() choose(relay) end,not locked).TextSize=16
 			for i,row in C.buildings do
-				local x,y=5+(i-1)%3*295,5+math.floor((i-1)/3)*81
-				local locked=i>=10 and i<=12 and not t.generator
-				local b=button(f,x,y,284,71,"",function()
-					if locked then ctx.notify("Bring locomotive No. 6 online at the Roundhouse first.")
-					else ctx.place(i) end
-				end,false)
+				if i==relay then continue end
+				local x,y=5+(i-1)%3*295,49+math.floor((i-1)/3)*81
+				local locked=R.unlock(t,i)
+				local b=button(f,x,y,284,71,"",function() choose(i) end,false)
 				b.Name=row[1]
 				label(b,9,2,201,26,row[1],17,paper,true)
 				label(b,9,28,267,20,row[6],14,dust).TextTruncate=Enum.TextTruncate.AtEnd
@@ -162,10 +169,11 @@ function Desk.new(gui,ctx)
 			end
 		elseif page=="Town" then
 			local f=rail(panel,265+#s.buildings*66)
+			local power=R.grid(t,s.buildings,C.buildings,g.tech or 0)
 			label(f,7,0,592,35,string.upper(townName(t)),22,paper,true).TextTruncate=Enum.TextTruncate.AtEnd
 			button(f,615,1,262,31,if s.leader and not t.won then "EDIT NAME AND FLAG" else "VIEW YARD COLORS",function() api.open("Identity") end)
 			label(f,7,37,873,23,("Beds %d/%d    Water %d    Food %d    Grid %d/%d MW    Idle %d    Mood %d%%"):format(t.pop,g.beds,g.water,g.food,g.load,g.power,g.staff,g.happiness),17,green,true)
-			label(f,7,60,870,24,("Daily income +%d caps     Power shortfall %d MW     Work priority"):format(g.income,g.demand-g.load),15,dust)
+			label(f,7,60,870,24,("Daily income +%d caps     Power shortfall %d MW     Work priority"):format(g.income,power.shortfall),15,if power.shortfall>0 then amber else dust)
 			for i,job in C.jobs do button(f,7+(i-1)*125,90,116,35,job,send("Job",i),t.job==i) end
 			button(f,558,90,318,35,if not t.shed then "Repair roof   /   12 scrap" else ("Repair yard   %d / %d"):format(t.core,t.maxCore),send("Repair"),true)
 			label(f,7,134,268,37,"DAWN PRODUCTION",16,dust,true)
@@ -187,7 +195,10 @@ function Desk.new(gui,ctx)
 				rect(f,5,y,866,1,dim,.21)
 				label(f,8,y+2,344,30,row[1].."   T"..b.tier.."   ["..b.x..", "..b.z.."]",17,paper,true)
 				local on=table.find(s.online,b.uid)~=nil
-				label(f,8,y+30,340,23,math.ceil(b.hp).." HP    "..(if b.off then "OFF" elseif on then "ONLINE" else "NEEDS POWER OR STAFF"),15,if on then green else amber)
+				local status=if b.off then "OFF" elseif on then "ONLINE" else C.copy[power.reason[b.uid]] or "NEEDS POWER OR STAFF"
+				if on and b.id==R.relay then status=C.copy.GridReach.." "..R.reach(b.tier).." m"
+				elseif on and b.id>=10 and b.id<=12 then status=C.copy.GridIdle end
+				label(f,8,y+30,340,23,math.ceil(b.hp).." HP    "..status,15,if on then green else amber)
 				for j,verb in {"Repair","Upgrade","Toggle","Remove"} do
 					local name=if j==2 then (if b.tier>=3 then "Max tier" else "Tier + "..row[4]*b.tier) elseif j==3 then (if b.off then "Enable" else "Disable") else verb
 					if j~=4 or s.leader then button(f,353+(j-1)*132,y+13,122,36,name,send("Service",b.uid,verb)) end
@@ -374,6 +385,7 @@ function Desk.new(gui,ctx)
 		for i,flag in t.claimed do if flag then table.insert(serial,"C"..i) end end
 		if api.page=="Pacts" then table.insert(serial,table.concat({t.allies or 0,t.sponsored or 0,s.voteCount or 0,s.electorate or s.players,table.concat(p.stats,",")},":")) end
 		if api.page=="Town" then
+			table.insert(serial,table.concat({s.grid.tech or 0,s.grid.power,s.grid.load,s.grid.staff,s.grid.income,t.compact,t.refuge},","))
 			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp)) end
 		end
 		if api.page=="Decisions" then

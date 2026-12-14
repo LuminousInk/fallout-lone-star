@@ -26,7 +26,7 @@
       "count": 1,
       "rowPatch": true,
       "shots": 4,
-      "seq": 214,
+      "seq": 219,
       "skinned": true,
       "visible": true,
       "raiders": 0,
@@ -85,7 +85,7 @@
       "count": 1,
       "rowPatch": true,
       "shots": 5,
-      "seq": 245,
+      "seq": 250,
       "skinned": true,
       "visible": true,
       "raiders": 0,
@@ -144,7 +144,7 @@
       "count": 1,
       "rowPatch": true,
       "shots": 5,
-      "seq": 224,
+      "seq": 228,
       "skinned": true,
       "visible": true,
       "raiders": 0,
@@ -243,6 +243,7 @@
     "Dispatch and State on every client",
     "Chosen origins and a dry, unpowered settlement",
     "Bounded VFX reuse, expiry and teardown",
+    "Each client simulated 32 simultaneous collapses, capped debris at 24 and recycled it",
     "Daylight clock",
     "Textured first-person mesh on each client",
     "Sprint replicated",
@@ -292,5 +293,5 @@
   "booted": true,
   "expected": 4,
   "stage": "complete",
-  "seconds": 56
+  "seconds": 59
 }

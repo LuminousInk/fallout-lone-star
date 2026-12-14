@@ -2,6 +2,16 @@
 
 ## Monday, December 14 · Pacific
 
+### 01:43 · Power routing, outage recovery and local debris
+
+The [power gallery](Concepts/Roundhouse/Grid.md) follows a staged five-building yard in Studio. No. 6 reaches 44 map units from the turntable. Place a relay to extend that line by 36 units, then upgrade to 44 or 52. These distances and the five-scrap starting price are provisional. Service follows the shortest chain of working relays, then the nearest source and lowest persistent ID. A disconnected generator cannot run a separate grid. The manual well and unpowered shelter still function. The battery is a fixed night source per the supplied catalog. No separate charging inventory is modeled. Earlier distant buildings can need a new relay.
+
+Players see supply lines, the proposed connection, current and night load, and how many other buildings would go offline. The Yard page distinguishes no path, inadequate supply, missing staff and inactive sources. Claude supplied 19 short UI cues and warnings through T3. The first preview showed overlapping warnings on a disconnected site. Removed the repeated reason and verified both states at 812 × 623. Reinforced walls now require the governor.
+
+The dedicated QA session validated 17 MW by day and 16 at night. Disabling the relay dropped the forge, freed its worker and cut supply to 12. Repair, tier upgrade, export, import, destruction and replacement all restored the correct connections. Five fragments were visible after the relay fell and zero remained after expiry. Two and four Studio clients passed 48 checks each, including a 32-collapse burst capped at 24 pieces per client. The local release checks added 6,080 comparisons between predicted and committed allocations. The complete game is still in production.
+
+**Next.** Preserve field cases over a same-day reload or breach. Keep spawns clear of buildings. Exercise the first day's economy on all three difficulties and continue the map migration. The independent Claude review for the 01:00 hour was recorded at 01:10.
+
 ### 01:28 · No. 6, the first well and five construction radii
 
 [Seven Studio captures](Concepts/Roundhouse/No6.md) show the fixed switcher in the turntable pit, the new governor gauge, bay lights, strung bulbs, twin vents, the four outer lights and the Yard screen. Dustbowl is a test name. Local Studio rendered every frame. No cloud resources were needed. The train, signs, cab, running gear, rolled hood and outer lighting were built in Luau. Claude supplied thirteen revised or new cues through T3. The current manuscript passes 246 cue checks.

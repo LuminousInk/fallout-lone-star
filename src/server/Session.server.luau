@@ -210,7 +210,7 @@ local function sendState(pl,force)
  for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
  s.emit(pl,"State",Stream.encode(q.stream,{
   saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(math.min(phaseEnd,readyAt or phaseEnd)-os.clock())),
-  grid={power=g.power,load=g.load,demand=g.demand,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17]},
+  grid={power=g.power,load=g.load,demand=g.demand,tech=g.tech,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff,forge=g.counts[17]},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
   arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,

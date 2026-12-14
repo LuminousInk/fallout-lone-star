@@ -188,4 +188,5 @@ return table.freeze({
     FAllied7 = "We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger, with the funeral bill beside it.",
     FEnding7 = "Hundred Wells carts water and cash into Big Spring every week. Market stalls multiply faster than anyone planned, and half of them changed hands on a coin.",
     PilotOn = "Roof and well fixed. Work lamps and three bunks are ready.",
+    GridTrip = "Power fault. Some buildings went dark. Check Yard.",
 })

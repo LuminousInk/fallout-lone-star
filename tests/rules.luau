@@ -1,7 +1,7 @@
 local R=require("../src/shared/Rules")
 local C=require("../src/shared/Catalog")
 local p,t=R.player(),R.town()
-assert(#C.locations==7 and #C.buildings==18 and #C.perks==12)
+assert(#C.locations==7 and #C.buildings==19 and #C.perks==12)
 assert(R.capacity(p)==56 and R.health(p)==115)
 assert(R.experience(p,400) and p.level==3 and p.perkPoints==1 and p.xp==120)
 assert(not R.legal(C.buildings,{},1,0,0,0))
@@ -10,7 +10,7 @@ local b={{uid=1,id=1,x=20,z=54,tier=1,r=0}}
 assert(not R.legal(C.buildings,b,1,29,54,0))
 assert(R.legal(C.buildings,b,1,30,54,0))
 assert(not R.legal(C.buildings,b,1,21,59,1))
-for i,id in {10,8,13,6,16,14,17} do table.insert(b,{uid=i+1,id=id,tier=1}) end
+for i,id in {10,8,13,6,16,14,17} do table.insert(b,{uid=i+1,id=id,tier=1,x=i*5,z=18}) end
 local initial=R.grid(t,{},C.buildings,0)
 assert(t.pop==0 and initial.beds==0 and initial.water==0 and initial.power==0 and initial.income==0)
 assert(R.grid(t,b,C.buildings,0).power==0)

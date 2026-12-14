@@ -812,5 +812,80 @@
   "ForgeAction": {
     "max": 18,
     "public": true
+  },
+  "RelayTitle": {
+    "max": 20,
+    "public": true
+  },
+  "RelayInfo": {
+    "max": 32,
+    "public": true
+  },
+  "RelayLocked": {
+    "max": 48,
+    "public": true
+  },
+  "GridLink": {
+    "max": 16,
+    "public": true
+  },
+  "GridLow": {
+    "max": 16,
+    "public": true
+  },
+  "GridStaff": {
+    "max": 16,
+    "public": true
+  },
+  "GridCold": {
+    "max": 16,
+    "public": true
+  },
+  "GridNight": {
+    "max": 16,
+    "public": true
+  },
+  "GridDay": {
+    "max": 16,
+    "public": true
+  },
+  "GridGuide": {
+    "max": 71,
+    "public": true
+  },
+  "GridForecast": {
+    "max": 24,
+    "public": true
+  },
+  "GridLost": {
+    "max": 22,
+    "public": true
+  },
+  "GridPanel": {
+    "max": 59,
+    "public": true
+  },
+  "GridPowered": {
+    "max": 21,
+    "public": true
+  },
+  "GridReach": {
+    "max": 14,
+    "public": true
+  },
+  "GridTrip": {
+    "max": 55
+  },
+  "WallLocked": {
+    "max": 51,
+    "public": true
+  },
+  "GridOffNow": {
+    "max": 10,
+    "public": true
+  },
+  "GridIdle": {
+    "max": 15,
+    "public": true
   }
 }

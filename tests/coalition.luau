@@ -151,7 +151,7 @@ assert(R.structureHP(s.t,C.buildings,2,1)==1008 and R.structureHP(s.t,C.building
 local town=s.t
 town.shed=true town.generator=true town.reactorTier=2 town.scrap=160
 town.maxCore=R.maxCore(town)
-s.b={{id=17,uid=3,tier=1,off=true}}
+s.b={{id=17,uid=3,tier=1,off=true,x=31,z=14}}
 town.pop=1
 s.regrid()
 local function improve(pl,tier) s.manage(pl,"Reactor",{id=tier}) end

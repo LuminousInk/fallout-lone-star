@@ -50,7 +50,7 @@ for seed=start,start+count-1 do
   for j=1,math.random(1,5) do
    local id=math.random(1,#C.buildings)
    local x,z,r=math.random(-radius,radius),math.random(-radius,radius),math.random(0,3)
-   if day>1 and #buildings<90 and R.legal(C.buildings,buildings,id,x,z,r,radius) then
+   if day>1 and #buildings<90 and not R.unlock(town,id) and R.legal(C.buildings,buildings,id,x,z,r,radius) then
     local b={id=id,x=x,z=z,r=r,tier=math.random(1,3),uid=#buildings+1,off=false}
     table.insert(buildings,b)
     assert(not R.legal(C.buildings,buildings,id,x,z,r,radius))

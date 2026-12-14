@@ -240,6 +240,7 @@ function FPS.effect(kind,data)
 		if kind=="Break" then
 			if dist>210 then return end
 			local emitter=sparks(p,rgb(255,178,94),22,1.8,true)
+			if dist<125 and data.width and data.depth then effects:collapse(now,p,data.width,data.depth,data.id) end
 			if emitter then sound(impact,.73,.87,emitter) end
 			if dist<32 then roll+=rand:NextNumber(-.016,.016) end
 			return

@@ -57,6 +57,20 @@ protect(function()
 	assert(#pressure.idle==12 and not pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,2))
 	assert(pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,2,true))
 	pressure:Destroy()
+	local rubble=Pool.new(36,12)
+	for i=1,32 do rubble:collapse(1,Vector3.new(0,3,0),12,10,i%18+1) end
+	assert(rubble.pieces==24 and rubble.created==24)
+	rubble:step(1.08)
+	for part,info in rubble.shards do
+		assert(part.Anchored and not part.CanCollide and not part.CanQuery and part.Position.Y>info.start.Y-.2)
+	end
+	rubble:step(2.95)
+	for part in rubble.shards do assert(part.Transparency>.5 and math.abs(part.Position.Y-.36)<.001) end
+	rubble:step(3.5)
+	assert(rubble.pieces==0 and not next(rubble.live))
+	local pulse=assert(rubble:borrow(Color3.new(),CFrame.new(),Vector3.one,5))
+	assert(pulse.Transparency==0 and pulse.Material==Enum.Material.Neon)
+	rubble:Destroy()
 	local function sample(s)
         if not s.deployed then
             if s.leader or s.town.name~="" then
@@ -258,10 +272,11 @@ local function exercise()
 	assert(leader,"No settlement leader")
 	local first=reports[leader]
 	assert(first.day==1 and first.phase==1 and first.uid==0,"Expected a fresh Studio campaign")
-	all("Chosen origins and a dry, unpowered settlement",6,function(s)
+    all("Chosen origins and a dry, unpowered settlement",6,function(s)
         return s.papers==0 and s.deployed and s.settlement=="Coyote Yard" and s.flag==5 and s.power==0 and s.water==0 and s.pop==0 and s.count==0 and s.class==(if s.leader then 3 else 9)
     end)
 	all("Bounded VFX reuse, expiry and teardown",6,function(s) return s.pool end)
+	table.insert(checks,"Each client simulated 32 simultaneous collapses, capped debris at 24 and recycled it")
 	all("Daylight clock",6,function(s) return s.phase==1 and s.clock>300 and s.clock<=420 end)
 	all("Textured first-person mesh on each client",10,function(s) return s.relic==s.weapon end)
     local catalog=require(rs.Shared.Catalog)

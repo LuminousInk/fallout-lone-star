@@ -17,6 +17,10 @@ From day 3, secure the district and meet the leader with the matching attribute 
 
 With two pacts and a staffed, powered equipment forge, the leader can open Yard at home and spend 60 scrap on the Alloy Core. On day 45 or later the next upgrade costs 90 scrap. The build radius grows from 25 to 45, 70, 95 and finally 120. The entire building has to fit inside the ring.
 
+**Power.** No. 6 serves buildings within 44 m of the turntable center. Open Build to place a 5-scrap relay pole. A pole in range extends service by 36 m. Its two upgrades extend that to 44 and 52 m. Follow the colored lines before placing a workshop. The survey estimates both the current and night loads. Solar panels stop at night and battery banks come on. Yard shows which buildings need power, a connection or a worker.
+
+A broken or disabled relay can strand a whole branch. Build a second route or replace the pole to reconnect it. The manual well still works during an outage. Towns from earlier versions keep their buildings and may need new relays for distant workshops.
+
 Daylight lasts seven minutes and dusk lasts 90 seconds. Unanimous readiness skips either phase. Siege arrivals span three minutes. The crew has to clear the last hostile before dawn.
 
 Tab opens the wrist device. M shows the map, T the yard, B construction, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out. X toggles equipment inspection.

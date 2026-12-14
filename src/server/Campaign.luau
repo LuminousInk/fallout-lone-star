@@ -21,8 +21,8 @@ function Campaign.install(s)
  end
  -- Manual equipment still functions before the locomotive is online.
  -- Decorative fixtures only light up on a live, enabled, staffed circuit.
- local function energize(m,active)
-  local lit=active and R.tier(s.t)>0
+ local function energize(m,active,linked)
+  local lit=active and linked
   if m:GetAttribute("Online")~=active then m:SetAttribute("Online",active) end
   if m:GetAttribute("Powered")==lit then return end
   m:SetAttribute("Powered",lit)
@@ -45,13 +45,23 @@ function Campaign.install(s)
    end
   end
  end
- function s.regrid()
+ function s.regrid(detectFault)
+  local previous=s.grid
   local primed=R.prime(s.t,s.b)
   s.grid=s.energy()
+  local fault=false
   for _,b in s.b do
    local m=s.models[b.uid]
-   if m then energize(m,s.grid.active[b.uid]==true) end
+   if not m then continue end
+   local parent=s.grid.links[b.uid]
+   energize(m,s.grid.active[b.uid]==true,parent~=nil)
+   if R.electric(C.buildings,b.id) then
+    Structures.connect(m,if parent==0 then s.tower else s.models[parent],s.tower)
+    local reason=s.grid.reason[b.uid]
+    if detectFault and previous and previous.active[b.uid] and (reason=="GridLow" or reason=="GridLink") then fault=true end
+   end
   end
+  if fault then s.notice(nil,W.GridTrip) end
   if primed then s.updateYard() s.notice(nil,W.PilotOn) end
  end
  function s.structure(b)
@@ -62,7 +72,8 @@ function Campaign.install(s)
   m:SetAttribute("Building",b.uid)
   m:SetAttribute("Health",b.hp)
   m:SetAttribute("MaxHealth",tierHP(b.id,b.tier))
-  energize(m,s.grid~=nil and s.grid.active[b.uid]==true)
+  if R.electric(C.buildings,b.id) then Structures.socket(m,b.id,C.buildings[b.id]) end
+  energize(m,s.grid~=nil and s.grid.active[b.uid]==true,s.grid~=nil and s.grid.links[b.uid]~=nil)
   m.Parent=s.built
   s.models[b.uid]=m
  end
@@ -71,7 +82,7 @@ function Campaign.install(s)
   local b={uid=s.uid,id=id,x=x,z=z,r=r,tier=1,hp=tierHP(id,1),off=false}
   table.insert(s.b,b)
   s.structure(b)
-  s.regrid()
+  s.regrid(true)
   return b
  end
  function s.remove(b)
@@ -80,8 +91,9 @@ function Campaign.install(s)
   table.remove(s.b,index)
   s.models[b.uid]:Destroy()
   s.models[b.uid]=nil
-  s.all("Break",{position=V(b.x,3,b.z)})
-  s.regrid()
+  local w,d=R.dim(C.buildings[b.id],b.r)
+  s.all("Break",{position=V(b.x,3,b.z),width=w,depth=d,id=b.id})
+  s.regrid(true)
  end
  function s.damageBuilding(b,n)
   if not b then
@@ -211,7 +223,8 @@ function Campaign.install(s)
    end
   elseif act=="Build" and C.buildings[id] and #s.b<90 then
    if not s.int(d.x,-120,120) or not s.int(d.z,-120,120) or not s.int(d.r,0,3) then return end
-   if id>=10 and id<=12 and not t.generator then return s.notice(pl,"Bring No. 6 online at the roundhouse first.") end
+   local blocked=R.unlock(t,id)
+   if blocked then return s.notice(pl,C.copy[blocked]) end
    local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r,R.radius(t),C.copy.RadiusFail)
    if not ok then return s.notice(pl,why) end
    local w,h=R.dim(C.buildings[id],d.r)
@@ -231,8 +244,8 @@ function Campaign.install(s)
     elseif d.mode=="Toggle" then b.off=not b.off
     elseif d.mode=="Upgrade" and b.tier<3 and s.spend(pl,C.buildings[b.id][4]*b.tier) then
       b.tier+=1 b.hp=tierHP(b.id,b.tier) s.structure(b)
-    elseif d.mode=="Remove" and pl==s.leader then t.scrap+=math.floor(C.buildings[b.id][4]*.5) s.remove(b) end
-    s.regrid() break
+    elseif d.mode=="Remove" and pl==s.leader then t.scrap+=math.floor(C.buildings[b.id][4]*.5) s.remove(b) break end
+    s.regrid(true) break
    end end
   elseif act=="Buy" then
    if id==1 and cost(pl,p,22) then p.reserve+=45

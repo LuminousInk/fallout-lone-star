@@ -152,36 +152,105 @@ function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,rad
  end
  return true,"Place"
 end
+-- Circuit nodes live at footprint centers in X/Z. A parent of zero is No. 6.
+-- Tier improvements extend a relay's outbound range. Consumers never bridge a gap.
+R.relay=19
+R.rootReach=44
+function R.reach(tier:number):number return 36+8*(tier-1) end
+function R.electric(rows:any,id:number):boolean
+ return rows[id][7]>0 or (id>=10 and id<=12) or id==R.relay
+end
+function R.unlock(t:any,id:number):string?
+ if id==2 and not t.generator then return "WallLocked" end
+ if id>=10 and id<=12 and not t.generator then return "GovernorHint" end
+ if id==R.relay and R.tier(t)==0 then return "RelayLocked" end
+ return nil
+end
+function R.routes(t:any,buildings:any):any
+ local links:any={}
+ if R.tier(t)==0 then return links end
+ -- Expand one hop at a time. At equal depth choose the closest source,
+ -- then the lowest persistent uid. Reordering a save cannot change a route.
+ local frontier:any={{uid=0,x=0,z=12,reach=R.rootReach}}
+ while #frontier>0 do
+  local queue:any={}
+  for _,b in buildings do
+   if b.off or links[b.uid]~=nil then continue end
+   local best,dist=nil,math.huge
+   for _,node in frontier do
+    local d=(node.x-b.x)^2+(node.z-b.z)^2
+    if d<=node.reach^2 and (d<dist or (d==dist and node.uid<best)) then
+     best,dist=node.uid,d
+    end
+   end
+   if best~=nil then
+    links[b.uid]=best
+    if b.id==R.relay then
+     table.insert(queue,{uid=b.uid,x=b.x,z=b.z,reach=R.reach(b.tier)})
+    end
+   end
+  end
+  frontier=queue
+ end
+ return links
+end
 function R.grid(t:any,buildings:any,rows:any,tech:number):any
  local tier=R.tier(t)
- local g:any={power=0,load=0,demand=0,water=0,food=if tier>=1 then 3 else 0,beds=if tier>=1 then 3 else 0,income=0,active={},counts=table.create(18,0),staff=t.pop}
- local total=table.create(18,0)
- for _,b in buildings do if not b.off then total[b.id]+=b.tier end end
+ local links=R.routes(t,buildings)
+ local g:any={power=0,load=0,demand=0,shortfall=0,water=0,food=if tier>=1 then 3 else 0,beds=if tier>=1 then 3 else 0,
+  income=0,active={},reason={},links=links,counts=table.create(#rows,0),staff=t.pop,tech=tech}
+ local queue:any={}
+ local extra=0
+ for _,b in buildings do
+  local id=b.id
+  if b.off then continue end
+  local key
+  if R.electric(rows,id) then
+   if tier==0 then key="GridCold"
+   elseif links[b.uid]==nil then key="GridLink"
+   elseif id>=10 and id<=12 and tier<2 then key="GridCold"
+   elseif id==11 and t.phase==3 then key="GridNight"
+   elseif id==12 and t.phase~=3 then key="GridDay"
+   end
+  end
+  if key then g.reason[b.uid]=key continue end
+  if id==10 then extra+=b.tier*6
+  elseif id==11 then extra+=b.tier*5
+  elseif id==12 then extra+=b.tier*4 end
+  table.insert(queue,b)
+ end
  g.power=R.cores[tier].power
  if tier>=2 then
-  local extra=6*total[10]+(if t.phase==3 then 4*total[12] else 5*total[11])
   g.power=math.floor((g.power+extra)*(1+math.max(0,tech-3)*.04))+(if R.allied(t,5) then 5 else 0)
  end
- local queue={}
- for _,b in buildings do if not b.off then table.insert(queue,b) end end
+ local function priority(id:number):number
+  if t.job==2 and id>=16 and id<=18 then return id-20 end
+  if t.job==3 and id==14 then return 0 end
+  return id
+ end
  table.sort(queue,function(a:any,b:any)
-   local k1,k2=a.id,b.id
-   if t.job==2 then if k1>=16 then k1-=20 end if k2>=16 then k2-=20 end end
-   if t.job==3 then if k1==14 then k1=0 end if k2==14 then k2=0 end end
-   if k1==k2 then return a.uid<b.uid end
-   return k1<k2
+  local k1,k2=priority(a.id),priority(b.id)
+  if k1==k2 then return a.uid<b.uid end
+  return k1<k2
  end)
  for _,b in queue do
   local n=rows[b.id][7]
-  g.demand+=n
-  local staffed=b.id==4 or b.id>=14
-  if g.power-g.load>=n and (not staffed or g.staff>0) then
-   g.active[b.uid]=true
-   g.counts[b.id]+=b.tier
-   g.load+=n
-   if staffed then g.staff-=1 end
+  local staffed=b.id==4 or (b.id>=14 and b.id<=18)
+  if staffed and g.staff==0 then
+   g.reason[b.uid]="GridStaff"
+  else
+   g.demand+=n
+   if g.power-g.load<n then
+    g.reason[b.uid]="GridLow"
+   else
+    g.active[b.uid]=true
+    g.counts[b.id]+=b.tier
+    g.load+=n
+    if staffed then g.staff-=1 end
+   end
   end
  end
+ g.shortfall=math.max(0,g.demand-g.power)
  local s=g.counts
  g.water+=s[8]*4+s[9]*8
  g.food+=s[13]*6
@@ -193,6 +262,29 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  if R.allied(t,4) then g.income+=45 end
  g.production=(if t.generator and R.allied(t,5) then 2 else 1)*(if t.job==2 then 1.5 else 1)
  return g
+end
+-- Preview exactly the same priority pass the server applies. The ghost
+-- always sorts after existing buildings, including after a save import.
+function R.forecast(t:any,buildings:any,rows:any,tech:number,id:number,x:number,z:number):any
+ local uid=1
+ for _,b in buildings do uid=math.max(uid,b.uid+1) end
+ local copy=table.clone(buildings)
+ table.insert(copy,{id=id,x=x,z=z,tier=1,uid=uid})
+ local town=table.clone(t)
+ R.prime(town,copy)
+ local function evaluate(phase:number):any
+  town.phase=phase
+  local g=R.grid(town,copy,rows,tech)
+  local oldTown=table.clone(t)
+  oldTown.phase=phase
+  local before=R.grid(oldTown,buildings,rows,tech)
+  local lost=0
+  for key in before.active do if not g.active[key] then lost+=1 end end
+  return {power=g.power,load=g.load,reason=g.reason[uid],lost=lost,links=g.links,active=g.active}
+ end
+ local now=evaluate(t.phase)
+ local night=if t.phase==3 then now else evaluate(3)
+ return {now=now,night=night,uid=uid}
 end
 function R.wave(day:number,players:number,wealth:number,difficulty:number?):{string}
  local list={}
