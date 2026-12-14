@@ -1,0 +1,113 @@
+{
+  "scope": "Private StudioTestService. One client. Each 60-second burst simulates three nearby players at nine presentation events per second each. Frame times include Studio scheduling and cannot estimate published performance.",
+  "beforeCommit": "89bd750",
+  "before": {
+    "ok": true,
+    "idle": {
+      "p99ms": 69.2,
+      "p95ms": 68,
+      "frames": 46,
+      "activePeak": 0,
+      "maxms": 69.2,
+      "p50ms": 66.7,
+      "emitted": 0
+    },
+    "checks": [
+      "single active overlay and effect root",
+      "teardown",
+      "fallback without mesh",
+      "distant events culled",
+      "bounded effects",
+      "effects retired",
+      "latest rig after churn",
+      "field of view 55",
+      "field of view 105",
+      "menus hide rig",
+      "resume with one rig",
+      "downed",
+      "one replacement rig",
+      "no leftover roots"
+    ],
+    "reusedRig": false,
+    "burst": {
+      "p99ms": 69.1,
+      "p95ms": 68.2,
+      "frames": 898,
+      "activePeak": 102,
+      "maxms": 215.2,
+      "p50ms": 66.7,
+      "emitted": 1620
+    },
+    "graphics": "Enum.SavedQualitySetting.QualityLevel10",
+    "viewport": [
+      1096,
+      623
+    ],
+    "mode": "single Studio test client, three simulated remote streams",
+    "stage": "complete",
+    "alternating": {
+      "frames": 36,
+      "p95ms": 68.8,
+      "maxms": 69.3,
+      "p99ms": 69.3,
+      "distinctRigs": 36,
+      "p50ms": 66.6,
+      "attachments": 36
+    }
+  },
+  "after": {
+    "ok": true,
+    "idle": {
+      "p99ms": 69.2,
+      "p95ms": 68.7,
+      "frames": 46,
+      "activePeak": 0,
+      "maxms": 69.2,
+      "p50ms": 66.5,
+      "emitted": 0
+    },
+    "checks": [
+      "single active overlay and effect root",
+      "teardown",
+      "fallback without mesh",
+      "distant events culled",
+      "bounded effects",
+      "effects retired",
+      "alternating slots reuse exactly two rigs",
+      "latest rig after churn",
+      "field of view 55",
+      "field of view 105",
+      "menus hide rig",
+      "resume with one rig",
+      "downed",
+      "one replacement rig",
+      "no leftover roots"
+    ],
+    "reusedRig": true,
+    "burst": {
+      "p99ms": 69.2,
+      "p95ms": 68.3,
+      "frames": 898,
+      "activePeak": 99,
+      "maxms": 218.4,
+      "p50ms": 66.6,
+      "emitted": 1620
+    },
+    "graphics": "Enum.SavedQualitySetting.QualityLevel10",
+    "viewport": [
+      1096,
+      623
+    ],
+    "mode": "single Studio test client, three simulated remote streams",
+    "stage": "complete",
+    "alternating": {
+      "frames": 36,
+      "p95ms": 68.3,
+      "maxms": 68.5,
+      "p99ms": 68.5,
+      "distinctRigs": 2,
+      "p50ms": 66.9,
+      "attachments": 36
+    }
+  }
+}

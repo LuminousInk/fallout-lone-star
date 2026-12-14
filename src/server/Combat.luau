@@ -130,7 +130,7 @@ function Combat.install(s)
    Clock.begin(p,q,C.weapons,now)
   elseif act=="Equip" and s.int(d.id,1,p.owned) and d.id~=id then
    p.weapon=d.id q.reloading=nil q.refillSlot=nil
-  elseif act=="Fire" and not q.reloading and p.mags[id]>0 and now>=(q.nextShot or 0)-.025 then
+  elseif act=="Fire" and (d.slot==nil or d.slot==id) and not q.reloading and p.mags[id]>0 and now>=(q.nextShot or 0)-.025 then
    local head=pl.Character and pl.Character:FindFirstChild("Head")
    if not head or typeof(d.origin)~="Vector3" or typeof(d.direction)~="Vector3" then return end
    if not ((d.origin-head.Position).Magnitude<6 and math.abs(d.direction.Magnitude-1)<.05) then return end

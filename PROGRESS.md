@@ -2,6 +2,16 @@
 
 ## Monday, December 14 · Pacific
 
+### 01:10 · First-person input and multiplayer stress
+
+Claude's 01:00 T3 review identified lost rapid slot selections and possible effect starvation. Confirmed the input race against 89bd750. A second press could use the old replicated slot before the next snapshot arrived. The client now navigates from its last request and waits for the matching server acknowledgment before predicting another action. The server retains authority over ownership, selected slot and ammo. Old or refused acknowledgments cannot spend the wrong slot. The offline tests cover 700 delayed acknowledgments plus cancellation, wrapping and rejection.
+
+The review's estimate that three teammates alone would exhaust the 128 effect hosts was too high for our [60-second Studio workload](reports/roundhouse-field.json). The original peaked at 102. Kept a 12-host local reserve because additional NPC traffic can still exhaust a shared pool. Saturation, recycling and expiry passed independently. Recycled one inactive native model after measuring 36 distinct rigs for 36 alternating changes. The same sequence now uses two. The single Studio client recovered from a deliberately missing mesh, a new camera, armor changes, rapid swaps, menus, downing and revival, and removed its temporary UI and effect roots.
+
+Both runs at quality level 10 used 1,620 synthetic peer events. The new run peaked at 99 active effect hosts. The median was 66.6 ms per frame, and the 95th percentile was 68.3 ms, similar to idle and to the old build. This harness sampled about 15 frames per second even when idle. The workload confirms that the new cache bounds object creation. The measured frame rate was unchanged. Foreground hardware frame times and low-quality-device performance remain unverified. Run scripts/field-benchmark.luau only in the already-open dedicated QA copy in edit mode.
+
+The [two-player](reports/roundhouse-coop-2.json) and [four-player](reports/roundhouse-coop-4.json) Studio tests passed 46 checks each. They now cover rapid requests, a refused slot, distant event exclusion, an actual test-player respawn and retained inventory. The hourly review did not assess the complete active manuscript. No player copy changed in this checkpoint.
+
 ### 00:54 · Brazos Scorch production checkpoint
 
 The December 14 build spec and [73-hour workplan](docs/BRAZOS-73H.md) supersede the earlier Big Spring brief and pause on world production. The new deadline is Thursday December 17 at 01:36 Pacific. The existing automation now runs twice an hour, with the independent Claude review once an hour. Keep the original alpha and the D-drive checkpoint at 67e412e6a867. Continue the private branch. The old place, roster and text remain in the player build pending their replacements.

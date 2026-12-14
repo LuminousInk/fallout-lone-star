@@ -8,6 +8,8 @@ local Tween = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local Janitor = require(script.Parent:WaitForChild("Janitor"))
 local EffectPool = require(script.Parent:WaitForChild("EffectPool"))
+local Intent = require(script.Parent:WaitForChild("EquipIntent"))
+local selection=Intent.new()
 local Relics = require(script.Parent:WaitForChild("Relics"))
 local lifecycle,effects
 local Rig = require(script.Parent:WaitForChild("FPSRig"))
@@ -43,7 +45,7 @@ for id,profile in profiles do
 end
 local key = Enum.KeyCode
 local slots={[key.One]=1,[key.Two]=2,[key.Three]=3,[key.Four]=4,[key.Five]=5}
-local ctx, rig, config, hud
+local ctx, rig, parked, config, hud
 local slot, armor = 0, false
 local stamina, ads, dash, duck = 100, 0, 0, 0
 local shoulder, trigger, sprintKey, crouchKey = false, false, false, false
@@ -184,8 +186,8 @@ local function report(profile,at)
 	sound(thud,.41,rate*.73,at)
 	if profile==profiles[4] or profile==profiles[5] then sound(tone,.28,rate*1.1,at,.1) end
 end
-local function transient(c,cf,sz,ttl)
-	return effects:borrow(c,cf,sz,os.clock()+ttl)
+local function transient(c,cf,sz,ttl,priority)
+	return effects:borrow(c,cf,sz,os.clock()+ttl,priority)
 end
 local function sparks(pos,color,count,scale,audio)
 	local part=transient(color,CF(pos),V(.01,.01,.01),if audio then 2.6 else .45)
@@ -202,18 +204,18 @@ local function sparks(pos,color,count,scale,audio)
 	p:Emit(count)
 	return part
 end
-local function tracer(p1,p2,profile)
+local function tracer(p1,p2,profile,priority)
 	local d=(p1-p2).Magnitude
 	if d<.15 then return end
 	local w=if profile==profiles[4] or profile==profiles[5] then .062 else .028
-	local p=transient(profile.color,CF((p1+p2)*.5,p2),V(w,w,d),.14)
+	local p=transient(profile.color,CF((p1+p2)*.5,p2),V(w,w,d),.14,priority)
 	if not p then return end
 	p.Transparency=.22
 	ease(p,.092,{Transparency=1,Size=V(.004,.004,d)})
 end
-local function flash(pos,profile)
+local function flash(pos,profile,priority)
 	local r=.18*profile.kick+.11
-	local p=transient(profile.color,CF(pos),V(r,r,r),.1)
+	local p=transient(profile.color,CF(pos),V(r,r,r),.1,priority)
 	if not p then return end
 	p.Shape=Enum.PartType.Ball
 	p.Transparency=.22
@@ -275,7 +277,7 @@ local function fire(camera,t)
 		return
 	end
 	local cf=camera.CFrame
-	ctx.send("Fire",{origin=cf.Position,direction=cf.LookVector})
+	ctx.send("Fire",{origin=cf.Position,direction=cf.LookVector,slot=slot})
 	expected-=1
 	shotAt=t
 	nextShot=t+config.cooldown
@@ -283,8 +285,8 @@ local function fire(camera,t)
 	local tip=rig.tip.Position
 	local contact=query(camera,350)
 	local target=if contact then contact.Position else cf.Position+cf.LookVector*350
-	tracer(tip,target,config)
-	flash(tip,config)
+	tracer(tip,target,config,true)
+	flash(tip,config,true)
 	report(config)
 	local punch=config.kick*(1-.33*ads)
 	shove=math.min(2.1,shove+punch)
@@ -305,6 +307,7 @@ local function setMovement(running,low)
 end
 local function clearButtons()
 	showKit(false)
+	selection.target=nil
 	trigger,shoulder,sprintKey,crouchKey,buffered=false,false,false,false,0
 end
 local function controls(input,processed)
@@ -314,7 +317,7 @@ local function controls(input,processed)
 	local code=input.KeyCode
 	local kind=input.UserInputType
 	if code==key.X or code==key.ButtonY then
-		if not s.reloading and reloadAt<=0 and not trigger and not shoulder then
+		if not selection.target and not s.reloading and reloadAt<=0 and not trigger and not shoulder then
 			showKit(not inspecting)
 			sprintKey=false
 			buffered=0
@@ -322,25 +325,22 @@ local function controls(input,processed)
 		return
 	end
 	showKit(false)
-	local targetSlot=slots[code]
-	if code==key.ButtonR1 or code==key.ButtonL1 then
-		targetSlot=(slot-1+(if code==key.ButtonR1 then 1 else -1))%math.max(1,s.owned or 1)+1
-	end
-	if targetSlot then
-		if targetSlot~=slot and targetSlot<=(s.owned or 1) then
-			trigger=false
-			buffered=0
-			ctx.send("Equip",{id=targetSlot})
+	local step=if code==key.ButtonR1 then 1 elseif code==key.ButtonL1 then -1 else 0
+	if slots[code] or step~=0 then
+		local request=Intent.request(selection,slot,s.owned or 1,slots[code],step,os.clock())
+		if request then
+			trigger,buffered,swapAt=false,0,selection.started
+			ctx.send("Equip",request)
 		end
 	elseif kind==Enum.UserInputType.MouseButton1 or code==key.ButtonR2 then
 		trigger=true
-		buffered=os.clock()+.105
+		buffered=os.clock()+(if selection.target then .36 else .105)
 	elseif kind==Enum.UserInputType.MouseButton2 or code==key.ButtonL2 then
 		shoulder=true
 		sprintKey=false
 	elseif code==key.R or code==key.ButtonX then
 		local t=os.clock()
-		if config and expected<config.capacity and (s.reserve or 0)>0 and not s.reloading and reloadAt<=0 then
+		if not selection.target and config and expected<config.capacity and (s.reserve or 0)>0 and not s.reloading and reloadAt<=0 then
 			ctx.send("Reload",{})
 			reloadAt,reloadStage,reloadAck=t,0,false
 			sprintKey=false
@@ -387,14 +387,42 @@ local function cameraMode(on,camera,hum)
 	end
 end
 
+-- Keep only one inactive native shell. Remove the mesh clone before parking
+-- so Relics remains the sole owner of its two editable mesh records.
+local function changeRig(id,armored)
+	local nextRig
+	if parked then
+		if parked.id==id and parked.armored==armored then nextRig=parked
+		else parked.folder:Destroy() end
+		parked=nil
+	end
+	if rig then
+		if rig.core.Parent==rig.folder then
+			rig.folder.Parent=nil
+			local part=rig.core:FindFirstChild("Relic")
+			if part then part:Destroy() end
+			parked=rig
+		else rig.folder:Destroy() end
+	end
+	if nextRig then
+		Relics.attach(nextRig.core,id)
+	else
+		nextRig=Rig.new(id,armored)
+		nextRig.id,nextRig.armored=id,armored
+	end
+	return nextRig
+end
 local function equipment(s,t)
 	local id=if profiles[s.weapon] then s.weapon else 1
-	if id~=slot or armor~=(s.armor==true) then
+	local status=Intent.resolve(selection,id,s.equipAck,t)
+	if status=="cancelled" then trigger,buffered=false,0 end
+	local intact=rig and rig.core.Parent==rig.folder
+	if status=="waiting" and intact then return 0 end
+	if not intact or id~=slot or armor~=(s.armor==true) then
 		showKit(false)
-		if rig then rig.folder:Destroy() end
 		slot,armor,config=id,s.armor==true,profiles[id]
-		rig=Rig.new(slot,armor)
-		swapAt=t
+		rig=changeRig(slot,armor)
+		if status~="confirmed" then swapAt=t end
 		lastAmmo,expected,displayCharge=s.ammo or 0,s.ammo or 0,-1
 		reloadAt,reloadStage,reloadAck=-100,0,false
 		sound(thud,.28,1.81)
@@ -465,7 +493,7 @@ local function draw(rawDt)
 	prefs=(ctx.settings and ctx.settings()) or prefs
 	local shakes=clamp(prefs.shake or 1,0,2)
 	local reload=equipment(s,t)
-	local busy=reloadAt>0
+	local busy=reloadAt>0 or selection.target~=nil
 	local root=hum.RootPart
 	local v=if root then root.AssemblyLinearVelocity else Vector3.zero
 	local speed=V(v.X,0,v.Z).Magnitude
@@ -556,15 +584,16 @@ function FPS.stop()
 	Run:UnbindFromRenderStep("DrylineReset")
 	lifecycle:Destroy()
 	if rig then rig.folder:Destroy() end
+	if parked then parked.folder:Destroy() parked=nil end
 	Relics.clear()
-	showKit(false)
+	clearButtons()
 	slot,armor,rig,ctx,hud,lifecycle,effects=0,false,nil,nil,nil,nil,nil
 end
 function FPS.start(context)
 	if ctx then return end
 	ctx=context
 	lifecycle=Janitor.new()
-	effects=lifecycle:Add(EffectPool.new(128),"Destroy")
+	effects=lifecycle:Add(EffectPool.new(128,12),"Destroy")
 	hud=overlay()
 	lifecycle:Add(hud.gui,"Destroy")
 	lifecycle:Add(Input.InputBegan:Connect(controls))

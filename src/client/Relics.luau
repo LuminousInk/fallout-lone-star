@@ -6,7 +6,7 @@ local Encoding=game:GetService("EncodingService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Run=game:GetService("RunService")
 local Relics={}
-local current,previous,request,loading
+local current,previous,request,latest,loading
 local failed={}
 local generation=0
 local finish
@@ -140,7 +140,7 @@ local function work()
 			failed[id]=nil
 			previous,current=current,record
 		end
-		if job.core.Parent and job.core.PrimaryPart then
+		if job==latest and job.core.Parent and job.core.PrimaryPart and not job.core:FindFirstChild("Relic") then
 			local part=current.base:Clone()
 			part.CFrame=job.core.PrimaryPart.CFrame*CFrame.new(current.center)
 			part.Parent=job.core
@@ -150,6 +150,7 @@ local function work()
 end
 function Relics.attach(core,id)
 	request={core=core,id=id,generation=generation}
+	latest=request
 	if not loading then
 		loading=true
 		task.defer(work)
@@ -157,7 +158,7 @@ function Relics.attach(core,id)
 end
 function Relics.clear()
 	generation+=1
-	request=nil
+	request,latest=nil,nil
 	release(previous)
 	release(current)
 	current,previous=nil,nil

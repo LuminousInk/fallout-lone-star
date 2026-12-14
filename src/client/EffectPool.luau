@@ -3,14 +3,15 @@
 local Effects={}
 Effects.__index=Effects
 
-function Effects.new(limit)
+function Effects.new(limit,reserve)
 	local folder=Instance.new("Folder")
 	folder.Name="LocalPulses"
 	folder.Parent=workspace
-	return setmetatable({folder=folder,limit=limit,created=0,live={},idle={}},Effects)
+	return setmetatable({folder=folder,limit=limit,reserve=reserve or 0,created=0,live={},idle={}},Effects)
 end
 
-function Effects:borrow(color,cf,size,expires)
+function Effects:borrow(color,cf,size,expires,priority)
+	if not priority and self.created-#self.idle>=self.limit-self.reserve then return nil end
 	local part=table.remove(self.idle)
 	if not part then
 		if self.created>=self.limit then return nil end

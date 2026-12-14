@@ -48,6 +48,15 @@ protect(function()
 	pool:Destroy()
 	poolCheck=pool.created==0 and pool.folder.Parent==nil
 	for part,child in anchors do assert(not child.Parent and not part.Parent) end
+	local pressure=Pool.new(128,12)
+	for i=1,116 do assert(pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,2)) end
+	assert(not pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,2))
+	for i=1,12 do assert(pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,1,true)) end
+	assert(not pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,1,true))
+	pressure:step(1)
+	assert(#pressure.idle==12 and not pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,2))
+	assert(pressure:borrow(Color3.new(),CFrame.new(),Vector3.one,2,true))
+	pressure:Destroy()
 	local function sample(s)
         if not s.deployed then
             if s.leader or s.town.name~="" then
@@ -97,7 +106,7 @@ protect(function()
 			uid=uid, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
 			off=off,wellSnapshot=wellSnapshot,dropSnapshot=dropSnapshot,
-			pool=poolCheck,clock=s.clock,relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,
+			pool=poolCheck,clock=s.clock,relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,ack=s.equipAck,
 			optics=gui and gui:FindFirstChild("Dryline optics")~=nil or false,
 		})
 	end
@@ -167,7 +176,7 @@ protect(function()
 			end
 			if action=="Fire" then
 				-- Confirm shared visual effects and ammo without hitting anything in town.
-				data={origin=player.Character.Head.Position,direction=Vector3.yAxis}
+				data={origin=player.Character.Head.Position,direction=Vector3.yAxis,slot=data.slot}
 			end
 			dispatch:FireServer(action,data)
 		end)
@@ -320,10 +329,19 @@ local function exercise()
 	-- Dawn's income lets every player buy slot two through the regular store.
 	command("Buy",{id=4})
 	all("Party purchase",7,function(s) return s.owned==2 end)
-	command("Equip",{id=2})
+	command("Equip",{id=2,serial=101})
+	command("Equip",{id=1,serial=102})
+	command("Equip",{id=2,serial=103})
 	local clip=catalog.weapons[2].clip
-	all("Equip slot two",6,function(s) return s.weapon==2 and s.ammo==clip end)
+	all("Three rapid swaps acknowledge only the final choice for play",6,function(s)
+		return s.ack==103 and s.weapon==2 and s.ammo==clip
+	end)
 	all("Textured alternate slot on each client",10,function(s) return s.relic==2 end)
+	command("Fire",{slot=1})
+	command("Equip",{id=5,serial=104})
+	all("Wrong-slot action and unowned request leave the current slot unchanged",6,function(s)
+		return s.ack==104 and s.weapon==2 and s.ammo==clip and s.shots==0
+	end)
 	local initialReserve={}
 	for pl,s in reports do initialReserve[pl]=s.reserve end
 	command("Fire")
@@ -338,6 +356,27 @@ local function exercise()
 	all("Previous mesh and count restored",5,function(s) return s.weapon==2 and s.relic==2 and s.ammo==clip-1 end)
 	command("Reload")
 	all("Full reload",6,function(s,pl) return not s.reloading and s.ammo==clip and s.reserve==initialReserve[pl]-1 end)
+	-- Move one disposable test character outside both endpoint radii.
+	local away
+	for pl in reports do if pl~=leader then away=pl break end end
+	assert(away and away.UserId<0 and test)
+	local char=away.Character
+	local root=char.HumanoidRootPart
+	root.Anchored=true
+	char:PivotTo(CFrame.new(380,95,95))
+	await("Distant client at remote site",6,function() return not reports[away].home end)
+	signal:FireClient(leader,"Fire",{slot=2})
+	all("Local shot and peer events reach nearby crew",6,function(s,pl)
+		return pl==away or (s.shots==n+1 and (pl~=leader or s.ammo==clip-1))
+	end)
+	task.wait(.6)
+	assert(reports[away].shots==n,"Distant event leak")
+	table.insert(checks,"Distant client excluded from both endpoints")
+	away:LoadCharacterAsync()
+	await("Respawn with retained loadout and working optics",12,function()
+		local s=reports[away]
+		return away.Character and away.Character~=char and s.home and s.optics and s.relic==2 and s.weapon==2 and s.ammo==clip
+	end)
 	for i,f in catalog.factions do
 		local rig=workspace.Interactives:FindFirstChild(f.leader)
 		assert(rig and rig.PrimaryPart and #rig:GetDescendants()>45,"Missing emissary "..i)

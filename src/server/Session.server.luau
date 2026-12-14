@@ -212,7 +212,7 @@ local function sendState(pl,force)
   saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(math.min(phaseEnd,readyAt or phaseEnd)-os.clock())),
   grid={power=g.power,load=g.load,demand=g.demand,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
-  owned=p.owned,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
+  owned=p.owned,equipAck=q.equipAck,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
   arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,
   car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo} or nil,
  },force))
@@ -243,7 +243,19 @@ remote.OnServerEvent:Connect(function(pl,action,d)
   if action=="Drive" then s.vehicle(pl,d) end
   return
  end
- if acts[action] then s.combat(pl,action,d) return end
+ if acts[action] then
+  s.combat(pl,action,d)
+  if action=="Equip" and s.int(d.serial,1,1000000000) then
+   -- Acknowledge even a denied or unchanged selection with its actual slot.
+   -- Coalesce bursts on the normal state stream after the immediate update.
+   q.equipAck=d.serial
+   if now>=(q.nextEquipUpdate or 0) then
+    q.nextEquipUpdate=now+.08
+    sendState(pl)
+   end
+  end
+  return
+ end
  if now<(q.nextUse or 0) then return end
  q.nextUse=now+.12
  if action=="Identity" and not s.t.won then
