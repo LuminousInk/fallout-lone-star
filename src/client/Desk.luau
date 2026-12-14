@@ -178,7 +178,9 @@ function Desk.new(gui,ctx)
 				chartUpdate(s,true)
 			end
 		elseif page=="Town" then
-			local f=rail(panel,265+#s.buildings*66)
+			local height=265
+			for _,b in s.buildings do height+=if R.plot(b.id) then 101 else 66 end
+			local f=rail(panel,height)
 			local power=R.grid(t,s.buildings,C.buildings,g.tech or 0)
 			label(f,7,0,592,35,string.upper(townName(t)),22,paper,true).TextTruncate=Enum.TextTruncate.AtEnd
 			button(f,615,1,262,31,if s.leader and not t.won then "EDIT NAME AND FLAG" else "VIEW YARD COLORS",function() api.open("Identity") end)
@@ -199,9 +201,11 @@ function Desk.new(gui,ctx)
 				label(f,597,173,278,23,upgrade.item,15,amber,true,center)
 				button(f,597,197,278,33,C.copy.ForgeAction.."   /   "..upgrade.cost.." SCRAP",send("Reactor",tier+1),available)
 			end
-			for i,b in s.buildings do
+			local top=243
+			for _,b in s.buildings do
 				local row=C.buildings[b.id]
-				local y=243+(i-1)*66
+				local y=top
+				top+=if R.plot(b.id) then 101 else 66
 				rect(f,5,y,866,1,dim,.21)
 				label(f,8,y+2,344,30,row[1].."   T"..b.tier.."   ["..b.x..", "..b.z.."]",17,paper,true)
 				local on=table.find(s.online,b.uid)~=nil
@@ -213,6 +217,24 @@ function Desk.new(gui,ctx)
 					button(f,353,y+13,122,36,"Repair",send("Service",b.uid,"Repair"))
 					button(f,485,y+13,122,36,C.copy.CargoMove,function() ctx.place(R.cargo,b) end,true)
 					continue
+				end
+				if R.plot(b.id) then
+					if b.tier==3 then
+						label(f,8,y+56,695,30,C.copy.PlotMax,16,green)
+					else
+						local reason=power.plots[b.uid]
+						local working=reason=="PlotProgress"
+						local tint=if working then green elseif b.assigned then amber else dust
+						local steps=R.plotDays(b.tier)
+						for k=1,steps do
+							rect(f,9+(k-1)*33,y+69,28,6,tint,if k<=(b.dawns or 0) then 0 else .73)
+						end
+						local message=if working then C.copy.PlotProgress elseif reason then C.copy[reason] else C.copy.PlotHelp
+						label(f,114,y+56,570,30,message,16,tint)
+						label(f,606,y+56,75,30,(b.dawns or 0).." / "..steps,16,tint,true,right)
+						local verb=if b.assigned then "Release" else "Assign"
+						button(f,692,y+55,179,33,C.copy["Plot"..verb],send("Service",b.uid,verb))
+					end
 				end
 				for j,verb in {"Repair","Upgrade","Toggle","Remove"} do
 					local name=if j==2 then (if b.tier>=3 then "Max tier" else "Tier + "..row[4]*b.tier) elseif j==3 then (if b.off then "Enable" else "Disable") else verb
@@ -401,7 +423,7 @@ function Desk.new(gui,ctx)
 		if api.page=="Pacts" then table.insert(serial,table.concat({t.allies or 0,t.sponsored or 0,s.voteCount or 0,s.electorate or s.players,table.concat(p.stats,",")},":")) end
 		if api.page=="Town" then
 			table.insert(serial,table.concat({s.grid.tech or 0,s.grid.power,s.grid.load,s.grid.staff,s.grid.income,t.compact,t.refuge},","))
-			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp)) end
+			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp).."/"..tostring(b.assigned).."/"..(b.dawns or 0)) end
 		end
 		if api.page=="Town" or api.page=="Build" then
 			for _,b in s.buildings do

@@ -99,3 +99,36 @@ for i=1,160 do
  end
 end
 print("PASS circuits, priorities, redundant feeds, isolation, supply and preview comparisons",comparisons)
+
+local permutations=0
+for _,id in {1,2,3,20} do
+ for _,anchor in {1,2,3,20} do
+  for r=0,3 do for old=0,3 do
+   local post=lot(2,anchor,20,60)
+   post.r=old
+   local lots={post}
+   local w,d=R.dim(rows[id],r)
+   local a,c=R.dim(rows[anchor],old)
+   local function clear(x:number,z:number):boolean return R.clear(rows,lots,x,z,w,d) end
+   for _,dir in {-1,1} do
+    local same=(w>d)==(a>c)
+    local nx=post.x+(if same and w<d then 0 else dir*math.ceil((w+a)/2))
+    local nz=post.z+(if not same then math.round((d-c)/2) elseif w<d then dir*math.ceil((d+c)/2) else 0)
+    local x,z,uid=R.snap(rows,lots,id,r,nx+1,nz,1,clear)
+    assert(uid==2 and nx==x and nz==z and clear(x,z))
+    local _,_,own=R.snap(rows,lots,id,r,x,z,2,clear)
+    assert(not own)
+    local _,_,blocked=R.snap(rows,lots,id,r,x,z,1,function() return false end)
+    assert(not blocked)
+    permutations+=1
+   end
+  end end
+ end
+end
+local posts={lot(1,1,20,60)}
+local function allow() return true end
+local _,_,none=R.snap(rows,posts,1,0,34,60,nil,allow)
+assert(not none)
+local _,_,wrong=R.snap(rows,posts,6,0,31,60,nil,allow)
+assert(not wrong)
+print("PASS wall, freight and gate alignment, corners, tow exclusion and blocked snaps",permutations)

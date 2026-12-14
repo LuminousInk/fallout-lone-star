@@ -13,11 +13,11 @@
 	 3 gate (open) 12x3          9 water purifier 9x7   15 clinic 12x9
 	 4 watchtower 9x9           10 generator 7x5        16 ammo factory 10x10
 	 5 arc turret 5x5           11 solar panels 9x7     17 equipment forge 12x10
-	 6 shack 12x10              12 battery bank 6x5     18 garage 16x13
+	 6 homestead 12x10              12 battery bank 6x5     18 garage 16x13
 	19 relay pole 2x2
 
 	Tier 1 = basic, tier 2 = upgraded (lamps, trim, extra plating),
-	tier 3 = fortified (spikes, banners, beacons). All kits stay at 12-55 parts.
+	tier 3 = fortified (spikes, banners, beacons). Coach homes include player-scale interiors.
 ]]
 
 local Structures = {}
@@ -467,121 +467,129 @@ B[5] = function(b, t)
 	end
 end
 
--- 6 SHACK 12x10 ---------------------------------------------------------------------
-B[6] = function(b, t)
-	b:pad(12, 10)
-	b:box("Floor", v(11, 0.2, 8.6), v(0, 0.25, 0), M.WoodPlanks, C.woodDark)
-	local function fw(x0, x1, y0, y1, mat, col)
-		b:box("FrontWall", v(x1 - x0, y1 - y0, 0.3), v((x0 + x1) / 2, (y0 + y1) / 2, -4.15), mat, col)
+-- Retired coach shells sit on cribbing. The open center aisle and doorway
+-- keep the same clearance after both upgrades, even on an occupied lot.
+local function housing(b,t,apartments)
+	local w,d=if apartments then 14 else 12,if apartments then 12 else 10
+	local x,z=w/2-.68,d/2-.94
+	local trim=if apartments then C.brick else C.teal
+	local paint=if t==1 then C.rustDark else trim
+	local dark=if apartments then C.rustDark else C.tealDark
+	local roof=if apartments then 14.94 else 7.92
+	b:pad(w,d,M.Concrete,C.slabDark)
+	b:box("Deck",v(2*x+.6,.34,2*z+.74),v(0,.32,0),M.WoodPlanks,C.wood)
+	b:box("Threshold",v(4.35,.21,.54),v(0,.25,-z-.64),M.DiamondPlate,C.tungsten)
+	b:box("Rear",v(2*x,7.23,.3),v(0,4.09,z),M.WoodPlanks,C.woodDark)
+	local function skin(name,size,point,mat,color,rotate)
+		return b:box(name,size,point,mat,color,rotate,false)
 	end
-	fw(-5.5, -3.2, 0.15, 3.75, M.WoodPlanks, C.wood)
-	fw(-3.2, -1.0, 2.75, 3.75, M.DiamondPlate, C.tealWorn)
-	fw(-1.0, 1.2, 0.15, 3.75, M.DiamondPlate, C.teal)
-	fw(1.2, 4.2, 0.15, 1.1, M.WoodPlanks, C.wood)
-	fw(1.2, 4.2, 2.7, 3.75, M.WoodPlanks, C.wood)
-	fw(4.2, 5.5, 0.15, 3.75, M.DiamondPlate, C.tealWorn)
-	b:window(v(2.7, 1.9, -4.28), 2.9, 1.6)
-	b:box("Shutter", v(1.1, 1.7, 0.08), v(0.6, 1.9, -4.36), M.WoodPlanks, C.tealDark, v(0, 6, 0))
-	b:box("Shutter", v(1.1, 1.7, 0.08), v(4.8, 1.9, -4.36), M.WoodPlanks, C.tealDark, v(0, -6, 0))
-	b:box("DoorLeaf", v(1.9, 2.6, 0.12), v(-3.03, 1.45, -3.21), M.WoodPlanks, C.woodDark, v(0, -80, 0))
-	b:box("WallL", v(0.3, 3.6, 8.6), v(-5.35, 1.95, 0), M.WoodPlanks, C.wood)
-	b:box("WallR", v(0.3, 3.6, 8.6), v(5.35, 1.95, 0), M.DiamondPlate, C.tealWorn)
-	b:box("WallBack", v(10.4, 3.6, 0.3), v(0, 1.95, 4.15), M.DiamondPlate, C.teal)
-	b:box("Patch", v(0.06, 1.4, 2.0), v(-5.52, 1.8, -1.0), M.CorrodedMetal, C.rust, nil, false)
-	b:box("Patch", v(0.06, 1.2, 1.6), v(5.52, 2.2, 1.5), M.DiamondPlate, C.tealPale, nil, false)
-	for _, sx in {-5.45, 5.45} do
-		for _, sz in {-4.4, 4.4} do
-			b:box("CornerPost", v(0.5, 3.9, 0.5), v(sx, 2.0, sz), M.Metal, C.tungstenDark)
+	for _,s in {-1,1} do
+		local xc=s*x
+		local middle=s*(x+2.26)*.5
+		local width=x-2.26
+		b:box("Coach end",v(.25,7.24,2*z+.26),v(xc,4.08,0),M.CorrodedMetal,paint)
+		for _,rib in {-z+.17,z-.17} do
+			skin("Upright",v(.33,roof-.4,.38),v(xc,roof*.5+.17,rib),M.Metal,C.tungstenDark)
+		end
+		skin("Sill",v(.15,.52,2*z),v(s*(x+.17),.94,0),M.Metal,C.tungstenDark)
+		skin("Belt",v(.1,.28,2*z),v(s*(x+.16),5.87,0),M.Metal,C.cream)
+		for _,rib in {-.54,0,.54} do
+			skin("Pressed rib",v(.12,5.58,.18),v(s*(x+.18),3.66,z*rib),M.Metal,paint)
+		end
+		-- Two small glazed windows flank a 4.52-stud clear opening.
+		b:box("Wainscot",v(width,2.85,.28),v(middle,1.9,-z),M.WoodPlanks,paint)
+		b:box("Frieze",v(width,2.1,.28),v(middle,6.65,-z),M.Metal,paint)
+		for _,side in {-1,1} do
+			b:box("Jamb",v(.36,2.31,.28),v(middle+side*(width-.36)/2,4.46,-z),M.Metal,C.tungstenDark)
+		end
+		local glass=b:box("Window",v(width-.68,2.32,.13),v(middle,4.45,-z),M.Glass,C.glass)
+		glass.Transparency=.53 glass.Reflectance=.09
+		skin("Mullion",v(.09,2.42,.14),v(middle,4.46,-z-.11),M.Metal,C.tungsten)
+		skin("Window rail",v(width,.14,.24),v(middle,4.76,-z-.12),M.Metal,C.tungsten)
+		skin("Window sill",v(width+.15,.17,.5),v(middle,3.29,-z-.12),M.Wood,C.wood)
+		skin("Sliding rail",v(.22,6.89,.31),v(s*2.38,3.95,-z-.16),M.Metal,C.tungstenDark)
+		skin("Stripe",v(width-.18,.28,.1),v(middle,5.87,-z-.17),M.Metal,C.cream)
+		if t>1 then
+			skin("Skirt",v(width-.12,1.14,.16),v(middle,1.22,-z-.16),M.DiamondPlate,C.tealDark)
+			skin("Visor",v(width+.16,.13,.72),v(middle,5.69,-z-.48),M.Metal,C.sand,v(-16,0,0))
 		end
 	end
-	b:box("Roof", v(12, 0.25, 9.6), v(0, 3.95, 0), M.DiamondPlate, C.teal, v(-2, 0, 0))
-	b:box("RoofLip", v(12, 0.3, 0.2), v(0, 4.0, -4.75), M.Metal, C.tungsten, nil, false)
-	b:box("RoofPatch", v(3, 0.06, 2.2), v(-3, 4.12, 1.5), M.CorrodedMetal, C.rust, v(-2, 0, 0), false)
-	b:box("RoofPatch", v(2.4, 0.06, 2.0), v(3.5, 4.12, -1), M.DiamondPlate, C.tealPale, v(-2, 0, 0), false)
-	b:cyl("Chimney", 1.9, 0.55, v(3.6, 4.9, 2.2), "y", M.Metal, C.tungstenDark)
-	b:cyl("ChimneyCap", 0.1, 0.85, v(3.6, 5.9, 2.2), "y", M.Metal, C.tungsten, false)
-	b:cyl("WaterTank", 1.8, 1.0, v(-3.4, 4.65, 2.5), "x", M.Metal, C.tealWorn)
-	b:cyl("TankBand", 0.12, 1.06, v(-3.4, 4.65, 2.5), "x", M.Metal, C.tungstenDark, false)
-	for _, x in {-3.8, -0.4} do
-		b:box("PorchPost", v(0.2, 3.1, 0.2), v(x, 1.7, -4.75), M.WoodPlanks, C.woodDark)
+	b:box("Lintel",v(4.54,.52,.25),v(0,7.48,-z),M.Metal,C.tungstenDark)
+	b:sign("Plate",v(3.94,.68,.09),v(0,7.49,-z-.22),if apartments then "LODGINGS" else "DUSTY REST",dark,C.cream)
+	skin("Track",v(2*x+.3,.16,.23),v(0,7.91,-z-.26),M.Metal,C.black)
+	-- A stripped coach has bunks against one wall. Restored homes can
+	-- take a second set. Other fittings remain clear of both approaches.
+	for _,side in {-1,1} do
+		if side==1 and t==1 and not apartments then break end
+		local cx=(x-1.22)*side
+		for i=0,2 do
+			local y=1.01+i*2.15
+			b:box("Berth",v(2.02,.19,5.63),v(cx,y,.25),M.Metal,C.tungstenDark)
+			skin("Quilt",v(1.93,.31,4.67),v(cx,y+.23,-.15),M.Fabric,if i==1 then C.brick else C.tealWorn)
+			skin("Pillow",v(1.74,.37,1.03),v(cx,y+.3,2.49),M.Fabric,C.cream)
+		end
+		for _,endZ in {-2.46,2.95} do
+			skin("Bunk post",v(.14,6.25,.14),v(cx-side*.92,3.58,endZ),M.Metal,C.tungsten)
+		end
 	end
-	b:box("Awning", v(3.8, 0.15, 1.0), v(-2.1, 3.35, -4.55), M.DiamondPlate, C.teal, v(-8, 0, 0))
-	b:sign("ShackSign", v(2.4, 0.5, 0.06), v(-2.1, 2.85, -4.93), "DUSTY REST", C.woodDark, C.cream, nil, M.WoodPlanks)
-	b:box("BenchSeat", v(1.8, 0.18, 0.5), v(3.0, 0.65, -4.7), M.WoodPlanks, C.wood)
-	for _, x in {2.2, 3.8} do
-		b:box("BenchLeg", v(0.15, 0.5, 0.4), v(x, 0.4, -4.7), M.Metal, C.tungstenDark, nil, false)
+	b:lamp("Shade",v(0,7.56,1.6),C.amber,12)
+	if apartments then
+		-- Closed upper coach, timber gallery and a row of dormer lights.
+		b:box("Upper coach",v(2*x,7.04,2*z),v(0,11.17,0),M.WoodPlanks,C.adobe)
+		b:box("Deck band",v(2*x+.55,.39,2*z+.38),v(0,7.99,0),M.Metal,C.tungsten)
+		for i=-2,2 do
+			local wx=i*2.42
+			b:window(v(wx,11.71,-z-.05),1.68,2.34)
+			skin("Transom",v(1.77,.13,.12),v(wx,12.05,-z-.26),M.Metal,C.cream)
+		end
+		for _,side in {-1,1} do
+			for _,station in {-2.85,0,2.85} do
+				b:window(v(side*(x+.02),11.71,station),1.72,2.34,v(0,-90*side,0))
+			end
+			skin("End stripe",v(.15,.53,2*z),v(side*(x+.06),9.2,0),M.Metal,C.brick)
+		end
+		skin("Band",v(2*x,.58,.15),v(0,9.2,-z-.14),M.Metal,C.brick)
+		skin("Awning",v(2*x,.16,.73),v(0,13.23,-z-.52),M.Metal,C.tealDark,v(-11,0,0))
 	end
-	b:box("Cot", v(2.2, 0.35, 1.0), v(3.6, 0.55, 2.9), M.Fabric, C.tealWorn)
-	b:crate(v(-3.4, 0.35, 2.9), 0.9)
-	b:box("TableTop", v(1.4, 0.15, 0.9), v(-3.4, 1.15, 2.9), M.WoodPlanks, C.wood)
-	b:lamp("CeilingLamp", v(0, 3.2, 0), C.amber, 18)
-	if t >= 2 then
-		b:barrel(v(5.2, 0.15, -4.6), C.teal)
-		b:window(v(5.52, 1.9, 0.5), 1.4, 1.1, v(0, -90, 0))
+	-- The shallow rolled roof has a flat center and two folded eaves.
+	b:box("Roof",v(2*x+.88,.32,2*z+.73),v(0,roof,0),M.Metal,C.tungstenDark)
+	skin("Crown",v(2*x+.78,.2,2*z-2.06),v(0,roof+.61,0),M.Metal,C.tungsten)
+	for _,side in {-1,1} do
+		skin("Eaves",v(2*x+.78,.19,1.55),v(0,roof+.4,side*(z-.31)),M.Metal,C.tungsten,v(16*side,0,0))
 	end
-	if t >= 3 then
-		b:beam("Antenna", v(-4.6, 4.1, 3.5), v(-4.4, 6.6, 3.6), 0.08, M.Metal, C.tungstenLight, false)
-		b:lamp("AntennaLamp", v(-4.4, 6.7, 3.6), C.red, 10)
-		for _, x in {-1.2, 0, 1.2} do
-			b:box("Sandbag", v(1.1, 0.45, 0.6), v(x, 0.4, -5.0 + 0.55), M.Fabric, C.sand, nil, false)
+	for i=-2,2 do
+		skin("Roof seam",v(.11,.13,2*z-2),v(i*2.13,roof+.74,0),M.Metal,C.tungstenLight)
+	end
+	b:cyl("Flue",2.5,.52,v(-x+1.5,roof+1.77,z-1.45),"y",M.Metal,C.tungstenDark,false)
+	b:cyl("Collar",.26,.78,v(-x+1.5,roof+2.78,z-1.45),"y",M.Metal,C.copper,false)
+	if t>=2 then
+		local tank=v(x-1.75,roof+1.65,1.36)
+		b:cyl("Cistern",3.49,1.88,tank,"z",M.Metal,C.tealWorn,false)
+		for _,offset in {-1.3,1.3} do
+			b:cyl("Strap",.16,1.95,tank+v(0,0,offset),"z",M.Metal,C.tungstenDark,false)
+		end
+		skin("Drain",v(.21,roof+1.38,.21),v(x+.31,roof*.5+.82,-.63),M.Metal,C.copper)
+		skin("Pipe",v(2.31,.22,.22),v(x-.74,roof+1.45,-.63),M.Metal,C.copper)
+	end
+	if t==3 then
+		skin("Monitor",v(6.1,1.21,3.5),v(-.9,roof+1.3,-.47),M.Metal,C.teal)
+		skin("Clerestory",v(5.7,.72,.14),v(-.9,roof+1.32,-2.24),M.Glass,C.glass)
+		for i=-2,2 do
+			skin("Divider",v(.13,.87,.17),v(-.9+i*1.11,roof+1.32,-2.32),M.Metal,C.tungstenDark)
+		end
+		skin("Cap",v(6.53,.17,3.93),v(-.9,roof+1.97,-.47),M.Metal,C.tungstenLight)
+		for _,s in {-1,1} do
+			local cx=s*(x+2.26)*.5
+			skin("Planter",v(2.4,.62,.72),v(cx,2.9,-z-.54),M.WoodPlanks,C.wood)
+			for i=-1,1 do
+				skin("Succulent",v(.34,.8,.36),v(cx+i*.62,3.35,-z-.56),M.Grass,C.plant,v(0,0,-18*i))
+			end
 		end
 	end
 end
 
--- 7 APARTMENTS 14x12 ----------------------------------------------------------------
-B[7] = function(b, t)
-	b:pad(14, 12)
-	b:box("GroundFloor", v(13, 3.15, 8.2), v(0, 1.725, 1.3), M.Brick, C.adobe)
-	b:box("FloorBand", v(13.4, 0.35, 8.6), v(0, 3.475, 1.3), M.Concrete, C.concrete)
-	b:box("UpperFloor", v(12.6, 3.1, 8.0), v(0, 5.2, 1.3), M.DiamondPlate, C.teal)
-	b:box("Roof", v(13.4, 0.3, 8.6), v(0, 6.9, 1.3), M.Metal, C.tungsten)
-	-- balcony walkway (x -2.4..6.5) and outside stair at the left
-	b:box("Balcony", v(8.9, 0.25, 1.7), v(2.05, 3.55, -3.65), M.DiamondPlate, C.tungsten)
-	for _, x in {-2.2, 2.0, 6.3} do
-		b:box("Column", v(0.35, 3.3, 0.35), v(x, 1.8, -4.35), M.Metal, C.tungstenDark)
-	end
-	b:box("BalconyRail", v(8.9, 0.12, 0.12), v(2.05, 4.65, -4.4), M.Metal, C.tungstenDark, nil, false)
-	b:box("BalconyRail", v(8.9, 0.12, 0.12), v(2.05, 4.15, -4.4), M.Metal, C.tungstenDark, nil, false)
-	for _, x in {-2.3, 0.4, 3.1, 5.8} do
-		b:box("RailPost", v(0.12, 1.0, 0.12), v(x, 4.17, -4.4), M.Metal, C.tungstenDark, nil, false)
-	end
-	for i = 1, 7 do
-		local top = 0.15 + i * 0.5
-		b:box("Step", v(0.64, top - 0.15, 1.6), v(-6.9 + (i - 0.5) * 0.64, 0.15 + (top - 0.15) / 2, -4.2), M.DiamondPlate, C.tungstenLight)
-	end
-	b:beam("StairRail", v(-6.8, 1.1, -4.95), v(-2.6, 4.6, -4.95), 0.1, M.Metal, C.black, false)
-	-- facade
-	b:door(v(0, 1.45, -2.9), 1.6, 2.6, C.tealDark)
-	b:window(v(4.4, 1.9, -2.8), 1.5, 1.2)
-	b:door(v(1.0, 4.95, -2.8), 1.5, 2.5, C.tealWorn)
-	b:window(v(-4.2, 5.2, -2.7), 1.4, 1.2)
-	b:window(v(4.0, 5.2, -2.7), 1.4, 1.2)
-	-- side services
-	for _, z in {1.0, 4.0} do
-		b:box("ACUnit", v(0.5, 0.8, 1.1), v(6.75, 5.0, z), M.Metal, C.tungstenLight)
-	end
-	b:cyl("DrainPipe", 6.7, 0.28, v(6.7, 3.5, -2.6), "y", M.Metal, C.rustDark)
-	-- rooftop sign and tank
-	for _, x in {-3, 3} do
-		b:box("SignLeg", v(0.2, 1.0, 0.2), v(x, 7.55, -2.4), M.Metal, C.tungstenDark)
-	end
-	b:sign("RoofSign", v(6.6, 1.3, 0.15), v(0, 8.0, -2.4), "LODGINGS", C.tealDark, C.amber)
-	b:cyl("RoofTank", 1.6, 1.6, v(-4.5, 8.6, 3.2), "y", M.Metal, C.tealWorn)
-	for _, x in {-5.2, -3.8} do
-		b:box("TankLeg", v(0.2, 1.2, 0.2), v(x, 7.65, 3.2), M.Metal, C.tungstenDark)
-	end
-	if t >= 2 then
-		b:lamp("DoorLamp", v(0, 3.05, -3.1), C.amber)
-		b:lamp("BalconyLamp", v(1.0, 6.4, -3.2), C.amber)
-		b:box("Awning", v(2.2, 0.12, 0.9), v(0, 3.0, -3.3), M.Fabric, C.tealWorn, v(-10, 0, 0), false)
-	end
-	if t >= 3 then
-		b:beam("Antenna", v(4.5, 7.05, 4.0), v(4.5, 9.8, 4.0), 0.1, M.Metal, C.tungstenLight, false)
-		b:lamp("AntennaLamp", v(4.5, 9.9, 4.0), C.red, 12)
-		b:box("DishBase", v(0.8, 0.8, 0.5), v(3.2, 7.45, 4.0), M.Metal, C.tungstenLight)
-		b:box("RoofVent", v(1.2, 0.6, 1.2), v(1.0, 7.35, 3.6), M.Metal, C.tungstenDark)
-	end
-end
+B[6] = function(b,t) housing(b,t,false) end
+B[7] = function(b,t) housing(b,t,true) end
 
 -- 8 WELL 6x6 ---------------------------------------------------------------------------
 B[8] = function(b, t)
@@ -1205,6 +1213,37 @@ function Structures.create(id: number, cf: CFrame, tier: number): Model
 	model:SetAttribute("StructureId", id)
 	model:SetAttribute("Tier", tier)
 	return model
+end
+
+-- Temporary timber staging stays inside the footprint. These pieces
+-- must never intercept a ray, block a door, or change the collision hull.
+function Structures.staging(m,lot,row,active)
+	local previous=m:FindFirstChild("Staging")
+	if not lot.assigned then
+		if previous then previous:Destroy() end
+		return
+	end
+	local key=(lot.dawns or 0)+(if active then 10 else 0)
+	if previous and previous:GetAttribute("Stage")==key then return end
+	if previous then previous:Destroy() end
+	local origin=CFrame.new(lot.x,0,lot.z)*CFrame.Angles(0,lot.r*math.pi/2,0)
+	local b=Builder.new(origin*CFrame.new(row[2]/2-.43,0,0),lot.tier,"Staging")
+	local steel=if active then C.amber else C.rustDark
+	for _,z in {-2,2} do
+		b:box("Upright",v(.15,5.3,.15),v(0,2.65,z),M.Metal,C.tungstenLight)
+		b:box("Cap",v(.22,.34,.22),v(0,5.2,z),M.Metal,steel)
+	end
+	b:box("Brace",v(.1,.14,5),v(.11,1.7,0),M.Metal,C.tungsten,v(-36.87,0,0))
+	b:box("Deck",v(.84,.17,4.6),v(0,3.27,0),M.WoodPlanks,C.wood)
+	b:box("Rail",v(.12,.12,4.1),v(0,4.77,0),M.Metal,steel)
+	for i=1,lot.dawns or 0 do
+		b:box("Salvage",v(.6,.25,3.5-i*.48),v(0,3.23+.26*i,.2),M.WoodPlanks,C.sand)
+	end
+	for _,p in b.model:GetChildren() do
+		p.CanCollide=false p.CanTouch=false p.CanQuery=false
+	end
+	b.model:SetAttribute("Stage",key)
+	b.model.Parent=m
 end
 
 -- Cables are presentation only. The server resolves every connection from

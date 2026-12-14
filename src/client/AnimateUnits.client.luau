@@ -338,7 +338,18 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	)
 	joints.ElbowL.Transform = rot(arm + 0.17 * walk - 0.095 * step + 0.23 * follow, 0, 0)
 	joints.ElbowR.Transform = rot(arm + 0.17 * walk + 0.095 * step - 0.53 * strike + 0.33 * follow, 0, 0)
-	if kind == "Collector" or kind:sub(1, 5) == "Envoy" then
+	if kind == "Worker" and unit:GetAttribute("Worksite") then
+		local clock=now+actor.offset
+		local idle=1-walk
+		local reach=idle*(.5-.5*math.cos(clock*2.3))
+		local turn=idle*math.sin(clock*2.3)
+		joints.Chest.Transform *= rot(-.21*reach,.12*turn,-.06*reach)
+		joints.Head.Transform *= rot(-.16*idle+.07*reach,-.12*turn,0)
+		joints.ArmL.Transform *= rot(.79*idle+.17*reach,-.13*idle,-.17*idle)
+		joints.ElbowL.Transform *= rot(.62*idle-.29*reach,0,0)
+		joints.ArmR.Transform *= rot(.47*idle+.93*reach,.16*idle,.13*idle)
+		joints.ElbowR.Transform *= rot(.81*idle-.68*reach,0,0)
+	elseif kind == "Collector" or kind:sub(1, 5) == "Envoy" then
 		delegation(actor, now, distance, walk, breath, twist)
 	elseif kind == "Warboss" then
 		joints.Crown.Transform = rot(0, 0, 0.054 * twist - 0.08 * step + 0.189 * follow)

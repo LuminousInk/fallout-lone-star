@@ -3,6 +3,7 @@ local W=require(script.Parent.DialogueText)
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
 local Siege=require(script.Parent.Siege)
+local WorkerRoute=require(script.Parent.WorkerRoute)
 local Clock=require(SS.ActionClock)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
@@ -175,12 +176,19 @@ function Combat.install(s)
   elseif act=="Crouch" then q.crouch=d.on==true end
  end
  function s.resetCrew()
-  table.clear(allies) s.friends:ClearAllChildren()
+  local returning={}
+  for _,a in allies do
+   if a.worker and a.seed-9<=s.t.pop and a.m.Parent and a.town==s.t then
+    returning[a.seed]=a
+   else a.m:Destroy() end
+  end
+  table.clear(allies)
   local function add(kind,name,i,worker)
-   local pos=V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*14+13)
+   if worker and returning[i] then table.insert(allies,returning[i]) return end
+   local pos=if worker then V(math.sin(i*1.7)*10,0,math.cos(i*1.7)*5+15) else V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*14+13)
    local m=avatar(kind,pos,s.friends,100)
    m.Name=name
-   local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=pos,worker=worker,seed=i}
+   local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=pos,worker=worker,seed=i,town=s.t}
    table.insert(allies,a)
   end
   for i,u in s.t.crew do add(u.kind,u.name,i,false) end
@@ -211,14 +219,46 @@ function Combat.install(s)
   s.hit(target,math.ceil(amount),nil)
  end
  local towerClocks={}
+ -- Pick the scaffold face first. Check all four sides once per grid
+ -- revision, including neighboring lots and the rim of the flooded pit.
+ local function station(b,start)
+  local row=C.buildings[b.id]
+  for _,side in {0,2,1,3} do
+   local angle=(b.r+side)*math.pi/2
+   local gap=row[if side%2==0 then 2 else 3]/2+1.45
+   local x,z=b.x+math.cos(angle)*gap,b.z-math.sin(angle)*gap
+   local spot=V(x,0,z)
+   local path=WorkerRoute.plan(R,C.buildings,s.b,start,spot)
+   if path then return spot,path end
+  end
+ end
  local function support(dt,now)
   local leader=s.root(s.leader)
   local p=s.people[s.leader]
   local boost=(if s.t.job==4 then 1.45 else 1)*(if p and p.perks[11] then 1.25 else 1)
   for _,a in allies do
    if a.worker then
-    local phase=math.floor(now/7)+a.seed
-    move(a,V(math.sin(phase)*29,0,13+math.cos(phase*2)*15),dt*.25)
+    local job=s.grid.worksites[a.seed-9]
+    if a.grid~=s.grid then
+     a.grid=s.grid
+     a.spot=nil a.path=nil a.waypoint=1
+     a.m:SetAttribute("Worksite",nil)
+     if job then a.spot,a.path=station(job,a.pos) end
+     if not a.spot then a.path=WorkerRoute.plan(R,C.buildings,s.b,a.pos,a.home) end
+    end
+    local point=a.path and a.path[a.waypoint]
+    if point then
+     move(a,point,dt*.39)
+     if dist(a.pos,point)<.1 then a.waypoint+=1 end
+    elseif a.spot then
+     if not a.m:GetAttribute("Worksite") then
+      a.m.PrimaryPart.CFrame=CFrame.lookAt(a.pos,V(job.x,0,job.z))
+      a.m:SetAttribute("Worksite",job.uid)
+     end
+    elseif a.path then
+     local phase=math.floor(now/7)+a.seed
+     move(a,V(math.sin(phase)*11,0,15+math.cos(phase*2)*6),dt*.25)
+    end
     continue
    end
    local goal=a.home

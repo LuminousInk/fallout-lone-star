@@ -53,6 +53,13 @@ function Campaign.install(s)
   for _,b in s.b do
    local m=s.models[b.uid]
    if not m then continue end
+   if R.plot(b.id) then
+    m:SetAttribute("Assigned",b.assigned==true)
+    m:SetAttribute("Dawns",b.dawns or 0)
+    local working=s.grid.plots[b.uid]=="PlotProgress"
+    m:SetAttribute("Developing",working)
+    Structures.staging(m,b,C.buildings[b.id],working)
+   end
    local parent=s.grid.links[b.uid]
    energize(m,s.grid.active[b.uid]==true,parent~=nil)
    if R.electric(C.buildings,b.id) then
@@ -142,6 +149,8 @@ function Campaign.install(s)
   end
   local m=s.models[b.uid]
   if not m then return end
+  local half=if b.assigned then tierHP(b.id,b.tier)*.5 else 0
+  local crossed=b.hp>=half and b.hp-n<half
   b.hp=math.max(0,b.hp-n)
   m:SetAttribute("Health",b.hp)
   if b.hp<=0 then
@@ -154,6 +163,7 @@ function Campaign.install(s)
    smoke.Size=6 smoke.Opacity=.32 smoke.Parent=m.PrimaryPart
    for _,v in m:GetDescendants() do if v:IsA("BasePart") then v.Color=v.Color:Lerp(Color3.fromRGB(45,33,26),.43) end end
   end
+  if crossed and b.hp>0 then s.regrid() end
  end
  local function cost(pl,p,n)
   n=R.price(p,n)
@@ -284,8 +294,16 @@ function Campaign.install(s)
     if b.id==R.cargo and d.mode~="Repair" then return s.notice(pl,C.copy.CargoFixed) end
     if d.mode=="Repair" then repair(pl,b)
     elseif d.mode=="Toggle" then b.off=not b.off
+    elseif d.mode=="Assign" or d.mode=="Release" then
+     if not R.plot(b.id) or b.tier>=3 then return end
+     local assigned=if d.mode=="Assign" then true else nil
+     if b.assigned==assigned then return end
+     b.assigned=assigned
     elseif d.mode=="Upgrade" and b.tier<3 and s.spend(pl,C.buildings[b.id][4]*b.tier) then
-      b.tier+=1 b.hp=tierHP(b.id,b.tier) s.structure(b)
+      b.tier+=1 b.hp=tierHP(b.id,b.tier)
+      b.dawns=nil
+      if b.tier>=3 then b.assigned=nil end
+      s.structure(b)
     elseif d.mode=="Remove" and pl==s.leader then t.scrap+=math.floor(C.buildings[b.id][4]*.5) s.remove(b) break end
     s.regrid(true) break
    end end
@@ -308,6 +326,23 @@ function Campaign.install(s)
    if not t.frame then return s.notice(pl,"Recover the Atlas frame at The Sink") end
    if t.frameTier<3 and s.spend(pl,30+t.frameTier*20) then t.frameTier+=1 p.armor=true s.notice(nil,"Atlas frame • tier "..t.frameTier) end
   elseif act=="Armor" and t.frameTier>0 then p.armor=not p.armor end
+ end
+ -- Settle the last night once. A worker arriving this morning starts
+ -- tomorrow. Never consume shared scrap or repair damage for free.
+ local function develop(g)
+  local upgrades={}
+  for _,b in g.worksites do
+   b.dawns=(b.dawns or 0)+1
+   if b.dawns<R.plotDays(b.tier) then continue end
+   local condition=math.min(1,b.hp/tierHP(b.id,b.tier))
+   b.tier+=1 b.dawns=nil
+   if b.tier==3 then b.assigned=nil end
+   b.hp=math.ceil(condition*tierHP(b.id,b.tier))
+   s.structure(b)
+   table.insert(upgrades,C.buildings[b.id][1].." T"..b.tier)
+  end
+  if #upgrades==0 then return "" end
+  return "   /   "..C.copy.PlotDone.." "..upgrades[1]..(if #upgrades>1 then " +"..(#upgrades-1) else "")
  end
  function s.dawn()
   local t=s.t
@@ -347,11 +382,12 @@ function Campaign.install(s)
     if chief and chief.caps>=12 then chief.caps-=12 else table.remove(t.crew,i) s.notice(nil,"An unpaid guard has left") end
    end
   end
+  local built=develop(g)
   s.resetCrew()
   s.restocks()
   s.regrid()
   s.updateYard()
-  s.notice(nil,(if wasEmpty and t.pop>0 then W.NewsFirstBand elseif t.day==51 then W.NewsPack else "Day "..t.day.." • "..t.name.." stands").."   +"..(35+g.income).." caps")
+  return (if wasEmpty and t.pop>0 then W.NewsFirstBand elseif t.day==51 then W.NewsPack else "Day "..t.day.." • "..t.name.." stands").."   +"..(35+g.income).." caps"..built
  end
 end
 return Campaign

@@ -242,5 +242,112 @@ assert(rig.gone and #s.b==1 and s.t.scrap==amount)
 local restored=assert(Saves.decode(assert(savedCargo())))
 assert(restored.freight and #restored.buildings==1 and restored.buildings[1].uid~=b.uid)
 print("PASS contested freight tow, collision, damage, destruction and reload")
+-- Assignment is a shared intention. Allocation, dawn work, model swaps,
+-- upgrades, scrapping and save validation go through production functions.
+do
+ s.t=R.town() s.t.shed=true s.t.maxCore=R.maxCore(s.t) s.t.core=s.t.maxCore
+ s.t.reactorTier=1 s.t.scrap=0 s.b={} s.models={} s.uid=0
+ s.restocks=function() end
+ local well=s.place(8,-19,3,0)
+ local home=s.place(6,28,12,0)
+ local function service(member,lot,mode) s.manage(member,"Service",{id=lot.uid,mode=mode}) end
+ local function dawn()
+  s.t.phase=3 s.regrid()
+  assert(not R.finish(s.t,false,false))
+  assert(R.finish(s.t,true,false)) s.dawn()
+ end
+ service("a",home,"Assign") service("b",home,"Assign")
+ assert(home.assigned and s.grid.plots[home.uid]=="PlotStaff" and s.grid.beds==6)
+ dawn()
+ assert(s.t.pop==3 and s.grid.staff==2 and s.t.scrap==6 and not home.dawns)
+ dawn()
+ local initial=s.models[home.uid]
+ assert(home.dawns==1 and home.tier==1 and s.t.scrap==12)
+ service("a",home,"Release") service("b",home,"Release")
+ assert(not home.assigned and s.grid.staff==3)
+ dawn()
+ assert(home.dawns==1 and not home.assigned and home.tier==1)
+ local saved=assert(Saves.decode(assert(savedCargo())))
+ assert(saved.buildings[2].dawns==1 and not saved.buildings[2].assigned)
+ service("b",home,"Assign")
+ local again=assert(Saves.decode(assert(savedCargo())))
+ assert(again.buildings[2].assigned and again.buildings[2].dawns==1)
+ home.dawns=2 assert(not savedCargo()) home.dawns=1
+ home.assigned="true" assert(not savedCargo()) home.assigned=true
+ service("b",home,"Toggle") dawn()
+ assert(home.dawns==1 and s.grid.plots[home.uid]=="PlotOff")
+ service("a",home,"Toggle")
+ s.damageBuilding(home,131)
+ assert(s.grid.plots[home.uid]=="PlotDamage" and s.grid.staff==3)
+ dawn()
+ assert(home.dawns==1 and home.hp==129)
+ home.hp=130
+ local scrap=s.t.scrap
+ dawn()
+ assert(home.tier==2 and home.hp==215 and s.models[home.uid]~=initial)
+ assert(home.assigned and not home.dawns and s.grid.beds==9 and s.t.scrap==scrap+6)
+ dawn() dawn()
+ assert(home.dawns==2 and home.tier==2)
+ dawn()
+ assert(home.tier==3 and not home.dawns and not home.assigned and s.grid.staff==3 and s.grid.beds==12)
+ service("a",home,"Assign") assert(not home.assigned)
+ home.assigned=true assert(not savedCargo()) home.assigned=nil
+ service("a",well,"Assign") dawn()
+ assert(well.dawns==1)
+ service("a",well,"Upgrade")
+ assert(well.assigned and well.tier==2 and not well.dawns and s.grid.water==8)
+ local fort=s.place(1,18,11,1)
+ service("a",fort,"Assign") assert(not fort.assigned)
+ fort.dawns=1 assert(not savedCargo()) fort.dawns=nil
+ -- Staffed shops cannot double-book. Regular jobs win over development.
+ local shop=s.place(14,24,29,0)
+ local farm=s.place(13,-21,34,0)
+ s.t.pop=1
+ for _,lot in {shop,farm} do service("a",lot,"Assign") end
+ assert(s.grid.staff==0 and s.grid.worksites[1]==shop and #s.grid.worksites==1)
+ assert(s.grid.plots[well.uid]=="PlotStaff" and s.grid.active[well.uid] and s.grid.water==8)
+ s.t.pop=2 s.regrid()
+ assert(s.grid.worksites[1]==well and s.grid.worksites[2]==shop and s.grid.plots[farm.uid]=="PlotStaff")
+ farm.z=90 s.regrid()
+ assert(s.grid.plots[farm.uid]=="PlotOff")
+ s.damageBuilding(well,well.hp)
+ assert(not s.grid.plots[well.uid] and s.grid.staff==1 and s.grid.water==0)
+ print("PASS managed lots, save guards, crew contention, dawn gates, voluntary release, repair thresholds and tier output")
+end
+do
+ local Route=module("server/WorkerRoute",env)
+ local vec=rb.Vector3.new
+ local lots={{id=6,r=0,x=28,z=12},{id=8,r=0,x=-19,z=3},{id=20,r=0,x=42,z=21}}
+ local target=vec(35.45,0,12)
+ local function checkPath(start,stop)
+  local path=assert(Route.plan(R,C.buildings,lots,start,stop))
+  local at=start
+  for _,point in path do
+   for k=0,24 do
+    local pos=at:Lerp(point,k/24)
+    assert(R.clear(C.buildings,lots,pos.X,pos.Z,1.83,1.83))
+    assert(not R.yardObstacle(pos.X,pos.Z,1.83,1.83))
+   end
+   at=point
+  end
+  assert((at-stop).Magnitude<.01)
+  return #path
+ end
+ for seed=10,14 do
+  local start=vec(math.sin(seed*1.7)*10,0,math.cos(seed*1.7)*5+15)
+  checkPath(start,vec(-14.55,0,3))
+  assert(checkPath(start,target)>=2)
+  checkPath(target,start)
+ end
+ local start=vec(0,0,14)
+ assert(not Route.plan(R,C.buildings,lots,start,vec(28,0,12)))
+ assert(not Route.plan(R,C.buildings,lots,start,vec(0,0,-44)))
+ for _,side in {-1,1} do
+  table.insert(lots,{id=1,r=0,x=0,z=14+side*6})
+  table.insert(lots,{id=1,r=1,x=side*6,z=14})
+ end
+ assert(not Route.plan(R,C.buildings,lots,start,target))
+ print("PASS paths from all five worker slots around occupied lots, pit rejection, return and sealed route")
+end
 t.won=true assert(not R.available(t,C.factions[7]))
 print("PASS seven leaders, 5040 signing orders, co-op voting, legacy migration, save validation and stacked bonuses")

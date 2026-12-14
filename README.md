@@ -17,6 +17,10 @@ Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use th
 
 In **Build**, select **Tow** beside the coordinates of either existing freight container, rotate with **R**, then click an open spot. Towing costs no scrap. The starting work area for freight extends to 55 studs. The building radius overtakes it once the governor is installed. The turntable has eight ramps for anyone who slips into the water.
 
+**Set a crew to work.** Open **Yard** with **T** and scroll to a home, water supply, greenhouse or shop. Choose **Assign worker**. One settler brings the building to tier 2 in two working dawns, then tier 3 in three more. A shop uses its regular operator. Other projects use idle residents. Keep the building online and at least half repaired. You can queue work before anyone arrives, release the worker without losing progress, or pay scrap to finish the current tier immediately.
+
+**Line up defenses.** Place a wall, gate or container close to the end of another piece to join them. Use **R** to turn a corner. Hold **Shift** to position a piece freely.
+
 From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. A pact requires more than half of the deployed players. A split ballot stays open for a change of vote. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
 
 With two pacts and a staffed, powered equipment forge, the leader can open Yard at home and spend 60 scrap on the Alloy Core. On day 45 or later the next upgrade costs 90 scrap. The build radius grows from 25 to 45, 70, 95 and finally 120. The entire building has to fit inside the ring.

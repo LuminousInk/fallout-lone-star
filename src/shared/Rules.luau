@@ -213,6 +213,39 @@ function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,rad
  if not R.clear(rows,buildings,x,z,w,d,except) or (stock and not R.clear(rows,stock,x,z,w,d)) then return false,"Occupied footprint" end
  return true,"Place"
 end
+-- Place walls, gates and freight in runs or L corners. The survey
+-- suggests an ordinary integer position and the server checks it normally.
+function R.edgePiece(id:number):boolean
+ return id==1 or id==2 or id==3 or id==R.cargo
+end
+function R.snap(rows:any,lots:any,id:number,r:number,x:number,z:number,except:number?,test:(number,number)->boolean):(number,number,number?)
+ if not R.edgePiece(id) then return x,z,nil end
+ local w,d=R.dim(rows[id],r)
+ local bx,bz,uid,best=x,z,nil :: number?,10
+ for _,b in lots do
+  if b.uid==except or not R.edgePiece(b.id) or math.abs(x-b.x)>17 or math.abs(z-b.z)>17 then continue end
+  local a,c=R.dim(rows[b.id],b.r)
+  local dx,dz=math.ceil((w+a)/2),math.ceil((d+c)/2)
+  local function propose(i:number,j:number)
+   local nx,nz=math.round(b.x+i),math.round(b.z+j)
+   local score=(x-nx)^2+(z-nz)^2
+   if score<best and test(nx,nz) then
+    bx,bz,uid,best=nx,nz,b.uid,score
+   end
+  end
+  for direction=-1,1,2 do
+   if (w>d)==(a>c) then
+    if w>d then propose(direction*dx,0) else propose(0,direction*dz) end
+   else
+    for side=-1,1,2 do
+     propose(direction*dx,side*math.round((d-c)/2))
+     propose(side*math.round((w-a)/2),direction*dz)
+    end
+   end
+  end
+ end
+ return bx,bz,uid
+end
 -- Circuit nodes live at footprint centers in X/Z. A parent of zero is No. 6.
 -- Tier improvements extend a relay's outbound range. Consumers never bridge a gap.
 R.relay=19
@@ -255,11 +288,39 @@ function R.routes(t:any,buildings:any):any
  end
  return links
 end
+-- A resident can improve a home, utility, farm or business. Defensive
+-- pieces, generators, poles and movable freight stay under player control.
+function R.plot(id:number):boolean
+ return (id>=6 and id<=9) or (id>=13 and id<=18)
+end
+function R.plotDays(tier:number):number return tier+1 end
+local function allocatePlots(g:any,t:any,buildings:any,rows:any)
+ local plots:any={}
+ for _,b in buildings do
+  if b.assigned and b.tier<3 and R.plot(b.id) then table.insert(plots,b) end
+ end
+ table.sort(plots,function(a:any,b:any) return a.uid<b.uid end)
+ for _,b in plots do
+  -- The regular operator can improve their own shop. Other lots may
+  -- only use people left over after production and defense staffing.
+  local needsWorker=b.id<14
+  local key
+  if not g.active[b.uid] then key=if g.reason[b.uid]=="GridStaff" then "PlotStaff" else "PlotOff"
+  elseif b.hp*2<R.structureHP(t,rows,b.id,b.tier) then key="PlotDamage"
+  elseif needsWorker and g.staff<=0 then key="PlotStaff"
+  else
+   if needsWorker then g.staff-=1 end
+   table.insert(g.worksites,b)
+   key="PlotProgress"
+  end
+  g.plots[b.uid]=key
+ end
+end
 function R.grid(t:any,buildings:any,rows:any,tech:number):any
  local tier=R.tier(t)
  local links=R.routes(t,buildings)
  local g:any={power=0,load=0,demand=0,shortfall=0,water=0,food=if tier>=1 then 3 else 0,beds=if tier>=1 then 3 else 0,
-  income=0,active={},reason={},links=links,counts=table.create(#rows,0),staff=t.pop,tech=tech}
+  income=0,active={},reason={},plots={},worksites={},links=links,counts=table.create(#rows,0),staff=t.pop,tech=tech}
  local queue:any={}
  local extra=0
  for _,b in buildings do
@@ -311,6 +372,7 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
    end
   end
  end
+ allocatePlots(g,t,buildings,rows)
  g.shortfall=math.max(0,g.demand-g.power)
  local s=g.counts
  g.water+=s[8]*4+s[9]*8

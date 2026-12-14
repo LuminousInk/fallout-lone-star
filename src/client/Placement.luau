@@ -109,8 +109,8 @@ local function ghost(a)
 			mark(CF(i*(w/2-.53),.32,j*d/2),V(1.18,.14,.185),.04)
 			mark(CF(i*w/2,.32,j*(d/2-.43)),V(.185,.14,.94),.04)
 		end
-		-- +Z is the front of Dryline's street-facing structures.
-		mark(CF(i*.56,.28,d/2+.86)*A(0,i*.62,0),V(1.45,.084,.233),.08)
+		-- The entrance is on local -Z. Keep the chevron at the doorway.
+		mark(CF(i*.56,.28,-d/2-.86)*A(0,-i*.62,0),V(1.45,.084,.233),.08)
 	end
 	a.glow,a.guides,a.ghost=glow,guides,frame
 end
@@ -287,7 +287,21 @@ local function point(a,mouse)
 		x,z=if x<0 then -19 else 19,3
 	end
 	local s=ctx.state()
+	local snap,free
+	if s and Rules.edgePiece(a.id) then
+		free=Input:IsKeyDown(key.LeftShift) or Input:IsKeyDown(key.RightShift)
+		if not free then
+			local except=a.source and a.source.uid
+			local radius=if a.source then Rules.towRadius(s.town) else Rules.radius(s.town)
+			x,z,snap=Rules.snap(rows,s.buildings,a.id,a.r,x,z,except,function(nx,nz)
+				return Rules.legal(rows,s.buildings,a.id,nx,nz,a.r,radius,nil,s.cachePads,false,except)
+			end)
+		end
+	end
 	local valid,reason,cost=legal(a,s,x,z)
+	if valid and (free or snap) then
+		reason=if free then Catalog.copy.BuildFree else Catalog.copy.BuildSnap
+	end
 	local forecast=project(a,s,x,z,valid and not a.source)
 	if forecast and forecast.hint then
 		reason=forecast.hint

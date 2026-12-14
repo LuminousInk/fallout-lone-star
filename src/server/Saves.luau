@@ -253,6 +253,12 @@ local function clean(record: any): any
 			off = raw.off == true,
 		}
 		check(raw.off == nil or type(raw.off) == "boolean", "power switch")
+		check(raw.assigned==nil or type(raw.assigned)=="boolean","plot assignment")
+		if raw.assigned or raw.dawns~=nil then
+			check(Rules.plot(b.id) and b.tier<3 and b.hp>0,"plot type")
+			if raw.assigned then b.assigned=true end
+			if raw.dawns~=nil then b.dawns=num(raw.dawns,0,Rules.plotDays(b.tier)-1,"plot dawns") end
+		end
 		check(not seen[b.uid], "duplicate uid")
 		seen[b.uid] = true
 		check(raw.legacy==nil or type(raw.legacy)=="boolean","legacy footprint")

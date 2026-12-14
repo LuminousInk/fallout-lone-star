@@ -84,12 +84,13 @@ protect(function()
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local uid,visible,well,off=0,false,0,false
 		local freight,cargo=0,nil
+		local assigned,dawns=false,0
 		for _,b in s.buildings do
 			if b.id==20 then
 				freight+=1
 				if not cargo or b.uid<cargo.uid then cargo=b end
 			end
-			if b.id==8 then well=b.uid off=b.off==true end
+			if b.id==8 then well=b.uid off=b.off==true assigned=b.assigned==true dawns=b.dawns or 0 end
 			if b.id==1 and b.x==18 and b.z==11 and b.r==1 then uid=b.uid end
 		end
 		local built = workspace:FindFirstChild("Construction")
@@ -124,7 +125,7 @@ protect(function()
 			skinned=face~=nil and face:IsA("Bone") and mesh:IsA("MeshPart") and not mesh.CanQuery and mesh:GetAttribute("Triangles")>6000,agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
 			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings-freight,freight=freight,cargo=cargo,
-			uid=uid, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
+			assigned=assigned,dawns=dawns,spare=s.grid.staff,uid=uid, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
 			off=off,wellSnapshot=wellSnapshot,dropSnapshot=dropSnapshot,coreTier=s.town.reactorTier,beds=s.grid.beds,
 			pool=poolCheck,clock=s.clock,relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,ack=s.equipAck,
@@ -386,6 +387,13 @@ local function exercise()
 		return s.cacheCount==3 and s.scrap>=14 and s.scrap<=21 and s.scrap==reports[leader].scrap
 	end)
 	local afterPickup=reports[leader].scrap
+	-- Other players may see the first change before their own identical
+	-- request is processed. Space ordinary actions past the server cooldown.
+	task.wait(.37)
+	command("Service",{id=well,mode="Assign"})
+	all("Crew can queue one well project before settlement without losing water",6,function(s)
+		return s.assigned and s.dawns==0 and s.water==4 and s.scrap==afterPickup
+	end)
     local phase=reports[leader].phase
 	-- Use the real player vote for all preparation phases. Only the completed
 	-- siege timer below is advanced by Studio's test hook.
@@ -405,7 +413,7 @@ local function exercise()
 	task.wait(.32)
 	signal:FireClient(leader,"RejoinRaid",{})
 	all("All clients rebase on the saved raid and construction",10,function(s)
-		return s.restored and s.phase==3 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.power==4 and s.coreTier==1 and s.uid==builtUid and s.visible
+		return s.restored and s.assigned and s.dawns==0 and s.phase==3 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.power==4 and s.coreTier==1 and s.uid==builtUid and s.visible
 	end)
 	all("Used case stays empty through raid import",5,function(s) return s.cacheCount==3 and s.scrap==afterPickup end)
 	all("Freight survives saved raid",5,function(s)
@@ -415,8 +423,22 @@ local function exercise()
 	all("Day two income and persistent wall",8,function(s)
 		return s.day==2 and s.pop==3 and s.market and s.phase==1 and s.caps>first.caps and s.uid==builtUid and s.visible
 	end)
+	all("Recruits staff the restored well without backdating their first shift",6,function(s)
+		return s.assigned and s.dawns==0 and s.spare==2
+	end)
+	task.wait(.37)
+	command("Service",{id=well,mode="Release"})
+	all("Concurrent release returns one worker",6,function(s)
+		return not s.assigned and s.spare==3 and s.water==4
+	end)
+	task.wait(.37)
+	command("Service",{id=well,mode="Assign"})
+	all("Concurrent assignment consumes one worker",6,function(s)
+		return s.assigned and s.spare==2 and s.water==4
+	end)
 	-- Dawn's income lets every player buy slot two through the regular store.
 	all("New day replaces yard stock",5,function(s) return s.cacheCount==1 end)
+	task.wait(.45)
 	for pl,s in reports do
 		if s.owned<2 then signal:FireClient(pl,"Buy",{id=4}) end
 	end
@@ -494,6 +516,9 @@ local function exercise()
 			return if phase==4 then s.day==3 and s.phase==1 else s.day==2 and s.phase==phase
 		end)
 	end
+	all("One completed dawn replicated across the party",6,function(s)
+		return s.assigned and s.dawns==1 and s.water==4 and s.spare==2
+	end)
 	command("Vote",{id=6})
 	task.wait(.55)
 	all("Reject an unsponsored vote",4,function(s) return s.pactVote==0 and s.primary==0 end)

@@ -62,7 +62,7 @@ require(script.Parent.FieldPapers).install(s)
 local phaseEnd,readyAt=0,nil
 local siegeQueue,spawnAt={},0
 local raidPausedAt=nil
-local function newPhase(phase,raid,preparation)
+local function newPhase(phase,raid,preparation,dawnNews)
  readyAt=nil
  raidPausedAt=nil
  s.t.phase=phase
@@ -82,7 +82,7 @@ local function newPhase(phase,raid,preparation)
   spawnAt=os.clock()
   s.notice(nil,W.NewsSiege)
  elseif phase==2 then s.notice(nil,W.NewsSunset)
- elseif phase==1 then s.notice(nil,W.NewsDaylight) end
+ elseif phase==1 then s.notice(nil,dawnNews or W.NewsDaylight) end
  s.regrid()
 end
 local function snapshot()
@@ -306,7 +306,9 @@ local function siege(now)
    s.clearEnemies() newPhase(1) s.updateYard()
    s.notice(nil,s.t.name..W.NewsVictory)
   else
-   s.dawn() newPhase(1)
+   -- Do not overwrite first arrivals or completed work with the generic sunrise hint.
+   local news=s.dawn()
+   newPhase(1,nil,nil,news)
   end
   task.spawn(writeCampaign)
  end

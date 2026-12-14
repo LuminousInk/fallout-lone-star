@@ -915,5 +915,49 @@
   "CargoFixed": {
     "max": 53,
     "public": true
+  },
+  "PlotAssign": {
+    "max": 16,
+    "public": true
+  },
+  "PlotRelease": {
+    "max": 16,
+    "public": true
+  },
+  "PlotHelp": {
+    "max": 61,
+    "public": true
+  },
+  "PlotProgress": {
+    "max": 25,
+    "public": true
+  },
+  "PlotOff": {
+    "max": 38,
+    "public": true
+  },
+  "PlotStaff": {
+    "max": 36,
+    "public": true
+  },
+  "PlotDamage": {
+    "max": 40,
+    "public": true
+  },
+  "PlotDone": {
+    "max": 37,
+    "public": true
+  },
+  "PlotMax": {
+    "max": 32,
+    "public": true
+  },
+  "BuildSnap": {
+    "max": 38,
+    "public": true
+  },
+  "BuildFree": {
+    "max": 38,
+    "public": true
   }
 }

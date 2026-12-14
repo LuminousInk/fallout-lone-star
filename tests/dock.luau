@@ -68,3 +68,39 @@ for tier=0,4 do
  end
 end
 print("PASS semicircle, exits, wrecks, inventory and 1,800 spawn checks",depot:GetAttribute("FloorArea"))
+-- Run the same kit used for the translucent survey and live buildings.
+-- Check a full standing approach, the housing envelope and temporary staging.
+local structures=luau.load(fs.readFile("src/server/Structures.luau"),{environment={
+ Instance=rb.Instance,Vector3=rb.Vector3,CFrame=rb.CFrame,Color3=rb.Color3,
+ UDim=rb.UDim,UDim2=rb.UDim2,Enum=rb.Enum,
+},debugName="Structures"})()
+for _,id in {6,7} do
+ local w,d=if id==6 then 12 else 14,if id==6 then 10 else 12
+ local last=0
+ for tier=1,3 do
+  local unit=structures.create(id,rb.CFrame.identity,tier)
+  local n=0
+  for _,p in unit:GetDescendants() do
+   if not p:IsA("BasePart") then continue end
+   n+=1
+   local center=p.CFrame.Position
+   local half=p.Size/2
+   local function flat(a) return rb.Vector3.new(math.abs(a.X),math.abs(a.Y),math.abs(a.Z)) end
+   local extent=flat(p.CFrame.RightVector)*half.X+flat(p.CFrame.UpVector)*half.Y+flat(p.CFrame.LookVector)*half.Z
+   assert(math.abs(center.X)+extent.X<=w/2+.002 and math.abs(center.Z)+extent.Z<=d/2+.002,p.Name)
+   if p.CanCollide and center.Y+extent.Y>.51 and center.Y-extent.Y<7.19 and center.Z-extent.Z<2 then
+    assert(math.abs(center.X)-extent.X>=2.2,"blocked aisle "..p.Name)
+   end
+  end
+  assert(n>last and n<160)
+  last=n
+  local lot={x=0,z=0,r=0,tier=tier,assigned=true,dawns=1}
+  structures.staging(unit,lot,{"",w,d},true)
+  assert(unit.Staging:GetAttribute("Stage")==11)
+  for _,part in unit.Staging:GetChildren() do assert(not part.CanQuery and not part.CanCollide) end
+  lot.assigned=nil
+  structures.staging(unit,lot,{"",w,d},false)
+  assert(not unit:FindFirstChild("Staging"))
+ end
+ print("PASS three housing tiers, clear entry and removable staging",id,last)
+end
