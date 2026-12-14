@@ -38,6 +38,7 @@ for i=2,#plan.wash do
  wash.w=math.min(wash.w,a.width,b.width)
 end
 report.washDrives=0
+report.cityDrives=0
 report.bankSections=#plan.banks
 report.crossings=#plan.fords
 for _,row in Road.slots do
@@ -72,7 +73,7 @@ for _,row in Road.slots do
      report.washDrives+=1
      return
     end
-    report.passes+=1
+    if r==plan.mineral then report.cityDrives+=1 else report.passes+=1 end
     report.studs+=math.round(length)
     report.longest=math.max(report.longest,k*.08)
     return
@@ -104,6 +105,8 @@ for _,row in Road.slots do
  end
  leg(wash,"wash",1)
  leg(wash,"wash",-1)
+ leg(plan.mineral,"city",1)
+ leg(plan.mineral,"city",-1)
  car.m:Destroy()
 end
 local query=OverlapParams.new()
@@ -187,6 +190,6 @@ for _,a in plan.signs do
  for _,row in a.rows do assert(labels[locations[row.target].key]) end
  report.approaches+=1
 end
-report.ok=report.approaches==26 and report.turns==60 and report.washSegments>0 and report.passes==68
+report.ok=report.cityDrives==4 and report.approaches==26 and report.turns==60 and report.washSegments>0 and report.passes==68
  and report.branches==8 and report.washDrives==4 and report.crossings==3 and #report.problems==0
 return game:GetService("HttpService"):JSONEncode(report)

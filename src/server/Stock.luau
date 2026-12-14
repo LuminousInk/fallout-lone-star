@@ -10,7 +10,7 @@ function Stock.fresh(t:any,seed:number):any
  for i=2,#t.claimed do
   if not t.claimed[i] then locks+=flag(Stock.slot(i,1)) end
  end
- return {day=t.day,seed=seed,taken=0,opened=0,locks=locks}
+ return {day=t.day,seed=seed,taken=0,opened=0,locks=locks,raided=0}
 end
 function Stock.validate(raw:any,t:any,legacyCount:number?):any
  if raw==nil then return nil end -- Older FLS2 towns get one fresh inventory.
@@ -38,7 +38,15 @@ function Stock.validate(raw:any,t:any,legacyCount:number?):any
  for i=count+1,#t.claimed do
   if not t.claimed[i] then sealed=bit32.bor(sealed,flag(Stock.slot(i,1))) end
  end
- return {day=t.day,seed=raw.seed,taken=taken,opened=opened,locks=sealed}
+ return {day=t.day,seed=raw.seed,taken=taken,opened=opened,locks=sealed,
+  raided=mask(if raw.raided==nil then 0 else raw.raided,511)}
+end
+function Stock.raided(stock:any,id:number):boolean return bit32.btest(stock.raided or 0,flag(id-1)) end
+function Stock.raid(stock:any,id:number):boolean
+ assert(id>=2 and id<=10 and id%1==0)
+ if Stock.raided(stock,id) then return false end
+ stock.raided=bit32.bor(stock.raided or 0,flag(id-1))
+ return true
 end
 function Stock.taken(stock:any,slot:number):boolean return bit32.btest(stock.taken,flag(slot)) end
 function Stock.sealed(stock:any,slot:number):boolean return bit32.btest(stock.locks,flag(slot)) end

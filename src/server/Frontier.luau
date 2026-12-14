@@ -48,6 +48,7 @@ function Frontier.install(s)
   model.Parent=parent or s.drops
   return model
  end
+ require(script.Parent.Districts).install(s,C,R,Stock,prop)
  function s.revivePrompt(pl)
   local r=s.root(pl)
   if not r then return end
@@ -251,6 +252,7 @@ function Frontier.install(s)
  end
  function s.restocks()
   loot()
+  s.resetDungeons()
   s.clearEnemies(C.patrolZone)
   if not s.t.won and not R.allied(s.t,4) then
    -- Offsets from Wattz Distribution (index 3).

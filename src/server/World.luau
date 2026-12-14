@@ -2295,6 +2295,7 @@ function World.build(previewOnly)
 	backcountry(root,plan)
 	dryWash(root,plan)
 	excursions(root,plan)
+	require(script.Parent.Districts).build(root,locations,plan,shape,sign,tube,model,sandDrift)
 	return station
 end
 

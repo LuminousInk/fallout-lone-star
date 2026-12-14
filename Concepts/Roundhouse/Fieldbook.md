@@ -2,6 +2,36 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Mineral Wells and the northern scarp
+
+The Roundhouse sits near [Strawn and the Palo Pinto Mountains](https://tpwd.texas.gov/state-parks/palo-pinto-mountains/). Distances and district positions are fictional. The resort skyline draws on the [rail and spa history of Mineral Wells](https://www.tshaonline.org/handbook/entries/mineral-wells-tx). Follow the branch from the Fort Phantom–Wattz road into the northeast corner.
+
+![County survey](County.png)
+
+![Mineral Wells and the dry baths in Studio](MineralWells.png)
+
+| Fort Phantom before the extension | Same camera with native terrain |
+|---|---|
+| ![Before](FortRadar.png) | ![After](FortNorth.png) |
+
+![Mission courtyard and quarantine ward](SanSaba.png)
+
+Ground area compares the axis-aligned bounds of each district model against the previous preview. The mission and airfield gained covered yards. The refinery gained cold towers. Player and doorway sizes are unchanged.
+
+| Ground | Area ratio | Guarded interior | Salvage | Scrap | Meds | Rounds | Caps |
+|---|---:|---|---|---:|---:|---:|---:|
+| Mission San Saba | 3.48× | Quarantine | Surgical trays | 8 | 4 | 0 | 15 |
+| Wattz | 3.68× | Dead Returns | Copper windings | 24 | 0 | 18 | 30 |
+| Webb | 3.36× | Hangar C | Flight cases | 15 | 1 | 48 | 22 |
+| Perdido | 3.33× | Cracking House | Nickel catalyst | 34 | 0 | 8 | 32 |
+| Fort Phantom | 3.15× | Radar Plot | Signal relays | 22 | 1 | 36 | 46 |
+| Devil’s Sinkhole | 3.28× | Counting Room | Silver chips | 9 | 0 | 12 | 125 |
+| I-20 Loop | 3.91× | Road Service | Clutch plates | 12 | 0 | 16 | 12 |
+| Rust-Maw | — | Slag Mill | Pressed billets | 45 | 0 | 30 | 50 |
+| Mineral Wells | — | Bath House | Mineral ampoules | 10 | 3 | 6 | 75 |
+
+The party shares one claim per site per game day. The collector gets 45 XP and the listed resources. Named salvage converts immediately. Unclaimed rooms repopulate after a reload. The first interiors share a two-passage layout. The hotel upper floors are scenery.
+
 ## The Roundhouse
 
 Private Roblox Studio play captures. The tracks at left run past the flooded turntable. The road out crosses the flats beyond the ridge.

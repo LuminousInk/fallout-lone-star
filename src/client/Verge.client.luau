@@ -27,6 +27,7 @@ local function index(x,z,u,v,width,road)
  end
 end
 local routes=H.routes(C.locations)
+for _,s in H.mineral().parts do index(s.x,s.z,s.u,s.v,s.w/2,true) end
 for _,r in routes do
  for _,s in r.parts do index(s.x,s.z,s.u,s.v,s.w/2,true) end
 end
@@ -54,6 +55,7 @@ for _,s in survey.lots do
  index(s[1],s[2],s[1]+1,s[2],43)
 end
 local function clear(id,x,z)
+ if x>6200 and z< -6200 then return false end
  if x*x+z*z<865^2 or math.max(math.abs(x),math.abs(z))>8180 then return false end
  for _,p in C.locations do if (x-p.x)^2+(z-p.z)^2<125^2 then return false end end
  for _,p in sites do if (x-p.x)^2+(z-p.z)^2<80^2 then return false end end

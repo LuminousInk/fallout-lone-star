@@ -419,6 +419,11 @@ function Combat.install(s)
      -- The mission patrol used to reach the west bay during an inspection.
      if not siege and R.shopFloor(root.Position.X,root.Position.Z) then continue end
      local r=dist(pos,root.Position)
+     if e.room then
+      local offset=root.Position-e.room
+      if math.abs(offset.X)>25 or math.abs(offset.Z)>27 or math.abs(offset.Y)>10
+       or workspace:Raycast(pos+up*3,plane(root.Position)-pos,e.collision) then continue end
+     end
      if r<nearestDist and (not loop or dist(V(C.locations[8].x,0,C.locations[8].z),root.Position)<21) then nearestDist=r target=plane(root.Position) player=pl end
     end
    end

@@ -6,6 +6,13 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 
 **Terrain comes first.** The dated production windows below are the original plan. Campaign work remains on hold while the map takes priority.
 
+## District follow-up
+
+- [x] Enlarge all seven faction grounds by 3–4 times their former bounding area, preserve door scale and keep the original flags.
+- [x] Add Mineral Wells in the northeast, nine guarded interiors, daily salvage, route QA and a new survey.
+- [ ] Test two players entering and reloading the same dungeon. Diversify floor plans and add more distinct ruins, alleys and trail stops on the long approach.
+- [ ] Profile streaming through the northern pass and city. Break up broad flat courtyards and soften abrupt transitions from sand to limestone.
+
 ## Next terrain pass, in order
 
 - [x] Rebuild the Fort Phantom bend as a native Roblox Terrain test. Start with the [Terrain Editor](https://create.roblox.com/docs/studio/terrain-editor) heightmap and material workflow. Compare [ShiroKSH terrain_generate](https://glama.ai/mcp/servers/ShiroKSH/skills/tools/terrain_generate), [Worldloop](https://worldloop.io/learn/roblox-terrain-generator), [Roblox Build coverage](https://www.theverge.com/games/1051753/roblox-build-ai-game-making-tool-us) and [Nilo MCP](https://mcp.nilo.io/mcp) for repeatable edits on a small private test area.

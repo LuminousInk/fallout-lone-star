@@ -2,6 +2,10 @@
 
 ## Monday, December 14 · Pacific
 
+### 15:55 · Mineral Wells and district expansion
+
+[Survey and Studio captures](Concepts/Roundhouse/Fieldbook.md#mineral-wells-and-the-northern-scarp). The expanded Phantom terrain includes the radar court. Native cliffs now ring Mineral Wells. [Studio ground samples](reports/roundhouse-districts.json) found zero obstructions at 7,395 points. Both voxel patches together took 2.74 seconds to generate in this run. [Vehicle tests](reports/roundhouse-county.json) passed 68 existing trips, four dry wash trips and four new resort road trips. Tests in scripts/dungeons-qa.luau used real geometry and simulated players and guards to check all nine passages, 26 guard spawns, full bags, guard locks, duplicate collection, save validation and dawn. The first test caught a blocked Rust-Maw spawn. Moved it and retested. Server booted without logged errors. Multiplayer balance, final artwork and mobile streaming remain open.
+
 ### 15:40 · Fort Phantom bend
 
 Replaced 23 block ridges in a 2,176 × 2,432 stud area with native terrain during Play. [Compare driver, walking-height and aerial views](Concepts/Roundhouse/Fieldbook.md#fort-phantom-bend--native-terrain-pilot). A dry channel cuts the western slope. The first pass had jagged dark edges, so the second laid a continuous sand bed beneath the hills. The material test caught missing gravel along the creek. All six surface types and tile seams passed after widening the gravel band. The county survey regenerated identically.

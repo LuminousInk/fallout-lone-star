@@ -15,6 +15,18 @@ local function height(x,z)
  assert(hit,"No ground")
  return hit.Position.Y
 end
+report.cityColumns=terrain:GetAttribute("ResortColumns")
+report.cityPeak=terrain:GetAttribute("ResortPeak")
+report.writeSeconds=terrain:GetAttribute("DistrictWriteSeconds")
+local resort=H.mineral()
+for t=0,resort.d,5 do
+ local x,z,dx,dz=H.sample(resort,t)
+ for side=-1,1 do
+  local y=height(x+side*dz*12,z-side*dx*12)
+  if math.abs(y)>.14 then report.blocked+=1 end
+  report.samples+=1
+ end
+end
 local function inside(x,z)
  return x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y
 end

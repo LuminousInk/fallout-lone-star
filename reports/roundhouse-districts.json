@@ -1,0 +1,14 @@
+{
+  "raised": 87,
+  "cityColumns": 113647,
+  "columns": 512036,
+  "crossings": 89,
+  "samples": 7395,
+  "peak": 298.12450922165846,
+  "maxGradeHeight": 0,
+  "writeSeconds": 2.738886699982686,
+  "blocked": 0,
+  "exits": 102,
+  "ok": true,
+  "cityPeak": 195.87217389144968
+}

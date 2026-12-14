@@ -154,7 +154,21 @@ function County.plan(locations)
    table.insert(banks,{section=i,side=side,zone=zone,depth=depth,toe=toe,height=height*slope})
   end
  end
- return {roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,
+ local mineral=Highways.mineral()
+ -- Preserve the random stream for all existing outcrops. Clip after generation.
+ for i=#ridges,1,-1 do
+  local p=ridges[i]
+  local cut=p.x+p.r>6200 and p.z-p.r< -6200
+  if p.x>1600 and p.z< -4200 then
+   for _,s in mineral.parts do
+    local dx,dz=p.x-s.x,p.z-s.z
+    local t=math.clamp(dx*s.dx+dz*s.dz,0,s.d)
+    if (dx-t*s.dx)^2+(dz-t*s.dz)^2<(p.r+40)^2 then cut=true break end
+   end
+  end
+  if cut then table.remove(ridges,i) end
+ end
+ return {fort=locations[6],mineral=mineral,roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,
   signs=Highways.directions(roads),banks=banks,fords=fords,excursions=Highways.excursions(roads)}
 end
 return County

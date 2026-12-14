@@ -189,7 +189,9 @@ function Chart.draw(panel,s,ctx)
  local bed={}
  for i=1,#wash,4 do table.insert(bed,{project(wash[i].x,wash[i].z)}) end
  route(map,bed,"wash")
- for _,road in routes do
+ local chartRoads=table.clone(routes)
+ table.insert(chartRoads,Highways.mineral())
+ for _,road in chartRoads do
   local n=math.ceil(road.d/290)
   local points={}
   for j=0,n do
@@ -198,6 +200,9 @@ function Chart.draw(panel,s,ctx)
   end
   route(map,points,if road.w==17 then "dirt" else "road")
  end
+ local mx,my=project(6900,-6900)
+ rect(map,mx-3,my-3,7,7,dust)
+ label(map,mx-93,my+4,105,18,"MINERAL WELLS",12,dust,true,center)
  for _,site in excursions do
   local x,y=project(site.x,site.z)
   local a,b=project(site.nodes[1].x,site.nodes[1].z)

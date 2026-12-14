@@ -40,6 +40,7 @@ env.script=modules.World
 local rulesModule=game:GetService("ReplicatedStorage").Shared.Rules
 env.require=function(module)
  if module==rulesModule.Parent.Highways or module==rulesModule.Parent.Caprock then return luau.load(module.Source)() end
+ if module==modules.Districts then return luau.load(module.Source,{environment=env,debugName="Districts.luau"})() end
  if module==modules.County then
   return luau.load(module.Source,{environment=env,debugName="County.luau"})()
  end
@@ -165,7 +166,11 @@ print("PASS county ground, open shaft, district anchors and maximum direct trip"
 -- The race strip stays at grade. Check its barriers against the tracks.
 local columns={}
 for _,p in roundtrip.Preview[catalog.locations[8].name]:GetDescendants() do
- if p:IsA("BasePart") then assert(p.CFrame.Y+p.Size.Y/2<8,"Unexpected elevated Loop structure") end
+ if p:IsA("BasePart") then
+  if p.Parent.Name=="ROAD SERVICE" then
+   assert(p.CFrame.Z-catalog.locations[8].z>=32 and p.CFrame.Y+p.Size.Y/2<18,"Garage outside its lot")
+  else assert(p.CFrame.Y+p.Size.Y/2<8,"Unexpected elevated Loop structure") end
+ end
  if p:IsA("BasePart") and p.CanCollide then
   table.insert(columns,p)
  end

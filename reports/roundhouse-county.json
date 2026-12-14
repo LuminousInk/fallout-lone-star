@@ -7,14 +7,15 @@
   "turns": 60,
   "ok": true,
   "maxDeviation": 4.887459754943848,
-  "studs": 365000,
-  "samples": 35302,
+  "cityDrives": 4,
+  "samples": 37256,
   "washSegments": 207,
   "problems": [],
   "longest": 122.8,
   "passes": 68,
   "layoutCount": 21,
-  "branches": 8,
   "turnouts": 113,
+  "branches": 8,
+  "studs": 388964,
   "drifts": 1895
 }

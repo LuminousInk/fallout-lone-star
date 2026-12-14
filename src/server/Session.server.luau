@@ -449,6 +449,7 @@ local function step(dt)
  Lighting.ClockTime=(C.clocks[phase]+alpha*(C.clocks[phase+1]-C.clocks[phase]))%24
  s.tickCars(math.min(dt,.1))
  if deployed and not s.t.won and fight>=.085 then
+  s.tickDungeons()
   s.tickFight(math.min(fight,.25)) fight=0
   -- Resolve the lethal hit before another prompt, repair, save or state
   -- packet can observe a zero-health yard in a still-running siege.

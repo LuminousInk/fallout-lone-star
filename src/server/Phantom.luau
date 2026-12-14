@@ -1,7 +1,7 @@
 --!nonstrict
 -- Fort Phantom test catchment. Distances are studs. The existing floor
 -- supports the roads, so feather the heightfield to zero at every approach.
-local P={west=-2304,east=-128,north=-5504,south=-3072}
+local P={west=-2688,east=-128,north=-6784,south=-3072}
 local min,max,abs,sqrt,clamp=math.min,math.max,math.abs,math.sqrt,math.clamp
 local function rim(x,z)
  return min(x-P.west,P.east-x,z-P.north,P.south-z)
@@ -20,6 +20,10 @@ local function line(lines,x,z,u,v,w)
 end
 function P.prepare(plan)
  local lines,peaks={},{}
+ -- Leave the new radar court level. Taper into the gullies beyond its fence.
+ local site=plan.fort
+ line(lines,site.x-105,site.z-97,site.x+90,site.z-97,66)
+ line(lines,site.x,site.z-80,site.x,site.z+8,80)
  for _,a in plan.segments do
   line(lines,a.x,a.z,a.u,a.v,a.w/2+5)
  end
@@ -96,14 +100,13 @@ function P.prepare(plan)
   end
  end
 end
-function P.write(terrain,plan)
- local tile=P.prepare(plan)
+local function write(terrain,bounds,tile,name)
  local V=Vector3.new
  local M=Enum.Material
  local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone}
  local peak,filled=0,0
- for x=P.west,P.east-128,128 do
-  for z=P.north,P.south-128,128 do
+ for x=bounds.west,bounds.east-128,128 do
+  for z=bounds.north,bounds.south-128,128 do
    local sample=tile(x+64,z+64)
    local heights,colors,top={},{},0
    for i=1,32 do
@@ -112,7 +115,7 @@ function P.write(terrain,plan)
      local h,s=sample(x+4*i-2,z+4*k-2)
      -- A continuous buried layer prevents a vertical voxel lip where
      -- sand meets the lower, drivable stone course.
-     row[k]=max(0,h/4-.56) col[k]=palette[s] or M.Sand
+     row[k]=h/4-.56 col[k]=palette[s] or M.Sand
      top=max(top,h)
      if h>2 then filled+=1 end
     end
@@ -123,7 +126,7 @@ function P.write(terrain,plan)
    local mats,density={},{}
    for i=1,32 do
     local a,b={table.create(32,M.Sand),table.create(32,M.Sand)},{table.create(32,1),{}}
-    for k=1,32 do b[2][k]=min(1,.44+heights[i][k]*4) end
+    for k=1,32 do b[2][k]=clamp(1+heights[i][k],.44,1) end
     for y=1,height do
      local material=table.create(32,M.Sandstone)
      local fill=table.create(32,0)
@@ -141,7 +144,43 @@ function P.write(terrain,plan)
    terrain:WriteVoxels(Region3.new(V(x,-8,z),V(x+128,height*4,z+128)),4,mats,density)
   end
  end
- terrain:SetAttribute("PhantomPeak",peak)
- terrain:SetAttribute("PhantomColumns",filled)
+ terrain:SetAttribute(name.."Peak",peak)
+ terrain:SetAttribute(name.."Columns",filled)
+end
+-- Broken limestone cuestas around the former resort.
+P.resort={west=6272,east=7936,north=-7936,south=-6272}
+function P.resortTile(plan)
+ local b=P.resort
+ return function(cx,cz)
+  local links={}
+  for _,s in plan.mineral.parts do
+   if abs(cx-s.x)<220+s.d and abs(cz-s.z)<220+s.d then table.insert(links,s) end
+  end
+  return function(x,z)
+   local edge=min(x-b.west,b.east-x,z-b.north,b.south-z)
+   local gap=max(abs(x-6900),abs(z+6900))-425
+   if gap<=0 then return 0,0 end
+   for _,s in links do
+    local dx,dz=x-s.x,z-s.z
+    local t=clamp(dx*s.dx+dz*s.dz,0,s.d)
+    gap=min(gap,sqrt((dx-t*s.dx)^2+(dz-t*s.dz)^2)-24)
+   end
+   if gap<=0 then return 0,0 end
+   local fold=math.noise(x/165,z/180,2.7)
+   local cut=math.noise(x/55,z/71,1.3)
+   local grit=math.noise(x/17,z/22,7.7)
+   local scarp=max(x-7440,-z-7460)+fold*165+cut*27+grit*6
+   local wash=ease(abs(math.noise(x/225+cut*.1,z/250,4.7))/.19)
+   local h=(27+fold*42+cut*11+grit*3+85*ease(scarp/73)+54*ease((scarp-126)/75))
+    *(.42+.58*wash)*ease(edge/140)*ease(gap/104)
+   return max(0,h),if h<10 then 1 elseif h<25 then 3 elseif (h+grit*4)%26<7 then 4 else 6
+  end
+ end
+end
+function P.write(terrain,plan)
+ local began=os.clock()
+ write(terrain,P,P.prepare(plan),"Phantom")
+ write(terrain,P.resort,P.resortTile(plan),"Resort")
+ terrain:SetAttribute("DistrictWriteSeconds",os.clock()-began)
 end
 return P

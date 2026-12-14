@@ -61,3 +61,16 @@ for day=1,60 do
  assert(Stock.taken(Stock.validate(stock,town),30))
 end
 print("PASS salvage, 30 stable slots, opened crate recovery and opening budgets",completed)
+
+local town=R.town()
+local ledger=Stock.fresh(town,75)
+ledger.raided=nil
+assert(Stock.validate(ledger,town).raided==0)
+for id=2,10 do
+ assert(Stock.raid(ledger,id) and not Stock.raid(ledger,id))
+ assert(Stock.raided(Stock.validate(ledger,town),id))
+end
+assert(ledger.raided==511 and ledger.taken==0)
+ledger.raided=512
+assert(not pcall(Stock.validate,ledger,town))
+print("PASS district claims and old ledger migration")
