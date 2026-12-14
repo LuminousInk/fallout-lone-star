@@ -530,7 +530,7 @@ local function gradeCrossing(root)
 	end
 end
 
-local function countyRoads(root)
+local function countyRoads(root,plan)
 	local m=model(root,"Farm roads")
 	gradeCrossing(root)
 	-- Use the same count of road sections so the seeded ruins beyond
@@ -600,17 +600,8 @@ local function countyRoads(root)
    part.CastShadow=false
   end
  end
- local function point(i) return V(locations[i].x,0,locations[i].z) end
- for i=2,9 do
-  local p=point(i)
-  local start=if i==5 then V(191,0,102.4) elseif i==8 then V(117,0,93) else p.Unit*math.max(84,p.Magnitude/20-36)
-  link(start,p-p.Unit*28,22)
- end
- -- Keep the bypass north of the open shaft.
- local ring={2,9,6,3,5,7,4,2}
- for i=2,#ring do
-  local a,b=point(ring[i-1]),point(ring[i])
-  link(a-a.Unit*95,b-b.Unit*95,26)
+ for _,s in plan.roads do
+  link(V(s.x,0,s.z),V(s.u,0,s.v),s.w)
  end
 end
 
@@ -1769,6 +1760,80 @@ local function sink(root)
 	tank(m,f*F(-37,2.65,8)*A(.18,.32,1.21),16,9,brick,true)
 end
 
+-- The cars use part bounds for collisions. Keep the layered rock faces solid
+-- and the highway grade open, including off-road cuts between the benches.
+local function backcountry(root,plan)
+ local m=model(root,"Palo Pinto Divide")
+ local beds={
+  [2]={C(181,152,114),M.Limestone},[3]={C(157,133,109),M.Sandstone},
+  [4]={C(193,164,126),M.Sandstone},[5]={C(81,69,62),M.Basalt},
+  [6]={C(147,91,64),M.Sandstone},[7]={C(155,137,109),M.Limestone},
+  [8]={C(143,117,92),M.Rock},[9]={C(112,69,53),M.Slate},
+ }
+ for _,p in plan.ridges do
+  local base=F(p.x,0,p.z)*A(0,p.yaw,0)
+  local r,h=p.r,p.h
+  local col,mat=table.unpack(beds[p.id])
+  local f=base*A(n(-.035,.035),n(-.12,.12),n(-.04,.04))
+  -- A broken talus apron flares out from a tilted ledge on either side.
+  for side=-1,1,2 do
+   local wing=base*angle(if side==1 then 0 else 180)
+   local high=h*n(.4,.74)
+   shape(m,wing*F(0,high*.5-2,-r*.34),V(r*n(.87,1.2),high+4,r*.61),
+    shade(col,n(.84,1.08)),mat,true,"Wedge")
+   local tip=wing*F(r*.51,h*.19-2,r*.06)*A(0,n(.7,1.4),.07)
+   shape(m,tip,V(r*.39,h*.39+5,r*.44),shade(col,.93),mat,true,"Wedge")
+  end
+  shape(m,f*F(0,h*.38-4,0),V(r*1.09,h*.76+8,r*.46),col,mat,true)
+  shape(m,f*F(.04*r,h*.755,0),V(r*1.12,h*.09,r*.5),shade(col,1.16),mat,true)
+  shape(m,f*F(-.09*r,h*.88,0)*angle(4),V(r*.77,h*.24,r*.37),shade(col,.94),mat,true)
+ end
+ local titles={[2]="San Saba", [3]="Wattz", [4]="Webb", [5]="Poseidon", [6]="Phantom", [7]="Shaft 91", [8]="I-20", [9]="Rust-Maw"}
+ for _,p in plan.stops do
+  local id,j=p.id,p.variant
+  local title=titles[id]
+  local lot=model(m,title.." turnout")
+  local a,b=V(p.ax,0,p.az),V(p.x,0,p.z)
+  local f=CFrame.lookAt(b,a)*angle(180)
+  local len=(a-b).Magnitude
+  shape(lot,f*F(0,.025,len/2),V(14,.05,len),dust,M.Ground)
+  shape(lot,f*F(0,.02,2),V(65,.04,49),shade(dust,.92),M.Ground)
+  leanFence(lot,f*F(-30,0,-21),pick(4,9))
+  bareThorn(lot,f*F(28,0,19),n(1.1,2.2))
+  for k=1,4 do
+   local g=f*F((if k%2==0 then -1 else 1)*n(11,18),0,n(22,len-21))
+   tuft(lot,g,n(1,2.3))
+  end
+  if j==0 then
+   shed(lot,f*F(-7,0,-4),title,true)
+   wrecker(lot,f*F(16,0,8)*angle(22),diesel)
+  elseif j==1 then
+   rig(lot,f*F(-18,0,-4)*A(0,.1,.07),if id==6 then 63 else 38,12,4,true)
+   tank(lot,f*F(13,0,-6),11,14,steel,true)
+  elseif j==2 then
+   wrecker(lot,f*F(-12,0,-4)*angle(53),brick)
+   wrecker(lot,f*F(5,0,4)*angle(72),steel)
+   telegraph(lot,f*F(-20,0,10),23,true)
+  else
+   tank(lot,f*F(-12,0,-6),22,17,shade(brick,.92),true)
+   tank(lot,f*F(10,5,-5)*A(0,.12,1.59),15,11,dust,true)
+   drum(lot,f*F(7,0,12))
+  end
+  if id==5 then
+   jack(lot,f*F(31,0,-18)*angle(-15),true)
+  elseif id==2 or id==7 then
+   for k=0,8 do
+    local cf=f*F(-26,0,12)*angle(k*40)*F(0,1.3,4)
+    shape(lot,cf,V(2.7,2.6,1.14),chalk,M.Limestone,true)
+   end
+  elseif id==4 or id==8 then
+   for k=0,6 do
+    shape(lot,f*F(26,0.04,-15+k*5),V(4,.08,2),bone,stone)
+   end
+  end
+ end
+end
+
 function World.build(previewOnly)
 	editPreview=previewOnly==true
 	terrainSeed=19460920
@@ -1779,7 +1844,8 @@ function World.build(previewOnly)
 	local station=Yard.build(root,R.wrecks,editPreview,R.feeder,TrackPlan)
 	plains(root)
 	railroad(root)
-	countyRoads(root)
+	local plan=require(script.Parent.County).plan(locations)
+	countyRoads(root,plan)
 	oilLeases(root)
 	local builders={mission,distribution,field,refinery,relay,sink,interchange,rustmaw}
 	for j,builder in builders do
@@ -1789,6 +1855,7 @@ function World.build(previewOnly)
 	end
 	for _,loc in locations do root[loc.name]:SetAttribute("RegionKey",loc.key) end
 	Embassies.build(root,editPreview)
+	backcountry(root,plan)
 	return station
 end
 

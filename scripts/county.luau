@@ -58,7 +58,11 @@ for _,row in Road.slots do
   local a,b=point(ring[i-1]),point(ring[i])
   pair(a-a.Unit*95,b-b.Unit*95," rim "..i)
  end
+ for _,i in {5,7} do
+  local a,b=point(8),point(i)
+  pair(a-a.Unit*95,b-b.Unit*95," I-20 "..i)
+ end
  car.m:Destroy()
 end
-report.ok=report.passes==60 and #report.problems==0
+report.ok=report.passes==68 and #report.problems==0
 return game:GetService("HttpService"):JSONEncode(report)

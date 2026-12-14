@@ -4,7 +4,7 @@
 
 Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
 
-**Cast exception, December 14.** Diego requested Tripo models for Odessa, Cole and Winona only. The 312th Hellfighters are a concept review only. Preserve the current playable cast. Tripo denied GLB export on the current plan. Keep other modeling on hold and use existing assets for gameplay tests.
+**Map and terrain only until Diego returns.** The separate request for Prioress Dolores is complete in Tripo. Preserve the playable cast. Map work takes priority over the broader checklist below. Check streaming, regional variety and visual navigation next.
 
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
 

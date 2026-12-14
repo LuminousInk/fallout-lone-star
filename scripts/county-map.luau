@@ -1,0 +1,37 @@
+-- Run from the repository root with .tools/luau.exe scripts/county-map.luau
+local locations=require("../src/shared/Catalog").locations
+local p=require("../src/server/County").plan(locations)
+local function emit(template,...)
+ print(string.format(template,...))
+end
+print([[<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1420" viewBox="0 0 1280 1420">
+<rect width="1280" height="1420" fill="#172528"/>
+<g font-family="Consolas,monospace" fill="#f5e5bc">
+<text x="54" y="77" font-size="44" font-weight="bold">BRAZOS SCORCH</text>
+<text x="1226" y="74" font-size="20" text-anchor="end">2294  /  COUNTY ROAD SURVEY</text>
+<path fill="#283938" d="M55 110H1225V1280H55Z"/>
+<g transform="translate(640 695) scale(.0714111328125)">]])
+for i=-8192,8192,2048 do
+ emit('<path stroke="#40504a" stroke-width="9" d="M%d -8192v16384M-8192 %dh16384"/>',i,i)
+end
+for _,q in p.ridges do
+ emit('<ellipse cx="0" cy="0" transform="translate(%d %d) rotate(%d)" rx="%d" ry="%d" fill="%s"/>',q.x,q.z,-math.deg(q.yaw),q.r*.82,q.r*.42,if q.h>95 then "#90714b" elseif q.h>46 then "#6f6147" else "#505541")
+end
+for _,s in p.roads do
+ emit('<path stroke="%s" stroke-width="40" fill="none" d="M%d %dL%d %d"/>',if s.w==17 then "#ff8851" else "#ecd6a3",s.x,s.z,s.u,s.v)
+end
+for _,s in p.stops do
+ emit('<circle cx="%d" cy="%d" r="48" fill="#83e3c5"/>',s.x,s.z)
+end
+print('</g>')
+for i,l in locations do
+ local x,z=640+l.x*1170/16384,695+l.z*1170/16384
+ local shift=({-32,-30,-30,44,-30,-30,48,46,-30})[i]
+ emit('<circle cx="%d" cy="%d" r="10" fill="#ffb755" stroke="#172528" stroke-width="4"/>',x,z)
+ emit('<text x="%d" y="%d" text-anchor="middle" font-size="22" font-weight="bold" stroke="#172528" stroke-width="8" paint-order="stroke">%s</text>',x,z+shift,string.upper(l.name))
+end
+print([[<path d="M1165 211v-55l-10 25 10-5 10 5-10-25" stroke="#ecd6a3" stroke-width="3"/><text x="1159" y="234" font-size="20">N</text>
+<path d="M91 1213v9h146v-9" fill="none" stroke="#ecd6a3" stroke-width="3"/>
+<text x="92" y="1251" font-size="18">2,048 STUDS</text>
+<g font-size="19"><text x="55" y="1342" fill="#83e3c5">●  ROADSIDE STOPS</text><text x="360" y="1342" fill="#ff8851">━  I-20 LINKS</text><text x="650" y="1342">━  COUNTY ROADS</text><text x="975" y="1342" fill="#d7ac77">◆  HIGH GROUND</text></g>
+</g></svg>]])

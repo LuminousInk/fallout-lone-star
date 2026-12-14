@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 11:27 · County roads and relief
+
+The [road survey](Concepts/Roundhouse/County.png) uses the same plan as the game. The 17 road segments cover 84,686 studs. Two links connect the drag strip to Perdido and the Sinkhole. Broken rock benches, 105 roadside lots and district variations extend beyond the native terrain at the hub. The survey shows approximate ridge footprints. Lots reuse four layouts and have no new interactions.
+
+Private Studio counted all 105 lots and 20,394 descendants in the new landscape. Both vehicles passed [68 accelerated legs](reports/roundhouse-county.json) after the final ridgeline change. Road clearance passed. Next map pass should inspect streaming cost on a moving client, improve off-road valleys and give repeated sites stronger regional identities. Preserve the flat grade for cars.
+
+Prioress Dolores completed in Tripo at Diego's request. [Preview and ID](Concepts/Roundhouse/CastReview/README.md) saved. Resume terrain and map work only.
+
 ### 11:17 · Cast review
 
 Tripo completed Odessa, Cole and Winona. Saved and inspected all three [model previews](Concepts/Roundhouse/CastReview/README.md). The account denied GLB export. No subscription changes or playable replacements. Added a concept sheet for the 312th based on Diego’s green T-51b reference. Other designs are on hold.
