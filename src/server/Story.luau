@@ -326,15 +326,21 @@ function Story.install(s)
   wake.ActionText=if t.awake then "Ask for help" else "Reactivate conductor"
   desk.ActionText=if t.shed then "Repair damage" else "Patch roof • 12 scrap"
   works.Enabled=not t.generator works.ActionText=if t.claimed[5] then "Install governor" else "Inspect reactor"
+  local drop=CFrame.new(t.dropX-128,1.1,t.dropZ-128)*CFrame.Angles(0,.4,0)
   if not t.won and t.day>50 and not satchel then
    satchel=Instance.new("Part") satchel.Name="Bullhorn's pack" satchel.Anchored=true satchel.Size=V(2.4,1.7,1.25)
    satchel.Material=Enum.Material.Fabric satchel.Color=Color3.fromRGB(135,72,42)
-   satchel.CFrame=CFrame.new(t.dropX-128,1.1,t.dropZ-128)*CFrame.Angles(0,.4,0) satchel.Parent=s.drops
+   satchel.CFrame=drop satchel.Parent=s.drops
    local tag=Instance.new("BillboardGui") tag.Name="Signal" tag.AlwaysOnTop=true tag.Size=UDim2.fromOffset(195,50) tag.StudsOffset=V(0,5,0) tag.Parent=satchel
    local word=Instance.new("TextLabel") word.Size=UDim2.fromScale(1,1) word.Text="BULLHORN’S PACK\n▼" word.TextSize=19 word.Font=Enum.Font.Code word.TextColor3=Color3.fromRGB(255,198,94) word.TextStrokeTransparency=.12 word.BackgroundTransparency=1 word.Parent=tag
    s.prompt(satchel,"Bullhorn","Search warlord’s pack",.55,function(pl) showOrders(pl,satchel) end,14)
   elseif (t.day<=50 or t.won) and satchel then satchel:Destroy() satchel=nil end
-  if satchel then satchel.Signal.Enabled=not t.orders end
+  if satchel then
+   -- Two post-raid imports can reuse the same scene object. Move its
+   -- prompt and marker with the active campaign's recorded drop.
+   satchel.CFrame=drop
+   satchel.Signal.Enabled=not t.orders
+  end
   if not t.won and t.orders and t.refuge==0 and not inez then
    inez=Units.create("Driver",V(21,0,25)) inez:PivotTo(CFrame.lookAt(V(21,0,25),V(12,0,34))) inez.Name="Inez" inez.Parent=s.drops
    s.prompt(inez.PrimaryPart,"Inez","Hear her out",.25,function(pl)

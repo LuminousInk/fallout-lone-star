@@ -147,6 +147,11 @@ local caption=text(radio,37,22,580,39,"",17,paper,code,center)
 caption.TextWrapped=true
 local radioUntil=0
 local radioQueue={}
+local function silence()
+	table.clear(radioQueue)
+	radioUntil=0
+	radio.Visible=false
+end
 local function air(now)
  if radioUntil>now or #radioQueue==0 then return end
  local message=table.remove(radioQueue,1)
@@ -304,7 +309,7 @@ end)
 
 local function repaint(s)
 	local p,t=s.p,s.town
-	if t.phase~=3 then table.clear(radioQueue) end
+	if t.phase~=3 and (radioUntil>0 or #radioQueue>0) then silence() end
 	saveWarning.Visible=s.saveLocked==true and not Run:IsStudio()
 	local raid=t.phase==3
 	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
@@ -379,10 +384,21 @@ local function pactEffect(data)
 end
 dispatch.OnClientEvent:Connect(function(kind,data)
 	if kind=="State" then
+		local restored=state~=nil and data.seq==1 and data.full~=nil
 		data=Stream.decode(stream,data)
 		if not data then
 			if os.clock()>=requestAt then requestAt=os.clock()+1 send("Sync") end
 			return
+		end
+		-- A campaign import resets the stream even when both parties are
+		-- deployed. Drop cues and interactions from the previous timeline.
+		if restored then
+			silence()
+			table.clear(queue)
+			story.close()
+			close()
+			tracking=nil
+			recapDue,seenWin=false,false
 		end
 		state=data
 		if intro and state.deployed==true then deployAck() end

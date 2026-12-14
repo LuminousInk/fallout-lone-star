@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "log": [
+    {
+      "expectedZ": 24,
+      "pack": false,
+      "radio": false,
+      "ok": true,
+      "read": false,
+      "day": 49,
+      "inez": false,
+      "expectedX": 5,
+      "tag": false
+    },
+    {
+      "expectedZ": 24,
+      "pack": false,
+      "radio": true,
+      "ok": true,
+      "read": false,
+      "day": 50,
+      "inez": false,
+      "expectedX": 5,
+      "tag": false
+    },
+    {
+      "expectedZ": 45,
+      "pack": true,
+      "radio": false,
+      "ok": true,
+      "read": false,
+      "day": 51,
+      "z": 45,
+      "inez": false,
+      "expectedX": 15,
+      "x": 15,
+      "tag": true
+    },
+    {
+      "expectedZ": 35,
+      "pack": true,
+      "radio": false,
+      "ok": true,
+      "read": false,
+      "day": 52,
+      "z": 35,
+      "inez": false,
+      "expectedX": -27,
+      "x": -27,
+      "tag": true
+    },
+    {
+      "expectedZ": 40,
+      "pack": true,
+      "radio": false,
+      "ok": true,
+      "read": true,
+      "day": 53,
+      "z": 40,
+      "inez": true,
+      "expectedX": 19,
+      "x": 19,
+      "tag": false
+    },
+    {
+      "expectedZ": 24,
+      "pack": true,
+      "radio": false,
+      "ok": true,
+      "read": false,
+      "day": 54,
+      "z": 24,
+      "inez": false,
+      "expectedX": -32,
+      "x": -32,
+      "tag": true
+    },
+    {
+      "expectedZ": 24,
+      "pack": false,
+      "radio": false,
+      "ok": true,
+      "read": false,
+      "day": 49,
+      "inez": false,
+      "expectedX": 5,
+      "tag": false
+    }
+  ],
+  "firstVisibleWithinMs": 51,
+  "fixture": "Studio QA, seven staged saves, day 50 entry radio"
+}

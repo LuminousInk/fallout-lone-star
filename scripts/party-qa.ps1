@@ -1,0 +1,44 @@
+# Run only in the dedicated, unpublished place, with its source synced first.
+param([ValidateSet(2,4)][int]$Count=2,[switch]$Opening)
+$ErrorActionPreference='Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
+$oldPlace=$env:PLACE
+$oldWait=$env:STUDIO_WAIT
+try {
+ $env:PLACE='LoneStarQA.rbxl'
+ $env:STUDIO_WAIT='750'
+ $inventory=node scripts/studio.cjs list_roblox_studios
+ if($LASTEXITCODE){throw 'Cannot contact Studio'}
+ $targets=@(($inventory|ConvertFrom-Json).studios|Where-Object file -eq $env:PLACE)
+ if($targets.Count -ne 1 -or $targets[0].mode -ne 'Edit' -or $targets[0].persistedToCloud){
+  throw 'Expected one unpublished LoneStarQA.rbxl open in Edit mode.'
+ }
+ $code=(Get-Content -LiteralPath scripts/coop.luau -Raw -Encoding utf8).Replace('local CLIENT_COUNT = 2',"local CLIENT_COUNT = $Count")
+ $suite='coop'
+ if($Opening){
+  $suite='opening'
+  $source=Get-Content -LiteralPath scripts/opening.luau -Raw -Encoding utf8
+  if($source.Contains(']====]')){throw 'Unexpected delimiter in opening module'}
+  $code=$code.Replace('local OPENING_SOURCE = nil',("local OPENING_SOURCE = [====["+$source+"]====]"))
+ }
+ $code+="`nreturn http:JSONEncode(report)"
+ $name="$suite-$Count"
+ New-Item -ItemType Directory -Force -Path build | Out-Null
+ $payload=@{datamodel_type='Edit';code=$code}|ConvertTo-Json -Compress
+ [System.IO.File]::WriteAllText((Join-Path $PWD "build/$name.json"),$payload)
+ $result=node scripts/studio.cjs execute_luau "@build/$name.json"
+ if($LASTEXITCODE){throw 'Studio session failed'}
+ $result|Set-Content -LiteralPath "build/$name.log" -Encoding utf8
+ $report=$result|ConvertFrom-Json
+ if(!$report.ok -or $report.stage -ne 'complete' -or $report.joined -ne $Count){
+  throw "Failed at $($report.stage). $($report.error) See build/$name.log"
+ }
+ if($Opening){
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Governor installed'){throw 'Incomplete field trip'}
+ }elseif($report.remaining -ne $Count-1 -or $report.checks.Count -lt 69){throw 'Incomplete co-op test'}
+ $report|ConvertTo-Json -Depth 12|Set-Content -LiteralPath "reports/roundhouse-$name.json" -Encoding utf8
+ "PASS $name, $($report.checks.Count) checks in $($report.seconds) seconds"
+}finally{
+ $env:PLACE=$oldPlace
+ $env:STUDIO_WAIT=$oldWait
+}

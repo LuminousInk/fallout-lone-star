@@ -3,6 +3,8 @@
 -- <absolute path to this file> --outputFile <log> --quitAfterExecution
 -- The only permanent output is the log line prefixed LONESTAR_COOP.
 local CLIENT_COUNT = 2 -- change to 4 for the full party
+-- A separate run can load the day-one route module on this temporary signal.
+local OPENING_SOURCE = nil
 local SIGNAL = "_RoundhouseCoopProbe"
 local http = game:GetService("HttpService")
 local test = game:GetService("StudioTestService")
@@ -15,6 +17,7 @@ local signal = RS:WaitForChild("_RoundhouseCoopProbe",15)
 if not signal or not game:GetService("RunService"):IsStudio() then return end
 local Stream=require(RS:WaitForChild("Shared"):WaitForChild("StateStream"))
 local stream,requestAt={},0
+local route=signal:FindFirstChild("Opening") and require(signal.Opening)
 local checkpoint,restored,rowPatch,dropped=nil,false,false,false
 local wellSnapshot,dropSnapshot=false,false
 local seq,shots = 0,0
@@ -122,6 +125,7 @@ protect(function()
 		local face=mesh and mesh:FindFirstChild("Jaw",true)
 		seq+=1
 		signal:FireServer("state",{
+			opening=route and route.read(s,root),
 			cameraTest=cameraTest,cacheCount=#s.cachePads,
 			skinned=face~=nil and face:IsA("Bone") and mesh:IsA("MeshPart") and not mesh.CanQuery and mesh:GetAttribute("Triangles")>6000,agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
 			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
@@ -166,6 +170,10 @@ protect(function()
 	end)
 	signal.OnClientEvent:Connect(function(action,data)
 		protect(function()
+			if action=="Opening" then
+				route.act(data,dispatch)
+				return
+			end
 			if action=="CameraTest" then
 				local camera=workspace.CurrentCamera
 				camera.CameraType=Enum.CameraType.Scriptable
@@ -245,6 +253,7 @@ local rs=game:GetService("ReplicatedStorage")
 local signal=rs:WaitForChild("_RoundhouseCoopProbe")
 local n=signal:GetAttribute("Clients")
 local reports,notices,checks={},{},{}
+local route=signal:FindFirstChild("Opening") and require(signal.Opening)
 local started=os.clock()
 local stage,fault,done="boot",nil,false
 local function finish(passed,err)
@@ -258,7 +267,7 @@ local function finish(passed,err)
 	end
 	local result={
 		ok=passed,expected=n,joined=#samples,remaining=#players:GetPlayers(),stage=stage,seconds=math.floor(os.clock()-started),
-		booted=workspace:GetAttribute("Booted")==true,checks=checks,clients=samples,error=err,
+		booted=workspace:GetAttribute("Booted")==true,checks=checks,clients=samples,error=err,route=route and route.log,
 	}
 	local ok,json=pcall(function() return http:JSONEncode(result) end)
 	if not ok then json=http:JSONEncode({ok=false,stage=stage,error=tostring(json)}) end
@@ -312,6 +321,11 @@ local function exercise()
     all("Chosen origins and a dry, unpowered settlement",6,function(s)
         return s.papers==0 and s.deployed and s.settlement=="Coyote Yard" and s.flag==5 and s.power==0 and s.water==0 and s.pop==0 and s.count==0 and s.class==(if s.leader then 3 else 9)
     end)
+	if route then
+		route.exercise(signal,reports,leader,await,all)
+		stage="complete"
+		return
+	end
 	all("Bounded VFX reuse, expiry and teardown",6,function(s) return s.pool end)
 	table.insert(checks,"Each client simulated 32 simultaneous collapses, capped debris at 24 and recycled it")
 	all("Daylight clock",6,function(s) return s.phase==1 and s.clock>300 and s.clock<=420 end)
@@ -646,6 +660,7 @@ local function run()
 	assert(rs:FindFirstChild("Shared") and not rs:FindFirstChild(SIGNAL),"Expected a clean Lone Star place")
 	local bridge=attach("RemoteEvent",SIGNAL,rs)
 	bridge:SetAttribute("Clients",CLIENT_COUNT)
+	if OPENING_SOURCE then attach("ModuleScript","Opening",bridge,OPENING_SOURCE) end
 	attach("Script",SIGNAL,game:GetService("ServerScriptService"),serverSource)
 	attach("LocalScript",SIGNAL,game:GetService("StarterPlayer").StarterPlayerScripts,clientSource)
 	local complete,ok,result=false,false,nil

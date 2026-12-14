@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 03:44 · The first shared trip to Perdido and a late save repair
+
+* In the [two-player](reports/roundhouse-opening-2.json) and [four-player](reports/roundhouse-opening-4.json) private Studio runs, the visitor walked east between the overturned cars while the leader patched the roof and placed a well. Both saw the grid come up at 4 MW. The guards downed the visitor just past the junction. The leader caught up and held the revive prompt. The visitor got up at the same spot with 69 HP. The team cleared three guards, secured Perdido and earned one district reward apiece. The visitor used the return route, crossed the bridge and held the socket prompt at No. 6. Every client showed 12 MW on day one, including the two who stayed home in the larger test.
+* The [opening test](scripts/opening.luau) uses scripted walking, gameplay actions and actual prompt holds. No jumps in the clock, position edits or item grants. Two trial runs read the archive instead of securing the district because both prompts share a label. Now the test checks the action on the flag. The tests cover a field revive and the unlocked return route. They do not cover joining the server again after a network interruption.
+* [Seven staged imports](reports/roundhouse-recovery.json) reproduced two defects. The pack stayed at the first save’s coordinates and the previous radio caption followed the player into daylight. The pack, signal and prompt now move to the restored position. Loading another run clears old dialogue, radio, waypoints and UI state. All seven cases passed after the fix. There was no pack on days 49 or 50, the day 50 call appeared, and Inez only appeared with the orders marked read. This tests handoff between saves. The Shed 9 inspection and map marker still need implementation.
+* T3 Claude revised both Shift hints. Holding Shift bypasses alignment at the same price. Both labels fit in Studio. The preview blocked an overlap, accepted a one-stud gap and aligned again on release. The full release passed, including 180 boss scenarios and 96 accelerated campaigns. No cloud resources used.
+* Next, exercise a real reconnect through the private test harness if Studio supports it. Check the new roads and sidings from a vehicle, test a save with damaged and staffed infrastructure, and verify an outage and repair on the shared grid. The next independent T3 review is due at 04:00 Pacific.
+
 ### 03:28 · Camera continuity, five moving slots and co-op recovery
 
 [Matched Studio views](Concepts/Roundhouse/Freight.md#building-from-eye-level) show the approach before and after B. Building had picked up the 54° opening camera. It now keeps the normal walking view and sensitivity. A fresh session placed the east well at (19,3) and two joined sections at (23,11) and (33,11). All three views stayed at 76°. The test aimed the camera in Studio, used mouse clicks to place and sent the roof repair directly.

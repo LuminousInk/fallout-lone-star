@@ -223,8 +223,8 @@ PlotStaff Paused. No worker available.
 PlotDamage Repair to 50 percent health to resume.
 PlotDone Upgraded
 PlotMax Dawn upgrades complete
-BuildSnap Snapped in line. Shift places free
-BuildFree Free placement. Release Shift to snap
+BuildSnap Pieces aligned. Hold Shift to bypass.
+BuildFree Snapping off. Release Shift to resume.
 WorkshopTitle YARD WORKSHOP
 GroupWalls DEFENSES
 GroupHomes TOWN
