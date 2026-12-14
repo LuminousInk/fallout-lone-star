@@ -66,8 +66,7 @@ local function conductor(add: Add, root: BasePart)
 	for i = -2, 2 do
 		add("Cowcatcher", hips, v(0.081, 0.42, 0.14), cf(i * 0.182, 0.532, -0.72) * r(23, 0, -i * 6), brass, steel)
 	end
-	local chest =
-		add("Chest", hips, v(1.19, 1.76, 1.76), cf(0, 1.915, 0) * yAxis, midnight, steel, "C", v(0, 1.32, 0))
+	local chest = add("Chest", hips, v(1.19, 1.76, 1.76), cf(0, 1.915, 0) * yAxis, midnight, steel, "C", v(0, 1.32, 0))
 	for _, y in { 1.37, 1.52, 2.395, 2.52 } do
 		add(
 			"Gilt braid",
@@ -126,14 +125,7 @@ local function conductor(add: Add, root: BasePart)
 		add("Lens", head, v(0.112, 0.44, 0.44), eye * cf(0, 0, -0.068) * face, black, enamel, "C")
 		lamp(head, v(0.037, 0.302, 0.302), eye * cf(0, 0, -0.116) * face, ice, "C")
 		add("Iris", head, v(0.05, 0.215, 0.097), eye * cf(0, 0, -0.131) * face, navy, enamel, "C")
-		add(
-			"Brow",
-			head,
-			v(0.49, 0.082, 0.132),
-			cf(side * 0.391, 3.636, -1.05) * r(0, 0, side * 7 - 9),
-			gold,
-			steel
-		)
+		add("Brow", head, v(0.49, 0.082, 0.132), cf(side * 0.391, 3.636, -1.05) * r(0, 0, side * 7 - 9), gold, steel)
 		add(
 			"Mustache",
 			head,
@@ -142,24 +134,10 @@ local function conductor(add: Add, root: BasePart)
 			copper,
 			steel
 		)
-		add(
-			"Whisker",
-			head,
-			v(0.237, 0.104, 0.156),
-			cf(side * 0.622, 2.997, -0.97) * r(0, 0, side * 38),
-			copper,
-			steel
-		)
+		add("Whisker", head, v(0.237, 0.104, 0.156), cf(side * 0.622, 2.997, -0.97) * r(0, 0, side * 38), copper, steel)
 		add("Receiver", head, v(0.23, 0.541, 0.541), cf(side * 0.931, 3.294, 0), midnight, steel, "C")
 		add("Receiver trim", head, v(0.08, 0.341, 0.341), cf(side * 1.063, 3.293, 0), gold, steel, "C")
-		add(
-			"Bow tie",
-			chest,
-			v(0.401, 0.254, 0.202),
-			cf(side * 0.196, 2.548, -0.903) * r(0, 0, side * 13),
-			rust,
-			cloth
-		)
+		add("Bow tie", chest, v(0.401, 0.254, 0.202), cf(side * 0.196, 2.548, -0.903) * r(0, 0, side * 13), rust, cloth)
 		local upper = add(
 			"Arm" .. s,
 			chest,
@@ -218,14 +196,7 @@ local function conductor(add: Add, root: BasePart)
 	add("Cap", hat, v(0.55, 1.739, 1.739), cf(0.013, 4.062, -0.03) * r(4, 0, 87), navy, cloth, "C")
 	add("Cap band", hat, v(0.149, 1.762, 1.762), cf(0, 3.956, -0.058) * r(4, 0, 87), brass, steel, "C")
 	for j = 0, 2 do
-		add(
-			"Wings",
-			hat,
-			v(1.01 - j * 0.19, 0.056, 0.071),
-			cf(0, 4.173 - j * 0.083, -0.912) * r(0, 0, -3),
-			gold,
-			steel
-		)
+		add("Wings", hat, v(1.01 - j * 0.19, 0.056, 0.071), cf(0, 4.173 - j * 0.083, -0.912) * r(0, 0, -3), gold, steel)
 	end
 	add("Badge", hat, v(0.299, 0.299, 0.11), cf(0, 4.107, -0.999) * r(0, 0, 42), copper, steel)
 	lamp(hat, v(0.161, 0.161, 0.053), cf(0, 4.106, -1.06) * r(0, 0, 42), sun, nil)
@@ -238,7 +209,9 @@ function Machine.bindConductor(unit: Model)
 	for _, piece in unit:GetChildren() do
 		if piece:IsA("BasePart") then
 			local paint = piece:GetAttribute("LampColor")
-			if typeof(paint) == "Color3" then lamps[piece] = paint end
+			if typeof(paint) == "Color3" then
+				lamps[piece] = paint
+			end
 		end
 	end
 	local bulb = unit:FindFirstChild("Porter light", true)
@@ -248,7 +221,9 @@ function Machine.bindConductor(unit: Model)
 			part.Color = if on then color else hex("283132")
 			part.Material = if on then glow else enamel
 		end
-		if bulb and bulb:IsA("PointLight") then bulb.Enabled = on end
+		if bulb and bulb:IsA("PointLight") then
+			bulb.Enabled = on
+		end
 	end)
 end
 
@@ -350,8 +325,7 @@ local function hauler(add: Add, root: BasePart)
 		add("Lip", body, v(0.052, 0.393, 0.393), stack * cf(0.5 * height, 0, 0), black, steel, "C")
 	end
 	add("Guard", body, v(4.124, 0.247, 0.283), cf(0, 3.777, -5.385), tin, steel)
-	local badge =
-		add("County serial", body, v(1.383, 0.527, 0.132), cf(-0.392, 1.692, -5.677) * r(0, 0, 9), snow, iron)
+	local badge = add("County serial", body, v(1.383, 0.527, 0.132), cf(-0.392, 1.692, -5.677) * r(0, 0, 9), snow, iron)
 	sign(badge, "S-42", black)
 	add("Roof", body, v(5.392, 0.213, 3.045), cf(-0.088, 6.376, -0.683) * r(3, 0, 2), patina, iron)
 	for i = -2, 2 do
@@ -362,14 +336,7 @@ local function hauler(add: Add, root: BasePart)
 	add("Dash", body, v(4.981, 0.64, 0.496), cf(0, 3.856, -2.003), coal, iron)
 	add("Corner patch", body, v(1.163, 0.081, 1.973), cf(1.321, 3.963, -3.44) * r(-3, 7, 0), patina, iron)
 	for n = 1, 4 do
-		add(
-			"Hood slot",
-			body,
-			v(1.13, 0.141, 0.22),
-			cf(-0.716, 3.963, -2.742 - 0.351 * n) * r(7, 0, 0),
-			black,
-			steel
-		)
+		add("Hood slot", body, v(1.13, 0.141, 0.22), cf(-0.716, 3.963, -2.742 - 0.351 * n) * r(7, 0, 0), black, steel)
 	end
 	local function raider(tag: string, x: number, y: number, z: number, angle: number, pelt: Color3)
 		local driver = tag == "Driver"
@@ -400,14 +367,7 @@ local function hauler(add: Add, root: BasePart)
 				glow
 			)
 			add("Deltoid", rider, v(0.838, 0.854, 0.991), pos * cf(side * 0.927, 0.29, -0.03), pelt, iron, "B")
-			add(
-				"Arm",
-				rider,
-				v(0.563, 0.72, 1.339),
-				pos * cf(side * 1.029, 0.013, -0.466) * r(-19, 0, 0),
-				skin,
-				stone
-			)
+			add("Arm", rider, v(0.563, 0.72, 1.339), pos * cf(side * 1.029, 0.013, -0.466) * r(-19, 0, 0), skin, stone)
 			add("Hand", rider, v(0.529, 0.517, 0.616), pos * cf(side * 0.977, -0.138, -1.174), coal, hide)
 		end
 		if not driver then
@@ -451,16 +411,8 @@ local function patchwork(add: Add, root: BasePart)
 	for i = 1, 3 do
 		add("Coupling", hips, v(0.176, 2.263, 2.263), cf(0, 4.339 + i * 0.303, 0.126) * yAxis, black, rubber, "C")
 	end
-	local chest = add(
-		"Chest",
-		hips,
-		v(4.041, 2.663, 2.712),
-		cf(0, 6.595, -0.085) * r(-7, 0, 0),
-		rail,
-		iron,
-		nil,
-		v(0, 5.152, 0)
-	)
+	local chest =
+		add("Chest", hips, v(4.041, 2.663, 2.712), cf(0, 6.595, -0.085) * r(-7, 0, 0), rail, iron, nil, v(0, 5.152, 0))
 	add("Bonnet", chest, v(3.63, 0.372, 2.923), cf(0, 7.926, -0.246) * r(-7, 0, 0), coal, steel)
 	add("Stripe", chest, v(3.598, 0.163, 2.961), cf(0, 7.788, -0.227) * r(-7, 0, 0), snow, steel)
 	add("Battery", chest, v(2.914, 2.188, 0.837), cf(0, 6.653, 1.44) * r(-7, 0, 0), tin, iron)
@@ -486,23 +438,14 @@ local function patchwork(add: Add, root: BasePart)
 			steel
 		)
 	end
-	local number =
-		add("Inventory", chest, v(1.353, 0.497, 0.112), cf(-0.921, 7.305, -1.663) * r(-7, 0, 0), snow, iron)
+	local number = add("Inventory", chest, v(1.353, 0.497, 0.112), cf(-0.921, 7.305, -1.663) * r(-7, 0, 0), snow, iron)
 	sign(number, "MK I", black)
 	add("Core ring", chest, v(0.252, 1.061, 1.061), cf(0.897, 6.903, -1.701) * face, brass, steel, "C")
 	add("Scorch", chest, v(0.078, 0.873, 0.873), cf(0.897, 6.903, -1.848) * face, black, iron, "C")
 	add("Core", chest, v(0.084, 0.641, 0.641), cf(0.897, 6.903, -1.907) * face, fire, glow, "C")
 	add("Neck", chest, v(0.67, 1.358, 1.358), cf(0.203, 8.152, -0.683) * yAxis, copper, steel, "C")
-	local head = add(
-		"Head",
-		chest,
-		v(2.365, 1.529, 1.629),
-		cf(0.191, 8.923, -0.984),
-		rail,
-		iron,
-		nil,
-		v(0.191, 8.144, -0.686)
-	)
+	local head =
+		add("Head", chest, v(2.365, 1.529, 1.629), cf(0.191, 8.923, -0.984), rail, iron, nil, v(0.191, 8.144, -0.686))
 	add("Surveillance mask", head, v(2.111, 1.255, 0.296), cf(0.187, 8.93, -1.843), black, enamel)
 	add("Rain hood", head, v(2.609, 0.196, 2.068), cf(0.164, 9.683, -1.059) * r(-4, 0, -2), faded, iron)
 	add("Camera ring", head, v(0.414, 1.049, 1.049), cf(-0.164, 8.91, -2.056) * face, tin, steel, "C")
@@ -576,16 +519,8 @@ local function patchwork(add: Add, root: BasePart)
 		add("Strut", arm, v(2.551, 0.816, 0.816), cf(ax, 5.931, 0.254) * r(-14, 0, 90), black, steel, "C")
 		bar(add, arm, v(ax + 0.45 * side, 6.764, -0.182), v(ax + 0.46 * side, 4.966, 0.216), 0.276, tin)
 		add("Clamp", arm, v(0.752, 1.234, 1.234), cf(ax, 5.83, 0.292) * r(-14, 0, 90), rail, iron, "C")
-		local elbow = add(
-			"Elbow" .. s,
-			arm,
-			v(1.784, 1.117, 1.117),
-			cf(ax, 4.959, 0.498),
-			coal,
-			steel,
-			"C",
-			v(ax, 4.959, 0.498)
-		)
+		local elbow =
+			add("Elbow" .. s, arm, v(1.784, 1.117, 1.117), cf(ax, 4.959, 0.498), coal, steel, "C", v(ax, 4.959, 0.498))
 		add("Link", elbow, v(0.306, 0.717, 0.717), cf(ax * 1.295, 4.959, 0.498), tin, steel, "C")
 		local wrist = cf(ax, 4, -0.238) * r(37, 0, 0)
 		add("Socket", elbow, v(2.237, 1.63, 1.63), wrist * yAxis, accent, iron, "C")
@@ -595,15 +530,7 @@ local function patchwork(add: Add, root: BasePart)
 			for i = 1, 3 do
 				local frame = palm * r(0, i * 120, 0)
 				add("Claw", elbow, v(0.432, 1.249, 0.32), frame * cf(0, -0.489, 0.684) * r(-17, 0, 0), faded, iron)
-				add(
-					"Tip",
-					elbow,
-					v(0.369, 0.871, 0.419),
-					frame * cf(0, -1.298, 0.544) * r(45, 0, 0),
-					tin,
-					steel,
-					"W"
-				)
+				add("Tip", elbow, v(0.369, 0.871, 0.419), frame * cf(0, -1.298, 0.544) * r(45, 0, 0), tin, steel, "W")
 			end
 		else
 			add("Press", elbow, v(1.192, 2.425, 2.425), wrist * cf(0, -1.593, 0) * yAxis, coal, steel, "C")
@@ -765,33 +692,78 @@ local function warboss(add: Add, root: BasePart)
 	)
 	-- A forward jaw, asymmetrical chipped teeth, wrinkled brow and a torn ear
 	-- keep the face distinct from the mechanical units, even in silhouette.
-	local gum,scar,ivory=hex("4D2522"),hex("B16D52"),hex("F4DEB0")
-	add("Mandible",head,v(1.72,.91,1.21),cf(0,4.97,-1.58)*r(7,0,0),flesh,stone,"B")
-	add("Jaw",head,v(1.49,.56,.85),cf(0,4.85,-1.86)*r(6,0,3),flesh,stone,"B")
-	add("Grin",head,v(1.46,.42,.29),cf(0,5.043,-2.081)*r(2,0,4),gum,stone,"B")
-	add("Lower lip",head,v(1.19,.18,.3),cf(-.02,4.849,-2.13)*r(9,0,4),shadow,stone,"B")
-	for i=-3,3 do
-		local h=if i==-2 then .081 else .14+math.abs(i)*.015
-		add("Tooth",head,v(.132,h,.118),cf(i*.153,5.086+i*.011,-2.226+.008*i*i)*r(-4,0,i*5),if i==2 then gold else ivory,sand)
+	local gum, scar, ivory = hex("38201B"), hex("AE725B"), hex("E0C28D")
+	add("Forehead", head, v(1.34, 0.55, 0.887), cf(0, 5.818, -1.246) * r(-28, 0, 0), flesh, stone)
+	add("Mandible", head, v(1.535, 0.76, 1.184), cf(0, 4.935, -1.55) * r(8, 0, 0), flesh, stone)
+	add("Jaw", head, v(1.252, 0.56, 0.71), cf(0, 4.812, -1.87) * r(6, 0, 3), flesh, stone)
+	add("Grin", head, v(1.246, 0.37, 0.225), cf(0, 5.033, -2.136) * r(2, 0, 4), gum, stone)
+	add("Lower lip", head, v(1.188, 0.129, 0.215), cf(-0.02, 4.845, -2.178) * r(9, 0, 4), shadow, stone)
+	for i = -3, 3 do
+		local h = if i == -2 then 0.081 else 0.143 + math.abs(i) * 0.016
+		add(
+			"Tooth",
+			head,
+			v(0.134, h, 0.109),
+			cf(i * 0.15, 5.119 + i * 0.011, -2.244 + 0.003 * i * i) * r(-4, 0, i * 3),
+			if i == 2 then gold else ivory,
+			sand
+		)
 	end
-	add("Nose",head,v(.52,.365,.438),cf(0,5.376,-1.925)*r(16,0,0),flesh,stone,"B")
-	add("Nasal ridge",head,v(.293,.456,.29),cf(0,5.586,-1.75)*r(20,0,0),flesh,stone,"B")
-	for j=0,2 do
-		add("Forehead",head,v(1.06-.16*j,.12,.26),cf(0,5.875+.106*j,-1.631+.115*j)*r(0,0,3),if j==2 then shadow else flesh,stone,"B")
+	add("Nose", head, v(0.469, 0.225, 0.441), cf(0, 5.366, -1.965) * r(10, 0, 0), flesh, stone)
+	add("Bridge", head, v(0.248, 0.38, 0.445), cf(0, 5.556, -1.792) * r(23, 0, 0), flesh, stone)
+	for j = 0, 1 do
+		add(
+			"Crease",
+			head,
+			v(0.73 - 0.12 * j, 0.042, 0.14),
+			cf(0, 5.932 + 0.086 * j, -1.668 + 0.054 * j) * r(0, 0, 1),
+			shadow,
+			stone
+		)
 	end
-	add("Cut",head,v(.073,.559,.098),cf(-.502,5.676,-1.985)*r(-18,0,-19),scar,hide)
-	for _, side in {-1,1} do
-		local x=side*.402
-		add("Nostril",head,v(.129,.096,.07),cf(side*.134,5.336,-2.106),shadow,stone,"B")
-		add("Ear",head,v(.48,.54,.267),cf(side*.899,5.512,-1.06)*r(-9,side*17,-side*46),flesh,stone,"W")
-		add("Lobe",head,v(.18,.27,.14),cf(side*.895,5.288,-1.25),if side==1 then gold else shadow,stone,"B")
-		add("Cheek",head,v(.678,.536,.53),cf(side*.513,5.278,-1.57)*r(-9,0,side*28),flesh,stone,"B")
-		add("Socket",head,v(.705,.323,.38),cf(x,5.561,-1.643)*r(-6,0,side*11),shadow,stone,"B")
-		add("Eye",head,v(.32,.147,.122),cf(x,5.565,-1.854)*r(-6,0,side*16),gold,glow,"B")
-		add("Pupil",head,v(.064,.11,.062),cf(x*.94,5.561,-1.922),black,stone,"B")
-		add("Heavy brow",head,v(.897,.29,.404),cf(x,5.773,-1.705)*r(-8,0,side*17),flesh,stone,"B")
-		add("Tusk",head,v(.235,if side==-1 then .481 else .75,.294),cf(side*.624,5.193,-2.128)*r(11,0,-side*15),ivory,sand,"W")
-		add("Ring",head,v(.271,.092,.319),cf(side*.591,5.014,-2.148)*r(11,0,-side*15),brass,steel)
+	add("Cut", head, v(0.077, 0.274, 0.069), cf(-0.491, 5.773, -1.983) * r(-12, 0, -22), scar, hide)
+	for _, side in { -1, 1 } do
+		local x = side * 0.381
+		add("Nostril", head, v(0.109, 0.075, 0.09), cf(side * 0.124, 5.33, -2.17) * r(10, 0, side * 12), shadow, stone)
+		add(
+			"Ear",
+			head,
+			v(0.4, 0.592, 0.267),
+			cf(side * 0.899, 5.512, -1.06) * r(-9, side * 17, -side * 56),
+			flesh,
+			stone,
+			"W"
+		)
+		add(
+			"Lobe",
+			head,
+			v(0.172, 0.27, 0.146),
+			cf(side * 0.864, 5.305, -1.248),
+			if side == 1 then gold else shadow,
+			stone
+		)
+		add(
+			"Cheek",
+			head,
+			v(0.658, 0.399, 0.61),
+			cf(side * 0.507, 5.306, -1.564) * r(8, side * -17, side * 17),
+			flesh,
+			stone
+		)
+		add("Socket", head, v(0.601, 0.321, 0.339), cf(x, 5.579, -1.682) * r(0, 0, side * 11), hex("332B19"), stone)
+		add("Eye", head, v(0.346, 0.105, 0.101), cf(x, 5.554, -1.863) * r(-6, 0, side * 16), fire, glow)
+		add("Heavy brow", head, v(0.829, 0.248, 0.475), cf(x, 5.755, -1.73) * r(-14, 0, side * 21), flesh, stone)
+		add(
+			"Tusk",
+			head,
+			v(0.217, if side == -1 then 0.49 else 0.73, 0.305),
+			cf(side * 0.617, 5.156, -2.19) * r(11, 0, -side * 14),
+			ivory,
+			sand,
+			"W"
+		)
+		add("Ring", head, v(0.258, 0.078, 0.319), cf(side * 0.585, 5.016, -2.208) * r(11, 0, -side * 14), brass, steel)
+		add("Bicep", chest, v(1.27, 1.27, 1.27), cf(side * 1.939, 4.217, -0.184), flesh, stone, "B")
 		local s = if side == -1 then "L" else "R"
 		local arm = add(
 			"Arm" .. s,

@@ -38,10 +38,23 @@ local function townName(t)
 	return if t.name and t.name~="" then t.name else C.locations[1].name
 end
 local function logbook(panel,s,ctx)
+ local ending
 	local t=s.town
 	local name=townName(t)
 	label(panel,5,0,656,30,if t.won then "END OF THE LINE   /   THE CREW'S DECISIONS" else "DECISIONS   /   DISPATCH RECORD",21,paper,true)
 	button(panel,692,0,190,34,"BACK TO YARD",ctx.close,true)
+	if t.won and s.ending then
+		local epilogue=rect(panel,0,0,894,427,ink)
+		ending=epilogue epilogue.Name="Epilogue" epilogue.ZIndex=8 epilogue.Visible=false epilogue.Active=true
+		label(epilogue,6,0,663,37,string.upper(name).."   /   AFTER THE SIEGE",22,amber,true)
+		button(epilogue,694,0,190,34,"DECISIONS",function() epilogue.Visible=false end,true)
+		rect(epilogue,5,50,877,2,dim)
+		for i,paragraph in s.ending do
+			local text=label(epilogue,12,58+(i-1)*90,851,84,paragraph,18,if i==1 then paper else green)
+			text.TextWrapped=true
+		end
+		button(panel,505,0,174,34,"ENDING / ENTER",function() epilogue.Visible=true end)
+	end
 	local summary=if t.faction>0 then C.factions[t.faction].name else "Independent"
 	label(panel,5,34,880,27,("%s   /   %s   /   %d settlers   /   Day %d"):format(name,summary,t.pop,t.day),17,dust)
 	rect(panel,5,68,877,1,dim)
@@ -70,13 +83,14 @@ local function logbook(panel,s,ctx)
 		label(f,0,58,874,41,"NO DECISIONS FILED",20,green,true,center)
 		label(f,0,100,874,40,"Your crew’s choices will appear here as the story unfolds.",17,dust,false,center)
 	end
+	return ending
 end
 
 function Desk.new(gui,ctx)
 	local shell=YM.create(gui)
 	local bar,panel=shell.nav,shell.panel
 	local api={page=nil}
-	local saveBox,roster,chartRoot,chartUpdate
+	local saveBox,roster,chartRoot,chartUpdate,ending
 	local cached,last="",nil
 	local function send(act,id,mode)
 		return function() ctx.send(act,{id=id,mode=mode}) end
@@ -226,14 +240,14 @@ function Desk.new(gui,ctx)
 				button(f,352,y+4,140,36,if p.perks[i] then "Learned" else "Unlock",send("Perk",i),p.perkPoints>0 and not p.perks[i])
 			end
 		elseif page=="Decisions" then
-			logbook(panel,s,ctx)
+			ending=logbook(panel,s,ctx)
 		else
 			local keys={
 				"WASD  Move    /    Shift  Sprint    /    C  Crouch    /    E  Interact    /    H  Medkit",
 				"Click  Fire    /    RMB  Aim    /    R  Reload    /    1–5  Equip    /    F  Exit vehicle",
 				"B  Build    /    T  Yard    /    M  Map    /    K  Status    /    J  Crew    /    P  Radio",
 				"V  Pack    /    G  Vote to advance    /    L  Guide    /    Tab  Wrist    /    Q  Close",
-				"Deposit salvage near the Roundhouse. Build defenses, hire guards and restore the line.",
+				"Deposit scrap at the yard. Wake Ticket, patch the shed and hold through day 60.",
 				"Survey controls    /    R Rotate   WASD Pan   Q / E Turn   Scroll Zoom   X Cancel",
 			}
 			for i,line in keys do label(panel,5,(i-1)*30,885,28,line,16,if i<=4 then paper else dust,i<=4) end
@@ -280,6 +294,7 @@ function Desk.new(gui,ctx)
 		draw()
 	end
 	function api.key(key)
+		if api.page=="Decisions" and ending and (key=="Return" or key=="KeypadEnter") then ending.Visible=not ending.Visible return true end
 		if isForm() then roster.key(key) return true end
 		return false
 	end

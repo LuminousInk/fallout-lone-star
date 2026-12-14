@@ -169,7 +169,7 @@ local function sendState(pl)
  local online={}
  for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
  s.emit(pl,"State",{
-  saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(phaseEnd-os.clock())),
+  saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(phaseEnd-os.clock())),
   grid={power=g.power,load=g.load,demand=g.demand,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,reloading=q.reloading~=nil,armor=p.armor,agility=p.stats[6],

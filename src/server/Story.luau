@@ -98,6 +98,36 @@ function Story.install(s)
   if t.faction==0 then return {title="ONE SIGNATURE",detail="Secure an ally’s district and vote on a pact from day 3."} end
   return {title="STAND TOGETHER",detail="Prepare for dusk. Hold the yard through day 60."}
  end
+ -- The ending can refer to a secret only if somebody actually found it.
+ function s.ending()
+  local t=s.t
+  if not t.won then return nil end
+  local lines={}
+  if t.refuge==1 then
+   table.insert(lines,"Nine trucks came back at dawn. The watch raised the alarm. Inez leaned out of the first cab and hollered, “Which one of you ordered nine tons of ice?”")
+  elseif t.refuge==2 then
+   table.insert(lines,"A hundred and twenty scrap bought the yard a quiet night. Three weeks later, a new toll went up on the east road. Inez takes exact change.")
+  elseif t.orders then
+   table.insert(lines,"The Tank Rats sent a boy to claim the crown. He found three men wearing it. He quit on the spot and went looking for work.")
+  else
+   table.insert(lines,"Nobody went through Bullhorn’s pack. Years later, folks still bet on what he came for. The smart money says he just liked the noise.")
+  end
+  local pacts={
+   "The Basin Volunteers posted the names of everybody who stood watch. By winter, Hollis had to put up a second wall just for names.",
+   "The Night Shift made the county’s first new washing machine. It walked clear across a kitchen and through a screen door. The waiting list is six months long.",
+   "Hundred Wells put out a tin cup for strangers. Somebody stole it. Next morning, there were four cups on the nail.",
+  }
+  table.insert(lines,pacts[t.faction] or "Three delegations came to put their seal on the place. They left with a handbill each, advertising the next election.")
+  if t.compact==1 then
+   table.insert(lines,"Mara’s first patient after the siege was a boy with a pea up his nose. She shut the door and laughed until she cried.")
+  elseif t.compact==2 then
+   table.insert(lines,"The girls from the gin painted their names above the bunks. In a month they owned the building. In two, they raised the rent.")
+  elseif t.generator then
+   table.insert(lines,"The first night nobody needed a floodlight, somebody found an old projector. Half the county came to watch the last eleven minutes of a western.")
+  end
+  if t.awake then table.insert(lines,"On the first morning nobody had to leave, Ticket finally took down the timetable.") end
+  return lines
+ end
  function s.decisions(pl)
   local t,p=s.t,s.people[pl]
   local out={}

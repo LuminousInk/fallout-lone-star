@@ -39,16 +39,17 @@ function Yard.build(root)
  local function radial(deg,r)
   return F(0,0,12)*A(0,math.rad(deg),0)*F(0,0,-r)
  end
- local function track(cf,len)
+ local function track(cf,len,approach)
+  local parent=if approach then bay else hub
   for z=-len*.5+1,len*.5,2.15 do
-   part(hub,"Split tie",cf*F(0,.07,z),6.4,.16,.57,rail,M.Wood)
+   part(parent,"Split tie",cf*F(0,.07,z),6.4,.16,.57,rail,M.Wood)
   end
   for _,x in {-2.2,2.2} do
-   part(hub,"Web",cf*F(x,.23,0),.18,.22,len,rust)
-   part(hub,"Rail",cf*F(x,.32,0),.27,.1,len,steel,M.Metal)
+   part(parent,"Web",cf*F(x,.23,0),.18,.22,len,rust)
+   part(parent,"Rail",cf*F(x,.32,0),.27,.1,len,steel,M.Metal)
   end
  end
- for _,dir in {-1,1} do track(F(46*dir,0,12)*A(0,pi/2,0),60) end
+ for _,dir in {-1,1} do track(F(46*dir,0,12)*A(0,pi/2,0),60,true) end
  local flat=A(0,0,pi/2)
  for i,k in {{34,ash},{31.8,tar},{29,rail},{27.9,tar},{8,rust},{6,rail}} do
   cyl(hub,"Ring",F(0,.015*i,12)*flat,.08,k[1],k[2],if i==1 then M.Concrete else M.Metal)
@@ -69,10 +70,13 @@ function Yard.build(root)
    part(hub,"Worn caution",F(side*3.45,.48,i*2.15-2)*A(0,.38,0),.78,.04,.72,cream)
   end
  end
+ -- Clear the voxel surface. The outer spurs stay at grade.
+ for _,p in hub:GetChildren() do p.CFrame+=V(0,.47,0) end
+ cyl(hub,"Turntable footing",F(0,.22,12)*flat,.49,34,rail,M.Concrete,true)
  for i=-3,3 do
   local a=i*22
   local function at(y,r,x) return radial(a,r)*F(x or 0,y,0) end
-  track(radial(a,34.5),37)
+  track(radial(a,34.5),37,true)
   -- Sawtooth sections, punched out clerestories and missing roof sheets.
   for _,x in {-6,6} do
    part(bay,"Spandrel",at(5,53,x),8.74,10,.86,brick,M.Brick,true)
@@ -178,8 +182,10 @@ function Yard.build(root)
   part(wall,"Fallen sheet",tank*F(i*1.7-8,-1.21,3.6)*A(.33,i*.05,.17*(i%3)),3,6,.31,if i%2==0 then rail else ash,nil,true)
  end
  cyl(m,"Staff",F(12,9,24)*flat,18,.28,rail)
- local flag=part(m,"Colours",F(15.33,15.7,24),6.6,4.1,.16,green,M.Fabric)
+ local flag=part(m,"Colours",F(15.33,15.7,24),6.6,4.1,.16,green,M.SmoothPlastic)
  label(flag,"★",cream)
+ flag.Enamel.CanvasSize=Vector2.new(168,104)
+ local back=flag.Enamel:Clone() back.Face=Enum.NormalId.Front back.Name="Back" back.Parent=flag
  return m
 end
 function Yard.update(m,t,C)
@@ -188,6 +194,8 @@ function Yard.update(m,t,C)
  flag.Color=Color3.fromHex(C.colors[t.flagBase])
  flag.Enamel.Sign.TextColor3=Color3.fromHex(C.colors[t.flagInk])
  flag.Enamel.Sign.Text=C.emblems[t.flagMark]
+ flag.Back.Sign.TextColor3=flag.Enamel.Sign.TextColor3
+ flag.Back.Sign.Text=flag.Enamel.Sign.Text
  for _,layer in {"Patch","Live","Homes"} do
   local on=(layer=="Patch" and t.shed) or (layer=="Live" and t.generator) or (layer=="Homes" and t.pop>0)
   for _,v in m[layer]:GetChildren() do
