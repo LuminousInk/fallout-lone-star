@@ -2,7 +2,7 @@
 -- Server-owned settlement state. Clients submit intents, never deltas to balances.
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
-local Players=game:GetService("Players")
+
 local Structures=require(script.Parent.Structures)
 local Campaign={}
 local V=Vector3.new
@@ -237,3 +237,4 @@ function Campaign.install(s)
  end
 end
 return Campaign
+

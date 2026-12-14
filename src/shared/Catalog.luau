@@ -3,7 +3,7 @@
 local C = {}
 C.phases={"Morning","Daylight","Sunset","Siege"}
 C.seconds={60,420,60,180}
-C.clocks={6.1,8,17.4,20.1,29.8}
+C.clocks={7.4,8.5,17.4,19.7,30.9}
 C.locations={
  {name="Dryline Station",x=0,z=0,detail="Protect the reservoir • deposit supplies"},
  {name="Rustwater",x=-190,z=-100,detail="Find Mara • rescue the town medic",ally="Medic",reward="Field healing",person="Mara Quinn"},
@@ -72,3 +72,4 @@ C.orders={"Follow","Hold","Defend","Salvage"}
 C.jobs={"Balanced","Industry","Commerce","Defense"}
 C.recipes={"Supplies","Equipment","Armor"}
 return C
+

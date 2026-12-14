@@ -1,0 +1,269 @@
+--!nonstrict
+-- A single shared expedition. Only this script admits players and advances time.
+local Players=game:GetService("Players")
+local RS=game:GetService("ReplicatedStorage")
+local Run=game:GetService("RunService")
+local Lighting=game:GetService("Lighting")
+local Studio=Run:IsStudio()
+local C,R=require(RS.Shared.Catalog),require(RS.Shared.Rules)
+local Saves=require(script.Parent.Saves)
+local V=Vector3.new
+local function add(parent,name,class)
+ local x=Instance.new(class or "Folder") x.Name=name x.Parent=parent return x
+end
+local remote=add(RS,"Dispatch","RemoteEvent")
+local s={people={},runtime={},offline={},models={},votes={},b={},uid=0,t=R.town(),
+ built=add(workspace,"Construction"),hostiles=add(workspace,"Ironhide"),friends=add(workspace,"Crew"),drops=add(workspace,"Interactives")}
+local deployed=false
+local function origin() return CFrame.lookAt(V(0,4,36),V(0,5,0)) end
+local spawnpoint=add(workspace,"Arrival","SpawnLocation")
+spawnpoint.Size=V(7,.4,7) spawnpoint.CFrame=CFrame.new(0,0,36) spawnpoint.Anchored=true
+spawnpoint.CanCollide=false spawnpoint.CanQuery=false spawnpoint.Transparency=1 spawnpoint.Duration=0 spawnpoint.Neutral=true
+function s.int(n,lo,hi) return type(n)=="number" and n>=lo and n<=hi and n%1==0 end
+function s.root(pl) return pl and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") end
+function s.emit(pl,kind,data) remote:FireClient(pl,kind,data) end
+function s.all(kind,data) remote:FireAllClients(kind,data) end
+function s.notice(pl,message) if pl then s.emit(pl,"Notice",message) else s.all("Notice",message) end end
+function s.revive(pl,reset)
+ local q=s.runtime[pl]
+ if q.prompt then q.prompt:Destroy() q.prompt=nil end
+ q.down=nil q.grace=os.clock()+3
+ q.hp=R.health(s.people[pl])
+ if reset then
+  if s.root(pl) then pl.Character:PivotTo(origin()) end
+  local p=s.people[pl] p.bag=math.floor(p.bag*.6) p.reserve=math.max(20,p.reserve)
+ else q.hp=math.ceil(q.hp*.6) end
+end
+local preview=workspace:FindFirstChild("Preview")
+if preview then preview:Destroy() end
+local existing=workspace:FindFirstChild("Frontier")
+if existing then existing:Destroy() workspace.Terrain:Clear() end
+s.tower=require(script.Parent.World).build()
+s.tower:SetAttribute("MaxHealth",1200)
+script.Parent.Structures:Clone().Parent=RS
+require(script.Parent.Campaign).install(s)
+require(script.Parent.Combat).install(s)
+require(script.Parent.Frontier).install(s)
+local phaseEnd=0
+local siegeQueue,spawnAt={},0
+local function newPhase(phase)
+ s.t.phase=phase
+ phaseEnd=os.clock()+C.seconds[phase]
+ for _,q in s.runtime do q.ready=false end
+ workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==2)
+ if phase==4 then
+  siegeQueue=R.wave(s.t.day,#Players:GetPlayers(),#s.b)
+  spawnAt=os.clock()
+  s.notice(nil,"Ironhide at the perimeter • defend the water tower")
+ elseif phase==3 then s.notice(nil,"Sunset • fall back to Dryline Station")
+ elseif phase==2 then s.notice(nil,"Daylight • secure districts and recover supplies") end
+ s.regrid()
+end
+local function snapshot()
+ local people=table.clone(s.offline)
+ for pl,p in s.people do people[tostring(pl.UserId)]=p end
+ return {town=s.t,buildings=s.b,people=people}
+end
+local busy,canSave=false,false
+local function writeCampaign()
+ if not s.ownerId or Studio or busy or not canSave then return end
+ busy=true
+ local ok,err=Saves.write(s.ownerId,snapshot())
+ if not ok then warn("Campaign write",err) s.notice(nil,"Cloud save unavailable") end
+ busy=false
+end
+local function profile(pl)
+ local key=tostring(pl.UserId)
+ local p=s.offline[key] or R.player()
+ s.offline[key]=nil
+ for i=1,12 do p.perks[i]=p.perks[i]==true end
+ s.people[pl]=p
+ s.runtime[pl]={hp=R.health(p),grace=os.clock()+3,last=-1,limit=0,ready=false}
+end
+local function restore(record)
+ s.clearEnemies() s.built:ClearAllChildren()
+ s.models={} s.votes={} s.b={} s.uid=0
+ s.t=if record then record.town else R.town()
+ s.offline=if record then record.people else {}
+ if record then
+  s.b=record.buildings
+  for _,b in s.b do s.uid=math.max(b.uid,s.uid) s.structure(b) end
+ else
+  s.place(1,-13,-27,0) s.place(1,-3,-27,0) s.place(1,23,4,1)
+  s.place(6,-34,-13,0) s.place(10,21,-15,0)
+ end
+ for pl,q in s.runtime do
+  if q.car then s.exitCar(pl,q.car) end
+  if q.prompt then q.prompt:Destroy() end
+  profile(pl)
+  if pl.Character then pl.Character:PivotTo(origin()) end
+ end
+ s.tower:SetAttribute("Health",s.t.core)
+ table.clear(siegeQueue)
+ s.resetCrew() s.resetZones() newPhase(s.t.phase)
+ if record then s.restocks() end
+end
+local loading=false
+local function join(pl)
+ if s.people[pl] then return end
+ if not s.ownerId then
+  s.ownerId=pl.UserId s.leader=pl loading=true
+  local record,err=Saves.load(pl)
+  canSave=not err
+  if err then warn("Campaign load",err) end
+  restore(record)
+  loading=false
+ else
+  while loading do task.wait(.1) end
+ end
+ if pl.Parent~=Players or s.people[pl] then return end
+ if #Players:GetPlayers()>4 and s.leader~=pl then
+  local n=0 for _ in s.people do n+=1 end
+  if n>=4 then pl:Kick("This four-person expedition is full.") return end
+ end
+ profile(pl)
+ local function spawn(char)
+  local root=char:WaitForChild("HumanoidRootPart",8)
+  local h=char:WaitForChild("Humanoid",6)
+  local q=s.runtime[pl]
+  if not root or not h or not q then return end
+  if q.car then s.exitCar(pl,q.car) end
+  if q.down then s.revive(pl,true) end
+  char:PivotTo(origin()) h.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
+  h:SetStateEnabled(Enum.HumanoidStateType.Seated,false)
+  q.grace=os.clock()+4
+ end
+ pl.CharacterAdded:Connect(spawn)
+ if pl.Character then task.spawn(spawn,pl.Character) end
+ s.regrid()
+ if not canSave and not Studio then task.delay(3,function() if s.people[pl] then s.notice(pl,"Guest session • cloud saves unavailable") end end) end
+end
+Players.PlayerAdded:Connect(join)
+Players.PlayerRemoving:Connect(function(pl)
+ local q=s.runtime[pl]
+ if not q then return end
+ if q.car then s.exitCar(pl,q.car) end
+ s.offline[tostring(pl.UserId)]=s.people[pl] s.runtime[pl]=nil s.people[pl]=nil s.votes[pl]=nil
+ if s.leader==pl then s.leader=next(s.people) end
+ if not s.leader then task.spawn(writeCampaign) end
+end)
+for _,pl in Players:GetPlayers() do task.spawn(join,pl) end
+game:BindToClose(function()
+ if not Studio then while busy do task.wait(.2) end writeCampaign() end
+end)
+local function sendState(pl)
+ local p,q=s.people[pl],s.runtime[pl]
+ if not p then return end
+ local car=q.car
+ local ready,total=0,0
+ for _,r in s.runtime do total+=1 if r.ready then ready+=1 end end
+ local progress={0}
+ for i=2,#C.locations do progress[i]=s.count(i) end
+ local g=s.grid
+ local online={}
+ for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
+ s.emit(pl,"State",{
+  p=p,town=s.t,buildings=s.b,online=online,clock=math.max(0,math.ceil(phaseEnd-os.clock())),
+  grid={power=g.power,load=g.load,demand=g.demand,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff},
+  hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
+  owned=p.owned,reloading=q.reloading~=nil,armor=p.armor,agility=p.stats[6],
+  arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,progress=progress,
+  car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo} or nil,
+ })
+end
+local acts={Fire=true,Sprint=true,Crouch=true,Reload=true,Equip=true}
+remote.OnServerEvent:Connect(function(pl,action,d)
+ local q=s.runtime[pl]
+ if loading or not q or type(action)~="string" or type(d)~="table" then return end
+ local now=os.clock()
+ if now-q.last>=1 then q.last=now q.limit=0 end
+ q.limit+=1
+ if q.limit>38 then return end
+ if action=="Sync" then return sendState(pl) end
+ deployed=true if q.down then return end
+ if q.car then
+  if action=="Drive" then s.vehicle(pl,d) end
+  return
+ end
+ if acts[action] then s.combat(pl,action,d) return end
+ if now<(q.nextUse or 0) then return end
+ q.nextUse=now+.12
+ if action=="Deploy" then return end
+ if action=="Ready" and s.t.phase~=4 then
+  q.ready=not q.ready
+  local all=true for _,r in s.runtime do if not r.ready then all=false end end
+  if all then phaseEnd=math.min(phaseEnd,now+1) end
+ elseif Studio and pl==s.leader and action=="Export" then
+  local code,err=Saves.encode(snapshot())
+  if code then s.emit(pl,"SaveCode",code) else s.notice(pl,err) end
+ elseif Studio and pl==s.leader and action=="Import" and type(d.code)=="string" and #d.code<=65536 then
+  local record,err=Saves.decode(d.code)
+  if record then restore(record) s.notice(nil,"Campaign restored") else s.notice(pl,err or "Check save code") end
+ else
+  if d.id~=nil and not s.int(d.id,1,10000000) then return end
+  s.manage(pl,action,d)
+ end
+ sendState(pl)
+end)
+local function siege(now)
+ if #siegeQueue>0 and now>=spawnAt and s.count(0)<18 then
+  local kind=table.remove(siegeQueue,1)
+  local a=math.random()*math.pi*2
+  s.enemy(kind,V(111*math.cos(a),0,111*math.sin(a)),0)
+  spawnAt=now+math.clamp(66/(#siegeQueue+8),.6,3)
+ end
+ if s.t.core<=0 then
+  s.t.defeats+=1 s.t.core=720 s.t.scrap=math.max(35,math.floor(s.t.scrap*.7))
+  s.tower:SetAttribute("Health",s.t.core)
+  s.clearEnemies(0) table.clear(siegeQueue)
+  newPhase(1) s.restocks()
+  s.notice(nil,"Dryline breached • retry this day with emergency reserves")
+ elseif (#siegeQueue==0 and s.count(0)==0) or now>=phaseEnd then
+  s.clearEnemies(0) table.clear(siegeQueue)
+  s.dawn() newPhase(1)
+  task.spawn(writeCampaign)
+ end
+end
+local fight,net,autosave=0,0,0
+local function step(dt)
+ if loading or not next(s.people) then return end
+ local now=os.clock()
+ if Studio and workspace:GetAttribute("AdvancePhase")==true then
+  workspace:SetAttribute("AdvancePhase",false) phaseEnd=now
+ end
+ fight+=dt net+=dt autosave+=dt
+ if not deployed then phaseEnd=now+C.seconds[s.t.phase] end
+ if s.t.phase==4 then siege(now) elseif now>=phaseEnd then newPhase(s.t.phase+1) end
+ local phase=s.t.phase
+ local alpha=math.clamp(1-(phaseEnd-now)/C.seconds[phase],0,1)
+ Lighting.ClockTime=(C.clocks[phase]+alpha*(C.clocks[phase+1]-C.clocks[phase]))%24
+ s.tickCars(math.min(dt,.1))
+ if fight>=.085 then s.tickFight(math.min(fight,.25)) fight=0 end
+ if autosave>=70 then autosave=0 task.spawn(writeCampaign) end
+ if net<.18 then return end
+ net=0
+ for pl,q in s.runtime do
+  local root=s.root(pl)
+  local p=s.people[pl]
+  if q.reloading and now>=q.reloading then
+   local n=math.min(p.reserve,C.weapons[p.weapon].clip-p.mags[p.weapon])
+   p.mags[p.weapon]+=n p.reserve-=n q.reloading=nil
+  end
+  if q.down and now>=q.down then s.revive(pl,true) end
+  if root then
+   if root.Position.Magnitude<70 then s.deposit(pl) end
+   local humanoid=pl.Character:FindFirstChildOfClass("Humanoid")
+   if humanoid then
+    humanoid.WalkSpeed=if q.down or q.car then 0 else (14+p.stats[6]*.65)*(if q.crouch then .52 elseif q.sprint then 1.55 else 1)*(if p.perks[8] then 1.15 else 1)*(if p.armor then .91 else 1)
+    humanoid.JumpPower=if q.down or q.car then 0 else 47
+    humanoid.JumpHeight=if q.down or q.car then 0 else 6.5
+   end
+   if math.abs(root.Position.X)>460 or math.abs(root.Position.Z)>460 or root.Position.Y< -18 then pl.Character:PivotTo(origin()) end
+  end
+  sendState(pl)
+ end
+end
+workspace:SetAttribute("Booted",true)
+print("LONE STAR • simulation ready")
+Run.Heartbeat:Connect(step)
+

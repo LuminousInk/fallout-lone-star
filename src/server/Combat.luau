@@ -1,0 +1,252 @@
+--!nonstrict
+local SS=game:GetService("ReplicatedStorage").Shared
+local C,R=require(SS.Catalog),require(SS.Rules)
+local Units=require(script.Parent.Units)
+local V=Vector3.new
+local up=V(0,1,0)
+local function plane(v) return V(v.X,0,v.Z) end
+local function dist(a,b) return (a-b).Magnitude end
+local Combat={}
+function Combat.install(s)
+ local enemies,allies={},{}
+ s.enemies=enemies
+ local function move(e,dest,dt)
+  local root=e.m.PrimaryPart
+  local path=plane(dest)-e.pos
+  if path.Magnitude<.09 then return end
+  local forward=path.Unit
+  local stride=math.min(dt*e.speed,path.Magnitude)
+  local pos=e.pos+forward*stride
+  -- Steer around standing scenery. Units attack town structures at close range.
+  if e.collision and stride>0 and os.clock()>(e.check or 0) then
+   e.check=os.clock()+.32
+   local block=workspace:Raycast(e.pos+up*2,forward*4,e.collision)
+   e.turn=block and (e.turn or (if math.random(2)==1 then 1 else -1))
+  end
+  if e.turn then
+   forward=forward:Cross(up)*e.turn
+   pos=e.pos+forward*stride
+  end
+  e.pos=pos
+  root.CFrame=CFrame.lookAt(pos,pos+forward)
+ end
+ local function avatar(kind,pos,parent,hp)
+  local m=Units.create(kind,pos)
+  m.Name=kind
+  m:SetAttribute("Health",hp)
+  m:SetAttribute("MaxHealth",hp)
+  m.Parent=parent
+  return m
+ end
+ local collision=RaycastParams.new()
+ collision.FilterType=Enum.RaycastFilterType.Include
+ collision.FilterDescendantsInstances={workspace.Frontier}
+ collision.RespectCanCollide=true
+ function s.enemy(kind,pos,zone)
+  local row=C.enemies[kind]
+  local hp=math.floor(row[1]*(1+math.min(8,(s.t.day-1)*.09)))
+  local m=avatar(kind,pos,s.hostiles,hp)
+  local e={m=m,kind=kind,hp=hp,home=pos,pos=pos,zone=zone,base=row[2],speed=row[2],cool=0,collision=collision}
+  enemies[m]=e
+  return e
+ end
+ function s.clearEnemies(zone)
+  for m,e in enemies do if zone==nil or e.zone==zone then enemies[m]=nil m:Destroy() end end
+ end
+ function s.count(zone)
+  local n=0
+  for _,e in enemies do if zone==nil or e.zone==zone then n+=1 end end
+  return n
+ end
+ function s.hit(e,n,source)
+  if not e or e.hp<=0 then return end
+  e.hp-=n e.m:SetAttribute("Health",math.max(0,e.hp))
+  if source then s.emit(source,"Hit",{damage=n,position=e.pos+up*4,kill=e.hp<=0}) end
+  if e.hp>0 then return end
+  enemies[e.m]=nil
+  e.m:SetAttribute("Dead",true)
+  game:GetService("Debris"):AddItem(e.m,.7)
+  if source and s.people[source] then
+   local p=s.people[source]
+   p.kills+=1
+   local payout=C.enemies[e.kind][5]
+   s.award(source,12+payout,payout)
+   if p.kills%5==0 then s.award(source,15,35) s.notice(source,"Bounty • five Ironhide   +35 caps") end
+  end
+  if e.zone>0 and s.count(e.zone)==0 then s.notice(nil,C.locations[e.zone].name.." is clear • claim the flag") end
+ end
+ function s.hurt(pl,n)
+  local q,p=s.runtime[pl],s.people[pl]
+  if not p or not q or q.down or q.car or (q.grace or 0)>os.clock() then return end
+  local amount=math.ceil(n*math.max(.26,1-p.plates*.08-(if p.armor then .24+s.t.frameTier*.09 else 0)))
+  q.hp=math.max(0,q.hp-amount)
+  s.emit(pl,"Hurt",{damage=amount})
+  if q.hp<=0 then
+   q.down=os.clock()+15 q.sprint=false q.crouch=false
+   s.notice(nil,pl.DisplayName.." is down • approach to revive")
+   s.revivePrompt(pl)
+  end
+ end
+ function s.combat(pl,act,d)
+  local q,p=s.runtime[pl],s.people[pl]
+  local id=p.weapon
+  local row=C.weapons[id]
+  local now=os.clock()
+  if act=="Reload" and not q.reloading and p.mags[id]<row.clip and p.reserve>0 then
+   q.reloading=now+1.5
+  elseif act=="Equip" and s.int(d.id,1,p.owned) and d.id~=id then
+   p.weapon=d.id q.reloading=nil
+  elseif act=="Fire" and not q.reloading and p.mags[id]>0 and now>=(q.nextShot or 0)-.025 then
+   local head=pl.Character and pl.Character:FindFirstChild("Head")
+   if not head or typeof(d.origin)~="Vector3" or typeof(d.direction)~="Vector3" then return end
+   if not ((d.origin-head.Position).Magnitude<6 and math.abs(d.direction.Magnitude-1)<.05) then return end
+   q.nextShot=math.max(now,(q.nextShot or 0))+row.interval
+   local rp=RaycastParams.new()
+   local skip={pl.Character,s.friends,s.drops}
+   for other in s.people do if other.Character then table.insert(skip,other.Character) end end
+   rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances=skip
+   local range=(if id==3 then 85 else 320)+p.stats[2]*5
+   local start=head.Position
+   local aim=d.origin+d.direction.Unit*range
+   local hit=workspace:Raycast(start,aim-start,rp)
+   local endpoint=if hit then hit.Position else aim
+   p.mags[id]-=1
+   s.all("Shot",{player=pl,origin=start,position=endpoint,weapon=id})
+   if hit then
+    local m=hit.Instance:FindFirstAncestorWhichIsA("Model")
+    while m and not enemies[m] and m.Parent and m.Parent~=workspace do m=m:FindFirstAncestorWhichIsA("Model") end
+    local e=if m then enemies[m] else nil
+    if e then
+     local critical=math.random(100)<=p.stats[7]*2+p.stats[2]+(if p.perks[12] then 10 else 0)
+     local power=row.power*(1+p.stats[if id==4 then 5 else 1]*.043)*(if p.perks[2] then 1.18 else 1)
+     if id==3 then power*=math.clamp(1.38-hit.Distance/85,.5,1.3) end
+     if critical or hit.Instance.Name=="Head" then power*=1.65 end
+     s.hit(e,math.floor(power),pl)
+    else
+     s.breakProp(hit.Instance)
+    end
+   end
+  elseif act=="Sprint" then q.sprint=d.on==true
+  elseif act=="Crouch" then q.crouch=d.on==true end
+ end
+ function s.resetCrew()
+  table.clear(allies) s.friends:ClearAllChildren()
+  local function add(kind,name,i,worker)
+   local pos=V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*22)
+   local m=avatar(kind,pos,s.friends,100)
+   m.Name=name
+   local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=pos,worker=worker,seed=i}
+   table.insert(allies,a)
+  end
+  for i,u in s.t.crew do add(u.kind,u.name,i,false) end
+  for i=1,math.min(5,s.t.pop) do add("Worker","Resident",i+9,true) end
+ end
+ function s.hire(kind,name,paid)
+  table.insert(s.t.crew,{kind=kind,name=name,paid=paid})
+  s.resetCrew()
+ end
+ local function nearest(pos,range)
+  local best
+  for _,e in enemies do
+   local r=dist(e.pos,pos)
+   if r<range then range=r best=e end
+  end
+  return best
+ end
+ local function beam(origin,target,amount)
+  s.all("Shot",{origin=origin,position=target.pos+up*3,weapon=4})
+  s.hit(target,math.ceil(amount),nil)
+ end
+ local towerClocks={}
+ local function support(dt,now)
+  local leader=s.root(s.leader)
+  local p=s.people[s.leader]
+  local boost=(if s.t.job==4 then 1.45 else 1)*(if p and p.perks[11] then 1.25 else 1)
+  for _,a in allies do
+   if a.worker then
+    local phase=math.floor(now/7)+a.seed
+    move(a,V(math.sin(phase)*29,0,math.cos(phase*2)*26),dt*.25)
+    continue
+   end
+   local goal=a.home
+   if s.t.order==1 and leader then goal=plane(leader.Position)+a.offset
+   elseif s.t.order==2 and s.hold then goal=plane(s.hold)+a.offset
+   elseif s.t.order==4 and s.t.phase~=4 then goal=a.home*2.2 end
+   if dist(goal,a.pos)>3 then move(a,goal,dt) end
+   if now>a.cool then
+    a.cool=now+1.35
+    if a.kind=="Medic" then
+     for pl,q in s.runtime do
+      local root=s.root(pl)
+      if root and dist(root.Position,a.pos)<28 and not q.down then q.hp=math.min(R.health(s.people[pl]),q.hp+5) end
+     end
+    elseif a.kind=="Engineer" and a.pos.Magnitude<60 then s.t.core=math.min(s.t.maxCore,s.t.core+2) end
+    local e=nearest(a.pos,if a.kind=="Scout" then 105 else 60)
+    if e then
+     a.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
+     beam(a.pos+up*4,e,(if a.kind=="Officer" then 34 else 21)*boost)
+    end
+   end
+  end
+  for _,b in s.b do
+   if b.id>=3 and b.id<=5 and s.grid.active[b.uid] and now>=(towerClocks[b.uid] or 0) then
+    local origin=V(b.x,if b.id==4 then 12 else 5,b.z)
+    local e=nearest(origin,if b.id==4 then 95 elseif b.id==3 then 32 else 68)
+    if e then
+     towerClocks[b.uid]=now+(if b.id==5 then .7 else 1.6)
+     beam(origin,e,(if b.id==3 then 10 else 20)*b.tier*boost)
+    end
+   end
+  end
+ end
+ function s.tickFight(dt)
+  local now=os.clock()
+  support(dt,now)
+  local rally=false
+  for _,e in enemies do if e.kind=="Howler" and e.zone==0 then rally=true break end end
+  for _,e in enemies do
+   local siege=e.zone==0
+   local pos,target,building,player=e.pos,if siege then V(0,0,0) else e.home,nil,nil
+   local nearestDist=if siege then 43 else 95
+   for pl,q in s.runtime do
+    local root=s.root(pl)
+    if root and not q.down and not q.car then
+     local r=dist(pos,root.Position)
+     if r<nearestDist then nearestDist=r target=plane(root.Position) player=pl end
+    end
+   end
+   if not siege and (not player or dist(pos,e.home)>120) then
+    if dist(pos,e.home)>1 then move(e,e.home,dt) end
+    continue
+   end
+   local reach=if e.kind=="Spitter" then 28 else 4.8
+   local gap=dist(pos,target)-(if player then 0 else 7)
+   if siege and pos.Magnitude<88 then
+    for _,b in s.b do
+     local w,h=R.dim(C.buildings[b.id],b.r)
+     local dx=math.max(math.abs(pos.X-b.x)-w*.5,0)
+     local dz=math.max(math.abs(pos.Z-b.z)-h*.5,0)
+     local d=math.sqrt(dx*dx+dz*dz)
+     if d<math.min(gap,if e.kind=="Wrecker" then 35 else 6) then
+      gap=d target=V(b.x,0,b.z) building=b player=nil
+     end
+    end
+   end
+   if gap<=reach then
+    if now>e.cool then
+     e.cool=now+1.35
+     if dist(target,pos)>.1 then e.m.PrimaryPart.CFrame=CFrame.lookAt(pos,target) end
+     e.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
+     local n=math.ceil(C.enemies[e.kind][3]*(1+.03*(s.t.day-1)))
+     if player then s.hurt(player,n) else s.damageBuilding(building,n) end
+     if e.kind=="Spitter" then s.all("Shot",{origin=pos+up*4,position=target+up*2,weapon=4}) end
+    end
+   else
+    e.speed=e.base*(if rally and siege then 1.23 else 1)
+    move(e,target,dt)
+   end
+  end
+ end
+end
+return Combat
+

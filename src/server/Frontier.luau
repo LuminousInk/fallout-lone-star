@@ -1,0 +1,202 @@
+--!nonstrict
+local SS=game:GetService("ReplicatedStorage").Shared
+local C,R=require(SS.Catalog),require(SS.Rules)
+local Props=require(script.Parent.Props)
+local Units=require(script.Parent.Units)
+local V=Vector3.new
+local Frontier={}
+function Frontier.install(s)
+ local function prompt(root,title,action,hold,callback,range)
+  local p=Instance.new("ProximityPrompt")
+  p.RequiresLineOfSight=false
+  p.ObjectText=title p.ActionText=action
+  p.HoldDuration=hold p.MaxActivationDistance=range or 10
+  p.Parent=root
+  p.Triggered:Connect(function(pl)
+   local rp=s.root(pl)
+   local q=s.runtime[pl]
+   if not rp or not q or q.car or q.down or not p.Enabled or not root:IsDescendantOf(workspace) then return end
+   if (rp.Position-root.Position).Magnitude>p.MaxActivationDistance+3 then return end
+   callback(pl,p)
+  end)
+  return p
+ end
+ local function prop(kind,pos,parent)
+  local model=Props.create(kind,CFrame.new(pos))
+  model.Parent=parent or s.drops
+  return model
+ end
+ function s.revivePrompt(pl)
+  local r=s.root(pl)
+  if not r then return end
+  local q=s.runtime[pl]
+  q.prompt=prompt(r,pl.DisplayName,"Revive",1.1,function(by)
+   if by==pl or not s.people[pl] or not q.down then return end
+   s.revive(pl,false) s.award(by,30,12)
+  end)
+ end
+ local crates={}
+ function s.breakProp(part)
+  local m=part
+  while m and not crates[m] do m=m.Parent end
+  if m then
+   local pos=m:GetPivot().Position
+   s.all("Break",{position=pos+V(0,2,0)})
+   crates[m]=nil m:Destroy() s.cache(pos,false)
+  end
+ end
+ local stock=Instance.new("Folder")
+ stock.Name="CountyStock" stock.Parent=s.drops
+ local scenery=Instance.new("Folder")
+ scenery.Name="Salvage" scenery.Parent=workspace
+ function s.cache(pos,locker)
+  local model=prop(if locker then "Locker" else "Cache",pos,stock)
+  prompt(model.PrimaryPart,if locker then "Sealed locker" else "Field case","Scavenge",.32,function(pl,promptInst)
+   local p=s.people[pl]
+   local n=math.min(R.capacity(p)-p.bag,math.random(8,15)+(if locker then 11 else 0)+(if p.perks[3] then 6 else 0))
+   if n<=0 then return s.notice(pl,"Pack full • return to town to unload") end
+   promptInst.Enabled=false
+   local rounds=math.random(8,20)
+   local found=""
+   local chance=(p.stats[7]*2+(if locker then 30 else 4))*(if p.perks[9] then 2 else 1)
+   if math.random(100)<=chance then
+    if p.owned<5 then p.owned+=1 found="  •  "..C.weapons[p.owned].name
+    else p.meds+=2 found="  •  2 medkits" end
+   end
+   p.bag+=n p.reserve+=rounds
+   s.award(pl,15,math.random(3,10))
+   s.notice(pl,"+"..n.." scrap   +"..rounds.." ammo"..found)
+   model:Destroy()
+  end)
+ end
+ local function loot()
+  stock:ClearAllChildren() scenery:ClearAllChildren() table.clear(crates)
+  for _,point in {{-6,27},{8,20},{-18,32},{29,-21},{-38,-24},{-50,14},{0,55},{15,-48}} do
+   s.cache(V(point[1],0,point[2]),false)
+  end
+  for i=2,#C.locations do
+   local l=C.locations[i]
+   for j=1,5 do
+    local a=j*1.257
+    local pos=V(l.x+math.sin(a)*9,0,l.z+math.cos(a)*9)
+    if j==2 then crates[prop("Crate",pos,scenery)]=true else s.cache(pos,j==1 or j==4) end
+   end
+  end
+ end
+ local claims={}
+ local zones={{},{"Scrapper","Runner"},{"Runner","Runner","Scrapper"},{"Brute","Scrapper","Runner"},{"Spitter","Wrecker","Brute"},{"Iron Chief","Wrecker","Runner","Howler"},{"Colossus","Spitter","Runner","Runner","Brute"}}
+ function s.resetZones()
+  for i=2,#C.locations do
+   local l=C.locations[i]
+   local point=V(l.x,0,l.z)
+   if not s.t.claimed[i] then
+    for n,kind in zones[i] do
+     s.enemy(kind,point+V(math.sin(n*1.4)*9,0,math.cos(n*1.4)*9),i)
+    end
+    if claims[i] then claims[i]:Destroy() end
+    local flag=prop(if i==7 then "Atlas" else "Flag",point)
+    claims[i]=flag
+    prompt(flag.PrimaryPart,l.name,if i==7 then "Salvage frame" else "Secure outpost",.7,function(pl,pr)
+     if s.t.claimed[i] then return end
+     local left=s.count(i)
+     if left>0 then return s.notice(pl,"Clear "..left.." remaining Ironhide") end
+     pr.Enabled=false
+     s.t.claimed[i]=true
+     if i==7 then s.t.frame=true flag:Destroy() end
+     for other in s.people do s.award(other,90,65) end
+     s.regrid()
+     s.notice(nil,l.name.." secured • "..l.reward.."   +65 caps")
+    end,13)
+   elseif claims[i] then claims[i]:Destroy() claims[i]=nil end
+  end
+ end
+ for i,l in C.locations do
+  if l.ally then
+   local m=Units.create(l.ally,V(l.x+5,0,l.z+4))
+   m.Name=l.person m.Parent=s.drops
+   prompt(m.PrimaryPart,l.person,"Talk • "..l.ally,.15,function(pl)
+    if not s.t.claimed[i] then s.notice(pl,"“Clear this district and raise the flag. I'll join you.”")
+    else s.notice(pl,"“I'll meet you at Dryline. Sign me on in the Crew tab.”") end
+   end)
+  end
+ end
+ local store=prop("Merchant",V(-22,0,14))
+ prompt(store.PrimaryPart,"County Exchange","Trade",0,function(pl) s.emit(pl,"Menu","Trade") end)
+ local trader=Units.create("Trader",V(-20,0,16))
+ trader.Parent=s.drops
+ local cars={}
+ local function leave(pl,car)
+  if car.driver==pl then car.driver=nil car.speed=0 car.turn=0 car.throttle=0 end
+  if car.passenger==pl then car.passenger=nil end
+  local q=s.runtime[pl]
+  if q then q.car=nil end
+  local root=s.root(pl)
+  if root then root.Anchored=false root.CFrame=car.cf*CFrame.new(6,4,0) end
+ end
+ s.exitCar=leave
+ for i,k in {"Buggy","Truck"} do
+  local pos=V(if i==1 then -32 else 32,0,38)
+  local m=prop(k,pos)
+  local car={name=k,m=m,home=CFrame.new(pos),cf=CFrame.new(pos),turn=0,speed=0,throttle=0,fuel=100,condition=100,cargo=0}
+  table.insert(cars,car)
+  prompt(m.PrimaryPart,k,"Board",.25,function(pl)
+   if not car.driver then car.driver=pl
+   elseif not car.passenger then car.passenger=pl
+   else return s.notice(pl,"Seats full") end
+   s.runtime[pl].car=car s.runtime[pl].sprint=false s.runtime[pl].crouch=false
+   s.root(pl).Anchored=true
+   if k=="Truck" then car.cargo+=s.people[pl].bag s.people[pl].bag=0 end
+  end,12)
+ end
+ function s.vehicle(pl,d)
+  local car=s.runtime[pl].car
+  if not car then return end
+  if d.leave==true then leave(pl,car) return end
+  if pl==car.driver and s.int(d.turn,-1,1) and s.int(d.throttle,-1,1) then
+   car.turn=d.turn car.throttle=d.throttle car.last=os.clock()
+  end
+ end
+ local filter=RaycastParams.new()
+ filter.FilterType=Enum.RaycastFilterType.Include filter.FilterDescendantsInstances={workspace.Frontier,s.built}
+ filter.RespectCanCollide=true
+ function s.tickCars(dt)
+  for _,car in cars do
+   if car.driver then
+    if os.clock()-(car.last or 0)>1 then car.throttle=0 car.turn=0 end
+    local ok=car.fuel>0 and car.condition>0
+    local maxSpeed=if car.name=="Buggy" then 52 else 37
+    car.speed+=((if ok then car.throttle*maxSpeed else 0)-car.speed)*math.min(1,dt*3.5)
+    local cf=car.cf*CFrame.Angles(0,-car.turn*dt*1.94,0)
+    local step=cf.LookVector*dt*car.speed
+    if step.Magnitude>.01 then
+     local nextPos=cf.Position+step
+     if math.abs(nextPos.X)>423 or math.abs(nextPos.Z)>423 or workspace:Raycast(cf.Position+V(0,2,0),step+step.Unit*4,filter) then
+      if math.abs(car.speed)>24 then car.condition=math.max(0,car.condition-4) end
+      car.speed=0
+     else
+      cf+=step car.fuel=math.max(0,car.fuel-step.Magnitude*.038)
+     end
+    end
+    car.cf=cf car.m:PivotTo(cf)
+    if cf.Position.Magnitude<60 and car.cargo>0 then s.t.scrap+=car.cargo car.cargo=0 end
+   end
+   for i,pl in {car.driver,car.passenger} do
+    local root=s.root(pl)
+    if root then root.CFrame=car.cf*CFrame.new(0,4.6,(i-1)*2.5) end
+   end
+  end
+ end
+ function s.restocks()
+  loot()
+  for _,car in cars do
+   if not car.driver and not car.passenger then
+    if s.grid.counts[18]>0 then car.fuel=100 car.condition=100
+    else car.fuel=math.max(30,car.fuel) car.condition=math.max(25,car.condition) end
+    car.cf=car.home car.m:PivotTo(car.cf)
+   end
+  end
+ end
+ loot()
+end
+return Frontier
+

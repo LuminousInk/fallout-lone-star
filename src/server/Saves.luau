@@ -1,0 +1,249 @@
+--!strict
+-- One private campaign per settlement owner. Studio never opens DataStoreService.
+-- Server code must successfully load a slot (including an empty one) before use.
+local Http = game:GetService("HttpService")
+local studio = game:GetService("RunService"):IsStudio()
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Rules = require(Shared:WaitForChild("Rules"))
+local Catalog = require(Shared:WaitForChild("Catalog"))
+local Saves = {}
+local VERSION = 1
+local CODE = "FLS1"
+local MAX_BYTES = 512 * 1024
+local MAX_CODE = 65536
+local loaded: { [number]: string } = {}
+
+local function check(value: any, field: string)
+	if not value then error("Invalid campaign field " .. field, 0) end
+end
+local function num(n: any, low: number, high: number, field: string, fraction: boolean?): number
+	check(type(n) == "number" and n >= low and n <= high and (fraction or n % 1 == 0), field)
+	return n
+end
+local function arrayLength(t: any, maxSize: number, field: string): number
+	check(type(t) == "table", field)
+	local count = 0
+	for k in t do
+		num(k, 1, maxSize, field)
+		count += 1
+	end
+	check(count == #t, field)
+	return count
+end
+local function scalars(src: any, target: any)
+	check(type(src) == "table", "state")
+	for k, default in target do
+		if type(default) == "number" then
+			target[k] = num(src[k], 0, 1e12, k, true)
+		elseif type(default) == "boolean" then
+			check(type(src[k]) == "boolean", k)
+			target[k] = src[k]
+		end
+	end
+end
+
+-- Rebuild from a whitelist. Runtime references, action flags and unexpected
+-- fields cannot be imported. JSON has no sparse arrays, so store each perk.
+local function person(src: any): any
+	local p = Rules.player()
+	scalars(src, p)
+	num(p.level, 1, 1000000, "level")
+	num(p.plates, 0, 3, "plates")
+	num(p.xp, 0, Rules.nextXP(p) - 1, "experience")
+	num(p.owned, 1, #Catalog.weapons, "owned")
+	num(p.weapon, 1, p.owned, "weapon")
+	check(arrayLength(src.stats, #Catalog.stats, "stats") == #Catalog.stats, "stats")
+	for i = 1, #Catalog.stats do
+		p.stats[i] = num(src.stats[i], 1, 10, "stat")
+	end
+	check(arrayLength(src.mags, #Catalog.weapons, "magazines") == #Catalog.weapons, "magazines")
+	for i, def in Catalog.weapons do
+		p.mags[i] = num(src.mags[i], 0, def.clip, "ammo")
+	end
+	check(type(src.perks) == "table", "perks")
+	for k, v in src.perks do
+		num(k, 1, #Catalog.perks, "perk")
+		check(type(v) == "boolean", "perk")
+	end
+	for i = 1, #Catalog.perks do
+		p.perks[i] = src.perks[i] == true
+	end
+	return p
+end
+
+local function town(src: any): any
+	local t = Rules.town()
+	scalars(src, t)
+	num(t.day, 1, 1000000, "day")
+	num(t.phase, 1, #Catalog.phases, "phase")
+	num(t.faction, 0, #Catalog.factions, "faction")
+	num(t.job, 1, #Catalog.jobs, "job")
+	num(t.order, 1, #Catalog.orders, "order")
+	num(t.recipe, 1, #Catalog.recipes, "recipe")
+	num(t.pop, 1, 30, "population")
+	num(t.frameTier, 0, 3, "frame tier")
+	num(t.core, 0, t.maxCore, "reservoir", true)
+	check(arrayLength(src.claimed, #Catalog.locations, "claimed") == #Catalog.locations, "claimed")
+	for i = 1, #Catalog.locations do
+		check(type(src.claimed[i]) == "boolean", "claimed")
+		t.claimed[i] = src.claimed[i]
+	end
+	check(t.claimed[1], "home")
+	local roster = { Medic = true, Engineer = true, Scout = true, Officer = true, Mercenary = true }
+	-- Compact reinforcements arrive even when all eight contracts are filled.
+	for i = 1, arrayLength(src.crew, if t.faction == 1 then 10 else 8, "crew") do
+		local member = src.crew[i]
+		check(type(member) == "table" and roster[member.kind] and type(member.paid) == "boolean", "crew")
+		check(type(member.name) == "string" and #member.name > 0 and #member.name <= 64, "crew name")
+		check(not string.find(member.name, "[%c<>]"), "crew name")
+		t.crew[i] = { kind = member.kind, name = member.name, paid = member.paid }
+	end
+	return t
+end
+
+local function clean(record: any): any
+	check(type(record) == "table", "record")
+	local out: any = { town = town(record.town), people = {}, buildings = {} }
+	if record.received ~= nil then
+		check(type(record.received) == "string" and #record.received <= 1024, "received")
+		out.received = record.received
+	end
+	check(type(record.people) == "table", "people")
+	local count = 0
+	for uid, src in record.people do
+		count += 1
+		check(count <= 256 and type(uid) == "string" and #uid <= 20 and string.match(uid, "^%-?%d+$"), "user")
+		out.people[uid] = person(src)
+	end
+	local seen: { [number]: boolean } = {}
+	for i = 1, arrayLength(record.buildings, 90, "buildings") do
+		local raw = record.buildings[i]
+		check(type(raw) == "table", "building")
+		local b = {
+			uid = num(raw.uid, 1, 1e12, "uid"),
+			id = num(raw.id, 1, #Catalog.buildings, "id"),
+			x = num(raw.x, -74, 74, "x", true),
+			z = num(raw.z, -74, 74, "z", true),
+			r = num(raw.r, 0, 3, "rotation"),
+			tier = num(raw.tier, 1, 3, "tier"),
+			hp = num(raw.hp, 0, 100000, "hp", true),
+			off = raw.off == true,
+		}
+		check(raw.off == nil or type(raw.off) == "boolean", "power switch")
+		check(not seen[b.uid], "duplicate uid")
+		seen[b.uid] = true
+		local valid = Rules.legal(Catalog.buildings, out.buildings, b.id, b.x, b.z, b.r)
+		check(valid, "building footprint")
+		out.buildings[i] = b
+	end
+	return out
+end
+
+-- Adler-32 catches accidental edits to a copied code. This is not authorization.
+local function checksum(raw: string): string
+	local a, b = 1, 0
+	for i = 1, #raw do
+		a = (a + string.byte(raw, i)) % 65521
+		b = (b + a) % 65521
+	end
+	return string.format("%04x%04x", b, a)
+end
+local function pack(record: any): string
+	local raw = Http:JSONEncode(clean(record))
+	local code = CODE .. "-" .. checksum(raw) .. "-" .. raw
+	check(#code <= MAX_BYTES, "save size")
+	return code
+end
+local function unpackCode(code: any): any
+	check(type(code) == "string" and #code <= MAX_BYTES, "size")
+	check(code:sub(1, 5) == CODE .. "-" and code:sub(14, 14) == "-", "version")
+	local raw = code:sub(15)
+	check(checksum(raw) == code:sub(6, 13), "checksum")
+	return clean(Http:JSONDecode(raw))
+end
+
+function Saves.encode(record: any): (string?, string?)
+	if not studio then return nil, "Save codes are Studio-only" end
+	local ok, code = pcall(pack, record)
+	if not ok then return nil, tostring(code) end
+	if #code > MAX_CODE then return nil, "Campaign exceeds the Studio code limit" end
+	return code, nil
+end
+function Saves.decode(code: any): (any, string?)
+	if not studio then return nil, "Save codes are Studio-only" end
+	if type(code) ~= "string" or #code > MAX_CODE then return nil, "Invalid save size" end
+	local ok, data = pcall(unpackCode, code)
+	if not ok then return nil, "Invalid or incompatible save code" end
+	return data, nil
+end
+
+local function attempt(op: (DataStore) -> any): (boolean, any)
+	for i = 1, 3 do
+		local ok, result = pcall(function()
+			local store = game:GetService("DataStoreService"):GetDataStore("LoneStarCampaign", "private")
+			return op(store)
+		end)
+		if ok then return true, result end
+		warn("Campaign storage attempt " .. i .. " failed", result)
+		if i < 3 then task.wait(i) end
+	end
+	return false, nil
+end
+
+function Saves.load(owner: Player): (any, string?)
+	if studio then return nil, nil end
+	local id = owner.UserId
+	loaded[id] = nil
+	local ok, item = attempt(function(store) return store:GetAsync("owner_" .. id) end)
+	if not ok then return nil, "Campaign temporarily unavailable. Saving locked." end
+	if item == nil then
+		loaded[id] = ""
+		return nil, nil
+	end
+	if
+		type(item) ~= "table"
+		or item.version ~= VERSION
+		or type(item.revision) ~= "string"
+		or item.revision == ""
+	then
+		return nil, "Unknown campaign format. Saving locked."
+	end
+	local valid, record = pcall(unpackCode, item.data)
+	if not valid then return nil, "Campaign could not be verified. Saving locked." end
+	loaded[id] = item.revision
+	return record, nil
+end
+
+function Saves.write(ownerId: number, record: any): (boolean, string?)
+	if studio then return false, "Use a Studio save code" end
+	local previous = loaded[ownerId]
+	if previous == nil then return false, "Load the campaign before saving" end
+	local valid, data = pcall(pack, record)
+	if not valid then return false, tostring(data) end
+	local revision = Http:GenerateGUID(false)
+	local package = { version = VERSION, revision = revision, data = data }
+	local ok, item = attempt(function(store)
+		return store:UpdateAsync("owner_" .. ownerId, function(old: any, _info: DataStoreKeyInfo)
+			-- An acknowledged retry is safe. If any other server advanced the
+			-- revision, cancel this transaction instead of replacing its data.
+			if old == nil then
+				if previous ~= "" then return nil, nil, nil end
+			elseif type(old) ~= "table" or old.version ~= VERSION then
+				return nil, nil, nil
+			elseif old.revision == revision then
+				return old, { ownerId }, nil
+			elseif previous == "" or old.revision ~= previous then
+				return nil, nil, nil
+			end
+			return package, { ownerId }, nil
+		end)
+	end)
+	if not ok then return false, "Campaign write failed. Retry later." end
+	if not item or item.revision ~= revision then
+		return false, "Another server changed this campaign. Save cancelled."
+	end
+	loaded[ownerId] = revision
+	return true, nil
+end
+
+return Saves

@@ -1,0 +1,233 @@
+-- Studio command-bar test driver for a disposable local copy of the place.
+-- CLI: --task RunScript --localPlaceFile <absolute .rbxl> --runScriptFile
+-- <absolute path to this file> --outputFile <log> --quitAfterExecution
+-- The only permanent output is the log line prefixed LONESTAR_COOP.
+local CLIENT_COUNT = 2 -- change to 4 for the full party
+local SIGNAL = "_DrylineCoopProbe"
+local http = game:GetService("HttpService")
+local test = game:GetService("StudioTestService")
+local created = {}
+
+local clientSource = [==[
+local RS = game:GetService("ReplicatedStorage")
+local player = game:GetService("Players").LocalPlayer
+local signal = RS:WaitForChild("_DrylineCoopProbe",15)
+if not signal or not game:GetService("RunService"):IsStudio() then return end
+local seq,shots = 0,0
+local function protect(fn,...)
+	local ok,err = pcall(fn,...)
+	if not ok then signal:FireServer("fault",tostring(err)) end
+end
+protect(function()
+	local dispatch = assert(RS:WaitForChild("Dispatch",20),"Dispatch missing")
+	local function sample(s)
+		local char = player.Character
+		local h = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local uid,visible = 0,false
+		for _,b in s.buildings do
+			if b.id==1 and b.x==34 and b.z==20 and b.r==0 then uid=b.uid end
+		end
+		local built = workspace:FindFirstChild("Construction")
+		if built and uid>0 then
+			for _,model in built:GetChildren() do
+				if model:GetAttribute("Building")==uid and model:FindFirstChildWhichIsA("BasePart",true) then
+					visible=true
+					break
+				end
+			end
+		end
+		local raiders=0
+		local enemies=workspace:FindFirstChild("Ironhide")
+		if enemies and s.town.phase==4 then
+			for _,m in enemies:GetChildren() do
+				if m:IsA("Model") and m.PrimaryPart and m.PrimaryPart.Position.Magnitude<126
+					and (m:GetAttribute("Health") or 0)>0 then raiders+=1 end
+			end
+		end
+		local gui=player:FindFirstChildOfClass("PlayerGui")
+		seq+=1
+		signal:FireServer("state",{
+			name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
+			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
+			uid=uid, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
+			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
+			weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,
+			optics=gui and gui:FindFirstChild("Dryline optics")~=nil or false,
+		})
+	end
+	dispatch.OnClientEvent:Connect(function(kind,data)
+		if kind=="State" then protect(sample,data)
+		elseif kind=="Shot" and data.player then shots+=1
+		elseif kind=="Notice" then signal:FireServer("notice",tostring(data)) end
+	end)
+	signal.OnClientEvent:Connect(function(action,data)
+		protect(function()
+			if action=="Fire" then
+				-- Confirm shared visual effects and ammo without hitting anything in town.
+				data={origin=player.Character.Head.Position,direction=Vector3.yAxis}
+			end
+			dispatch:FireServer(action,data)
+		end)
+	end)
+	dispatch:FireServer("Sync",{})
+end)
+]==]
+
+local serverSource = [==[
+if not game:GetService("RunService"):IsStudio() then return end
+local test=game:GetService("StudioTestService")
+local http=game:GetService("HttpService")
+local players=game:GetService("Players")
+local rs=game:GetService("ReplicatedStorage")
+local signal=rs:WaitForChild("_DrylineCoopProbe")
+local n=signal:GetAttribute("Clients")
+local reports,notices,checks={},{},{}
+local started=os.clock()
+local stage,fault,done="boot",nil,false
+local function finish(passed,err)
+	if done then return end
+	done=true
+	local samples={}
+	for _,pl in players:GetPlayers() do
+		local s=reports[pl] or {name=pl.Name,seq=0}
+		s.notice=notices[pl]
+		table.insert(samples,s)
+	end
+	local result={
+		ok=passed,expected=n,joined=#samples,stage=stage,seconds=math.floor(os.clock()-started),
+		booted=workspace:GetAttribute("Booted")==true,checks=checks,clients=samples,error=err,
+	}
+	local ok,json=pcall(function() return http:JSONEncode(result) end)
+	if not ok then json=http:JSONEncode({ok=false,stage=stage,error=tostring(json)}) end
+	print("LONESTAR_SERVER "..json)
+	test:EndTest(json)
+end
+task.delay(116,function() finish(false,"Server watchdog expired") end)
+signal.OnServerEvent:Connect(function(pl,kind,data)
+	if kind=="state" then reports[pl]=data
+	elseif kind=="notice" then notices[pl]=data
+	elseif kind=="fault" then fault=pl.Name.." • "..data end
+end)
+local function every(condition)
+	local party=players:GetPlayers()
+	if #party~=n then return false end
+	for _,pl in party do
+		if not reports[pl] or not condition(reports[pl],pl) then return false end
+	end
+	return true
+end
+local function await(name,seconds,condition)
+	stage=name
+	local deadline=os.clock()+seconds
+	repeat
+		if done then error("Test ended") end
+		if fault then error(fault) end
+		if condition() then
+			table.insert(checks,name)
+			return
+		end
+		task.wait(.06)
+	until os.clock()>=deadline
+	error("Timeout during "..name)
+end
+local function all(name,seconds,predicate)
+	await(name,seconds,function() return every(predicate) end)
+end
+local function command(action,data)
+	signal:FireAllClients(action,data or {})
+end
+local function exercise()
+	await("Dispatch and State on every client",72,function()
+		return workspace:GetAttribute("Booted") and rs:FindFirstChild("Dispatch")
+			and every(function(s) return s.players==n and s.seq>=2 and s.home and s.hp>0 and s.speed>0 end)
+	end)
+	local leader
+	for pl,s in reports do if s.leader then leader=pl end end
+	assert(leader,"No settlement leader")
+	local first=reports[leader]
+	assert(first.day==1 and first.phase<=2 and first.uid==0,"Expected a fresh Studio campaign")
+	local catalog=require(rs.Shared.Catalog)
+	local cost=catalog.buildings[1][4]
+	command("Sprint",{on=true})
+	all("Sprint replicated",5,function(s,pl)
+		local h=pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+		return h and h.WalkSpeed>20 and s.speed>20
+	end)
+	command("Sprint",{on=false})
+	all("Sprint released",5,function(s) return s.speed>0 and s.speed<20 end)
+	signal:FireClient(leader,"Build",{id=1,x=34,z=20,r=0})
+	all("Shared construction and exact cost",9,function(s)
+		return s.uid>0 and s.uid==reports[leader].uid and s.visible and s.count==first.count+1 and s.scrap==first.scrap-cost
+	end)
+	local builtUid=reports[leader].uid
+	local phase=reports[leader].phase
+	-- Use the real player vote for all preparation phases. Only the completed
+	-- siege timer below is advanced by Studio's test hook.
+	for nextPhase=phase+1,4 do
+		task.wait(.3)
+		command("Ready")
+		all("Ready vote to phase "..nextPhase,8,function(s)
+			return s.phase==nextPhase and not s.ready and s.votes==0
+		end)
+	end
+	all("Live siege enemy near station",10,function(s)
+		return s.arrival>0 and s.raiders>0 and s.phase==4
+	end)
+	workspace:SetAttribute("AdvancePhase",true)
+	all("Day two income and persistent wall",8,function(s)
+		return s.day==2 and s.phase==1 and s.caps>first.caps and s.uid==builtUid and s.visible
+	end)
+	-- Dawn's income lets every player buy slot two through the regular store.
+	command("Buy",{id=4})
+	all("Party purchase",7,function(s) return s.owned==2 end)
+	command("Equip",{id=2})
+	local clip=catalog.weapons[2].clip
+	all("Equip slot two",6,function(s) return s.weapon==2 and s.ammo==clip end)
+	command("Fire")
+	all("Shared shot events and ammunition",6,function(s) return s.ammo==clip-1 and s.shots>=n end)
+	command("Reload")
+	all("Full reload",6,function(s) return not s.reloading and s.ammo==clip end)
+	stage="complete"
+end
+local ok,err=xpcall(exercise,debug.traceback)
+finish(ok,if ok then nil else tostring(err))
+]==]
+
+local function attach(class,name,parent,source)
+	local object=Instance.new(class)
+	table.insert(created,object)
+	object.Name=name
+	if source then object.Source=source end
+	object.Parent=parent
+	return object
+end
+local function run()
+	local runService=game:GetService("RunService")
+	assert(runService:IsStudio() and not runService:IsRunning(),"Run from Studio edit mode")
+	assert(CLIENT_COUNT==2 or CLIENT_COUNT==4,"Set CLIENT_COUNT to 2 or 4")
+	local rs=game:GetService("ReplicatedStorage")
+	assert(rs:FindFirstChild("Shared") and not rs:FindFirstChild(SIGNAL),"Expected a clean Lone Star place")
+	local bridge=attach("RemoteEvent",SIGNAL,rs)
+	bridge:SetAttribute("Clients",CLIENT_COUNT)
+	attach("Script",SIGNAL,game:GetService("ServerScriptService"),serverSource)
+	attach("LocalScript",SIGNAL,game:GetService("StarterPlayer").StarterPlayerScripts,clientSource)
+	local complete,ok,result=false,false,nil
+	task.spawn(function()
+		ok,result=pcall(function() return test:ExecuteMultiplayerTestAsync(CLIENT_COUNT,"DrylineCoop") end)
+		complete=true
+	end)
+	local limit=os.clock()+135
+	repeat task.wait(.2) until complete or os.clock()>limit
+	assert(complete,"Edit-mode watchdog expired before Studio returned")
+	assert(ok,tostring(result))
+	assert(type(result)=="string","No server report returned")
+	local report=http:JSONDecode(result)
+	assert(type(report)=="table" and type(report.ok)=="boolean","Malformed server report")
+	return report
+end
+local ok,result=xpcall(run,debug.traceback)
+for _,object in created do object:Destroy() end
+local report=if ok then result else {ok=false,stage="launch",expected=CLIENT_COUNT,error=tostring(result)}
+print("LONESTAR_COOP "..http:JSONEncode(report))
+

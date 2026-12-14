@@ -53,7 +53,7 @@ local function shell(parent,frame,w,h,d,cut,color,material)
 		block(parent,"Enamel",color,f,size,material or ceramic)
 	end
 	slab(frame,V(w-2*cut,h,d))
-	slab(frame,V(w,h-2*cut,d))
+	slab(frame,V(w,h-2*cut,d-.001))
 	for _,x in {-1,1} do
 		-- The lower seam is normally hidden beneath the gauntlet.
 		slab(frame*CF(x*(w/2-cut),h/2-cut,0)*A(0,0,pi/4),V(cut*1.414,cut*1.414,d-.001))
@@ -91,6 +91,16 @@ local function arm(m,side,reach,armor,glow)
 		disk(m,sleeveColor,frame*CF(0,0,.23+.10*n)*A(.025*n,0,0),radius+.01+.004*n,.085,if armor then metal else cloth)
 	end
 	if left then
+		-- Layered leather patch breaks up the long foreshortened sleeve.
+		local patch=frame*CF(0,radius+.007,.661)
+		block(m,"Patch",umber,patch,V(.19,.038,.457),cloth)
+		block(m,"Lining",hide,patch*CF(0,.013,0),V(.161,.028,.391),cloth)
+		disk(m,rubber,frame*CF(0,0,.678),radius+.041,.11,cloth)
+		disk(m,hide,frame*CF(0,0,.676),radius+.044,.071,cloth)
+		block(m,"Clasp",brass,patch*CF(0,.047,.016),V(.128,.033,.101))
+		block(m,"Clasp",umber,patch*CF(0,.069,.016),V(.073,.013,.061))
+		disk(m,sleeveColor,frame*CF(0,0,.971)*A(.04,0,0),radius+.036,.134,cloth)
+		disk(m,sleeveColor,frame*CF(0,0,1.09)*A(.08,0,0),radius+.018,.095,cloth)
 		-- Brass-framed salvager's navigation dial, enamel tick marks and a needle.
 		local face = frame*CF(0,radius+.02,.154)*A(-1.12,0,.26)
 		disk(m,coal,face,.133,.053)
@@ -131,7 +141,7 @@ function Rig.new(id,armored)
 	arm(left,-1,reach,armored,glow)
 	arm(right,1,reach,armored,glow)
 	local rear=if id==1 then .28 else .365
-	local wheel=CF(0,-.008,rear+.015)
+	local wheel=CF(({0,-.041,-.138,0,.027})[id],-.008,rear+.015)
 	local function bar(color,x,y,z,width,height,depth,material,angle)
 		return block(m,"Inlay",color,CF(x,y,z)*A(0,0,angle or 0),V(width,height,depth),material)
 	end
@@ -166,7 +176,7 @@ function Rig.new(id,armored)
 		bar(glow,s*.095,h+.047,rear+.016,.027,.018,.006,neon)
 	end
 	-- Compact animated dial with rotating sunburst and a five-segment charge meter.
-	local rad=math.min(h*.71,.17)
+	local rad=({.12,.119,.113,.139,.168})[id]
 	disk(m,brass,wheel,rad,.038)
 	disk(m,coal,wheel*CF(0,0,.021),rad*.91,.012)
 	disk(spin,iron,CF(0,0,.033),rad*.78,.011)
@@ -194,6 +204,17 @@ function Rig.new(id,armored)
 		circle(glow,-.986,.131,.019,neon)
 	elseif id==2 then
 		-- Rattler: tapered teal spine, cooling fins and suspended power cell.
+		shell(m,CF(-.228,.049,-.37),.116,.333,.864,.037,paint)
+		for i=0,4 do
+			bar(iron,-.22,.22,-.087-.129*i,.127,.063,.073,metal,.21)
+			bar(glow,-.215,.254,-.087-.129*i,.075,.012,.033,neon,.21)
+		end
+		bar(iron,.134,0,rear+.013,.091,.255,.045)
+		for i=-1,1 do
+			bar(coal,.134,.065*i,rear+.041,.067,.046,.026)
+			bar(if i>=0 then glow else amber,.134,.065*i,rear+.056,.037,.013,.009,neon)
+		end
+		bar(paint,-.011,-.153,rear+.023,.198,.039,.052,ceramic)
 		shell(m,CF(0,-.035,-1.155),.303,.297,.52,.049,coal)
 		for i=0,5 do
 			local z=-1.015-i*.071
@@ -208,6 +229,21 @@ function Rig.new(id,armored)
 		bar(brass,0,-.456,-.397,.303,.088,.333)
 	elseif id==3 then
 		-- Sundog: linked side-by-side amber glass capacitors.
+		local lens=CF(.138,-.008,rear+.016)
+		disk(m,brass,lens,.113,.046)
+		disk(m,coal,lens*CF(0,0,.029),.089,.025)
+		disk(m,paint,lens*CF(0,0,.041),.068,.024,ceramic)
+		disk(m,glow,lens*CF(0,0,.053),.042,.012,neon)
+		bar(buff,0,-.015,rear+.037,.036,.172,.036)
+		for _,s in {-1,1} do
+			disk(m,iron,CF(.188*s,.155,-.406),.096,1.478)
+			disk(m,brass,CF(.188*s,.155,.328),.091,.056)
+			disk(m,umber,CF(.188*s,.155,.359),.061,.019)
+			disk(m,glow,CF(.188*s,.155,.372),.032,.009,neon)
+			for i=0,2 do
+				disk(m,brass,CF(.188*s,.155,-i*.306),.1,.059)
+			end
+		end
 		shell(m,CF(0,-.083,-1.334),.494,.179,.58,.037,umber,Enum.Material.Wood)
 		for _,s in {-1,1} do
 			local function cap(c,z,r,d,mat)
@@ -224,6 +260,18 @@ function Rig.new(id,armored)
 		disk(m,buff,CF(-.34,.009,-.686)*A(0,-pi/2,0),.113,.013)
 	elseif id==4 then
 		-- Arcwell: floating induction rings around a bright cyan plasma strand.
+		disk(m,glow,CF(0,-.008,rear+.007),.156,.024,neon)
+		for _,s in {-1,1} do
+			local f=CF(.232*s,.054,.113)*A(0,0,-s*.258)
+			shell(m,f,.115,.454,.437,.029,bone)
+			block(m,"Channel",iron,f*CF(0,.023,.224),V(.056,.307,.018))
+			block(m,"Ribbon",glow,f*CF(0,.051,.237),V(.023,.213,.013),neon)
+			for i=0,3 do
+				local rib=CF(.215*s,.133,-.257-.142*i)*A(0,0,-s*.63)
+				block(m,"Cooling vane",if i%2==0 then paint else iron,rib,V(.077,.342,.09))
+				block(m,"Pulse",glow,rib*CF(0,.169,0),V(.078,.019,.09),neon)
+			end
+		end
 		circle(glow,-1.443,.141,1.09,neon)
 		for i=0,6 do
 			local z=-1.016-i*.137
@@ -239,6 +287,16 @@ function Rig.new(id,armored)
 		end
 	elseif id==5 then
 		-- Zenith: freight-grade gold casing and vaulted black induction crown.
+		for _,s in {-1,1} do
+			local guard=CF(.313*s,.02,rear-.108)
+			shell(m,guard,.139,.547,.298,.035,paint)
+			for n=-1,1 do
+				block(m,"Caution",coal,guard*CF(0,n*.106,.155)*A(0,0,s*.58),V(.141,.047,.016))
+			end
+			bolt(m,guard*CF(0,.211,.155),.031)
+			bar(iron,.217*s,.275,-.182,.095,.08,.928)
+		end
+		for n=0,3 do bar(brass,-.186,-.104+.063*n,rear+.012,.064,.03,.021) end
 		circle(coal,-1.654,.27,.891)
 		circle(paint,-1.562,.281,.47,ceramic)
 		circle(iron,-2.172,.217,.395)

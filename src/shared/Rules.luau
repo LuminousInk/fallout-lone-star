@@ -1,7 +1,7 @@
 --!strict
 local R={}
 function R.player():any
- return {stats={3,3,3,3,3,3,3},points=7,perks={},level=1,xp=0,perkPoints=0,caps=95,bag=0,
+ return {stats={3,3,3,3,3,3,3},points=7,perks=table.create(12,false),level=1,xp=0,perkPoints=0,caps=95,bag=0,
  weapon=1,owned=1,mags={10,24,6,16,5},reserve=80,meds=2,armor=false,plates=0,kills=0}
 end
 function R.town():any
@@ -48,7 +48,7 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  g.power=math.floor((6*total[10]+(if t.phase==4 then 4*total[12] else 5*total[11]))*(1+tech*.04))+(if t.faction==2 then 5 else 0)
  local queue={}
  for _,b in buildings do if not b.off then table.insert(queue,b) end end
- table.sort(queue,function(a,b)
+ table.sort(queue,function(a:any,b:any)
    local k1,k2=a.id,b.id
    if t.job==2 then if k1>=16 then k1-=20 end if k2>=16 then k2-=20 end end
    if t.job==3 then if k1==14 then k1=0 end if k2==14 then k2=0 end end
@@ -86,3 +86,4 @@ function R.wave(day:number,players:number,wealth:number):{string}
  return list
 end
 return R
+
