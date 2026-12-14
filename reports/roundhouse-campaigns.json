@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-14",
+  "suite": "tests/expeditions.luau",
+  "runner": "Luau 0.750 Linux on an existing Google Compute Engine e2-medium",
+  "remoteArchiveSha256": "A07217485306E4DD6352491C8B8455092CA08449D5A9E5233B9541D5BAA211CA",
+  "verified": "Both result lines reproduced with Windows Luau on the release tree",
+  "scope": "Seeded rules only. No AI, networking or graphics.",
+  "shards": [
+    {
+      "firstSeed": 1,
+      "runs": 4096,
+      "days": 245760,
+      "phaseEvaluations": 983040,
+      "waveEntries": 10089876,
+      "signed": 16380,
+      "maxSettlers": 30
+    },
+    {
+      "firstSeed": 4097,
+      "runs": 4096,
+      "days": 245760,
+      "phaseEvaluations": 983040,
+      "waveEntries": 10093144,
+      "signed": 16380,
+      "maxSettlers": 30
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 --!nonstrict
+local Party=require(script.Parent.Party)
 local W=require(script.Parent.DialogueText)
 -- Server-owned settlement state. Clients submit intents, never deltas to balances.
 local SS=game:GetService("ReplicatedStorage").Shared
@@ -13,7 +14,9 @@ function Campaign.install(s)
  end
  function s.energy()
   local tech=0
-  for _,p in s.people do tech=math.max(tech,p.stats[5]+(if p.perks[7] then 6 else 0)) end
+  for pl,p in s.people do
+   if s.runtime[pl].deployed then tech=math.max(tech,p.stats[5]+(if p.perks[7] then 6 else 0)) end
+  end
   return R.grid(s.t,s.b,C.buildings,tech)
  end
  -- Manual equipment still functions before the locomotive is online.
@@ -145,7 +148,7 @@ function Campaign.install(s)
   s.updateYard()
   s.regrid()
   s.notice(nil,"Alliance sealed • "..C.factions[chosen].name)
-  for pl in s.people do s.award(pl,90,40) end
+  for pl,q in s.runtime do if q.deployed then s.award(pl,90,40) end end
  end
  local function repair(pl,b)
   local mx=if b then tierHP(b.id,b.tier) else s.t.maxCore
@@ -249,10 +252,14 @@ function Campaign.install(s)
   local scavengers=if t.order==4 then #t.crew*5 else 0
   t.scrap+=math.min(10,t.pop*2)+scavengers+(if t.claimed[4] then 20 else 0)
   local tech=1
-  local chief=s.people[s.leader]
-  for _,p in s.people do tech=math.max(tech,1+p.stats[5]*.05+(if p.perks[7] then .4 else 0)) end
+  local activeChief=s.runtime[s.leader] and s.runtime[s.leader].deployed
+  local chief=s.people[if activeChief then s.leader else Party.elect(s.runtime,nil)]
+  for pl,p in s.people do
+   if s.runtime[pl].deployed then tech=math.max(tech,1+p.stats[5]*.05+(if p.perks[7] then .4 else 0)) end
+  end
   local mult=g.production*tech*(if t.claimed[5] then 1.3 else 1)
   for pl,p in s.people do
+   if not s.runtime[pl].deployed then continue end
    p.reserve+=math.floor(g.counts[16]*30*mult)
    p.meds+=g.counts[15]+(if R.allied(t,3) then 1 else 0)+(if t.compact==1 then 1 else 0)
    local forge=g.counts[17]

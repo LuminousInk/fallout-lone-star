@@ -6,6 +6,8 @@ New-Item -Type Directory -Force -Path build | Out-Null
 if ($LASTEXITCODE) {throw 'Manuscript validation failed'}
 & node tests/cast.cjs
 if ($LASTEXITCODE) {throw 'Cast mesh validation failed'}
+& node tests/relics.cjs
+if ($LASTEXITCODE) {throw 'Equipment checks failed'}
 & node tests/manuscript.cjs
 if ($LASTEXITCODE) {throw 'Manuscript tests failed'}
 $files=@(Get-ChildItem src,tests -Filter *.luau -File -Recurse | Select-Object -ExpandProperty FullName)

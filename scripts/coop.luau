@@ -54,6 +54,10 @@ protect(function()
 			end
 		end
 		local gui=player:FindFirstChildOfClass("PlayerGui")
+		local fp=workspace.CurrentCamera and workspace.CurrentCamera:FindFirstChild("Dryline · First person")
+		local body=fp and fp:FindFirstChild("Chassis")
+		local relic=body and body:FindFirstChild("Relic")
+		local slot=if relic and relic:IsA("MeshPart") and not relic.CanQuery and relic:GetAttribute("Patina") then relic:GetAttribute("Slot") else 0
 		local contacts=workspace:FindFirstChild("Interactives")
 		local rider=contacts and contacts:FindFirstChild(require(RS.Shared.Catalog).factions[6].leader)
 		local mesh=rider and rider:FindFirstChild("PortraitMesh")
@@ -65,7 +69,7 @@ protect(function()
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
 			uid=uid, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
-			weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,
+			relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,
 			optics=gui and gui:FindFirstChild("Dryline optics")~=nil or false,
 		})
 	end
@@ -137,13 +141,13 @@ local function finish(passed,err)
 	if done then return end
 	done=true
 	local samples={}
-	for _,pl in players:GetPlayers() do
+	for pl in reports do
 		local s=reports[pl] or {name=pl.Name,seq=0}
 		s.notice=notices[pl]
 		table.insert(samples,s)
 	end
 	local result={
-		ok=passed,expected=n,joined=#samples,stage=stage,seconds=math.floor(os.clock()-started),
+		ok=passed,expected=n,joined=#samples,remaining=#players:GetPlayers(),stage=stage,seconds=math.floor(os.clock()-started),
 		booted=workspace:GetAttribute("Booted")==true,checks=checks,clients=samples,error=err,
 	}
 	local ok,json=pcall(function() return http:JSONEncode(result) end)
@@ -198,6 +202,7 @@ local function exercise()
 	all("Chosen origins and a dry, unpowered settlement",6,function(s)
         return s.papers==0 and s.deployed and s.settlement=="Coyote Yard" and s.flag==5 and s.power==0 and s.water==0 and s.pop==0 and s.count==0 and s.class==(if s.leader then 3 else 9)
     end)
+	all("Textured first-person mesh on each client",10,function(s) return s.relic==s.weapon end)
     local catalog=require(rs.Shared.Catalog)
 	local cost=catalog.buildings[1][4]
 	command("Sprint",{on=true})
@@ -247,10 +252,21 @@ local function exercise()
 	command("Equip",{id=2})
 	local clip=catalog.weapons[2].clip
 	all("Equip slot two",6,function(s) return s.weapon==2 and s.ammo==clip end)
+	all("Textured alternate slot on each client",10,function(s) return s.relic==2 end)
+	local initialReserve={}
+	for pl,s in reports do initialReserve[pl]=s.reserve end
 	command("Fire")
 	all("Shared shot events and ammunition",6,function(s) return s.ammo==clip-1 and s.shots>=n end)
 	command("Reload")
-	all("Full reload",6,function(s) return not s.reloading and s.ammo==clip end)
+	all("Each slot starts its own refill",4,function(s) return s.reloading end)
+	command("Equip",{id=1})
+	all("Switch interrupts refill without charge loss",5,function(s,pl)
+		return not s.reloading and s.weapon==1 and s.relic==1 and s.reserve==initialReserve[pl]
+	end)
+	command("Equip",{id=2})
+	all("Previous mesh and count restored",5,function(s) return s.weapon==2 and s.relic==2 and s.ammo==clip-1 end)
+	command("Reload")
+	all("Full reload",6,function(s,pl) return not s.reloading and s.ammo==clip and s.reserve==initialReserve[pl]-1 end)
 	for i,f in catalog.factions do
 		local rig=workspace.Interactives:FindFirstChild(f.leader)
 		assert(rig and rig.PrimaryPart and #rig:GetDescendants()>45,"Missing emissary "..i)
@@ -314,6 +330,24 @@ local function exercise()
 	command("Vote",{id=2})
 	task.wait(.55)
 	all("Riders exclude Republic",5,function(s) return s.primary==6 and s.pactVote==0 and s.pacts==32 end)
+	-- Only the isolated StudioTestService fake clients created by this test.
+	assert(test and leader.UserId<0 and #players:GetPlayers()==n)
+	local before=reports[leader].phase
+	for _,pl in players:GetPlayers() do
+		if pl~=leader then signal:FireClient(pl,"Ready",{}) end
+	end
+	all("Pending final readiness vote",5,function(s) return s.votes==n-1 and s.phase==before end)
+	leader:Kick("StudioTestService disconnect test")
+	await("Leader handoff and ready countdown after disconnect",8,function()
+		if #players:GetPlayers()~=n-1 then return false end
+		local leaders=0
+		for _,pl in players:GetPlayers() do
+			local s=reports[pl]
+			if not s or s.players~=n-1 or s.ready or s.phase~=before+1 or s.pacts~=32 or s.uid~=builtUid then return false end
+			if s.leader then leaders+=1 end
+		end
+		return leaders==1
+	end)
 	stage="complete"
 end
 local ok,err=xpcall(exercise,debug.traceback)

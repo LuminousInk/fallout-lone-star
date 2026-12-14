@@ -1,5 +1,17 @@
 # Roundhouse progress
 
+## Monday, December 14 · Pacific
+
+### 00:00 T3 review and first-person build
+
+Diego put characters, terrain and story on hold. Prioritize mechanics and first-person presentation. See the [ten Studio captures](Concepts/Roundhouse/FieldKit.md) and [Blender notes](art/field/README.md). All five slots have local hard-surface meshes, baked shading, a shared wear texture and an inspection pose on X or controller Y. The renderer retains up to two castings. Native geometry stays visible during loading and on allocation failure. Verified all five meshes and the texture in desktop Studio. Physical controller and low-memory mobile tests remain open. Wrist and trim intersections are still visible from some angles.
+
+Claude in T3 returned two independent reads. The mechanics pass correctly found lingering collision on defeated units, a stalled ready vote after a departure and a vertical mismatch with the crouched camera. Fixed all three. A Studio-only fixture checked collision removal, crouch alignment and a partial automatic refill. Preserved a server-constrained camera origin. Deferred changing network payloads until measured. The midnight review correctly identified a race in the first leadership patch and a zero clock during untimed raids. A connected leader now retains authority even if a guest enters first on a loaded save. On departure, deployed players take priority with deterministic order. Kept save ownership fixed. Retained the existing hostile count and yard health during raids and hid the countdown. No writing changes.
+
+The phase timer pauses when everyone is in the lobby. Wave and boss scaling, production bonuses and rewards use deployed members. Readiness is recalculated as members leave or enter. Each slot has a shared refill time. An interrupted switch cannot move resources across slots. Downed players, riders and queued dialogue no longer strand the victory recap. A staged final raid with a downed player showed the end tree and retained the win after Studio save restoration. Temporary test hooks were removed. The [two-client](reports/roundhouse-coop-2.json) and [four-client](reports/roundhouse-coop-4.json) Studio runs each passed 36 checks including textured slots, exact reserve accounting, leader disconnection, handoff and phase continuity. The tests use phase advances.
+
+Installed verified local Blink and pesde tools and integrated the MIT spr library for inspection. Diego explicitly requested use of his existing Google Cloud machines. The one available CPU VM ran two Luau shards via IAP after startup retries. Removed the temporary remote job, discarded the temporary local key and verified the VM was stopped again. Ordinary runtime charges may apply. No new VM, IAM role or firewall rule. Both [result summaries](reports/roundhouse-campaigns.json) matched local replays with the release tree. The 8,192 runs cover 491,520 simulated days of rules, procedural layouts, growth, alliance exclusions, wave composition and victory gates. They do not simulate enemy movement, client latency or real-time campaigns.
+
 ## Sunday, December 13 · Pacific
 
 **Current private candidate** — FalloutLoneStar-Roundhouse.rbxl, built from branch roundhouse. The archive in reports/roundhouse-sha256.txt identifies the local place. Source and captured Studio screens are on the private branch. Binary places are excluded from Git. Checkpoint archives on D include the place. Main remains at the earlier alpha.
@@ -53,9 +65,9 @@ The world book was also delivered as a private Markdown file in Diego's Drive af
 
 ### Open work in priority order
 
-1. Fix the vacant leader and unattended siege states and test save continuity when a leader leaves. Play a normal solo opening and group run without test skips. Tune salvage, siege pacing, recoverability, pressure on the back of the shed and AI navigation around stepped walls. Check the raid clock at zero, day 50 loot access near obstacles and the day 60 win with a downed player. Verify late co-op stability and saved campaigns across host changes.
-2. Increase signs of abandoned domestic life around the roundhouse and make the western horizon less uniform. Improve vehicle wheel movement, character motion, facial detail, first-person surfaces and scene lighting. The human NPCs are skinned Blender meshes up close. Other art still uses native Roblox geometry with procedural details. The current visual target remains a work in progress.
-3. Add deeper character-specific district quests and consequences. Working narrative beats are short text exchanges and radio captions. Sound production, a fuller campaign script and faction-specific encounter sets still need work.
+1. Play a normal solo opening and group run without test skips. Tune salvage, siege pacing, recoverability, pressure on the back of the shed and AI navigation around stepped walls. Check day 50 loot access near obstacles. Verify late co-op stability and saved campaigns across host changes.
+2. Hold character, terrain and story revisions until requested. Later, increase signs of abandoned domestic life around the roundhouse and make the western horizon less uniform. Improve vehicle wheel movement, character motion, facial detail, first-person surfaces and scene lighting. The human NPCs are skinned Blender meshes up close. First-person castings also use Blender geometry. The current visual target remains a work in progress.
+3. When writing resumes, add deeper character-specific district quests and consequences. Working narrative beats are short text exchanges and radio captions. Sound production, a fuller campaign script and faction-specific encounter sets still need work.
 4. Expand destruction beyond combat structures and marked containers. Check structure placement against decorative obstructions, progression costs, performance with 90 buildings and the full four-player late-wave budget.
 5. Keep Studio save codes and live storage separate. Live datastore and Roblox public text filtering require a networked place for full verification. Never claim those have passed on the strength of a Studio test.
 

@@ -1,6 +1,7 @@
 -- Original Dryline field equipment. Coordinates are relative to the camera cradle.
 -- All geometry is local to its owner. This rig is never part of a world ray query.
 local Rig = {}
+local Relics = require(script.Parent:WaitForChild("Relics"))
 local V, CF, A, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local pi, tau = math.pi, 2 * math.pi
 local metal = Enum.Material.Metal
@@ -328,10 +329,11 @@ function Rig.new(id,armored)
 	rim.Color=rgb(255,216,168)
 	rim.Range=2.7
 	rim.Parent=fill
+	Relics.attach(m,id)
 
 	return {
 		folder=folder, core=m, left=left, right=right, spin=spin, wheel=wheel,
-		color=glow, tip=tip, light=light, cells=cells, height=h,
+		color=glow, tip=tip, light=light, cells=cells, height=h, length=len,
 	}
 end
 

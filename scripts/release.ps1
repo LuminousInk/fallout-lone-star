@@ -7,6 +7,10 @@ if($LASTEXITCODE){throw 'Actor checks failed'}
 if($LASTEXITCODE){throw 'Coalition simulation failed'}
 & .\.tools\lune.exe run tests/fieldpapers.luau
 if($LASTEXITCODE){throw 'Archive simulation failed'}
+foreach($case in 'party','clock','expeditions'){
+ & .\.tools\luau.exe "tests\$case.luau"
+ if($LASTEXITCODE){throw "$case simulation failed"}
+}
 & .\.tools\luau.exe tests\simulation.luau
 if($LASTEXITCODE){throw 'Simulation failed'}
 & .\.tools\lune.exe run scripts/preview.luau build/Runtime.rbxl build/Release.rbxl

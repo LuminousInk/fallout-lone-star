@@ -2,6 +2,8 @@
 local W=require(script.Parent.DialogueText)
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
+local Party=require(script.Parent.Party)
+local Clock=require(SS.ActionClock)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
 local up=V(0,1,0)
@@ -50,7 +52,7 @@ function Combat.install(s)
  function s.enemy(kind,pos,zone)
   local row=C.enemies[kind]
   local hp=math.floor(row[1]*(1+math.min(3,(s.t.day-1)*.041))*({.77,1,1.24})[s.t.difficulty])
-  if kind=="Warboss" then hp=math.floor(hp*(1+.45*math.max(0,#game:GetService("Players"):GetPlayers()-1))) end
+  if kind=="Warboss" then hp=math.floor(hp*(1+.45*math.max(0,Party.count(s.runtime)-1))) end
   local m=avatar(kind,pos,s.hostiles,hp)
   local e={m=m,kind=kind,hp=hp,home=pos,pos=pos,zone=zone,base=row[2],speed=row[2],cool=0,collision=collision}
   e.maxHp=hp e.call=0
@@ -90,6 +92,10 @@ function Combat.install(s)
    s.t.dropX=math.clamp(128+e.pos.X,1,255) s.t.dropZ=math.clamp(128+e.pos.Z,1,255)
    s.all("Bullhorn",{speaker="TANK RATS",text=W.RatsOnDeath})
   end
+  -- Keep the short collapse visible, but retire its gameplay collision immediately.
+  for _,part in e.m:GetDescendants() do
+   if part:IsA("BasePart") then part.CanCollide=false part.CanQuery=false end
+  end
   e.m:SetAttribute("Dead",true)
   game:GetService("Debris"):AddItem(e.m,.7)
   if source and s.people[source] then
@@ -108,7 +114,7 @@ function Combat.install(s)
   q.hp=math.max(0,q.hp-amount)
   s.emit(pl,"Hurt",{damage=amount})
   if q.hp<=0 then
-   q.down=os.clock()+15 q.sprint=false q.crouch=false
+   q.down=os.clock()+15 q.sprint=false q.crouch=false q.reloading=nil q.refillSlot=nil
    s.notice(nil,pl.DisplayName.." is down • approach to revive")
    s.revivePrompt(pl)
   end
@@ -118,10 +124,11 @@ function Combat.install(s)
   local id=p.weapon
   local row=C.weapons[id]
   local now=os.clock()
-  if act=="Reload" and not q.reloading and p.mags[id]<row.clip and p.reserve>0 then
-   q.reloading=now+1.5
+  Clock.settle(p,q,C.weapons,now)
+  if act=="Reload" then
+   Clock.begin(p,q,C.weapons,now)
   elseif act=="Equip" and s.int(d.id,1,p.owned) and d.id~=id then
-   p.weapon=d.id q.reloading=nil
+   p.weapon=d.id q.reloading=nil q.refillSlot=nil
   elseif act=="Fire" and not q.reloading and p.mags[id]>0 and now>=(q.nextShot or 0)-.025 then
    local head=pl.Character and pl.Character:FindFirstChild("Head")
    if not head or typeof(d.origin)~="Vector3" or typeof(d.direction)~="Vector3" then return end
@@ -132,11 +139,16 @@ function Combat.install(s)
    for other in s.people do if other.Character then table.insert(skip,other.Character) end end
    rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances=skip
    local range=(if id==3 then 85 else 320)+p.stats[2]*5
-   local start=head.Position
-   local aim=d.origin+d.direction.Unit*range
+   -- Keep the authoritative view on the avatar. Reconcile the camera's crouch tween
+   -- vertically, without trusting arbitrary client offsets or crossing solid cover.
+   local anchor=head.Position
+   local offset=V(0,math.clamp(d.origin.Y-anchor.Y,if q.crouch then -1.08 else -.18,.18),0)
+   local start=if offset.Magnitude>.001 and workspace:Raycast(anchor,offset,rp) then anchor else anchor+offset
+   local aim=start+d.direction.Unit*range
    local hit=workspace:Raycast(start,aim-start,rp)
    local endpoint=if hit then hit.Position else aim
    p.mags[id]-=1
+   if p.mags[id]==0 then Clock.begin(p,q,C.weapons,now) end
    s.all("Shot",{player=pl,origin=start,position=endpoint,weapon=id})
    if hit then
     local m=hit.Instance:FindFirstAncestorWhichIsA("Model")

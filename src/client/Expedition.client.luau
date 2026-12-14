@@ -287,7 +287,9 @@ local function repaint(s)
 	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
 		elseif s.ready or s.votes>0 then ("READY  %d/%d"):format(s.votes,s.electorate or s.players)
 		else string.upper(C.phases[t.phase])
-	phase.Text=("DAY %02d    /    %s    /    %d:%02d"):format(t.day,phaseLabel,math.floor(s.clock/60),s.clock%60)
+	phase.Text=("DAY %02d    /    %s"):format(t.day,phaseLabel)
+	if not raid and not t.won then phase.Text..=("    /    %d:%02d"):format(math.floor(s.clock/60),s.clock%60) end
+	timeBar.Visible=not raid and not t.won
 	phase.TextColor3=if raid then orange else paper
 	timeBar.Size=U(math.clamp(s.clock/C.seconds[t.phase],0,1),0,1,0)
 	health.Text=("+ %d / %d"):format(s.hp,s.maxHp)
@@ -320,7 +322,12 @@ local function repaint(s)
 		carInfo.Text=("%s    /    FUEL %d%%    /    BODY %d%%    /    CARGO %d"):format(string.upper(car.name),car.fuel,car.condition,car.cargo)
 		carGuide.Text=if car.driver then "W S  drive     /     A D  steer     /     F  leave vehicle" else "PASSENGER     /     F  leave vehicle"
 	end
-	if t.won and not seenWin then recapDue=true end
+	if t.won and not seenWin then
+		table.clear(queue)
+		table.clear(radioQueue)
+		if not intro then story.close() close() end
+		recapDue=true
+	end
 	if not t.won then recapDue=false end
 	seenWin=t.won==true
 	desk.refresh(s)

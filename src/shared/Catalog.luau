@@ -34,11 +34,11 @@ C.difficulties={
 C.colors={"184636","E8DDB1","8D382A","D29F45","32465D","191F1A","8FABA1","834B62"}
 C.emblems={"★","◆","☀","▲","✚","●","⚡","▼"}
 C.weapons={
- {name="Ember",clip=10,interval=.25,power=32,cost=0,style="Precision sidearm"},
- {name="Rattler",clip=24,interval=.11,power=20,cost=130,style="Full auto"},
- {name="Sundog",clip=6,interval=.68,power=92,cost=200,style="Close scatter"},
- {name="Arcwell",clip=16,interval=.2,power=44,cost=320,style="Intellect pulse"},
- {name="Zenith",clip=5,interval=.82,power=178,cost=480,style="Heavy lance"},
+ {name="Ember",clip=10,refill=1.16,interval=.25,power=32,cost=0,style="Precision sidearm"},
+ {name="Rattler",clip=24,refill=1.48,interval=.11,power=20,cost=130,style="Full auto"},
+ {name="Sundog",clip=6,refill=1.72,interval=.68,power=92,cost=200,style="Close scatter"},
+ {name="Arcwell",clip=16,refill=1.32,interval=.2,power=44,cost=320,style="Intellect pulse"},
+ {name="Zenith",clip=5,refill=1.94,interval=.82,power=178,cost=480,style="Heavy lance"},
 }
 C.stats={"Strength","Perception","Endurance","Charisma","Intelligence","Agility","Luck"}
 C.bonuses={"Carry & damage","Range & critical hits","Health & resilience","Trade & hiring","Power, tech & pulse","Speed & stamina","Rare finds & criticals"}

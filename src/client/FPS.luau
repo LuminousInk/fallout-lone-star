@@ -7,6 +7,15 @@ local Debris = game:GetService("Debris")
 local Tween = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local Rig = require(script.Parent:WaitForChild("FPSRig"))
+local catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Catalog"))
+local spring = require(script.Parent:WaitForChild("spr"))
+local inspect = Instance.new("NumberValue")
+local inspecting = false
+local function showKit(on)
+	if inspecting == on then return end
+	inspecting=on
+	spring.target(inspect,1,if on then 2.5 else 7,{Value=if on then 1 else 0})
+end
 local player = Players.LocalPlayer
 local FPS = {}
 
@@ -18,12 +27,16 @@ local function approach(from,to,rate,dt)
 end
 
 local profiles = {
-	{capacity=10, cooldown=.25, kick=1,    pitch=2.45, color=rgb(255,189,82),   reach=1.03},
-	{capacity=24, cooldown=.11, kick=.55,  pitch=3,    color=rgb(133,251,213),  reach=1.14, auto=true},
-	{capacity=6,  cooldown=.68, kick=1.78, pitch=1.73, color=rgb(255,144,53),   reach=1.18, auto=true},
-	{capacity=16, cooldown=.2,  kick=.66,  pitch=3.5,  color=rgb(85,223,255),   reach=1.16, auto=true},
-	{capacity=5,  cooldown=.82, kick=2,    pitch=1.38, color=rgb(255,232,145),  reach=1.29},
+	{kick=1,    pitch=2.45, color=rgb(255,189,82),   reach=1.03},
+	{kick=.55,  pitch=3,    color=rgb(133,251,213),  reach=1.14, auto=true},
+	{kick=1.78, pitch=1.73, color=rgb(255,144,53),   reach=1.18, auto=true},
+	{kick=.66,  pitch=3.5,  color=rgb(85,223,255),   reach=1.16, auto=true},
+	{kick=2,    pitch=1.38, color=rgb(255,232,145),  reach=1.29},
 }
+for id,profile in profiles do
+	local row=catalog.weapons[id]
+	profile.capacity,profile.cooldown,profile.refill=row.clip,row.interval,row.refill
+end
 local key = Enum.KeyCode
 local slots={[key.One]=1,[key.Two]=2,[key.Three]=3,[key.Four]=4,[key.Five]=5}
 local ctx, rig, config, hud
@@ -45,7 +58,7 @@ local function state()
 	return ctx and ctx.state()
 end
 local function active(s)
-	return s and not s.down and not ctx.blocked() and (s.hp or 1)>0
+	return s and not (s.town and s.town.won) and not s.down and not ctx.blocked() and (s.hp or 1)>0
 end
 local function currentHumanoid()
 	local char=player.Character
@@ -106,7 +119,7 @@ local function overlay()
 	local rim=line("Center shade",5,5,rgb(32,27,22),45,2)
 	rim.BackgroundTransparency=.41
 	local dot=line("Reticle",3,3,rgb(255,239,184),45,5)
-	return {gui=gui,edge=edge,arms=arms,hits=hits,dot=dot}
+	return {gui=gui,edge=edge,arms=arms,hits=hits,dot=dot,rim=rim}
 end
 
 local function updateOverlay(s,t,dt)
@@ -118,7 +131,9 @@ local function updateOverlay(s,t,dt)
 	local showing=hitTime<.275
 	local shrink=math.exp(-hitTime*17)
 	local gap=math.floor(7+(if slot==3 then 8 else 0)+effort*3+shove*8+dash*5-ads*4)
-	local fade=math.max(dash,ads*.93,if showing then .75 else 0,if s.reloading then .84 else 0)
+	local fade=math.max(inspect.Value,dash,ads*.93,if showing then .75 else 0,if s.reloading then .84 else 0)
+	hud.dot.Visible=inspect.Value<.3
+	hud.rim.Visible=inspect.Value<.3
 	hud.dot.BackgroundColor3=if expected<=0 then rgb(255,123,59) else rgb(255,239,184)
 	for i,part in hud.arms do
 		local point=UDim2.new(.5,gap*part[3],.5,gap*part[4])
@@ -301,6 +316,7 @@ local function setMovement(running,low)
 	end
 end
 local function clearButtons()
+	showKit(false)
 	trigger,shoulder,sprintKey,crouchKey,buffered=false,false,false,false,0
 end
 local function controls(input,processed)
@@ -309,12 +325,21 @@ local function controls(input,processed)
 	if not active(s) then return end
 	local code=input.KeyCode
 	local kind=input.UserInputType
+	if code==key.X or code==key.ButtonY then
+		if not s.reloading and reloadAt<=0 and not trigger and not shoulder then
+			showKit(not inspecting)
+			sprintKey=false
+			buffered=0
+		end
+		return
+	end
+	showKit(false)
 	local targetSlot=slots[code]
 	if code==key.ButtonR1 or code==key.ButtonL1 then
 		targetSlot=(slot-1+(if code==key.ButtonR1 then 1 else -1))%math.max(1,s.owned or 1)+1
 	end
 	if targetSlot then
-		if targetSlot~=slot and targetSlot<=(s.owned or 1) and not s.reloading then
+		if targetSlot~=slot and targetSlot<=(s.owned or 1) then
 			trigger=false
 			buffered=0
 			ctx.send("Equip",{id=targetSlot})
@@ -327,7 +352,7 @@ local function controls(input,processed)
 		sprintKey=false
 	elseif code==key.R or code==key.ButtonX then
 		local t=os.clock()
-		if config and expected<config.capacity and (s.reserve or 0)>0 and not s.reloading and t-reloadAt>1.45 then
+		if config and expected<config.capacity and (s.reserve or 0)>0 and not s.reloading and reloadAt<=0 then
 			ctx.send("Reload",{})
 			reloadAt,reloadStage,reloadAck=t,0,false
 			sprintKey=false
@@ -377,6 +402,7 @@ end
 local function equipment(s,t)
 	local id=if profiles[s.weapon] then s.weapon else 1
 	if id~=slot or armor~=(s.armor==true) then
+		showKit(false)
 		if rig then rig.folder:Destroy() end
 		slot,armor,config=id,s.armor==true,profiles[id]
 		rig=Rig.new(slot,armor)
@@ -403,13 +429,16 @@ local function equipment(s,t)
 		end
 	end
 	if s.reloading then
-		if not reloadAck and t-reloadAt>.56 then reloadAt,reloadStage=t,0 end
+		showKit(false)
+		if not reloadAck and t-reloadAt>.56 then
+			reloadAt,reloadStage=t-math.max(0,config.refill-(s.refillLeft or config.refill)),0
+		end
 		reloadAck=true
 	elseif reloadAck or t-reloadAt>.56 then
 		reloadAt=-100
 		reloadAck=false
 	end
-	local reload=clamp((t-reloadAt)/1.5,0,1)
+	local reload=clamp((t-reloadAt)/config.refill,0,1)
 	if reloadAt>0 then
 		if reload>.38 and reloadStage==0 then
 			reloadStage=1
@@ -497,7 +526,7 @@ local function draw(rawDt)
 	end
 	local handling=1-.93*ads
 	local swap=math.max(0,1-(t-swapAt)*4.05)^2
-	local turn=sin(reload*pi)^1.5
+	local turn=math.max(0,sin(reload*pi))^1.5
 	local breath=sin(t*2.2)*.008*handling
 	local swayX=aimDrift.X*handling
 	local swayY=aimDrift.Y*handling
@@ -509,6 +538,14 @@ local function draw(rawDt)
 	local swing=A(.079*shove-.218*swap+.42*turn+.025*lift-.20*approachWall,
 		swayX*.92+.024*(1-ads)+.48*dash-.43*turn,.046*step-.48*dash+.64*turn-.27*swap)
 	local pose=appliedCam*CF(x,y,z)*swing
+	if inspect.Value>.001 then
+		-- Preserve framing at narrow FOVs and on portrait screens.
+		local aspect=camera.ViewportSize.X/math.max(1,camera.ViewportSize.Y)
+		local distance=(.97+rig.length*.35)/math.max(.23,math.min(1.25,aspect)*math.tan(math.rad(camera.FieldOfView*.5)))
+		local showcase=appliedCam*CF((rig.length-.39)*.46,-.11,-distance)
+			*A(.05+.055*sin(t*1.21),1.31+.175*sin(t*1.13),.16+.17*cos(t*1.05))
+		pose=pose:Lerp(showcase,inspect.Value)
+	end
 	rig.core:PivotTo(pose)
 	rig.right:PivotTo(pose*CF(0,-.035*shove,.018*shove))
 	rig.left:PivotTo(pose*CF(-.083*turn,-.175*turn+.018*step,.26*turn)*A(-.26*turn,.19*turn,0))

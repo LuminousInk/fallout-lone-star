@@ -20,7 +20,7 @@ function Frontier.install(s)
   p.Triggered:Connect(function(pl)
    local rp=s.root(pl)
    local q=s.runtime[pl]
-   if not rp or not q or not q.deployed or q.car or q.down or not p.Enabled or not root:IsDescendantOf(workspace) then return end
+   if s.t.won or not rp or not q or not q.deployed or q.car or q.down or not p.Enabled or not root:IsDescendantOf(workspace) then return end
    if (rp.Position-mouth.WorldPosition).Magnitude>p.MaxActivationDistance+3 then return end
    callback(pl,p)
   end)
@@ -100,7 +100,7 @@ function Frontier.install(s)
   for i=2,#C.locations do
    local l=C.locations[i]
    local point=V(l.x,0,l.z)
-   if not s.t.claimed[i] then
+   if not s.t.won and not s.t.claimed[i] then
     for n,kind in zones[i] do
      s.enemy(kind,point+V(math.sin(n*1.4)*9,0,math.cos(n*1.4)*9),i)
     end
@@ -168,6 +168,7 @@ function Frontier.install(s)
    if not car.driver then car.driver=pl
    elseif not car.passenger then car.passenger=pl
    else return s.notice(pl,"Seats full") end
+   s.runtime[pl].reloading=nil s.runtime[pl].refillSlot=nil
    s.runtime[pl].car=car s.runtime[pl].sprint=false s.runtime[pl].crouch=false
    s.root(pl).Anchored=true
    if k=="Truck" then car.cargo+=s.people[pl].bag s.people[pl].bag=0 end
