@@ -1,0 +1,13 @@
+.tools/
+build/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.blend1
+*.tmp
+*.log
+*.mp4
+*.env
+.private/
+sourcemap.json

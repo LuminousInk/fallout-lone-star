@@ -1,0 +1,11 @@
+{
+ "name":"Fallout Lone Star",
+ "tree":{
+  "$className":"DataModel",
+  "Workspace":{"$className":"Workspace","$properties":{"StreamingEnabled":true,"StreamingMinRadius":128,"StreamingTargetRadius":512,"Gravity":165,"FallenPartsDestroyHeight":-100}},
+  "Lighting":{"$className":"Lighting","$properties":{"LightingStyle":"Realistic","GlobalShadows":true,"ClockTime":15.5,"Brightness":2.6}},
+  "ServerScriptService":{"$className":"ServerScriptService","Game":{"$path":"src/server"}},
+  "ReplicatedStorage":{"$className":"ReplicatedStorage","Shared":{"$path":"src/shared"}},
+  "StarterPlayer":{"$className":"StarterPlayer","$properties":{"EnableMouseLockOption":false},"StarterPlayerScripts":{"$className":"StarterPlayerScripts","Game":{"$path":"src/client"}}}
+ }
+}

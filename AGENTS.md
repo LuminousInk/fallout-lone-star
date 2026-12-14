@@ -1,0 +1,2 @@
+# Fallout Lone Star
+Private, original co-op Roblox project. Native Luau. Rojo maps src/server, src/client, src/shared into Game (server/client) and Shared (ReplicatedStorage). Game world uses Y up, X/Z ground, Y=0 floor, -Z forward. Original western wasteland industrial designs. Avoid external asset dependencies. Do not publish, start Studio or touch other projects. Only change files assigned to you.
