@@ -9,6 +9,13 @@ local W=require(script.Parent.DialogueText)
 local Props=require(script.Parent.Props)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
+local HALF=C.countyHalf
+-- District sites keep their authored offsets from a Catalog location, so
+-- they follow it wherever the county layout puts that district.
+local function at(i,dx,y,dz)
+ local l=C.locations[i]
+ return V(math.clamp(l.x+dx,-HALF,HALF),y,math.clamp(l.z+dz,-HALF,HALF))
+end
 local Frontier={}
 function Frontier.install(s)
  local function prompt(root,title,action,hold,callback,range)
@@ -119,14 +126,14 @@ function Frontier.install(s)
    local a=s.t.day*1.32
    placeStock(V(math.round(80*math.sin(a)),0,math.round(80*math.cos(a))),1)
   end
-  placeStock(V(33,-13.5,391),5) placeStock(V(47,-13.5,391),6)
+  placeStock(at(7,-7,-13.5,81),5) placeStock(at(7,7,-13.5,81),6)
   for i=2,#C.locations do
    local l=C.locations[i]
    for j=1,3 do
     local a=j*2.09+s.t.day*.69
     local pos=V(l.x+math.sin(a)*9,0,l.z+math.cos(a)*9)
     -- Leave the fast travel landing and the contact clear.
-    if i==8 then pos=({V(78,0,77),V(84,0,87),V(94,0,73)})[j] end
+    if i==8 then pos=({at(8,-12,0,-3),at(8,-6,0,7),at(8,4,0,-7)})[j] end
     if i<=6 and (pos-V(l.x-7,0,l.z+5)).Magnitude<4 then pos=V(l.x-4,0,l.z+10) end
     placeStock(pos,Stock.slot(i,j))
    end
@@ -144,7 +151,7 @@ function Frontier.install(s)
      s.enemy(kind,point+V(math.sin(n*1.4)*9,0,math.cos(n*1.4)*9),i)
     end
     if claims[i] then claims[i]:Destroy() end
-    local marker=if i==7 then V(40,-13.5,395) elseif i==8 then point+V(5,0,-2) else point
+    local marker=if i==7 then at(7,0,-13.5,85) elseif i==8 then point+V(5,0,-2) else point
     local flag=prop(if i==7 then "Atlas" else "Flag",marker)
     -- This short roadside flag sits beside the race strip.
     if i==8 then flag:ScaleTo(.55) end
@@ -230,7 +237,7 @@ function Frontier.install(s)
   end
  end
  function s.tickCars(dt)
-  local economy=if R.allied(s.t,6) then .019 else .038
+  local economy=if R.allied(s.t,6) then .00225 else .0045
   for _,car in cars do
    if car.driver then physics.tick(car,dt,economy) end
    local delivered=Fleet.unload(car,s.t)
@@ -246,7 +253,8 @@ function Frontier.install(s)
   loot()
   s.clearEnemies(C.patrolZone)
   if not s.t.won and not R.allied(s.t,4) then
-   local positions={V(224,0,-193),V(236,0,-200),V(271,0,-173),V(263,0,-187),V(256,0,-136),V(246,0,-151)}
+   -- Offsets from Wattz Distribution (index 3).
+   local positions={at(3,69,0,-13),at(3,81,0,-20),at(3,116,0,7),at(3,108,0,-7),at(3,101,0,44),at(3,91,0,29)}
    for i=1,math.min(#positions,2+math.floor(s.t.day/10)) do
     s.enemy("Collector",positions[i],C.patrolZone)
    end

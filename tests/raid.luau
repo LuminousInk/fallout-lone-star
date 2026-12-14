@@ -218,7 +218,7 @@ assert(truck.m.pos==truck.cf and truck.cargo==47 and truck.fuel==7.125 and truck
 reject(stored,function(r) r.people["-2"].resumeHp=9999 end)
 reject(stored,function(r) r.fleet.truck.cargo=-5 end)
 reject(stored,function(r) r.fleet.truck.cargo=.1 end)
-reject(stored,function(r) r.fleet.truck.x=424 end)
+reject(stored,function(r) r.fleet.truck.x=8161 end)
 reject(stored,function(r) r.fleet.truck.fuel=101 end)
 reject(stored,function(r) r.fleet.buggy.cargo=1 end)
 reject(stored,function(r) r.fleet.version=2 end)

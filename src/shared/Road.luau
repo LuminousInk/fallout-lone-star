@@ -44,12 +44,16 @@ local function wet(a:any,b:any):boolean
 end
 -- Vehicles run on the grade. A cab or long bed over the Sinkhole
 -- incline would float above a 13.5 stud drop instead of following it.
+-- County scale: the Sinkhole location moved from (40,310) to (800,6200).
+-- The incline keeps its local offset (0,+37.5) and its 16x41 footprint.
+local SINK_X,SINK_Z=800,6200
+local RAMP_X,RAMP_Z=SINK_X,SINK_Z+37.5
 function Road.ramp(x:number,z:number,w:number,d:number):boolean
-	return math.abs(x-40)*2<16+w and math.abs(z-347.5)*2<41+d
+	return math.abs(x-RAMP_X)*2<16+w and math.abs(z-RAMP_Z)*2<41+d
 end
 function Road.inWater(row:any,cf:any):boolean
 	local p=cf.Position
-	if p.Z>300 and Road.overlaps(row,cf,40,347.5,16,41) then return true end
+	if p.Z>SINK_Z-10 and Road.overlaps(row,cf,RAMP_X,RAMP_Z,16,41) then return true end
 	if p.X*p.X+(p.Z+44)^2>(45+row.rear)^2 then return false end
 	local front=p+cf.LookVector*row.front
 	local back=p-cf.LookVector*row.rear

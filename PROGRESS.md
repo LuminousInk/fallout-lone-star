@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 10:36 · First county build and free mesh trial
+
+The county now spans 16,384 studs per side. All eight away districts moved 20 times farther out. The yard and buildings kept their scale. The farthest flag is 7,642 studs away in a straight line. Road approaches and a perimeter route connect the sites. Terrain has passes through the old ring of hills. Outer tiles are still sparse. Check the map at actual speed, since the rail diagram exaggerates the local yard. Review the older scripted routes in scripts/atlas.luau and scripts/survey.luau before using them. No live long-distance or split-party result yet.
+
+Four T3 Claude reviews covered travel, map, driving and housing. Three implementation threads were restricted to disposable drafts. Used the road and frontier drafts, with the patrol placed near Wattz. Wrote the terrain and route changes independently. Keep save boundaries consistent with driving. Check the housing review against the actual night grid before changing growth.
+
+Free Hugging Face trial with the supplied train reference and anonymous Gradio client 2.7.2. Microsoft TRELLIS.2 preprocessing worked, but the Space requested 360 GPU seconds. Tencent Hunyuan3D 2.1 textured generation requested 270. Both exceeded the free limit. Shape generation succeeded. The local build/engine-test.glb contains one untextured mesh with 76,278 vertices and 152,828 triangles. It has not been accepted for runtime. Use scripts/trellis_probe.py with the isolated .private/hf environment and mode shape for free trials. No paid generations. Tripo OAuth expired without a callback.
+
 ### 10:28 · Single track, workshop spans and the open world
 
 [Studio photos](Concepts/Roundhouse/FreightUpdate.md). Removed overlapping rail gauges from the bridge. Nine radial bays face one track, with six angled sidings and curved switches outside. Removed the elevated I-20 pieces. The road and both vehicles passed 55 clearance checks.

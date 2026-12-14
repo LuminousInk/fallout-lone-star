@@ -35,7 +35,7 @@ fontless.Enum = setmetatable({}, {__index=function(_,key)
 	return rb.Enum[key]
 end})
 local yard=luau.load(modules.Yard.Source,{environment=fontless,debugName="Yard.luau"})()
-local embassies=luau.load(modules.Embassies.Source,{environment=fontless,debugName="Embassies.luau"})()
+local embassies
 env.script=modules.World
 local rulesModule=game:GetService("ReplicatedStorage").Shared.Rules
 env.require=function(module)
@@ -51,6 +51,9 @@ env.require=function(module)
 	assert(module==modules.Yard,"Unknown preview dependency")
 	return yard
 end
+fontless.require=env.require
+fontless.game=game
+embassies=luau.load(modules.Embassies.Source,{environment=fontless,debugName="Embassies.luau"})()
 local world=luau.load(modules.World.Source,{environment=env,debugName="World.luau"})()
 local station=world.build(true)
 assert(station.PrimaryPart and station:IsDescendantOf(workspace.Frontier),"Missing roundhouse")
@@ -83,23 +86,6 @@ for i,spot in embassies.positions do
  profile.build(place,figure)
  assert(#figure:GetChildren()>40,"Missing envoy "..i)
 end
-local function caliche(x1,z1,x2,z2)
-	local ground=rb.Instance.new("Part")
-	ground.Name="Caliche • painted terrain at runtime"
-	ground.Size=V(x2-x1,14,z2-z1)
-	ground.CFrame=F((x1+x2)/2,-7,(z1+z2)/2)
-	ground.Anchored=true
-	ground.Material=rb.Enum.Material.Sand
-	ground.Color=rb.Color3.fromRGB(163,121,88)
-	ground.TopSurface=rb.Enum.SurfaceType.Smooth
-	ground.BottomSurface=rb.Enum.SurfaceType.Smooth
-	ground.Parent=preview
-end
--- The old pump gallery at (40,368) is a real below-grade space.
-caliche(-770,-770,770,328)
-caliche(-770,408,770,770)
-caliche(-770,328,4,408)
-caliche(76,328,770,408)
 local camera = workspace:FindFirstChildOfClass("Camera") or rb.Instance.new("Camera")
 camera.Name = "Camera"
 camera.Parent = workspace
@@ -149,10 +135,29 @@ assert(count>3000 and roundtrip.Preview:FindFirstChild("Roundhouse"),"Preview lo
 assert(roundtrip.Preview.Roundhouse.PrimaryPart and roundtrip.CurrentCamera,"Missing arrival scene")
 local catalog=env.require(rulesModule.Parent.Catalog)
 assert(#catalog.locations==9,"Missing region data")
+local area=0
+for _,part in roundtrip.Preview["County surface"]:GetChildren() do
+ assert(part.Anchored and part.CanCollide and part.Size.X<=1024 and part.Size.Z<=1024)
+ assert(math.abs(part.CFrame.Position.X)+part.Size.X/2<=catalog.countyHalf)
+ assert(math.abs(part.CFrame.Position.Z)+part.Size.Z/2<=catalog.countyHalf)
+ area+=part.Size.X*part.Size.Z
+end
+assert(area==(catalog.countyHalf*2)^2-72*80,"County ground or gallery gap drifted")
+local farthest=0
 for _,loc in catalog.locations do
  local site=assert(roundtrip.Preview:FindFirstChild(loc.name),"Missing district: "..loc.name)
+ local center=V(loc.x,0,loc.z)
+ local near=math.huge
+ for _,p in site:GetDescendants() do
+  if p:IsA("BasePart") then near=math.min(near,(p.CFrame.Position-center).Magnitude) end
+ end
+ assert(near<75,"District detached from flag "..loc.key)
+ farthest=math.max(farthest,center.Magnitude)
+ if loc.key~="roundhouse" then assert(center.Magnitude>2200,"Compressed region "..loc.key) end
  assert(site:GetAttribute("RegionKey")==loc.key and #site:GetDescendants()>(if loc.key=="loop" then 22 else 50),loc.name)
 end
+assert(farthest>7500 and farthest<catalog.countyHalf)
+print("PASS county ground, open shaft, district anchors and maximum direct trip",area,farthest)
 -- The race strip stays at grade. Check its barriers against the tracks.
 local columns={}
 for _,p in roundtrip.Preview[catalog.locations[8].name]:GetDescendants() do

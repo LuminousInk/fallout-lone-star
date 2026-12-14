@@ -3,6 +3,7 @@
 -- network instances belong to the running session, never to the save.
 local Fleet={}
 Fleet.capacity=100
+Fleet.limit=8160 -- Keep the long bed inside the county.
 function Fleet.load(car:any,p:any):boolean
 	if car.key~="truck" then return true end
 	-- Older codes may contain a larger load. Preserve it until delivery.
@@ -46,7 +47,7 @@ function Fleet.validate(raw:any,town:any):any
 			assert(type(car)=="table","vehicle record")
 			local cargo=bounded(car.cargo,0,if key=="truck" then 1e9 else 0)
 			assert(cargo%1==0,"truck cargo")
-			rows[key]={x=bounded(car.x,-423,423),z=bounded(car.z,-423,423),
+			rows[key]={x=bounded(car.x,-Fleet.limit,Fleet.limit),z=bounded(car.z,-Fleet.limit,Fleet.limit),
 				yaw=bounded(car.yaw,-3.142,3.142),fuel=bounded(car.fuel,0,100),
 				condition=bounded(car.condition,0,100),cargo=cargo}
 		else

@@ -20,6 +20,12 @@ C.locations={
  {key="loop",name="I-20 Loop",x=90,z=80,detail=W.MapLoop,reward=W.LoopReward},
  {key="rustmaw",name="Rust-Maw",x=-280,z=-260,detail=W.MapMaw,reward=W.MawReward},
 }
+C.countyHalf=8192
+C.countyScale=20
+for _,site in C.locations do
+ site.x*=C.countyScale
+ site.z*=C.countyScale
+end
 C.classes={
  {name="The Wrecker",trait="Strength +3  /  Carry 30 extra scrap",line=W.WreckerIntro},
  {name="The Ranger",trait="Perception +3  /  +10% critical chance",line=W.RangerIntro},
@@ -67,10 +73,11 @@ C.factions={}
 local piers={-30,30,-70,50,10,70,-50}
 -- The contact and the district flag have distinct positions. Radio pins lead to the speaker.
 for id,row in {{4,-287,95},{6,-68,-272},{2,-168,-70},{3,165,-170},{5,175,106},{8,87,94},{7,63.5,388}} do
+ local site=C.locations[row[1]]
  local theta=math.rad(piers[id])
  C.factions[id]={pier=piers[id],station=W["Station"..id],sx=55.72*math.sin(theta),sz=-44-55.72*math.cos(theta),
   name=W["FName"..id],leader=W["FLeader"..id],bonus=W["FBonus"..id],pitch=W["FPitch"..id],
-  stat=id,target=row[1],x=row[2],z=row[3]}
+  stat=id,target=row[1],x=site.x*(1-1/C.countyScale)+row[2],z=site.z*(1-1/C.countyScale)+row[3]}
 end
 C.buildings={
 -- name, width, depth, scrap, max hp, description, required electricity

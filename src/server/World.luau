@@ -145,6 +145,31 @@ for i=2,#locations do
  local l=locations[i]
  sites[i-1]={l.x,l.z,string.upper(l.name)}
 end
+-- Split the county into streamable tiles. Keep native terrain at Shed 9
+-- and leave the underground gallery physically open in both builds.
+local function countyFloor(root)
+ local ground=model(root,"County surface")
+ local function slab(x,z,x2,z2)
+  local part=shape(ground,F((x+x2)/2,-8,(z+z2)/2),V(x2-x,16,z2-z),C(163,121,88),M.Sand,true)
+  part.CastShadow=false
+ end
+ local l=locations[7]
+ local a,b=l.x-36,l.z+18
+ for x=-8192,7168,1024 do
+  for z=-8192,7168,1024 do
+   if not editPreview and x>=-1024 and x<1024 and z>=-1024 and z<1024 then continue end
+   if a>=x and a<x+1024 and b>=z and b<z+1024 then
+    slab(x,z,x+1024,b)
+    slab(x,b+80,x+1024,z+1024)
+    slab(x,b,a,b+80)
+    slab(a+72,b,x+1024,b+80)
+   else
+    slab(x,z,x+1024,z+1024)
+   end
+  end
+ end
+end
+
 -- Eroded caprock benches, shallow draws and a second, darker row of peaks.
 -- Write only the outer tiles. Reuse layer rows and bound scratch memory to
 -- one tile. Paths within the county keep their traversable grades.
@@ -159,9 +184,17 @@ local function escarpment()
  local noise=math.noise
  local function elevation(x,z)
   local r=math.sqrt(x*x+z*z)
-  -- The old cut and its roof grates must stay open to the sky. In
-  -- particular do not grow a sandstone ceiling back over the Atlas.
-  local setback=fade(math.max(math.abs(x-40)-44,math.abs(z-368)-49)/52)
+  -- Cut a level corridor through each ridge along the actual approach.
+  local gap=120
+  for j,site in sites do
+   local ax,az=0,0
+   if j==4 then ax,az=191,102.4 elseif j==7 then ax,az=117,93 end
+   local dx,dz=site[1]-ax,site[2]-az
+   if (x-ax)*dx+(z-az)*dz>0 then
+    gap=math.min(gap,math.abs((x-ax)*dz-(z-az)*dx)/math.sqrt(dx*dx+dz*dz))
+   end
+  end
+  local setback=fade((gap-32)/64)
   local wav=noise(x/168,z/146,2.75)
   local k=r+wav*78+noise(x/53,z/43,19.1)*13
   local near=fade((k-398)/127)*(1-fade((k-516)/83))
@@ -227,7 +260,7 @@ local function mapFloor()
 	t:SetMaterialColor(M.Rock,C(122,86,70))
 	t:SetMaterialColor(M.Slate,C(177,141,103))
 	t:SetMaterialColor(M.Mud,C(131,94,66))
-	t:FillBlock(F(0,-14,0),V(1792,28,1792),M.Sandstone)
+	t:FillBlock(F(0,-14,0),V(2048,28,2048),M.Sandstone)
 	for x0=-144,96,48 do
 		for z0=-144,96,48 do
 			local region=Region3.new(V(x0*4,-8,z0*4),V((x0+48)*4,0,(z0+48)*4))
@@ -249,8 +282,6 @@ local function mapFloor()
 			t:WriteVoxels(region,4,mats,dens)
 		end
 	end
-	-- Hollow out the old field plant below the Sinkhole. The west railbed stays level.
-	t:FillBlock(F(40,-8,368),V(72,32,80),M.Air)
 	escarpment()
 	-- A shallow, stagnant basin with a silt bed and eight exit ramps.
 	t.WaterColor=C(51,66,43)
@@ -281,11 +312,11 @@ local function mapFloor()
 	t:WriteVoxels(pit,4,beds,depths)
 	-- Keep arrivals inside the playable county. Only the far skyline lies outside.
 	local boundary=model(workspace.Frontier,"Outer rim")
-	for i=0,3 do
-		local wall=shape(boundary,angle(i*90)*F(0,90,475),V(962,197,8),dust,stone,true)
+	for k=-8,7 do for i=0,3 do
+		local wall=shape(boundary,angle(i*90)*F(k*1024+512,90,8192),V(1024,197,8),dust,stone,true)
 		wall.Transparency=1
 		wall.CastShadow=false
-	end
+	end end
 end
 
 
@@ -506,7 +537,7 @@ local function countyRoads(root)
 		local road=CFrame.lookAt(V(0,0,0),dest)
 		local highway=j==2 or j==3 or j==4
 		local start=if j==1 then 174 elseif j==2 then 192 elseif j==5 then 202 elseif j==8 then 204 else 84
-		local pieces=if j==4 then #east else math.floor((dest.Magnitude-start-19)/15)
+		local pieces=if j==4 then #east else math.max(3,math.floor((dest.Magnitude/20-start-19)/15))
 		for i=1,pieces do
 			local mid=start+.27+(i-1)*15
 			local section=if j==4 then station(i) else road*F(0,0,-mid)
@@ -546,6 +577,29 @@ local function countyRoads(root)
 		shape(m,f*F(3.35,5.61,.373)*A(0,0,-.14),V(2.29,.41,.08),brick,rust)
 		gravel(m,f,1.6)
 	end
+
+ -- Extend out of the local approach and join adjacent regions around the rim.
+ local function link(a,b,width)
+  local distance=(b-a).Magnitude
+  local count=math.ceil(distance/384)
+  local cf=CFrame.lookAt(a,b)
+  for k=1,count do
+   local part=shape(m,cf*F(0,.08,-(k-.5)*distance/count),V(width,.08,distance/count+.1),C(100,85,72),M.Asphalt)
+   part.CastShadow=false
+  end
+ end
+ local function point(i) return V(locations[i].x,0,locations[i].z) end
+ for i=2,9 do
+  local p=point(i)
+  local start=if i==5 then V(191,0,102.4) elseif i==8 then V(117,0,93) else p.Unit*math.max(84,p.Magnitude/20-36)
+  link(start,p-p.Unit*28,22)
+ end
+ -- Keep the bypass north of the open shaft.
+ local ring={2,9,6,3,5,7,4,2}
+ for i=2,#ring do
+  local a,b=point(ring[i-1]),point(ring[i])
+  link(a-a.Unit*95,b-b.Unit*95,26)
+ end
 end
 
 local function tank(m,f,height,diameter,col,collapsed)
@@ -1580,9 +1634,9 @@ end
 local function sink(root)
 	local m=model(root,locations[7].name)
 	-- A large intake pit under the old plant, framed with exposed steel and aggregate.
-	-- Surface claim marker and fight stay clear within twelve studs of (40,310).
+	-- Surface claim marker and fight stay clear within twelve studs of the flag.
 	local f=F(locations[7].x,0,locations[7].z)
-	local pit=F(40,0,368)
+	local pit=f*F(0,0,58)
  casino(m,f,pit)
  cardroom(m,pit)
  -- The two flooded side shafts flank the open gallery. Protect its
@@ -1633,8 +1687,8 @@ local function sink(root)
 	shape(m,pit*F(0,-14.21,0),V(72.5,1.42,81.2),C(107,106,101),stone,true)
 	local dy=13.68
 	local run=29
-	shape(m,F(40,-.198,326.14),V(15.38,.75,3.85),steel,panel,true)
-	local ramp=F(40,.18-.5*dy,342.5)*A(math.atan2(dy,run),0,0)
+	shape(m,f*F(0,-.198,16.14),V(15.38,.75,3.85),steel,panel,true)
+	local ramp=f*F(0,.18-.5*dy,32.5)*A(math.atan2(dy,run),0,0)
 	local length=math.sqrt(dy*dy+run*run)
 	shape(m,ramp*F(0,-.52,0),V(15.38,1.04,length),C(106,95,80),panel,true)
 	for i=-15,15 do
@@ -1708,7 +1762,8 @@ function World.build(previewOnly)
 	terrainSeed=19460920
 	local root=model(workspace,"Frontier")
 	ambience()
-	if not editPreview then mapFloor() end
+	countyFloor(root)
+ if not editPreview then mapFloor() end
 	local station=Yard.build(root,R.wrecks,editPreview,R.feeder,TrackPlan)
 	plains(root)
 	railroad(root)

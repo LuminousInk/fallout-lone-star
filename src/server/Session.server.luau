@@ -470,7 +470,7 @@ local function step(dt)
     humanoid.JumpPower=if not q.deployed or q.down or q.car then 0 else 47
     humanoid.JumpHeight=if not q.deployed or q.down or q.car then 0 else 6.5
    end
-   if math.abs(root.Position.X)>460 or math.abs(root.Position.Z)>460 or root.Position.Y< -18 then s.arrive(pl,1) end
+   if math.abs(root.Position.X)>C.countyHalf or math.abs(root.Position.Z)>C.countyHalf or root.Position.Y< -18 then s.arrive(pl,1) end
   end
   sendState(pl)
  end

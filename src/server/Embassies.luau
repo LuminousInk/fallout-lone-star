@@ -14,10 +14,10 @@ local red,scarlet,blue,green=C(136,42,32),C(186,57,32),C(40,62,86),C(61,89,82)
 local function yaw(deg) return A(0,rad(deg),0) end
 local function roll(deg) return A(0,0,rad(deg)) end
 
-Embassies.positions=table.freeze({
-	V(-287,0,95), V(-68,0,-272), V(-168,0,-70), V(165,0,-170),
-	V(175,0,106), V(87,0,94), V(63.5,0,388),
-})
+local catalog=require(game:GetService("ReplicatedStorage").Shared.Catalog)
+local positions={}
+for i,f in catalog.factions do positions[i]=V(f.x,0,f.z) end
+Embassies.positions=table.freeze(positions)
 -- Rows are in the same order as the server-side envoy records.
 local headings={0,-87,165,-133,143,180,-90}
 -- Degrees about Y. The counter faces local +Z. For an avatar (-Z)
@@ -592,7 +592,7 @@ function Embassies.build(root,_previewOnly)
 		m:SetAttribute("EnvoyIndex",index)
 		-- The Syndicate water works are still on the approach. Winona
 		-- takes meetings over the flooded shaft in the cardroom.
-		if build==wells then build(m,F(58,0,289)*yaw(-61))
+		if build==wells then build(m,F(catalog.locations[7].x+18,0,catalog.locations[7].z-21)*yaw(-61))
 		else build(m,F(Embassies.positions[index])*yaw(headings[index])) end
 		m.Parent=group
 	end

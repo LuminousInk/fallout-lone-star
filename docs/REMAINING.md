@@ -4,7 +4,7 @@
 
 Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
 
-**Modeling paused at Diego’s request.** Leave the existing models in the place. No new model generation, sculpting, mesh changes or render jobs. Meshy can be integrated when Diego resumes that work. The schedule below uses those hours for gameplay, controls and tests. Existing assets are sufficient for rules and interaction tests.
+**Free Hugging Face trials allowed as of 10:29 a.m.** The previous pause still applies to other modeling. Leave the existing models in the place. Outside the free trials, no new model generation, sculpting, mesh changes or render jobs. Meshy can be integrated when Diego resumes that work. The schedule below uses those hours for gameplay, controls and tests. Existing assets are sufficient for rules and interaction tests.
 
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
 
@@ -32,7 +32,8 @@ The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [pro
 ## 2. Monday 11:36 a.m. to 4:36 p.m. · Travel and recovery
 
 - [x] Remove I-20 flyovers and broken spans. Verify ground crossing clearance.
-- [ ] **First priority** Spread the districts across a large open world. Target 16,384 studs per side. Keep the settlement scale and verify drive and walk times, road continuity, map, quests, return routes and streaming.
+- [x] Verify 16,384-stud county coverage and the nine district anchors in the serialized test place.
+- [ ] **First priority** Drive the new county in private Studio and refine the sparse outside districts. Keep the settlement scale and verify drive and walk times, road continuity, map, quests, return routes and streaming.
 - [ ] Enter and return from each district in solo and split parties. Match the map, road phone, meeting point, claimed site, field paper and travel cooldown to the actual location.
 - [ ] Check finite loot, quest ownership, bounty payments, dungeons, enemy strongholds and the Atlas recovery and upgrade path. Try leaving and resuming with partial progress.
 - [ ] Drive both vehicles with a passenger. Verify fuel, cargo, dismount, parked construction exclusion, stalled recovery, passenger handoff and night return.

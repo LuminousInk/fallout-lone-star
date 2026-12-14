@@ -11,10 +11,13 @@ local rgb=Color3.fromRGB
 local dark,glow,ink,dust=rgb(8,29,17),U.phosphor,U.ink,U.soft
 local grid,bank=rgb(22,55,30),rgb(41,84,43)
 local center,right=Enum.TextXAlignment.Center,Enum.TextXAlignment.Right
-local function project(x,z)
+local function survey(x,z)
 	return 283+x*.696,214+z*.471
 end
 
+local function project(x,z)
+ return survey(x/C.countyScale,z/C.countyScale)
+end
 local function route(p,nodes,mode)
 	local color=if mode=="rail" then rgb(106,189,93) elseif mode=="road" then rgb(77,156,83) else bank
 	for i=2,#nodes do
@@ -143,7 +146,7 @@ function Chart.draw(panel,s,ctx)
  -- Keep both parallel yard runs and the lead in world coordinates.
  local function trace(nodes,mode)
   local pts={}
-  for _,node in nodes do table.insert(pts,{project(node[1],node[2])}) end
+  for _,node in nodes do table.insert(pts,{survey(node[1],node[2])}) end
   route(map,pts,mode)
  end
  -- Draw the full main at the two edges. Switch to a single stroke per
@@ -152,9 +155,9 @@ function Chart.draw(panel,s,ctx)
  trace({{178,56},{405,56}},"rail")
  local rail=rgb(126,202,106)
  local function path(sample,n,color)
-  local x,y=project(sample(0))
+  local x,y=survey(sample(0))
   for k=1,n do
-   local nx,ny=project(sample(k/n))
+   local nx,ny=survey(sample(k/n))
    stroke(map,x,y,nx,ny,2,color)
    x,y=nx,ny
   end
@@ -163,20 +166,23 @@ function Chart.draw(panel,s,ctx)
  TrackPlan.each(function(key,sample,segments)
   if key~="Through line" then path(sample,math.min(segments,6),rail) end
  end,function(x,z)
-  local px,py=project(x,z)
+  local px,py=survey(x,z)
   rect(map,px-2,py-2,4,4,U.paper)
  end)
  for _,v in TrackPlan.buffers do
-  local px,py=project(v[1],v[2])
+  local px,py=survey(v[1],v[2])
   rect(map,px-1,py-2,2,5,dust).Rotation=math.deg(math.atan2(.471*math.sin(v[3]),.696*math.cos(v[3])))
  end
  path(function(u) return 45*math.sin(2*math.pi*u),-44-45*math.cos(2*math.pi*u) end,28,bank)
  path(function(u) return 0,1-90*u end,1,rail)
- trace({{-300,120},{-156,62},{-85,35}},"road")
- trace({{40,310},{10,87}},"road")
- trace({{103,22},{103,70},{106,84},{117,93},{132,96},{220,110}},"road")
- trace({{-280,-260},{-150,-139},{-143,-85},{-190,-100}},"road")
- trace({{-95,-300},{-64,-202},{37,-209},{155,-180}},"road")
+ local function roadPost(i)
+  local l=C.locations[i]
+  return {l.x/C.countyScale,l.z/C.countyScale}
+ end
+ local loop={}
+ for _,i in {2,9,6,3,5,7,4,2} do table.insert(loop,roadPost(i)) end
+ trace(loop,"road")
+ for i=2,#C.locations do trace({{0,0},roadPost(i)},"road") end
 	route(map,{{147,397},{168,379},{189,317},{205,301},{214,257},{227,231},{237,193},{260,159},{273,86},{290,74},{325,66},{348,25},{371,0}})
 	label(map,10,0,273,27,"SANTA FE   /   BRAZOS SCORCH",14,dust,true)
 	label(map,288,0,269,27,"N O R T H   T E X A S",14,dust,true,right)

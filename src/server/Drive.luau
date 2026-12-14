@@ -3,6 +3,7 @@
 -- including the long arc traced by the truck's rear bumper when steering.
 local Road=require(game:GetService("ReplicatedStorage").Shared.Road)
 local Drive={}
+local limit=require(script.Parent.Fleet).limit
 local V,F=Vector3.new,CFrame.new
 local min,max,abs=math.min,math.max,math.abs
 local freight={
@@ -90,7 +91,7 @@ function Drive.new(cars,built)
 	function physics.tick(car,dt,economy)
 		if os.clock()-(car.last or 0)>1 then car.throttle=0 car.turn=0 end
 		local running=car.fuel>0 and car.condition>0
-		local maxSpeed=if car.key=="buggy" then 52 else 37
+		local maxSpeed=if car.key=="buggy" then 88 else 68
 		car.speed+=((if running then car.throttle*maxSpeed else 0)-car.speed)*min(1,dt*3.5)
 		local cf=car.cf
 		-- Limit motion at each outside corner to about one stud per test.
@@ -107,7 +108,7 @@ function Drive.new(cars,built)
 		local step=cf.LookVector*dt*car.speed
 		if step.Magnitude>.01 then
 			local dest=cf+step
-			if abs(dest.X)>423 or abs(dest.Z)>423 or Road.inWater(car.row,dest) or occupied(cars,car,dest)
+			if abs(dest.X)>limit or abs(dest.Z)>limit or Road.inWater(car.row,dest) or occupied(cars,car,dest)
 				or workspace:Blockcast(cf*car.offset,car.size,step,cast) then
 				if abs(car.speed)>24 then car.condition=max(0,car.condition-4) end
 				car.speed=0
