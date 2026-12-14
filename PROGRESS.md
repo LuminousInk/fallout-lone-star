@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 11:02 · Truck handoff and tool verification
+
+The [two-client convoy test](reports/roundhouse-convoy-2.json) passed 17 checks in 82 seconds in private Studio. The guest drove a repaired truck with a passenger, the passenger took over after disconnection, a replacement joined and the parked truck restored at the saved location. This was a yard trip. The 11 a.m. T3 review flagged disabled vehicles left occupied at dawn and map edge clipping. Add stalled recovery and edge tracking tests before changing the recovery rules or map projection.
+
+Tripo Studio MCP completed OAuth. A fresh Codex session listed 40 tools. This was a connection check only. No assets were uploaded or generated and no credits were used.
+
 ### 10:43 · County driving and terrain checks
 
 The first Studio run failed on all eight approaches. Ridges, collapsed oil equipment and a two-stud rise at the old terrain boundary blocked the lanes. Moved the obstructions and leveled the approaches through the hills. Return testing caught two low spots where the smooth ground meets the county tiles. Added an eight-stud overlap underneath those seams.
