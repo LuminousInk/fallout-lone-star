@@ -5,6 +5,7 @@ local Embassies = require(script.Parent.Embassies)
 local Yard = require(script.Parent.Yard)
 local R = require(game:GetService("ReplicatedStorage").Shared.Rules)
 local TrackPlan = require(game:GetService("ReplicatedStorage").Shared.TrackPlan)
+local caprock = require(game:GetService("ReplicatedStorage").Shared.Caprock)
 local World = {}
 local editPreview=false
 local V, F, A, C = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
@@ -530,6 +531,14 @@ local function gradeCrossing(root)
 	end
 end
 
+local function sandDrift(parent,cf,size,col)
+ local drift=shape(parent,cf,size,col,M.Sand)
+ local shell=Instance.new("SpecialMesh")
+ shell.MeshType=Enum.MeshType.Sphere
+ shell.Parent=drift
+ drift.CastShadow=false
+ return drift
+end
 local function countyRoads(root,plan)
 	local m=model(root,"Farm roads")
 	gradeCrossing(root)
@@ -541,7 +550,7 @@ local function countyRoads(root,plan)
 		local b=east[i]
 		return F(b[1],0,b[2])*angle(b[3]+180)
 	end
-	shape(m,F(191,.15,102.4)*angle(264),V(12.8,.12,15.34),C(81,72,62),M.Asphalt)
+	shape(m,F(191,.15,102.4)*angle(264),V(12.8,.12,15.34),C(116,94,75),M.Cobblestone)
 	for j,s in sites do
   -- The interchange uses the east approach, keeping the level crossing clear.
   if locations[j+1].key=="loop" then continue end
@@ -555,21 +564,21 @@ local function countyRoads(root,plan)
 			local section=if j==4 then station(i) else road*F(0,0,-mid)
 			local base=section*F(n(-.46,.46),.145+.01*(i%2),0)
 			local edge=if highway then 6.4 else 4.56
-			local stripe=i%6~=4 and i%5~=1
-			local coat=if highway then C(86,76,64) else C(149,112,80)
+			local buried=i%6~=4 and i%5~=1
+			local coat=if highway then C(117,96,79) else C(149,112,80)
 			if i%8~=3 then
-				shape(m,base*angle(n(-1.6,1.6)),V(2*edge,.102,15.31),shade(coat,n(.95,1.12)),if highway then M.Asphalt else M.Ground)
+				shape(m,base*angle(n(-1.6,1.6)),V(2*edge,.102,15.31),shade(coat,n(.95,1.12)),M.Cobblestone)
 			else
 				for k=-1,1,2 do
 					shape(m,base*F(k*edge*.52,.03,n(-1,1))*A(0,n(-.15,.15),k*.035),
-						V(edge*.87,.18,13.77),shade(coat,n(.91,1.07)),if highway then M.Asphalt else M.Ground)
+						V(edge*.87,.18,13.77),shade(coat,n(.91,1.07)),M.Cobblestone)
 				end
 			end
 			for k=-1,1,2 do
 				shape(m,base*F(k*(edge-.37),-.055,0)*angle(n(-4,4)),V(n(.58,2.47),.18,n(12,17)),shade(dust,n(.79,1.04)),M.Pebble)
-				if stripe then
-					shape(m,base*F(k*(if highway then .26 else 2.68),.069,0)*angle(n(-.5,.5)),
-						V(if highway then .15 else .67,.04,n(5.87,11)),if highway then shade(gold,n(.77,1.06)) else C(122,89,64),M.Sandstone)
+				if buried then
+					sandDrift(m,base*F(k*edge,-.16,0)*angle(n(-36,36)),
+						V(edge*1.27,.73,n(5.87,11)),if highway then shade(dust,n(.98,1.06)) else C(161,121,88))
 				end
 			end
 			if i%3==0 then
@@ -578,8 +587,8 @@ local function countyRoads(root,plan)
 				gravel(m,f*F(1,0,.54),1.21)
 			elseif highway then
 				local p=base*F(n(-4,2),.092,n(-4,4))*angle(n(-26,26))
-				rod(m,p,-2.6,0,0,0,0,.72,.056,dark,M.Asphalt)
-				rod(m,p,0,0,.72,2.11,0,-.59,.046,dark,M.Asphalt)
+				rod(m,p,-2.6,0,0,0,0,.72,.056,dark,M.Slate)
+				rod(m,p,0,0,.72,2.11,0,-.59,.046,dark,M.Slate)
 			end
 		end
 		local shoulder=if j==4 then station(6)*F(10.6,0,0) else road*F(10.6,0,-start-18)
@@ -597,7 +606,8 @@ local function countyRoads(root,plan)
   local cf=CFrame.lookAt(a,b)
   for k=1,count do
    local part=shape(m,cf*F(0,y,-(k-.5)*distance/count),V(width,.08,distance/count+overlap),
-    if width==17 then C(137,103,76) else C(100,85,72),if width==17 then M.Ground else M.Asphalt)
+    if width==17 then C(138,107,83) else C(117,96,78),M.Cobblestone)
+   part.Name="Old cobbles"
    part.CastShadow=false
   end
  end
@@ -605,20 +615,31 @@ local function countyRoads(root,plan)
   for j,s in r.parts do
    link(V(s.x,0,s.z),V(s.u,0,s.v),s.w,5,.075+.003*(j%2)+.0005*i)
    local mid=V((s.x+s.u)*.5,0,(s.z+s.v)*.5)
-   if mid.Magnitude<860 then continue end
    local cf=CFrame.lookAt(mid,mid+V(s.dx,0,s.dz))
+   -- Prevailing wind buries one verge in runs, occasionally crossing
+   -- the crown. Use an independent seed so district props stay put.
+   local saved=terrainSeed
+   terrainSeed=i*15823+j*7919
+   n(0,1)
+   local side=if math.sin(s.t/96+i*37)>0 then 1 else -1
+   local reach=s.w*n(.53,1.18)
+   local skew=n(-19,19)
+   local mass=V(reach*2.23,n(1.19,1.86),s.d*n(1.6,2.96))
+   local foot=cf*F(side*s.w*n(.73,1.12),-.32,s.d*n(-.24,.24))*angle(skew)
+   local drift=sandDrift(m,foot,mass,shade(C(163,121,88),n(.99,1.025)))
+   if n(0,1)<.61 then
+    sandDrift(m,foot*F(-side*reach*.49,.06,s.d*n(-.45,.45))*angle(n(-33,33)),
+     V(reach*n(.88,1.65),n(.92,1.38),s.d*n(.57,1.22)),C(165,123,89))
+   end
+   terrainSeed=saved
+   drift.Name="Wind drift"
+   if mid.Magnitude<860 then continue end
    -- Let one shoulder widen as the outside of a bend crumbles.
-   -- A single lower course runs under the asphalt and clears the wash.
+   -- A single lower course runs under the cobbles and clears the wash.
    local width=6+2.4*math.sin(s.t/77+i)
    local shoulder=shape(m,cf*F(1.56*math.sin(s.t/94),.038+.003*(j%2),0),
     V(s.w+width,.07,s.d+6),if s.w==17 then dust else C(126,106,84),M.Pebble)
    shoulder.CastShadow=false
-   -- Broken center paint distinguishes the county highway from the two dirt links.
-   if s.w>17 and (j+3*i)%11~=1 then
-    local paint=shape(m,cf*F(0,.143,0),V(.31,.035,s.d*(if j%4==0 then .24 else .46)),
-     if j%3==0 then dust else gold,M.Sandstone)
-    paint.CastShadow=false
-   end
    local prev=r.parts[j-1]
    if prev and j%2==0 then
     local bend=prev.dx*s.dz-prev.dz*s.dx
@@ -2081,9 +2102,9 @@ local function backcountry(root,plan)
   for _,p in plan.stops do
    table.insert(survey.lots,{math.round(p.x),math.round(p.z),math.round(p.ax),math.round(p.az)})
   end
-  for _,p in plan.ridges do
+  for index,p in plan.ridges do
    if p.h>=22 then
-    table.insert(survey.ridges,{math.round(p.x),math.round(p.z),math.round(p.r),math.round(p.h),math.round(p.yaw*100)})
+    table.insert(survey.ridges,{math.round(p.x),math.round(p.z),math.round(p.r),math.round(p.h),math.round(p.yaw*1000),index,p.id})
    end
   end
   workspace:SetAttribute("CountySurvey",game:GetService("HttpService"):JSONEncode(survey))
@@ -2095,23 +2116,17 @@ local function backcountry(root,plan)
   [6]={C(147,91,64),M.Sandstone},[7]={C(155,137,109),M.Limestone},
   [8]={C(143,117,92),M.Rock},[9]={C(112,69,53),M.Slate},
  }
- for _,p in plan.ridges do
+ for index,p in plan.ridges do
   local base=F(p.x,0,p.z)*A(0,p.yaw,0)
+  local ridge=model(m,"Ridge "..index)
+  if not editPreview then ridge.ModelStreamingMode=Enum.ModelStreamingMode.Atomic end
   local r,h=p.r,p.h
   local col,mat=table.unpack(beds[p.id])
-  local f=base*A(n(-.035,.035),n(-.12,.12),n(-.04,.04))
-  -- A broken talus apron flares out from a tilted ledge on either side.
-  for side=-1,1,2 do
-   local wing=base*angle(if side==1 then 0 else 180)
-   local high=h*n(.4,.74)
-   shape(m,wing*F(0,high*.5-2,-r*.34),V(r*n(.87,1.2),high+4,r*.61),
-    shade(col,n(.84,1.08)),mat,true,"Wedge")
-   local tip=wing*F(r*.51,h*.19-2,r*.06)*A(0,n(.7,1.4),.07)
-   shape(m,tip,V(r*.39,h*.39+5,r*.44),shade(col,.93),mat,true,"Wedge")
-  end
-  shape(m,f*F(0,h*.38-4,0),V(r*1.09,h*.76+8,r*.46),col,mat,true)
-  shape(m,f*F(.04*r,h*.755,0),V(r*1.12,h*.09,r*.5),shade(col,1.16),mat,true)
-  shape(m,f*F(-.09*r,h*.88,0)*angle(4),V(r*.77,h*.24,r*.37),shade(col,.94),mat,true)
+  caprock(index,p.id,true,function(x,z,yaw,w,d,low,high,tint,wedge)
+   local bottom=if low==0 then -1 else low*h
+   shape(ridge,base*F(x*r,(bottom+high*h)*.5,z*r)*A(0,yaw,0),
+    V(w*r,high*h-bottom,d*r),shade(col,tint),mat,true,if wedge then "Wedge" else nil)
+  end)
  end
  local titles={[2]="San Saba", [3]="Wattz", [4]="Webb", [5]="Poseidon", [6]="Phantom", [7]="Shaft 91", [8]="I-20", [9]="Rust-Maw"}
  deposits(root,plan.ridges,beds)
@@ -2138,10 +2153,9 @@ local function excursions(root,plan)
    local a,b=point(k-1),point(k)
    local at=CFrame.lookAt((a+b)*.5,b)
    local length=(b-a).Magnitude
-   for _,side in {-1,1} do
-    local strip=shape(m,at*F(side*3,.035+.003*(k%2),0),V(2.4,.06,length+2),dust,M.Ground)
-    strip.CastShadow=false
-   end
+   shape(m,at*F(0,.035+.003*(k%2),0),V(11,.06,length+2),C(140,108,82),M.Cobblestone).CastShadow=false
+   local side=if k%5<2 then -1 else 1
+   sandDrift(m,at*F(side*4,-.08,0)*angle(side*15),V(14,1.05,length),C(163,121,88))
    if k%4==0 and k<16 then
     local side=if k==8 then -1 else 1
     local g=at*F(17*side,0,0)

@@ -1,6 +1,37 @@
 local County=require("../src/server/County")
 local c=require("../src/shared/Catalog")
 local p=County.plan(c.locations)
+local caprock=require("../src/shared/Caprock")
+local maxExtent=0
+for index,ridge in p.ridges do
+ local pieces={}
+ local function check(x,z,yaw,w,d,lo,hi,tint,wedge)
+  assert(lo>=0 and hi<=1 and hi>lo and w>0 and d>0)
+  if wedge and lo==0 then
+   local core=pieces[1]
+   assert(math.abs(x+.5*d*math.sin(yaw)-core[1])<core[4]/2)
+   assert(math.abs(z+.5*d*math.cos(yaw))<core[5]/2)
+  end
+  for i=-1,1,2 do
+   for j=-1,1,2 do
+    local u=x+.5*(i*w*math.cos(yaw)+j*d*math.sin(yaw))
+    local v=z+.5*(j*d*math.cos(yaw)-i*w*math.sin(yaw))
+    maxExtent=math.max(maxExtent,math.sqrt(u*u+v*v))
+   end
+  end
+  table.insert(pieces,{x,z,yaw,w,d,lo,hi,tint,wedge})
+ end
+ caprock(index,ridge.id,true,check)
+ assert(#pieces<=9 and pieces[6][7]==1)
+ local n=0
+ caprock(index,ridge.id,false,function(...)
+  n+=1
+  for k,value in {...} do assert(pieces[n][k]==value) end
+ end)
+ assert(n==6)
+end
+print("Largest ridge footprint relative to clearance radius",maxExtent)
+assert(maxExtent<1)
 local longest,total=0,0
 local minRadius=math.huge
 assert(#p.roads==17)

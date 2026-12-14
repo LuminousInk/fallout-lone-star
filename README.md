@@ -1,6 +1,6 @@
 # Fallout Lone Star · Roundhouse
 
-[Full county map](Concepts/Roundhouse/County.png) · [All four Tripo previews and model IDs](Concepts/Roundhouse/CastReview/README.md) · [Road test results](reports/roundhouse-county.json)
+[Field gallery](Concepts/Roundhouse/Fieldbook.md) · [Full county map](Concepts/Roundhouse/County.png) · [Five new characters](Concepts/Roundhouse/CastReview/Travelers.md) · [Original four Tripo previews](Concepts/Roundhouse/CastReview/README.md) · [Road test results](reports/roundhouse-county.json)
 
 [![Brazos Scorch road survey with nine districts, the I-20 links and roadside stops](Concepts/Roundhouse/County.png)](Concepts/Roundhouse/County.png)
 
@@ -8,11 +8,11 @@ The survey comes from the playable road coordinates. Ridge footprints are approx
 
 On the in-game chart, choose a numbered pin or its matching district picture in the margin. One grid square measures 2,300 studs in either direction. The lower-left yard detail magnifies the tracks ten times and shows your position while you are inside its bounds.
 
-The pale winding line marks the dry wash. Pick it up west of the yard where the Webb road crosses the gravel. Follow it northwest toward Mission San Saba or southeast toward the salt flats west of Devil’s Sinkhole. The orange lines are narrower dirt roads from I-20 to Perdido and the Sinkhole. Look for white-tipped posts on the outside of tight bends.
+The pale winding line marks the dry wash. Pick it up west of the yard where the Webb road crosses the gravel. Follow it northwest toward Mission San Saba or southeast toward the salt flats west of Devil’s Sinkhole. The orange lines are narrow links from I-20 to Perdido and the Sinkhole. Look for broken cobbles in the sand and white-tipped posts on tight bends.
 
 The numbered flood gauges match the map. **01** marks the limestone blocks on the San Saba bypass. **02** is the wreck at the Webb road crossing. **03** marks the fallen tanks near the Sinkhole. Gaps in the banks give you room to leave the channel.
 
-Hollow diamonds mark eight side trails. Follow the tire tracks for 375–470 studs to find the old bell court, returns dock, downed transport, tar pits, receiver array, salt pans, drive-in or ore tipple. These are places to explore. They grant no claims or supplies.
+Hollow diamonds mark eight side trails. Follow the exposed stones for 375–470 studs to find the old bell court, returns dock, downed transport, tar pits, receiver array, salt pans, drive-in or ore tipple. These are places to explore. They grant no claims or supplies.
 
 The last turnouts before each district give you a visual bearing. Look for the limestone arcade near San Saba, stacked freight near Wattz, the striped windsock near Webb and fallen pumpjacks near Perdido. Repeater masts lead to Fort Phantom, brine beds to the Sinkhole, a starting grid to the Loop and dark tailings to Rust-Maw.
 

@@ -1,0 +1,82 @@
+{
+  "bikermesh.glb": {
+    "meshes": [
+      {
+        "name": "Mesh_0",
+        "triangles": 18200,
+        "withinBudget": true
+      }
+    ],
+    "skins": 0,
+    "animations": 0,
+    "images": 1,
+    "required": []
+  },
+  "devilmesh.glb": {
+    "meshes": [
+      {
+        "name": "Mesh_0",
+        "triangles": 18199,
+        "withinBudget": true
+      },
+      {
+        "name": "Optics",
+        "triangles": 396,
+        "withinBudget": true
+      }
+    ],
+    "skins": 0,
+    "animations": 0,
+    "images": 1,
+    "required": []
+  },
+  "oracle.glb": {
+    "meshes": [
+      {
+        "name": "Optics",
+        "triangles": 1188,
+        "withinBudget": true
+      },
+      {
+        "name": "Mesh_0",
+        "triangles": 18199,
+        "withinBudget": true
+      }
+    ],
+    "skins": 0,
+    "animations": 0,
+    "images": 1,
+    "required": []
+  },
+  "sistermesh.glb": {
+    "meshes": [
+      {
+        "name": "Mesh_0",
+        "triangles": 18197,
+        "withinBudget": true
+      }
+    ],
+    "skins": 0,
+    "animations": 0,
+    "images": 1,
+    "required": []
+  },
+  "vaultmesh.glb": {
+    "meshes": [
+      {
+        "name": "Optics",
+        "triangles": 792,
+        "withinBudget": true
+      },
+      {
+        "name": "Mesh_0",
+        "triangles": 18200,
+        "withinBudget": true
+      }
+    ],
+    "skins": 0,
+    "animations": 0,
+    "images": 1,
+    "required": []
+  }
+}

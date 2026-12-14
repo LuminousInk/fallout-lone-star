@@ -45,7 +45,7 @@ FBonus6 Fast travel cooldown halved, vehicle fuel lasts 2x
 FGreeting6 Cutter Rawls. Talk fast, I'm burning gas. You mud-turtles stack concrete and pray the mutants tire out. Concrete breaks. Engines don't. Give us fuel rights and first pick of every truck we flip.
 FReply6 Ten-mile loop. Catch my dust before the rail crossing.
 FAllied6 Your trucks go twice as far now. I won't let a mechanic idle an engine, and I've told every rider the same. Keep the Rangers off our highway and we'll keep the mutants off your fence.
-FEnding6 Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over his shoulder and still never waits for an answer.
+FEnding6 Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over her shoulder and still never waits for an answer.
 FName7 Sinkhole Syndicate
 FLeader7 Winona Pruitt
 FPitch7 Ghoul mob runs the water racket. 2x trade, +2 settlers per dawn after the first if there's room, +15% dodge at night.

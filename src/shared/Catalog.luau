@@ -34,8 +34,8 @@ C.classes={
  {name="The Egghead",trait="Intelligence +3  /  Build for 15% less",line=W.EggheadIntro},
  {name="The Caballero",trait="Agility +3  /  Ember deals 40% more",line=W.CaballeroIntro},
  {name="The Gambler",trait="Luck +3  /  +18% rare loot chance",line=W.GamblerIntro},
- {name="The Shelter Dweller",trait="Seven free points  /  Double field kit healing",line=W.ShelterDwellerIntro},
- {name="The Rust Bucket",trait="Assault robot  /  Resist 18% of damage",line=W.RustBucketIntro},
+ {name="The Vault Dweller",trait="Seven free points  /  Double field kit healing",line=W.ShelterDwellerIntro},
+ {name="The Rust Devil",trait="Assault robot  /  Resist 18% of damage",line=W.RustBucketIntro},
 }
 C.difficulties={
  {name="Drifter",scrap=38,detail="Smaller raids • more starting scrap"},

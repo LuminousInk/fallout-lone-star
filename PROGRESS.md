@@ -2,6 +2,16 @@
 
 ## Monday, December 14 · Pacific
 
+### 15:28 · Buried roads and five character exports
+
+[Field gallery](Concepts/Roundhouse/Fieldbook.md) · [Five profiles](Concepts/Roundhouse/CastReview/Travelers.md) · [Download models and compare faces](Concepts/Roundhouse/CastReview/Meshes/README.md)
+
+Replaced the road paint and asphalt with broken cobbles and windblown sand. All 1,895 main road sections have drifts. The eight side trails and local approaches also use exposed stone. The wash stays open. The Webb runway remains distinct. The survey SVG regenerated identically. The 954 ridges now share their shape with distant silhouettes. After the 15:00 Claude review, grouped each ridge for atomic streaming. Added a visual floor under distant terrain with openings at the yard and mine. Outlying districts still need larger outskirts.
+
+Private Studio passed 68 route drives, four wash drives, 113 stops and eight side roads. The Webb stream test returned 160 ground hits without a miss, 3,875 peak local scenery descendants and 68.5 ms p95. The Studio run is slow and does not establish phone performance. No publishing.
+
+Diego authorized five new references. T3 Claude drafted their backgrounds. Class slots 8 and 9 now display Vault Dweller and Rust Devil, with saved indices intact. Updated Cutter's ending pronoun. All 474 manuscript checks passed. Ten Tripo generations succeeded across preview and export versions, including the cropped mystic. At 25 reference credits each the estimate is 250. Actual debits were unavailable. No plan changes. HD v3.1 export was denied. HD v2.5 export succeeded. Used local Blender reduction and texture work. All five GLBs reopened in Blender under 20,000 triangles each. They are separate from the private place pending rigging and Studio validation.
+
 ### 14:36 · Road shoulders and horizon
 
 Compare the Perdido bend [before](Concepts/Roundhouse/Perdido-before.png) and [after](Concepts/Roundhouse/Perdido-verge.png) at the same camera position. Added uneven gravel shoulders and local patches of grass, mesquite and stones. Distant caprock follows the survey so drivers can see the terrain beyond the streaming radius. The [Webb](Concepts/Roundhouse/Webb-verge.png) and [Phantom](Concepts/Roundhouse/Phantom-verge.png) views show how much the skyline changes. The ground is still level in the flats and the cliffs look angular. All three captures are from private Studio play.

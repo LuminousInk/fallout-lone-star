@@ -4,7 +4,7 @@
 
 Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
 
-**Continue world and terrain work.** The four Tripo previews and current road survey are on the private branch. Preserve the playable cast. Prioritize distinct regional destinations, landmark visibility and performance. The wash and roads have clearance tests. Scripted streaming samples cover the Perdido and Webb approaches.
+**Continue world and terrain work.** Keep the current road survey and the cast galleries on the private branch. The dated production windows below are the original plan. Campaign work remains on hold while the map takes priority.
 
 - [x] Check 26 district approaches and all 60 branch arrows against the curved roads, then run both vehicle classes in both directions.
 - [x] Give the wash raised banks and recognizable crossings. Keep its center passable and clear of road traffic.
@@ -14,6 +14,10 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 - [ ] Inspect sediment seams and skyline transitions in motion. Soften the straight cliff edges and vary the level ground away from driving routes.
 - [x] Restore equal chart scale on both axes and check district labels, road samples and pin positions in Studio.
 - [ ] Check actual touch targets, moving vehicle pins and road sign readability on small screens.
+- [ ] Add district outskirts to connect the mission, refinery and airfield to their surroundings. Check the horizon from high ground.
+- [x] Replace road paint and asphalt on all 17 routes with broken cobblestone, drifting sand and loose stones. Recheck both vehicles and the wash.
+- [x] Generate five Tripo character designs and backgrounds, then obtain actual GLBs using the HD v2.5 export route.
+- [ ] Inspect the mesh backs, props and joints, then rig, animate and test each in private Studio.
 
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
 

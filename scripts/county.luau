@@ -12,6 +12,22 @@ local params=RaycastParams.new()
 params.FilterType=Enum.RaycastFilterType.Include
 params.FilterDescendantsInstances={workspace.Terrain,workspace.Frontier["County surface"]}
 local report={maxDeviation=0,passes=0,problems={},studs=0,samples=0,longest=0}
+local sections=0
+for _,road in plan.roads do sections+=#road.parts end
+report.drifts=0
+report.cobbles=0
+for _,p in workspace.Frontier["Farm roads"]:GetDescendants() do
+ if not p:IsA("BasePart") then continue end
+ assert(p.Material~=Enum.Material.Asphalt)
+ if p.Name=="Wind drift" then
+  assert(not p.CanCollide and not p.CanQuery and p.Material==Enum.Material.Sand)
+  report.drifts+=1
+ elseif p.Name=="Old cobbles" then
+  assert(p.Material==Enum.Material.Cobblestone and not p.CanCollide)
+  report.cobbles+=1
+ end
+end
+assert(report.drifts==sections and report.cobbles>=sections)
 local wash={parts={},d=0,w=math.huge}
 for i=2,#plan.wash do
  local a,b=plan.wash[i-1],plan.wash[i]

@@ -103,7 +103,9 @@ event.OnClientEvent:Connect(function(now)
    if hills then
     r.peak=math.max(r.peak,#hills:GetDescendants())
     for _,obj in hills:GetChildren() do
-     if obj:IsA("Model") and obj:FindFirstChildWhichIsA("BasePart",true) and not seen[obj] then
+     if obj.Name:match("^Ridge ") then
+      if obj.ModelStreamingMode~=Enum.ModelStreamingMode.Atomic or #obj:GetChildren()<8 then r.partial=true end
+     elseif obj:IsA("Model") and obj:FindFirstChildWhichIsA("BasePart",true) and not seen[obj] then
       r.seen+=1 seen[obj]=true
      end
     end
@@ -119,7 +121,7 @@ event.OnClientEvent:Connect(function(now)
    r.fordAt=math.round(cross.t)
    r.turnAt=H.excursions(H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations))[3].station
    r.ok=r.groundMiss==0 and r.seen>=4 and r.samples>=100 and r.bankPeak>0
-    and not r.interactive and (r.peakVerge or 0)>0 and r.peakVerge<5000
+    and not r.partial and not r.interactive and (r.peakVerge or 0)>0 and r.peakVerge<5000
     and r.fordDistance~=nil and r.fordDistance<r.fordAt-100
    event:FireServer(r)
   end

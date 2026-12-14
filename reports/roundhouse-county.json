@@ -1,18 +1,20 @@
 {
+  "approaches": 26,
+  "crossings": 3,
+  "washDrives": 4,
+  "cobbles": 1911,
+  "bankSections": 361,
+  "turns": 60,
   "ok": true,
   "maxDeviation": 4.887459754943848,
-  "turns": 60,
   "studs": 365000,
-  "approaches": 26,
   "samples": 35302,
   "washSegments": 207,
   "problems": [],
   "longest": 122.8,
   "passes": 68,
   "layoutCount": 21,
-  "turnouts": 113,
-  "bankSections": 361,
   "branches": 8,
-  "crossings": 3,
-  "washDrives": 4
+  "turnouts": 113,
+  "drifts": 1895
 }

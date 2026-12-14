@@ -182,7 +182,7 @@ return table.freeze({
     FGreeting6 = "Cutter Rawls. Talk fast, I'm burning gas. You mud-turtles stack concrete and pray the mutants tire out. Concrete breaks. Engines don't. Give us fuel rights and first pick of every truck we flip.",
     FReply6 = "Ten-mile loop. Catch my dust before the rail crossing.",
     FAllied6 = "Your trucks go twice as far now. I won't let a mechanic idle an engine, and I've told every rider the same. Keep the Rangers off our highway and we'll keep the mutants off your fence.",
-    FEnding6 = "Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over his shoulder and still never waits for an answer.",
+    FEnding6 = "Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over her shoulder and still never waits for an answer.",
     FGreeting7 = "Pull up a crate, sugar, we're one short at the table. Winona Pruitt. Every settled town on the Brazos buys water from my family and pays extra so nothing happens to the well. Yours is next on my ledger. Deal us in.",
     FReply7 = "Cut the deck, Winona. Ace of Spades says you double our trade.",
     FAllied7 = "We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger with the protection fee beside it. You're family now. Watch the caps roll in.",
