@@ -6,6 +6,10 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 
 **Continue world and terrain work.** The four Tripo previews and current road survey are on the private branch. Preserve the playable cast. Prioritize distinct regional destinations, landmark visibility and performance. The wash and roads have clearance tests. The scripted streaming sample covers one corridor.
 
+- [x] Check 26 district approaches and all 60 branch arrows against the curved roads, then run both vehicle classes in both directions.
+- [ ] Give the wash raised banks and recognizable crossings. Keep its center passable and clear of road traffic.
+- [ ] Check chart proportions, label collisions and sign readability in motion on small screens.
+
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
 
 ## Starting point · Monday 9 a.m.

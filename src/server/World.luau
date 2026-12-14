@@ -629,6 +629,27 @@ local function countyRoads(root,plan)
    link(V(last.u,0,last.v),V(r.spur[1],0,r.spur[2]),r.w,2,.09)
   end
  end
+ -- Approach boards face inbound traffic. The arrow shows the actual turn
+ -- at the gate while the header identifies the district directly ahead.
+ local boards=model(m,"County junctions")
+ for _,a in plan.signs do
+  local p=V(a.x,0,a.z)
+  local f=CFrame.lookAt(p,p+V(a.dx,0,a.dz))*F(plan.roads[a.road].w/2+14,0,0)
+  local h=7+#a.rows*3.8
+  local board=model(boards,locations[a.gate].name.." / "..a.road)
+  for _,side in {-7,7} do
+   shape(board,f*F(side,h*.5,-.48),V(.56,h+.4,.52),soot,rust)
+  end
+  sign(board,f*F(0,h,0),20,3.6,string.upper(locations[a.gate].name),coal,gold,true)
+  for j,row in a.rows do
+   local at=f*F(0,h-j*3.8,0)
+   local bg=if row.dirt then brick else diesel
+   local plate=sign(board,at*F(1.85,0,0),16.3,3.58,string.upper(locations[row.target].name),bg,bone,true)
+   plate:SetAttribute("District",locations[row.target].key)
+   local arrow=sign(board,at*F(-8.24,0,0),3.5,3.58,"↑",bg,bone,true)
+   arrow.Lettering.TextLabel.Rotation=math.deg(row.yaw)
+  end
+ end
 end
 
 local function tank(m,f,height,diameter,col,collapsed)

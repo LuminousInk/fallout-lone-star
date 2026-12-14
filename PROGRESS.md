@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 12:05 · Finding the turn
+
+Added 26 advance boards before district junctions. The header names the district ahead. Each branch arrow uses the exit tangent relative to the approaching driver. Tested all 60 turns against road geometry. Private Studio verified the labels, sign direction and sightlines from 125 studs before each board, plus 68 drives and 207 wash segments. The camera sampled uninterrupted ground 162 times. Median frame time stayed at 66.6 ms. Road geometry and the exported survey are unchanged.
+
+The noon Claude map review flagged identical road styles, an obscure wash and uneven chart scale. Added orange dotted dirt links, a contrasting wash and a two-color key. A Studio chart test caught a lost legend reference. Fixed and retested with radar on and off. Visual readability at speed still needs review. Kept chart scale pending a layout pass to avoid crowding labels. Bank relief along the wash remains a terrain priority.
+
 ### 11:52 · Curved county routes
 
 The [Perdido camera probe](reports/roundhouse-stream.json) followed the new bends with zero ground misses in 166 checks. The 66.7 ms median frame time remains a concern. Updated the preview loader and rebuilt the local Roundhouse place with all nine destinations. The earlier build is preserved in build under its hash.

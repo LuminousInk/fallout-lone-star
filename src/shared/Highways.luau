@@ -64,6 +64,7 @@ function Highways.routes(loc)
   for _,q in mid do table.insert(points,q) end
   table.insert(points,gate(p))
   local r=path(i,22,points,true)
+  r.from=1
   r.entry=if i==5 or i==8 then 0 else math.max(0,225-norm(unpack(a)))
   -- The last short spur takes walkers to the district. Traffic meets the bypass further out.
   r.spur=at(p,d-28)
@@ -83,7 +84,9 @@ function Highways.routes(loc)
   local points={gate(loc[a])}
   for _,q in mid do table.insert(points,q) end
   table.insert(points,gate(loc[b]))
-  table.insert(routes,path(b,w or 26,points,false))
+  local r=path(b,w or 26,points,false)
+  r.from=a
+  table.insert(routes,r)
  end
  connect(2,9,{{-3780,-2320},{-4290,-2610},{-4960,-3040},{-5140,-4120}})
  connect(9,6,{{-4800,-5590},{-3900,-5380},{-2940,-5540},{-2540,-6040}})
@@ -95,6 +98,33 @@ function Highways.routes(loc)
  connect(8,5,{{2310,1840},{2900,1710},{3580,2240}},17)
  connect(8,7,{{1770,2410},{1350,3190},{1520,4060},{1210,4730},{1340,5440}},17)
  return routes
+end
+-- Only sign turns that actually meet at the same gate. A bearing in the
+-- driver's frame avoids pointing across the wash toward a distant endpoint.
+function Highways.directions(routes)
+ local approaches={}
+ for i,r in routes do
+  for _,forward in {true,false} do
+   local gateId=if forward then r.id else r.from
+   if gateId==1 then continue end
+   local _,_,dx,dz=Highways.sample(r,if forward then r.d else 0)
+   if not forward then dx,dz=-dx,-dz end
+   local rows={}
+   for j,other in routes do
+    if j==i or (other.id~=gateId and other.from~=gateId) then continue end
+    local out=other.from==gateId
+    local _,_,u,v=Highways.sample(other,if out then 0 else other.d)
+    if not out then u,v=-u,-v end
+    local yaw=math.atan2(dx*v-dz*u,dx*u+dz*v)
+    table.insert(rows,{target=if out then other.id else other.from,yaw=yaw,dirt=other.w==17})
+   end
+   table.sort(rows,function(a,b) return a.yaw<b.yaw end)
+   local x,z,ux,uz=Highways.sample(r,if forward then r.d-215 else 215)
+   if not forward then ux,uz=-ux,-uz end
+   table.insert(approaches,{road=i,gate=gateId,x=x,z=z,dx=ux,dz=uz,rows=rows})
+  end
+ end
+ return approaches
 end
 function Highways.wash()
  -- A seasonal tributary drains the western limestone into the southern flats.

@@ -4,6 +4,40 @@ local p=County.plan(c.locations)
 local longest,total=0,0
 local minRadius=math.huge
 assert(#p.roads==17)
+assert(#p.signs==26)
+local turns=0
+for _,a in p.signs do
+ local seen={}
+ local incoming=p.roads[a.road]
+ local x,z=a.x-a.dz*(incoming.w/2+14),a.z+a.dx*(incoming.w/2+14)
+ for i,road in p.roads do
+  if i==a.road then continue end
+  for _,s in road.parts do
+   local t=math.clamp((x-s.x)*s.dx+(z-s.z)*s.dz,0,s.d)
+   local dist=math.sqrt((x-s.x-t*s.dx)^2+(z-s.z-t*s.dz)^2)
+   assert(dist>road.w*.5+12,"Sign projects into another road")
+  end
+ end
+ for _,row in a.rows do
+  assert(row.target~=a.gate and row.target~=incoming.id and row.target~=incoming.from and not seen[row.target])
+  seen[row.target]=row
+  turns+=1
+ end
+ for _,r in p.roads do
+  if r==incoming then continue end
+  if r.from~=a.gate and r.id~=a.gate then continue end
+  local forward=r.from==a.gate
+  local row=assert(seen[if forward then r.id else r.from])
+  assert(row.dirt==(r.w==17))
+  local s=if forward then r.parts[1] else r.parts[#r.parts]
+  local dx,dz=if forward then s.dx else -s.dx,if forward then s.dz else -s.dz
+  local toward=incoming.id==a.gate
+  local t=if toward then incoming.parts[#incoming.parts] else incoming.parts[1]
+  local yaw=math.atan2(t.dz,t.dx)+row.yaw+(if toward then 0 else math.pi)
+  assert(math.cos(yaw)*dx+math.sin(yaw)*dz>.9999,"Arrow disagrees with exit")
+ end
+end
+print(#p.signs,"approaches",turns,"signed turns")
 for i,s in p.roads do
  local last=if i<=8 then 800 else 0
  total+=s.d

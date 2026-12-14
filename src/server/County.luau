@@ -91,6 +91,6 @@ function County.plan(locations)
    ridge(x+dz*offset,z-dx*offset,r,math.atan2(-dz,dx)+rand()*.46)
   end
  end
- return {roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash}
+ return {roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,signs=Highways.directions(roads)}
 end
 return County

@@ -22,7 +22,8 @@ local function project(x,z)
  return survey(x/C.countyScale,z/C.countyScale)
 end
 local function route(p,nodes,mode)
-	local color=if mode=="rail" then rgb(106,189,93) elseif mode=="road" then rgb(77,156,83) else bank
+	local color=if mode=="rail" then rgb(106,189,93) elseif mode=="road" then rgb(77,156,83)
+  elseif mode=="dirt" then rgb(239,165,77) elseif mode=="wash" then rgb(116,182,162) else bank
 	for i=2,#nodes do
 		local a,b=nodes[i-1],nodes[i]
 		local x,y,X,Y=a[1],a[2],b[1],b[2]
@@ -35,6 +36,13 @@ local function route(p,nodes,mode)
 			for q=4,d,7 do
 				local cx,cy=x+q*dx,y+q*dy
 				stroke(p,cx-dy*4,cy+dx*4,cx+dy*4,cy-dx*4,1.8,color)
+			end
+		elseif mode=="wash" then
+			stroke(p,x,y,X,Y,1.8,color,.12)
+		elseif mode=="dirt" then
+			for q=0,d-1,5 do
+				local stop=math.min(q+2.5,d)
+				stroke(p,x+q*dx,y+q*dy,x+stop*dx,y+stop*dy,2,color)
 			end
 		elseif mode=="road" then
 			for q=1,d-2,10 do
@@ -178,6 +186,9 @@ function Chart.draw(panel,s,ctx)
  end
  path(function(u) return 45*math.sin(2*math.pi*u),-44-45*math.cos(2*math.pi*u) end,28,bank)
  path(function(u) return 0,1-90*u end,1,rail)
+ local bed={}
+ for i=1,#wash,4 do table.insert(bed,{project(wash[i].x,wash[i].z)}) end
+ route(map,bed,"wash")
  for _,road in routes do
   local n=math.ceil(road.d/290)
   local points={}
@@ -185,14 +196,14 @@ function Chart.draw(panel,s,ctx)
    local x,z=Highways.sample(road,road.d*j/n)
    table.insert(points,{project(x,z)})
   end
-  route(map,points,"road")
+  route(map,points,if road.w==17 then "dirt" else "road")
  end
- local bed={}
- for i=1,#wash,4 do table.insert(bed,{project(wash[i].x,wash[i].z)}) end
- route(map,bed)
 	label(map,10,0,273,27,"SANTA FE   /   BRAZOS SCORCH",14,dust,true)
 	label(map,288,0,269,27,"N O R T H   T E X A S",14,dust,true,right)
-	local legend=label(map,12,393,357,26,"+  YOU      ═  RAIL      --  ROAD",14,dust)
+	local legend=rect(map,0,393,404,26,dark,1)
+	label(legend,12,0,185,26,"+ YOU   ═ RAIL   -- ROAD",14,dust)
+	label(legend,202,0,70,26,"·· DIRT",14,rgb(239,165,77))
+	label(legend,328,0,76,26,"~ WASH",14,rgb(116,182,162))
 	label(map,382,393,174,26,"SHEET  07-39",14,dust,true,right)
 	stroke(map,531,38,531,73,1.6,glow)
 	stroke(map,531,38,525,52,1.7,glow)

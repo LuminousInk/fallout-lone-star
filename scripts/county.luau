@@ -86,5 +86,33 @@ for i=2,#plan.wash do
  end
  report.washSegments+=1
 end
-report.ok=report.washSegments>0 and report.passes==68 and #report.problems==0
+local boards=workspace.Frontier["Farm roads"]["County junctions"]
+local sight=RaycastParams.new()
+sight.FilterType=Enum.RaycastFilterType.Include
+sight.FilterDescendantsInstances={workspace.Frontier,workspace.Terrain}
+sight.RespectCanCollide=true
+report.approaches=0
+report.turns=0
+for _,a in plan.signs do
+ local r=plan.roads[a.road]
+ local board=boards[locations[a.gate].name.." / "..a.road]
+ local x,z=Highways.sample(r,if r.id==a.gate then r.d-340 else 340)
+ local eye=V(x,5,z)
+ local labels={}
+ for _,part in board:GetChildren() do
+  assert(not part.CanCollide)
+  local key=part:GetAttribute("District")
+  if not key then continue end
+  assert(not labels[key] and part.Lettering.Face==Enum.NormalId.Back)
+  labels[key]=true
+  local ray=part.Position-eye
+  if part.CFrame.LookVector:Dot(ray.Unit)<.65 or workspace:Raycast(eye,ray,sight) then
+   table.insert(report.problems,"obscured "..board.Name.." to "..key)
+  end
+  report.turns+=1
+ end
+ for _,row in a.rows do assert(labels[locations[row.target].key]) end
+ report.approaches+=1
+end
+report.ok=report.approaches==26 and report.turns==60 and report.washSegments>0 and report.passes==68 and #report.problems==0
 return game:GetService("HttpService"):JSONEncode(report)
