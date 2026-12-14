@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 11:52 · Curved county routes
+
+The [Perdido camera probe](reports/roundhouse-stream.json) followed the new bends with zero ground misses in 166 checks. The 66.7 ms median frame time remains a concern. Updated the preview loader and rebuilt the local Roundhouse place with all nine destinations. The earlier build is preserved in build under its hash.
+
+All 17 county routes now use shared curves. The rail yard retains straight approaches through the existing cuts. The terrain, 113 roadside lots, [survey](Concepts/Roundhouse/County.png), in-game chart and driving probe use the same route data. The two narrower I-20 connections use a dirt surface. The 91,318-stud network is still level.
+
+The first steering run hit limestone at San Saba in both directions. Moving the northern exit east cleared the mission. [All 68 accelerated drives](reports/roundhouse-county.json) passed on the revised layout with a maximum sampled center deviation of 2.50 studs or less, plus 207 wash clearances. The controller uses steering input with a 24-stud lookahead. This is an automated drive test. A human handling review and a visual check of the new chart on mobile remain open.
+
 ### 11:35 · Seasonal wash and moving client
 
 The [survey](Concepts/Roundhouse/County.png) now traces 16,913 studs of dry channel from the western limestone to the southern salt flats. The wash follows the existing driving grade. Its silt bands, rock banks and vegetation are scenery. Peripheral lots now take their identity from the closest district. Private Studio verified all 207 channel segments with a 14-stud clearance box, plus [68 accelerated road legs](reports/roundhouse-county.json). The channel check does not simulate steering.

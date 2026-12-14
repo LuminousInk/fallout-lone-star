@@ -6,7 +6,9 @@
 
 The survey comes from the playable road coordinates. Ridge footprints are approximate. The Tripo gallery contains model previews only. The playable cast still uses the earlier assets.
 
-The pale winding line marks the dry wash. Pick it up west of the yard where the Webb road crosses the gravel. Follow it northwest toward Mission San Saba or southeast toward the salt flats west of Devil’s Sinkhole. The two orange roads connect the I-20 Loop to Perdido and the Sinkhole.
+The pale winding line marks the dry wash. Pick it up west of the yard where the Webb road crosses the gravel. Follow it northwest toward Mission San Saba or southeast toward the salt flats west of Devil’s Sinkhole. The orange lines are narrower dirt roads from I-20 to Perdido and the Sinkhole. Look for white-tipped posts on the outside of tight bends.
+
+The [route controls](src/shared/Highways.luau) drive the road surfaces, the in-game chart and the [printable survey](Concepts/Roundhouse/County.svg). Run `.tools/luau.exe tests/county.luau` after editing a bend. It checks pavement seams, turn radius, unintended crossings and space around terrain and roadside lots. In the private QA place, run `./scripts/county-qa.ps1` during Play to test both vehicles in both directions.
 
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 

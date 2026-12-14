@@ -5,6 +5,9 @@ local C=require(game:GetService("ReplicatedStorage").Shared.Catalog)
 local Road=require(game:GetService("ReplicatedStorage").Shared.Road)
 local Rules=require(game:GetService("ReplicatedStorage").Shared.Rules)
 local TrackPlan=require(game:GetService("ReplicatedStorage").Shared.TrackPlan)
+local Highways=require(game:GetService("ReplicatedStorage").Shared.Highways)
+local routes=Highways.routes(C.locations)
+local wash=Highways.wash()
 local Chart={}
 local rect,label,stroke,button=U.rect,U.label,U.stroke,U.button
 local rgb=Color3.fromRGB
@@ -175,15 +178,18 @@ function Chart.draw(panel,s,ctx)
  end
  path(function(u) return 45*math.sin(2*math.pi*u),-44-45*math.cos(2*math.pi*u) end,28,bank)
  path(function(u) return 0,1-90*u end,1,rail)
- local function roadPost(i)
-  local l=C.locations[i]
-  return {l.x/C.countyScale,l.z/C.countyScale}
+ for _,road in routes do
+  local n=math.ceil(road.d/290)
+  local points={}
+  for j=0,n do
+   local x,z=Highways.sample(road,road.d*j/n)
+   table.insert(points,{project(x,z)})
+  end
+  route(map,points,"road")
  end
- local loop={}
- for _,i in {2,9,6,3,5,7,4,2} do table.insert(loop,roadPost(i)) end
- trace(loop,"road")
- for i=2,#C.locations do trace({{0,0},roadPost(i)},"road") end
-	route(map,{{147,397},{168,379},{189,317},{205,301},{214,257},{227,231},{237,193},{260,159},{273,86},{290,74},{325,66},{348,25},{371,0}})
+ local bed={}
+ for i=1,#wash,4 do table.insert(bed,{project(wash[i].x,wash[i].z)}) end
+ route(map,bed)
 	label(map,10,0,273,27,"SANTA FE   /   BRAZOS SCORCH",14,dust,true)
 	label(map,288,0,269,27,"N O R T H   T E X A S",14,dust,true,right)
 	local legend=label(map,12,393,357,26,"+  YOU      ═  RAIL      --  ROAD",14,dust)

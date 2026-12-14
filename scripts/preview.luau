@@ -39,6 +39,10 @@ local embassies
 env.script=modules.World
 local rulesModule=game:GetService("ReplicatedStorage").Shared.Rules
 env.require=function(module)
+ if module==rulesModule.Parent.Highways then return luau.load(module.Source)() end
+ if module==modules.County then
+  return luau.load(module.Source,{environment=env,debugName="County.luau"})()
+ end
 	if module==rulesModule or module==rulesModule.Parent.TrackPlan then return luau.load(module.Source)() end
 	if module==modules.Embassies then return embassies end
  if module==rulesModule.Parent.Catalog then

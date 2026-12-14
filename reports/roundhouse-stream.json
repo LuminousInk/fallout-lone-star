@@ -1,11 +1,11 @@
 {
   "ok": true,
   "route": "yard to Perdido, scripted camera at 88 studs/s",
-  "samples": 164,
+  "samples": 166,
   "frames": 584,
-  "p95ms": 68.3,
+  "p95ms": 68.2,
   "groundMiss": 0,
-  "seen": 14,
-  "p50ms": 66.6,
-  "peak": 2538
+  "seen": 12,
+  "p50ms": 66.7,
+  "peak": 2129
 }

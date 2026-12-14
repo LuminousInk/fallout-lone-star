@@ -591,17 +591,43 @@ local function countyRoads(root,plan)
 	end
 
  -- Extend out of the local approach and join adjacent regions around the rim.
- local function link(a,b,width)
+ local function link(a,b,width,overlap,y)
   local distance=(b-a).Magnitude
   local count=math.ceil(distance/384)
   local cf=CFrame.lookAt(a,b)
   for k=1,count do
-   local part=shape(m,cf*F(0,.08,-(k-.5)*distance/count),V(width,.08,distance/count+.1),C(100,85,72),M.Asphalt)
+   local part=shape(m,cf*F(0,y,-(k-.5)*distance/count),V(width,.08,distance/count+overlap),
+    if width==17 then C(137,103,76) else C(100,85,72),if width==17 then M.Ground else M.Asphalt)
    part.CastShadow=false
   end
  end
- for _,s in plan.roads do
-  link(V(s.x,0,s.z),V(s.u,0,s.v),s.w)
+ for i,r in plan.roads do
+  for j,s in r.parts do
+   link(V(s.x,0,s.z),V(s.u,0,s.v),s.w,5,.075+.003*(j%2)+.0005*i)
+   local mid=V((s.x+s.u)*.5,0,(s.z+s.v)*.5)
+   if mid.Magnitude<860 then continue end
+   local cf=CFrame.lookAt(mid,mid+V(s.dx,0,s.dz))
+   -- Broken center paint distinguishes the county highway from the two dirt links.
+   if s.w>17 and (j+3*i)%11~=1 then
+    local paint=shape(m,cf*F(0,.143,0),V(.31,.035,s.d*(if j%4==0 then .24 else .46)),
+     if j%3==0 then dust else gold,M.Sandstone)
+    paint.CastShadow=false
+   end
+   local prev=r.parts[j-1]
+   if prev and j%2==0 then
+    local bend=prev.dx*s.dz-prev.dz*s.dx
+    if math.abs(bend)>.053 then
+     local side=if bend>0 then -1 else 1
+     local marker=cf*F(side*(s.w/2+2.8),0,0)*A(0,0,side*.06)
+     shape(m,marker*F(0,1.8,0),V(.4,3.8,.5),soot,rust)
+     shape(m,marker*F(0,3.75,0),V(.48,.85,.56),bone,stone)
+    end
+   end
+  end
+  if r.spur then
+   local last=r.parts[#r.parts]
+   link(V(last.u,0,last.v),V(r.spur[1],0,r.spur[2]),r.w,2,.09)
+  end
  end
 end
 
@@ -1783,7 +1809,7 @@ local function dryWash(root,plan)
   local side=if math.sin(i*.23)>0 then 1 else -1
   local bank=f*F(side*(w*.5+9),0,0)
   local safe=true
-  for _,s in plan.roads do
+  for _,s in plan.segments do
    local x,z=bank.X-s.x,bank.Z-s.z
    local t=math.clamp(x*s.dx+z*s.dz,0,s.d)
    if (x-t*s.dx)^2+(z-t*s.dz)^2<64^2 then safe=false break end

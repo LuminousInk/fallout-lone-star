@@ -2,6 +2,7 @@ local County=require("../src/server/County")
 local c=require("../src/shared/Catalog")
 local p=County.plan(c.locations)
 local longest,total=0,0
+local minRadius=math.huge
 assert(#p.roads==17)
 for i,s in p.roads do
  local last=if i<=8 then 800 else 0
@@ -13,6 +14,34 @@ for i,s in p.roads do
   end
  end
  longest=math.max(longest,s.d-last)
+ local first,final=s.parts[1],s.parts[#s.parts]
+ local chord=math.sqrt((first.x-final.u)^2+(first.z-final.v)^2)
+ assert(s.d>chord*1.01,"Direct road "..i)
+ for j=2,#s.parts do
+  local a,b=s.parts[j-1],s.parts[j]
+  assert(a.u==b.x and a.v==b.z)
+  local angle=math.acos(math.clamp(a.dx*b.dx+a.dz*b.dz,-1,1))
+  local radius=(math.min(46,a.d)+b.d)*.5/math.max(.000001,angle)
+  assert(radius>180,"Tight corner on road "..i.." at segment "..j)
+  minRadius=math.min(minRadius,radius)
+  assert(math.tan(angle*.5)*s.w<5,"Open pavement seam")
+ end
+end
+print("Minimum sampled radius",minRadius)
+-- The only intentional joins between county routes are their common gates.
+-- A crossing between control points would otherwise slip through the drive test.
+local function side(a,x,z)
+ return (x-a.x)*a.dz-(z-a.z)*a.dx
+end
+for i,a in p.segments do
+ for j=i+2,#p.segments do
+  local b=p.segments[j]
+  if math.abs(a.x-b.x)>a.d+b.d or math.abs(a.z-b.z)>a.d+b.d then continue end
+  assert(side(a,b.x,b.z)*side(a,b.u,b.v)>=-1e-5 or side(b,a.x,a.z)*side(b,a.u,a.v)>=-1e-5,
+   "Unplanned crossing at "..a.x..", "..a.z)
+ end
+end
+for _,s in p.segments do
  for _,list in {p.stops,p.ridges} do
   for _,q in list do
    local t=math.clamp((q.x-s.x)*s.dx+(q.z-s.z)*s.dz,0,s.d)

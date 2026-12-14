@@ -23,7 +23,11 @@ for i,q in p.wash do
 end
 emit('<polyline points="%s" fill="none" stroke="#a99b82" stroke-width="78" stroke-linejoin="round"/>',table.concat(bed," "))
 for _,s in p.roads do
- emit('<path stroke="%s" stroke-width="40" fill="none" d="M%d %dL%d %d"/>',if s.w==17 then "#ff8851" else "#ecd6a3",s.x,s.z,s.u,s.v)
+ local points={}
+ for _,seg in s.parts do table.insert(points,string.format("%d,%d",seg.x,seg.z)) end
+ local last=s.parts[#s.parts]
+ table.insert(points,string.format("%d,%d",last.u,last.v))
+ emit('<polyline stroke="%s" stroke-width="40" fill="none" stroke-linejoin="round" points="%s"/>',if s.w==17 then "#ff8851" else "#ecd6a3",table.concat(points," "))
 end
 for _,s in p.stops do
  emit('<circle cx="%d" cy="%d" r="48" fill="#83e3c5"/>',s.x,s.z)

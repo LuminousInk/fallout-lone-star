@@ -1,9 +1,10 @@
 {
-  "longest": 113.12,
-  "passes": 68,
-  "studs": 337468,
+  "longest": 122.8,
+  "maxDeviation": 2.4900918006896973,
   "ok": true,
-  "samples": 27586,
+  "studs": 365000,
+  "passes": 68,
+  "samples": 29792,
   "washSegments": 207,
   "problems": []
 }

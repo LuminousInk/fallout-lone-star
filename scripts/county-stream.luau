@@ -24,20 +24,23 @@ event.OnServerEvent:Connect(function(player,result)
  if result then finish(result) return end
  repeat task.wait(.2) until workspace:GetAttribute("Booted")
  local C=require(game.ReplicatedStorage.Shared.Catalog)
- local road=require(game.ServerScriptService.Game.County).plan(C.locations).roads[4]
- local start=Vector3.new(road.x,6,road.z)
- local dir=Vector3.new(road.dx,0,road.dz)
+ local H=require(game.ReplicatedStorage.Shared.Highways)
+ local road=H.routes(C.locations)[4]
+ local function position(t)
+  local x,z=H.sample(road,t)
+  return Vector3.new(x,6,z)
+ end
  local part=Instance.new("Part")
  part.Transparency=1 part.Anchored=true part.CanCollide=false part.CanQuery=false
- part.Position=start+dir*1100 part.Parent=workspace
+ part.Position=position(1100) part.Parent=workspace
  player.ReplicationFocus=part
  task.wait(4)
  local now=workspace:GetServerTimeNow()+1
- event:FireClient(player,now,start,dir)
+ event:FireClient(player,now)
  local dest=road.d-120
  while part.Parent do
   local t=math.clamp(1100+(workspace:GetServerTimeNow()-now)*88,1100,dest)
-  part.Position=start+dir*t
+  part.Position=position(t)
   if t>=dest then break end
   task.wait(.05)
  end
@@ -46,7 +49,9 @@ end)
  add("LocalScript",game.StarterPlayer.StarterPlayerScripts,[==[
 local event=game.ReplicatedStorage:WaitForChild("_CountyStreaming")
 local run=game:GetService("RunService")
-event.OnClientEvent:Connect(function(now,start,dir)
+event.OnClientEvent:Connect(function(now)
+ local H=require(game.ReplicatedStorage.Shared.Highways)
+ local road=H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations)[4]
  local r={ok=false,route="yard to Perdido, scripted camera at 88 studs/s",samples=0,groundMiss=0,seen=0,peak=0}
  local frames={}
  local seen={}
@@ -55,7 +60,11 @@ event.OnClientEvent:Connect(function(now,start,dir)
  params.FilterType=Enum.RaycastFilterType.Include
  run:BindToRenderStep("Survey",Enum.RenderPriority.Last.Value,function(dt)
   local t=workspace:GetServerTimeNow()-now
-  local p=start+dir*(1100+math.max(0,t)*88)
+  local distance=1100+math.max(0,t)*88
+  local x,z=H.sample(road,distance)
+  local u,v=H.sample(road,distance+36)
+  local p=Vector3.new(x,6,z)
+  local dir=Vector3.new(u-x,0,v-z).Unit
   local cam=workspace.CurrentCamera
   cam.CameraType=Enum.CameraType.Scriptable
   cam.CFrame=CFrame.lookAt(p,p+dir)
