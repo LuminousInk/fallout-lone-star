@@ -423,23 +423,23 @@ local function railroad(root)
 		for k=1,156 do
 			if k%11==0 or k%27==0 then continue end
 			shape(m,from(2.52*k-.98,.092,n(-.11,.11))*angle(n(-3.4,3.4)),
-				V(n(.56,.88),.23,n(6.52,7.31)),shade(C(99,75,54),n(.69,1.17)),wood)
+				V(n(.56,.88),.23,n(14.21,14.86)),shade(C(99,75,54),n(.69,1.17)),wood)
 		end
 		for k=1,20 do
 			local mid=19.6*k-9.8
-			shape(m,from(mid,.012,0)*angle(n(-1,1)),V(19.72,.157,n(8.36,10.14)),shade(C(113,94,75),n(.83,1.12)),M.Pebble)
+			shape(m,from(mid,.012,0)*angle(n(-1,1)),V(19.72,.157,n(15.6,16.14)),shade(C(113,94,75),n(.83,1.12)),M.Pebble)
 			for s=-1,1,2 do
 				if k==9 and s==side then
-					shape(m,from(mid,.26,3.8*s)*angle(side*-13),V(16.54,.27,.22),copper,rust)
+					shape(m,from(mid,.26,(TrackPlan.halfGauge+1.6)*s)*angle(side*-13),V(16.54,.27,.22),copper,rust)
 				else
-					local p=from(mid,.166,2.2*s)
+					local p=from(mid,.166,TrackPlan.halfGauge*s)
 					shape(m,p,V(19.47,.26,.19),dark,rust)
 					shape(m,p*F(0,.146,0),V(19.52,.117,.31),shade(steel,n(.72,.98)),metal)
 				end
 			end
 			if k%3==2 then
-				tuft(m,from(mid,0,-4.22),n(.54,1.53))
-				gravel(m,from(mid,0,4.15),.92)
+				tuft(m,from(mid,0,-7.82),n(.54,1.53))
+				gravel(m,from(mid,0,7.75),.92)
 			end
 		end
 		local prev
@@ -454,13 +454,12 @@ local function railroad(root)
 	end
 end
 
--- The county highway crosses two straight tracks before the east points.
--- Keep the rails exposed through the planking and the signals outside
--- both loading gauges. The signals have no power.
+-- One planked crossing beyond the east end of the classification tracks.
 local function gradeCrossing(root)
 	local m=model(root,"Perdido crossing")
-	for _,z in {56,69} do
-		for _,dz in {-4.3,-3.05,-1.15,0,1.15,3.05,4.3} do
+	local z=56
+	do
+		for _,dz in {-7.41,-5.2,-3.9,-2.6,-1.3,0,1.3,2.6,3.9,5.2,7.41} do
 			local timber=shape(m,F(103,.258,z+dz),V(14.1,.129,if math.abs(dz)<2 then 1.11 else 1.22),
 				if dz==0 or dz>3 then C(94,71,51) else C(117,93,70),wood)
 			timber.Name="Timber deck"
@@ -470,7 +469,7 @@ local function gradeCrossing(root)
 		end
 	end
 	for _,side in {-1,1} do
-		local cf=F(103+side*9.6,0,62.5+side*16)*angle(if side==1 then 0 else 180)*A(0,0,side*.053)
+		local cf=F(103+side*9.6,0,56+side*13.5)*angle(if side==1 then 0 else 180)*A(0,0,side*.053)
 		shape(m,cf*F(0,.48,0),V(1.72,.92,1.71),soot,stone)
 		tube(m,cf*F(0,5.65,0),10.9,.45,copper,rust)
 		for _,d in {-1,1} do
@@ -704,7 +703,7 @@ local function oilLeases(root)
 	local pad=F(121,0,36)*angle(-12)
 	tank(m,pad,9.26,13.41,dust,true)
 	tank(m,pad*F(14.1,3.8,2.8)*A(.19,0,-1.37),11.61,11.6,brick,true)
-	local f=F(-126,.1,87)*angle(61)
+	local f=F(-126,.1,153)*angle(61)
 	shape(m,f*F(0,.19,0),V(12,1,12),dust,stone,true)
 	rig(m,f*A(-.19,0,.33),12,10.7,2,true)
 end
@@ -975,79 +974,15 @@ local function distribution(root,f)
  leanFence(m,f*F(42,0,-26)*angle(92),6)
 end
 
--- The intact road passes below the split decks. The west pier in
--- the town build ring fits the protected rectangle. None stand on a track.
+-- The Loop is an at-grade race strip. Keep its original save slot, flag,
+-- contact and timing marks. Nothing crosses the road overhead.
 local function interchange(root,f)
  local m=model(root,locations[8].name)
- local concrete,pale,asphalt=C(133,123,104),C(187,171,137),C(67,62,59)
- local function pier(x,z,h,yaw)
-  local base=f*F(x,0,z)*angle(yaw)
-  shape(m,base*F(0,1,0),V(5,2,5),steel,stone,true)
-  shape(m,base*F(0,h/2,0),V(3.68,h,3.71),concrete,stone,true)
-  shape(m,base*F(0,h-1,0),V(13.3,2,4.83),pale,stone,true)
-  for _,k in {-1,1} do
-   rod(m,base,0,h-6,0,k*5.65,h-1.3,0,1.2,concrete,stone)
-   shape(m,base*F(0,4.71,k*1.89),V(3.69,.62,.11),gold,metal)
-  end
- end
- local function span(a,b,width,damaged)
-  local length=(b-a).Magnitude
-  local center=f*CFrame.lookAt(a:Lerp(b,.5),b)
-  shape(m,center*F(0,-.88,0),V(width,1.65,length+.2),concrete,stone,true)
-  shape(m,center,V(width-.2,.19,length),asphalt,M.Asphalt,true)
-  for _,side in {-1,1} do
-   shape(m,center*F((width/2-.32)*side,.62,0),V(.64,1.24,length+.16),pale,stone,true)
-   shape(m,center*F((width/2-.91)*side,.1,0),V(.18,.03,length-.14),gold,metal)
-   for j=1,2 do
-    local girder=center*F(side*width*(.09+j*.132),-2.05,0)
-    shape(m,girder,V(.45,1.31,length),soot,rust)
-    shape(m,girder*F(0,-.54,0),V(1.07,.22,length),steel,rust)
-   end
-  end
-  for i=0,math.floor(length/10)-1 do
-   shape(m,center*F(0,.13,length*.5-i*10-5),V(.24,.065,5.25),bone,stone)
-  end
-  if damaged then
-   for i=-6,6 do
-    local x=i*width/15
-    rod(m,center,x,-1,-length*.5,x+.28*math.cos(i),-1.31-(i%3)*.62,-length*.5-2.31-.63*(i%4),.12,copper,rust)
-   end
-  end
- end
- -- Arcing flyover with half a deck missing above the eastern exit.
- pier(-4,-4.5,11.5,72) pier(33,4,11.5,72)
- span(V(-13,14,-11),V(-30,12.8,-17),15,true)
- span(V(-13,14,-11),V(10,14,-3.6),15)
- span(V(10,14,-3.6),V(33,14,4),15)
- span(V(33,14,4),V(52,11,12),15,true)
- pier(33,-31,20,0) pier(56,41,20,34)
- span(V(33,22.5,-34),V(33,22.5,-17),13)
- span(V(33,22.5,-17),V(40,22.5,9),13,true)
- span(V(56,22.5,41),V(47,20.3,24),13,true)
- pier(16,40,29,92) pier(76,29,29,121)
- span(V(-3,31.5,41),V(16,31.5,40),13)
- span(V(16,31.5,40),V(51,31.5,38),13)
- span(V(51,31.5,38),V(76,31.5,29),13)
- span(V(76,31.5,29),V(98,30,11),13,true)
- -- Stub ramps belonging to the remaining upper decks.
- for i=1,2 do
-  local z=22+38*i
-  local x=4+27*i
-  local h=30+8*i
-  pier(x,z,h,119)
-  span(V(x+19,h+2.5,z-10),V(x,h+2.5,z),12)
-  span(V(x,h+2.5,z),V(x-15,h+2.5-i*2,z+4),12,true)
- end
+ local pale=C(187,171,137)
  local gantry=f*F(-3,0,3.74)*angle(-107)
- sign(m,gantry*F(0,11,0),12,3.35,"I-20    /    LOOP",diesel,chalk,true)
+ sign(m,gantry*F(0,4.1,0),12,3.35,"I-20    /    LOOP",diesel,chalk,true)
  for _,k in {-1,1} do
-  rod(m,gantry,5*k,12.32,-.12,5*k,13.65,-.12,.22,steel,metal)
- end
- -- A shattered outer span has come down on the old race strip.
- span(V(70,3,73),V(54,19,85),12,true)
- for _,side in {-1,1} do
-  local p=f*F(70+side*4,0,72)
-  shape(m,p*F(0,1.34,0)*angle(21),V(6.1,3,10),steel,stone,true,"Wedge")
+  rod(m,gantry,5*k,0,-.12,5*k,5.66,-.12,.22,steel,metal)
  end
  -- Broken median barriers and timing boards beyond the through lane.
  for i=0,6 do

@@ -1,8 +1,8 @@
 -- Run on the private Studio server in Play. These disposable vehicles and
 -- barriers never join the campaign inventory or ship with the place.
 local run=game:GetService("RunService")
-assert(run:IsStudio() and run:IsRunning() and run:IsServer() and game.PlaceId==0)
-assert(workspace:GetAttribute("Booted"))
+assert(run:IsStudio() and run:IsRunning() and run:IsServer() and game.PlaceId==0,"Expected a local Studio server")
+assert(workspace:GetAttribute("Booted"),"Wait for the private QA place to start")
 local source=game.ServerScriptService.Game
 local Props=require(source.Props)
 local Drive=require(source.Drive)
@@ -21,10 +21,29 @@ local function exercise()
 	for _,p in deck:GetChildren() do
 		if p.Name~="Timber deck" then continue end
 		boards+=1
-		local nearest=math.min(math.abs(p.Position.Z-56),math.abs(p.Position.Z-69))
-		assert(math.abs(nearest-2.2)>p.Size.Z*.5+.16,"Timber overlaps a rail")
+		local nearest=math.abs(p.Position.Z-56)
+		assert(math.abs(nearest-require(game.ReplicatedStorage.Shared.TrackPlan).halfGauge)>p.Size.Z*.5+.16,"Timber overlaps a rail")
 	end
-	verify("two planked road crossings with open rail channels",boards==14)
+	verify("one planked crossing with two open rail channels",boards==11)
+	-- A derailed car can straddle a line, but the static landscape must not.
+	local w=workspace.Frontier
+	local plan=require(game.ReplicatedStorage.Shared.TrackPlan)
+	local params=OverlapParams.new()
+	params.FilterType=Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances={w}
+	params.RespectCanCollide=true
+	plan.each(function(name,sample,_,len)
+		local n=math.ceil(len/4)
+		for j=1,n do
+			local x,z,dx,dz=sample((j-.5)/n)
+			local v=V(x,4.5,z)
+			local box=CFrame.lookAt(v,v+V(dx,0,dz))
+			for _,p in workspace:GetPartBoundsInBox(box,V(2*plan.halfGauge+.56,6,4),params) do
+				assert(not p.CanCollide or p:IsDescendantOf(w.Roundhouse["Dead rolling stock"]),name.." obstructed by "..p:GetFullName())
+			end
+		end
+		verify(name.." fixed clearance",true)
+	end,function()end)
 	local boundary=Instance.new("Folder")
 	boundary.Parent=temp
 	local cars={}
@@ -92,10 +111,10 @@ local function exercise()
 			if car.cf.Z>=83 then break end
 			physics.tick(car,.06,.038)
 		end
-		check("clear of the east crossing in both tracks",car.cf.Z>=83 and car.condition==100)
+		check("clear of both rails of the east crossing",car.cf.Z>=83 and car.condition==100)
 		car.throttle=-1 car.speed=-37 car.last=os.clock()
 		for _=1,25 do physics.tick(car,.06,.038) end
-		check("returns over both tracks",car.cf.Z<36 and car.condition==100)
+		check("returns over both rails",car.cf.Z<36 and car.condition==100)
 		-- Steer around the interchange without resetting the chassis between
 		-- sections. The long bed has to clear each support during the turn.
 		reset(0,1)
@@ -116,7 +135,7 @@ local function exercise()
 			end
 		end
 		follow({{103,70},{106,84},{117,93},{131,96},{161,99},{191,102}})
-		check("steers around the overpass piers onto the refinery road",car.condition==100 and car.cf.X>188)
+		check("steers past the race strip onto the refinery road",car.condition==100 and car.cf.X>188)
 		start=F(40,0,326-row.front)*CFrame.Angles(0,math.pi,0)
 		reset(0,1)
 		check("nose stops before the Sinkhole ramp",car.cf==start and car.speed==0)
@@ -131,7 +150,7 @@ local function exercise()
 				local count=0
 				for _,p in m:GetChildren() do
 					if p.Name:match("^Freight_") then
-						assert(p.CanQuery==(p.Transparency==0))
+						assert(p.CanQuery==(p.Transparency==0),"Cargo query mismatch")
 						if p.Transparency==0 then count+=1 end
 					end
 				end

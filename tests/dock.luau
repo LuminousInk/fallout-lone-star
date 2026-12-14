@@ -59,33 +59,73 @@ local function checkRoad(name,x1,z1,x2,z2,dx,dz,tx,tz)
   if k>1 then
    assert(near(points[k-2][2],a[1]) and near(points[k-1][2],b[1]),"open joint "..name)
   end
-  for j=1,2 do assert(math.abs((a[j]-b[j]).Magnitude-4.4)<.005) end
+  for j=1,2 do assert(math.abs((a[j]-b[j]).Magnitude-2*plan.halfGauge)<.005) end
  end
  local first,last=points[1],points[#points-1]
- assert(near((first[1]+points[2][1])*.5,rb.Vector3.new(x1,.29,z1)),name)
+ assert(near((first[1]+points[2][1])*.5,rb.Vector3.new(x1,if name=="Apron" then .574 else .29,z1)),name)
  assert(near((last[2]+points[#points][2])*.5,rb.Vector3.new(x2,.29,z2)),name)
  assert((first[2]-first[1]).Unit:Dot(rb.Vector3.new(dx,0,dz))>.997,name)
  assert((last[2]-last[1]).Unit:Dot(rb.Vector3.new(tx,0,tz))>.997,name)
 end
-checkRoad("Apron",0,1,0,21,0,1,0,1)
-checkRoad("Shop lead",0,21,35,56,0,1,1,0)
+checkRoad("Apron",0,1,0,13,0,1,0,1)
+checkRoad("Shop lead",0,13,43,56,0,1,1,0)
 checkRoad("Through line",-76,56,76,56,1,0,1,0)
-checkRoad("West points",-169,56,-109,69,1,0,1,0)
-checkRoad("East points",169,56,109,69,-1,0,-1,0)
-checkRoad("Passing loop",-109,69,109,69,1,0,1,0)
-checkRoad("Sorting points",-104,69,-48,82,1,0,1,0)
-checkRoad("Classification",-48,82,92,82,1,0,1,0)
-checkRoad("Storage points",-43,82,13,95,1,0,1,0)
-checkRoad("Storage",13,95,80,95,1,0,1,0)
-checkRoad("Team track points",-139,56,-84,43,1,0,1,0)
-checkRoad("Team track",-84,43,-53,43,1,0,1,0)
+assert(#plan.buffers==6 and plan.spacing>19)
+local dx,dz=math.cos(plan.angle),math.sin(plan.angle)
+for i,stop in plan.buffers do
+ local toe=-280+(i-1)*52
+ local x,z=toe+90*dz,56+90*(1-dx)
+ checkRoad("Points "..i,toe,56,x,z,1,0,dx,dz)
+ checkRoad("Freight "..i,x,z,stop[1],stop[2],dx,dz,dx,dz)
+ if i>1 then
+  local prev=plan.buffers[i-1]
+  assert(math.abs((stop[1]-prev[1])*dz-(stop[2]-prev[2])*dx-plan.spacing)<.01)
+ end
+end
+local bridge,rails=0,0
+for _,part in depot.Turntable:GetChildren() do
+ if part.Name=="Rail" then
+  bridge+=1
+  assert(math.abs(math.abs(part.CFrame.X)-plan.halfGauge)<.002 and part.Size.Z==90)
+  local top=part.CFrame.Y+part.Size.Y/2
+  local south=rb.Vector3.new(part.CFrame.X,top,1)
+  local north=rb.Vector3.new(part.CFrame.X,top,-89)
+  local connected,aligned=false,false
+  for _,p in road.Apron:GetChildren() do
+   if p.Name=="Rail" then
+    local endAt=p.CFrame*rb.Vector3.new(0,p.Size.Y/2,(p.Size.Z-.021)/2)
+    if (endAt-south).Magnitude<.004 then connected=true end
+   end
+  end
+  for _,p in shed:GetChildren() do
+   if p.Name=="Rail head" then
+    local endAt=p.CFrame*rb.Vector3.new(0,p.Size.Y/2,p.Size.Z/2)
+    if (endAt-north).Magnitude<.004 then aligned=true end
+   end
+  end
+  assert(connected and aligned,"Gap between turntable, dock and shop lead")
+ end
+end
+for _,part in shed:GetChildren() do
+ if part.Name=="Rail head" then
+  rails+=1
+  local p=part.CFrame:PointToObjectSpace(rb.Vector3.new(0,0,-44))
+  assert(math.abs(math.abs(p.X)-plan.halfGauge)<.003)
+ end
+end
+assert(bridge==2 and rails==18 and not road:FindFirstChild("Heavy rail",true))
+for _,p in engine:GetChildren() do
+ if p.Name=="Driving wheel" then
+  assert(math.abs(math.abs(p.CFrame.X)-plan.halfGauge)<p.Size.X/2)
+ end
+end
 local headers,piers=0,0
 for _,p in shed:GetChildren() do
  if p.Name=="Portal lintel" then headers+=1 assert(p.Material==rb.Enum.Material.Concrete and p.CanCollide) end
  if p.Name=="Pier" then piers+=1 assert(p.Size.X>=2.5 and p.Material==rb.Enum.Material.Concrete) end
 end
 assert(headers==9 and piers==50 and depot["Switch cabin"] and depot["Water tower"])
-print("PASS 12 rail runs, continuous joints, matching gauge, switch approach angles, concrete portals and 50 piers")
+print("PASS single track on bridge and all nine bays, six parallel freight tracks, continuous joints, gauge, portals and 50 piers")
 do
  local groups={Runway={},Corbel={},Carrier={},Chock={},Tread={}}
  for _,p in shed:GetChildren() do
@@ -138,7 +178,7 @@ for _,p in depot["Dead rolling stock"]:GetChildren() do
  end
 end
 assert(bays==9 and exits==8 and cars==7)
-for x=-176,176 do assert(not R.inWreck(x,56,1,9),"blocked through line") end
+for x=-176,176 do assert(not R.inWreck(x,56,1,2*plan.halfGauge+.4),"blocked through line") end
 local bay=depot.Shed_09
 local stock=bay["Covered stock"]
 assert(stock.Body.CanCollide and stock.Body.CFrame.Position.X< -110)

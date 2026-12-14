@@ -1,41 +1,46 @@
 --!strict
--- One set of analytic paths for the physical rails and the survey sheet.
--- The samples supply both position and tangent in world coordinates.
+-- The chart and the yard use the same centrelines and gauge. A positive
+-- tangent points from a switch toe towards the end of its siding.
 type Sample=(number)->(number,number,number,number)
-type Road=(string,Sample,number,number,boolean?,boolean?)->()
+type Road=(string,Sample,number,number,boolean?)->()
 type Lever=(number,number,number)->()
-local pi=math.pi
+local angle=math.rad(22)
+local radius=90
+local sx,sz=math.cos(angle),math.sin(angle)
+local buffers:{{number}}={}
+local tracks:{{number}}={}
+for i=1,6 do
+ local toe=-280+(i-1)*52
+ local x,z=toe+radius*sz,56+radius*(1-sx)
+ -- The line of buffer stops steps back from the Loop and its approaches.
+ local stop=19+(i-1)*7
+ local endZ=z+(stop-x)*sz/sx
+ table.insert(buffers,table.freeze({stop,endZ,angle}))
+ table.insert(tracks,table.freeze({toe,x,z,stop,endZ}))
+end
 local TrackPlan={
- buffers={{92,82},{80,95},{-53,43}},
+ halfGauge=6.27, buffers=table.freeze(buffers), angle=angle, spacing=52*sz,
 }
 function TrackPlan.each(road:Road,lever:Lever)
- local function straight(name:string,x0:number,x1:number,z:number)
-  road(name,function(u:number) return x0+(x1-x0)*u,z,x1-x0,0 end,1,math.abs(x1-x0))
- end
- straight("Through line",-76,76,56)
- -- From the frozen bridge, a straight lead eases into the east main
- -- at the tangent. The two outer rails end at the old heavy transfer stop.
- road("Apron",function(u:number) return 0,1+20*u,0,1 end,1,20,false,true)
+ road("Through line",function(u:number) return -76+152*u,56,1,0 end,1,152)
+ road("Apron",function(u:number) return 0,1+12*u,0,1 end,1,12)
  road("Shop lead",function(u:number)
-  local a=u*pi/2
-  return 35*(1-math.cos(a)),21+35*math.sin(a),math.sin(a),math.cos(a)
- end,22,35*pi/2,false,true)
- local function turnout(name:string,start:number,finish:number,z:number,offset:number)
-  road(name,function(u:number)
-   local x=start+(finish-start)*u
-   return x,z+offset*u*u*(3-2*u),finish-start,offset*6*u*(1-u)
-  end,14,math.abs(finish-start)+2,true)
-  lever(start,z,-math.sign(offset))
+  local a=u*math.pi/2
+  return 43*(1-math.cos(a)),13+43*math.sin(a),math.sin(a),math.cos(a)
+ end,28,43*math.pi/2)
+ lever(43,56,1)
+ -- Each turnout leaves the main tangentially. All six fans finish on
+ -- exactly the same bearing, a full car width apart. No blind T ends.
+ for i,t in tracks do
+  local toe,x,z,stop,endZ=table.unpack(t)
+  road("Points "..i,function(u:number)
+   local a=u*angle
+   return toe+radius*math.sin(a),56+radius*(1-math.cos(a)),math.cos(a),math.sin(a)
+  end,10,radius*angle,true)
+  road("Freight "..i,function(u:number)
+   return x+(stop-x)*u,z+(endZ-z)*u,sx,sz
+  end,1,(stop-x)/sx)
+  lever(toe,56,-1)
  end
- lever(35,56,1)
- turnout("West points",-169,-109,56,13)
- turnout("East points",169,109,56,13)
- straight("Passing loop",-109,109,69)
- turnout("Sorting points",-104,-48,69,13)
- straight("Classification",-48,92,82)
- turnout("Storage points",-43,13,82,13)
- straight("Storage",13,80,95)
- turnout("Team track points",-139,-84,56,-13)
- straight("Team track",-84,-53,43)
 end
 return table.freeze(TrackPlan)

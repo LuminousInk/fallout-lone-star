@@ -68,7 +68,7 @@ try {
  }elseif($Rebuild){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Original yard restored'){throw 'Incomplete Rebuild test'}
  }elseif($Yard){
-  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Repaired wall restored'){throw 'Incomplete workshop test'}
+  if($report.remaining -ne $Count -or $report.route[-1].event -ne 'Wall run restored'){throw 'Incomplete workshop test'}
  }elseif($Shifts){
   if($report.remaining -ne $Count -or $report.route[-1].event -ne 'All complete'){throw 'Incomplete crew board test'}
  }elseif($Growth){

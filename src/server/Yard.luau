@@ -426,57 +426,52 @@ end
 -- the normal at BOTH ends, so adjacent chords share their actual endpoints.
 function Yard.tracks(root,trackPlan)
  local yard=folder(root,"Freight ladder")
- local function road(name,sample,segments,length,branch,wide)
+ local gauge=trackPlan.halfGauge
+ local function road(name,sample,segments,length,branch)
   local g=folder(yard,name)
   local function frame(u)
    local x,z,dx,dz=sample(u)
-   return F(V(x,0,z),V(x+dx,0,z+dz))
-  end
-  local function edge(a,b,key)
-   local p,q=a.Position,b.Position
-   part(g,key,F((p+q)*.5,q),.29,.21,(q-p).Magnitude+.021,steel,M.Metal)
+   -- Drop from the bridge to the yard. Match the running surface
+   -- rather than the centers of the two different rail sections.
+   local rise=if name=="Apron" then .284*(1-u) else 0
+   return F(V(x,rise,z),V(x+dx,rise,z+dz))
   end
   for i=1,segments do
    local a,b=frame((i-1)/segments),frame(i/segments)
    local p,q=a.Position,b.Position
-   local len=(p-q).Magnitude
-   if not branch or i>3 then
-    local stone=if wide then rgb(110,90,68) elseif i%2==0 then rgb(103,87,70) else rgb(109,93,71)
-    part(g,"Ballast",F((p+q)*.5,q)*F(0,.026,0),if wide then 15.5 else 8.24,.144,len+(if segments>1 then .57 else 0),stone,M.Pebble)
+   if not branch or i>4 then
+    local stone=if i%2==0 then rgb(103,87,70) else rgb(109,93,71)
+    part(g,"Ballast",F((p+q)*.5,q)*F(0,.026,0),15.5,.144,(p-q).Magnitude+(if segments>1 then .57 else 0),stone,M.Pebble)
    end
    for _,side in {-1,1} do
-    for _,gauge in (if wide then {2.2,6.27} else {2.2}) do
-     local off=F(gauge*side,.29,0)
-     edge(a*off,b*off,if gauge==2.2 then "Rail" else "Heavy rail")
-    end
+    local off=F(gauge*side,.29,0)
+    local v,w=(a*off).Position,(b*off).Position
+    part(g,"Rail",F((v+w)*.5,w),.33,.21,(w-v).Magnitude+.021,steel,M.Metal)
    end
   end
-  local ties=math.ceil(length/2.25)
+  local ties=math.ceil(length/2.8)
   for k=0,ties-1 do
    local u=(k+.5)/ties
-   if branch and u<.32 then continue end
+   if branch and u<.46 then continue end
    local cf=frame(u)
-   part(g,"Tie",cf*F(0,.139,0),if wide then 14.32 else 6.91,.19,.66,if k%4==0 then rust else rail,M.Wood)
-   if k%3==1 and (wide or segments>1) then
-    for _,side in {-1,1} do part(g,"Chair",cf*F(side*2.2,.243,0),.86,.105,.47,tar,M.Metal) end
+   part(g,"Tie",cf*F(0,.139,0),14.6,.19,.79,if k%4==0 then rust else rail,M.Wood)
+   if k%3==1 and segments>1 then
+    for _,side in {-1,1} do part(g,"Chair",cf*F(side*gauge,.243,0),.86,.105,.47,tar,M.Metal) end
    end
   end
- end
- for _,s in {-1,1} do
-  part(yard,"Gauge stop",F(35.42,.52,56+s*6.27),1.13,.96,.84,rust)
  end
  local function lever(x,z,side)
   local cf=F(x,0,z)
-  part(yard,"Switch plate",cf*F(0,.21,side*4.26),1.38,.25,3.42,rail,M.Metal)
-  part(yard,"Throw bar",cf*F(0,.28,side*1.77),.18,.14,6.8,rust)
-  part(yard,"Switch stand",cf*F(0,1.51,side*5.28),.25,2.97,.25,steel)
-  part(yard,"Blade marker",cf*F(0,2.58,side*5.28)*A(0,.56,0),1.61,.74,.16,orange,M.Metal)
+  part(yard,"Switch plate",cf*F(0,.21,side*8.19),1.38,.25,3.42,rail,M.Metal)
+  part(yard,"Throw bar",cf*F(0,.28,side*4.36),.18,.14,9.2,rust)
+  part(yard,"Switch stand",cf*F(0,1.51,side*9.13),.25,2.97,.25,steel)
+  part(yard,"Blade marker",cf*F(0,2.58,side*9.13)*A(0,.56,0),1.61,.74,.16,orange,M.Metal)
  end
  trackPlan.each(road,lever)
  for _,v in trackPlan.buffers do
-  local f=F(v[1],0,v[2])
-  part(yard,"Buffer beam",f*F(0,1.94,0),.78,.98,6.27,rust)
-  for _,side in {-1,1} do part(yard,"Stop",f*F(-.71,1.17,2.2*side)*A(0,0,-.69),.46,2.68,.44,rail) end
+  local f=F(v[1],0,v[2])*A(0,-v[3],0)
+  part(yard,"Buffer beam",f*F(0,1.94,0),.78,.98,gauge*2+1.53,rust)
+  for _,side in {-1,1} do part(yard,"Stop",f*F(-.71,1.17,gauge*side)*A(0,0,-.69),.46,2.68,.44,rail) end
  end
 end
 
@@ -602,21 +597,20 @@ function Yard.build(root,layout,preview,feeder,trackPlan)
   end
  end
  for _,s in {-1,1} do
-  part(hub,"Plate girder",F(s*6.53,-.93,pitZ),.61,3.36,87.2,rail,M.Metal,true)
+  part(hub,"Plate girder",F(s*6.53,-1.18,pitZ),.61,3.36,87.2,rail,M.Metal,true)
   for i=-7,7 do
    local z=pitZ+i*5.63
-   part(hub,"Stiffener",F(s*6.89,-.92,z),.4,3.06,.36,rust)
-   part(hub,"Stanchion",F(s*7.76,1.86,z),.18,2.74,.18,rust)
-   for n=0,1 do part(hub,"Worn caution",F(s*7.35,.69,z+n*2.69)*A(0,.38,0),.73,.04,1.41,cream,M.Metal) end
+   part(hub,"Stiffener",F(s*6.89,-1.16,z),.4,3.06,.36,rust)
+   part(hub,"Stanchion",F(s*7.76,1.82,z),.18,2.74,.18,rust)
+   for n=0,1 do part(hub,"Worn caution",F(s*7.35,.49,z+n*2.69)*A(0,.38,0),.73,.04,1.41,cream,M.Metal) end
   end
   for _,y in {1.88,3.18} do part(hub,"Handrail",F(s*7.76,y,pitZ),.18,.16,79,orange,M.Metal) end
-  for _,x in {2.2,6.27} do
-   part(hub,"Web",F(s*x,.73,pitZ),.2,.16,90,rust)
-   part(hub,"Rail",F(s*x,.82,pitZ),.36,.11,90,steel,M.Metal)
-  end
+  local x=s*trackPlan.halfGauge
+  part(hub,"Web",F(x,.53,pitZ),.2,.16,90,rust)
+  part(hub,"Rail",F(x,.624,pitZ),.36,.11,90,rgb(153,146,127),M.Metal)
  end
  cyl(hub,"Pivot",F(0,-1.56,pitZ)*flat,3.47,14.23,rail,M.Concrete,true)
- part(hub,"Seized bridge",F(0,.32,pitZ),15.94,.68,90,rail,M.DiamondPlate,true)
+ part(hub,"Seized bridge",F(0,.124,pitZ),15.94,.68,90,rail,M.DiamondPlate,true)
  -- Blown-in driftwood, an abandoned drive housing and half submerged rims.
  for j,a in {-139,-108,-98,-92,-51,42,69,73,116} do
   local cf=radial(a,39-(j*17)%12)
@@ -659,14 +653,14 @@ function Yard.build(root,layout,preview,feeder,trackPlan)
  for i=-4,4 do
   local height=if i==0 then 29 elseif math.abs(i)==1 then 23 elseif math.abs(i)==4 then 17 else 19
   local function at(x,y,r) return spoke(i,r)*F(x,y,0) end
-  local gauge=if i==0 then 6.27 else 2.2
+  local gauge=trackPlan.halfGauge
   slice(bay,"Shop floor",i,inside,outside,.08,.47,ash,M.Concrete,false)
   for r=47,149,3.56 do
    part(bay,"Tie",at(0,.39,r),gauge*2+2.28,.155,.64,rail,M.Wood)
   end
   for _,s in {-1,1} do
-   part(bay,"Rail web",at(s*gauge,.52,97.74),.23,.21,104.54,rust)
-   part(bay,"Rail head",at(s*gauge,.624,97.74),.37,.11,104.54,steel,M.Metal)
+   part(bay,"Rail web",at(s*gauge,.52,97.5),.23,.21,105,rust)
+   part(bay,"Rail head",at(s*gauge,.624,97.5),.37,.11,105,steel,M.Metal)
   end
   for k=0,4 do
    local r=inside+23*k

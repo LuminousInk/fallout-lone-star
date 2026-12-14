@@ -105,13 +105,13 @@ function Campaign.install(s)
   m.Parent=s.built
   s.models[b.uid]=m
  end
- function s.place(id,x,z,r)
+ function s.place(id,x,z,r,deferGrid)
   s.uid+=1
   local b={uid=s.uid,id=id,x=x,z=z,r=r,tier=1,hp=tierHP(id,1),off=false}
   if id==R.cargo then b.rev=0 end
   table.insert(s.b,b)
   s.structure(b)
-  s.regrid(true)
+  if not deferGrid then s.regrid(true) end
   return b
  end
  function s.seedFreight()
@@ -351,20 +351,36 @@ function Campaign.install(s)
    end
   elseif act=="Tow" then
    tow(pl,d)
-  elseif act=="Build" and id~=R.cargo and C.buildings[id] and R.lotCount(s.b)<90 then
+  elseif act=="Build" and id~=R.cargo and C.buildings[id] then
    if not s.int(d.x,-120,120) or not s.int(d.z,-120,120) or not s.int(d.r,0,3) then return end
+   local steps=if d.run==nil then 0 else d.run
+   if not s.int(steps,1-R.maxRun,R.maxRun-1) or (steps~=0 and not R.canExtend(id)) then return end
+   local count=1+math.abs(steps)
+   if R.lotCount(s.b)+count>90 then return s.notice(pl,C.copy.WorkshopCap) end
    local blocked=R.unlock(t,id)
    if blocked then return s.notice(pl,C.copy[blocked]) end
-   local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r,R.radius(t),C.copy.RadiusFail,s.cachePads)
-   if not ok then return s.notice(pl,why) end
-   local w,h=R.dim(C.buildings[id],d.r)
-   local reason=obstruction(d.x,d.z,w,h)
-   if reason then return s.notice(pl,reason) end
-   if s.spend(pl,R.cost(p,C.buildings[id][4])) then
-    s.place(id,d.x,d.z,d.r)
-    s.award(pl,9,0)
-    s.notice(pl,C.buildings[id][1].." built")
+   local row=C.buildings[id]
+   local w,h=R.dim(row,d.r)
+   local totalCost=count*R.cost(p,row[4])
+   -- Validate the entire run before any debit or insertion. The long
+   -- dimension separates successive centers, so pieces touch without overlap.
+   local sign=math.sign(steps)
+   for k=1,count do
+    local x,z=R.runPoint(row,d.r,d.x,d.z,(k-1)*sign)
+    local ok,why=R.legal(C.buildings,s.b,id,x,z,d.r,R.radius(t),C.copy.RadiusFail,s.cachePads)
+    if ok then why=obstruction(x,z,w,h) end
+    if why then
+     return s.notice(pl,if count>1 then C.copy.RowBad:format(k).."  /  "..why else why)
+    end
    end
+   if count>1 and t.scrap<totalCost then return s.notice(pl,C.copy.RowFunds:format(totalCost-t.scrap)) end
+   if not s.spend(pl,totalCost) then return end
+   for k=1,count do
+    local x,z=R.runPoint(row,d.r,d.x,d.z,(k-1)*sign)
+    s.place(id,x,z,d.r,k<count)
+   end
+   s.award(pl,9*count,0)
+   s.notice(pl,if count>1 then C.copy.RowPaid:format(count,totalCost) else row[1].." built")
   elseif act=="Repair" then if not t.shed then s.patch(pl) else repair(pl,nil) end
   elseif act=="Service" then
    for _,b in s.b do if b.uid==id then

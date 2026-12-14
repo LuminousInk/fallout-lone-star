@@ -316,6 +316,22 @@ function R.legal(rows:any,buildings:any,id:number,x:number,z:number,r:number,rad
 end
 -- Place walls, gates and freight in runs or L corners. The survey
 -- suggests an ordinary integer position and the server checks it normally.
+-- Signed spans count the extra pieces after a pinned wall. Both ends
+-- of the network derive every center from the same unit dimensions.
+R.maxRun=8
+function R.canExtend(id:number):boolean
+ return id==1 or id==2
+end
+function R.runSteps(row:any,r:number,dx:number,dz:number):number
+ local width,depth=R.dim(row,r)
+ local distance=if width>depth then dx/width else dz/depth
+ return math.clamp(math.round(distance),1-R.maxRun,R.maxRun-1)
+end
+function R.runPoint(row:any,r:number,x:number,z:number,step:number):(number,number)
+ local width,depth=R.dim(row,r)
+ if width>depth then return x+width*step,z end
+ return x,z+depth*step
+end
 function R.edgePiece(id:number):boolean
  return id==1 or id==2 or id==3 or id==R.cargo
 end

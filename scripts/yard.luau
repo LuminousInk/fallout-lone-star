@@ -1,11 +1,20 @@
 -- Studio only. Exercise conflicting edits, damaged imports and one
 -- real raid impact against a wall built by the test party.
 local Trip={log={}}
+local R=require(game:GetService("ReplicatedStorage").Shared.Rules)
 local saves=0
 function Trip.save() saves+=1 end
 function Trip.stage(record,raid)
  local b=record.buildings[3]
  assert(#record.buildings==3 and b.id==1 and b.x==18 and b.z==11,"Missing test wall")
+ if raid.rows then
+  record.preparation=nil record.stock=nil
+  local t=record.town
+  t.day=7 t.awake=true t.scrap=130 t.market=true
+  t.shed=true t.shelterDay=1 t.generator=true t.powerDay=2 t.reactorTier=2 t.claimed[5]=true
+  t.maxCore=R.maxCore(t) t.core=t.maxCore
+  return
+ end
  b.hp=1
  if raid.live then
   record.preparation=nil
@@ -16,9 +25,17 @@ function Trip.stage(record,raid)
  end
 end
 function Trip.read(s)
- local a={saves=saves,wall=0,hp=0,seen=false}
+ local a={saves=saves,wall=0,hp=0,seen=false,xp=s.p.xp,rows=0,mask=0}
  for _,b in s.buildings do
-  if b.id==1 then a.wall=b.uid a.hp=b.hp end
+  if b.id==1 and b.x==18 and b.z==11 then a.wall=b.uid a.hp=b.hp end
+  if b.id==1 and b.z==54 and b.r==0 then
+   local slot=(b.x+15)/10
+   assert(slot%1==0 and slot>=0 and slot<=3 and b.hp==170,"Unexpected wall position or integrity")
+   a.mask=bit32.bor(a.mask,2^slot)
+   a.rows+=1
+   a.ids=(a.ids or 0)+2^b.uid
+   if slot==0 then a.start=b.uid end
+  end
  end
  for _,model in workspace.Construction:GetChildren() do
   if model:GetAttribute("Building")==a.wall then a.seen=true end
@@ -69,5 +86,44 @@ function Trip.exercise(signal,reports,leader,await,all)
  check("No second salvage",0,0,11,3)
  send("RejoinRaid")
  check("Repaired wall restored",id,170,13,1)
+ send("Stage",{rows=true})
+ local function verify(name,amount,pieces,bits)
+  all(name,7,function(s)
+   local a=s.opening
+   return s.day==7 and s.scrap==amount and s.count==pieces+1 and s.freight==2
+    and a.wall==id and a.hp==170 and a.rows==pieces and a.mask==bits
+  end)
+  table.insert(Trip.log,{event=name,scrap=amount,sections=pieces,positions=bits})
+ end
+ verify("Stage a recovered yard",130,0,0)
+ local prior={}
+ for pl,r in reports do prior[pl]=r.opening.xp end
+ send("Build",{id=1,x=-15,z=54,r=1,run=-3},true)
+ task.wait(.82)
+ verify("Fourth section at the pit rejects the entire row",130,0,0)
+ send("Build",{id=1,x=-15,z=54,r=0,run=3},true)
+ verify("Simultaneous wall rows cost exactly 24",106,4,15)
+ local function winner()
+  local winners=0
+  for pl,r in reports do
+   local xp=r.opening.xp-prior[pl]
+   if xp==36 then winners+=1 elseif xp~=0 then return false end
+  end
+  return winners==1
+ end
+ await("Only the builder gains experience",4,winner)
+ send("Build",{id=1,x=15,z=54,r=0,run=-3},true)
+ send("Build",{id=1,x=-15,z=34,r=1,run=2},true)
+ task.wait(.85)
+ verify("Replayed and partly overlapping rows both fail",106,4,15)
+ assert(winner(),"Duplicate build experience")
+ save(3)
+ local ids=reports[leader].opening.ids
+ send("Service",{id=reports[leader].opening.start,mode="Remove"})
+ verify("Remove a single end panel",109,3,14)
+ send("RejoinRaid")
+ all("Reload span and preserve separate wall ids",6,function(s) return s.home and s.opening.ids==ids end)
+ verify("Wall run restored",106,4,15)
+ assert(winner(),"Reward changed on import")
 end
 return Trip

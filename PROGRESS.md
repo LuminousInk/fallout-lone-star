@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 10:28 · Single track, workshop spans and the open world
+
+[Studio photos](Concepts/Roundhouse/FreightUpdate.md). Removed overlapping rail gauges from the bridge. Nine radial bays face one track, with six angled sidings and curved switches outside. Removed the elevated I-20 pieces. The road and both vehicles passed 55 clearance checks.
+
+The workshop now previews and buys up to eight wall sections together. Verified a rejected row and a rotated purchase with keyboard and mouse in private Studio. Two and four clients passed 22 checks each before the highway change, including a contested purchase and restore. Solo retested after removal. Pad and touch still need hands-on checks. Offline tests passed 312 cases and 96 campaign simulations.
+
+Next priority is replacing the compressed ±423 vehicle bounds with a county-scale world. Move roads, district positions, map, quests and recovery together. The 10 a.m. Claude review flagged daily stock and Sinkhole access for the travel pass. Keep field papers readable before claiming. Deployment is already checked before travel. Tripo skill installed and endpoint enabled. Waiting for OAuth consent before verifying tools.
+
 ### 09:58 · Settlement and economy checked in Studio
 
 [Registration, plot controls and multiplayer evidence](Concepts/Roundhouse/Crews.md) · [Remaining checklist](docs/REMAINING.md)

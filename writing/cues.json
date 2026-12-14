@@ -1641,5 +1641,61 @@
   "TravelWon": {
     "max": 43,
     "public": true
+  },
+  "RowStart": {
+    "max": 10,
+    "public": true
+  },
+  "RowCancel": {
+    "max": 10,
+    "public": true
+  },
+  "RowPC": {
+    "max": 22,
+    "public": true
+  },
+  "RowPad": {
+    "max": 22,
+    "public": true
+  },
+  "RowAim": {
+    "max": 30,
+    "public": true
+  },
+  "RowClearPC": {
+    "max": 18,
+    "public": true
+  },
+  "RowClearPad": {
+    "max": 18,
+    "public": true
+  },
+  "RowCount": {
+    "max": 16,
+    "public": true
+  },
+  "RowBad": {
+    "max": 19,
+    "public": true
+  },
+  "RowPaid": {
+    "max": 43,
+    "public": true
+  },
+  "RowFunds": {
+    "max": 29,
+    "public": true
+  },
+  "RowLimit": {
+    "max": 17,
+    "public": true
+  },
+  "RowKeys": {
+    "max": 69,
+    "public": true
+  },
+  "RowKeyPad": {
+    "max": 69,
+    "public": true
   }
 }

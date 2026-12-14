@@ -364,6 +364,69 @@ do
  s.cars={}
 end
 print("PASS vehicle tail blocks purchase, away truck frees lot but retains its dawn bay")
+-- A row is one purchase. Check every direction, the eight-panel cap,
+-- the opposite end of an occupied span, replay and a stale co-op edit.
+do
+ local cases=0
+ for id=1,2 do
+  for r=0,3 do
+   for step=-19,19 do
+    local row=C.buildings[id]
+    local x,z=R.runPoint(row,r,10,20,step)
+    local extent=R.runSteps(row,r,x-10,z-20)
+    assert(extent==math.clamp(step,-7,7))
+    local w,d=R.dim(row,r)
+    if step~=0 then
+     assert(math.abs(x-10)==math.abs(step)*w or math.abs(z-20)==math.abs(step)*d)
+    end
+    cases+=1
+   end
+  end
+ end
+ s.t=fresh() s.t.shed=true s.t.generator=true s.t.reactorTier=2
+ s.b={} s.models={} s.uid=0 s.cars={} s.enemies={} s.t.scrap=100
+ local function row(id,steps,x,z,r)
+  s.manage("a","Build",{id=id,x=x or -15,z=z or 54,r=r or 0,run=steps})
+ end
+ for _,bad in {8,-8,2.5,true,"3",{},math.huge,0/0} do row(1,bad) end
+ for i=3,20 do row(i,1) end
+ assert(#s.b==0 and s.t.scrap==100 and s.uid==0)
+ local unit=R.cost(p,C.buildings[1][4])
+ local total=unit*4
+ s.t.scrap=total-1 row(1,3)
+ assert(#s.b==0 and s.t.scrap==total-1 and s.uid==0)
+ s.t.scrap=100
+ for i=1,4 do
+  local x=-25+i*10
+  s.enemies={{pos=rb.Vector3.new(x,0,54)}}
+  row(1,3)
+  assert(#s.b==0 and s.t.scrap==100 and s.uid==0)
+  s.enemies={} s.cachePads={{x=x,z=54,slot=1}}
+  row(1,3)
+  assert(#s.b==0 and s.t.scrap==100 and s.uid==0)
+ end
+ s.cachePads={}
+ row(1,3,-15,60,1)
+ assert(#s.b==0 and s.t.scrap==100)
+ row(1,3)
+ row(1,3)
+ row(1,-3,15,54)
+ assert(#s.b==4 and s.uid==4 and s.t.scrap==100-total)
+ for i,b in s.b do assert(b.x==-25+i*10 and b.z==54 and b.uid==i) end
+ s.t.maxCore=R.maxCore(s.t) s.t.core=s.t.maxCore
+ local saved=assert(Saves.decode(assert(savedCargo())))
+ assert(#saved.buildings==4 and saved.town.scrap==100-total)
+ row(2,-2,19,44,1)
+ assert(#s.b==7 and s.b[7].z==24 and s.t.scrap==100-total-R.cost(p,C.buildings[2][4])*3)
+ for i=8,88 do table.insert(s.b,{id=1,uid=i,x=119,z=119,r=0,hp=170,tier=1}) end
+ s.uid=88
+ s.t.scrap=300
+ row(1,3,-15,51)
+ assert(#s.b==88 and s.uid==88 and s.t.scrap==300)
+ row(1,1,-15,51)
+ assert(#s.b==90 and s.uid==90 and s.t.scrap==300-2*unit)
+ print("PASS",cases,"wall extension cases, all-or-nothing purchases, caps, replay, invalid spans and save")
+end
 -- Assignment is a shared intention. Allocation, dawn work, model swaps,
 -- upgrades, scrapping and save validation go through production functions.
 do

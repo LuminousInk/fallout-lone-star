@@ -102,16 +102,16 @@ local function ghost(a)
 	local function mark(cf,size,alpha)
 		table.insert(guides,segment(frame,cf,size,good,alpha))
 	end
-	mark(CF(0,.218,0),V(w,.035,d),.78)
+	mark(CF(0,.44,0),V(w,.035,d),.78)
 	for _,i in {-1,1} do
-		mark(CF(i*w/2,.25,0),V(.095,.10,d),.26)
-		mark(CF(0,.25,i*d/2),V(w,.10,.095),.26)
+		mark(CF(i*w/2,.5,0),V(.095,.10,d),.26)
+		mark(CF(0,.5,i*d/2),V(w,.10,.095),.26)
 		for _,j in {-1,1} do
-			mark(CF(i*(w/2-.53),.32,j*d/2),V(1.18,.14,.185),.04)
-			mark(CF(i*w/2,.32,j*(d/2-.43)),V(.185,.14,.94),.04)
+			mark(CF(i*(w/2-.53),.55,j*d/2),V(1.18,.14,.185),.04)
+			mark(CF(i*w/2,.55,j*(d/2-.43)),V(.185,.14,.94),.04)
 		end
 		-- The entrance is on local -Z. Keep the chevron at the doorway.
-		mark(CF(i*.56,.28,-d/2-.86)*A(0,-i*.62,0),V(1.45,.084,.233),.08)
+		mark(CF(i*.56,.54,-d/2-.86)*A(0,-i*.62,0),V(1.45,.084,.233),.08)
 	end
 	a.glow,a.guides,a.ghost=glow,guides,frame
 end
@@ -138,7 +138,7 @@ local groups={
 	{copy.GroupWorks,16,17,18},
 	{copy.GroupTow},
 }
-local selectPart,place
+local selectPart,place,togglePin
 local function ui(a)
 	local screen=Instance.new("ScreenGui")
 	screen.Name="Workshop"
@@ -185,6 +185,15 @@ local function ui(a)
 	local nameplate=frame(top,0,42,186,25,ink,.16)
 	caption(nameplate,9,0,172,25,15,amber,copy.WorkshopTitle,nil,true)
 	local projection=frame(top,191,42,282,25,ink,.16)
+	a.strip=frame(top,191,42,282,25,ink,.12)
+	a.strip.Name="Run"
+	a.cells={}
+	for i=1,Rules.maxRun do
+		local cell=caption(a.strip,2+(i-1)*35,2,33,21,15,ink,tostring(i),center,true)
+		cell.Name="Panel"..i
+		cell.BackgroundTransparency=0
+		a.cells[i]=cell
+	end
 	a.dawn=caption(projection,5,0,272,25,14,good,"",center,true)
 	projection.Visible=false
 	a.reticle=frame(screen,0,0,6,6,paper)
@@ -208,6 +217,15 @@ local function ui(a)
 	a.now=caption(detail,12,50,270,18,13,sand,"")
 	a.night=caption(detail,288,50,450,18,13,sand,"",right)
 	local keys=frame(bottom,0,104,750,30,ink,.14)
+	local rowAction=frame(bottom,0,-40,202,35,ink,.08)
+	rowAction.Name="SpanControl"
+	a.pinAction=rowAction
+	a.pinText=caption(rowAction,0,0,202,35,15,amber,"",center,true)
+	a.span=caption(detail,168,4,410,22,15,paper,"",center,true)
+	a.span.Name="SpanCount"
+	a.advice.Name="Status"
+	a.tally.Name="Scrap"
+	a.span.Visible=false
 	local function touchButton(parent,title,x,w,action)
 		local btn=Instance.new("TextButton")
 		btn.Name="Touch"
@@ -224,6 +242,11 @@ local function ui(a)
 		return btn
 	end
 	if Input.TouchEnabled then
+		rowAction.Position=UDim2.fromOffset(0,-49)
+		rowAction.Size=UDim2.fromOffset(202,45)
+		a.pinText.Visible=false
+		a.pinTouch=touchButton(rowAction,copy.RowStart,0,1,function() togglePin(a) end)
+		a.pinTouch.Name="TogglePin"
 		for i,t in a.tabs do touchButton(t,"",0,1,function() selectPart(a,i,1) end) end
 		touchButton(a.prev,"",0,1,function() selectPart(a,a.group,a.slot-1) end)
 		touchButton(a.next,"",0,1,function() selectPart(a,a.group,a.slot+1) end)
@@ -365,6 +388,100 @@ local function project(a,s,x,z,valid)
 	return a.prediction
 end
 
+local function clearRun(a)
+	a.pinX,a.pinZ,a.steps,a.check=nil,nil,nil,nil
+	a.strip.Visible=false
+	if a.number then a.number.Parent.Enabled=false end
+	for _,preview in a.extra do preview.ghost:Destroy() end
+	table.clear(a.extra)
+end
+
+local function paint(preview,color)
+	if color==preview.tint then return end
+	preview.tint=color
+	preview.glow.FillColor,preview.glow.OutlineColor=color,color
+	for _,g in preview.guides do g.Color=color end
+end
+
+-- Keep the number of a blocked panel readable in the HUD even after
+-- the player has turned far enough to put that panel behind the camera.
+local function numberPanel(a,preview,index,ok,color)
+	if not preview.number then
+		local sign=Instance.new("BillboardGui")
+		sign.Size=UDim2.fromOffset(24,24)
+		sign.StudsOffsetWorldSpace=V(0,if a.id==1 then 4.5 else 8.2,0)
+		sign.AlwaysOnTop=true
+		sign.Adornee=preview.ghost.PrimaryPart
+		sign.Name="Piece"
+		sign.Parent=preview.ghost
+		local digit=label(sign,0,0,24,24,Enum.Font.GothamBold,15,ink,"")
+		digit.TextXAlignment=Enum.TextXAlignment.Center
+		digit.BackgroundTransparency=.05
+		local rim=Instance.new("UIStroke")
+		rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+		rim.Color=ink
+		rim.Thickness=2
+		rim.Parent=digit
+		preview.number=digit
+	end
+	local digit=preview.number
+	digit.Parent.Enabled=true
+	digit.Text=tostring(index)
+	digit.BackgroundColor3=color
+	local cell=a.cells[index]
+	cell.BackgroundColor3=color
+	cell.TextColor3=ink
+	cell.Text=if ok then tostring(index) else "×"..index
+end
+
+-- Only create another copy when the length grows. Across frames and
+-- direction changes, reuse the same ghosts and highlight the failed lot.
+local function extend(a,s,steps,cost)
+	local count=1+math.abs(steps)
+	local total=count*cost
+	local failed,reason
+	a.strip.Visible=true
+	local room=90-Rules.lotCount(s.buildings)
+	for i=1,count do
+		local x,z=Rules.runPoint(a.row,a.r,a.pinX,a.pinZ,(i-1)*math.sign(steps))
+		local preview=if i==1 then a else a.extra[i-1]
+		if not preview then
+			preview={row=a.row,id=a.id}
+			ghost(preview)
+			a.extra[i-1]=preview
+		end
+		if preview.x~=x or preview.z~=z or preview.previewR~=a.r then
+			preview.x,preview.z,preview.previewR=x,z,a.r
+			preview.ghost:PivotTo(CF(x,0,z)*A(0,a.r*pi/2,0))
+		end
+		if not preview.ghost.Parent then preview.ghost.Parent=a.folder end
+		local ok,why=legal(a,s,x,z)
+		if i>room then ok,why=false,copy.WorkshopCap end
+		if not ok and not failed then failed,reason=i,why end
+		local tint=if cost*i>s.town.scrap then amber elseif ok then good else bad
+		paint(preview,tint)
+		numberPanel(a,preview,i,ok,tint)
+	end
+	for i=count,#a.extra do a.extra[i].ghost.Parent=nil end
+	for i=count+1,Rules.maxRun do
+		local cell=a.cells[i]
+		cell.Text="·" cell.TextColor3=sand cell.BackgroundColor3=ink
+	end
+	if failed then return false,copy.RowBad:format(failed).."   /   "..reason,total end
+	if total>s.town.scrap then return false,copy.RowFunds:format(total-s.town.scrap),total end
+	return true,if count==Rules.maxRun then copy.RowLimit else copy.RowAim,total
+end
+
+togglePin=function(a)
+	if not Rules.canExtend(a.id) then return end
+	if a.pinX then clearRun(a)
+	elseif a.x and a.z then
+		-- A pin remains at the last rendered center even if the player
+		-- walks, adjusts the camera or rotates the wall around it.
+		a.pinX,a.pinZ=a.x,a.z
+	end
+end
+
 selectPart=function(a,group,slot)
 	local s=ctx.state()
 	local list=groups[group]
@@ -384,6 +501,7 @@ selectPart=function(a,group,slot)
 		return string.upper(rows[list[index+1]][1])
 	end
 	slot=wrap(slot)
+	clearRun(a)
 	if a.ghost then a.ghost:Destroy() end
 	clearLinks(a)
 	a.group,a.slot=group,slot
@@ -391,7 +509,7 @@ selectPart=function(a,group,slot)
 	a.id=if a.source then Rules.cargo else list[slot+1]
 	a.row=rows[a.id]
 	a.r=if a.source then a.source.r else 0
-	a.prediction,a.tint,a.x,a.z=nil,nil,nil,nil
+	a.prediction,a.tint,a.x,a.z,a.number=nil,nil,nil,nil,nil
 	a.dawn.Parent.Visible=false
 	a.submitted=false
 	ghost(a)
@@ -406,7 +524,7 @@ selectPart=function(a,group,slot)
 	a.delay=os.clock()+.14
 end
 
-local function point(a)
+local function point(a,commit)
 	local eye=a.cam.CFrame
 	local forward=eye.LookVector
 	local planar=V(forward.X,0,forward.Z)
@@ -419,7 +537,7 @@ local function point(a)
 	end
 	local s=ctx.state()
 	local snap,free
-	if s and Rules.edgePiece(a.id) then
+	if s and not a.pinX and Rules.edgePiece(a.id) then
 		free=a.unsnapped or Input:IsKeyDown(key.LeftShift) or Input:IsKeyDown(key.RightShift)
 		if not free then
 			local except=a.source and a.source.uid
@@ -429,26 +547,46 @@ local function point(a)
 			end)
 		end
 	end
-	local valid,reason,cost=legal(a,s,x,z)
+	local valid,reason,cost
+	local pad=Input:GetLastInputType().Name:sub(1,7)=="Gamepad"
+	a.pinAction.Visible=Rules.canExtend(a.id) and (not a.pinX or a.pinTouch~=nil)
+	a.pinText.Text=if a.pinX then (if pad then copy.RowClearPad else copy.RowClearPC) else (if pad then copy.RowPad else copy.RowPC)
+	if a.pinTouch then a.pinTouch.Text=if a.pinX then copy.RowCancel else copy.RowStart end
+	a.span.Visible=a.pinX~=nil
+	a.detail.Visible=a.pinX==nil
+	if a.pinX then
+		a.steps=Rules.runSteps(a.row,a.r,x-a.pinX,z-a.pinZ)
+		-- Skip redundant collision scans while the same row stays on screen.
+		-- A click, rotation or replicated update always gets a fresh check.
+		local old=a.check
+		if not commit and old and old.state==s and old.steps==a.steps and old.r==a.r and os.clock()<old.untilAt then
+			valid,reason,cost=old.valid,old.reason,old.cost
+		else
+			valid,reason,cost=extend(a,s,a.steps,Rules.cost(s.p,a.row[4]))
+			a.check={state=s,r=a.r,steps=a.steps,valid=valid,reason=reason,cost=cost,untilAt=os.clock()+.075}
+		end
+		x,z=a.pinX,a.pinZ
+		local count=math.abs(a.steps)+1
+		a.span.Text=("%s    /    %d m"):format(copy.RowCount:format(count),count*a.row[2])
+		a.span.TextColor3=if valid then good else bad
+	else
+		valid,reason,cost=legal(a,s,x,z)
+	end
 	if valid and (free or snap) then
 		local toggle=Input.TouchEnabled or Input:GetLastInputType().Name:sub(1,7)=="Gamepad" or a.unsnapped
 		if toggle then reason=if free then copy.BuildUnsnapped else copy.BuildAligned
 		else reason=if free then copy.BuildFree else copy.BuildSnap end
 	end
-	local forecast=project(a,s,x,z,valid and not a.source)
+	local forecast=project(a,s,x,z,valid and not a.source and not a.pinX)
 	if forecast and forecast.hint then
 		reason=forecast.hint
 	elseif forecast and Rules.electric(rows,a.id) and not forecast.warn then
 		reason=Catalog.copy.GridPowered
 	end
 	local color=if not valid then bad elseif forecast and forecast.warn then amber else good
-	if color~=a.tint then
-		a.tint=color
-		a.glow.FillColor,a.glow.OutlineColor=color,color
-		for _,g in a.guides do g.Color=color end
-		a.stripe.BackgroundColor3=color
-		a.advice.TextColor3=color
-	end
+	a.stripe.BackgroundColor3=color
+	a.advice.TextColor3=color
+	if not a.pinX then paint(a,color) end
 	if a.x~=x or a.z~=z or a.previewR~=a.r then
 		a.x,a.z,a.previewR=x,z,a.r
 		a.ghost:PivotTo(CF(x,0,z)*A(0,a.r*pi/2,0))
@@ -459,14 +597,16 @@ local function point(a)
 	a.tally.Text=("%d SCRAP   /   %d"):format(cost,s.town.scrap)
 	a.reticle.BackgroundColor3=color
 	a.advice.Text=reason
+	a.advice.TextSize=if not valid and a.flash and os.clock()<a.flash then 18 else 16
 	return valid,reason
 end
 
 place=function(a)
 	if a~=active or os.clock()<a.delay then return end
-	local ok,why=point(a)
-	if not ok then
-		if why then ctx.notify(why) end
+	-- The status bar already carries the current reason. A second toast
+	-- would still be visible after the player rotates into a valid slot.
+	if not point(a,true) then
+		a.flash=os.clock()+.22
 		return
 	end
 	a.delay=os.clock()+.27
@@ -475,7 +615,8 @@ place=function(a)
 		a.submitted=true
 		return
 	end
-	ctx.send("Build",{id=a.id,x=a.x,z=a.z,r=a.r})
+	ctx.send("Build",{id=a.id,x=a.x,z=a.z,r=a.r,run=a.steps})
+	if a.pinX then clearRun(a) end
 end
 local numbers={ [key.One]=1,[key.Two]=2,[key.Three]=3,[key.Four]=4,[key.Five]=5 }
 local function control(_,phase,input)
@@ -491,7 +632,8 @@ local function control(_,phase,input)
 	elseif code==key.DPadRight then code=key.Right end
 	if phase==Enum.UserInputState.Begin then
 		if code==key.R then a.r=(a.r+1)%4
-		elseif code==key.ButtonY and Rules.edgePiece(a.id) then a.unsnapped=not a.unsnapped
+		elseif code==key.F or code==key.DPadUp then togglePin(a)
+		elseif code==key.ButtonY and Rules.edgePiece(a.id) and not a.pinX then a.unsnapped=not a.unsnapped
 		elseif code==key.X or code==key.B or kind==Enum.UserInputType.MouseButton2 then ctx.close()
 		elseif code==key.Q or code==key.E then
 			local nextGroup=1+(a.group-1+(if code==key.Q then -1 else 1))%#groups
@@ -535,12 +677,12 @@ local function view()
 	Input.MouseBehavior=Enum.MouseBehavior.LockCenter
 	Input.MouseIconEnabled=false
 	if a.snapButton then
-		a.snapButton.Visible=Rules.edgePiece(a.id)
+		a.snapButton.Visible=Rules.edgePiece(a.id) and not a.pinX
 		a.snapButton.Text=if a.unsnapped then copy.SnapNo else copy.SnapYes
 	end
 	if a.keys then
 		local pad=Input:GetLastInputType().Name:sub(1,7)=="Gamepad"
-		a.keys.Text=if pad then copy.WorkshopPad else copy.WorkshopKeys
+		a.keys.Text=if a.pinX then (if pad then copy.RowKeyPad else copy.RowKeys) elseif pad then copy.WorkshopPad else copy.WorkshopKeys
 	end
 	local size=a.cam.ViewportSize
 	local zoom=math.clamp(math.min((size.X-32)/750,size.Y/645),.3,1.16)
@@ -557,7 +699,7 @@ function Placement.begin()
 	local folder=Instance.new("Folder")
 	folder.Name="Workshop guides"
 	folder.Parent=cam
-	local a={cam=cam,folder=folder,scales={},tabs={},lines={}}
+	local a={cam=cam,folder=folder,scales={},tabs={},lines={},extra={}}
 	active=a
 	a.boundary=Instance.new("Folder")
 	a.boundary.Name="Radius"
@@ -565,7 +707,7 @@ function Placement.begin()
 	ui(a)
 	if Rules.tier(ctx.state().town)==0 then selectPart(a,3,1) else selectPart(a,1,1) end
 	Actions:BindActionAtPriority(actionName,control,false,Enum.ContextActionPriority.High.Value+80,
-		key.R,key.X,key.B,key.Q,key.E,key.One,key.Two,key.Three,key.Four,key.Five,key.Left,key.Right,
+		key.F,key.DPadUp,key.R,key.X,key.B,key.Q,key.E,key.One,key.Two,key.Three,key.Four,key.Five,key.Left,key.Right,
 		key.ButtonL1,key.ButtonR1,key.ButtonB,key.ButtonX,key.ButtonY,key.ButtonR2,key.DPadLeft,key.DPadRight,
 		Enum.UserInputType.MouseWheel,Enum.UserInputType.MouseButton1,Enum.UserInputType.MouseButton2)
 	Run:BindToRenderStep(actionName,Enum.RenderPriority.Camera.Value+11,view)
@@ -577,6 +719,7 @@ function Placement.finish()
 	active=nil
 	Actions:UnbindAction(actionName)
 	Run:UnbindFromRenderStep(actionName)
+	clearRun(a)
 	if a.screen then a.screen:Destroy() end
 	if a.ghost and not a.ghost.Parent then a.ghost:Destroy() end
 	a.folder:Destroy()

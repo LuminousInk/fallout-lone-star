@@ -125,7 +125,7 @@ function Frontier.install(s)
    for j=1,3 do
     local a=j*2.09+s.t.day*.69
     local pos=V(l.x+math.sin(a)*9,0,l.z+math.cos(a)*9)
-    -- Keep cases off the interchange pillars, the fast travel landing and the contact.
+    -- Leave the fast travel landing and the contact clear.
     if i==8 then pos=({V(78,0,77),V(84,0,87),V(94,0,73)})[j] end
     if i<=6 and (pos-V(l.x-7,0,l.z+5)).Magnitude<4 then pos=V(l.x-4,0,l.z+10) end
     placeStock(pos,Stock.slot(i,j))
@@ -146,7 +146,7 @@ function Frontier.install(s)
     if claims[i] then claims[i]:Destroy() end
     local marker=if i==7 then V(40,-13.5,395) elseif i==8 then point+V(5,0,-2) else point
     local flag=prop(if i==7 then "Atlas" else "Flag",marker)
-    -- Keep the Loop pole and fabric below the low deck girders.
+    -- This short roadside flag sits beside the race strip.
     if i==8 then flag:ScaleTo(.55) end
     claims[i]=flag
     prompt(flag.PrimaryPart,l.name,if i==7 then "Salvage frame" else "Secure outpost",.7,function(pl,pr)

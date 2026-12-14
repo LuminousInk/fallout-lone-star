@@ -140,16 +140,15 @@ function Chart.draw(panel,s,ctx)
 		route(map,{{568,325+d},{504,322+d},{479,339+d},{446,345+d},{428,377+d},{452,425+d}})
 		route(map,{{0,344+d},{53,329+d},{98,343+d},{137,356+d},{158,399+d},{208,424}})
 	end
- -- Keep the survey in world coordinates. The main runs east-west
- -- at Z=56, with parallel passing tracks and a curved turntable lead.
+ -- Keep both parallel yard runs and the lead in world coordinates.
  local function trace(nodes,mode)
   local pts={}
   for _,node in nodes do table.insert(pts,{project(node[1],node[2])}) end
   route(map,pts,mode)
  end
  -- Draw the full main at the two edges. Switch to a single stroke per
- -- track through the classification yard so all five lines stay distinct.
- trace({{-406,56},{-178,56}},"rail")
+ -- track through the classification yard so all six lines stay distinct.
+ trace({{-406,56},{-295,56}},"rail")
  trace({{178,56},{405,56}},"rail")
  local rail=rgb(126,202,106)
  local function path(sample,n,color)
@@ -160,7 +159,7 @@ function Chart.draw(panel,s,ctx)
    x,y=nx,ny
   end
  end
- path(function(u) return -178+356*u,56 end,1,rail)
+ path(function(u) return -295+473*u,56 end,1,rail)
  TrackPlan.each(function(key,sample,segments)
   if key~="Through line" then path(sample,math.min(segments,6),rail) end
  end,function(x,z)
@@ -169,7 +168,7 @@ function Chart.draw(panel,s,ctx)
  end)
  for _,v in TrackPlan.buffers do
   local px,py=project(v[1],v[2])
-  rect(map,px-1,py-2,2,5,dust)
+  rect(map,px-1,py-2,2,5,dust).Rotation=math.deg(math.atan2(.471*math.sin(v[3]),.696*math.cos(v[3])))
  end
  path(function(u) return 45*math.sin(2*math.pi*u),-44-45*math.cos(2*math.pi*u) end,28,bank)
  path(function(u) return 0,1-90*u end,1,rail)

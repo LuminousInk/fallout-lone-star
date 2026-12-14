@@ -151,37 +151,37 @@ local catalog=env.require(rulesModule.Parent.Catalog)
 assert(#catalog.locations==9,"Missing region data")
 for _,loc in catalog.locations do
  local site=assert(roundtrip.Preview:FindFirstChild(loc.name),"Missing district: "..loc.name)
- assert(site:GetAttribute("RegionKey")==loc.key and #site:GetDescendants()>50,loc.name)
+ assert(site:GetAttribute("RegionKey")==loc.key and #site:GetDescendants()>(if loc.key=="loop" then 22 else 50),loc.name)
 end
--- Protect the main, parallel sidings and east switch from new highway
--- piers. Test after serialization, including rotated footings at grade.
+-- The race strip stays at grade. Check its barriers against the tracks.
 local columns={}
 for _,p in roundtrip.Preview[catalog.locations[8].name]:GetDescendants() do
- if p:IsA("BasePart") and p.CanCollide and p.CFrame.Position.Y-p.Size.Y/2<8 then
+ if p:IsA("BasePart") then assert(p.CFrame.Y+p.Size.Y/2<8,"Unexpected elevated Loop structure") end
+ if p:IsA("BasePart") and p.CanCollide then
   table.insert(columns,p)
  end
 end
-assert(#columns>8,"Missing flyover supports")
+assert(#columns>=7,"Missing race strip barriers")
 local samples=0
+local plan=env.require(rulesModule.Parent.TrackPlan)
 local function clearance(x,z)
  for _,p in columns do
   local pt=p.CFrame:PointToObjectSpace(V(x,p.CFrame.Position.Y,z))
   local dx=math.max(0,math.abs(pt.X)-p.Size.X/2)
   local dz=math.max(0,math.abs(pt.Z)-p.Size.Z/2)
-  assert(dx^2+dz^2>=3.22^2,"Interchange obstructs track at "..x..","..z.." / "..tostring(p.CFrame.Position))
+  assert(dx^2+dz^2>=(plan.halfGauge+.4)^2,"Loop obstructs track at "..x..","..z.." / "..tostring(p.CFrame.Position))
  end
  samples+=1
 end
-for x=37,195 do
- clearance(x,56)
- if x<=169 then
-  local u=math.clamp((169-x)/60,0,1)
-  clearance(x,56+13*u*u*(3-2*u))
+for x=37,195 do clearance(x,56) end
+plan.each(function(_,sample,_,length)
+ local n=math.ceil(length)
+ for i=0,n do
+  local x,z=sample(i/n)
+  if x>=30 then clearance(x,z) end
  end
- if x<=92 then clearance(x,82) end
- if x<=80 then clearance(x,95) end
-end
-print("PASS nine named destinations and interchange pier clearance",samples)
+end,function() end)
+print("PASS nine named destinations and at-grade Loop clearance",samples)
 -- The repaired generator can activate hidden fixtures in play. The starting
 -- scene must never have lit signs, active furnaces, or a powered yard.
 for _,object in contents do

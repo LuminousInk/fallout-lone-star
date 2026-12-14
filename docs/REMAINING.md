@@ -27,8 +27,12 @@ The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [pro
 
 [Workshop, contracts and reactor evidence](../Concepts/Roundhouse/Contract.md) · Day 1 used scripted travel and live interactions. The test advanced the first night, then jumped from day 2 to day 44 in the same save. The ledger and contracts used staged towns. The 27 spent starts passed offline. [Studio results](../Concepts/Roundhouse/Crews.md) cover all three settings with two and four players and the ten plot types across five working nights. The tests stage lost supplies and advance the night clock. Physical gamepad and phone checks remain in step 7.
 
+- [x] Verify the [single-track bridge, six sidings and first-person wall runs](../Concepts/Roundhouse/FreightUpdate.md) in private Studio.
+
 ## 2. Monday 11:36 a.m. to 4:36 p.m. · Travel and recovery
 
+- [x] Remove I-20 flyovers and broken spans. Verify ground crossing clearance.
+- [ ] **First priority** Spread the districts across a large open world. Target 16,384 studs per side. Keep the settlement scale and verify drive and walk times, road continuity, map, quests, return routes and streaming.
 - [ ] Enter and return from each district in solo and split parties. Match the map, road phone, meeting point, claimed site, field paper and travel cooldown to the actual location.
 - [ ] Check finite loot, quest ownership, bounty payments, dungeons, enemy strongholds and the Atlas recovery and upgrade path. Try leaving and resuming with partial progress.
 - [ ] Drive both vehicles with a passenger. Verify fuel, cargo, dismount, parked construction exclusion, stalled recovery, passenger handoff and night return.
