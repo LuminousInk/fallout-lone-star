@@ -42,7 +42,7 @@ end
 for mode=1,3 do
  local game=R.town()
  for day=1,60 do
-  game.phase=4
+  game.phase=3
   local wave=R.wave(day,4,70,mode)
   assert(game.day==day and #wave<=81 and (table.find(wave,"Warboss")~=nil)==(day==50))
   assert(not R.finish(game,false,true))

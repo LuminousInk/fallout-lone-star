@@ -1,5 +1,7 @@
 # First-person models
 
+December 14 build with the revised three-phase clock and baked vertex shading. [Offline mesh previews](Bakes/README.md) show the isolated geometry before the animated layers are added.
+
 Captured in the private Roblox Studio test copy. **X** opens and closes inspection. Controller Y uses the same action. Equipment slots were unlocked for these captures. In the campaign the store and factories still control access.
 
 ## Ember

@@ -79,6 +79,9 @@ function Stream.decode(cursor:any,packet:any):any
 		if packet.set then for k,v in packet.set do state[k]=v end end
 		if packet.clear then for _,k in packet.clear do state[k]=nil end end
 		if packet.rows or packet.drop then
+			-- A partial update requires a valid baseline. Request a full state
+			-- without moving the receive cursor if the list has disappeared.
+			if type(state.buildings)~="table" then return nil end
 			state.buildings=table.clone(state.buildings)
 			if packet.drop then for _,i in packet.drop do table.remove(state.buildings,i) end end
 			if packet.rows then for _,edit in packet.rows do state.buildings[edit[1]]=edit[2] end end

@@ -335,7 +335,7 @@ function YM.create(gui)
 		day.Text=("DAY %02d   %s"):format(t.day,string.upper(phase))
 		clock.Text=("%d:%02d    YARD %d%%"):format(math.floor(s.clock/60),s.clock%60,math.ceil(100*t.core/t.maxCore))
 		ledger.Text=("%d CAPS   /   %d SCRAP   /   %d SETTLERS"):format(s.p.caps,t.scrap,t.pop)
-		local raid=t.phase==4
+		local raid=t.phase==3
 		if raid~=lastRaid then
 			redLamp.Visible=raid
 			topLine.BackgroundColor3=if raid then YM.warning else green

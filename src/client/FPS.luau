@@ -6,6 +6,10 @@ local Run = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 local Tween = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
+local Janitor = require(script.Parent:WaitForChild("Janitor"))
+local EffectPool = require(script.Parent:WaitForChild("EffectPool"))
+local Relics = require(script.Parent:WaitForChild("Relics"))
+local lifecycle,effects
 local Rig = require(script.Parent:WaitForChild("FPSRig"))
 local catalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Catalog"))
 local spring = require(script.Parent:WaitForChild("spr"))
@@ -181,38 +185,20 @@ local function report(profile,at)
 	if profile==profiles[4] or profile==profiles[5] then sound(tone,.28,rate*1.1,at,.1) end
 end
 local function transient(c,cf,sz,ttl)
-	local p=Instance.new("Part")
-	p.Name="Pulse"
-	p.CFrame=cf
-	p.Size=sz
-	p.Color=c
-	p.Material=Enum.Material.Neon
-	p.Anchored=true
-	p.CastShadow,p.CanCollide,p.CanQuery,p.CanTouch=false,false,false,false
-	p.Parent=workspace.CurrentCamera
-	Debris:AddItem(p,ttl)
-	return p
+	return effects:borrow(c,cf,sz,os.clock()+ttl)
 end
-local function sparks(pos,color,count,scale)
-	local part=transient(color,CF(pos),V(.01,.01,.01),.66)
+local function sparks(pos,color,count,scale,audio)
+	local part=transient(color,CF(pos),V(.01,.01,.01),if audio then 2.6 else .45)
+	if not part then return nil end
 	part.Transparency=1
-	local p=Instance.new("ParticleEmitter")
-	p.Texture="rbxasset://textures/particles/sparkles_main.dds"
+	local p=effects:emitter(part)
 	p.Color=ColorSequence.new(color,rgb(235,83,29))
-	p.LightEmission=1
-	p.LightInfluence=0
-	p.Brightness=2
-	p.Lifetime=NumberRange.new(.11,.37)
 	p.Size=NumberSequence.new({
 		NumberSequenceKeypoint.new(0,.26*scale),
 		NumberSequenceKeypoint.new(.42,.12*scale),
 		NumberSequenceKeypoint.new(1,0),
 	})
-	p.Rate=0
 	p.Speed=NumberRange.new(3*scale,13*scale)
-	p.SpreadAngle=Vector2.new(95,95)
-	p.Acceleration=V(0,-31,0)
-	p.Parent=part
 	p:Emit(count)
 	return part
 end
@@ -221,12 +207,14 @@ local function tracer(p1,p2,profile)
 	if d<.15 then return end
 	local w=if profile==profiles[4] or profile==profiles[5] then .062 else .028
 	local p=transient(profile.color,CF((p1+p2)*.5,p2),V(w,w,d),.14)
+	if not p then return end
 	p.Transparency=.22
 	ease(p,.092,{Transparency=1,Size=V(.004,.004,d)})
 end
 local function flash(pos,profile)
 	local r=.18*profile.kick+.11
 	local p=transient(profile.color,CF(pos),V(r,r,r),.1)
+	if not p then return end
 	p.Shape=Enum.PartType.Ball
 	p.Transparency=.22
 	ease(p,.076,{Transparency=1,Size=V(r*1.8,r*1.8,r*1.8)})
@@ -249,8 +237,8 @@ function FPS.effect(kind,data)
 		local dist=(workspace.CurrentCamera.CFrame.Position-p).Magnitude
 		if kind=="Break" then
 			if dist>210 then return end
-			local emitter=sparks(p,rgb(255,178,94),22,1.8)
-			sound(impact,.73,.87,emitter)
+			local emitter=sparks(p,rgb(255,178,94),22,1.8,true)
+			if emitter then sound(impact,.73,.87,emitter) end
 			if dist<32 then roll+=rand:NextNumber(-.016,.016) end
 			return
 		end
@@ -258,8 +246,8 @@ function FPS.effect(kind,data)
 		local origin=data.origin
 		if data.player~=player and data.player~=player.UserId and typeof(origin)=="Vector3" then
 			if dist<180 or (workspace.CurrentCamera.CFrame.Position-origin).Magnitude<180 then
-				local host=sparks(origin,profile.color,5,.75)
-				report(profile,host)
+				local host=sparks(origin,profile.color,5,.75,true)
+				if host then report(profile,host) end
 				flash(origin,profile)
 				tracer(origin,p,profile)
 			end
@@ -466,6 +454,7 @@ local function unapply()
 end
 
 local function draw(rawDt)
+	effects:step(os.clock())
 	local camera=workspace.CurrentCamera
 	local hum=currentHumanoid()
 	local s=state()
@@ -559,18 +548,34 @@ local function draw(rawDt)
 	updateOverlay(s,t,dt)
 end
 
+function FPS.stop()
+	if not ctx then return end
+	unapply()
+	cameraMode(false,workspace.CurrentCamera,currentHumanoid())
+	Run:UnbindFromRenderStep("DrylineFPS")
+	Run:UnbindFromRenderStep("DrylineReset")
+	lifecycle:Destroy()
+	if rig then rig.folder:Destroy() end
+	Relics.clear()
+	showKit(false)
+	slot,armor,rig,ctx,hud,lifecycle,effects=0,false,nil,nil,nil,nil,nil
+end
 function FPS.start(context)
 	if ctx then return end
 	ctx=context
+	lifecycle=Janitor.new()
+	effects=lifecycle:Add(EffectPool.new(128),"Destroy")
 	hud=overlay()
-	Input.InputBegan:Connect(controls)
-	Input.InputEnded:Connect(release)
-	Input.WindowFocusReleased:Connect(clearButtons)
-	player.CharacterAdded:Connect(function()
+	lifecycle:Add(hud.gui,"Destroy")
+	lifecycle:Add(Input.InputBegan:Connect(controls))
+	lifecycle:Add(Input.InputEnded:Connect(release))
+	lifecycle:Add(Input.WindowFocusReleased:Connect(clearButtons))
+	lifecycle:Add(player.CharacterAdded:Connect(function()
 		clearButtons()
 		stamina,fatigued=100,false
 		reloadAt,reloadAck=-100,false
-	end)
+	end))
+	if context.owner then lifecycle:Add(context.owner.Destroying:Connect(FPS.stop)) end
 	Run:BindToRenderStep("DrylineReset",Enum.RenderPriority.Camera.Value-1,unapply)
 	Run:BindToRenderStep("DrylineFPS",Enum.RenderPriority.Camera.Value+2,draw)
 end

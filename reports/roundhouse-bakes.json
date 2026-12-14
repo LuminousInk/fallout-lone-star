@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "vertices": 6858,
+    "triangles": 11104,
+    "changed": 4724,
+    "shades": 10,
+    "mesh": "104429ba0407b191c161a84b0db22f5c8e0d8a2318ad82249972d9d71278088d",
+    "plate": "ae640040e60715bd89ec3fb792e280ca3df670da30f1ce20c0489b94400d329d"
+  },
+  {
+    "id": 2,
+    "vertices": 7814,
+    "triangles": 12892,
+    "changed": 5430,
+    "shades": 10,
+    "mesh": "caee8e296e41f675456eca68516fd776efadad28c625d8680e2f2f34b577a762",
+    "plate": "21dd31a4b0f62f043f4558ad3f016d2d46e13db6127233d495fb64c3b5d663e3"
+  },
+  {
+    "id": 3,
+    "vertices": 10215,
+    "triangles": 16904,
+    "changed": 6757,
+    "shades": 10,
+    "mesh": "e1c215a130e12aa399029999c6b82ed1c769a06785cae7d612c43f89574c7d9a",
+    "plate": "18b774d5d04ef48e45f14a8f9bd89f61161b9dca345ac3d3f67e3505b619522a"
+  },
+  {
+    "id": 4,
+    "vertices": 10824,
+    "triangles": 18658,
+    "changed": 7482,
+    "shades": 10,
+    "mesh": "fee0e243dc4bf8253bf45a55d6078fb22cff6de738d0772dcd5bb750b432f58e",
+    "plate": "80e8edb0548cebfed059eab208d60a93a5dab2fac048f880b29aeba759977d25"
+  },
+  {
+    "id": 5,
+    "vertices": 9272,
+    "triangles": 15212,
+    "changed": 6037,
+    "shades": 10,
+    "mesh": "7152f637d07cacea5496d4e75c74faf26b387562cd4d8439bb633ea605b8bab2",
+    "plate": "81aab268343e7a84a6fd11748b5d7f7287576b363db882a5f5c1da01c09d7de6"
+  }
+]

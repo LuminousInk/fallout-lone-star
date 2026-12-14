@@ -18,7 +18,7 @@ for seed=1,2000 do
    assert(not R.legal(C.buildings,b,id,x,z,r))
   end
  end
- for phase=1,4 do
+ for phase=1,3 do
   t.phase=phase
   local g=R.grid(t,b,C.buildings,tech)
   assert(g.load<=g.power and g.load<=g.demand and g.staff>=0 and g.income>=0)

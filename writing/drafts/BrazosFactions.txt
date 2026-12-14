@@ -1,0 +1,56 @@
+FName1 312th Hellfighters
+FLeader1 Sergeant Lupe Haskell
+FPitch1 Soot-black rescue crews from Webb Airfield. They pull people out first, then burn the swarm. Walls get tougher and flame traps unlock.
+FBonus1 +40% wall HP, napalm trench traps, armor repair bays
+FGreeting1 Hold still, I'm checking your pupils. Good, no concussion. Sergeant Haskell, 312th. We pull people out of whatever fell on them, and your railyard's next. Sign our mutual-aid charter and my armor stands on your north wall.
+FReply1 Point me at the heaviest beam. We'll lift it together.
+FAllied1 My cinder carts sit on your north wall. Tell your rookies to stay clear of the tanks when they vent. And if a Wattz repo-bot nears my triage tent, I'm melting it into bedpans.
+FEnding1 Haskell's cinder carts hold the north wall and her medics keep a tent at the gate. Anyone pulled from wreckage gets a cot first, questions second.
+FName2 Texas Republic Rangers
+FLeader2 Captain Quanah Cole
+FPitch2 The last Rangers, holding Fort Phantom's radar dish. Their spotters call night raids early and their snipers cover your wall.
+FBonus2 +50% wall HP, raid radar 90s early, mortar flares
+FGreeting2 Easy on that sling, stranger. Two spotters on the dish have your chest. Captain Cole, Texas Republic. The Republic's gone, my warrant ledger isn't. Prove your yard's no den of buzzards and Fort Phantom covers your flanks.
+FReply2 Three spotters. The third's under canvas on the west shack.
+FAllied2 Miller, you owe me five caps. The kid spotted your glare. Friend, pin this tin star on your gatepost. When Ironhides crest your ridge, pop a green flare and watch Fort Phantom work.
+FEnding2 Cole's tin star hangs on the Roundhouse gate and his spotters call every raid before it crests. He updates county lines nobody has lived in for years.
+FName3 Order of the Lead Rosary
+FLeader3 Prioress Dolores
+FPitch3 Veiled sisters holding Mission San Saba since 2077. Wounds close near them and a field kit waits at your door each dawn.
+FBonus3 Healing aura near walls, +1 field kit per dawn
+FGreeting3 Peace be upon your house, though your north fence leaks. I am Prioress Dolores. We buried our dead in 2078 and were left standing to keep watch. Come to vespers, sign the ledger, and my Sisters will hold your yard.
+FReply3 Post me on your wall all night. If I flinch, keep the blessing.
+FAllied3 The north corner is consecrated. Curfew is the dusk bell. After it rings, anyone outside the gate gets a lamp in the face before a question. Mercy first, buckshot second.
+FEnding3 The Sisters ring the dusk bell over the Roundhouse and keep a lamp at the north corner. Children learn to bar a door and bind a wound before their letters.
+FName4 Wattz Region 6
+FLeader4 District Manager Dale
+FPitch4 A sales mainframe chasing a dead quarter's quota. Sign and it pays a daily dividend, calls off repo patrols and mounts laser turrets.
+FBonus4 +45 caps daily, repo patrols turn allied, laser turrets
+FGreeting4 Welcome to Wattz! Dale, Region 6 Manager. Great news: we're fourteen million shy of our Q4 bonus! Bad news: your railyard is an unpermitted lot, and my Loss Prevention units liquidate by sundown. Franchise at your gate?
+FReply4 Liquidating pays once, Dale. Wattz gets 15% of our toll hub.
+FAllied4 Contract ratified! My patrols guard your gate and invoice every mutant they stop. May I buy the scrap pile by your well? I've measured it twice. It equals eleven shiny new sales-bots.
+FEnding4 Wattz opened a franchise at the Roundhouse gate. Dale still bills for every raider his patrols stop, and layaway statements keep reaching the dead.
+FName5 Ordo Machina
+FLeader5 Arch-Cantrix Odessa Lamb
+FPitch5 Refinery engineers' heirs who recite old maintenance cards as scripture. Every machine they bless runs at double capacity.
+FBonus5 +5 grid power, 2x ammo and forge output
+FGreeting5 Wipe your boots at the yellow line. I am Odessa, Cantrix of Perdido. My halo-lenses see the heat in your wires. Your locomotive sleeps cold. Let my choir keep vigil and it will hum. Skip a verse and we all become light.
+FReply5 Your Litany of the Red Valve skips the bleed-off on page 12.
+FAllied5 Each dawn my acolytes recite my mother's card over your valves. It says turn the red wheel until it sighs. I never learned what the sigh is for, only that the town sleeps well when it comes.
+FEnding5 Odessa's acolytes walk the Roundhouse each dawn reciting the old card, and No. 6 hums on. Nobody asks what the words mean, least of all Odessa.
+FName6 The Asphalt Comanches
+FLeader6 Cutter Rawls
+FPitch6 Racers and mechanics of the I-20 Loop. Pay them in fuel and salvage: fast travel waits half as long and vehicles run twice as far.
+FBonus6 Fast travel cooldown halved, vehicle fuel lasts 2x
+FGreeting6 Cutter Rawls. Talk fast, I'm burning gas. You mud-turtles stack concrete and pray the mutants tire out. Concrete breaks. Engines don't. Give us fuel rights and first pick of every truck we flip.
+FReply6 Ten-mile loop. Catch my dust before the rail crossing.
+FAllied6 Your trucks go twice as far now. I won't let a mechanic idle an engine, and I've told every rider the same. Keep the Rangers off our highway and we'll keep the mutants off your fence.
+FEnding6 Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over his shoulder and still never waits for an answer.
+FName7 Sinkhole Syndicate
+FLeader7 Winona Pruitt
+FPitch7 Well drillers who bet on every shaft. Trade income doubles, settlers arrive faster and your defenders crit and dodge more.
+FBonus7 2x trade income, +2 settlers per dawn, +15% crit/dodge
+FGreeting7 Pull up a crate, sugar, we're one short at the table. I'm Winona. Down here we bet water rations on which shaft hits clean. Half the Scorch has you at three to one to quit by the month's end. Deal us into your market stalls.
+FReply7 Cut the deck, Winona. Ace of Spades says you double our water.
+FAllied7 We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger, with the funeral bill pinned beside it. Watch the caps roll in.
+FEnding7 Sinkhole carts haul water and cash into the Roundhouse every week. Stalls multiply faster than planned, and half of them changed hands on a coin toss.

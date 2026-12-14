@@ -222,7 +222,7 @@ function Chart.draw(panel,s,ctx)
 		button(inspector,0,335,149,43,"TRACK",function()
 			ctx.waypoint(i) ctx.close() ctx.notify("Tracking "..name(i))
 		end,true)
-		local open=known and s.town.phase~=4
+		local open=known and s.town.phase~=3
 		button(inspector,160,335,150,43,if open then "TRAVEL" else "CLOSED",function()
 			if open then ctx.send("Travel",{id=i}) ctx.close()
 			else ctx.notify(if known then "Travel closes during a siege" else "Secure this district to open travel") end

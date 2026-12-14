@@ -1,5 +1,7 @@
 # Roundhouse development plan
 
+> Historical design. The [Brazos Scorch production plan](BRAZOS-73H.md) supersedes the setting, timetable and acceptance criteria below.
+
 ## The sixty-day campaign
 
 Two hundred years after the war, a little brass conductor is still keeping a shift at an abandoned Big Spring engine shed. The local oil business is a scatter of horseheads, snapped latticework and useless steel. Someone has painted a new sign over the doors. You decide what it says.

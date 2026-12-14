@@ -87,7 +87,7 @@ function Story.install(s)
  function s.objective()
   local t=s.t
   if t.won then return {title=W.TitleWin,detail=t.name..W.GoalWin} end
-  if t.phase==4 then return {title=if t.day==50 then "BULLHORN" else W.TitleDefense,detail=W.GoalDefense} end
+  if t.phase==3 then return {title=if t.day==50 then "BULLHORN" else W.TitleDefense,detail=W.GoalDefense} end
   if t.day>50 and not t.orders then return {title=W.TitlePack,detail=W.GoalPack} end
   if t.orders and t.refuge==0 then return {title=W.TitleInez,detail=W.GoalInez} end
   if not t.awake then return {title=W.TitleTicket,detail=W.GoalTicket} end
@@ -215,17 +215,10 @@ function Story.install(s)
   local options={}
   if not p.spoken then
    table.insert(options,{"["..C.classes[p.class].name.."] "..answers[p.class],function()
-    if p.spoken then return end
-    p.spoken=true
-    if p.class==1 then t.scrap+=12
-    elseif p.class==2 then s.emit(pl,"Track",2)
-    elseif p.class==3 then p.meds+=2
-    elseif p.class==4 then p.caps+=40
-    elseif p.class==5 then s.emit(pl,"Track",5)
-    elseif p.class==6 then p.reserve+=45
-    elseif p.class==7 then p.caps+=math.random(15,65)
-    elseif p.class==8 then p.meds+=3
-    else p.plates=math.min(3,p.plates+1) end
+    if s.t~=t or s.people[pl]~=p then return end
+    local given,pin=R.ticket(t,p,math.random)
+    if not given then return end
+    if pin then s.emit(pl,"Track",pin) end
     talk(pl,a,"Ticket",reactions[p.class],{{W.TicketNext,function() ticket(pl) end},{W.TicketLeave}})
    end})
   end
@@ -293,7 +286,7 @@ function Story.install(s)
   local key,t=serial,s.t
   local function line(delay,speaker,words)
    task.delay(delay,function()
-    if key==serial and s.t==t and t.phase==4 then s.all("Bullhorn",{speaker=speaker,text=words}) end
+    if key==serial and s.t==t and t.phase==3 then s.all("Bullhorn",{speaker=speaker,text=words}) end
    end)
   end
   if t.day==1 then

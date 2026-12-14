@@ -13,7 +13,32 @@ local function check(a,b)
 	for k in b do assert(a[k]~=nil,"unexpected field "..k) end
 end
 local t=R.town()
-t.day=47 t.phase=4 t.shed=true t.generator=true t.claimed[5]=true t.pop=22
+local missing={}
+local baseline={buildings={{uid=1}}}
+assert(Stream.decode(missing,{full=baseline,seq=1})==baseline)
+assert(Stream.decode(missing,{seq=2,clear={"buildings"},rows={{1,{uid=2}}}})==nil)
+assert(missing.seq==1 and missing.last==baseline and missing.last.buildings[1].uid==1)
+assert(Stream.decode(missing,{seq=3,full={buildings={}}}))
+assert(Stream.decode(missing,{seq=4,clear={"buildings"}}))
+assert(Stream.decode(missing,{seq=5,drop={1}})==nil and missing.seq==4)
+assert(Stream.decode(missing,{seq=6,full=baseline})==baseline)
+-- Exercise the three possible update types exactly on refresh packet 120.
+for offset=0,2 do
+	local w,r={},{}
+	local v={buildings={{id=1,uid=1,off=false},{id=8,uid=2,off=false}}}
+	for seq=1,119-offset do
+		check(v,Stream.decode(r,Stream.encode(w,v)))
+	end
+	for action=1,3 do
+		if action==3 then table.remove(v.buildings,2) else v.buildings[2].off=action==1 end
+		local packet=Stream.encode(w,v)
+		if packet.seq==120 then assert(packet.full and not packet.rows and not packet.drop)
+		elseif action==3 then assert(packet.drop[1]==2)
+		else assert(packet.rows[1][1]==2 and packet.rows[1][2].off==(action==1)) end
+		check(v,Stream.decode(r,serde.decode("json",json(packet))))
+	end
+end
+t.day=47 t.phase=3 t.shed=true t.generator=true t.claimed[5]=true t.pop=22
 local town={buildings={},town=t,p=R.player(),progress={0,1,2,3,0,3,4},arrival=54,
 	hp=115,clock=0,ready=false,deployed=true,online={},grid={power=64,load=49,water=22},
 	decisions={{day=2,choice=2,options={"a","b"}}},objective={title="test"},leader=true}

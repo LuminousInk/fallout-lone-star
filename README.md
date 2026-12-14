@@ -1,6 +1,6 @@
 # Fallout Lone Star · Roundhouse
 
-Private Roblox co-op prototype for one to four players. This branch is the Big Spring revision. The original alpha remains on main.
+Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 
 [World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The yard](Concepts/Roundhouse/yard5.png) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 
@@ -13,7 +13,9 @@ Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use th
 3. Find the governor at Poseidon Oil, southeast of the turntable. Bring it to the locomotive in the central bay. The engine stays on blocks. Its reactor powers your grid.
 4. Secure districts, build housing and production, recruit help and vote on up to four pacts. Survive all 60 sieges. The log shows the crew's decisions and a short ending.
 
-From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. A majority of deployed players can ratify a pact. When everyone votes, the highest count wins and the host breaks a tie. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
+From day 3, secure the district and meet the leader with the matching attribute at 10. One player can sponsor the entire crew. A pact requires more than half of the deployed players. A split ballot stays open for a change of vote. Your first pact becomes primary. Check the rival shown before each vote. The decision log and ending include every pact.
+
+Daylight lasts seven minutes and dusk lasts 90 seconds. Unanimous readiness skips either phase. Siege arrivals span three minutes. The crew has to clear the last hostile before dawn.
 
 Tab opens the wrist device. M shows the map, T the yard, B construction, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out. X toggles equipment inspection.
 

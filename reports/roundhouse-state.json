@@ -5,16 +5,16 @@
     "fullFrames": 4,
     "idleBytes": 9,
     "oneDamagedAndOnlineChanged": 0,
-    "originalBytes": 2746800,
-    "streamBytes": 34404
+    "originalBytes": 2750400,
+    "streamBytes": 34444
   },
   "mixed": {
     "frames": 360,
     "fullFrames": 4,
     "idleBytes": 9,
     "oneDamagedAndOnlineChanged": 371,
-    "originalBytes": 2754123,
-    "streamBytes": 119426
+    "originalBytes": 2757723,
+    "streamBytes": 119696
   },
   "studio": {
     "scenario": "Staged day 51 in local QA. The server JSON-encoded each outgoing State message while sending it to one client.",
@@ -37,5 +37,6 @@
     "bossReturnedAfterDefeat": false,
     "ordersAutomaticallyOpened": false,
     "legacyPhase": 3
-  }
+  },
+  "previousStudioMeasurements": "The studio and checkpoints fields predate the three-phase clock. See reports/roundhouse-brazos.json for this migration."
 }

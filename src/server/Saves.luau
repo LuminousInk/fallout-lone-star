@@ -75,6 +75,13 @@ end
 
 local function town(src: any): any
 	local t = Rules.town()
+	-- Merge Morning and Daylight in campaign codes written by the four-phase build.
+	if type(src)=="table" and src.cycle==nil then
+		src=table.clone(src)
+		src.phase=math.max(1,num(src.phase,1,4,"legacy phase")-1)
+		src.cycle=3
+	end
+	check(type(src)=="table" and src.cycle==3,"cycle")
 	-- Campaigns created before the discovery log have no collected pages.
 	if type(src)=="table" and src.folio==nil then src=table.clone(src) src.folio=0 end
 	-- Pre-coalition FLS2 saves used 1/2/3 for sentries, industry and trade.

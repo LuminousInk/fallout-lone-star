@@ -1,0 +1,51 @@
+{
+  "datePacific": "2026-12-14",
+  "scope": "Local Luau and Lune simulations and isolated Studio testing. Boss scene staged, timer accelerated.",
+  "clock": {
+    "daylight": 420,
+    "dusk": 90,
+    "minimumNight": 180,
+    "pacingCases": 720,
+    "legacyPhases": 4
+  },
+  "day50Studio": {
+    "secondsAtImport": 179.96876610000618,
+    "liveAtImport": 4,
+    "clanCalls": 3,
+    "distinctFamilies": 3,
+    "blockedEarly": true,
+    "blockedUntilClear": true,
+    "nextDay": 51,
+    "ordersOpened": false,
+    "fixturesRemoved": true
+  },
+  "art": {
+    "workers": 3,
+    "temporaryVms": 2,
+    "temporaryWorkersRemaining": 0,
+    "temporaryDisksRemaining": 0,
+    "originalWorker": "TERMINATED",
+    "samplesPerVertex": 2048,
+    "totalIndirectRays": 92125184,
+    "changedShadeValues": 30430,
+    "triangles": 74770,
+    "localCrossCheckSlot": 1,
+    "localImageAndMeshMatch": true,
+    "studioSlotsWithTexture": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "replication": {
+    "snapshotPeriod": 120,
+    "verifiedSnapshotOn": [
+      "well-off",
+      "well-on",
+      "removal"
+    ],
+    "missingBaselineRequestsFullUpdate": true
+  }
+}

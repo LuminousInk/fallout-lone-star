@@ -8,6 +8,7 @@ local Run=game:GetService("RunService")
 local Relics={}
 local current,previous,request,loading
 local failed={}
+local generation=0
 local finish
 local function patina()
 	if finish~=nil then return finish end
@@ -121,17 +122,22 @@ local function work()
 		local job=request
 		request=nil
 		local id=job.id
-		if not job.core.Parent or failed[id] then continue end
+		if not job.core.Parent or (failed[id] or 0)>os.clock() then continue end
 		if previous and previous.id==id then current,previous=previous,current end
 		if not current or current.id~=id then
 			release(previous)
 			previous=nil
 			local ok,record=pcall(load,id)
+			if job.generation~=generation then
+				if ok then release(record) end
+				continue
+			end
 			if not ok or not record then
-				failed[id]=true
+				failed[id]=os.clock()+5
 				if Run:IsStudio() then warn("Casting unavailable",id,record) end
 				continue
 			end
+			failed[id]=nil
 			previous,current=current,record
 		end
 		if job.core.Parent and job.core.PrimaryPart then
@@ -143,10 +149,20 @@ local function work()
 	loading=false
 end
 function Relics.attach(core,id)
-	request={core=core,id=id}
+	request={core=core,id=id,generation=generation}
 	if not loading then
 		loading=true
 		task.defer(work)
 	end
+end
+function Relics.clear()
+	generation+=1
+	request=nil
+	release(previous)
+	release(current)
+	current,previous=nil,nil
+	if finish then finish:Destroy() end
+	finish=nil
+	table.clear(failed)
 end
 return Relics

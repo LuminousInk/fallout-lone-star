@@ -10,7 +10,7 @@ local Campaign={}
 local V=Vector3.new
 function Campaign.install(s)
  local function tierHP(id,tier)
-  return math.floor(C.buildings[id][5]*(1+(tier-1)*.65)*(if R.allied(s.t,2) and id<=5 then 1.5 else 1))
+  return R.structureHP(s.t,C.buildings,id,tier)
  end
  function s.energy()
   local tech=0
@@ -125,24 +125,29 @@ function Campaign.install(s)
  end
  function s.pledge()
   local counts=table.create(#C.factions,0)
-  local eligible,cast=0,0
-  local ownerChoice
+  local eligible=0
   for pl,q in s.runtime do
    if not q.deployed then continue end
    local n=s.votes[pl]
    eligible+=1
    if not n or not R.onBallot(s.t,C.factions[n]) then continue end
-   cast+=1
    counts[n]+=1
-   if pl==s.leader then ownerChoice=n end
   end
   local mx=math.max(table.unpack(counts))
-  if mx==0 or (cast<eligible and 2*mx<=eligible) then return end
-  local chosen=if ownerChoice and counts[ownerChoice]==mx then ownerChoice else table.find(counts,mx)
+  if 2*mx<=eligible then return end
+  local chosen=table.find(counts,mx)
+  local before=table.clone(s.t)
   if not R.sign(s.t,C.factions[chosen]) then return end
   table.clear(s.votes)
-  if chosen==2 then
-   for _,b in s.b do if b.id<=5 then b.hp=math.floor(b.hp*1.5) s.structure(b) end end
+  if chosen==1 or chosen==2 then
+   for _,b in s.b do
+    local previous=R.structureHP(before,C.buildings,b.id,b.tier)
+    local maximum=tierHP(b.id,b.tier)
+    if previous~=maximum then
+     b.hp=math.min(maximum,math.floor(b.hp*maximum/previous+.5))
+     s.structure(b)
+    end
+   end
   elseif chosen==4 then s.clearEnemies(8) end
   s.resetCrew()
   s.updateYard()
@@ -185,7 +190,7 @@ function Campaign.install(s)
   elseif act=="Med" and p.meds>0 and q.hp<R.health(p) then
    p.meds-=1 q.hp=math.min(q.hp+(if p.perks[10] or p.class==8 then 110 else 55),R.health(p))
    s.notice(pl,"Field kit applied")
-  elseif act=="Travel" and C.locations[id] and t.claimed[id] and t.phase~=4 and not q.car then
+  elseif act=="Travel" and C.locations[id] and t.claimed[id] and t.phase~=3 and not q.car then
    local loc=C.locations[id]
    if os.clock()-(q.travel or -30)<(if R.allied(t,6) then 7.5 else 15) then return s.notice(pl,"Route cooling down") end
    q.travel=os.clock()

@@ -3,9 +3,9 @@
 local C = {}
 local W=if script then require(script.Parent.DisplayText) else require("./DisplayText")
 C.copy=W
-C.phases={"Morning","Daylight","Sunset","Siege"}
-C.seconds={60,420,60,180}
-C.clocks={7.4,8.5,17.4,19.7,30.9}
+C.phases={"Daylight","Dusk","Night"}
+C.seconds={420,90,180}
+C.clocks={7.4,17.4,19.7,31.4}
 C.locations={
  {name="Roundhouse",x=0,z=0,detail=W.MapHome},
  {name="Cotton Gin",x=-190,z=-100,detail=W.MapGin,ally="Medic",reward="Field healing",person="Mara Quintero"},
@@ -87,7 +87,7 @@ C.enemies={
  -- max hp, speed, hit, scale, bounty
  ["Scrapper"]={72,9,10,1,7},Runner={46,16,7,1,6},Brute={180,6.5,17,2,13},
  Wrecker={155,7,25,2,16},Howler={105,8,12,2,18},Spitter={90,8,9,2,11},
- ["Scrap Hauler"]={265,13,21,3,32},Patchwork={585,6,27,4,68},Warboss={1300,7,32,5,300},
+ ["Scrap Hauler"]={265,13,21,3,32},Patchwork={585,6,27,4,68},Warboss={1600,7,36,5,300},
  ["Iron Chief"]={480,7,23,3,58},Colossus={1100,5,34,5,125},Collector={98,10,11,1,14},
 }
 C.orders={"Follow","Hold","Defend","Salvage"}

@@ -16,7 +16,9 @@ if not signal or not game:GetService("RunService"):IsStudio() then return end
 local Stream=require(RS:WaitForChild("Shared"):WaitForChild("StateStream"))
 local stream,requestAt={},0
 local checkpoint,restored,rowPatch,dropped=nil,false,false,false
+local wellSnapshot,dropSnapshot=false,false
 local seq,shots = 0,0
+local poolCheck=false
 local papers=-1
 local meeting=false
 local function protect(fn,...)
@@ -25,6 +27,27 @@ local function protect(fn,...)
 end
 protect(function()
 	local dispatch = assert(RS:WaitForChild("Dispatch",20),"Dispatch missing")
+	local scripts=player:WaitForChild("PlayerScripts"):WaitForChild("Game")
+	local Pool=require(scripts:WaitForChild("EffectPool"))
+	local pool=Pool.new(8)
+	local anchors={}
+	for round=1,40 do
+		for j=1,8 do
+			local item=assert(pool:borrow(Color3.new(),CFrame.new(),Vector3.one,round+.25))
+			assert(item.Shape==Enum.PartType.Block and item.Transparency==0 and not item.CanQuery)
+			item.Shape=Enum.PartType.Ball item.Transparency=1
+			local emitter=pool:emitter(item)
+			if anchors[item] then assert(anchors[item]==emitter) end
+			anchors[item]=emitter
+		end
+		pool:step(round)
+		assert(not pool:borrow(Color3.new(),CFrame.new(),Vector3.one,round+.25))
+		pool:step(round+.25)
+		assert(#pool.idle==8 and not next(pool.live) and pool.created==8)
+	end
+	pool:Destroy()
+	poolCheck=pool.created==0 and pool.folder.Parent==nil
+	for part,child in anchors do assert(not child.Parent and not part.Parent) end
 	local function sample(s)
         if not s.deployed then
             if s.leader or s.town.name~="" then
@@ -35,9 +58,9 @@ protect(function()
 		local char = player.Character
 		local h = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local uid,visible,well=0,false,0
+		local uid,visible,well,off=0,false,0,false
 		for _,b in s.buildings do
-			if b.id==8 then well=b.uid end
+			if b.id==8 then well=b.uid off=b.off==true end
 			if b.id==1 and b.x==34 and b.z==20 and b.r==0 then uid=b.uid end
 		end
 		local built = workspace:FindFirstChild("Construction")
@@ -51,7 +74,7 @@ protect(function()
 		end
 		local raiders=0
 		local enemies=workspace:FindFirstChild("Ironhide")
-		if enemies and s.town.phase==4 then
+		if enemies and s.town.phase==3 then
 			for _,m in enemies:GetChildren() do
 				if m:IsA("Model") and m.PrimaryPart and m.PrimaryPart.Position.Magnitude<126
 					and (m:GetAttribute("Health") or 0)>0 then raiders+=1 end
@@ -73,20 +96,31 @@ protect(function()
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings,
 			uid=uid, well=well, rowPatch=rowPatch, dropped=dropped, restored=restored, checkpoint=checkpoint~=nil, visible=visible, raiders=raiders, arrival=s.arrival, hp=s.hp, caps=s.p.caps,
 			speed=h and h.WalkSpeed or 0, home=root and root.Position.Magnitude<90 or false,
-			relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,
+			off=off,wellSnapshot=wellSnapshot,dropSnapshot=dropSnapshot,
+			pool=poolCheck,clock=s.clock,relic=slot,reserve=s.reserve,weapon=s.weapon, owned=s.owned, ammo=s.ammo, reloading=s.reloading, shots=shots,
 			optics=gui and gui:FindFirstChild("Dryline optics")~=nil or false,
 		})
 	end
 	dispatch.OnClientEvent:Connect(function(kind,data)
 		if kind=="State" then
-			if data.rows then
+			local before=stream.last
+			local s=Stream.decode(stream,data)
+			-- Periodic snapshots can legitimately coincide with either switch
+			-- or removal. Only count a packet that actually decoded.
+			if s and before and data.full and data.seq%120==0 then
+				for _,b in s.buildings do
+					if b.id==8 and b.off then wellSnapshot=true end
+				end
+				if #before.buildings==2 and #s.buildings==1 then dropSnapshot=true end
+			end
+			if s and before and data.rows then
 				for _,edit in data.rows do
-					if edit[2].id==8 and edit[2].off then rowPatch=true end
+					local prior=before.buildings[edit[1]]
+					if prior and prior.id==8 and prior.uid==edit[2].uid and prior.off~=edit[2].off then rowPatch=true end
 				end
 			end
-			if data.drop then dropped=true end
-			if data.full and data.seq==1 and data.full.town.phase==4 then restored=true end
-			local s=Stream.decode(stream,data)
+			if s and data.drop then dropped=true end
+			if data.full and data.seq==1 and data.full.town.phase==3 then restored=true end
 			if s then protect(sample,s)
 			elseif os.clock()>=requestAt then requestAt=os.clock()+1 dispatch:FireServer("Sync",{}) end
 		elseif kind=="SaveCode" then checkpoint=data
@@ -214,10 +248,12 @@ local function exercise()
 	for pl,s in reports do if s.leader then leader=pl end end
 	assert(leader,"No settlement leader")
 	local first=reports[leader]
-	assert(first.day==1 and first.phase<=2 and first.uid==0,"Expected a fresh Studio campaign")
+	assert(first.day==1 and first.phase==1 and first.uid==0,"Expected a fresh Studio campaign")
 	all("Chosen origins and a dry, unpowered settlement",6,function(s)
         return s.papers==0 and s.deployed and s.settlement=="Coyote Yard" and s.flag==5 and s.power==0 and s.water==0 and s.pop==0 and s.count==0 and s.class==(if s.leader then 3 else 9)
     end)
+	all("Bounded VFX reuse, expiry and teardown",6,function(s) return s.pool end)
+	all("Daylight clock",6,function(s) return s.phase==1 and s.clock>300 and s.clock<=420 end)
 	all("Textured first-person mesh on each client",10,function(s) return s.relic==s.weapon end)
     local catalog=require(rs.Shared.Catalog)
 	local cost=catalog.buildings[1][4]
@@ -242,12 +278,14 @@ local function exercise()
 	local well=reports[leader].well
 	task.wait(.32)
 	signal:FireClient(leader,"Service",{id=well,mode="Toggle"})
-	all("One changed building row reaches every client",6,function(s)
-		return s.rowPatch and s.water==0 and s.well==well and s.uid==builtUid
+	all("Every client receives the well switch",6,function(s)
+		return (s.rowPatch or s.wellSnapshot) and s.off and s.water==0 and s.well==well and s.uid==builtUid
 	end)
 	task.wait(.32)
 	signal:FireClient(leader,"Service",{id=well,mode="Toggle"})
-	all("Staffed well returns without a full refresh",6,function(s) return s.water==4 and s.well==well end)
+	all("Well restored with at least one real row delta per client",6,function(s)
+		return s.rowPatch and not s.off and s.water==4 and s.well==well and s.uid==builtUid
+	end)
     for _,v in workspace.Construction:GetDescendants() do
         if v:IsA("Light") then assert(not v.Enabled,"Powerless fixture lit") end
         if v:IsA("BasePart") then assert(v.Material~=Enum.Material.Neon,"Powerless bulb glowing") end
@@ -257,15 +295,15 @@ local function exercise()
     local phase=reports[leader].phase
 	-- Use the real player vote for all preparation phases. Only the completed
 	-- siege timer below is advanced by Studio's test hook.
-	for nextPhase=phase+1,4 do
+	for nextPhase=phase+1,3 do
 		task.wait(.3)
 		command("Ready")
 		all("Ready vote to phase "..nextPhase,8,function(s)
-			return s.phase==nextPhase and not s.ready and s.votes==0
+			return s.phase==nextPhase and not s.ready and s.votes==0 and s.clock>catalog.seconds[nextPhase]-10 and s.clock<=catalog.seconds[nextPhase]
 		end)
 	end
 	all("Live siege enemy near station",10,function(s)
-		return s.arrival>0 and s.raiders>0 and s.phase==4
+		return s.arrival>0 and s.raiders>0 and s.phase==3
 	end)
 	local remaining=reports[leader].arrival
 	signal:FireClient(leader,"Export",{})
@@ -273,7 +311,7 @@ local function exercise()
 	task.wait(.32)
 	signal:FireClient(leader,"RejoinRaid",{})
 	all("All clients rebase on the saved raid and construction",10,function(s)
-		return s.restored and s.phase==4 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.uid==builtUid and s.visible
+		return s.restored and s.phase==3 and s.arrival==remaining and s.raiders>0 and s.well==well and s.water==4 and s.uid==builtUid and s.visible
 	end)
 	workspace:SetAttribute("AdvancePhase",true)
 	all("Day two income and persistent wall",8,function(s)
@@ -319,10 +357,10 @@ local function exercise()
 		assert(found,"Missing sculpted NPC "..kind)
 	end
 	table.insert(checks,"Curved player outfits and all four regional companions")
-	for phase=2,5 do
+	for phase=2,4 do
 		workspace:SetAttribute("AdvancePhase",true)
 		all("Day two advance "..phase,7,function(s)
-			return if phase==5 then s.day==3 and s.phase==1 else s.day==2 and s.phase==phase
+			return if phase==4 then s.day==3 and s.phase==1 else s.day==2 and s.phase==phase
 		end)
 	end
 	command("Vote",{id=6})
@@ -365,7 +403,7 @@ local function exercise()
 	all("Riders exclude Republic",5,function(s) return s.primary==6 and s.pactVote==0 and s.pacts==32 end)
 	signal:FireClient(leader,"Service",{id=well,mode="Remove"})
 	all("Remove one building and keep its neighbor on every client",6,function(s)
-		return s.dropped and s.well==0 and s.water==0 and s.uid==builtUid and s.visible and s.count==1
+		return (s.dropped or s.dropSnapshot) and s.well==0 and s.water==0 and s.uid==builtUid and s.visible and s.count==1
 	end)
 	task.wait(.32)
 	-- Only the isolated StudioTestService fake clients created by this test.

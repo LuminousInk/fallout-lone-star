@@ -3,14 +3,27 @@
 -- lane is durable. Patrols and zone guards still follow district ownership.
 local Siege={}
 
+function Siege.horns(hp:number,maximum:number):number
+	if hp*4<=maximum then return 3 end
+	if hp*2<=maximum then return 2 end
+	if hp*4<=maximum*3 then return 1 end
+	return 0
+end
+
+-- Spread the remaining queue across the night. A full lane pauses spawning,
+-- and a late wave can run past the clock until every unit has been cleared.
+function Siege.gap(seconds:number,remaining:number):number
+	return math.clamp(seconds/math.max(remaining,1),.6,36)
+end
+
 function Siege.health(t:any,kind:string,row:any,crew:number):number
 	local hp=math.floor(row[1]*(1+math.min(3,(t.day-1)*.041))*({.77,1,1.24})[t.difficulty])
 	if kind=="Warboss" then hp=math.floor(hp*(1+.45*(crew-1))) end
 	return hp
 end
 
-function Siege.capture(s:any,pending:{string},spawnAt:number,now:number):any
-	if s.t.phase~=4 or s.t.won then return nil end
+function Siege.capture(s:any,pending:{string},spawnAt:number,now:number,seconds:number?):any
+	if s.t.phase~=3 or s.t.won then return nil end
 	local live={}
 	for _,e in s.enemies do
 		if e.zone==0 and e.hp>0 then
@@ -19,7 +32,7 @@ function Siege.capture(s:any,pending:{string},spawnAt:number,now:number):any
 		end
 	end
 	return {crew=s.raidPlayers,defeated=s.warlord==true,pending=table.clone(pending),
-		live=live,wait=math.clamp(spawnAt-now,0,3)}
+		live=live,wait=math.clamp(spawnAt-now,0,36),seconds=math.clamp(seconds or 0,0,180)}
 end
 
 -- Reject holes, NaN, invalid kinds and impossible boss states. Rebuild
@@ -40,7 +53,7 @@ local function count(rows:any,limit:number):number
 end
 function Siege.validate(raw:any,t:any,types:any):any
 	if raw==nil then return nil end -- Legacy FLS2 campaigns lack checkpoints.
-	assert(t.phase==4 and not t.won and type(raw)=="table" and type(raw.defeated)=="boolean","raid phase")
+	assert(t.phase==3 and not t.won and type(raw)=="table" and type(raw.defeated)=="boolean","raid phase")
 	local crew=number(raw.crew,1,4,true)
 	local n=count(raw.pending,81)
 	local m=count(raw.live,21) -- up to 18 regular spawns plus three boss calls
@@ -62,7 +75,8 @@ function Siege.validate(raw:any,t:any,types:any):any
 			wait=number(row.wait,0,1.35)}
 	end
 	assert(boss==(if t.day==50 then 1 else 0),"raid boss")
-	return {crew=crew,pending=pending,live=live,defeated=raw.defeated,wait=number(raw.wait,0,3)}
+	return {crew=crew,pending=pending,live=live,defeated=raw.defeated,wait=number(raw.wait,0,36),
+		seconds=if raw.seconds==nil then 0 else number(raw.seconds,0,180)}
 end
 
 function Siege.resume(s:any,raid:any,now:number,vec:any):({string},number)

@@ -252,7 +252,7 @@ local function toggle(page)
 	if desk.page==page then close() else desk.open(page) desk.refresh(state) end
 end
 Placement.start({state=current,send=send,notify=notify,close=close})
-FPS.start({state=current,send=send,blocked=blocked,settings=function() return settings end})
+FPS.start({owner=script,state=current,send=send,blocked=blocked,settings=function() return settings end})
 local pages={N="Folio",B="Build",M="Map",V="Trade",K="Skills",T="Town",P="Pacts",J="Crew",L="Fieldbook"}
 Input:BindActionAtPriority("YardmasterToggle",function(_,phaseKey)
 	if User:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
@@ -283,9 +283,9 @@ end)
 
 local function repaint(s)
 	local p,t=s.p,s.town
-	if t.phase~=4 then table.clear(radioQueue) end
+	if t.phase~=3 then table.clear(radioQueue) end
 	saveWarning.Visible=s.saveLocked==true and not Run:IsStudio()
-	local raid=t.phase==4
+	local raid=t.phase==3
 	local phaseLabel=if raid then ("SIEGE    %d HOSTILES    YARD %d%%"):format(s.arrival,math.ceil(100*t.core/t.maxCore))
 		elseif s.ready or s.votes>0 then ("READY  %d/%d"):format(s.votes,s.electorate or s.players)
 		else string.upper(C.phases[t.phase])
@@ -452,7 +452,7 @@ local function step(dt)
 	if reading then story.frame(cam) end
 	if not ui.Visible then return end
 	stamina.Size=U(FPS.stamina()*.01,0,1,0)
-	local id=if state.town.phase==4 or state.town.phase==3 then 1 else tracking
+	local id=if state.town.phase==3 or state.town.phase==2 then 1 else tracking
 	waypoint.Visible=false
 	local loc=id and (C.locations[id] or C.factions[id-100])
 	if loc then

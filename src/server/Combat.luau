@@ -70,12 +70,14 @@ function Combat.install(s)
   if not e or e.hp<=0 then return end
   e.hp-=n e.m:SetAttribute("Health",math.max(0,e.hp))
   if source then s.emit(source,"Hit",{damage=n,position=e.pos+up*4,kill=e.hp<=0}) end
-  if e.hp>0 then
-   if e.kind=="Warboss" and e.call<3 and e.hp/e.maxHp <= (.99-e.call*.3) then
+  if e.kind=="Warboss" and e.zone==0 then
+   -- Crossing two thresholds in a single hit must still dispatch both calls.
+   local due=Siege.horns(e.hp,e.maxHp)
+   while e.call<due do
     e.call+=1
     local crew={
-     {W.CallTankRats,"Scrap Hauler",V(-102,0,12)},
-     {W.CallStampede,"Patchwork",V(102,0,12)},
+     {W.CallTankRats,"Patchwork",V(-102,0,12)},
+     {W.CallStampede,"Scrap Hauler",V(102,0,12)},
      {W.CallDogBoys,"Howler",V(0,0,105)},
     }
     local call=crew[e.call]
@@ -83,8 +85,8 @@ function Combat.install(s)
     s.enemy(call[2],call[3],0)
     e.m:SetAttribute("AttackAt",workspace:GetServerTimeNow())
    end
-   return
   end
+  if e.hp>0 then return end
   enemies[e.m]=nil
   if e.zone==0 and e.kind=="Warboss" then
    s.warlord=true
@@ -217,7 +219,7 @@ function Combat.install(s)
    local goal=a.home
    if s.t.order==1 and leader then goal=plane(leader.Position)+a.offset
    elseif s.t.order==2 and s.hold then goal=plane(s.hold)+a.offset
-   elseif s.t.order==4 and s.t.phase~=4 then goal=a.home*2.2 end
+   elseif s.t.order==4 and s.t.phase~=3 then goal=a.home*2.2 end
    if dist(goal,a.pos)>3 then move(a,goal,dt) end
    if now>a.cool then
     a.cool=now+1.35

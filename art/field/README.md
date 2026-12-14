@@ -14,10 +14,13 @@ Run from the project root with Blender 5.3 and Node 24. These commands regenerat
 
 ```powershell
 blender --background --factory-startup --python-exit-code 1 --python art/field/export.py
-foreach ($slot in 1..5) { node art/cast/encode.cjs "build/Relic$slot.bin" }
+.\scripts\render-tools.ps1
+.\scripts\bake.ps1
 node art/field/patina.cjs
 node tests/relics.cjs
 ```
+
+The portable Go renderer traces 2,048 occlusion samples per vertex. The [offline plates](../../Concepts/Roundhouse/Bakes/README.md) show the casting alone. The lighting importer rejects changed geometry, topology and materials before encoding any slot. [Baked payload hashes](../../reports/roundhouse-bakes.json) allow comparison with a local run. To compile the render binary for an isolated Linux worker set GOOS to linux, GOARCH to amd64 and CGO_ENABLED to 0, then build art/field/bake.go. The worker needs that executable and the individual exported binary only. Run `./bake Relic1.bin Lit1 2048` for slot one and change both numbers for the remaining slots. Return .bin and .png files to build and run `node art/field/apply.cjs`.
 
 The binary payload holds vertex and triangle counts, a palette and indexed triangles. Positions are signed shorts in units of 1/8192 stud. Per-vertex shading and one shared 256×256 scratch texture add wear. The client builds fixed-topology meshes from the compressed payloads. The active and previous slots share one texture. Denied image allocation leaves the vertex finish intact. Failed mesh allocation leaves the animated native model in place.
 

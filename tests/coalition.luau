@@ -114,7 +114,8 @@ local function vote(member,id) s.manage(member,"Vote",{id=id}) end
 vote("b",4) assert(next(s.votes)==nil)
 for i=1,7 do assert(R.sponsor(t,C.factions[i],p)) end
 vote("b",1) assert(t.faction==0)
-vote("a",4) assert(t.faction==4 and s.converted and next(s.votes)==nil and s.grid.income==80)
+vote("a",4) assert(t.faction==0 and not s.converted and s.votes.a==4 and s.votes.b==1)
+vote("b",4) assert(t.faction==4 and s.converted and next(s.votes)==nil and s.grid.income==80)
 vote("a",1) assert(next(s.votes)==nil)
 for _,i in {5,6,7} do vote("b",i) vote("a",i) end
 assert(R.allyCount(t)==4 and t.faction==4 and s.grid.income==115 and s.grid.power==0 and s.grid.production==1)
@@ -129,7 +130,22 @@ s.runtime.c={deployed=true} s.runtime.d={deployed=true}
 s.people.c=R.player() s.people.d=R.player()
 vote("b",6) vote("c",6)
 assert(s.t.faction==0)
+assert(R.sponsor(s.t,C.factions[5],p) and R.sponsor(s.t,C.factions[4],p))
+vote("a",5) vote("d",4)
+assert(s.t.faction==0) -- Two of four votes cannot carry a split ballot.
 vote("a",6)
 assert(s.t.faction==6 and next(s.votes)==nil)
+s.t=fresh()
+s.votes={}
+s.b={{id=2,tier=1,hp=240,uid=1},{id=4,tier=1,hp=300,uid=2}}
+s.structure=function() end
+for _,id in {1,2} do
+ assert(R.sponsor(s.t,C.factions[id],p))
+ vote("a",id) vote("b",id) vote("c",id)
+ assert(R.allied(s.t,id))
+ if id==1 then assert(s.b[1].hp==336 and s.b[2].hp==300) end
+end
+assert(s.b[1].hp==504 and s.b[2].hp==450)
+assert(R.structureHP(s.t,C.buildings,2,1)==1008 and R.structureHP(s.t,C.buildings,6,1)==260)
 t.won=true assert(not R.available(t,C.factions[7]))
 print("PASS seven leaders, 5040 signing orders, co-op voting, legacy migration, save validation and stacked bonuses")

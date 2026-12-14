@@ -46,13 +46,13 @@ for seed=start,start+count-1 do
    local toggle=buildings[math.random(1,#buildings)]
    toggle.off=not toggle.off
   end
-  for phase=1,4 do
+  for phase=1,3 do
    town.phase=phase
    local g=R.grid(town,buildings,C.buildings,p.stats[5])
    assert(g.power>=g.load and g.staff>=0 and g.staff<=town.pop and g.income>=0)
    assert(g.support<=math.min(g.food,g.beds,g.water))
    if not town.generator then assert(g.power==0) end
-   if phase==4 then
+   if phase==3 then
     town.pop=math.clamp(town.pop+math.clamp(g.support-town.pop,-1,3),0,30)
     maxPopulation=math.max(maxPopulation,town.pop)
    end
@@ -70,4 +70,4 @@ for seed=start,start+count-1 do
  assert(town.day==60 and town.won and not R.finish(town,true,true))
  cap=math.max(maxPopulation,cap)
 end
-print("PASS campaigns",start,count,days,days*4,units,signatures,cap)
+print("PASS campaigns",start,count,days,days*3,units,signatures,cap)

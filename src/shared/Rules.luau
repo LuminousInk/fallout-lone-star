@@ -5,7 +5,7 @@ function R.player():any
  weapon=1,owned=1,mags={10,24,6,16,5},reserve=80,meds=2,armor=false,plates=0,kills=0}
 end
 function R.town():any
- return {day=1,phase=1,core=1200,maxCore=1200,scrap=22,pop=0,faction=0,allies=0,sponsored=0,pactDays=table.create(7,0),claimed={true,false,false,false,false,false,false},
+ return {day=1,cycle=3,phase=1,core=1200,maxCore=1200,scrap=22,pop=0,faction=0,allies=0,sponsored=0,pactDays=table.create(7,0),claimed={true,false,false,false,false,false,false},
   name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
   shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
@@ -30,6 +30,11 @@ function R.blocker(t:any,id:number):number
   if R.allied(t,other) and R.rival(t,other)==id then return other end
  end
  return 0
+end
+function R.structureHP(t:any,rows:any,id:number,tier:number):number
+ local strength=if id<=3 and R.allied(t,1) then 140 else 100
+ local perception=if id<=5 and R.allied(t,2) then 150 else 100
+ return math.floor(rows[id][5]*(100+65*(tier-1))*strength*perception/1000000)
 end
 function R.maxCore(t:any):number
  return (if t.shed then 18 else 12)*(if R.allied(t,1) then 140 else 100)
@@ -60,6 +65,22 @@ function R.origin(p:any,id:number)
  if p.class~=0 or id%1~=0 or id<1 or id>9 then return end
  p.class=id
  if id<=7 then p.stats[id]+=3 p.points-=3 end
+end
+-- The server commits the gift before opening another dialogue. The return
+-- value is an optional map marker, using stable location IDs from FLS2.
+function R.ticket(t:any,p:any,coin:()->number):(boolean,number?)
+ if p.spoken or p.class<1 or p.class>9 or t.won then return false,nil end
+ p.spoken=true
+ if p.class==1 then t.scrap+=12
+ elseif p.class==2 then return true,2
+ elseif p.class==3 then p.meds+=2
+ elseif p.class==4 then p.caps+=40
+ elseif p.class==5 then return true,5
+ elseif p.class==6 then p.reserve+=45
+ elseif p.class==7 then p.caps+=if coin()<.5 then 15 else 65
+ elseif p.class==8 then p.meds+=3
+ else p.plates=math.min(3,p.plates+1) end
+ return true,nil
 end
 function R.capacity(p:any):number return 38+(if p.class==1 then 30 else 0)+p.stats[1]*6+(if p.perks[1] then 40 else 0)+(if p.armor then 70 else 0) end
 function R.health(p:any):number return 88+(if p.class==3 then 45 else 0)+p.stats[3]*9+(if p.perks[4] then 35 else 0) end
@@ -103,7 +124,7 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  local g:any={power=0,load=0,demand=0,water=0,food=if t.shed then 3 else 0,beds=if t.shed then 3 else 0,income=0,active={},counts=table.create(18,0),staff=t.pop}
  local total=table.create(18,0)
  for _,b in buildings do if not b.off then total[b.id]+=b.tier end end
- g.power=if t.generator then math.floor((8+6*total[10]+(if t.phase==4 then 4*total[12] else 5*total[11]))*(1+tech*.04))+(if R.allied(t,5) then 5 else 0) else 0
+ g.power=if t.generator then math.floor((8+6*total[10]+(if t.phase==3 then 4*total[12] else 5*total[11]))*(1+tech*.04))+(if R.allied(t,5) then 5 else 0) else 0
  local queue={}
  for _,b in buildings do if not b.off then table.insert(queue,b) end end
  table.sort(queue,function(a:any,b:any)
@@ -155,7 +176,7 @@ function R.wave(day:number,players:number,wealth:number,difficulty:number?):{str
 end
 function R.finish(t:any,cleared:boolean,warlord:boolean):boolean
  -- The orders can only exist after a clean defense and Bullhorn's defeat.
- if t.won or t.phase~=4 or t.core<=0 or not cleared or (t.day==50 and not warlord) then return false end
+ if t.won or t.phase~=3 or t.core<=0 or not cleared or (t.day==50 and not warlord) then return false end
  if t.day==60 then t.won=true else t.day+=1 end
  t.phase=1
  return true

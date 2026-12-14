@@ -26,7 +26,16 @@ spawnpoint.CanCollide=false spawnpoint.CanQuery=false spawnpoint.Transparency=1 
 function s.int(n,lo,hi) return type(n)=="number" and n>=lo and n<=hi and n%1==0 end
 function s.root(pl) return pl and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart") end
 function s.emit(pl,kind,data) remote:FireClient(pl,kind,data) end
-function s.all(kind,data) remote:FireAllClients(kind,data) end
+function s.all(kind,data)
+ if kind~="Shot" then remote:FireAllClients(kind,data) return end
+ -- Match client visual radii with headroom for latency and camera offset.
+ -- Keep the shooter's acknowledgement even when the endpoint is distant.
+ for pl,q in s.runtime do
+  local root=s.root(pl)
+  if pl==data.player or (q.deployed and root and ((root.Position-data.origin).Magnitude<220
+    or (root.Position-data.position).Magnitude<250)) then s.emit(pl,kind,data) end
+ end
+end
 function s.notice(pl,message) if pl then s.emit(pl,"Notice",message) else s.all("Notice",message) end end
 function s.revive(pl,reset)
  local q=s.runtime[pl]
@@ -59,26 +68,28 @@ local function newPhase(phase,raid)
  s.t.phase=phase
  phaseEnd=os.clock()+C.seconds[phase]
  for _,q in s.runtime do q.ready=false end
- workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==2)
- if phase==4 and raid then
+ workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==1)
+ if phase==3 and raid then
   local now=os.clock()
+  phaseEnd=now+raid.seconds
   siegeQueue,spawnAt=Siege.resume(s,raid,now,V)
   if Party.count(s.runtime)==0 then raidPausedAt=now end
- elseif phase==4 then
+ elseif phase==3 then
   s.raidRadio()
   s.warlord=false
   s.raidPlayers=math.max(1,Party.count(s.runtime))
   siegeQueue=R.wave(s.t.day,s.raidPlayers,#s.b,s.t.difficulty)
   spawnAt=os.clock()
   s.notice(nil,W.NewsSiege)
- elseif phase==3 then s.notice(nil,W.NewsSunset)
- elseif phase==2 then s.notice(nil,W.NewsDaylight) end
+ elseif phase==2 then s.notice(nil,W.NewsSunset)
+ elseif phase==1 then s.notice(nil,W.NewsDaylight) end
  s.regrid()
 end
 local function snapshot()
  local people=table.clone(s.offline)
  for pl,p in s.people do people[tostring(pl.UserId)]=p end
- return {town=s.t,buildings=s.b,people=people,raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or os.clock())}
+ local now=os.clock()
+ return {town=s.t,buildings=s.b,people=people,raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,phaseEnd-now)}
 end
 local busy,canSave=false,false
 local function writeCampaign()
@@ -121,7 +132,7 @@ local function restore(record)
  local raid=record and record.raid
  -- Older FLS2 saves did not record the wave. Give the party the dusk phase
  -- to regroup before determining the size of the replacement wave.
- newPhase(if s.t.phase==4 and not raid then 3 else s.t.phase,raid)
+ newPhase(if s.t.phase==3 and not raid then 2 else s.t.phase,raid)
  s.restocks() s.updateYard()
 end
 local loading=false
@@ -239,7 +250,7 @@ remote.OnServerEvent:Connect(function(pl,action,d)
   if s.identity(s,pl,d) then s.notice(nil,"New colors over "..s.t.name) end
   return sendState(pl)
  end
- if action=="Ready" and not s.t.won and s.t.phase~=4 then
+ if action=="Ready" and not s.t.won and s.t.phase~=3 then
   q.ready=not q.ready
   readyAt=Party.countdown(s.runtime,readyAt,now)
  elseif Studio and pl==s.leader and action=="Export" then
@@ -260,7 +271,7 @@ local function siege(now)
   local a=if kind=="Warboss" then math.pi/2 elseif kind=="Scrap Hauler" then math.pi/2+.38 else math.random()*math.pi*2
   if kind=="Warboss" then s.all("Bullhorn",{speaker="BULLHORN",text=W.BossArrives50}) end
   s.enemy(kind,V(111*math.cos(a),0,111*math.sin(a)),0)
-  spawnAt=now+math.clamp(66/(#siegeQueue+8),.6,3)
+  spawnAt=now+Siege.gap(phaseEnd-now,#siegeQueue)
  end
  if s.t.core<=0 then
   s.t.defeats+=1 s.t.core=720 s.t.scrap=math.max(35,math.floor(s.t.scrap*.7))
@@ -268,7 +279,7 @@ local function siege(now)
   s.clearEnemies(0) table.clear(siegeQueue)
   newPhase(1) s.restocks()
   s.notice(nil,W.NewsDefeat)
- elseif R.finish(s.t,#siegeQueue==0 and s.count(0)==0,s.warlord) then
+ elseif now>=phaseEnd and R.finish(s.t,#siegeQueue==0 and s.count(0)==0,s.warlord) then
   if s.t.won then
    Party.complete(s)
    s.clearEnemies() newPhase(1) s.updateYard()
@@ -283,12 +294,12 @@ local fight,net,autosave=0,0,0
 local function step(dt)
  if loading then return end
  if not next(s.people) then
-  if s.t.phase==4 then raidPausedAt=raidPausedAt or os.clock() end
+  if s.t.phase==3 then raidPausedAt=raidPausedAt or os.clock() end
   phaseEnd+=dt readyAt=nil return
  end
  local deployed=Party.count(s.runtime)>0
  local now=os.clock()
- if s.t.phase==4 then
+ if s.t.phase==3 then
   if not deployed then
    raidPausedAt=raidPausedAt or now
   elseif raidPausedAt then
@@ -300,12 +311,12 @@ local function step(dt)
  end
  if Studio and workspace:GetAttribute("AdvancePhase")==true then
   workspace:SetAttribute("AdvancePhase",false) phaseEnd=now
-  if s.t.phase==4 and s.t.day<50 then s.clearEnemies(0) table.clear(siegeQueue) end
+  if s.t.phase==3 and s.t.day<50 then s.clearEnemies(0) table.clear(siegeQueue) end
  end
  fight+=dt net+=dt autosave+=dt
- if s.t.phase~=4 and not s.t.won then readyAt=Party.countdown(s.runtime,readyAt,now) end
+ if s.t.phase~=3 and not s.t.won then readyAt=Party.countdown(s.runtime,readyAt,now) end
  if not deployed or s.t.won then phaseEnd+=dt
- elseif s.t.phase==4 then siege(now)
+ elseif s.t.phase==3 then siege(now)
  elseif now>=phaseEnd or (readyAt and now>=readyAt) then newPhase(s.t.phase+1) end
  local phase=s.t.phase
  local alpha=math.clamp(1-(phaseEnd-now)/C.seconds[phase],0,1)

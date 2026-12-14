@@ -15,7 +15,7 @@ local env={game={GetService=function(_,k) return services[k] end},script={Parent
 local Saves=luau.load(fs.readFile("src/server/Saves.luau"),{environment=env,debugName="Saves"})()
 local function session(day,crew)
 	local t=R.town()
-	t.day=day t.phase=4
+	t.day=day t.phase=3
 	local s={t=t,raidPlayers=crew,enemies={},runtime={},warlord=false}
 	function s.enemy(kind,pos,zone)
 		local max=Siege.health(t,kind,C.enemies[kind],s.raidPlayers)
@@ -27,13 +27,14 @@ local function session(day,crew)
 	return s
 end
 local function cycle(s,pending)
-	local snap=Siege.capture(s,pending,51.375,50)
+	local snap=Siege.capture(s,pending,51.375,50,104.25)
 	local people={}
 	for i=1,s.raidPlayers do people[tostring(i)]=R.player() end
 	local save={town=s.t,people=people,buildings={},raid=snap}
 	local code,err=Saves.encode(save)
 	assert(code,err)
 	local restored=assert(Saves.decode(code))
+	assert(restored.raid.seconds==104.25)
 	local runtime=session(s.t.day,1)
 	local queue,at=Siege.resume(runtime,restored.raid,100,rb.Vector3.new)
 	assert(runtime.raidPlayers==s.raidPlayers and runtime.warlord==s.warlord)
@@ -66,6 +67,20 @@ local function reject(record,mutate)
 	mutate(data)
 	assert(not Saves.encode(data))
 end
+for legacy=1,4 do
+	local legacyTown=table.clone(save.town)
+	legacyTown.cycle=nil legacyTown.phase=legacy
+	local migrated=Saves.decode(assert(Saves.encode({town=legacyTown,buildings={},people=save.people})))
+	assert(migrated.town.phase==math.max(1,legacy-1) and migrated.town.cycle==3)
+end
+local early=table.clone(save)
+early.raid=table.clone(save.raid)
+early.raid.seconds=nil
+assert(Saves.decode(assert(Saves.encode(early))).raid.seconds==0)
+reject(save,function(r) r.raid.seconds=181 end)
+reject(save,function(r) r.raid.seconds=-1 end)
+reject(save,function(r) r.raid.wait=37 end)
+reject(save,function(r) r.town.cycle=4 end)
 reject(save,function(r) r.raid.crew=5 end)
 reject(save,function(r) r.raid.live[1].kind="Collector" end)
 reject(save,function(r) r.raid.live[1].hp=999999 end)
