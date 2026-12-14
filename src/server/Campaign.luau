@@ -1,0 +1,239 @@
+--!nonstrict
+-- Server-owned settlement state. Clients submit intents, never deltas to balances.
+local SS=game:GetService("ReplicatedStorage").Shared
+local C,R=require(SS.Catalog),require(SS.Rules)
+local Players=game:GetService("Players")
+local Structures=require(script.Parent.Structures)
+local Campaign={}
+local V=Vector3.new
+function Campaign.install(s)
+ local function tierHP(id,tier)
+  return math.floor(C.buildings[id][5]*(1+(tier-1)*.65)*(if s.t.faction==1 and id<=5 then 1.5 else 1))
+ end
+ function s.energy()
+  local tech=0
+  for _,p in s.people do tech=math.max(tech,p.stats[5]+(if p.perks[7] then 6 else 0)) end
+  return R.grid(s.t,s.b,C.buildings,tech)
+ end
+ function s.regrid()
+  s.grid=s.energy()
+  for _,b in s.b do
+   local m=s.models[b.uid]
+   if m then m:SetAttribute("Online",s.grid.active[b.uid]==true) end
+  end
+ end
+ function s.structure(b)
+  local prev=s.models[b.uid]
+  if prev then prev:Destroy() end
+  local m=Structures.create(b.id,CFrame.new(b.x,0,b.z)*CFrame.Angles(0,b.r*math.pi/2,0),b.tier)
+  m.Name=C.buildings[b.id][1]
+  m:SetAttribute("Building",b.uid)
+  m:SetAttribute("Health",b.hp)
+  m:SetAttribute("MaxHealth",tierHP(b.id,b.tier))
+  m.Parent=s.built
+  s.models[b.uid]=m
+ end
+ function s.place(id,x,z,r)
+  s.uid+=1
+  local b={uid=s.uid,id=id,x=x,z=z,r=r,tier=1,hp=tierHP(id,1),off=false}
+  table.insert(s.b,b)
+  s.structure(b)
+  s.regrid()
+  return b
+ end
+ function s.remove(b)
+  local index=table.find(s.b,b)
+  if not index then return end
+  table.remove(s.b,index)
+  s.models[b.uid]:Destroy()
+  s.models[b.uid]=nil
+  s.all("Break",{position=V(b.x,3,b.z)})
+  s.regrid()
+ end
+ function s.damageBuilding(b,n)
+  if not b then
+   s.t.core=math.max(0,s.t.core-n)
+   s.tower:SetAttribute("Health",s.t.core)
+   return
+  end
+  local m=s.models[b.uid]
+  if not m then return end
+  b.hp=math.max(0,b.hp-n)
+  m:SetAttribute("Health",b.hp)
+  if b.hp<=0 then
+    s.notice(nil,C.buildings[b.id][1].." lost • salvage the wreckage")
+    s.t.scrap+=math.ceil(C.buildings[b.id][4]*.2)
+    s.remove(b)
+  elseif b.hp/tierHP(b.id,b.tier)<.45 and not m:FindFirstChildWhichIsA("Smoke",true) and m.PrimaryPart then
+   local smoke=Instance.new("Smoke")
+   smoke.Color=Color3.fromRGB(59,49,43)
+   smoke.Size=6 smoke.Opacity=.32 smoke.Parent=m.PrimaryPart
+   for _,v in m:GetDescendants() do if v:IsA("BasePart") then v.Color=v.Color:Lerp(Color3.fromRGB(45,33,26),.43) end end
+  end
+ end
+ local function cost(pl,p,n)
+  n=R.price(p,n)
+  if p.caps<n then s.notice(pl,"Need "..n.." caps") return false end
+  p.caps-=n return true
+ end
+ function s.spend(pl,n)
+  if s.t.scrap<n then s.notice(pl,"Town needs "..n.." scrap") return false end
+  s.t.scrap-=n return true
+ end
+ function s.deposit(pl)
+  local p=s.people[pl]
+  if not p or p.bag==0 then return end
+  s.notice(pl,"Delivered "..p.bag.." scrap to Dryline")
+  s.t.scrap+=p.bag p.bag=0
+ end
+ function s.award(pl,xp,caps)
+  local p=s.people[pl]
+  if not p then return end
+  p.caps+=caps or 0
+  if R.experience(p,xp) then s.notice(pl,"Level "..p.level.." • press K to improve your character") end
+ end
+ function s.pledge()
+  local counts={0,0,0}
+  local ownerChoice
+  for pl in s.people do
+   local n=s.votes[pl]
+   if not n then return end
+   counts[n]+=1
+   if pl==s.leader then ownerChoice=n end
+  end
+  local mx=math.max(table.unpack(counts))
+  if mx==0 then return end
+  local chosen=if ownerChoice and counts[ownerChoice]==mx then ownerChoice else table.find(counts,mx)
+  s.t.faction=chosen
+  if chosen==1 then
+   for _,b in s.b do if b.id<=5 then b.hp=math.floor(b.hp*1.5) s.structure(b) end end
+   s.hire("Mercenary","Compact Guard",false)
+   s.hire("Mercenary","Compact Guard",false)
+  end
+  s.regrid()
+  s.notice(nil,"Alliance sealed • "..C.factions[chosen].name)
+  for pl in s.people do s.award(pl,90,40) end
+ end
+ local function repair(pl,b)
+  local mx=if b then tierHP(b.id,b.tier) else s.t.maxCore
+  local hp=if b then b.hp else s.t.core
+  if hp>=mx then return s.notice(pl,"Already at full strength") end
+  local price=math.ceil((mx-hp)/28)
+  if s.spend(pl,price) then
+   if b then b.hp=mx s.structure(b) else s.t.core=mx s.tower:SetAttribute("Health",mx) end
+   s.notice(pl,"Restored • "..price.." scrap spent")
+  end
+ end
+ function s.manage(pl,act,d)
+  local t,p,q=s.t,s.people[pl],s.runtime[pl]
+  local root=s.root(pl)
+  if not root then return end
+  local home=root.Position.Magnitude<90
+  local id=d.id
+  if act=="Stat" and C.stats[id] and p.points>0 and p.stats[id]<10 then
+   p.points-=1 p.stats[id]+=1 s.regrid()
+   if id==3 then q.hp+=9 end
+  elseif act=="Perk" and C.perks[id] and p.perkPoints>0 and not p.perks[id] then
+   -- Stored as a dense vector so JSON never changes numeric keys.
+   p.perkPoints-=1 p.perks[id]=true
+   if id==4 then q.hp+=35 end
+  elseif act=="Order" and C.orders[id] then
+   t.order=id s.hold=root.Position s.notice(nil,"Squad • "..C.orders[id])
+  elseif act=="Job" and C.jobs[id] then
+   t.job=id s.regrid() s.notice(nil,"Priority • "..C.jobs[id])
+  elseif act=="Recipe" and C.recipes[id] then t.recipe=id
+  elseif act=="Vote" and C.factions[id] and t.faction==0 then
+   if t.day<3 then return s.notice(pl,"Pledges open on day 3") end
+   local i=C.factions[id].target
+   if not t.claimed[i] then return s.notice(pl,"Secure "..C.locations[i].name.." first") end
+   s.votes[pl]=id s.pledge()
+  elseif act=="Med" and p.meds>0 and q.hp<R.health(p) then
+   p.meds-=1 q.hp=math.min(q.hp+(if p.perks[10] then 110 else 55),R.health(p))
+   s.notice(pl,"Field kit applied")
+  elseif act=="Travel" and C.locations[id] and t.claimed[id] and t.phase~=4 and not q.car then
+   local loc=C.locations[id]
+   if os.clock()-(q.travel or -30)<15 then return s.notice(pl,"Route cooling down") end
+   q.travel=os.clock()
+   pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 7)))
+  elseif not home then
+   if table.find({"Buy","Build","Service","Repair","Forge","Armor","Sell","Recruit"},act) then s.notice(pl,"Return to Dryline Station") end
+  elseif act=="Build" and C.buildings[id] and #s.b<90 then
+   if not s.int(d.x,-74,74) or not s.int(d.z,-74,74) or not s.int(d.r,0,3) then return end
+   local ok,why=R.legal(C.buildings,s.b,id,d.x,d.z,d.r)
+   if not ok then return s.notice(pl,why) end
+   local w,h=R.dim(C.buildings[id],d.r)
+   for other in s.people do
+    local rr=s.root(other)
+    if rr and math.abs(rr.Position.X-d.x)<w/2+1 and math.abs(rr.Position.Z-d.z)<h/2+1 then return s.notice(pl,"Player inside footprint") end
+   end
+   if s.spend(pl,R.cost(p,C.buildings[id][4])) then
+    s.place(id,d.x,d.z,d.r)
+    s.award(pl,9,0)
+    s.notice(pl,C.buildings[id][1].." built")
+   end
+  elseif act=="Repair" then repair(pl,nil)
+  elseif act=="Service" then
+   for _,b in s.b do if b.uid==id then
+    if d.mode=="Repair" then repair(pl,b)
+    elseif d.mode=="Toggle" then b.off=not b.off
+    elseif d.mode=="Upgrade" and b.tier<3 and s.spend(pl,C.buildings[b.id][4]*b.tier) then
+      b.tier+=1 b.hp=tierHP(b.id,b.tier) s.structure(b)
+    elseif d.mode=="Remove" and pl==s.leader then t.scrap+=math.floor(C.buildings[b.id][4]*.5) s.remove(b) end
+    s.regrid() break
+   end end
+  elseif act=="Buy" then
+   if id==1 and cost(pl,p,22) then p.reserve+=45
+   elseif id==2 and cost(pl,p,18) then p.meds+=1
+   elseif id==3 and cost(pl,p,35) then t.scrap+=18
+   elseif id==4 and p.owned<5 and cost(pl,p,C.weapons[p.owned+1].cost) then p.owned+=1 s.notice(pl,C.weapons[p.owned].name.." acquired • press "..p.owned)
+   elseif id==5 and #t.crew<8 and cost(pl,p,70) then s.hire("Mercenary","Contract guard",true)
+   elseif id==6 and p.plates<3 and cost(pl,p,105) then p.plates+=1
+   else return end
+   s.notice(pl,"Trade complete")
+  elseif act=="Sell" and s.spend(pl,10) then p.caps+=15+p.stats[4]
+  elseif act=="Recruit" and C.locations[id] and t.claimed[id] and C.locations[id].ally then
+    local loc=C.locations[id]
+    for _,member in t.crew do if member.kind==loc.ally then return end end
+    if #t.crew<8 and cost(pl,p,40) then s.hire(loc.ally,loc.person,false) s.notice(nil,loc.person.." joined the crew") end
+  elseif act=="Forge" then
+   if s.grid.counts[17]==0 then return s.notice(pl,"Requires a powered, staffed equipment forge") end
+   if not t.frame then return s.notice(pl,"Recover the Atlas frame at Facility 19") end
+   if t.frameTier<3 and s.spend(pl,30+t.frameTier*20) then t.frameTier+=1 p.armor=true s.notice(nil,"Atlas frame • tier "..t.frameTier) end
+  elseif act=="Armor" and t.frameTier>0 then p.armor=not p.armor end
+ end
+ function s.dawn()
+  local t=s.t
+  local g=s.grid
+  t.day+=1
+  t.pop=math.clamp(t.pop+(if g.support<t.pop then -1 else math.min(g.support-t.pop,if t.faction==3 then 2 else 1)),1,30)
+  local scavengers=if t.order==4 then #t.crew*5 else 0
+  t.scrap+=10+scavengers+(if t.claimed[4] then 20 else 0)
+  local tech=1
+  local chief=s.people[s.leader]
+  for _,p in s.people do tech=math.max(tech,1+p.stats[5]*.05+(if p.perks[7] then .4 else 0)) end
+  local mult=g.production*tech*(if t.claimed[5] then 1.3 else 1)
+  for pl,p in s.people do
+   p.reserve+=math.floor(g.counts[16]*30*mult)
+   p.meds+=g.counts[15]
+   local forge=g.counts[17]
+   if forge>0 then
+    if t.recipe==1 then p.reserve+=math.floor(20*mult*forge)
+    elseif t.recipe==2 then p.owned=math.min(5,p.owned+1)
+    else p.plates=math.min(3,p.plates+1) end
+   end
+   s.award(pl,85,35+g.income)
+   s.runtime[pl].hp=R.health(p)
+  end
+  for i=#t.crew,1,-1 do
+   local member=t.crew[i]
+   if member.paid then
+    if chief and chief.caps>=12 then chief.caps-=12 else table.remove(t.crew,i) s.notice(nil,"An unpaid guard has left") end
+   end
+  end
+  s.resetCrew()
+  s.restocks()
+  s.regrid()
+  s.notice(nil,(if t.day==6 then "Pipeline restored • endless survival" else "Day "..t.day.." • Dryline stands").."   +"..(35+g.income).." caps")
+ end
+end
+return Campaign
