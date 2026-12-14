@@ -90,7 +90,7 @@ local function snapshot()
  for pl,p in s.people do people[tostring(pl.UserId)]=p end
  local now=os.clock()
  local remaining=math.clamp(phaseEnd-now,0,C.seconds[s.t.phase])
- return {yardLayout=1,freight=true,town=s.t,buildings=s.b,people=people,stock=s.stock,
+ return {yardLayout=2,freight=true,town=s.t,buildings=s.b,people=people,stock=s.stock,
   preparation=if s.t.phase~=3 and not s.t.won then remaining else nil,
   raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or now,remaining)}
 end

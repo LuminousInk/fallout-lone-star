@@ -1,5 +1,7 @@
 # The Roundhouse
 
+These are earlier construction views. [See the current concrete shed, tracks and workshop](Freight.md).
+
 Nine bays follow a half circle around a flooded turntable. Together they cover **30,660 square studs**. No. 6 sits in the center, with the workshop on its left and the first three bunks on its right as you cross the bridge. The engine stays in the shed.
 
 ![The flooded turntable, radial tracks and the orange locomotive](pitHero.jpg)

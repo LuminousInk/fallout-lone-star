@@ -21,7 +21,7 @@ When the bombs fell, subterranean shale and crude seams ignited beneath the dry 
 ## 2. THE HUB: THE ROUNDHOUSE & LOCOMOTIVE NO. 6
 
 ### 2.1 Frostpunk-Style Reactor Progression
-The Roundhouse is a brick Santa Fe freight depot at the center of the basin, built long before the bombs and patched since. Locomotive No. 6 fills the middle bay, a stationary orange giant of a pre-war nuclear engine that will never roll again. Her reactor still keeps a pulse. Nine bays curve around a broad turntable. Murky water fills the pit below its empty bridge. The workshop crowds one side of her and the bunks the other. Every wall and wire the crew adds grows outward from her wheels.
+The Roundhouse is a reinforced concrete Santa Fe freight depot at the center of the basin, built long before the bombs and patched since. Locomotive No. 6 fills the middle bay, a stationary orange giant of a pre-war nuclear engine that will never roll again. Her reactor still keeps a pulse. Nine bays curve around a broad turntable. Murky water fills the pit below its empty bridge. The workshop crowds one side of her and the bunks the other. Every wall and wire the crew adds grows outward from her wheels.
 
 Players name the settlement and design its flag. The Roundhouse remains the name of the depot. The yard starts without water or electricity. Overturned railcars form a broken semicircle around the outer tracks. Crews can move shipping containers to close gaps. Standing water in the pit cannot supply the settlement. The first well still has to be built.
 
@@ -46,7 +46,7 @@ On **Day 50**, after killing **Warboss Bullhorn** and prying open the steel disp
 
 | Region | Coordinates | Terrain & Pre-War Purpose | Controlling Faction | Strategic Unlock |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. The Roundhouse** | `(0, 0)` | Brick rail depot & freight switchyard | Player Crew & **Ticket** | Locomotive No. 6 Reactor & Shed 9 |
+| **1. The Roundhouse** | `(0, 0)` | Concrete roundhouse, parallel sidings & freight switchyard | Player Crew & **Ticket** | Locomotive No. 6 Reactor & Shed 9 |
 | **2. Perdido Refinery** | `(220, 110)` | Landlocked Poseidon petrochemical cracking plant over a boiling tar crater | **Ordo Machina** (INT) | Locomotive Governor, Plasma Grid, 2x Factory Output |
 | **3. Mission San Saba** | `(-190, -100)` | 18th-century limestone Spanish mission with steel blast-shutters | **Sisters of the Dusk Bell** (END) | Field Hospital, Med-Kits, Dusk Bell Sisters |
 | **4. Wattz Distribution** | `(155, -180)` | Pristine pre-war consumer electronics warehouse & showroom | **Wattz Region 6** (CHA) | Daily Cap Dividends, Friendly Repo-Patrols, Laser Turrets |

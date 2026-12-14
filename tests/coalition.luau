@@ -197,10 +197,19 @@ for i,b in moved.buildings do
  assert(b.uid==src.uid and b.id==src.id and b.tier==src.tier and b.hp==src.hp and b.r==src.r)
  assert(not R.yardObstacle(b.x,b.z,R.dim(C.buildings[b.id],b.r)))
 end
-assert(moved.buildings[1].off and moved.yardLayout==1)
+assert(moved.buildings[1].off and moved.yardLayout==2)
 assert(Saves.decode(assert(Saves.encode(moved))).buildings[1].z==moved.buildings[1].z)
 before.yardLayout=1
 assert(not Saves.encode(before))
+local displaced=table.clone(town)
+displaced.day=45 displaced.reactorTier=4
+local oldLayout={yardLayout=1,freight=true,town=displaced,people={},buildings={
+ {uid=1,id=20,tier=1,x=-79,z=72,r=1,rev=3,hp=212,off=false},
+}}
+local recovered=assert(Saves.decode(assert(Saves.encode(oldLayout))))
+assert(recovered.buildings[1].rev==4 and recovered.buildings[1].hp==212 and recovered.yardLayout==2)
+assert(not R.inWreck(recovered.buildings[1].x,recovered.buildings[1].z,6,14))
+oldLayout.yardLayout=2 assert(not Saves.encode(oldLayout))
 -- Run the real tow and damage paths with a model stand-in. A transfer moves
 -- only this model. Checks must also reject an old revision after an import.
 s.t=fresh() s.b={} s.uid=0 s.models={} s.cars={} s.enemies={}

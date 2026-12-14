@@ -156,14 +156,23 @@ end
 -- The rolling stock lies tangent to a broken semicircle. The box test uses
 -- both sets of axes, so a diagonal car does not reserve an entire square.
 R.wrecks={}
+R.oldWrecks={}
 for i,degrees in {9,45,63,101,119,137,172} do
  local r=if i%2==1 then 90 else 87
  local a=math.rad(degrees)
- table.insert(R.wrecks,table.freeze({x=r*math.cos(a),z=r*math.sin(a),angle=-a,cos=math.cos(a),sin=math.sin(a)}))
+ local car=table.freeze({x=r*math.cos(a),z=r*math.sin(a),angle=-a,cos=math.cos(a),sin=math.sin(a)})
+ table.insert(R.oldWrecks,car)
+ -- The two cars at the throat are on their sides along the siding.
+ -- Leave the full width of the through track open at both ends.
+ if i==2 or i==6 then
+  car=table.freeze({x=if i==2 then 69 else -69,z=69,angle=-math.pi/2,cos=0,sin=1})
+ end
+ table.insert(R.wrecks,car)
 end
 table.freeze(R.wrecks)
-function R.inWreck(x:number,z:number,w:number,d:number):boolean
- for _,v in R.wrecks do
+table.freeze(R.oldWrecks)
+function R.inWreck(x:number,z:number,w:number,d:number,prior:boolean?):boolean
+ for _,v in (if prior then R.oldWrecks else R.wrecks) do
   local dx,dz=x-v.x,z-v.z
   local c,s=math.abs(v.cos),math.abs(v.sin)
   if math.abs(dx)<w/2+6*c+12.3*s and math.abs(dz)<d/2+6*s+12.3*c

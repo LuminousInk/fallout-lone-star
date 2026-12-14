@@ -181,7 +181,7 @@ function Frontier.install(s)
  end
  s.exitCar=leave
  for i,k in {"Buggy","Truck"} do
-  local pos=V(if i==1 then -32 else 32,0,38)
+  local pos=V(if i==1 then -32 else 32,0,if i==1 then 38 else 36)
   local m=prop(k,pos)
   local car={name=k,m=m,home=CFrame.new(pos),cf=CFrame.new(pos),turn=0,speed=0,throttle=0,fuel=100,condition=100,cargo=0}
   table.insert(cars,car)

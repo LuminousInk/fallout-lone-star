@@ -2,9 +2,9 @@
 
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 
-[World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [The flooded turntable](Concepts/Roundhouse/Dock.md) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
+[World, story, dialogue and mechanics](docs/Lone-Star-World-Book.md) · [First-person gallery](Concepts/Roundhouse/FieldKit.md) · [Characters and pacts](Concepts/Roundhouse/Cast.md) · [Map](Concepts/Roundhouse/map2.png) · [Rail yard and workshop](Concepts/Roundhouse/Freight.md) · [Staffed plots](Concepts/Roundhouse/Plots.md) · [Bullhorn and the Ironhides](Concepts/Roundhouse/ironhides.png) · [Development plan](docs/ROUNDHOUSE.md)
 
-The [December 14 world bible](docs/Lone-Star-World-Book.md) now includes the human Sisters of the Dusk Bell, the ghoul-run Sinkhole Syndicate and the new center dock. The [smaller dialogue window](Concepts/Roundhouse/ticketCompact.jpg) is in the build. The [nine-bay shed and flooded turntable](Concepts/Roundhouse/Dock.md) are in the playable place. The revised factions are still in development. Earlier galleries show historical builds.
+The [December 14 world bible](docs/Lone-Star-World-Book.md) now includes the human Sisters of the Dusk Bell, the ghoul-run Sinkhole Syndicate and the new center dock. The [smaller dialogue window](Concepts/Roundhouse/ticketCompact.jpg) is in the build. The [concrete shed, switch tracks and first-person workshop](Concepts/Roundhouse/Freight.md) are in the playable place. The revised factions are still in development. Earlier galleries show historical builds.
 
 ## Play
 
@@ -15,7 +15,11 @@ Open **FalloutLoneStar-Roundhouse.rbxl** in Roblox Studio and press Play. Use th
 3. Find the governor at Poseidon Oil’s Perdido Refinery to the southeast. Cross the turntable bridge to the center bay. Stand at the socket on your right as you face [No. 6](Concepts/Roundhouse/Dock.md). Hold E to install it. This brings base power to 12 MW. The engine stays put.
 4. Secure districts, build housing and production, recruit help and vote on up to four pacts. Survive all 60 sieges. The log shows the crew's decisions and a short ending.
 
-In **Build**, select **Tow** beside the coordinates of either existing freight container, rotate with **R**, then click an open spot. Towing costs no scrap. The starting work area for freight extends to 55 studs. The building radius overtakes it once the governor is installed. The turntable has eight ramps for anyone who slips into the water.
+**Press B for the first-person workshop.** Stay on foot, move with WASD and aim at the ground. Q and E cycle groups. The number keys 1–5 jump to a group. Scroll or use the arrow keys to change the selected piece. R rotates the preview and left click places it. Press B again to put the workshop away.
+
+On a gamepad, press **D-pad up** for the workshop. The bumpers change groups, D-pad left and right cycle pieces, X rotates, the right trigger places and B exits. On touchscreens use **Build**, then tap the group and adjacent names. Touch controls are pending a device test.
+
+For freight, press **5** in the workshop, check the coordinates to select a container, then aim where it should go. Towing costs no scrap. The starting work area for freight extends to 55 studs. The building radius overtakes it once the governor is installed. The turntable has eight ramps for anyone who slips into the water.
 
 **Set a crew to work.** Open **Yard** with **T** and scroll to a home, water supply, greenhouse or shop. Choose **Assign worker**. One settler brings the building to tier 2 in two working dawns, then tier 3 in three more. A shop uses its regular operator. Other projects use idle residents. Keep the building online and at least half repaired. You can queue work before anyone arrives, release the worker without losing progress, or pay scrap to finish the current tier immediately.
 
@@ -25,13 +29,13 @@ From day 3, secure the district and meet the leader with the matching attribute 
 
 With two pacts and a staffed, powered equipment forge, the leader can open Yard at home and spend 60 scrap on the Alloy Core. On day 45 or later the next upgrade costs 90 scrap. The build radius grows from 25 to 45, 70, 95 and finally 120. The entire building has to fit inside the ring.
 
-**Power.** No. 6 serves buildings within 44 m of the turntable center. Open Build to place a 5-scrap relay pole. A pole in range extends service by 36 m. Its two upgrades extend that to 44 and 52 m. Follow the colored lines before placing a workshop. The survey estimates both the current and night loads. Solar panels stop at night and battery banks come on. Yard shows which buildings need power, a connection or a worker.
+**Power.** No. 6 serves buildings within 44 m of the turntable center. Open Build to place a 5-scrap relay pole. A pole in range extends service by 36 m. Its two upgrades extend that to 44 and 52 m. Follow the colored lines before placing a workshop. The workshop estimates both the current and night loads. Solar panels stop at night and battery banks come on. Yard shows which buildings need power, a connection or a worker.
 
 A broken or disabled relay can strand a whole branch. Build a second route or replace the pole to reconnect it. The manual well still works during an outage. Towns from earlier versions keep their buildings and may need new relays for distant workshops.
 
 Daylight lasts seven minutes and dusk lasts 90 seconds. Unanimous readiness skips either phase. Siege arrivals span three minutes. The crew has to clear the last hostile before dawn.
 
-Tab opens the wrist device. M shows the map, T the yard, B construction, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out. X toggles equipment inspection.
+Tab opens the wrist device. M shows the map, T the yard, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out of the wrist device. X toggles equipment inspection.
 
 **Saving** — In Studio, export a code from Guide and keep it before stopping play. Restore from that same panel after signing on. Roundhouse codes begin with FLS2. New mid-raid codes keep the remaining enemies and original party scaling. Older mid-raid codes return to dusk on that day because they lack a record of the remaining wave. The alpha uses a separate format. Published sessions have a separate datastore which has not yet been tested against a live Roblox backend.
 

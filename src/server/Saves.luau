@@ -214,9 +214,9 @@ end
 
 local function clean(record: any): any
 	check(type(record) == "table", "record")
-	check(record.yardLayout==nil or record.yardLayout==1,"yard layout")
+	check(record.yardLayout==nil or record.yardLayout==1 or record.yardLayout==2,"yard layout")
 	local moving = {}
-	local out: any = { yardLayout=1, town = town(record.town), people = {}, buildings = {} }
+	local out: any = { yardLayout=2, town = town(record.town), people = {}, buildings = {} }
 	check(record.freight==nil or record.freight==true,"freight version")
 	out.freight=record.freight
 	out.raid = Siege.validate(record.raid, out.town, Catalog.enemies)
@@ -274,6 +274,20 @@ local function clean(record: any): any
 			-- boundary without raising the limit for any new construction.
 			valid=Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r)
 			b.legacy=true
+		end
+		if not valid and record.yardLayout==1 then
+			-- Only the two side cars moved. Do not accept any old footprint
+			-- that would already have been blocked in layout 1.
+			local w,d=Rules.dim(Catalog.buildings[b.id],b.r)
+			if Rules.inWreck(b.x,b.z,w,d) and not Rules.inWreck(b.x,b.z,w,d,true) and not Rules.inDock(b.x,b.z,w,d) then
+				local limit=if cargo then Rules.towRadius(out.town) else Rules.radius(out.town)
+				valid=Rules.legal(Catalog.buildings,out.buildings,b.id,b.x,b.z,b.r,limit,nil,nil,true)
+				if valid then
+					b.move=true
+					if cargo then b.rev+=1 end
+					table.insert(moving,b)
+				end
+			end
 		end
 		if not valid and not cargo and record.yardLayout==nil then
 			local w,d=Rules.dim(Catalog.buildings[b.id],b.r)

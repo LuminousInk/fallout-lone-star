@@ -416,7 +416,7 @@ end
 local function railroad(root)
 	local m=model(root,"Abandoned westbound")
 	for side=-1,1,2 do
-		local route=F(side*76,0,12)
+		local route=F(side*76,0,56)
 		local function from(x,y,z) return route*F(side*x,y,z) end
 		for k=1,156 do
 			if k%11==0 or k%27==0 then continue end
@@ -442,7 +442,7 @@ local function railroad(root)
 		end
 		local prev
 		for i=0,9 do
-			local f=from(14+41*i,0,-12)*A(0,n(-.08,.08),n(-.19,.19))
+			local f=from(14+41*i,0,-25)*A(0,n(-.08,.08),n(-.19,.19))
 			local broken=i%4==3
 			local here=telegraph(m,f,if broken then n(4,8) else n(14,17),broken)
 			if prev and here then wire(m,prev,here,n(2,5))

@@ -6,6 +6,7 @@ local pi=math.pi
 local rgb=Color3.fromRGB
 local rust,orange,rail,steel,brick,ash,cream,tar,green=rgb(112,54,31),rgb(168,83,43),rgb(73,65,55),rgb(97,103,94),rgb(129,67,48),rgb(122,108,90),rgb(211,184,126),rgb(43,40,36),rgb(55,80,72)
 local M=Enum.Material
+local cement,grout,spall=rgb(160,147,123),rgb(91,82,70),rgb(119,108,89)
 local function folder(root,name)
  local f=Instance.new("Folder") f.Name=name f.Parent=root return f
 end
@@ -159,6 +160,91 @@ function Yard.engine(train,live,boost,body)
  local lens=cyl(live,"Pilot lamp",body*F(0,14.28,27.66)*along,.23,2.24,cream,M.Neon)
  local lamp=Instance.new("PointLight") lamp.Brightness=1.42 lamp.Range=30 lamp.Color=cream lamp.Enabled=false lamp.Parent=lens
 end
+-- Main and sidings use analytic center lines. Offset each rail along
+-- the normal at BOTH ends, so adjacent chords share their actual endpoints.
+function Yard.tracks(root)
+ local yard=folder(root,"Freight ladder")
+ local function road(name,sample,segments,length,branch,wide)
+  local g=folder(yard,name)
+  local function frame(u)
+   local x,z,dx,dz=sample(u)
+   return F(V(x,0,z),V(x+dx,0,z+dz))
+  end
+  local function edge(a,b,key)
+   local p,q=a.Position,b.Position
+   part(g,key,F((p+q)*.5,q),.29,.21,(q-p).Magnitude+.021,steel,M.Metal)
+  end
+  for i=1,segments do
+   local a,b=frame((i-1)/segments),frame(i/segments)
+   local p,q=a.Position,b.Position
+   local len=(p-q).Magnitude
+   if not branch or i>3 then
+    local stone=if wide then rgb(110,90,68) elseif i%2==0 then rgb(103,87,70) else rgb(109,93,71)
+    part(g,"Ballast",F((p+q)*.5,q)*F(0,.026,0),if wide then 15.5 else 8.24,.144,len+(if segments>1 then .57 else 0),stone,M.Pebble)
+   end
+   for _,side in {-1,1} do
+    for _,gauge in (if wide then {2.2,6.27} else {2.2}) do
+     local off=F(gauge*side,.29,0)
+     edge(a*off,b*off,if gauge==2.2 then "Rail" else "Heavy rail")
+    end
+   end
+  end
+  local ties=math.ceil(length/2.25)
+  for k=0,ties-1 do
+   local u=(k+.5)/ties
+   if branch and u<.32 then continue end
+   local cf=frame(u)
+   part(g,"Tie",cf*F(0,.139,0),if wide then 14.32 else 6.91,.19,.66,if k%4==0 then rust else rail,M.Wood)
+   if k%3==1 and (wide or segments>1) then
+    for _,side in {-1,1} do part(g,"Chair",cf*F(side*2.2,.243,0),.86,.105,.47,tar,M.Metal) end
+   end
+  end
+ end
+ local function straight(name,x0,x1,z)
+  road(name,function(u) return x0+(x1-x0)*u,z,x1-x0,0 end,1,math.abs(x1-x0))
+ end
+ straight("Through line",-76,76,56)
+ -- From the frozen bridge, a straight lead eases into the east main
+ -- at the tangent. The two outer rails end at the old heavy transfer stop.
+ road("Apron",function(u) return 0,1+20*u,0,1 end,1,20,false,true)
+ road("Shop lead",function(u)
+  local a=u*pi/2
+  return 35*(1-math.cos(a)),21+35*math.sin(a),math.sin(a),math.cos(a)
+ end,22,35*pi/2,false,true)
+ for _,s in {-1,1} do
+  part(yard,"Gauge stop",F(35.42,.52,56+s*6.27),1.13,.96,.84,rust)
+ end
+ local function lever(x,z,side)
+  local cf=F(x,0,z)
+  part(yard,"Switch plate",cf*F(0,.21,side*4.26),1.38,.25,3.42,rail,M.Metal)
+  part(yard,"Throw bar",cf*F(0,.28,side*1.77),.18,.14,6.8,rust)
+  part(yard,"Switch stand",cf*F(0,1.51,side*5.28),.25,2.97,.25,steel)
+  part(yard,"Blade marker",cf*F(0,2.58,side*5.28)*A(0,.56,0),1.61,.74,.16,orange,M.Metal)
+ end
+ local function turnout(name,start,finish,z,offset)
+  road(name,function(u)
+   local x=start+(finish-start)*u
+   return x,z+offset*u*u*(3-2*u),finish-start,offset*6*u*(1-u)
+  end,14,math.abs(finish-start)+2,true)
+  lever(start,z,-math.sign(offset))
+ end
+ lever(35,56,1)
+ turnout("West points",-169,-109,56,13)
+ turnout("East points",169,109,56,13)
+ straight("Passing loop",-109,109,69)
+ turnout("Sorting points",-104,-48,69,13)
+ straight("Classification",-48,92,82)
+ turnout("Storage points",-43,13,82,13)
+ straight("Storage",13,80,95)
+ turnout("Team track points",-139,-84,56,-13)
+ straight("Team track",-84,-53,43)
+ for _,v in {{92,82},{80,95},{-53,43}} do
+  local f=F(v[1],0,v[2])
+  part(yard,"Buffer beam",f*F(0,1.94,0),.78,.98,6.27,rust)
+  for _,side in {-1,1} do part(yard,"Stop",f*F(-.71,1.17,2.2*side)*A(0,0,-.69),.46,2.68,.44,rail) end
+ end
+end
+
 function Yard.build(root,layout,preview)
  local m=Instance.new("Model") m.Name="Roundhouse" m.Parent=root
  local hub=folder(m,"Turntable")
@@ -174,18 +260,7 @@ function Yard.build(root,layout,preview)
  local function radial(deg,r)
   return F(0,0,-44)*A(0,math.rad(deg),0)*F(0,0,-r)
  end
- local function track(cf,len,approach)
-  local parent=if approach then bay else hub
-  for z=-len*.5+1,len*.5,2.15 do
-   part(parent,"Split tie",cf*F(0,.07,z),6.4,.16,.57,rail,M.Wood)
-  end
-  for _,x in {-2.2,2.2} do
-   part(parent,"Web",cf*F(x,.23,0),.18,.22,len,rust)
-   part(parent,"Rail",cf*F(x,.32,0),.27,.1,len,steel,M.Metal)
-  end
- end
- track(F(0,0,12)*A(0,pi/2,0),152,true)
- track(F(0,0,6),11,true)
+ Yard.tracks(m)
  local flat=A(0,0,pi/2)
  local pitZ=-44
  local function spoke(i,r) return radial(-20*i,r) end
@@ -291,18 +366,29 @@ function Yard.build(root,layout,preview)
     if s==1 and i~=4 then continue end
     local h=if i>0 then (if i==1 then 29 elseif i==2 then 23 else 19) else height
     local anchor=at(edge,0,r)*A(0,-s*pi/18,0)
-    local width=if k==0 then 1.72 else 1.32
-    part(bay,"Pier",anchor*F(0,3.29,0),width+.36,6.07,width+.53,brick,M.Brick,true)
-    part(bay,"Capstone",anchor*F(0,6.44,0),width+.65,.46,width+.67,ash,M.Concrete)
-    part(bay,"Column",anchor*F(0,3.25+h/2,0),width*.62,h-6,width*.69,rail,M.Metal,true)
+    local width=if k==0 then 3.52 elseif k==4 then 3.01 else 2.54
+    local depth=width+.63
+    part(bay,"Pier",anchor*F(0,h*.5,0),width,h,depth,if (i+k)%3==0 then spall else cement,M.Concrete,true)
+    part(bay,"Plinth",anchor*F(0,1.93,0),width+.49,3.47,depth+.44,grout,M.Concrete,true)
+    part(bay,"Capstone",anchor*F(0,3.87,0),width+.76,.47,depth+.69,ash,M.Concrete)
+    part(bay,"Capital",anchor*F(0,h-1.81,0),width+.98,3.38,depth+1.07,spall,M.Concrete)
     if k==0 then
-     part(bay,"Front brick",anchor*F(0,3.44+h/2,.43),width,h-6,width*.77,brick,M.Brick)
-     part(bay,"Cornice",anchor*F(0,h-.22,0),width+.54,.63,width+.48,ash,M.Concrete)
+     for y=6,h-4,4.2 do
+      part(bay,"Formwork joint",anchor*F(0,y,depth/2),width-.03,.068,.06,grout,M.Concrete)
+     end
+     for _,q in {-1,1} do
+      part(bay,"Pilaster",anchor*F(q*(width/2-.24),h/2,depth/2),.49,h-.6,.43,cement,M.Concrete)
+     end
+     part(bay,"Cornice",anchor*F(0,h-.22,0),width+1.56,1.01,depth+1.46,cement,M.Concrete)
+     part(bay,"Scuff plate",anchor*F(0,2.26,depth/2+.24),width-.47,1.88,.18,tar,M.Metal)
+     for q=-1,1 do
+      part(bay,"Worn stripe",anchor*F(q*.82,2.26,depth/2+.35)*A(0,0,-.44),.42,1.76,.07,orange,M.Metal)
+     end
     end
     if k<4 then
-     part(bay,"Tie beam",anchor*F(0,h-.33,-11.67),.76,.66,23.47,rail)
+     part(bay,"Tie beam",anchor*F(0,h-.33,-11.67),1.86,2.26,23.47,spall,M.Concrete)
      if i==-4 or (i==4 and s==1) then
-      if k~=1 and k~=3 then part(bay,"End walls",anchor*F(0,5.05,-11.67),1,9.61,23.6,brick,M.Brick,true) end
+      if k~=1 and k~=3 then part(bay,"End walls",anchor*F(0,5.05,-11.67),1.63,9.61,23.6,cement,M.Concrete,true) end
       part(bay,"Grimy panes",anchor*F(0,12.95,-11.67),.24,5.9,23.47,green,M.Glass).Transparency=.54
      end
     end
@@ -338,11 +424,20 @@ function Yard.build(root,layout,preview)
   local half=outside*tangent
   for _,s in {-1,1} do
    local opening=if i==0 or i==4 then 0 else 7.6
-   part(bay,"Rear wall",at((opening+half)*.5*s,6.23,outside),half-opening,12,1.13,brick,M.Brick,true)
+   part(bay,"Rear wall",at((opening+half)*.5*s,6.23,outside),half-opening,12,1.72,spall,M.Concrete,true)
    part(bay,"Windows",at(s*half*.5,(height+13)/2,outside),half,height-11,.31,green,M.Glass).Transparency=.57
    for j=1,4 do part(bay,"Mullion",at(s*half*j/4,(height+13)/2,outside),.39,height-10,.73,rail) end
   end
-  local fascia=part(bay,if i==0 then "Dispatch" else "Stall",at(0,height-.79,inside-1.08),if i==0 then 23.6 else 19.26,if i==0 then 3.63 else 3.1,.76,if i==0 then green else rust,M.Metal)
+  local span=inside*tangent*2
+  part(bay,"Portal lintel",at(0,height-.76,inside),span,4.92,3.21,cement,M.Concrete,true)
+  part(bay,"Parapet",at(0,height+1.66,inside),span+.56,.5,3.78,spall,M.Concrete)
+  part(bay,"Drip edge",at(0,height-3.22,inside),span,.49,3.62,grout,M.Concrete)
+  for _,s in {-1,1} do
+   local cf=at(s*(span/2-2.47),height-4.27,inside)
+   part(bay,"Haunch",cf*A(0,0,-s*.69),5.31,1.45,2.81,spall,M.Concrete)
+   part(bay,"Door shoe",at(s*(span/2-2.13),(height-3.2)/2,inside-.25),.41,height-3.32,.47,rust)
+  end
+  local fascia=part(bay,if i==0 then "Dispatch" else "Stall",at(0,height-.79,inside-1.87),if i==0 then 16.28 else 7.25,if i==0 then 2.67 else 2.72,.56,if i==0 then green else rust,M.Metal)
   label(fascia,if i==0 then "THE ROUNDHOUSE" else string.format("0%d",i+5),cream)
   for _,s in {-1,1} do
    part(bay,"Coping",fascia.CFrame*F(0,s*fascia.Size.Y*.5,.42),fascia.Size.X+.55,.24,.38,ash,M.Concrete)
@@ -483,9 +578,52 @@ function Yard.build(root,layout,preview)
  for _,layer in {pilot,live,overdrive,beacon} do
   for _,fixture in layer:GetChildren() do fixture.Transparency=1 end
  end
+ -- Both support structures stand in the strips already reserved on each
+ -- side of the apron. The upper cabin and elevated tank leave sight lines.
+ local cabin=folder(m,"Switch cabin")
+ local origin=F(57,0,18)*A(0,-pi/2,0)
+ local function box(name,x,y,z,w,h,d,color,material,solid)
+  return part(cabin,name,origin*F(x,y,z),w,h,d,color,material,solid)
+ end
+ box("Foundation",0,.46,0,16,.94,10.36,spall,M.Concrete,true)
+ box("Cable room",0,4.89,0,14.31,8.03,8.69,grout,M.Concrete,true)
+ box("Upper deck",0,9.18,0,18.78,.72,11.37,cement,M.Concrete,true)
+ box("Wainscot",0,10.78,0,15.98,2.93,9.32,green,M.WoodPlanks,true)
+ box("Windows",0,14.28,0,15.62,4.28,9.19,rgb(62,82,80),M.Glass,true).Transparency=.21
+ box("Roof",0,16.72,0,18.87,.74,11.46,rail,M.Metal,true)
+ box("Roof fascia",0,17.26,0,18.34,.35,11.02,rust)
+ for _,side in {-1,1} do
+  for i=-4,4 do box("Frame",1.96*i,14.37,4.63*side,.23,4.73,.28,cream,M.Wood) end
+  for i=-2,2 do box("Frame",7.91*side,14.37,2.27*i,.26,4.73,.19,cream,M.Wood) end
+  box("Transom",0,15.35,4.68*side,16,.19,.22,cream,M.Wood)
+  box("Trim",0,12.21,4.73*side,16.33,.23,.46,cream,M.Wood)
+  box("Downpipe",6.15*side,4.77,4.51,.31,8.45,.35,rust)
+ end
+ box("Door",-3.1,4.1,4.41,3.63,6.44,.24,rail,M.DiamondPlate)
+ for i=0,5 do box("Vent",3.15,4+i*.44,4.48,3.82,.22,.33,rail) end
+ local tank=folder(m,"Water tower")
+ local base=F(-57,0,16)
+ for _,x in {-1,1} do
+  for _,z in {-1,1} do
+   part(tank,"Concrete shoe",base*F(x*3.64,1.2,z*3.64),2,2.43,2,grout,M.Concrete,true)
+   part(tank,"Support",base*F(x*3.64,9,z*3.64),.87,14.64,.87,rail,M.Metal,true)
+  end
+  for i=0,1 do
+   local y=5.2+i*6.71
+   for _,s in {-1,1} do
+    part(tank,"Brace",base*F(0,y,x*3.64)*A(0,0,.731*s),.27,9.94,.24,rust)
+    part(tank,"Brace",base*F(x*3.64,y,0)*A(.731*s,0,0),.25,9.94,.24,rust)
+   end
+  end
+ end
+ part(tank,"Service deck",base*F(0,16.12,0),11.52,.65,11.52,rail,M.WoodPlanks,true)
+ cyl(tank,"Drum",base*F(0,20.58,0)*flat,8.8,10.25,green,M.CorrodedMetal,true)
+ cyl(tank,"Drain",base*F(0,8,0)*flat,16,.95,rust)
+ for i=-2,2 do cyl(tank,"Band",base*F(0,20.58+i*2,0)*flat,.26,10.56,rail,M.Metal) end
+ for i=0,5 do cyl(tank,"Crown",base*F(0,25.08+i*.32,0)*flat,.36,11.23-i*1.74,spall,M.Metal) end
  -- A broken arc of tipped cars. The same transforms reserve footprints in Rules.
  for i,car in layout do
-  local base=F(car.x,4.06,car.z)*A(0,car.angle,0)*A(0,0,if i%2==0 then 1.51 else -1.52)
+  local base=F(car.x,if car.z>60 then 4.54 else 4.12,car.z)*A(0,car.angle,0)*A(0,0,if i%2==0 then 1.51 else -1.52)
   local paint=({green,rust,rail,orange})[(i-1)%4+1]
   part(wall,"Derailment",base,7.83,8.09,23.6,paint,M.Metal,true)
   for _,x in {-1,1} do

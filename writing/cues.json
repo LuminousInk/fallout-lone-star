@@ -959,5 +959,93 @@
   "BuildFree": {
     "max": 38,
     "public": true
+  },
+  "WorkshopTitle": {
+    "max": 16,
+    "public": true
+  },
+  "GroupWalls": {
+    "max": 11,
+    "public": true
+  },
+  "GroupHomes": {
+    "max": 11,
+    "public": true
+  },
+  "GroupWater": {
+    "max": 11,
+    "public": true
+  },
+  "GroupWorks": {
+    "max": 11,
+    "public": true
+  },
+  "GroupTow": {
+    "max": 11,
+    "public": true
+  },
+  "WorkshopKeys": {
+    "max": 82,
+    "public": true
+  },
+  "WorkshopCost": {
+    "max": 12,
+    "public": true
+  },
+  "WorkshopCount": {
+    "max": 12,
+    "public": true
+  },
+  "WorkshopEmpty": {
+    "max": 37,
+    "public": true
+  },
+  "WorkshopArea": {
+    "max": 36,
+    "public": true
+  },
+  "WorkshopOpen": {
+    "max": 8,
+    "public": true
+  },
+  "WorkshopRotate": {
+    "max": 8,
+    "public": true
+  },
+  "WorkshopPlace": {
+    "max": 8,
+    "public": true
+  },
+  "WorkshopExit": {
+    "max": 8,
+    "public": true
+  },
+  "WorkshopPad": {
+    "max": 81,
+    "public": true
+  },
+  "WorkshopTow2": {
+    "max": 30,
+    "public": true
+  },
+  "WorkshopNoStock": {
+    "max": 27,
+    "public": true
+  },
+  "WorkshopSafe": {
+    "max": 32,
+    "public": true
+  },
+  "WorkshopCap": {
+    "max": 35,
+    "public": true
+  },
+  "WorkshopWait": {
+    "max": 29,
+    "public": true
+  },
+  "WorkshopReady": {
+    "max": 24,
+    "public": true
   }
 }

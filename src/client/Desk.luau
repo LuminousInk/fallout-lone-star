@@ -12,8 +12,8 @@ local Desk={}
 local rect,label,button=YM.rect,YM.label,YM.button
 local ink,green,paper,dust,dim,amber=YM.ink,YM.phosphor,YM.paper,YM.soft,YM.dim,YM.warning
 local right,center=Enum.TextXAlignment.Right,Enum.TextXAlignment.Center
-local pages={"Skills","Trade","Map","Crew","Town","Build","Pacts","Decisions","Fieldbook"}
-local captions={"STATUS","PACK","MAP","CREW","YARD","BUILD","RADIO","LOG","GUIDE"}
+local pages={"Skills","Trade","Map","Crew","Town","Pacts","Decisions","Fieldbook"}
+local captions={"STATUS","PACK","MAP","CREW","YARD","RADIO","LOG","GUIDE"}
 
 local function rail(parent,h)
 	local f=Instance.new("ScrollingFrame")
@@ -120,8 +120,8 @@ function Desk.new(gui,ctx)
 			return
 		end
 		for i,pageName in pages do
-			local x=3+(i-1)*99
-			local tab=button(bar,x,2,95,28,captions[i],function() api.open(pageName) end,page==pageName or (pageName=="Decisions" and page=="Folio"))
+			local x=3+(i-1)*111
+			local tab=button(bar,x,2,107,28,captions[i],function() api.open(pageName) end,page==pageName or (pageName=="Decisions" and page=="Folio"))
 			tab.TextSize=18
 			tab.Name=pageName
 			if page~=pageName and not (pageName=="Decisions" and page=="Folio") then
@@ -135,40 +135,6 @@ function Desk.new(gui,ctx)
 		shell.tune(table.find(pages,page) or 1)
 		if page=="Folio" then
 			PaperLog.draw(panel,entries,selected,function(i) selected=i draw() end,function() api.open("Decisions") end,ctx.close)
-		elseif page=="Build" then
-			local f=rail(panel,6*81+94)
-			local relay=R.relay
-			local function choose(id)
-				local key=R.unlock(t,id)
-				if key then ctx.notify(C.copy[key]) else ctx.place(id) end
-			end
-			local locked=R.unlock(t,relay)
-			label(f,8,3,578,36,if locked then C.copy[locked] else C.copy.GridPanel,15,dust)
-			local pole=C.buildings[relay]
-			button(f,595,4,282,34,pole[1].."  /  "..R.cost(p,pole[4]).." SCRAP",function() choose(relay) end,not locked).TextSize=16
-			local slot=0
-			for _,source in s.buildings do
-				if source.id~=R.cargo then continue end
-				local title=("%s   [%+d, %+d]"):format(C.copy.CargoMove,source.x,source.z)
-				local b=button(f,451+slot*216,45,208,35,title,function() ctx.place(R.cargo,source) end,true)
-				b.Name="Tow"..source.uid
-				b.TextSize=16
-				slot+=1
-			end
-			if slot>0 then label(f,9,46,440,34,C.copy.CargoHint,15,dust) end
-			for i,row in C.buildings do
-				if i==relay or i==R.cargo then continue end
-				local x,y=5+(i-1)%3*295,(if slot>0 then 90 else 49)+math.floor((i-1)/3)*81
-				local locked=R.unlock(t,i)
-				local b=button(f,x,y,284,71,"",function() choose(i) end,false)
-				b.Name=row[1]
-				label(b,9,2,201,26,row[1],17,paper,true)
-				label(b,9,28,267,20,row[6],14,dust).TextTruncate=Enum.TextTruncate.AtEnd
-				local attr=if row[7]>0 then row[7].." MW" else row[2].." × "..row[3].." STUDS"
-				label(b,9,49,260,18,if locked then "REQUIRES NO. 6 ONLINE" else attr,14,if locked then amber else dust)
-				local cost=R.cost(p,row[4])
-				label(b,185,2,89,25,cost.." SCRAP",15,if cost>t.scrap then amber else green,true,right)
-			end
 		elseif page=="Map" then
 			if not chartRoot then
 				chartRoot=rect(panel,0,0,896,428,ink,1)
@@ -215,7 +181,6 @@ function Desk.new(gui,ctx)
 				label(f,8,y+30,340,23,math.ceil(b.hp).." HP    "..status,15,if on then green else amber)
 				if b.id==R.cargo then
 					button(f,353,y+13,122,36,"Repair",send("Service",b.uid,"Repair"))
-					button(f,485,y+13,122,36,C.copy.CargoMove,function() ctx.place(R.cargo,b) end,true)
 					continue
 				end
 				if R.plot(b.id) then
@@ -302,7 +267,7 @@ function Desk.new(gui,ctx)
 				"B  Build    /    T  Yard    /    M  Map    /    K  Status    /    J  Crew    /    P  Radio",
 				"V  Pack    /    G  Vote to advance    /    L  Guide    /    Tab  Wrist    /    Q  Close",
 				"Deposit scrap at the yard. Wake Ticket, patch the shed and hold through day 60.",
-				"Survey controls    /    R Rotate   WASD Pan   Q / E Turn   Scroll Zoom   X Cancel",
+				C.copy.WorkshopKeys,
 			}
 			for i,line in keys do label(panel,5,(i-1)*30,885,28,line,16,if i<=4 then paper else dust,i<=4) end
 			for i,key in {"fov","shake","sensitivity","volume"} do
@@ -425,7 +390,7 @@ function Desk.new(gui,ctx)
 			table.insert(serial,table.concat({s.grid.tech or 0,s.grid.power,s.grid.load,s.grid.staff,s.grid.income,t.compact,t.refuge},","))
 			for _,b in s.buildings do table.insert(serial,tostring(b.uid).."-"..b.tier..tostring(b.off)..tostring(b.hp).."/"..tostring(b.assigned).."/"..(b.dawns or 0)) end
 		end
-		if api.page=="Town" or api.page=="Build" then
+		if api.page=="Town" then
 			for _,b in s.buildings do
 				if b.id==R.cargo then table.insert(serial,"tow"..b.uid.."/"..b.rev) end
 			end

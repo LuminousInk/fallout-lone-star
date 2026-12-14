@@ -42,11 +42,54 @@ assert(depot:GetAttribute("FloorArea")>=18000)
 assert(depot:GetAttribute("PitDiameter")>max-min)
 local bays,exits,cars=1,0,0
 local shed=depot["Engine shed"]
+local road=depot["Freight ladder"]
+local function checkRoad(name,x1,z1,x2,z2,dx,dz,tx,tz)
+ local points={}
+ for _,p in road[name]:GetChildren() do
+  if p.Name=="Rail" then
+   local along=p.CFrame.LookVector*((p.Size.Z-.021)*.5)
+   table.insert(points,{p.CFrame.Position-along,p.CFrame.Position+along})
+  end
+ end
+ assert(#points>=2 and #points%2==0)
+ local function near(a,b) return (a-b).Magnitude<.005 end
+ for k=1,#points,2 do
+  local a,b=points[k],points[k+1]
+  if k>1 then
+   assert(near(points[k-2][2],a[1]) and near(points[k-1][2],b[1]),"open joint "..name)
+  end
+  for j=1,2 do assert(math.abs((a[j]-b[j]).Magnitude-4.4)<.005) end
+ end
+ local first,last=points[1],points[#points-1]
+ assert(near((first[1]+points[2][1])*.5,rb.Vector3.new(x1,.29,z1)),name)
+ assert(near((last[2]+points[#points][2])*.5,rb.Vector3.new(x2,.29,z2)),name)
+ assert((first[2]-first[1]).Unit:Dot(rb.Vector3.new(dx,0,dz))>.997,name)
+ assert((last[2]-last[1]).Unit:Dot(rb.Vector3.new(tx,0,tz))>.997,name)
+end
+checkRoad("Apron",0,1,0,21,0,1,0,1)
+checkRoad("Shop lead",0,21,35,56,0,1,1,0)
+checkRoad("Through line",-76,56,76,56,1,0,1,0)
+checkRoad("West points",-169,56,-109,69,1,0,1,0)
+checkRoad("East points",169,56,109,69,-1,0,-1,0)
+checkRoad("Passing loop",-109,69,109,69,1,0,1,0)
+checkRoad("Sorting points",-104,69,-48,82,1,0,1,0)
+checkRoad("Classification",-48,82,92,82,1,0,1,0)
+checkRoad("Storage points",-43,82,13,95,1,0,1,0)
+checkRoad("Storage",13,95,80,95,1,0,1,0)
+checkRoad("Team track points",-139,56,-84,43,1,0,1,0)
+checkRoad("Team track",-84,43,-53,43,1,0,1,0)
+local headers,piers=0,0
+for _,p in shed:GetChildren() do
+ if p.Name=="Portal lintel" then headers+=1 assert(p.Material==rb.Enum.Material.Concrete and p.CanCollide) end
+ if p.Name=="Pier" then piers+=1 assert(p.Size.X>=2.5 and p.Material==rb.Enum.Material.Concrete) end
+end
+assert(headers==9 and piers==50 and depot["Switch cabin"] and depot["Water tower"])
+print("PASS 12 rail runs, continuous joints, matching gauge, switch approach angles, concrete portals and 50 piers")
 for _,v in shed:GetChildren() do
  if v.Name=="Stall" then
   bays+=1
   local offset=v.CFrame.Position-rb.Vector3.new(0,v.CFrame.Position.Y,-44)
-  assert(math.abs(offset.Magnitude-57.92)<.02)
+  assert(math.abs(offset.Magnitude-57.13)<.02)
  end
 end
 for _,p in depot.Turntable:GetChildren() do if p.Name=="Access ramp" then exits+=1 end end
@@ -57,6 +100,7 @@ for _,p in depot["Dead rolling stock"]:GetChildren() do
  end
 end
 assert(bays==9 and exits==8 and cars==7)
+for x=-176,176 do assert(not R.inWreck(x,56,1,9),"blocked through line") end
 assert(depot.Shed_09.WestTek_TankCar_17.Tank.CanCollide)
 assert(depot["No. 6"].Governor.CFrame.Position.Z< -100)
 assert(depot.Turntable.Feeder.CFrame.Position.Z>0)

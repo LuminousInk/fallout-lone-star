@@ -244,7 +244,7 @@ local function deployAck()
 end
 desk=Desk.new(gui,{
 	send=send,state=current,pos=pos,waypoint=track,tracked=function() return tracking end,close=close,
-	notify=notify,settings=settings,place=function(id,source) close() Placement.begin(id,source) end,
+	notify=notify,settings=settings,
 })
 story=StoryUI.new(gui,{send=send,notify=notify,state=current,track=track})
 local function toggle(page)
@@ -253,9 +253,29 @@ local function toggle(page)
 end
 Placement.start({state=current,send=send,notify=notify,close=close})
 FPS.start({owner=script,state=current,send=send,blocked=blocked,settings=function() return settings end})
-local pages={N="Folio",B="Build",M="Map",V="Trade",K="Skills",T="Town",P="Pacts",J="Crew",L="Fieldbook"}
+local function workshop()
+	if not state or intro or state.down or state.town.won or talking() or car or Placement.active() then return end
+	close()
+	Placement.begin()
+end
+if User.TouchEnabled then
+	local build=Instance.new("TextButton")
+	build.Name="Workshop"
+	build.AnchorPoint=Vector2.new(1,.5)
+	build.Position=UDim2.new(1,-16,.36,0)
+	build.Size=UDim2.fromOffset(88,44)
+	build.Text=W.WorkshopOpen
+	build.BackgroundColor3=ink
+	build.BackgroundTransparency=.16
+	build.TextColor3=orange
+	build.TextSize=16
+	build.Font=bold
+	build.Parent=ui
+	build.Activated:Connect(workshop)
+end
+local pages={N="Folio",M="Map",V="Trade",K="Skills",T="Town",P="Pacts",J="Crew",L="Fieldbook"}
 Input:BindActionAtPriority("YardmasterToggle",function(_,phaseKey)
-	if User:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+	if User:GetFocusedTextBox() or Placement.active() then return Enum.ContextActionResult.Pass end
 	if phaseKey==Enum.UserInputState.Begin and not intro and not talking() then
 		if desk.page then close() else toggle("Map") end
 	end
@@ -275,6 +295,7 @@ User.InputBegan:Connect(function(input,processed)
 		return
 	end
 	if Placement.active() then return end
+	if k=="B" or k=="DPadUp" then workshop() return end
 	if k=="Q" then close() return end
 	if pages[k] then toggle(pages[k]) return end
 	if blocked() then return end

@@ -1,4 +1,4 @@
--- Overhead survey view. Animation never changes the grid coordinates sent to
+-- Standalone first-person workshop. The preview and submitted grid coordinates agree with
 -- the server. Both sides validate the same integer footprints with Rules.legal.
 local Players = game:GetService("Players")
 local Input = game:GetService("UserInputService")
@@ -17,7 +17,7 @@ local ink, paper, amber = rgb(21,28,27),rgb(246,231,191),rgb(238,176,81)
 local good, bad, sand = rgb(111,234,199),rgb(255,119,82),rgb(198,184,145)
 local key = Enum.KeyCode
 local ctx, active
-local actionName="DrylineSurvey"
+local actionName="RoundhouseWorkshop"
 
 local function segment(parent,frame,size,color,transparency)
 	local p=Instance.new("Part")
@@ -129,74 +129,131 @@ local function label(parent,x,y,w,h,face,size,col,txt)
 	return t
 end
 
+local copy=Catalog.copy
+local groups={
+	{copy.GroupWalls,1,2,3,4,5},
+	{copy.GroupHomes,6,7,13,14,15},
+	{copy.GroupWater,8,9,10,11,12,19},
+	{copy.GroupWorks,16,17,18},
+	{copy.GroupTow},
+}
+local selectPart,place
 local function ui(a)
 	local screen=Instance.new("ScreenGui")
-	screen.Name="Dryline survey"
+	screen.Name="Workshop"
 	screen.DisplayOrder=40
 	screen.IgnoreGuiInset=true
 	screen.ResetOnSpawn=false
-	local block=Instance.new("TextButton")
-	block.Text=""
-	block.Name="Capture"
-	block.Size=UDim2.fromScale(1,1)
-	block.BackgroundTransparency=1
-	block.Modal=true
-	block.AutoButtonColor=false
-	block.Parent=screen
-	local panel=Instance.new("Frame")
-	panel.Name="Survey strip"
-	panel.BorderSizePixel=0
-	panel.BackgroundColor3=ink
-	panel.BackgroundTransparency=.04
-	panel.Size=UDim2.fromOffset(610,107)
-	panel.AnchorPoint=Vector2.new(.5,1)
-	panel.Position=UDim2.new(.5,0,1,-21)
-	panel.Active=true
-	panel.Parent=screen
-	local scale=Instance.new("UIScale")
-	scale.Parent=panel
-	local stripe=Instance.new("Frame")
-	stripe.BorderSizePixel=0
-	stripe.Size=UDim2.new(0,4,1,0)
-	stripe.Parent=panel
-	local name=label(panel,18,7,263,25,Enum.Font.GothamBold,18,paper,string.upper(a.row[1]))
-	name.TextTruncate=Enum.TextTruncate.AtEnd
-	local dims=label(panel,18,31,236,18,Enum.Font.Code,14,amber,"")
-	local tally=label(panel,286,8,100,24,Enum.Font.Code,16,paper,"")
-	local advice=label(panel,256,31,338,18,Enum.Font.GothamMedium,13,good,"")
-	advice.TextXAlignment=Enum.TextXAlignment.Right
-	tally.Size=UDim2.fromOffset(307,24)
-	tally.TextXAlignment=Enum.TextXAlignment.Right
-	a.now=label(panel,18,53,215,20,Enum.Font.Code,13,good,"")
-	a.night=label(panel,240,53,354,20,Enum.Font.Code,13,good,"")
-	a.now.TextTruncate=Enum.TextTruncate.AtEnd
-	a.night.TextTruncate=Enum.TextTruncate.AtEnd
-	a.night.TextXAlignment=Enum.TextXAlignment.Right
-	label(panel,18,78,579,22,Enum.Font.Code,14,sand,"LMB Build    R Rotate    WASD Pan    Q/E Orbit    Wheel Zoom    X/RMB Exit")
+	local function frame(parent,x,y,w,h,color,alpha)
+		local box=Instance.new("Frame")
+		box.BorderSizePixel=0
+		box.Position=UDim2.fromOffset(x,y)
+		box.Size=UDim2.fromOffset(w,h)
+		box.BackgroundColor3=color
+		box.BackgroundTransparency=alpha or 0
+		box.Parent=parent
+		return box
+	end
+	local right,center=Enum.TextXAlignment.Right,Enum.TextXAlignment.Center
+	local function caption(parent,x,y,w,h,size,col,str,align,bold)
+		local t=label(parent,x,y,w,h,if bold then Enum.Font.GothamBold else Enum.Font.Code,size,col,str)
+		t.TextXAlignment=align or Enum.TextXAlignment.Left
+		t.TextTruncate=Enum.TextTruncate.AtEnd
+		t.TextStrokeTransparency=.86
+		return t
+	end
+	local function band(bottom,height)
+		local root=frame(screen,0,0,750,height,ink,1)
+		root.AnchorPoint=Vector2.new(.5,bottom and 1 or 0)
+		root.Position=UDim2.new(.5,0,bottom and 1 or 0,bottom and -12 or 12)
+		local scale=Instance.new("UIScale")
+		scale.Parent=root
+		table.insert(a.scales,scale)
+		return root
+	end
+	local top=band(false,69)
+	local bar=frame(top,0,0,750,36,ink,.1)
+	frame(bar,0,35,750,2,amber)
+	for i,group in groups do
+		local t=caption(bar,2+(i-1)*150,3,146,30,15,paper,group[1],center,true)
+		t.BackgroundColor3=amber
+		a.tabs[i]=t
+	end
+	local meter=frame(top,478,42,272,25,ink,.16)
+	a.budget=caption(meter,8,0,254,25,14,paper,"",right)
+	local nameplate=frame(top,0,42,186,25,ink,.16)
+	caption(nameplate,9,0,172,25,15,amber,copy.WorkshopTitle,nil,true)
+	a.reticle=frame(screen,0,0,6,6,paper)
+	a.reticle.AnchorPoint=Vector2.new(.5,.5)
+	a.reticle.Rotation=45
+	a.reticle.Position=UDim2.fromScale(.5,.5)
+	local ring=Instance.new("UIStroke")
+	ring.Color=ink ring.Thickness=1.4 ring.Parent=a.reticle
+	local bottom=band(true,134)
+	local carousel=frame(bottom,0,0,750,29,ink,.18)
+	a.prev=caption(carousel,10,0,213,29,15,sand,"")
+	a.item=caption(carousel,220,0,310,29,17,ink,"",center,true)
+	a.item.BackgroundColor3=amber a.item.BackgroundTransparency=0
+	a.next=caption(carousel,531,0,207,29,15,sand,"",right)
+	local detail=frame(bottom,0,30,750,71,ink,.12)
+	a.stripe=frame(detail,0,0,4,71,amber)
+	a.tally=caption(detail,14,4,163,22,16,amber,"",nil,true)
+	a.detail=caption(detail,186,4,369,22,15,paper,"",center)
+	a.dims=caption(detail,548,4,192,22,14,paper,"",right)
+	a.advice=caption(detail,12,29,726,20,16,good,"",center,true)
+	a.now=caption(detail,12,50,270,18,13,sand,"")
+	a.night=caption(detail,288,50,450,18,13,sand,"",right)
+	local keys=frame(bottom,0,104,750,30,ink,.14)
+	local function touchButton(parent,caption,x,w,action)
+		local btn=Instance.new("TextButton")
+		btn.Name="Touch"
+		btn.Size=UDim2.new(w,-3,1,0)
+		btn.Position=UDim2.fromScale(x,0)
+		btn.BackgroundTransparency=if caption=="" then 1 else .12
+		btn.BackgroundColor3=if caption==copy.WorkshopPlace then amber else ink
+		btn.BorderSizePixel=0
+		btn.TextColor3=if caption==copy.WorkshopPlace then ink else paper
+		btn.TextSize=20 btn.Font=Enum.Font.GothamBold
+		btn.Text=caption
+		btn.Activated:Connect(function() if active==a then action() end end)
+		btn.Parent=parent
+	end
+	if Input.TouchEnabled then
+		for i,t in a.tabs do touchButton(t,"",0,1,function() selectPart(a,i,1) end) end
+		touchButton(a.prev,"",0,1,function() selectPart(a,a.group,a.slot-1) end)
+		touchButton(a.next,"",0,1,function() selectPart(a,a.group,a.slot+1) end)
+		bottom.Size=UDim2.fromOffset(750,157)
+		keys.Size=UDim2.fromOffset(750,53)
+		touchButton(keys,copy.WorkshopRotate,0,.28,function() a.r=(a.r+1)%4 end)
+		touchButton(keys,copy.WorkshopPlace,.28,.44,function() place(a) end)
+		touchButton(keys,copy.WorkshopExit,.72,.28,ctx.close)
+	else
+		a.keys=caption(keys,5,0,740,30,16,paper,copy.WorkshopKeys,center)
+	end
 	screen.Parent=player:WaitForChild("PlayerGui")
-	a.screen,a.block,a.stripe,a.scale,a.dims,a.tally,a.advice=screen,block,stripe,scale,dims,tally,advice
+	a.screen=screen
 end
 
 local function legal(a,s,x,z)
-	if not s or not s.town or not s.p then return false,"Waiting for station ledger",0 end
+	if not s or not s.town or not s.p then return false,copy.WorkshopWait,0 end
 	local cost=if a.source then 0 else Rules.cost(s.p,a.row[4])
 	local locked=Rules.unlock(s.town,a.id)
 	if locked then return false,Catalog.copy[locked],cost end
-	if not a.source and Rules.lotCount(s.buildings)>=90 then return false,"Settlement at capacity",cost end
+	if not a.source and Rules.lotCount(s.buildings)>=90 then return false,copy.WorkshopCap,cost end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local radius=if a.source then Rules.towRadius(s.town) else Rules.radius(s.town)
-	if not root or (root.Position.Magnitude>=math.max(90,radius+8) and not Rules.inDock(root.Position.X,root.Position.Z,0,0)) then return false,"Return to the roundhouse",cost end
+	if not root or (root.Position.Magnitude>=math.max(90,radius+8) and not Rules.inDock(root.Position.X,root.Position.Z,0,0)) then return false,copy.WorkshopArea,cost end
 	local valid,reason=Rules.legal(rows,s.buildings,a.id,x,z,a.r,radius,Catalog.copy.RadiusFail,s.cachePads,false,a.source and a.source.uid)
 	if not valid then return false,reason,cost end
 	local w,d=Rules.dim(a.row,a.r)
 	for _,other in Players:GetPlayers() do
 		local p=other.Character and other.Character:FindFirstChild("HumanoidRootPart")
 		if p and math.abs(p.Position.X-x)<w*.5+1 and math.abs(p.Position.Z-z)<d*.5+1 then
-			return false,"Player inside footprint",cost
+			return false,copy.WorkshopSafe,cost
 		end
 	end
-	if s.town.scrap<cost then return false,"Need "..(cost-s.town.scrap).." more scrap",cost end
-	return true,"Ready to place",cost
+	if s.town.scrap<cost then return false,copy.WorkshopNoStock.."  "..(cost-s.town.scrap),cost end
+	return true,copy.WorkshopReady,cost
 end
 
 local function clearLinks(a)
@@ -278,10 +335,53 @@ local function project(a,s,x,z,valid)
 	return a.prediction
 end
 
-local function point(a,mouse)
-	local ray=a.cam:ViewportPointToRay(mouse.X,mouse.Y)
-	if ray.Direction.Y>-.001 then return end
-	local ground=ray.Origin-ray.Direction*(ray.Origin.Y/ray.Direction.Y)
+selectPart=function(a,group,slot)
+	local s=ctx.state()
+	local list=groups[group]
+	local freight={}
+	if group==5 then
+		for _,b in s.buildings do
+			if b.id==Rules.cargo then table.insert(freight,b) end
+		end
+		if #freight==0 then ctx.notify(copy.WorkshopEmpty) return end
+	end
+	local count=if group==5 then #freight else #list-1
+	local function wrap(i) return 1+(i-1)%count end
+	local function title(i)
+		local index=wrap(i)
+		local cargo=freight[index]
+		if cargo then return ("%s  %+d,%+d"):format(copy.CargoMove,cargo.x,cargo.z) end
+		return string.upper(rows[list[index+1]][1])
+	end
+	slot=wrap(slot)
+	if a.ghost then a.ghost:Destroy() end
+	clearLinks(a)
+	a.group,a.slot=group,slot
+	a.source=freight[slot]
+	a.id=if a.source then Rules.cargo else list[slot+1]
+	a.row=rows[a.id]
+	a.r=if a.source then a.source.r else 0
+	a.prediction,a.tint,a.x,a.z=nil,nil,nil,nil
+	a.submitted=false
+	ghost(a)
+	for i,t in a.tabs do
+		t.TextColor3=if group==i then ink else paper
+		t.BackgroundTransparency=if group==i then 0 else 1
+	end
+	a.item.Text=title(slot)
+	a.prev.Text=if count>1 then "‹  "..title(slot-1) else ""
+	a.next.Text=if count>1 then title(slot+1).."  ›" else ""
+	a.detail.Text=if a.source then copy.WorkshopTow2 else a.row[6]
+	a.delay=os.clock()+.14
+end
+
+local function point(a)
+	local eye=a.cam.CFrame
+	local forward=eye.LookVector
+	local planar=V(forward.X,0,forward.Z)
+	if planar.Magnitude<.001 then planar=V(0,0,-1) end
+	local distance=if forward.Y<-.015 then eye.Position.Y*planar.Magnitude/-forward.Y else 55
+	local ground=eye.Position+planar.Unit*clamp(distance,4,55)
 	local x,z=math.round(ground.X),math.round(ground.Z)
 	if a.id==8 and (math.abs(x)-19)^2+(z-3)^2<=36 then
 		x,z=if x<0 then -19 else 19,3
@@ -320,27 +420,18 @@ local function point(a,mouse)
 		a.x,a.z,a.previewR=x,z,a.r
 		a.ghost:PivotTo(CF(x,0,z)*A(0,a.r*pi/2,0))
 		a.ghost.Parent=a.folder
-		local w,d=Rules.dim(a.row,a.r)
-		a.dims.Text=string.format("%d × %d    %03d°    X %+d   Z %+d",w,d,a.r*90,x,z)
 	end
-	local stock=s and s.town and s.town.scrap or 0
-	a.tally.Text=string.format("%d SCRAP    /    %d IN STOCK",cost,stock)
-	if #reason>39 then
-		a.dims.Visible=false
-		a.advice.Position=UDim2.fromOffset(18,31)
-		a.advice.Size=UDim2.fromOffset(576,18)
-	else
-		a.dims.Visible=true
-		a.advice.Position=UDim2.fromOffset(256,31)
-		a.advice.Size=UDim2.fromOffset(338,18)
-	end
+	local width,depth=Rules.dim(a.row,a.r)
+	a.dims.Text=("%d×%d   %03d°   %dm"):format(width,depth,a.r*90,math.round((V(x,eye.Position.Y,z)-eye.Position).Magnitude))
+	a.tally.Text=("%d SCRAP   /   %d"):format(cost,s.town.scrap)
+	a.reticle.BackgroundColor3=color
 	a.advice.Text=reason
 	return valid,reason
 end
 
-local function place(a)
+place=function(a)
 	if a~=active or os.clock()<a.delay then return end
-	local ok,why=point(a,Input:GetMouseLocation())
+	local ok,why=point(a)
 	if not ok then
 		if why then ctx.notify(why) end
 		return
@@ -353,107 +444,94 @@ local function place(a)
 	end
 	ctx.send("Build",{id=a.id,x=a.x,z=a.z,r=a.r})
 end
+local numbers={ [key.One]=1,[key.Two]=2,[key.Three]=3,[key.Four]=4,[key.Five]=5 }
 local function control(_,phase,input)
 	local a=active
 	if not a or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
-	local code=input.KeyCode
+	local code,kind=input.KeyCode,input.UserInputType
+	if code==key.ButtonL1 then code=key.Q
+	elseif code==key.ButtonR1 then code=key.E
+	elseif code==key.ButtonX then code=key.R
+	elseif code==key.ButtonB then code=key.B
+	elseif code==key.ButtonR2 then kind=Enum.UserInputType.MouseButton1
+	elseif code==key.DPadLeft then code=key.Left
+	elseif code==key.DPadRight then code=key.Right end
 	if phase==Enum.UserInputState.Begin then
 		if code==key.R then a.r=(a.r+1)%4
-		elseif code==key.X then ctx.close()
-		elseif code==key.Q then a.targetYaw+=pi/4
-		elseif code==key.E then a.targetYaw-=pi/4 end
-	elseif input.UserInputType==Enum.UserInputType.MouseWheel and phase==Enum.UserInputState.Change then
-		a.targetZoom=clamp(a.targetZoom-input.Position.Z*10,42,206)
+		elseif code==key.X or code==key.B or kind==Enum.UserInputType.MouseButton2 then ctx.close()
+		elseif code==key.Q or code==key.E then
+			local nextGroup=1+(a.group-1+(if code==key.Q then -1 else 1))%#groups
+			if nextGroup==5 then
+				local any=false
+				for _,b in ctx.state().buildings do if b.id==Rules.cargo then any=true break end end
+				if not any then nextGroup=if code==key.Q then 4 else 1 end
+			end
+			selectPart(a,nextGroup,1)
+		elseif numbers[code] then selectPart(a,numbers[code],1)
+		elseif kind==Enum.UserInputType.MouseButton1 then place(a)
+		elseif code==key.Left or code==key.Right then selectPart(a,a.group,a.slot+(if code==key.Left then -1 else 1)) end
+	elseif kind==Enum.UserInputType.MouseWheel and phase==Enum.UserInputState.Change then
+		selectPart(a,a.group,a.slot-math.sign(input.Position.Z))
 	end
 	return Enum.ContextActionResult.Sink
 end
-local function held(code)
-	return if Input:IsKeyDown(code) then 1 else 0
-end
-local function view(dt)
+local function view()
 	local a=active
 	if not a then return end
-	if a.cam~=workspace.CurrentCamera then
+	local s=ctx.state()
+	local avatar=player.Character
+	local hum=avatar and avatar:FindFirstChildOfClass("Humanoid")
+	if not s or s.down or s.car or s.town.won or not hum or hum.Health<=0 or a.cam~=workspace.CurrentCamera then
 		ctx.close()
 		return
 	end
-	dt=math.min(.05,dt)
-	local k=1-math.exp(-12*dt)
-	a.zoom+=(a.targetZoom-a.zoom)*k
-	a.yaw+=(a.targetYaw-a.yaw)*k
-	local turn=A(0,a.yaw,0)
-	local state=ctx.state()
-	local radius=if state and state.town then Rules.radius(state.town) else 25
-	if a.source and state then
-		if not Rules.container(state.buildings,a.source.uid,a.source.rev) then
-			if not a.submitted then ctx.notify(Catalog.copy.CargoChanged) end
-			ctx.close()
-			return
-		end
-		radius=Rules.towRadius(state.town)
+	if a.source and not Rules.container(s.buildings,a.source.uid,a.source.rev) then
+		if not a.submitted then ctx.notify(copy.CargoChanged) end
+		selectPart(a,1,1)
 	end
-	if a.radius~=radius then
-		a.radius=radius
-		bounds(a.boundary,radius,a.id==8)
+	local radius=if a.source then Rules.towRadius(s.town) else Rules.radius(s.town)
+	local well=a.id==8
+	if a.radius~=radius or a.well~=well then
+		a.radius,a.well=radius,well
+		bounds(a.boundary,radius,well)
 	end
-	local dir=V(held(key.D)-held(key.A),0,held(key.S)-held(key.W))
-	if dir.Magnitude>0 and not Input:GetFocusedTextBox() then
-		a.focus+=turn:VectorToWorldSpace(dir.Unit)*(math.min(85,a.zoom*.57)*dt)
-		if a.focus.Magnitude>radius then a.focus=a.focus.Unit*radius end
+	-- Leave mouse look, the camera subject and WASD movement with Roblox.
+	if player.CameraMode~=Enum.CameraMode.LockFirstPerson then player.CameraMode=Enum.CameraMode.LockFirstPerson end
+	if a.cam.CameraType~=Enum.CameraType.Custom then a.cam.CameraType=Enum.CameraType.Custom end
+	Input.MouseBehavior=Enum.MouseBehavior.LockCenter
+	Input.MouseIconEnabled=false
+	if a.keys then
+		local pad=Input:GetLastInputType().Name:sub(1,7)=="Gamepad"
+		a.keys.Text=if pad then copy.WorkshopPad else copy.WorkshopKeys
 	end
-	a.cam.CameraType=Enum.CameraType.Scriptable
-	a.cam.FieldOfView=54
-	local lift=math.rad(60)+.18*clamp((a.zoom-42)/144,0,1)
-	local offset=turn:VectorToWorldSpace(V(0,sin(lift),cos(lift)))*a.zoom
-	a.cam.CFrame=CF(a.focus+offset,a.focus)
-	a.cam.Focus=CF(a.focus)
-	a.scale.Scale=math.min(1,(a.cam.ViewportSize.X-26)/610)
-	player:Move(Vector3.zero,false)
-	point(a,Input:GetMouseLocation())
+	local size=a.cam.ViewportSize
+	local zoom=math.clamp(math.min((size.X-32)/750,size.Y/645),.3,1.16)
+	for _,scale in a.scales do scale.Scale=zoom end
+	a.budget.Text=("%s  %d/90    %s  %d"):format(copy.WorkshopCount,Rules.lotCount(s.buildings),copy.WorkshopCost,s.town.scrap)
+	point(a)
 end
-
 function Placement.start(context)
 	ctx=context
 end
-function Placement.begin(id,source)
-	if not ctx or not rows[id] or not workspace.CurrentCamera then return end
-	if (id==Rules.cargo)~=(source~=nil) then return end
-	if active then Placement.finish() end
+function Placement.begin()
+	if not ctx or active or not ctx.state() or not workspace.CurrentCamera then return end
 	local cam=workspace.CurrentCamera
 	local folder=Instance.new("Folder")
-	folder.Name="Station survey"
-	local a={
-		id=id,row=rows[id],r=0,focus=V(0,0,15),cam=cam,folder=folder,
-		zoom=119,targetZoom=119,yaw=0,targetYaw=0,delay=os.clock()+.17,
-		oldType=cam.CameraType,oldFrame=cam.CFrame,oldFocus=cam.Focus,oldFov=cam.FieldOfView,
-	}
+	folder.Name="Workshop guides"
+	folder.Parent=cam
+	local a={cam=cam,folder=folder,scales={},tabs={},lines={}}
 	active=a
-	cam.CameraType=Enum.CameraType.Scriptable
-	Input.MouseBehavior=Enum.MouseBehavior.Default
-	Input.MouseIconEnabled=true
-	a.lines={}
 	a.boundary=Instance.new("Folder")
 	a.boundary.Name="Radius"
 	a.boundary.Parent=folder
-	local state=ctx.state()
-	if source then
-		a.source=source
-		a.r=source.r
-		a.focus=V(source.x*.72,0,source.z)
-		a.zoom,a.targetZoom=82,82
-	elseif state and state.town and Rules.tier(state.town)==0 then
-		a.zoom,a.targetZoom=65,65
-		a.focus=V(0,0,3)
-	end
-	ghost(a)
 	ui(a)
-	folder.Parent=cam
-	a.block.MouseButton1Down:Connect(function() place(a) end)
-	a.block.MouseButton2Click:Connect(function() if a==active then ctx.close() end end)
+	if Rules.tier(ctx.state().town)==0 then selectPart(a,3,1) else selectPart(a,1,1) end
 	Actions:BindActionAtPriority(actionName,control,false,Enum.ContextActionPriority.High.Value+80,
-		key.R,key.X,key.W,key.A,key.S,key.D,key.Q,key.E,key.Space,Enum.UserInputType.MouseWheel)
+		key.R,key.X,key.B,key.Q,key.E,key.One,key.Two,key.Three,key.Four,key.Five,key.Left,key.Right,
+		key.ButtonL1,key.ButtonR1,key.ButtonB,key.ButtonX,key.ButtonR2,key.DPadLeft,key.DPadRight,
+		Enum.UserInputType.MouseWheel,Enum.UserInputType.MouseButton1,Enum.UserInputType.MouseButton2)
 	Run:BindToRenderStep(actionName,Enum.RenderPriority.Camera.Value+11,view)
-	view(0)
+	view()
 end
 function Placement.finish()
 	local a=active
@@ -464,10 +542,6 @@ function Placement.finish()
 	if a.screen then a.screen:Destroy() end
 	if a.ghost and not a.ghost.Parent then a.ghost:Destroy() end
 	a.folder:Destroy()
-	if workspace.CurrentCamera==a.cam then
-		a.cam.CFrame,a.cam.Focus,a.cam.FieldOfView=a.oldFrame,a.oldFocus,a.oldFov
-		a.cam.CameraType=a.oldType
-	end
 end
 function Placement.active()
 	return active~=nil
