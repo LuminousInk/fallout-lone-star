@@ -17,7 +17,7 @@ From day 3, secure the district and meet the leader with the matching attribute 
 
 Tab opens the wrist device. M shows the map, T the yard, B construction, J the crew, P the seven radio channels, N recovered documents and K character progression. G votes to advance during preparation. L opens the guide and Studio save controls. Q backs out. X toggles equipment inspection.
 
-**Saving** — In Studio, export a code from Guide and keep it before stopping play. Restore from that same panel after signing on. Roundhouse codes begin with FLS2. The alpha uses a separate format. Published sessions have a separate datastore which has not yet been tested against a live Roblox backend.
+**Saving** — In Studio, export a code from Guide and keep it before stopping play. Restore from that same panel after signing on. Roundhouse codes begin with FLS2. New mid-raid codes keep the remaining enemies and original party scaling. Older mid-raid codes return to dusk on that day because they lack a record of the remaining wave. The alpha uses a separate format. Published sessions have a separate datastore which has not yet been tested against a live Roblox backend.
 
 ## Local build
 

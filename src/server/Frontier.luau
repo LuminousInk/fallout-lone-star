@@ -116,7 +116,7 @@ function Frontier.install(s)
      if i==7 then s.t.frame=true flag:Destroy() end
      if i==3 then s.t.market=true end
      s.updateYard()
-     for other in s.people do s.award(other,90,65) end
+     for other,member in s.runtime do if member.deployed then s.award(other,90,65) end end
      s.regrid()
      s.notice(nil,l.name.." secured • "..l.reward.."   +65 caps")
     end,13)

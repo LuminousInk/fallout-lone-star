@@ -2,7 +2,7 @@
 local W=require(script.Parent.DialogueText)
 local SS=game:GetService("ReplicatedStorage").Shared
 local C,R=require(SS.Catalog),require(SS.Rules)
-local Party=require(script.Parent.Party)
+local Siege=require(script.Parent.Siege)
 local Clock=require(SS.ActionClock)
 local Units=require(script.Parent.Units)
 local V=Vector3.new
@@ -51,8 +51,7 @@ function Combat.install(s)
  collision.RespectCanCollide=true
  function s.enemy(kind,pos,zone)
   local row=C.enemies[kind]
-  local hp=math.floor(row[1]*(1+math.min(3,(s.t.day-1)*.041))*({.77,1,1.24})[s.t.difficulty])
-  if kind=="Warboss" then hp=math.floor(hp*(1+.45*math.max(0,Party.count(s.runtime)-1))) end
+  local hp=Siege.health(s.t,kind,row,s.raidPlayers or 1)
   local m=avatar(kind,pos,s.hostiles,hp)
   local e={m=m,kind=kind,hp=hp,home=pos,pos=pos,zone=zone,base=row[2],speed=row[2],cool=0,collision=collision}
   e.maxHp=hp e.call=0

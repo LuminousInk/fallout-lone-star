@@ -7,6 +7,8 @@ local Run=game:GetService("RunService")
 local Lighting=game:GetService("Lighting")
 local Studio=Run:IsStudio()
 local C,R=require(RS.Shared.Catalog),require(RS.Shared.Rules)
+local Siege=require(script.Parent.Siege)
+local Stream=require(RS.Shared.StateStream)
 local Clock=require(RS.Shared.ActionClock)
 local Saves=require(script.Parent.Saves)
 local V=Vector3.new
@@ -50,16 +52,23 @@ require(script.Parent.Story).install(s)
 require(script.Parent.FieldPapers).install(s)
 local phaseEnd,readyAt=0,nil
 local siegeQueue,spawnAt={},0
-local function newPhase(phase)
+local raidPausedAt=nil
+local function newPhase(phase,raid)
  readyAt=nil
+ raidPausedAt=nil
  s.t.phase=phase
  phaseEnd=os.clock()+C.seconds[phase]
  for _,q in s.runtime do q.ready=false end
  workspace:SetAttribute("Sandstorm",s.t.day%3==0 and phase==2)
- if phase==4 then
+ if phase==4 and raid then
+  local now=os.clock()
+  siegeQueue,spawnAt=Siege.resume(s,raid,now,V)
+  if Party.count(s.runtime)==0 then raidPausedAt=now end
+ elseif phase==4 then
   s.raidRadio()
   s.warlord=false
-  siegeQueue=R.wave(s.t.day,math.max(1,Party.count(s.runtime)),#s.b,s.t.difficulty)
+  s.raidPlayers=math.max(1,Party.count(s.runtime))
+  siegeQueue=R.wave(s.t.day,s.raidPlayers,#s.b,s.t.difficulty)
   spawnAt=os.clock()
   s.notice(nil,W.NewsSiege)
  elseif phase==3 then s.notice(nil,W.NewsSunset)
@@ -69,7 +78,7 @@ end
 local function snapshot()
  local people=table.clone(s.offline)
  for pl,p in s.people do people[tostring(pl.UserId)]=p end
- return {town=s.t,buildings=s.b,people=people}
+ return {town=s.t,buildings=s.b,people=people,raid=Siege.capture(s,siegeQueue,spawnAt,raidPausedAt or os.clock())}
 end
 local busy,canSave=false,false
 local function writeCampaign()
@@ -85,7 +94,7 @@ local function profile(pl)
  s.offline[key]=nil
  for i=1,12 do p.perks[i]=p.perks[i]==true end
  s.people[pl]=p
- s.runtime[pl]={hp=R.health(p),grace=os.clock()+3,last=-1,limit=0,ready=false}
+ s.runtime[pl]={stream={},hp=R.health(p),grace=os.clock()+3,last=-1,limit=0,ready=false}
 end
 local function restore(record)
  s.clearEnemies() s.built:ClearAllChildren()
@@ -108,7 +117,11 @@ local function restore(record)
  s.leader=Party.elect(s.runtime,s.leader)
  s.tower:SetAttribute("Health",s.t.core)
  table.clear(siegeQueue)
- s.resetCrew() s.resetZones() newPhase(s.t.phase)
+ s.resetCrew() s.resetZones()
+ local raid=record and record.raid
+ -- Older FLS2 saves did not record the wave. Give the party the dusk phase
+ -- to regroup before determining the size of the replacement wave.
+ newPhase(if s.t.phase==4 and not raid then 3 else s.t.phase,raid)
  s.restocks() s.updateYard()
 end
 local loading=false
@@ -166,7 +179,7 @@ for _,pl in Players:GetPlayers() do task.spawn(join,pl) end
 game:BindToClose(function()
  if not Studio then while busy do task.wait(.2) end writeCampaign() end
 end)
-local function sendState(pl)
+local function sendState(pl,force)
  local p,q=s.people[pl],s.runtime[pl]
  if not p then return end
  local car=q.car
@@ -184,14 +197,14 @@ local function sendState(pl)
  local g=s.grid
  local online={}
  for _,b in s.b do if g.active[b.uid] then table.insert(online,b.uid) end end
- s.emit(pl,"State",{
+ s.emit(pl,"State",Stream.encode(q.stream,{
   saveLocked=not Studio and not canSave,p=p,town=s.t,deployed=q.deployed==true,objective=s.objective(),ending=s.ending(),decisions=s.decisions(pl),buildings=s.b,online=online,clock=if s.t.won then 0 else math.max(0,math.ceil(math.min(phaseEnd,readyAt or phaseEnd)-os.clock())),
   grid={power=g.power,load=g.load,demand=g.demand,beds=g.beds,food=g.food,water=g.water,income=g.income,happiness=g.happiness,staff=g.staff},
   hp=q.hp,maxHp=R.health(p),down=q.down and math.max(0,math.ceil(q.down-os.clock())) or false,weapon=p.weapon,ammo=p.mags[p.weapon],reserve=p.reserve,
   owned=p.owned,reloading=q.reloading~=nil,refillLeft=if q.reloading then math.max(0,q.reloading-os.clock()) else 0,armor=p.armor,agility=p.stats[6],
   arrival=s.count(0)+#siegeQueue,ready=q.ready,votes=ready,players=total,leader=pl==s.leader,vote=s.votes[pl] or 0,voteCount=voteCount,electorate=electorate,progress=progress,
   car=car and {name=car.name,fuel=car.fuel,condition=car.condition,driver=car.driver==pl,cargo=car.cargo} or nil,
- })
+ },force))
  s.sendPapers(pl)
 end
 local acts={Fire=true,Sprint=true,Crouch=true,Reload=true,Equip=true}
@@ -202,7 +215,12 @@ remote.OnServerEvent:Connect(function(pl,action,d)
  if now-q.last>=1 then q.last=now q.limit=0 end
  q.limit+=1
  if q.limit>38 then return end
- if action=="Sync" then q.seenFolio=nil return sendState(pl) end
+ if action=="Sync" then
+  if now<(q.nextSync or 0) then return end
+  q.nextSync=now+.75
+  q.seenFolio=nil
+  return sendState(pl,true)
+ end
  if action=="Deploy" then
   if s.deploy(pl,d) then s.leader=Party.elect(s.runtime,s.leader) end
   return sendState(pl)
@@ -264,9 +282,22 @@ end
 local fight,net,autosave=0,0,0
 local function step(dt)
  if loading then return end
- if not next(s.people) then phaseEnd+=dt readyAt=nil return end
+ if not next(s.people) then
+  if s.t.phase==4 then raidPausedAt=raidPausedAt or os.clock() end
+  phaseEnd+=dt readyAt=nil return
+ end
  local deployed=Party.count(s.runtime)>0
  local now=os.clock()
+ if s.t.phase==4 then
+  if not deployed then
+   raidPausedAt=raidPausedAt or now
+  elseif raidPausedAt then
+   local idle=now-raidPausedAt
+   spawnAt+=idle
+   for _,e in s.enemies do if e.zone==0 then e.cool+=idle end end
+   raidPausedAt=nil
+  end
+ end
  if Studio and workspace:GetAttribute("AdvancePhase")==true then
   workspace:SetAttribute("AdvancePhase",false) phaseEnd=now
   if s.t.phase==4 and s.t.day<50 then s.clearEnemies(0) table.clear(siegeQueue) end

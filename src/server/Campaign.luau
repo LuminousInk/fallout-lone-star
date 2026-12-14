@@ -172,7 +172,7 @@ function Campaign.install(s)
   elseif act=="Perk" and C.perks[id] and p.perkPoints>0 and not p.perks[id] then
    -- Stored as a dense vector so JSON never changes numeric keys.
    p.perkPoints-=1 p.perks[id]=true
-   if id==4 then q.hp+=35 end
+   if id==4 then q.hp+=35 elseif id==7 then s.regrid() end
   elseif act=="Order" and C.orders[id] then
    t.order=id s.hold=root.Position s.notice(nil,"Squad • "..C.orders[id])
   elseif act=="Job" and C.jobs[id] then

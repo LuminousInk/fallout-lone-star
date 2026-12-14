@@ -1,0 +1,41 @@
+{
+  "fixture": "90 structures. JSON comparison for one recipient, not measured network traffic.",
+  "idle": {
+    "frames": 360,
+    "fullFrames": 4,
+    "idleBytes": 9,
+    "oneDamagedAndOnlineChanged": 0,
+    "originalBytes": 2746800,
+    "streamBytes": 34404
+  },
+  "mixed": {
+    "frames": 360,
+    "fullFrames": 4,
+    "idleBytes": 9,
+    "oneDamagedAndOnlineChanged": 371,
+    "originalBytes": 2754123,
+    "streamBytes": 119426
+  },
+  "studio": {
+    "scenario": "Staged day 51 in local QA. The server JSON-encoded each outgoing State message while sending it to one client.",
+    "placed": 90,
+    "full": 8629,
+    "unchanged": 9,
+    "oneDamaged": 93,
+    "oneRemoved": 298,
+    "structuresAfterRemoval": 89
+  },
+  "checkpoints": {
+    "offlineStarts": 240,
+    "day30Initial": 55,
+    "day30Restored": 22,
+    "day50StagedCrew": 4,
+    "day50Live": 2,
+    "day50Queued": 34,
+    "day50BossHealth": 4884,
+    "day50CallsUsed": 1,
+    "bossReturnedAfterDefeat": false,
+    "ordersAutomaticallyOpened": false,
+    "legacyPhase": 3
+  }
+}

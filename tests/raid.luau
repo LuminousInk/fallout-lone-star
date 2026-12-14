@@ -1,0 +1,102 @@
+-- Exercise the production FLS2 codec with real wave data, including a cold
+-- server restore before any of the four original players has deployed.
+local fs=require("@lune/fs")
+local luau=require("@lune/luau")
+local serde=require("@lune/serde")
+local rb=require("@lune/roblox")
+local R=require("../src/shared/Rules")
+local C=require("../src/shared/Catalog")
+local Siege=require("../src/server/Siege")
+local shared={Rules=R,Catalog=C}
+function shared:WaitForChild(k) return self[k] end
+local services={RunService={IsStudio=function() return true end},ReplicatedStorage={Shared=shared,WaitForChild=shared.WaitForChild},
+ HttpService={JSONEncode=function(_,v) return serde.encode("json",v) end,JSONDecode=function(_,v) return serde.decode("json",v) end}}
+local env={game={GetService=function(_,k) return services[k] end},script={Parent={Siege=Siege}},require=function(v) return v end}
+local Saves=luau.load(fs.readFile("src/server/Saves.luau"),{environment=env,debugName="Saves"})()
+local function session(day,crew)
+	local t=R.town()
+	t.day=day t.phase=4
+	local s={t=t,raidPlayers=crew,enemies={},runtime={},warlord=false}
+	function s.enemy(kind,pos,zone)
+		local max=Siege.health(t,kind,C.enemies[kind],s.raidPlayers)
+		local e={m={SetAttribute=function(self,key,value) self[key]=value end},
+			kind=kind,pos=pos,zone=zone,call=0,cool=0,hp=max,maxHp=max}
+		table.insert(s.enemies,e)
+		return e
+	end
+	return s
+end
+local function cycle(s,pending)
+	local snap=Siege.capture(s,pending,51.375,50)
+	local people={}
+	for i=1,s.raidPlayers do people[tostring(i)]=R.player() end
+	local save={town=s.t,people=people,buildings={},raid=snap}
+	local code,err=Saves.encode(save)
+	assert(code,err)
+	local restored=assert(Saves.decode(code))
+	local runtime=session(s.t.day,1)
+	local queue,at=Siege.resume(runtime,restored.raid,100,rb.Vector3.new)
+	assert(runtime.raidPlayers==s.raidPlayers and runtime.warlord==s.warlord)
+	assert(at==101.375 and #queue==#pending and table.concat(queue,"/")==table.concat(pending,"/"))
+	assert(#runtime.enemies==#snap.live)
+	for i,row in snap.live do
+		local e=runtime.enemies[i]
+		assert(e.m.Health==row.hp and e.hp==row.hp and e.call==row.call and e.cool==100+row.wait)
+		assert(e.kind==row.kind and e.pos.X==row.x and e.pos.Z==row.z and e.hp<=e.maxHp)
+	end
+	return save,runtime,queue
+end
+local s=session(30,4)
+local queue=R.wave(30,4,54,2)
+local initial=#queue
+for _=1,math.floor(.6*initial) do table.remove(queue,1) end
+local remaining=#queue
+for i=1,6 do
+	local e=s.enemy(table.remove(queue,1),rb.Vector3.new(52+i*.5,0,-6),0)
+	e.hp-=13 e.cool=50.625
+end
+s.enemy("Collector",rb.Vector3.zero,8)
+local save,resumed,pending=cycle(s,queue)
+assert(#pending+#resumed.enemies==remaining and remaining<initial)
+local old=table.clone(save)
+old.raid=nil
+assert(not Saves.decode(assert(Saves.encode(old))).raid)
+local function reject(record,mutate)
+	local data=serde.decode("json",serde.encode("json",record))
+	mutate(data)
+	assert(not Saves.encode(data))
+end
+reject(save,function(r) r.raid.crew=5 end)
+reject(save,function(r) r.raid.live[1].kind="Collector" end)
+reject(save,function(r) r.raid.live[1].hp=999999 end)
+reject(save,function(r) r.raid.live[1].x=-1000 end)
+reject(save,function(r) r.raid.pending[1]="Warboss" end)
+reject(save,function(r) r.raid.live[1].call=3 end)
+reject(save,function(r) r.raid.pending=table.create(82,"Runner") end)
+reject(save,function(r) r.town.phase=1 end)
+for d=1,60 do
+	for team=1,4 do
+		local a=session(d,team)
+		local list=R.wave(d,team,90,2)
+		cycle(a,list)
+		if d==50 then
+			local index=assert(table.find(list,"Warboss"))
+			table.remove(list,index)
+			local boss=a.enemy("Warboss",rb.Vector3.new(-98.5,0,64),0)
+			boss.hp=math.floor(.52*boss.maxHp) boss.call=2
+			local mid,loaded=cycle(a,list)
+			assert(loaded.enemies[1].maxHp==boss.maxHp and loaded.enemies[1].call==2)
+			reject(mid,function(r) r.raid.defeated=true end)
+			reject(mid,function(r) r.raid.live={} end)
+			reject(mid,function(r) r.raid.live[1].call=4 end)
+			a.warlord=true table.clear(a.enemies)
+			local _,cleared=cycle(a,{})
+			assert(R.finish(cleared.t,true,cleared.warlord) and cleared.t.day==51 and not cleared.t.orders)
+		end
+	end
+end
+local last=session(60,4)
+local _,cleared=cycle(last,{})
+assert(R.finish(cleared.t,true,false) and cleared.t.won)
+assert(Siege.capture(cleared,{},0,0)==nil)
+print("PASS FLS2 raid checkpoints, 240 wave starts, legacy fallback, day 50 gating and victory",initial,remaining)

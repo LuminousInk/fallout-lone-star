@@ -12,6 +12,8 @@ local Core=game:GetService("StarterGui")
 local shared=RS:WaitForChild("Shared")
 local C=require(shared:WaitForChild("Catalog"))
 local W=C.copy
+local Stream=require(shared:WaitForChild("StateStream"))
+local stream,requestAt={},0
 local dispatch=RS:WaitForChild("Dispatch")
 local FPS=require(script.Parent:WaitForChild("FPS"))
 local Placement=require(script.Parent:WaitForChild("Placement"))
@@ -356,6 +358,11 @@ local function pactEffect(data)
 end
 dispatch.OnClientEvent:Connect(function(kind,data)
 	if kind=="State" then
+		data=Stream.decode(stream,data)
+		if not data then
+			if os.clock()>=requestAt then requestAt=os.clock()+1 send("Sync") end
+			return
+		end
 		state=data
 		if intro and state.deployed==true then deployAck() end
 		if not intro and state.deployed==false then

@@ -6,6 +6,7 @@ local studio = game:GetService("RunService"):IsStudio()
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("Rules"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
+local Siege = require(script.Parent.Siege)
 local Saves = {}
 local VERSION = 2
 local CODE = "FLS2"
@@ -157,6 +158,7 @@ end
 local function clean(record: any): any
 	check(type(record) == "table", "record")
 	local out: any = { town = town(record.town), people = {}, buildings = {} }
+	out.raid = Siege.validate(record.raid, out.town, Catalog.enemies)
 	if record.received ~= nil then
 		check(type(record.received) == "string" and #record.received <= 1024, "received")
 		out.received = record.received
