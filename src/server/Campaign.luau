@@ -231,7 +231,7 @@ function Campaign.install(s)
      s.structure(b)
     end
    end
-  elseif chosen==4 then s.clearEnemies(8) end
+  elseif chosen==4 then s.clearEnemies(C.patrolZone) end
   s.resetCrew()
   s.updateYard()
   s.regrid()
@@ -277,11 +277,11 @@ function Campaign.install(s)
    local loc=C.locations[id]
    if os.clock()-(q.travel or -30)<(if R.allied(t,6) then 7.5 else 15) then return s.notice(pl,"Route cooling down") end
    q.travel=os.clock()
-   pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 7)))
+   pl.Character:PivotTo(CFrame.new(loc.x,4,loc.z+(if id==1 then 36 else 3)))
   elseif not home then
    if table.find({"Buy","Build","Tow","Service","Repair","Forge","Armor","Sell","Recruit","Reactor"},act) then s.notice(pl,"Return to the roundhouse") end
   elseif (act=="Buy" or act=="Sell") and not t.market then
-   s.notice(pl,"Bring in the first settlers or secure Hotel Settles to open trade.")
+   s.notice(pl,"Bring in the first settlers or secure "..C.locations[3].name.." to open trade.")
   elseif act=="Reactor" and (id==3 or id==4) then
    if pl~=s.leader then return s.notice(pl,C.copy.ReactorAuthority) end
    if not R.canForge(t,s.grid.counts,id) then return s.notice(pl,if id==3 then C.copy.AlloyHint else C.copy.BeaconHint) end

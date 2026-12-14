@@ -1,6 +1,6 @@
 # Script handoff
 
-The December 14 Brazos update starts with the T3 draft in [drafts/BrazosFactions.txt](drafts/BrazosFactions.txt). The release validator checks the draft against the active cue schema, but the generator still ships only Factions.txt. Activate each faction after its location, voice, actual perks, character rig and map pins agree. Check the 24-character public name limit in context, particularly the abbreviated Sinkhole label. Keep the existing generated text in sync when integrating.
+The active seven leaders use the December 14 [T3 draft](drafts/BrazosFactions.txt) with a second set of T3 cues for current benefits. Keep the draft as a reference. The display names use at most 24 characters. The six discovery pages use the supplied world bible verbatim. The identifiers Gin, Hotel and Signal remain tied to their original save slots at Mission San Saba, Wattz Distribution and Fort Phantom.
 
 Diego assigned the creative writing to Claude in T3 using its installed avoid-ai-writing skill. Codex owns implementation, integration and QA. Keep drafting and editorial passes with Claude. For a change, provide the cue IDs, gameplay facts, timing, character limit and reveal rules. Have Claude apply the skill to its own draft before handing it back. Read the revision in context with the triggering code. Never add credential files, local session output, reference originals or provider skill files to the repository.
 

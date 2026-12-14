@@ -215,16 +215,16 @@ function Desk.new(gui,ctx)
 		elseif page=="Trade" then
 			local f=rail(panel,639)
 			label(f,8,0,866,26,("PACK  %d/%d     %d MEDKITS     %d RESERVE     %d CAPS"):format(p.bag,R.capacity(p),p.meds,p.reserve,p.caps),18,green,true)
-			label(f,8,29,860,25,if t.market then "YARD EXCHANGE    /    Select an offer while inside the settlement." else "CLOSED   /   Provide a roof and water for the first band, or secure Hotel Settles.",16,if t.market then dust else amber)
+			label(f,8,29,860,25,if t.market then "YARD EXCHANGE    /    Select an offer while inside the settlement." else "CLOSED   /   Provide a roof and water for the first band, or secure "..C.locations[3].name..".",16,if t.market then dust else amber)
 			local nextW=C.weapons[p.owned+1]
 			local items={{"Ammo parcel","45 reserve rounds",22},{"Field kit","Restore health with H",18},{"Salvage bundle","18 scrap for the yard",35},
 				{if nextW then nextW.name else "All equipment acquired",if nextW then nextW.style else "All five loadouts available",if nextW then nextW.cost else 0},
 				{"Contract guard","Crew leader pays 12 caps at each dawn",70},{"Armor plate","8% protection each   /   "..p.plates.." of 3",105}}
 			for i,it in items do
-				card(f,62+(i-1)*64,it[1],it[2],if it[3]>0 then R.price(p,it[3]).." caps" else nil,if t.market then send("Buy",i) else function() ctx.notify("Trade opens after the first band arrives or Hotel Settles is secured.") end,i==4 and t.market)
+				card(f,62+(i-1)*64,it[1],it[2],if it[3]>0 then R.price(p,it[3]).." caps" else nil,if t.market then send("Buy",i) else function() ctx.notify("Trade opens after the first band arrives or "..C.locations[3].name.." is secured.") end,i==4 and t.market)
 			end
 			card(f,446,"Salvage shipment","Trade 10 town scrap for "..(15+p.stats[4]).." caps",if t.market then "Sell" else nil,send("Sell"))
-			card(f,510,"Atlas frame   /   T"..t.frameTier,if t.frame then "Restore and improve at a powered forge" else "Recover at The Sink",if t.frameTier<3 then "Forge "..(30+20*t.frameTier).." scrap" else "Max tier",send("Forge"),true)
+			card(f,510,"Atlas frame   /   T"..t.frameTier,if t.frame then "Restore and improve at a powered forge" else "Recover at "..C.locations[7].name,if t.frameTier<3 then "Forge "..(30+20*t.frameTier).." scrap" else "Max tier",send("Forge"),true)
 			if t.frameTier>0 then button(f,8,577,248,38,if p.armor then "Remove Atlas" else "Equip Atlas",send("Armor")) end
 		elseif page=="Crew" then
 			local f=rail(panel,352+#t.crew*43)

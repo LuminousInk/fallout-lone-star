@@ -104,6 +104,12 @@ local function town(src: any): any
 		src.pactDays=table.create(7,0)
 		if original>0 then src.pactDays[src.faction]=src.pledgeDay end
 	end
+	local seven=src.regions==nil
+	if seven then
+		src=table.clone(src)
+		src.regions=1
+	end
+	check(src.regions==1,"region version")
 	scalars(src, t)
 	num(t.allies,0,127,"alliances")
 	num(t.sponsored,0,127,"sponsors")
@@ -156,11 +162,16 @@ local function town(src: any): any
 	num(t.pop, 0, 30, "population")
 	num(t.frameTier, 0, 3, "frame tier")
 	num(t.core, 0, t.maxCore, "roundhouse", true)
-	check(arrayLength(src.claimed, #Catalog.locations, "claimed") == #Catalog.locations, "claimed")
-	for i = 1, #Catalog.locations do
+	local count=if seven then 7 else #Catalog.locations
+	check(arrayLength(src.claimed,count,"claimed")==count,"claimed")
+	for i = 1, count do
 		check(type(src.claimed[i]) == "boolean", "claimed")
 		t.claimed[i] = src.claimed[i]
 	end
+	-- Older crews could sponsor the riders from home. Preserve that vote
+	-- or signed contract without paying a second district reward.
+	if seven and Rules.sponsored(t,6) then t.claimed[8]=true end
+	check(not Rules.sponsored(t,6) or t.claimed[8],"loop sponsor")
 	check(t.claimed[1], "home")
  check(not t.generator or t.claimed[5],"governor")
 	local roster = { Driver = true, Medic = true, Engineer = true, Scout = true, Officer = true, Mercenary = true }
@@ -188,7 +199,7 @@ local function rehouse(out:any,moving:any)
  local radius=Rules.radius(out.town)
  for _,b in moving do
   b.move=nil
-  local w,d=Rules.dim(Catalog.buildings[b.id],b.r)
+  local _,d=Rules.dim(Catalog.buildings[b.id],b.r)
   local function place(limit:number?):boolean
    -- Search outward from the closest clear edge of the old dock.
    local x0,z0=math.round(b.x),math.max(7+math.ceil(d/2),math.round(b.z))
@@ -225,7 +236,7 @@ local function clean(record: any): any
 	check(record.freight==nil or record.freight==true,"freight version")
 	out.freight=record.freight
 	out.raid = Siege.validate(record.raid, out.town, Catalog.enemies)
-	out.stock = Stock.validate(record.stock, out.town)
+	out.stock = Stock.validate(record.stock,out.town,if record.town.regions==nil then 7 else nil)
 	out.fleet = Fleet.validate(record.fleet, out.town)
 	if record.preparation~=nil then
 		check(out.town.phase~=3 and not out.town.won,"preparation phase")

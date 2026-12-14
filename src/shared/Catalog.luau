@@ -6,14 +6,19 @@ C.copy=W
 C.phases={"Daylight","Dusk","Night"}
 C.seconds={420,90,180}
 C.clocks={7.4,17.4,19.7,31.4}
+-- FLS2 slots are append-only. Keys identify landmarks independently of display copy.
+-- The mobile collections patrol is neither a district nor part of the siege.
+C.patrolZone=-1
 C.locations={
- {name="Roundhouse",x=0,z=0,detail=W.MapHome},
- {name="Cotton Gin",x=-190,z=-100,detail=W.MapGin,ally="Medic",reward="Field healing",person="Mara Quintero"},
- {name="Hotel Settles",x=155,z=-180,detail=W.MapHotel,reward="+35 caps per dawn"},
- {name="Webb Field",x=-300,z=120,detail=W.MapWebb,ally="Scout",reward="+20 scrap per dawn",person="Sol Reyes"},
- {name="Perdido Refinery",x=220,z=110,detail=W.MapOil,ally="Engineer",reward="Locomotive governor",person="June Bell"},
- {name="Signal Hill",x=-95,z=-300,detail=W.MapSignal,ally="Officer",reward="Veteran support",person="Hollis West"},
- {name="The Sink",x=40,z=310,detail=W.MapSink,reward="Exoskeleton frame"},
+ {key="roundhouse",name="Roundhouse",x=0,z=0,detail=W.MapHome},
+ {key="mission",name="Mission San Saba",x=-190,z=-100,detail=W.MapGin,ally="Medic",reward="Field healing",person="Mara Quintero"},
+ {key="wattz",name="Wattz Distribution",x=155,z=-180,detail=W.MapHotel,reward="+35 caps per dawn"},
+ {key="webb",name="Webb Airfield",x=-300,z=120,detail=W.MapWebb,ally="Scout",reward="+20 scrap per dawn",person="Sol Reyes"},
+ {key="perdido",name="Perdido Refinery",x=220,z=110,detail=W.MapOil,ally="Engineer",reward="Locomotive governor",person="June Bell"},
+ {key="phantom",name="Fort Phantom",x=-95,z=-300,detail=W.MapSignal,ally="Officer",reward="Veteran support",person="Hollis West"},
+ {key="sinkhole",name="Devil's Sinkhole",x=40,z=310,detail=W.MapSink,reward="Atlas frame"},
+ {key="loop",name="I-20 Loop",x=90,z=80,detail=W.MapLoop,reward=W.LoopReward},
+ {key="rustmaw",name="Rust-Maw",x=-280,z=-260,detail=W.MapMaw,reward=W.MawReward},
 }
 C.classes={
  {name="The Wrecker",trait="Strength +3  /  Carry 30 extra scrap",line=W.WreckerIntro},
@@ -58,7 +63,7 @@ C.perks={
 }
 C.factions={}
 -- The contact and the district flag have distinct positions. Radio pins lead to the speaker.
-for id,row in {{4,-287,95},{6,-68,-272},{2,-168,-70},{3,165,-170},{5,175,106},{1,88,78},{7,58,289}} do
+for id,row in {{4,-287,95},{6,-68,-272},{2,-168,-70},{3,165,-170},{5,175,106},{8,87,94},{7,58,289}} do
  C.factions[id]={name=W["FName"..id],leader=W["FLeader"..id],bonus=W["FBonus"..id],pitch=W["FPitch"..id],
   stat=id,target=row[1],x=row[2],z=row[3]}
 end

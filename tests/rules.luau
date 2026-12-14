@@ -1,7 +1,7 @@
 local R=require("../src/shared/Rules")
 local C=require("../src/shared/Catalog")
 local p,t=R.player(),R.town()
-assert(#C.locations==7 and #C.buildings==20 and #C.perks==12)
+assert(#C.locations==9 and #C.buildings==20 and #C.perks==12)
 local freight={{uid=7,id=R.cargo,tier=1,x=-42,z=21,r=0,hp=153,rev=4}}
 assert(R.lotCount(freight)==0 and R.towRadius(t)==55)
 assert(R.container(freight,7,4) and not R.container(freight,7,3))

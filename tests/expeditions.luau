@@ -27,7 +27,7 @@ for seed=start,start+count-1 do
    assert(R.prime(town,buildings))
   end
   if day>=3 then
-   town.claimed[math.random(2,7)]=true
+   town.claimed[math.random(2,#C.locations)]=true
    if town.claimed[5] and not town.generator then
     town.generator=true town.reactorTier=2
     assert(R.legal(C.buildings,buildings,17,0,54,0,R.radius(town)))

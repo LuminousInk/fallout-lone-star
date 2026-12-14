@@ -23,7 +23,7 @@ local p=R.player()
 local function fresh()
  local t=R.town()
  t.day=3
- t.claimed=table.create(7,true)
+ t.claimed=table.create(#C.locations,true)
  return t
 end
 local function encode(t) return Saves.encode({town=t,people={["1"]=p},buildings={}}) end
@@ -33,6 +33,57 @@ local function roundtrip(t)
  local out,why=Saves.decode(code)
  assert(out,why)
  return out.town
+end
+-- Validate byte-compatible club codes, retaining every combination of
+-- first-generation ownership and the original lower pit inventory.
+do
+ local inventory=env.script.Parent.Stock
+ local keys={"roundhouse","mission","wattz","webb","perdido","phantom","sinkhole","loop","rustmaw"}
+ assert(#keys==#C.locations and #R.town().claimed==#keys and C.factions[6].target==8)
+ assert(not C.locations[C.patrolZone] and C.patrolZone~=0)
+ for i,l in C.locations do assert(l.key==keys[i] and l.detail and (i==1 or l.reward)) end
+ for flags=0,63 do
+  for stage=0,2 do
+   local t=R.town()
+   t.day=3 t.regions=nil t.folio=flags
+   t.claimed={true}
+   for id=2,7 do t.claimed[id]=bit32.btest(flags,2^(id-2)) end
+   if stage>0 then t.sponsored=32 end
+   if stage==2 then
+    t.faction=6 t.pledgeDay=3 t.pactDays[6]=3 t.allies=32
+   end
+   local old=inventory.fresh(t,71)
+   old.opened=128 old.taken=129
+   local record={town=t,people={["1"]=p},buildings={},stock=old}
+   local code,err=Saves.encode(record)
+   assert(code,err)
+   local saved=assert(Saves.decode(code))
+   local u,stock=saved.town,saved.stock
+   assert(u.regions==1 and u.folio==flags and #u.claimed==9)
+   for i=1,7 do assert(u.claimed[i]==t.claimed[i]) end
+   assert(u.claimed[8]==(stage>0) and not u.claimed[9] and t.claimed[8]==nil)
+   assert(R.allied(u,6)==(stage==2) and R.sponsored(u,6)==(stage>0))
+   assert(stock.locks==old.locks+2^27+(if stage>0 then 0 else 2^24))
+   assert(stock.taken==129 and stock.opened==128 and stock.seed==71)
+   assert(inventory.crate(stock,26) and inventory.crate(stock,29))
+   old.taken+=2^27
+   assert(not Saves.encode(record))
+  end
+ end
+ for _,n in {0,6,7,8,10} do
+  local t=R.town() t.claimed=table.create(n,true)
+  assert(not encode(t))
+ end
+ local t=R.town()
+ t.claimed[8]=nil
+ assert(not encode(t))
+ t=R.town() t.regions=2
+ assert(not encode(t))
+ t=R.town() t.day=3 t.sponsored=32
+ assert(not encode(t))
+ t.claimed[8]=true t.claimed[9]=true
+ assert(roundtrip(t).claimed[9])
+ print("PASS 192 seven-region town and stock migrations, rejection cases and nine stable map keys")
 end
 assert(#C.factions==7)
 for i,f in C.factions do
@@ -107,7 +158,7 @@ local t=fresh()
 local s={t=t,runtime={a={deployed=true},b={deployed=true},idle={}},people={a=p,b=R.player()},leader="a",b={},votes={}}
 s.root=function() return {Position=rb.Vector3.zero} end
 s.award=function() end s.notice=s.award s.resetCrew=s.award s.updateYard=s.award
-s.clearEnemies=function(id) assert(id==8) s.converted=true end
+s.clearEnemies=function(id) assert(id==C.patrolZone and id<0) s.converted=true end
 Campaign.install(s)
 s.regrid=function() s.grid=s.energy() end
 local function vote(member,id) s.manage(member,"Vote",{id=id}) end

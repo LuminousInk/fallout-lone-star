@@ -86,7 +86,9 @@ function Frontier.install(s)
  end
  local function placeStock(pos,slot)
   if Stock.taken(s.stock,slot) then return end
-  if pos.Magnitude<=132 then
+  -- Only the town slots can land on a player lot. Loop supplies sit
+  -- inside the protected interchange, outside the yard supply count.
+  if slot<=4 then
    -- A previous town or a new day can put the intended location under a
    -- structure. Move it to an open corner of the protected arrival apron.
    if R.yardObstacle(pos.X,pos.Z,5,5) or not R.clear(C.buildings,s.b,pos.X,pos.Z,4,4) then
@@ -119,13 +121,16 @@ function Frontier.install(s)
    for j=1,3 do
     local a=j*2.09+s.t.day*.69
     local pos=V(l.x+math.sin(a)*9,0,l.z+math.cos(a)*9)
-    if i~=7 and (pos-V(l.x-7,0,l.z+5)).Magnitude<4 then pos=V(l.x-4,0,l.z+10) end
+    -- Keep cases off the interchange pillars, the fast travel landing and the contact.
+    if i==8 then pos=({V(78,0,77),V(84,0,87),V(94,0,73)})[j] end
+    if i<=6 and (pos-V(l.x-7,0,l.z+5)).Magnitude<4 then pos=V(l.x-4,0,l.z+10) end
     placeStock(pos,Stock.slot(i,j))
    end
   end
  end
  local claims={}
- local zones={{},{"Scrapper","Runner"},{"Runner","Runner","Scrapper"},{"Brute","Scrapper","Runner"},{"Spitter","Wrecker","Brute"},{"Iron Chief","Wrecker","Runner","Howler"},{"Colossus","Spitter","Runner","Runner","Brute"}}
+ local zones={{},{"Scrapper","Runner"},{"Runner","Runner","Scrapper"},{"Brute","Scrapper","Runner"},{"Spitter","Wrecker","Brute"},{"Iron Chief","Wrecker","Runner","Howler"},{"Colossus","Spitter","Runner","Runner","Brute"},
+  {"Runner","Scrapper","Runner"},{"Iron Chief","Colossus","Wrecker","Runner","Howler","Brute"}}
  function s.resetZones()
   for i=2,#C.locations do
    local l=C.locations[i]
@@ -135,7 +140,10 @@ function Frontier.install(s)
      s.enemy(kind,point+V(math.sin(n*1.4)*9,0,math.cos(n*1.4)*9),i)
     end
     if claims[i] then claims[i]:Destroy() end
-    local flag=prop(if i==7 then "Atlas" else "Flag",if i==7 then V(40,-13.5,395) else point)
+    local marker=if i==7 then V(40,-13.5,395) elseif i==8 then point+V(5,0,-2) else point
+    local flag=prop(if i==7 then "Atlas" else "Flag",marker)
+    -- Keep the Loop pole and fabric below the low deck girders.
+    if i==8 then flag:ScaleTo(.55) end
     claims[i]=flag
     prompt(flag.PrimaryPart,l.name,if i==7 then "Salvage frame" else "Secure outpost",.7,function(pl,pr)
      if s.t.claimed[i] then return end
@@ -143,8 +151,10 @@ function Frontier.install(s)
      if left>0 then return s.notice(pl,"Clear "..left.." remaining Ironhide") end
      pr.Enabled=false
      s.t.claimed[i]=true
-     if i==7 then s.t.frame=true flag:Destroy() end
+     if i==7 then s.t.frame=true end
+     flag:Destroy() claims[i]=nil
      if i==3 then s.t.market=true end
+     if i==9 then s.t.scrap+=60 end
      s.updateYard()
      for other,member in s.runtime do if member.deployed then s.award(other,90,65) end end
      s.regrid()
@@ -230,11 +240,11 @@ function Frontier.install(s)
  end
  function s.restocks()
   loot()
-  s.clearEnemies(8)
+  s.clearEnemies(C.patrolZone)
   if not s.t.won and not R.allied(s.t,4) then
    local positions={V(224,0,-193),V(236,0,-200),V(271,0,-173),V(263,0,-187),V(256,0,-136),V(246,0,-151)}
    for i=1,math.min(#positions,2+math.floor(s.t.day/10)) do
-    s.enemy("Collector",positions[i],8)
+    s.enemy("Collector",positions[i],C.patrolZone)
    end
   end
   for _,car in cars do

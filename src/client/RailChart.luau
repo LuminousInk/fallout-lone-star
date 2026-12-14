@@ -57,37 +57,43 @@ local function symbol(p,name,c)
 		l(x-w*.35,y-h*.4,x+w*.22,y-h*.7)
 		l(x+w*.35,y-h*.4,x-w*.22,y-h*.7)
 	end
-	local n=name:lower()
-	if n:find("refinery") or n:find("works") then
+	if name=="perdido" then
 		box(-28,-15,19,15)
 		path({-26,-15,-26,-32,-21,-32,-21,-15})
 		path({-16,-15,-16,-22,-12,-22,-12,-15})
 		l(-26,-25,-22,-25)
-		path({-23,-36,-18,-37,-13,-34,-7,-34})
 		mast(0,0,14,28)
 		box(10,-11,18,11)
 		path({10,-11,15,-16,23,-16,28,-11})
 		l(13,-6,26,-6)
-	elseif n:find("refinery") or n:find("lease") or n:find("quarry") or n:find("oil") then
-		mast(16,0,18,36)
-		path({-16,0,-11,-18,-5,0})
-		l(-26,-15,0,-24)
-		path({-26,-15,-29,-17,-29,-9,-25,-11,-26,-15})
-		l(-27,-10,-27,0)
-		l(-3,-23,0,-5)
-		box(-4,-6,8,6)
-	elseif n:find("hotel") or n:find("settles") or n:find("galleria") then
-		path({-24,0,-24,-14,-16,-14,-16,-25,-10,-25,-10,-33,-4,-33,-4,-37,4,-37,4,-33,10,-33,10,-25,16,-25,16,-14,24,-14,24,0})
-		for i=-1,1 do for j=0,2 do rect(p,32+6*i,17+j*7,3.6,4,c) end end
-		box(-4,-8,8,8)
-	elseif n:find("webb") or n:find("field") or n:find("depot") or n:find("facility") then
+ elseif name=="rustmaw" then
+  path({-29,-19,-20,-19,-20,-12,-13,-12,-13,-6,20,-6,20,-12,29,-12})
+  path({-12,-21,16,-17,8,-38,-12,-21,8,-25,16,-17})
+  for i=0,7 do
+   local a,b=i*math.pi/4,(i+1)*math.pi/4
+   l(-16+11*math.cos(a),-24+11*math.sin(a),-16+11*math.cos(b),-24+11*math.sin(b))
+   if i%2==0 then l(-16,-24,-16+11*math.cos(a),-24+11*math.sin(a)) end
+  end
+  box(2,-17,17,10)
+ elseif name=="loop" then
+  path({-29,-30,-13,-30,11,-23,29,-23})
+  path({-29,-24,-14,-24,10,-17,29,-17})
+  path({-27,-9,0,-9,29,-14})
+  for _,x in {-20,17} do l(x,-8,x,0) l(x+5,-8,x+5,0) end
+  l(-11,-22,-11,-10) l(7,-17,7,-11)
+ elseif name=="wattz" then
+  box(-25,-17,50,17)
+  for i=-1,1 do box(i*16-5,-11,10,11) end
+  path({-6,-17,-11,-27,-2,-39,10,-39,15,-30,10,-17})
+  path({6,-37,-2,-28,7,-28,0,-20})
+ elseif name=="webb" then
 		path({-27,0,-27,-8,-23,-16,-18,-20,-11,-22,5,-22,13,-19,18,-14,21,-7,21,0})
 		path({-10,-22,-5,-18,0,-9,0,0})
 		box(-22,-9,17,9)
 		l(11,-10,30,-10)
 		path({13,-10,7,-15,11,-9,10,-6,21,-6,26,-8,26,-11})
 		l(21,-15,21,0)
-	elseif n:find("signal") or n:find("mountain") or n:find("canyon") then
+ elseif name=="phantom" then
 		path({-28,0,-21,-5,-16,-4,-10,-9,10,-9,14,-5,19,-7,26,0})
 		mast(0,-9,15,24)
 		l(0,-33,0,-39)
@@ -95,21 +101,17 @@ local function symbol(p,name,c)
 			path({8*s,-39,10*s,-35,8*s,-31})
 			path({13*s,-42,17*s,-35,13*s,-28})
 		end
-	elseif n:find("spring") or n:find("sink") then
+ elseif name=="sinkhole" then
 		path({-28,-5,-13,-17,-7,-14,0,-18,6,-11,14,-14,27,-5})
 		for j=1,2 do
 			for i=-1,1 do path({i*16-7,j*5-10,i*16,j*5-13,i*16+7,j*5-10}) end
 		end
-	elseif n:find("gin") or n:find("farm") then
-		path({-28,0,-28,-17,-14,-24,0,-17,0,0})
-		box(-20,-12,12,12)
-		l(-20,-12,-8,0) l(-20,0,-8,-12)
-		for i=0,1 do
-			local x=5+12*i
-			local y=-30+5*i
-			box(x,y,10,-y)
-			path({x,y,x+5,y-6,x+10,y})
-		end
+ elseif name=="mission" then
+  path({-25,0,-25,-17,-12,-17,-12,-24,-6,-24,-6,-29,0,-33,6,-29,6,-24,12,-24,12,-20,25,-20,25,0})
+  path({-7,0,-7,-10,0,-15,7,-10,7,0})
+  path({12,-20,12,-30,19,-36,25,-30,25,-20})
+  l(0,-42,0,-34) l(-4,-39,4,-39)
+  l(-19,-11,-19,-6) l(19,-13,19,-8)
 	else
 		-- Three open bays and a rail signal.
 		path({-19,0,-19,-16,4,-24,28,-16,28,0})
@@ -123,7 +125,7 @@ end
 
 function Chart.draw(panel,s,ctx)
 	local map=rect(panel,0,0,568,425,dark)
-	map.Name="Midland district chart"
+	map.Name="Brazos district chart"
 	map.ClipsDescendants=false
 	U.rim(map,U.dim)
 	for i=1,13 do rect(map,i*41,0,1,425,grid) end
@@ -136,27 +138,26 @@ function Chart.draw(panel,s,ctx)
 		route(map,{{568,325+d},{504,322+d},{479,339+d},{446,345+d},{428,377+d},{452,425+d}})
 		route(map,{{0,344+d},{53,329+d},{98,343+d},{137,356+d},{158,399+d},{208,424}})
 	end
-	route(map,{{0,230},{63,213},{144,209},{207,218},{281,214},{367,218},{412,208},{474,196},{568,188}},"rail")
-	route(map,{{0,250},{70,231},{149,233},{255,246},{375,231},{453,215},{568,205}},"road")
-	route(map,{{188,0},{213,71},{236,121},{264,135},{285,218},{269,268},{298,312},{312,363},{340,425}},"road")
-	route(map,{{4,316},{74,271},{156,243},{206,239}},"road")
-	route(map,{{120,218},{152,167},{216,119}},"road")
-	route(map,{{329,216},{354,165},{391,130},{421,109},{490,103},{513,24}},"road")
-	route(map,{{367,218},{396,231},{435,265},{512,267},{568,299}},"rail")
+ -- Keep the survey in world coordinates. The main runs east-west
+ -- at Z=56, with parallel passing tracks and a curved turntable lead.
+ local function trace(nodes,mode)
+  local pts={}
+  for _,node in nodes do table.insert(pts,{project(node[1],node[2])}) end
+  route(map,pts,mode)
+ end
+ trace({{-406,56},{405,56}},"rail")
+ trace({{-110,56},{-82,39},{61,39},{82,56}},"rail")
+ trace({{0,-44},{0,18},{5,37},{24,52},{47,56}},"rail")
+ trace({{-300,120},{-156,62},{-85,35}},"road")
+ trace({{40,310},{10,87}},"road")
+ trace({{103,22},{103,70},{106,84},{117,93},{132,96},{220,110}},"road")
+ trace({{-280,-260},{-150,-139},{-143,-85},{-190,-100}},"road")
+ trace({{-95,-300},{-64,-202},{37,-209},{155,-180}},"road")
 	route(map,{{147,397},{168,379},{189,317},{205,301},{214,257},{227,231},{237,193},{260,159},{273,86},{290,74},{325,66},{348,25},{371,0}})
 	label(map,10,0,273,27,"SANTA FE   /   BRAZOS SCORCH",14,dust,true)
-	label(map,288,0,269,27,"W E S T   T E X A S",14,dust,true,right)
+	label(map,288,0,269,27,"N O R T H   T E X A S",14,dust,true,right)
 	label(map,12,393,357,26,"+  YOU      ═  RAIL      --  ROAD",14,dust)
 	label(map,382,393,174,26,"SHEET  07-39",14,dust,true,right)
-	local function marker(name,x,y)
-		local t=label(map,x,y,58,17,name,13,dust,false,center)
-		t.BackgroundColor3=dark t.BackgroundTransparency=.04
-		U.rim(t,U.dim)
-	end
-	marker("I-20",9,185)
-	marker("US 87",231,103)
-	label(map,445,313,118,18,"SALT FLATS",13,rgb(76,129,79),false,center).Rotation=-9
-	label(map,20,81,120,18,"RED BLUFF",13,rgb(76,129,79),false,center).Rotation=11
 	stroke(map,531,38,531,73,1.6,glow)
 	stroke(map,531,38,525,52,1.7,glow)
 	stroke(map,531,38,537,52,1.7,glow)
@@ -168,12 +169,22 @@ function Chart.draw(panel,s,ctx)
 	end
 	for i,l in C.locations do
 		local x,y=project(l.x,l.z)
-		local icon=rect(map,x-34,y-47,68,48,dark,.12)
-		symbol(icon,if i==1 then "Roundhouse" else l.name,U.paper)
+		-- Keep adjacent destinations readable without moving their waypoints.
+  local offset=({[1]={-40,-17},[5]={38,-5},[6]={10,7},[8]={-6,42},[9]={-13,9}})[i]
+  local px,py=x,y
+  if offset then
+   x+=offset[1] y+=offset[2]
+   stroke(map,px,py,x,y-3,1.6,U.dim)
+   rect(map,px-2,py-2,5,5,glow)
+  end
+  local icon=rect(map,x-34,y-47,68,48,dark,.12)
+  symbol(icon,l.key,U.paper)
 		local cap=if i==1 then 153 else math.min(166,math.max(98,#name(i)*8.15+9))
 		local tag=label(map,math.clamp(x-cap/2,2,566-cap),y+3,cap,19,string.upper(name(i)),15,glow,true,center)
 		tag.BackgroundColor3=dark tag.BackgroundTransparency=.02
-		tag.TextTruncate=Enum.TextTruncate.AtEnd
+		tag.TextScaled=true
+  local constraint=Instance.new("UITextSizeConstraint")
+  constraint.MaxTextSize=15 constraint.MinTextSize=10 constraint.Parent=tag
 		local hit=Instance.new("TextButton")
 		hit.Name=l.name
 		hit.Size=UDim2.fromOffset(86,68)
@@ -207,7 +218,7 @@ function Chart.draw(panel,s,ctx)
 	local pick=ctx.tracked() or 1
 	if not points[pick] then pick=1 end
 	local inspector=rect(panel,584,0,312,426,ink,1)
-	local function select(i)
+	local function selectStop(i)
 		pick=i
 		inspector:ClearAllChildren()
 		local l=C.locations[i]
@@ -223,7 +234,7 @@ function Chart.draw(panel,s,ctx)
 		for j in C.locations do
 			local caption=name(j)
 			local row=button(index,0,(j-1)*step,310,step-3,
-				(" %02d  %s"):format(j,string.upper(caption)),function() select(j) end,i==j)
+				(" %02d  %s"):format(j,string.upper(caption)),function() selectStop(j) end,i==j)
 			row.TextXAlignment=Enum.TextXAlignment.Left
 			row.TextSize=math.min(16,step-4)
 			row.TextTruncate=Enum.TextTruncate.AtEnd
@@ -234,7 +245,7 @@ function Chart.draw(panel,s,ctx)
 		rect(inspector,0,232,310,1,U.dim)
 		local known=s.town.claimed[i]
 		local left=s.progress and (s.progress[i] or s.progress[tostring(i)]) or 0
-		label(inspector,0,235,310,27,if known then "OPEN LINE" else (if left>0 then left.." HOSTILES" else "CLAIM THE MARKER"),17,if known then glow else U.warning,true)
+		label(inspector,0,235,310,27,if known then "OPEN LINE" else (if left>0 then left.." HOSTILES" elseif i==7 then "SALVAGE FRAME" else "CLAIM THE MARKER"),17,if known then glow else U.warning,true)
 		local note=label(inspector,0,264,304,65,if known then (l.reward or "Your crew unloads supplies near the Roundhouse.") else l.detail,16,U.paper)
 		note.TextWrapped=true note.TextYAlignment=Enum.TextYAlignment.Top
 		button(inspector,0,335,149,43,"TRACK",function()
@@ -258,8 +269,8 @@ function Chart.draw(panel,s,ctx)
 			label(inspector,0,381,308,41,"Select a stop on the map or index.",15,U.soft).TextWrapped=true
 		end
 	end
-	for i,item in points do item.hit.Activated:Connect(function() select(i) end) end
-	select(pick)
+	for i,item in points do item.hit.Activated:Connect(function() selectStop(i) end) end
+	selectStop(pick)
 	local function move(v)
 		local x,y=project(v.X,v.Z)
 		me.Position=UDim2.fromOffset(math.clamp(x-7,3,550),math.clamp(y-7,2,409))
@@ -294,7 +305,7 @@ function Chart.draw(panel,s,ctx)
 		if change then
 			points[1].tag.Text=string.upper(name(1))
 			local destination=if reopen and points[ctx.tracked()] then ctx.tracked() else pick
-			select(destination)
+			selectStop(destination)
 		end
 		move(ctx.pos())
 	end

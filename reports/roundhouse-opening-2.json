@@ -6,9 +6,9 @@
       "assigned": false,
       "class": 3,
       "pacts": 0,
-      "caps": 185,
+      "caps": 188,
       "home": false,
-      "clock": 366,
+      "clock": 367,
       "optics": true,
       "pactVote": 0,
       "notice": "Governor fitted. The turntable lights are on.",
@@ -31,7 +31,7 @@
       "opening": {
         "refinery": true,
         "dynamo": 0,
-        "walked": 172,
+        "walked": 173,
         "at": "Partner reaches visitor",
         "guards": 0,
         "x": 150,
@@ -55,8 +55,8 @@
       "pactCount": 0,
       "roof": true,
       "name": "Player1",
-      "seq": 299,
-      "cacheCount": 4,
+      "seq": 296,
+      "cacheCount": 7,
       "pool": true,
       "owned": 1,
       "ammo": 3,
@@ -69,7 +69,7 @@
       "dropSnapshot": false,
       "power": 12,
       "weapon": 1,
-      "hp": 80,
+      "hp": 93,
       "scrap": 12,
       "cargo": {
         "rev": 0,
@@ -95,9 +95,9 @@
       "assigned": false,
       "class": 9,
       "pacts": 0,
-      "caps": 187,
+      "caps": 184,
       "home": false,
-      "clock": 366,
+      "clock": 367,
       "optics": true,
       "pactVote": 0,
       "notice": "Governor fitted. The turntable lights are on.",
@@ -144,8 +144,8 @@
       "pactCount": 0,
       "roof": true,
       "name": "Player2",
-      "seq": 291,
-      "cacheCount": 4,
+      "seq": 292,
+      "cacheCount": 7,
       "pool": true,
       "owned": 1,
       "ammo": 3,
@@ -201,7 +201,7 @@
     "Motor loop loaded beside the live gauge only"
   ],
   "remaining": 2,
-  "seconds": 65,
+  "seconds": 64,
   "booted": true,
   "expected": 2,
   "stage": "complete",
@@ -215,9 +215,9 @@
       "home": {
         "x": 0,
         "hp": 187,
-        "z": 37
+        "z": 36
       },
-      "clock": 413,
+      "clock": 419,
       "remoteMotor": 0,
       "scout": {
         "x": 0,
@@ -235,12 +235,12 @@
       "home": {
         "x": 0,
         "hp": 187,
-        "z": 37
+        "z": 36
       },
       "clock": 405,
       "remoteMotor": 0,
       "scout": {
-        "x": 102,
+        "x": 103,
         "hp": 115,
         "z": 56
       },
@@ -257,7 +257,7 @@
         "hp": 187,
         "z": 57
       },
-      "clock": 389,
+      "clock": 390,
       "remoteMotor": 0,
       "scout": {
         "x": 155,
@@ -277,7 +277,7 @@
         "hp": 111,
         "z": 74
       },
-      "clock": 385,
+      "clock": 386,
       "remoteMotor": 0,
       "scout": {
         "x": 155,
@@ -294,7 +294,7 @@
       "guards": 0,
       "home": {
         "x": 150,
-        "hp": 80,
+        "hp": 93,
         "z": 74
       },
       "clock": 377,
@@ -314,10 +314,10 @@
       "guards": 0,
       "home": {
         "x": 150,
-        "hp": 80,
+        "hp": 93,
         "z": 74
       },
-      "clock": 366,
+      "clock": 367,
       "remoteMotor": 0,
       "scout": {
         "x": 5,

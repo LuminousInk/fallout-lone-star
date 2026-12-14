@@ -25,3 +25,19 @@ if (fs.existsSync(draft)) {
   speakers.forEach((name,i)=>assert(staged['FLeader'+(i+1)].includes(name)))
   console.log('PASS staged Brazos faction cues and seven speaker identities')
 }
+const bible=fs.readFileSync('docs/Lone-Star-World-Book.md','utf8')
+const pages=[...bible.matchAll(/^\* \*\*.+? \(\*(.+?)\*\):\*\* \*"(.+)"\*/gm)]
+const sources=['Script.txt','Factions.txt'].map(n=>fs.readFileSync('writing/'+n,'utf8')).join('\n')
+const active=readCopy(sources,require('../writing/cues.json'))
+assert.equal(pages.length,6)
+const ids=['Oil','Gin','Hotel','Webb','Signal','Sink']
+pages.forEach(([,title,body],index)=>{
+  const id=ids[index]
+  assert.equal(active[id+'Object'],title)
+  assert.equal(active[id+'Page'],body)
+  assert(!fs.readFileSync('src/shared/DisplayText.luau','utf8').includes(body))
+})
+assert(!/Cotton Gin|Hotel Settles|Signal Hill|Webb Field|Our Lady of the Gin|Spur Line Riders|Hundred Wells|Treadwell/i.test(sources))
+assert.equal(active.FName3,'Sisters of the Dusk Bell')
+assert.match(active.FPitch7,/Ghoul mob/i)
+console.log('PASS six private field records match the world bible and the active roster uses the new names')

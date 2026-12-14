@@ -41,6 +41,13 @@ local rulesModule=game:GetService("ReplicatedStorage").Shared.Rules
 env.require=function(module)
 	if module==rulesModule then return luau.load(module.Source)() end
 	if module==modules.Embassies then return embassies end
+ if module==rulesModule.Parent.Catalog then
+  local view=luau.load(module.Parent.DisplayText.Source)()
+  return luau.load(module.Source,{environment={script=module,require=function(v)
+   assert(v==module.Parent.DisplayText)
+   return view
+  end}})()
+ end
 	assert(module==modules.Yard,"Unknown preview dependency")
 	return yard
 end
@@ -107,9 +114,41 @@ local contents=roundtrip.Preview:GetDescendants()
 local count=#contents
 assert(count>3000 and roundtrip.Preview:FindFirstChild("Roundhouse"),"Preview lost during serialization")
 assert(roundtrip.Preview.Roundhouse.PrimaryPart and roundtrip.CurrentCamera,"Missing arrival scene")
-for _,name in {"Cotton Gin","Hotel Settles","Webb Field","Perdido Refinery","Signal Hill","The Sink"} do
-	assert(roundtrip.Preview:FindFirstChild(name),"Missing district: "..name)
+local catalog=env.require(rulesModule.Parent.Catalog)
+assert(#catalog.locations==9,"Missing region data")
+for _,loc in catalog.locations do
+ local site=assert(roundtrip.Preview:FindFirstChild(loc.name),"Missing district: "..loc.name)
+ assert(site:GetAttribute("RegionKey")==loc.key and #site:GetDescendants()>50,loc.name)
 end
+-- Protect the main, parallel sidings and east switch from new highway
+-- piers. Test after serialization, including rotated footings at grade.
+local columns={}
+for _,p in roundtrip.Preview[catalog.locations[8].name]:GetDescendants() do
+ if p:IsA("BasePart") and p.CanCollide and p.CFrame.Position.Y-p.Size.Y/2<8 then
+  table.insert(columns,p)
+ end
+end
+assert(#columns>8,"Missing flyover supports")
+local samples=0
+local function clearance(x,z)
+ for _,p in columns do
+  local pt=p.CFrame:PointToObjectSpace(V(x,p.CFrame.Position.Y,z))
+  local dx=math.max(0,math.abs(pt.X)-p.Size.X/2)
+  local dz=math.max(0,math.abs(pt.Z)-p.Size.Z/2)
+  assert(dx^2+dz^2>=3.22^2,"Interchange obstructs track at "..x..","..z.." / "..tostring(p.CFrame.Position))
+ end
+ samples+=1
+end
+for x=37,195 do
+ clearance(x,56)
+ if x<=169 then
+  local u=math.clamp((169-x)/60,0,1)
+  clearance(x,56+13*u*u*(3-2*u))
+ end
+ if x<=92 then clearance(x,82) end
+ if x<=80 then clearance(x,95) end
+end
+print("PASS nine named destinations and interchange pier clearance",samples)
 -- The repaired generator can activate hidden fixtures in play. The starting
 -- scene must never have lit signs, active furnaces, or a powered yard.
 for _,object in contents do

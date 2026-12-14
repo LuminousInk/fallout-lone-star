@@ -16,10 +16,10 @@ local function roll(deg) return A(0,0,rad(deg)) end
 
 Embassies.positions=table.freeze({
 	V(-287,0,95), V(-68,0,-272), V(-168,0,-70), V(165,0,-170),
-	V(175,0,106), V(88,0,78), V(58,0,289),
+	V(175,0,106), V(87,0,94), V(58,0,289),
 })
 -- Rows are in the same order as the server-side envoy records.
-local headings={0,-87,165,-133,143,-127,-61}
+local headings={0,-87,165,-133,143,180,-61}
 -- Degrees about Y. The counter faces local +Z. For an avatar (-Z)
 -- that should look out into the street, add 180 degrees to the heading.
 Embassies.headings=table.freeze(headings)
@@ -330,7 +330,7 @@ local function convent(m,f)
 	end
 end
 
--- Hotel exchange. A giant bent-wire trademark, dead lenses, empty till and
+-- Showroom exchange. A giant bent-wire trademark, dead lenses, empty till and
 -- a folded paper ribbon leading into the document baler.
 local function kiosk(m,f)
 	f=f*F(0,0,-.42)
@@ -472,112 +472,31 @@ local function votive(m,f)
 	disk(m,base,0,4.25,2.42,.67,.29,red,rust,"Z")
 end
 
--- A resting saddle horse. The forelegs have offset knees and fetlocks,
--- with each hock separately posed to carry the weight on the near side.
-local function saddleHorse(m,f)
-	local coat=C(128,70,44)
-	local haunch=C(148,83,44)
-	local dark=C(58,37,28)
-	local flank=C(107,54,32)
-	local blanket=C(45,95,96)
-	local blaze=C(208,189,148)
-	orb(m,f,0,4.04,0,5.82,2.34,2.18,coat,hide)
-	orb(m,f,-2.16,4.14,0,2.49,2.46,2.22,haunch,hide,roll(11))
-	orb(m,f,1.84,4.07,0,2.28,2.37,2.19,coat,hide,roll(-18))
-	orb(m,f,2.34,5.21,0,1.76,3.92,1.51,haunch,hide,roll(-27))
-	orb(m,f,3.67,6.37,0,2.58,1.26,1.03,coat,hide,roll(-41))
-	orb(m,f,4.54,5.65,0,.99,.91,.88,dark,hide,roll(-29))
-	orb(m,f,3.92,6.49,0,2.09,.47,.48,blaze,hide,roll(-44))
-	box(m,f,0,4,-.02,5.57,1.41,1.55,dark,hide,true)
-	for i=0,5 do
-		orb(m,f,1.52+i*.263,5.17+i*.37,.11,.66,1.34,1.12,dark,hide,roll(-22))
-	end
-	for side=-1,1,2 do
-		local z=side*.68
-		local off=if side==1 then .1 else -.35
-		local x=1.93+off
-		orb(m,f,1.89,3.45,z,.92,2.13,.83,coat,hide,roll(-8))
-		strut(m,f,1.91,3.56,z,x,1.96,z,.52,flank,hide)
-		orb(m,f,x,1.94,z,.62,.64,.59,coat,hide)
-		strut(m,f,x,1.95,z,x-.09,1.17,z,.39,flank,hide)
-		strut(m,f,x-.09,1.23,z,x-.02,.43,z,.41,blaze,hide)
-		local bx=-2.46-off
-		orb(m,f,-2.31,3.46,z,1.38,2.35,.9,haunch,hide,roll(11))
-		strut(m,f,-2.01,3.39,z,bx,1.92,z,.54,coat,hide)
-		orb(m,f,bx,1.91,z,.59,.74,.55,flank,hide)
-		strut(m,f,bx,1.97,z,bx+.09,1.02,z,.43,flank,hide)
-		strut(m,f,bx+.09,1.09,z,bx+.21,.38,z,.39,blaze,hide)
-		for _,foot in {x-.02,bx+.21} do
-			orb(m,f,foot,.58,z,.53,.49,.49,blaze,hide)
-			box(m,f,foot+.1,.25,z,.63,.44,.52,tar,hide,false,roll(-8))
-		end
-		orb(m,f,3.04,7.49,.32*side,.38,.99,.32,coat,hide,roll(-8+side*16))
-		orb(m,f,3.67,6.64,.48*side,.23,.21,.13,tar,metal)
-		orb(m,f,4.78,5.75,.36*side,.22,.18,.14,tar,hide)
-		strut(m,f,3.09,7.37,.42*side,3.05,6.11,.51*side,.13,dark,hide)
-		strut(m,f,3.05,6.11,.51*side,4.17,5.68,.48*side,.13,dark,hide)
-		disk(m,f,4.14,5.62,.49*side,.26,.14,brass,metal,"Z")
-		strut(m,f,4.19,5.64,.49*side,2.19,4.84,.74*side,.077,dark,hide)
-		strut(m,f,2.19,4.84,.74*side,.91,5.57,.64*side,.077,dark,hide)
-		local saddle=f*F(-.16,4.57,side*.93)
-		box(m,saddle,0,0,0,2.62,1.34,.38,blanket,fabric)
-		box(m,saddle,0,-.47,0,2.58,.13,.43,brass,fabric)
-		box(m,saddle,.48,-.36,.22*side,.22,1.82,.19,dark,hide,false,roll(8))
-		box(m,saddle,.62,-1.31,.22*side,.6,.11,.44,brass,metal)
-		box(m,saddle,-1.15,.04,.28*side,1.21,1.21,.65,oxide,hide)
-		box(m,saddle,-1.15,.26,.61*side,1.26,.51,.13,clay,hide)
-		box(m,saddle,-1.15,.06,.71*side,.26,.27,.08,brass,metal)
-	end
-	box(m,f,0,5.13,0,2.53,.36,2.12,blanket,fabric)
-	orb(m,f,-.14,5.38,0,2.67,.63,1.73,dark,hide)
-	orb(m,f,-1.09,5.67,0,.52,.79,1.72,oxide,hide,roll(12))
-	box(m,f,.87,5.71,0,.49,.68,1.13,oxide,hide,false,roll(-13))
-	disk(m,f,-1.86,5.49,0,.76,2.16,tan,fabric,"Z")
-	for s=-1,1,2 do disk(m,f,-1.86,5.49,.68*s,.82,.16,oxide,hide,"Z") end
-	for j=-1,1 do
-		orb(m,f,-3.36+.08*j,3.44,.14*j,.7,2.84,.42,dark,hide,roll(-22))
-		orb(m,f,-3.93+.11*j,1.91,.18*j,.46,2.42,.4,dark,hide,roll(-8+9*j))
-	end
-end
-
+-- Rawls keeps a stripped racer behind the timing line.
 local function couriers(m,f)
-	saddleHorse(m,f*F(-2.41,0,-5.96)*yaw(7))
-	for i=-1,1,2 do
-		box(m,f,i*1.25,1.86,-8.67,.38,3.72,.38,clay,wood,true)
-		box(m,f,i*1.25,3.51,-8.67,.44,.39,.44,oxide,rust)
-	end
-	box(m,f,0,3.5,-8.67,3.55,.31,.34,tan,wood)
-	strut(m,f,1.43,3.58,-8.67,1.92,5.73,-6.48,.083,clay,hide)
-	local w=f*F(6.69,0,-6.47)
-	box(m,w,0,2.37,0,4.46,.44,8,clay,plank,true)
-	box(m,w,0,3.26,-3.84,4.41,1.61,.34,oxide,plank,true)
-	for s=-1,1,2 do
-		box(m,w,s*2.18,3.18,0,.27,1.82,7.93,clay,plank,true)
-		box(m,w,s*2.18,4.15,0,.39,.19,8.07,iron,rust)
-		box(m,w,s*2.18,4.52,-.53,.14,.67,7.19,tan,fabric)
-		for j=-1,1 do box(m,w,s*2.37,3.18,j*3.59,.18,2.09,.27,tar,rust) end
-		box(m,w,s*1.2,1.94,3.13,.23,.27,8.47,oxide,wood)
-		strut(m,w,s*1.15,.09,4.76,s*1.15,2.02,4.76,.23,iron,metal)
-		for t=-1,1,2 do
-			local h=w*F(2.58*s,1.59,2.64*t)*yaw(90)
-			hoop(m,h,1.47,.28,coal,metal,10)
-			for j=0,3 do box(m,h,0,0,0,.15,2.71,.19,tan,wood,false,roll(45*j)) end
-			disk(m,h,0,0,0,.73,.74,copper,rust,"Z")
-		end
-		disk(m,w,0,1.58,s*2.64,.38,5.91,tar,metal,"X")
-	end
-	for i=-3,3 do
-		local crest=w*F(0,4.06,-.5)*roll(i*25)
-		box(m,crest,0,2.22,0,1.08,.12,7.21,if i==-1 then tan else linen,fabric)
-		for _,z in {-3.38,0,3.39} do box(m,crest,0,2.33,z,1.11,.13,.15,oxide,hide) end
-	end
-	for i=-1,1 do
-		local parcel=w*F(i*1.21,3.21,3.22)
-		box(m,parcel,0,0,0,1.09,1.52,1,if i==0 then green else oxide,hide)
-		box(m,parcel,0,.39,.47,1.14,.65,.18,tan,hide)
-		box(m,parcel,0,.16,.53,.18,1.33,.19,coal,hide)
-		box(m,parcel,0,.1,.67,.31,.25,.09,brass,metal)
-	end
+ local bike=f*F(-1.83,0,-4.7)*yaw(19)
+ for _,s in {-1,1} do
+  local wheel=bike*F(3.18*s,1.48,0)
+  disk(m,wheel,0,0,0,2.96,1.11,tar,rust,"Z",true)
+  disk(m,wheel,0,0,0,2.16,1.16,iron,metal,"Z")
+  disk(m,wheel,0,0,0,1.89,1.21,coal,metal,"Z")
+  disk(m,wheel,0,0,0,.68,1.52,honey,metal,"Z")
+  for i=0,4 do box(m,wheel,0,0,0,.09,2.07,1.26,clay,metal,false,roll(i*36)) end
+  strut(m,bike,3.18,1.48,s*.71,1.86,4.68,s*.71,.23,linen,metal)
+  strut(m,bike,-3.18,1.48,s*.71,0,1.74,s*.71,.26,scarlet,metal)
+  strut(m,bike,-3.18,1.48,s*.71,-1.11,3.12,s*.71,.32,red,metal)
+  strut(m,bike,-1.11,3.12,s*.71,2.13,3.48,s*.71,.29,scarlet,metal)
+  disk(m,bike,-1.52,1.64,s*.97,.48,4.76,iron,rust,"X")
+  box(m,bike,-2.06,2.94,s*.99,1.76,1.58,.91,clay,hide,true)
+  box(m,bike,-2.06,2.97,s*1.46,1.68,.22,.1,honey,metal)
+ end
+ for i=0,5 do box(m,bike,.04,1.52+i*.22,0,1.61,.17,1.77,iron,metal,true,roll(14)) end
+ orb(m,bike,1.11,3.49,0,2.98,1.41,1.72,red,metal,roll(12))
+ box(m,bike,-1.32,3.37,0,2.72,.48,1.44,coal,hide,true)
+ disk(m,bike,2.23,3.86,0,1.32,.96,iron,rust,"X")
+ disk(m,bike,2.75,3.86,0,1.06,.13,paper,metal,"X")
+ disk(m,bike,1.81,4.79,0,.24,3.46,coal,metal,"Z")
+ for k=0,3 do disk(m,f,5.12,.44+k*.87,-4.62,3.16,.82,tar,rust,nil,true) end
 end
 
 -- Groundwater survey. The bucket rests above dry masonry, the standpipe
@@ -663,7 +582,7 @@ end
 
 local builders={rescue,republic,convent,kiosk,votive,couriers,wells}
 
-function Embassies.build(root,previewOnly)
+function Embassies.build(root,_previewOnly)
 	-- Studio and runtime intentionally share the same static details.
 	local group=Instance.new("Folder")
 	group.Name="Embassies"

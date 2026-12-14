@@ -23,7 +23,7 @@ function Trip.stage(record,n)
 	t.day=44 t.phase=3 t.scrap=400 t.pop=3 t.firstBand=2 t.market=true
 	t.shed=true t.shelterDay=1 t.generator=true t.powerDay=2 t.reactorTier=2
 	t.maxCore=R.maxCore(t) t.core=1 t.claimed[5]=true t.claimed[7]=true t.frame=true
-	t.sponsored=96 t.allies=32 t.pledgeDay=11 t.pactDays[6]=11 t.faction=6
+	t.claimed[8]=true t.sponsored=96 t.allies=32 t.pledgeDay=11 t.pactDays[6]=11 t.faction=6
 	record.stock=nil record.preparation=nil
 	for i,lot in {{8,-19,3},{17,26,12}} do
 		local id,x,z=table.unpack(lot)

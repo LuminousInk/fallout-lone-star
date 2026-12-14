@@ -39,7 +39,7 @@ for offset=0,2 do
 	end
 end
 t.day=47 t.phase=3 t.shed=true t.generator=true t.claimed[5]=true t.pop=22 t.reactorTier=4
-local town={buildings={},town=t,p=R.player(),progress={0,1,2,3,0,3,4},arrival=54,
+local town={buildings={},town=t,p=R.player(),progress={0,1,2,3,0,3,4,3,6},arrival=54,
 	hp=115,clock=0,ready=false,deployed=true,online={},grid={power=64,load=49,water=22},
 	decisions={{day=2,choice=2,options={"a","b"}}},objective={title="test"},leader=true}
 for z=6,116,4 do
@@ -69,6 +69,10 @@ local function test(mode)
 			if frame==61 then town.car={name="Truck",cargo=3} end
 			if frame==64 then town.car=nil end
 			if frame==100 then town.decisions[1].choice=1 end
+   if frame==115 then town.progress[8]=0 end
+   if frame==116 then t.claimed[8]=true end
+   if frame==119 then town.progress[9]=0 end
+   if frame==120 then t.claimed[9]=true t.scrap+=60 end
 			if frame==220 then table.remove(town.buildings,4) end
 			if frame==225 then table.insert(town.buildings,{uid=93,x=0,z=0,id=1,hp=65,off=true,r=0,tier=1}) end
 			if frame==257 then t.crew[1]={kind="Medic",paid=false} end

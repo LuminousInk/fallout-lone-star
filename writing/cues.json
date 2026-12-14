@@ -518,6 +518,22 @@
     "max": 51,
     "public": true
   },
+  "MapLoop": {
+    "max": 51,
+    "public": true
+  },
+  "MapMaw": {
+    "max": 51,
+    "public": true
+  },
+  "LoopReward": {
+    "max": 31,
+    "public": true
+  },
+  "MawReward": {
+    "max": 31,
+    "public": true
+  },
   "OpeningTop": {
     "max": 34,
     "public": true

@@ -126,9 +126,9 @@ local function ambience()
 	-- LightingStyle is studio-only on some engine versions.
 	pcall(function() l.LightingStyle=Enum.LightingStyle.Realistic end)
 	local function effect(cls,root,props)
-		local effect=root:FindFirstChildOfClass(cls) or Instance.new(cls)
-		for key,value in pairs(props) do effect[key]=value end
-		effect.Parent=root
+		local layer=root:FindFirstChildOfClass(cls) or Instance.new(cls)
+		for key,value in pairs(props) do layer[key]=value end
+		layer.Parent=root
 	end
 	effect("Atmosphere",l,{Density=.47,Offset=.081,Color=C(231,213,186),Decay=C(171,146,124),Glare=.31,Haze=2.84})
 	effect("SunRaysEffect",l,{Intensity=.059,Spread=.67})
@@ -138,14 +138,12 @@ local function ambience()
 	workspace.GlobalWind=V(14,0,3)
 end
 
-local sites={
-	{-190,-100,"COTTON   GIN"},
-	{155,-180,"HOTEL   SETTLES"},
-	{-300,120,"WEBB   FIELD"},
-	{220,110,"PERDIDO"},
-	{-95,-300,"SIGNAL   HILL"},
-	{40,310,"THE   SINK"},
-}
+local locations=require(game:GetService("ReplicatedStorage").Shared.Catalog).locations
+local sites={}
+for i=2,#locations do
+ local l=locations[i]
+ sites[i-1]={l.x,l.z,string.upper(l.name)}
+end
 -- Eroded caprock benches, shallow draws and a second, darker row of peaks.
 -- Write only the outer tiles. Reuse layer rows and bound scratch memory to
 -- one tile. Paths within the county keep their traversable grades.
@@ -247,7 +245,7 @@ local function mapFloor()
 			t:WriteVoxels(region,4,mats,dens)
 		end
 	end
-	-- Hollow out the old field plant below The Sink. The west railbed stays level.
+	-- Hollow out the old field plant below the Sinkhole. The west railbed stays level.
 	t:FillBlock(F(40,-8,368),V(72,32,80),M.Air)
 	escarpment()
 	-- A shallow, stagnant basin with a silt bed and eight exit ramps.
@@ -499,10 +497,12 @@ local function countyRoads(root)
 	end
 	shape(m,F(191,.15,102.4)*angle(264),V(12.8,.12,15.34),C(81,72,62),M.Asphalt)
 	for j,s in sites do
+  -- The interchange uses the east approach, keeping the level crossing clear.
+  if locations[j+1].key=="loop" then continue end
 		local dest=V(s[1],0,s[2])
 		local road=CFrame.lookAt(V(0,0,0),dest)
 		local highway=j==2 or j==3 or j==4
-		local start=if j==1 then 174 elseif j==2 then 192 elseif j==5 then 202 else 84
+		local start=if j==1 then 174 elseif j==2 then 192 elseif j==5 then 202 elseif j==8 then 204 else 84
 		local pieces=if j==4 then #east else math.floor((dest.Magnitude-start-19)/15)
 		for i=1,pieces do
 			local mid=start+.27+(i-1)*15
@@ -669,7 +669,7 @@ local function boneyard(root,x,z,yaw)
   end
   shape(pile,rib*F(0,.25,-2),V(14,.46,.41),steel,rust)
   tubeZ(pile,anchor*F(2.1,1.3,-6),.9,3.4,soot,rust)
-  for j=1,3 do
+  for _=1,3 do
    local side=anchor*F(n(-11,10),.7,n(4,8))*angle(n(-22,22))
    shape(pile,side*A(.08,-.02,.05),V(n(2,5),.21,.6),copper,rust)
    tuft(pile,side*F(0,0,1.2),n(.54,1.23))
@@ -780,60 +780,108 @@ local function shed(root,f,title,damaged)
 	shape(m,f*F(0,2.99,-10),V(20,5.9,2.03),soot,wood,true)
 	for i=0,2 do
 		shape(m,f*F(0,1.4+2*i,-8.72),V(20.14,.22,1.87),dust,wood)
-		for j=1,3 do
+		for _=1,3 do
 			shape(m,f*F(n(-8.8,8.8),2.1+2*i,-8.4)*angle(n(-23,23)),V(n(.55,1.57),1.27,1.6),shade(copper,n(.64,1.34)),rust)
 		end
 	end
 	drum(m,f*F(8,0,-3))
 end
-local function gin(root,f)
-	local m=model(root,"Cotton Gin")
-	shed(m,f*F(-3,0,-31),"NORTH  GIN",false)
-	shed(m,f*F(-35,0,-7)*angle(86),"BALE  HOUSE",true)
-	for _,i in {0,1,2} do
-		local t=f*F(27,0,-21+14*i)
-		local h=19.65+2.27*i
-		if i==2 then
-			tank(m,t*F(5,4.2,0)*A(-.15,0,-1.35),h,12.62,sage,true)
-		else
-			tank(m,t,h,12.62,sage,false)
-			for j=1,4 do
-				tube(m,t*F(0,h+.56+j*.71,0),.75,13-j*2.42,if j==1 then brick else steel,rust)
-			end
-			for j=1,7 do tube(m,t*F(0,h*j/8,0),.083,12.78,steel,metal) end
-			shape(m,t*F(-6.59,h/2,0),V(.42,h,2.01),dark,rust)
-			for j=1,16 do shape(m,t*F(-6.89,(h-1)*j/16,0),V(.14,.13,2.02),steel,rust) end
-		end
-	end
-	local chute=f*F(15,0,-27)
-	shape(m,chute*F(0,15,0),V(3.79,30.62,4.22),brick,rust,true)
-	for i=0,5 do shape(m,chute*F(0,4+i*5,0),V(4.22,.38,4.71),dark,panel) end
-	rod(m,chute,0,29,0,12,24,6,1.47,steel,rust)
-	rod(m,chute,0,28,0,-16,14,1,1.17,dust,rust)
-	-- Broken weighbridge and single frozen balance beam.
-	local gate=f*F(-18,0,17)
-	shape(m,gate*F(0,.17,0),V(7.22,.47,13.12),steel,panel,true)
-	shape(m,gate*F(-3.25,3.76,0),V(.47,7.54,.73),dark,rust,true)
-	shape(m,gate*F(-3.25,7.78,0)*A(0,0,-.09),V(6.12,.37,.44),copper,rust)
-	tubeZ(m,gate*F(-1.67,7.69,.06),.87,1.21,soot,rust)
-	tubeZ(m,gate*F(-1.67,7.69,.52),.09,.99,bone,metal)
-	rod(m,gate,-1.67,7.69,.59,-1.31,7.91,.59,.065,coal,metal)
-	for j=0,3 do
-		local row=f*F(-53-j*5,0,18)
-		shape(m,row*F(0,.126,0),V(2.03,.22,42.7),C(100,73,54),M.Ground)
-		for i=-4,4 do
-			local stalk=row*F(0,0,i*4.6)
-			rod(m,stalk,0,0,0,-.19,2.03,.11,.13,soot,M.Wood)
-			rod(m,stalk,-.07,1.01,.05,.76,1.78,.56,.07,steel,M.Wood)
-			if pick(1,3)==2 then
-				shape(m,stalk*F(.76,1.8,.56)*angle(57),V(.48,.47,.37),bone,M.Fabric)
-			end
-		end
-	end
-	leanFence(m,f*F(-61,0,44),9)
-	wrecker(m,f*F(25,0,30)*angle(52),steel)
-	-- A pair of stretchers bolted together from the gin's inspection tables.
-	local room=f*F(-3,0,-31)
+-- San Saba's nave opens straight into the yard. The bell wall is built
+-- around real gaps, so the high arch reads in silhouette from the road.
+local function mission(root,f)
+ local m=model(root,locations[2].name)
+ local room=f*F(0,0,-34)
+ local lime,cream=C(189,161,117),C(224,200,154)
+ local function masonry(cf,w,h,d,col)
+  return shape(m,room*cf,V(w,h,d),col or lime,M.Limestone,true)
+ end
+ local function arch(base,r,thick,depth,col)
+  for i=0,12 do
+   local a=(i+.5)*pi/13
+   shape(m,base*A(0,0,a)*F(r,0,0),V(thick,2*(r+thick/2)*math.tan(pi/26),depth),
+    shade(col,if i==6 then 1.1 else .93+(i%4)*.022),M.Limestone)
+  end
+ end
+ local function bell(base,s)
+  for j,row in {{0,1,.45},{-.36,1.55,.54},{-1,1.85,.82},{-1.57,2.2,.42},{-1.92,2.78,.32}} do
+   tube(m,base*F(0,row[1]*s,0),row[3]*s,row[2]*s,if j==4 then gold else diesel,metal)
+  end
+  tube(m,base*F(0,-2.22*s,0),.61*s,.46*s,soot,rust)
+  shape(m,base*F(0,.62*s,0),V(4.51*s,.57*s,.74*s),soot,wood)
+ end
+ masonry(F(0,9,-15),40,18,2.2)
+ masonry(F(0,14,15),40,6,2)
+ -- Arched main gate and two split shutter leaves.
+ for k=-1,1,2 do
+  masonry(F(k*12.5,5.5,15),15,11,2.3)
+  masonry(F(k*19,8.7,0),2,17.4,30)
+  masonry(F(k*12.5,1.2,15.2),15.2,2.4,2.63,dust)
+  for j=0,3 do
+   local x=k*(6+4*j)
+   masonry(F(x,8.3,16.44),1.59,16.6,1.32,cream)
+   masonry(F(x,15.05,16.5),2.37,.86,1.63,dust)
+   masonry(F(x,1.2,16.5),2.5,2.4,1.81,dust)
+  end
+  local leaf=room*F(k*5.02,0,16.1)*angle(-k*75)
+  shape(m,leaf*F(k*2.61,4.84,0),V(5.2,9.64,.51),diesel,panel,true)
+  for j=0,3 do
+   shape(m,leaf*F(k*2.61,1.13+j*2.51,.33),V(5.3,.35,.21),copper,rust)
+   for _,x in {1,4.35} do shape(m,leaf*F(k*x,1.13+j*2.51,.49),V(.24,.24,.14),dark,metal) end
+  end
+  rod(m,leaf,k*.43,1.06,.31,k*4.88,8.79,.31,.24,steel,rust)
+ end
+ arch(room*F(0,7,16.48),5.16,1.14,1.3,cream)
+ for i=0,1 do masonry(F(0,16.7+i*.91,15.24),42-i*1.1,.6,3.47,if i==0 then dust else cream) end
+ masonry(F(0,18.82,15),21,2.2,2.41)
+ for i=-1,1 do masonry(F(i*8.3,22.7,15),2.04,6,2.55,cream) end
+ for _,k in {-1,1} do
+  arch(room*F(k*4.13,23.2,15),4.1,1.04,2.45,lime)
+  bell(room*F(k*4.13,24.42,15),1.5)
+  masonry(F(k*6.8,26.33,15),1.72,3.4,2.55)
+  masonry(F(k*6.8,32.38,15),2.4,8.72,2.55)
+  arch(room*F(k*6.8,36.45,15),1.24,.81,2.62,cream)
+ end
+ masonry(F(0,28.21,15),15.5,1.33,2.71)
+ arch(room*F(0,32.18,15),5.82,1.23,2.57,cream)
+ bell(room*F(0,33.34,15),2.17)
+ local cross=room*F(0,41.06,15)*A(0,0,.06)
+ shape(m,cross,V(.63,8,.71),soot,rust)
+ shape(m,cross*F(0,1.5,0),V(5,.61,.71),soot,rust)
+ sign(m,room*F(0,15.16,17.4),17.87,2.19,"MISSION   SAN   SABA",brick,cream,true)
+ -- A partially stripped tile roof, leaving the sleeping cots accessible.
+ for i=-3,3 do
+  local rib=room*F(0,16.7,i*4.68)
+  shape(m,rib,V(39,.61,.63),soot,wood)
+  for _,k in {-1,1} do
+   local r=rib*F(k*10,1.54,0)*A(0,0,-k*.16)
+   shape(m,r,V(21,.63,.56),soot,wood)
+   if not (k==1 and (i==0 or i==1)) then shape(m,r*F(0,.48,0),V(21,.45,4.7),shade(brick,1+i*.05),M.Brick,true) end
+  end
+ end
+ -- Ruined side arcade and a freestanding square campanile.
+ local cloister=room*F(-28,0,8)
+ for i=0,4 do
+  local p=cloister*F(0,0,-9*i)
+  local h=if i==4 then 4.5 else 10.5
+  shape(m,p*F(0,h/2,0),V(1.86,h,1.86),lime,M.Limestone,true)
+  shape(m,p*F(0,h-.3,0),V(2.6,.7,2.62),cream,M.Limestone,true)
+  if i<3 then arch(p*F(0,h,-4.5)*angle(90),4.46,1.19,1.76,cream) end
+ end
+ for _,k in {-1,1} do
+  local t=room*F(k*26,0,13)
+  local h=if k==1 then 30 else 12
+  shape(m,t*F(0,h/2,0),V(12,h,12),lime,M.Limestone,true)
+  for _,y in {2.1,h-1,h+.5} do shape(m,t*F(0,y,0),V(13.31,1,13.31),cream,M.Limestone,true) end
+  if k==1 then
+   for _,x in {-5,5} do for _,z in {-5,5} do
+    shape(m,t*F(x,35.7,z),V(2.1,9.4,2.1),lime,M.Limestone,true)
+   end end
+   shape(m,t*F(0,40,0),V(13.52,1.47,13.52),cream,M.Limestone)
+   bell(t*F(0,37.65,0),1.91)
+   for j=0,6 do tube(m,t*F(0,40.8+j,0),1.03,13*math.sqrt(1-(j/6.45)^2),brick,M.Brick) end
+   tube(m,t*F(0,48.1,0),3.04,.81,diesel,metal)
+  end
+ end
 	for i=-1,1,2 do
 		local cot=room*F(i*4.37,0,.42)*angle(i*4)
 		for _,s in {-1,1} do
@@ -849,101 +897,270 @@ local function gin(root,f)
 	sign(m,room*F(-12.1,6.75,12.03),4.21,2.69,"A I D",bone,brick,true)
 end
 
-local function hotel(root,f)
-	local m=model(root,"Hotel Settles")
-	local tower=f*F(0,0,-34)
-	local ochre=C(167,121,77)
-	local cornice=C(180,154,113)
-	-- A stepped, stripped Art Deco slab over the remains of the public dining room.
-	shape(m,tower*F(0,46.2,0),V(36,63.4,23),ochre,M.Brick,true)
-	shape(m,tower*F(0,80.5,0),V(27,6.2,20.4),dust,M.Brick,true)
-	shape(m,tower*F(0,86.3,0),V(18,6,16.7),ochre,M.Brick,true)
-	shape(m,tower*F(0,90.1,0),V(18.8,1.31,17.4),cornice,stone,true)
-	for side=-1,1,2 do
-		local face=tower*angle(if side==1 then 0 else 180)
-		for bay=-3,3 do
-			local frame=face*F(4.76*bay,0,11.51)
-			shape(m,frame*F(0,46,0),V(3.71,59.21,.42),C(91,66,49),M.Brick)
-			shape(m,frame*F(2.38,46.14,.45),V(.96,62.02,.89),cornice,stone)
-			for floor=1,9 do
-				local h=13.17+6.47*floor
-				shape(m,frame*F(0,h,.28),V(2.85,4.26,.19),shade(soot,n(.32,.86)),metal)
-				shape(m,frame*F(0,h-2.26,.54),V(3.24,.28,.88),dust,stone)
-				if pick(1,3)==2 then
-					shape(m,frame*F(0,h+.33,.42)*A(0,0,n(-.6,.6)),V(3.1,.47,.27),shade(dust,.68),wood)
-				end
-			end
-			if math.abs(bay)<3 then
-				shape(m,frame*F(0,80.65,-1),V(2.16,3.31,.26),dark,metal)
-			end
-		end
-		shape(m,face*F(0,76.64,11.94),V(36.34,1.18,1.23),cornice,stone)
-		shape(m,face*F(0,83.19,10.55),V(27.69,.67,1.8),cornice,stone)
-		for j=-1,1 do
-			local wall=tower*F(side*18.23,0,j*6.35)
-			shape(m,wall*F(0,45.45,0),V(.58,61.45,4.72),shade(ochre,.86),M.Brick)
-			for k=1,9 do
-				shape(m,wall*F(side*.36,13.17+k*6.47,0),V(.25,4.01,2.52),shade(soot,n(.43,.98)),metal)
-			end
-		end
-		local post=tower*F(side*14.89,0,13)
-		shape(m,post*F(0,7.17,0),V(2.13,14.44,2.19),cornice,stone,true)
-		shape(m,post*F(0,1.41,0),V(2.69,2.81,2.69),steel,stone,true)
-		shape(m,post*F(0,13.42,0),V(3.19,1.54,3.19),dust,stone)
-		shape(m,tower*F(side*17.19,7.09,0),V(1.95,14.18,24.1),ochre,M.Brick,true)
-	end
-	shape(m,tower*F(0,6.92,-11.41),V(33.77,13.84,1.42),ochre,M.Brick,true)
-	shape(m,tower*F(0,14.61,2.05),V(38.79,1.81,29.63),dust,stone,true)
-	shape(m,tower*F(0,10.69,15.31)*A(.057,0,-.046),V(24.6,1.12,8.2),diesel,rust,true)
-	sign(m,tower*F(0,11.74,19.49)*A(.057,0,-.046),23.61,2.74,"H O T E L    S E T T L E S",soot,bone,true)
-	for i=1,7 do
-		local s=string.sub("SETTLES",i,i)
-		local letter=tower*F(-19.6,67.7-i*6.4,13.4)*angle(22)
-		sign(m,letter*A(0,0,if i==4 then -.45 else n(-.04,.04)),5.16,6.34,s,brick,bone,true)
-		rod(m,tower,-20,67.7-i*6.4,13.1,-14.81,67.7-i*6.4,11.2,.31,soot,rust)
-	end
-	local desk=tower*F(-5,0,-4)
-	shape(m,desk*F(0,1.6,0),V(16,3.2,3.7),soot,wood,true)
-	shape(m,desk*F(0,3.4,0),V(16.56,.34,4.08),dust,M.Slate)
-	sign(m,desk*F(0,1.91,1.89),8.44,1.43,"REGISTRATION",dust,soot)
-	for _,s in {-1,1} do
-		for j=1,3 do
-			local b=f*F(s*31,0,-30+j*17.9)*angle(-s*90)
-			local h=n(5,13)
-			shape(m,b*F(0,.5*h,-4),V(17.3,h,1.71),shade(brick,n(.65,1.12)),M.Brick,true)
-			shape(m,b*F(-7,h*.39,0),V(1.13,h*.78,10.43),shade(ochre,.76),M.Brick,true)
-			shape(m,b*F(-1,h*.74,1)*A(.47,0,.15),V(13.51,.73,9.29),steel,stone,true)
-			rod(m,b,7,0,5,4,h*.85,-4,.37,dark,rust,true)
-			gravel(m,b*F(0,0,8),3.68)
-		end
-	end
-	wrecker(m,f*F(-16.92,0,24)*angle(-23),brick)
-	wrecker(m,f*F(21,0,37)*angle(-102),diesel)
-	-- The stockyard auction office still has a ledger and a gavel on the rostrum.
-	local shop=f*F(31,0,23)*angle(-90)
-	shape(m,shop*F(0,3.83,-4.43),V(16.53,7.74,.52),shade(ochre,.63),M.Brick,true)
-	shape(m,shop*F(6.91,3.71,-.49),V(.71,7.81,8.47),shade(ochre,.72),M.Brick,true)
-	sign(m,shop*F(0,6.25,-4.16)*A(0,0,-.045),13.61,2.39,"LIVESTOCK   AUCTION",soot,chalk,true)
-	local tableTop=shop*F(-1.3,0,.21)*angle(-7)
-	shape(m,tableTop*F(0,2.81,0),V(6.26,.31,3.15),dust,wood,true)
-	for i=-1,1,2 do
-		shape(m,tableTop*F(2.33*i,1.42,0),V(.23,2.84,2.22),dark,rust,true)
-		rod(m,tableTop,2.32*i,.22,0,-2.32*i,2.51,0,.15,steel,rust)
-	end
-	shape(m,tableTop*F(-1.44,3.12,0)*angle(11),V(1.77,.32,2.16),soot,M.Leather)
-	shape(m,tableTop*F(-1.44,3.29,0)*angle(11),V(1.43,.032,1.91),bone,M.Fabric)
-	tube(m,tableTop*F(1.71,3.05,-.24),.18,1.14,brick,M.Wood)
-	tubeZ(m,tableTop*F(1.74,3.33,-.24),.83,.37,dark,M.Wood)
-	rod(m,tableTop,.46,3.08,-.12,1.74,3.33,-.24,.12,soot,M.Wood)
-	sign(m,tableTop*F(0,1.92,1.33),3.29,1.31,"LOT   62",diesel,bone,true)
-	local gate=shop*F(4.44,0,1.08)*angle(-23)
-	for _,s in {-1,1} do
-		shape(m,gate*F(1.89*s,2.8,0),V(.38,5.61,.38),brick,rust,true)
-	end
-	for i=1,4 do
-		shape(m,gate*F(0,i*1.1,0),V(3.87,.26,.29),soot,rust,true)
-	end
-	rod(m,gate,-1.81,4.46,0,1.81,1.04,0,.23,copper,rust)
+local function distribution(root,f)
+ local m=model(root,locations[3].name)
+ local depot=f*F(0,0,-40)
+ local teal,white,red=C(54,108,112),C(215,204,171),C(164,61,38)
+ local function box(x,y,z,w,h,d,col,mat,solid)
+  return shape(m,depot*F(x,y,z),V(w,h,d),col,mat or metal,solid)
+ end
+ -- Twin green fins, a curved steel canopy and an open-ended showroom.
+ box(0,10.5,-11,77,21,22,teal,panel,true)
+ box(0,21.23,-11,79,.8,24,white,stone,true)
+ box(0,14.2,9,70,1.2,22,white,stone,true)
+ box(0,12.9,18,71,2.1,3.2,teal)
+ box(0,12.56,19.73,71,.19,.29,white)
+ box(0,.11,8,66,.24,19,shade(white,.7),M.Marble,true)
+ for k=-1,1,2 do
+  box(k*32.1,6.9,7,1.21,13.8,16,white,stone,true)
+  box(k*26.51,10.6,3,1.5,22.8,8.2,red,panel,true)
+  tube(m,depot*F(k*26.51,10.6,7),22.8,1.51,red,metal,true)
+  tube(m,depot*F(k*35,13.31,15.43),3.03,8.25,teal,metal)
+  for j=0,4 do
+   local x=k*(7.8+6.03*j)
+   box(x,6.21,15,.38,12.27,.61,steel,metal,true)
+   if j<4 then
+    box(x+k*3,1.24,15,5.9,2.5,.5,teal,panel,true)
+    if j~=2 then
+     local glass=box(x+k*3,7,15,5.52,8.92,.13,C(81,140,144),M.Glass,true)
+     glass.Transparency=.56 glass.Reflectance=.1
+    end
+   end
+  end
+  for i=0,2 do
+   local x=k*(11+5.5*i)
+   box(x,1.15,9,5.3,2.13,3.3,white,metal,true)
+   for j=1,2 do
+    local y=3.89+(j-1)*3.37
+    box(x,y,9,4.88,3.32,2.62,if i==1 then red else dust,wood,true)
+    box(x-.43,y,10.37,3.4,2.62,.31,dark)
+    local glass=box(x-.43,y,10.56,3.11,2.29,.32,diesel,M.SmoothPlastic)
+    glass.Reflectance=.19
+    for _,dy in {-.52,.52} do tubeZ(m,depot*F(x+1.83,y+dy,10.53),.56,.59,soot,metal) end
+   end
+   local a=depot*F(x,9.23,9)
+   for _,side in {-1,1} do rod(m,a,0,-.29,0,side*1.49,1.74,0,.1,steel,metal) end
+  end
+ end
+ for i=-2,2 do
+  local x=i*8.91
+  box(x,18.03,.75,8.1,8.27,.81,diesel,panel)
+  sign(m,depot*F(x,18.06,1.27),7.71,7.81,("WATTZ"):sub(i+3,i+3),red,white,true)
+ end
+ sign(m,depot*F(0,13.14,19.97),27.5,2.16,"DISTRIBUTION     /     REGION  6",teal,white)
+ -- Roadside lightning emblem, with rows of dead sockets.
+ local mast=f*F(-34,0,6)*angle(9)
+ for _,k in {-1,1} do
+  tube(m,mast*F(k*2.7,16,0),32,1.13,teal,rust,true)
+ end
+ for j,c in {dark,white,teal} do tubeZ(m,mast*F(0,34,.95*j),1.15,21.4-1.12*j,c,metal) end
+ for i=0,21 do
+  local p=mast*F(0,34,3.49)*A(0,0,i*pi/11)*F(0,8.62,0)
+  tubeZ(m,p,.38,.57,if i%5==0 then dark else gold,metal)
+ end
+ rod(m,mast,2.55,41,3.79,-3.61,33.34,3.79,1.95,white,metal)
+ rod(m,mast,-4,33.34,3.79,3.62,34.44,3.79,1.96,white,metal)
+ rod(m,mast,3.32,34.51,3.79,-2.34,27.43,3.79,2.06,white,metal)
+ sign(m,mast*F(0,19,.76),21.5,5.37,"W A T T Z",red,white,true)
+ for i=0,3 do
+  local dock=depot*F(39,0,-16+4.35*i)*angle(90)
+  shape(m,dock*F(0,4,0),V(3.99,8,1.1),soot,rust,true)
+  for j=1,5 do shape(m,dock*F(0,j*1.36,.7),V(3.87,.08,.12),steel,metal) end
+ end
+ wrecker(m,f*F(-36,0,-11)*angle(28),teal)
+ leanFence(m,f*F(42,0,-26)*angle(92),6)
+end
+
+-- The intact road passes below the split decks. The west pier in
+-- the town build ring fits the protected rectangle. None stand on a track.
+local function interchange(root,f)
+ local m=model(root,locations[8].name)
+ local concrete,pale,asphalt=C(133,123,104),C(187,171,137),C(67,62,59)
+ local function pier(x,z,h,yaw)
+  local base=f*F(x,0,z)*angle(yaw)
+  shape(m,base*F(0,1,0),V(5,2,5),steel,stone,true)
+  shape(m,base*F(0,h/2,0),V(3.68,h,3.71),concrete,stone,true)
+  shape(m,base*F(0,h-1,0),V(13.3,2,4.83),pale,stone,true)
+  for _,k in {-1,1} do
+   rod(m,base,0,h-6,0,k*5.65,h-1.3,0,1.2,concrete,stone)
+   shape(m,base*F(0,4.71,k*1.89),V(3.69,.62,.11),gold,metal)
+  end
+ end
+ local function span(a,b,width,damaged)
+  local length=(b-a).Magnitude
+  local center=f*CFrame.lookAt(a:Lerp(b,.5),b)
+  shape(m,center*F(0,-.88,0),V(width,1.65,length+.2),concrete,stone,true)
+  shape(m,center,V(width-.2,.19,length),asphalt,M.Asphalt,true)
+  for _,side in {-1,1} do
+   shape(m,center*F((width/2-.32)*side,.62,0),V(.64,1.24,length+.16),pale,stone,true)
+   shape(m,center*F((width/2-.91)*side,.1,0),V(.18,.03,length-.14),gold,metal)
+   for j=1,2 do
+    local girder=center*F(side*width*(.09+j*.132),-2.05,0)
+    shape(m,girder,V(.45,1.31,length),soot,rust)
+    shape(m,girder*F(0,-.54,0),V(1.07,.22,length),steel,rust)
+   end
+  end
+  for i=0,math.floor(length/10)-1 do
+   shape(m,center*F(0,.13,length*.5-i*10-5),V(.24,.065,5.25),bone,stone)
+  end
+  if damaged then
+   for i=-6,6 do
+    local x=i*width/15
+    rod(m,center,x,-1,-length*.5,x+.28*math.cos(i),-1.31-(i%3)*.62,-length*.5-2.31-.63*(i%4),.12,copper,rust)
+   end
+  end
+ end
+ -- Arcing flyover with half a deck missing above the eastern exit.
+ pier(-4,-4.5,11.5,72) pier(33,4,11.5,72)
+ span(V(-13,14,-11),V(-30,12.8,-17),15,true)
+ span(V(-13,14,-11),V(10,14,-3.6),15)
+ span(V(10,14,-3.6),V(33,14,4),15)
+ span(V(33,14,4),V(52,11,12),15,true)
+ pier(33,-31,20,0) pier(56,41,20,34)
+ span(V(33,22.5,-34),V(33,22.5,-17),13)
+ span(V(33,22.5,-17),V(40,22.5,9),13,true)
+ span(V(56,22.5,41),V(47,20.3,24),13,true)
+ pier(16,40,29,92) pier(76,29,29,121)
+ span(V(-3,31.5,41),V(16,31.5,40),13)
+ span(V(16,31.5,40),V(51,31.5,38),13)
+ span(V(51,31.5,38),V(76,31.5,29),13)
+ span(V(76,31.5,29),V(98,30,11),13,true)
+ -- Stub ramps belonging to the remaining upper decks.
+ for i=1,2 do
+  local z=22+38*i
+  local x=4+27*i
+  local h=30+8*i
+  pier(x,z,h,119)
+  span(V(x+19,h+2.5,z-10),V(x,h+2.5,z),12)
+  span(V(x,h+2.5,z),V(x-15,h+2.5-i*2,z+4),12,true)
+ end
+ local gantry=f*F(-3,0,3.74)*angle(-107)
+ sign(m,gantry*F(0,11,0),12,3.35,"I-20    /    LOOP",diesel,chalk,true)
+ for _,k in {-1,1} do
+  rod(m,gantry,5*k,12.32,-.12,5*k,13.65,-.12,.22,steel,metal)
+ end
+ -- A shattered outer span has come down on the old race strip.
+ span(V(70,3,73),V(54,19,85),12,true)
+ for _,side in {-1,1} do
+  local p=f*F(70+side*4,0,72)
+  shape(m,p*F(0,1.34,0)*angle(21),V(6.1,3,10),steel,stone,true,"Wedge")
+ end
+ -- Broken median barriers and timing boards beyond the through lane.
+ for i=0,6 do
+  local curb=f*F(27+4*i,0,31+i*.13)
+  shape(m,curb*F(0,1.1,0),V(3.9,2.16,1.48),if i%2==0 then brick else pale,stone,true)
+ end
+ for x=0,5 do for z=0,2 do
+  shape(m,f*F(26+z*1.65,.24,16+x*1.64),V(1.64,.04,1.64),if (z+x)%2==0 then chalk else dark,stone)
+ end end
+end
+
+-- The open apron is the low point of a stepped pit. Both flanks have a
+-- graded haul road and a gap to retreat along the original access cut.
+local function rustmaw(root,f)
+ local m=model(root,locations[9].name)
+ local ochre,paint,iron=C(159,106,55),C(168,118,46),C(74,64,52)
+ for i=-6,6 do
+  local face=f*angle(180+i*20)
+  for j=1,3 do
+   local h=5.7*j+(i%4)*.63
+   local r=60+11*j
+   local mat=if j==2 then M.Limestone else M.Sandstone
+   local col=if j==1 then ochre elseif j==2 then dust else brick
+   local wall=face*F(0,0,r)
+   shape(m,wall*F(0,h/2-.5,0),V(r*.38,h+1,12),shade(col,1-.044*(i%4)),mat,true)
+   shape(m,wall*F(0,h-1,-6.04),V(r*.348,.61,.5),if j==1 then soot else bone,mat)
+   if (i+j)%2==0 then
+    shape(m,wall*F(3,h+.46,-2)*A(-.14,.1,-.13),V(13,3,8),col,mat,true,"Wedge")
+   end
+  end
+ end
+ for _,s in {-1,1} do
+  local cut=f*angle(180+s*120)
+  for i=1,3 do
+   local ramp=cut*F(s*13.8,3*i-.58,60+11*i)*angle(-s*90)*A(.21,0,0)
+   shape(m,ramp,V(10.2,1.08,30),dust,M.Pebble,true)
+  end
+ end
+ -- Tracked chassis with paired rollers and a pivoting machinery house.
+ local base=f*F(7,0,-37)*angle(-8)
+ for _,side in {-1,1} do
+  for _,half in {-1,1} do
+   local bogie=base*F(half*10,0,side*8)
+   shape(m,bogie*F(0,3.04,0),V(15.8,5.92,5.7),dark,rust,true)
+   for i=-2,2 do
+    local axle=bogie*F(i*3,2.82,0)
+    tubeZ(m,axle,5.95,3.03,steel,metal,true)
+    tubeZ(m,axle,6.34,1.47,copper,rust)
+   end
+   for i=-5,5 do
+    shape(m,bogie*F(i*1.41,5.97,0),V(1.25,.45,6.09),iron,panel)
+   end
+  end
+ end
+ tube(m,base*F(0,7.32,0),3.71,23,iron,rust,true)
+ tube(m,base*F(0,9.54,0),1.04,24.5,paint,metal,true)
+ shape(m,base*F(2,11,0),V(44,2.2,24.42),soot,panel,true)
+ shape(m,base*F(13,17.22,0),V(16,10.5,17.55),ochre,rust,true)
+ shape(m,base*F(13,22.78,0),V(17,.71,18.34),iron,panel,true)
+ for i=0,7 do
+  shape(m,base*F(13,14.23+.77*i,8.84),V(11.13,.38,.28),dark,metal)
+ end
+ for _,z in {-5.32,5.32} do
+  local boom=base*F(0,0,z)
+  rod(m,boom,-11,11,0,0,59,0,1.73,paint,rust)
+  rod(m,boom,0,59,0,14,11,0,1.71,paint,rust)
+  rod(m,boom,0,58,0,-44,29,0,.31,dark,metal)
+  rod(m,boom,0,58,0,38,22,0,.37,dark,metal)
+  for i=0,7 do
+   local x=-44+10.3*i
+   local y=24.41-x*.122
+   rod(m,boom,x,y,0,x+10.3,y-1.26,0,.95,paint,rust)
+   rod(m,boom,x,y-6.7,0,x+10.3,y-7.96,0,1.03,iron,rust)
+   rod(m,boom,x,y,0,x+5.15,y-7.33,0,.64,ochre,rust)
+   rod(m,boom,x+5.15,y-7.33,0,x+10.3,y-1.26,0,.64,ochre,rust)
+  end
+ end
+ for i=0,6 do
+  local p=base*F(0,15+i*7.2,0)
+  shape(m,p,V(1.48,.91,11.69),paint,rust)
+ end
+ tubeZ(m,base*F(0,58,0),13.9,4.12,iron,rust)
+ shape(m,base*F(-3,18.03,0)*A(0,0,-.121),V(83,1.13,10.6),soot,panel,true)
+ shape(m,base*F(35,15,0),V(12,13,12),dust,stone,true)
+ local cab=base*F(-12,19,8)
+ shape(m,cab,V(9.63,9,8.5),paint,rust,true)
+ shape(m,cab*F(0,1.64,0),V(9.86,3.57,8.7),diesel,metal)
+ for i=-2,2 do shape(m,cab*F(i*2.31,1.64,4.47),V(.24,4.24,.22),ochre,metal) end
+ shape(m,cab*F(0,4.68,0),V(10.66,.49,9.47),dark,panel)
+ sign(m,cab*F(0,-2.54,4.43),7.65,2.53,"0 9",soot,chalk)
+ local wheel=base*F(-44,25,0)
+ tubeZ(m,wheel,17,9.13,copper,rust,true)
+ tubeZ(m,wheel,18,5.31,iron,metal,true)
+ for i=0,19 do
+  local spoke=wheel*A(0,0,i*pi/10)
+  for _,k in {-1,1} do
+   shape(m,spoke*F(0,17,k*4),V(5.66,1.38,1.12),ochre,rust,true)
+   if i%2==0 then
+    shape(m,spoke*F(0,9,k*4),V(.99,16,1.12),paint,rust)
+    rod(m,spoke,0,4,k*4,5.2,16.2,k*4,.36,iron,rust)
+   end
+  end
+  if i%2==0 then
+   local bucket=spoke*F(0,19,0)*A(0,0,-.36)
+   shape(m,bucket,V(6.8,1.1,10.81),iron,rust,true)
+   shape(m,bucket*F(-2.86,1.46,0),V(1.06,3.54,10.81),copper,rust,true)
+   for _,s in {-1,1} do
+    shape(m,bucket*F(0,1.48,s*5.25),V(6.5,3.12,.43),paint,rust)
+   end
+   for t=-2,2 do shape(m,bucket*F(3.63,.04,t*2.27),V(2,.74,.87),steel,rust) end
+  end
+ end
+ for _,x in {-22,21} do
+  local gate=f*F(x,0,15)*angle(-x)
+  shape(m,gate*F(0,2.48,0),V(12,5,3),dust,stone,true)
+  for i=-2,2 do rod(m,gate,i*2.2-.71,.68,1.55,i*2.2+.71,4.29,1.55,.47,brick,rust) end
+ end
 end
 
 local function hangar(m,f,gap)
@@ -964,7 +1181,7 @@ local function hangar(m,f,gap)
 		shape(m,f*F(side*13.26,6.24,19.61),V(6.48,12.48,.67),steel,rust,true)
 	end
 	shape(m,f*F(0,13.69,19.57),V(23.55,2.86,.82),soot,rust,true)
-	sign(m,f*F(0,13.74,20.08),17.34,2.4,if gap then "HANGAR   03" else "W E B B    F I E L D",diesel,bone)
+	sign(m,f*F(0,13.74,20.08),17.34,2.4,if gap then "HANGAR   03" else "WEBB   AIRFIELD",diesel,bone)
 	shape(m,f*F(0,5.76,-19.46),V(26.86,11.52,.62),steel,rust,true)
 end
 local function airframe(root,cf)
@@ -999,7 +1216,7 @@ local function airframe(root,cf)
 	sign(m,f*F(0,1.04,17.19),2,.71,"6 7",steel,chalk)
 end
 local function field(root,f)
-	local m=model(root,"Webb Field")
+	local m=model(root,locations[4].name)
 	hangar(m,f*F(-10,0,-40),true)
 	hangar(m,f*F(32,0,-39),false)
 	airframe(m,f*F(-37,0,12)*angle(-26))
@@ -1025,7 +1242,7 @@ local function field(root,f)
 end
 
 local function refinery(root,f)
-	local m=model(root,"Perdido Refinery")
+	local m=model(root,locations[5].name)
 	-- Diameter and band spacing vary between process vessels.
 	local function stack(at,h,r,col)
 		tube(m,at*F(0,h/2,0),h,r*2,col,rust,true)
@@ -1103,7 +1320,7 @@ local function refinery(root,f)
 	shed(m,f*F(4,0,-48),"PAYROLL",true)
 	leanFence(m,f*F(17,0,36),6)
 	tank(m,f*F(46,5,8)*A(.09,.03,-1.55),18,13,steel,true)
-	for k=1,8 do
+	for _=1,8 do
 		local f2=f*F(n(34,48),0,n(-32,-13))
 		drum(m,f2)
 	end
@@ -1111,7 +1328,7 @@ local function refinery(root,f)
 end
 
 local function relay(root,f)
-	local m=model(root,"Signal Hill")
+	local m=model(root,locations[6].name)
 	local site=f*F(0,0,-37)
 	-- Low weathered limestone rise. The relay lost its top in a long-ago storm.
 	for i=0,15 do
@@ -1158,8 +1375,24 @@ local function relay(root,f)
 			shape(m,c*angle(j*360/7)*F(0,1.26,4.56),V(.22,2.52,.22),copper,rust)
 		end
 	end
-	shed(m,f*F(31,0,-7)*angle(-72),"K B S   •   A M",true)
-	local plate=f*F(-21,0,5)*angle(31)
+	shed(m,f*F(31,0,-7)*angle(-72),"FORT   PHANTOM",true)
+	-- Segmented radar dome on a ring of limestone footings.
+ local dome=f*F(-36,0,-34)
+ tube(m,dome*F(0,8,0),16,27,dust,stone,true)
+ for i=0,3 do tube(m,dome*F(0,5+i*3.67,0),.49,28.56,if i==3 then brick else steel,metal) end
+ for j=0,11 do
+  local p=dome*angle(30*j)
+  shape(m,p*F(0,8,13.7),V(1.22,16,1.06),bone,stone,true)
+  for k=0,5 do
+   local a=k*13
+   local q=p*F(0,16,0)*A(-rad(a),0,0)*F(0,0,15.4)
+   local width=8.4*math.cos(rad(a))
+   shape(m,q,V(width+.4,3.94,.83),shade(chalk,.83+.045*((j+k)%4)),metal)
+   rod(m,q,-width/2,-1.94,.54,width/2,1.94,.54,.12,steel,metal)
+  end
+ end
+ tube(m,dome*F(0,30.61,0),1.21,10.6,dust,metal)
+ local plate=f*F(-21,0,5)*angle(31)
 	shape(m,plate*F(0,3.74,0),V(2.63,7.49,2.92),steel,stone,true)
 	local d=plate*F(0,10,0)*A(-.47,.04,.34)
 	tubeZ(m,d,.95,14,dust,rust,true)
@@ -1176,11 +1409,35 @@ local function relay(root,f)
 end
 
 local function sink(root)
-	local m=model(root,"The Sink")
+	local m=model(root,locations[7].name)
 	-- A large intake pit under the old plant, framed with exposed steel and aggregate.
 	-- Surface claim marker and fight stay clear within twelve studs of (40,310).
-	local f=F(40,0,310)
+	local f=F(locations[7].x,0,locations[7].z)
 	local pit=F(40,0,368)
+ -- The two flooded side shafts flank the open gallery. Protect its
+ -- central ramp, lower folio and both Atlas lockers from water voxels.
+ for _,s in {-1,1} do
+  local basin=pit*F(21*s,0,8)
+  if not editPreview then
+   workspace.Terrain:FillBlock(basin*F(0,-10,0),V(19,8,52),M.Water)
+  else
+   shape(m,basin*F(0,-6,0),V(19,.31,52),diesel,M.Glass)
+  end
+  local hut=basin*F(0,0,-13)*angle(180)
+  shape(m,hut*F(0,4,-3),V(17,8,3),diesel,wood,true)
+  shape(m,hut*F(0,8.21,1)*A(-.13,0,s*.06),V(19,.74,13),copper,rust,true)
+  for _,x in {-7,7} do
+   shape(m,hut*F(x,4,5),V(.52,8,.41),soot,metal,true)
+   rod(m,hut,x,5.47,5,x,8,2.51,.28,steel,rust)
+  end
+  shape(m,hut*F(0,1.53,1),V(12,3,1.74),soot,wood,true)
+  shape(m,hut*F(0,3.24,1),V(12.63,.34,2.51),brick,wood,true)
+  sign(m,hut*F(0,6.92,5.17),13.7,2.1,if s==-1 then "39    /    CASINO" else "SYNDICATE",brick,chalk,true)
+  for i=-2,2 do
+   tube(m,hut*F(i*2.36,1.21,3.36),2.42,.23,dark,metal)
+   tube(m,hut*F(i*2.36,2.32,3.36),.38,1.24,brick,M.Leather)
+  end
+ end
 	for s=-1,1,2 do
 		local edge=pit*F(s*35.3,0,0)
 		shape(m,edge*F(0,-6.3,0),V(1.7,15.7,81.25),steel,stone,true)
@@ -1237,7 +1494,7 @@ local function sink(root)
 		end
 	end
 	shape(m,pit*F(0,-6,39.29),V(72,15.6,1.72),dust,stone,true)
-	sign(m,pit*F(0,-6,38.16)*angle(180),18.43,3.73,"INTAKE   •   07",dark,bone,true)
+	sign(m,pit*F(0,-6,38.16)*angle(180),18.43,3.73,"VAULT   39",dark,bone,true)
 	-- Archive bins and the empty service gantry under the broken roof.
 	for i=-1,1 do
 		local chest=pit*F(i*6.08,-13.5,32.55)
@@ -1263,7 +1520,7 @@ local function sink(root)
 		rod(m,column,-s*4.8,13.4,0,0,9.2,0,.53,copper,rust)
 	end
 	shape(m,f*F(0,13.26,19.5),V(23.5,2.4,3.27),steel,metal,true)
-	sign(m,f*F(0,13.19,17.68)*angle(180),19.92,3.01,"PUMP   HOUSE   07",diesel,chalk,true)
+	sign(m,f*F(0,13.19,17.68)*angle(180),19.92,3.01,"DEVIL'S   SINKHOLE",diesel,chalk,true)
 	shed(m,f*F(33,0,2)*angle(-105),"METERING",true)
 	tank(m,f*F(-25,0,-5),14.12,13.34,C(115,98,79),true)
 	tank(m,f*F(-37,2.65,8)*A(.18,.32,1.21),16,9,brick,true)
@@ -1280,13 +1537,13 @@ function World.build(previewOnly)
 	railroad(root)
 	countyRoads(root)
 	oilLeases(root)
-	local builders={gin,hotel,field,refinery,relay}
+	local builders={mission,distribution,field,refinery,relay,sink,interchange,rustmaw}
 	for j,builder in builders do
 		local s=sites[j]
 		local f=F(s[1],0,s[2])*A(0,math.atan2(-s[1],-s[2]),0)
-		builder(root,f)
+		builder(root,if builder==interchange then F(s[1],0,s[2]) else f)
 	end
-	sink(root)
+	for _,loc in locations do root[loc.name]:SetAttribute("RegionKey",loc.key) end
 	Embassies.build(root,editPreview)
 	return station
 end

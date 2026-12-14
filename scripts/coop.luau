@@ -26,6 +26,7 @@ local poolCheck=false
 local cameraTest=false
 local papers=-1
 local meeting=false
+local recent
 local function protect(fn,...)
 	local ok,err = pcall(fn,...)
 	if not ok then signal:FireServer("fault",tostring(err)) end
@@ -127,7 +128,7 @@ protect(function()
 		seq+=1
 		signal:FireServer("state",{
 			opening=route and route.read(s,root),
-			cameraTest=cameraTest,cacheCount=#s.cachePads,
+			cameraTest=cameraTest,cacheCount=#s.cachePads,loop=s.town.claimed[8],loopGuards=s.progress[8],
 			skinned=face~=nil and face:IsA("Bone") and mesh:IsA("MeshPart") and not mesh.CanQuery and mesh:GetAttribute("Triangles")>6000,agi=s.p.stats[6],pacts=s.town.allies,primary=s.town.faction,sponsor=s.town.sponsored,pactVote=s.vote,pactCount=s.voteCount,
 			papers=papers, deployed=s.deployed, class=s.p.class, settlement=s.town.name, flag=s.town.flagMark, water=s.grid.water, power=s.grid.power, pop=s.town.pop, market=s.town.market, roof=s.town.shed, name=player.Name, seq=seq, players=s.players, day=s.town.day, phase=s.town.phase,
 			ready=s.ready, votes=s.votes, leader=s.leader, scrap=s.town.scrap, count=#s.buildings-freight,freight=freight,cargo=cargo,
@@ -158,7 +159,7 @@ protect(function()
 			end
 			if s and data.drop then dropped=true end
 			if data.full and data.seq==1 and data.full.town.phase==3 then restored=true end
-			if s then protect(sample,s)
+			if s then recent=s protect(sample,s)
 			elseif os.clock()>=requestAt then requestAt=os.clock()+1 dispatch:FireServer("Sync",{}) end
 		elseif kind=="SaveCode" then
 			checkpoint=data
@@ -220,7 +221,45 @@ protect(function()
 				run:UnbindFromRenderStep("LookAtCase")
 				return
 			end
-			if action=="Meet" then
+			if action=="EastGuard" then
+    -- In the standard regression the away player is already carrying a full
+    -- second slot. Use the regular input endpoint and the actual Loop flag.
+    local limit=os.clock()+12
+    while recent.progress[8]>0 and os.clock()<limit do
+     local eye=player.Character.Head.Position
+     local best,near=nil,33
+     for _,actor in workspace.Ironhide:GetChildren() do
+      local body=actor:FindFirstChild("Chest",true)
+      if body and (actor:GetAttribute("Health") or 0)>0 then
+       local d=(body.Position-eye).Magnitude
+       if d<near then near,best=d,body.Position end
+      end
+     end
+     if best and not recent.down and not recent.reloading then
+      if recent.ammo==0 then dispatch:FireServer("Reload",{})
+      else dispatch:FireServer("Fire",{slot=recent.weapon,origin=eye,direction=(best-eye).Unit}) end
+     end
+     task.wait(.16)
+    end
+    assert(recent.progress[8]==0,"Loop guard clearance")
+    for _,p in workspace.Interactives:GetDescendants() do
+     if p:IsA("ProximityPrompt") and p.ObjectText=="I-20 Loop" and p.ActionText=="Secure outpost" then
+      local run=game:GetService("RunService")
+      local at=p.Parent.WorldPosition
+      run:BindToRenderStep("EastMarker",Enum.RenderPriority.Last.Value+1,function()
+       workspace.CurrentCamera.CFrame=CFrame.lookAt(player.Character.Head.Position,at)
+      end)
+      task.wait(.66)
+      p:InputHoldBegin()
+      task.wait(1)
+      if p.Parent then p:InputHoldEnd() end
+      run:UnbindFromRenderStep("EastMarker")
+      return
+     end
+    end
+    error("Loop flag missing")
+   end
+   if action=="Meet" then
 				meeting=true
 				local f=require(RS.Shared.Catalog).factions[6]
 				local prompt=workspace.Interactives:WaitForChild(f.leader):FindFirstChildWhichIsA("ProximityPrompt",true)
@@ -607,7 +646,16 @@ local function exercise()
 		repeat task.wait(.1) until reports[guest].agi>=stat or os.clock()>deadline
 		assert(reports[guest].agi==stat,"Agility allocation")
 	end
-	local rider=workspace.Interactives[catalog.factions[6].leader]
+	all("I-20 guard roster survives two dawn patrol resets",6,function(s)
+  return s.loopGuards==3 and not s.loop and s.sponsor==0
+ end)
+ away.Character:PivotTo(CFrame.new(97,4,83))
+ task.wait(.85)
+ signal:FireClient(away,"EastGuard",{})
+ all("Guest clears and claims I-20 for the whole crew",18,function(s)
+  return s.loopGuards==0 and s.loop
+ end)
+ local rider=workspace.Interactives[catalog.factions[6].leader]
 	-- Start on the public side. Each multiplayer client can have a different viewport.
 	guest.Character:PivotTo(rider.PrimaryPart.CFrame*CFrame.new(0,4,-6)*CFrame.Angles(0,math.pi,0))
 	task.wait(1.2)

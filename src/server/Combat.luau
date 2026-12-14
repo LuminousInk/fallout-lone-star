@@ -113,7 +113,7 @@ function Combat.install(s)
    s.award(source,12+payout,payout)
    if p.kills%5==0 then s.award(source,15,35) s.notice(source,"Bounty • five hostiles   +35 caps") end
   end
-  if C.locations[e.zone] and s.count(e.zone)==0 then s.notice(nil,C.locations[e.zone].name.." is clear • claim the flag") end
+  if C.locations[e.zone] and s.count(e.zone)==0 then s.notice(nil,C.locations[e.zone].name.." is clear • "..(if e.zone==7 then C.copy.MapSink else "claim the flag")) end
  end
  function s.hurt(pl,n)
   local q,p=s.runtime[pl],s.people[pl]
@@ -321,13 +321,16 @@ function Combat.install(s)
    -- Once a raider reaches the feeder, only a defender in immediate reach
    -- can draw it away. A distant player at the spawn is no longer a decoy.
    local coreGap=if siege then dist(pos,target)-3 else math.huge
-   local nearestDist=if siege then 43 else 95
+   -- The Loop sits close to the spawn and the through road. Its guards
+   -- engage the approach to the flag, then fall back before reaching town.
+   local loop=e.zone==8
+   local nearestDist=if siege then 43 elseif loop then 22 else 95
    if coreGap<=reach then nearestDist=reach end
    for pl,q in s.runtime do
     local root=s.root(pl)
     if root and q.deployed and not q.down and not q.car then
      local r=dist(pos,root.Position)
-     if r<nearestDist then nearestDist=r target=plane(root.Position) player=pl end
+     if r<nearestDist and (not loop or dist(V(C.locations[8].x,0,C.locations[8].z),root.Position)<21) then nearestDist=r target=plane(root.Position) player=pl end
     end
    end
    if not siege and (not player or dist(pos,e.home)>120) then

@@ -12,16 +12,17 @@ function Stock.fresh(t:any,seed:number):any
  end
  return {day=t.day,seed=seed,taken=0,opened=0,locks=locks}
 end
-function Stock.validate(raw:any,t:any):any
+function Stock.validate(raw:any,t:any,legacyCount:number?):any
  if raw==nil then return nil end -- Older FLS2 towns get one fresh inventory.
  assert(type(raw)=="table" and raw.day==t.day,"salvage date")
  assert(type(raw.seed)=="number" and raw.seed%1==0 and raw.seed>=1 and raw.seed<=2147483646,"salvage seed")
+ local count=legacyCount or #t.claimed
  local crates,locks=0,flag(5)+flag(6)
- for i=2,#t.claimed do
+ for i=2,count do
   locks+=flag(Stock.slot(i,1))
   crates+=flag(Stock.slot(i,2))
  end
- local existing=2^(6+(#t.claimed-1)*3)-1
+ local existing=2^(6+(count-1)*3)-1
  if t.day>1 then existing-=14 end
  local function mask(n:any,allowed:number):number
   assert(type(n)=="number" and n%1==0 and bit32.band(n,allowed)==n,"salvage mask")
@@ -32,6 +33,11 @@ function Stock.validate(raw:any,t:any):any
  assert(bit32.band(taken,crates,bit32.bnot(opened))==0,"closed crate")
  local sealed=mask(raw.locks,locks)
  assert(bit32.band(sealed,48)==48,"lower lockers")
+ -- Validate old masks at their original width. New districts start with
+ -- untouched caches, using the same seed as the rest of this day.
+ for i=count+1,#t.claimed do
+  if not t.claimed[i] then sealed=bit32.bor(sealed,flag(Stock.slot(i,1))) end
+ end
  return {day=t.day,seed=raw.seed,taken=taken,opened=opened,locks=sealed}
 end
 function Stock.taken(stock:any,slot:number):boolean return bit32.btest(stock.taken,flag(slot)) end

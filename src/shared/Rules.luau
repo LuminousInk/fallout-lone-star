@@ -5,7 +5,7 @@ function R.player():any
  weapon=1,owned=1,mags={10,24,6,16,5},reserve=80,meds=2,armor=false,plates=0,kills=0}
 end
 function R.town():any
- return {day=1,cycle=3,phase=1,core=1200,maxCore=1200,scrap=22,pop=0,faction=0,allies=0,sponsored=0,pactDays=table.create(7,0),claimed={true,false,false,false,false,false,false},
+ return {day=1,cycle=3,phase=1,core=1200,maxCore=1200,scrap=22,pop=0,faction=0,allies=0,sponsored=0,pactDays=table.create(7,0),regions=1,claimed={true,false,false,false,false,false,false,false,false},
   name="",folio=0,flagBase=1,flagInk=2,flagMark=1,difficulty=2,won=false,awake=false,shed=false,generator=false,
   reactorTier=0,shelterDay=0,powerDay=0,firstBand=0,pledgeDay=0,orders=false,readDay=0,refuge=0,refugeDay=0,dropX=140,dropZ=153,
   buggy=false,truck=false,market=false,compact=0,compactDay=0,
@@ -46,7 +46,7 @@ function R.canForge(t:any,counts:any,nextTier:number):boolean
   and ((nextTier==3 and R.allyCount(t)>=2) or (nextTier==4 and t.day>=45))
 end
 function R.rival(t:any,id:number):number
- -- Wells protects an existing corporate contract, otherwise takes the water market first.
+ -- The Syndicate protects an existing corporate contract, otherwise takes the water market first.
  if id==7 and R.allied(t,4) then return 1 end
  return pairsById[id]
 end
@@ -345,9 +345,8 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
   if b.off then continue end
   local key
   if R.electric(rows,id) then
-   if tier==0 then key="GridCold"
-   elseif links[b.uid]==nil then key="GridLink"
-   elseif id>=10 and id<=12 and tier<2 then key="GridCold"
+   if tier~=0 and links[b.uid]==nil then key="GridLink"
+   elseif tier==0 or (id>=10 and id<=12 and tier<2) then key="GridCold"
    elseif id==11 and t.phase==3 then key="GridNight"
    elseif id==12 and t.phase~=3 then key="GridDay"
    end
