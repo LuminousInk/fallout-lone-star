@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 11:35 · Seasonal wash and moving client
+
+The [survey](Concepts/Roundhouse/County.png) now traces 16,913 studs of dry channel from the western limestone to the southern salt flats. The wash follows the existing driving grade. Its silt bands, rock banks and vegetation are scenery. Peripheral lots now take their identity from the closest district. Private Studio verified all 207 channel segments with a 14-stud clearance box, plus [68 accelerated road legs](reports/roundhouse-county.json). The channel check does not simulate steering.
+
+The [moving client probe](scripts/county-stream.luau) moves replication focus and a camera at 88 studs per second for 39 seconds toward Perdido. It saw zero ground misses in 161 samples before the change and [zero in 164 after](reports/roundhouse-stream.json). The second run saw 14 turnout models and peaked at 2,538 landscape descendants in the Divide group. Both runs had a median frame of 66.6 ms, about 15 FPS. This measures one Studio client under test conditions. Check foreground rendering and mobile cost before judging playability.
+
+Verified the four preview files on the remote branch and linked the gallery and county survey from the README. Tripo meshes are still external. No changes to the playable cast.
+
 ### 11:27 · County roads and relief
 
 The [road survey](Concepts/Roundhouse/County.png) uses the same plan as the game. The 17 road segments cover 84,686 studs. Two links connect the drag strip to Perdido and the Sinkhole. Broken rock benches, 105 roadside lots and district variations extend beyond the native terrain at the hub. The survey shows approximate ridge footprints. Lots reuse four layouts and have no new interactions.

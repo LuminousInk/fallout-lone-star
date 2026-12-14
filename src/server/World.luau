@@ -1762,6 +1762,45 @@ end
 
 -- The cars use part bounds for collisions. Keep the layered rock faces solid
 -- and the highway grade open, including off-road cuts between the benches.
+local function dryWash(root,plan)
+ local m=model(root,"Seasonal wash")
+ local gravelColor=C(146,119,97)
+ for i=2,#plan.wash do
+  local a,b=plan.wash[i-1],plan.wash[i]
+  local p,q=V(a.x,0,a.z),V(b.x,0,b.z)
+  local f=CFrame.lookAt((p+q)*.5,q)
+  local d=(p-q).Magnitude
+  -- Road tops sit at .12 and the shoulders of a turnout at .04.
+  -- Stagger the flood marks so bends overlap without coplanar surfaces.
+  local w=(a.width+b.width)*.5
+  local function band(x,y,width,extra,col,mat)
+   local part=shape(m,f*F(x,y-.05+.002*(i%3),0),V(width,.1,d+extra),col,mat)
+   part.CastShadow=false
+  end
+  band(0,.009,w+31,24,C(182,150,115),M.Sand)
+  band(0,.018,w,17,gravelColor,M.Pebble)
+  band(w*.17*math.sin(i*.22),.027,w*.41,9,if i>141 then C(201,182,146) else C(118,99,86),M.Ground)
+  local side=if math.sin(i*.23)>0 then 1 else -1
+  local bank=f*F(side*(w*.5+9),0,0)
+  local safe=true
+  for _,s in plan.roads do
+   local x,z=bank.X-s.x,bank.Z-s.z
+   local t=math.clamp(x*s.dx+z*s.dz,0,s.d)
+   if (x-t*s.dx)^2+(z-t*s.dz)^2<64^2 then safe=false break end
+  end
+  for _,lot in plan.stops do
+   if (bank.X-lot.x)^2+(bank.Z-lot.z)^2<100^2 then safe=false break end
+  end
+  if safe then
+   if i%5==0 then bareThorn(m,bank,n(1.5,2.8)) end
+   if i%3==0 then tuft(m,bank*F(4,0,-6),n(1.2,2.6)) end
+   local height=n(1,6)
+   shape(m,bank*angle(n(-16,16))*F(0,height*.36,0),V(n(9,19),height,n(14,34)),
+    if i>141 then bone else dust,M.Limestone,true,"Wedge")
+  end
+ end
+end
+
 local function backcountry(root,plan)
  local m=model(root,"Palo Pinto Divide")
  local beds={
@@ -1856,6 +1895,7 @@ function World.build(previewOnly)
 	for _,loc in locations do root[loc.name]:SetAttribute("RegionKey",loc.key) end
 	Embassies.build(root,editPreview)
 	backcountry(root,plan)
+	dryWash(root,plan)
 	return station
 end
 

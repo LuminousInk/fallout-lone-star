@@ -6,6 +6,8 @@
 
 The survey comes from the playable road coordinates. Ridge footprints are approximate. The Tripo gallery contains model previews only. The playable cast still uses the earlier assets.
 
+The pale winding line marks the dry wash. Pick it up west of the yard where the Webb road crosses the gravel. Follow it northwest toward Mission San Saba or southeast toward the salt flats west of Devil’s Sinkhole. The two orange roads connect the I-20 Loop to Perdido and the Sinkhole.
+
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 
 [Ordered checklist for the remaining run](docs/REMAINING.md) · [Plot crews and registration](Concepts/Roundhouse/Crews.md) · [Workshop and Wattz tests](Concepts/Roundhouse/Contract.md) · [Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [No. 6 before and after](Concepts/Roundhouse/Pilot.md) · [Daily calls and payroll](Concepts/Roundhouse/Exchange.md)

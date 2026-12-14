@@ -2,7 +2,8 @@
   "longest": 113.12,
   "passes": 68,
   "studs": 337468,
-  "samples": 27586,
   "ok": true,
+  "samples": 27586,
+  "washSegments": 207,
   "problems": []
 }

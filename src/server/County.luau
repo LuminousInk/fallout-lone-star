@@ -8,6 +8,24 @@ local function inset(p,d)
 end
 function County.plan(locations)
  local roads,stops,ridges={},{},{}
+ -- A seasonal tributary drains the western limestone into the southern flats.
+ -- Keep a passable gravel route through each bend at county road grade.
+ local wash={}
+ local knots={{-8060,-2390},{-6950,-1350},{-5580,-1900},{-4640,-1210},
+  {-3470,-720},{-2890,450},{-3160,1400},{-2100,2240},{-1480,3310},
+  {-430,3840},{-660,4870},{310,5560},{-220,6880},{450,8050}}
+ for i=1,#knots-1 do
+  local a,b,c,d=knots[math.max(1,i-1)],knots[i],knots[i+1],knots[math.min(#knots,i+2)]
+  for step=0,15 do
+   local t=step/16
+   local function spline(k)
+    return b[k]+.5*t*((c[k]-a[k])+t*((2*a[k]-5*b[k]+4*c[k]-d[k])+t*(3*(b[k]-c[k])+d[k]-a[k])))
+   end
+   local u=i+t
+   table.insert(wash,{x=spline(1)+32*math.sin(u*9),z=spline(2)+25*math.sin(u*7),
+    width=64+19*math.sin(u*3)+11*math.sin(u*13)})
+  end
+ end
  local function road(id,x,z,u,v,w)
   local d=length(u-x,v-z)
   table.insert(roads,{id=id,x=x,z=z,u=u,v=v,w=w,d=d,dx=(u-x)/d,dz=(v-z)/d})
@@ -50,7 +68,15 @@ function County.plan(locations)
     local offset=k*(if (i+j)%2==0 then 101 else -101)
     local x,z=a+s.dz*offset,b-s.dx*offset
     if clear(x,z,57) then
-     table.insert(stops,{x=x,z=z,ax=a,az=b,road=i,t=t,id=s.id,variant=(j+i)%4})
+     local district=s.id
+     if i>8 then
+      local nearest=math.huge
+      for k,p in locations do
+       local d=length(p.x-x,p.z-z)
+       if k>1 and d<nearest then district,nearest=k,d end
+      end
+     end
+     table.insert(stops,{x=x,z=z,ax=a,az=b,road=i,t=t,id=district,variant=(j+i)%4})
      break
     end
    end
@@ -64,6 +90,9 @@ function County.plan(locations)
  end
  local function ridge(x,z,r,yaw)
   if not clear(x,z,r) then return end
+  for _,p in wash do
+   if (x-p.x)^2+(z-p.z)^2<(r+90)^2 then return end
+  end
   local id,d=1,math.huge
   for i,p in locations do
    if i==1 then continue end
@@ -97,6 +126,6 @@ function County.plan(locations)
    ridge(s.x+s.dx*t+s.dz*offset,s.z+s.dz*t-s.dx*offset,r,math.atan2(-s.dz,s.dx)+rand()*.46)
   end
  end
- return {roads=roads,stops=stops,ridges=ridges}
+ return {roads=roads,stops=stops,ridges=ridges,wash=wash}
 end
 return County

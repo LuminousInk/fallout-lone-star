@@ -17,6 +17,11 @@ end
 for _,q in p.ridges do
  emit('<ellipse cx="0" cy="0" transform="translate(%d %d) rotate(%d)" rx="%d" ry="%d" fill="%s"/>',q.x,q.z,-math.deg(q.yaw),q.r*.82,q.r*.42,if q.h>95 then "#90714b" elseif q.h>46 then "#6f6147" else "#505541")
 end
+local bed={}
+for i,q in p.wash do
+ table.insert(bed,string.format("%d,%d",q.x,q.z))
+end
+emit('<polyline points="%s" fill="none" stroke="#a99b82" stroke-width="78" stroke-linejoin="round"/>',table.concat(bed," "))
 for _,s in p.roads do
  emit('<path stroke="%s" stroke-width="40" fill="none" d="M%d %dL%d %d"/>',if s.w==17 then "#ff8851" else "#ecd6a3",s.x,s.z,s.u,s.v)
 end
@@ -34,4 +39,6 @@ print([[<path d="M1165 211v-55l-10 25 10-5 10 5-10-25" stroke="#ecd6a3" stroke-w
 <path d="M91 1213v9h146v-9" fill="none" stroke="#ecd6a3" stroke-width="3"/>
 <text x="92" y="1251" font-size="18">2,048 STUDS</text>
 <g font-size="19"><text x="55" y="1342" fill="#83e3c5">●  ROADSIDE STOPS</text><text x="360" y="1342" fill="#ff8851">━  I-20 LINKS</text><text x="650" y="1342">━  COUNTY ROADS</text><text x="975" y="1342" fill="#d7ac77">◆  HIGH GROUND</text></g>
+<path d="M59 1380h44" stroke="#a99b82" stroke-width="6"/>
+<text x="120" y="1387" font-size="18" fill="#d4c9af">SEASONAL WASH</text>
 </g></svg>]])

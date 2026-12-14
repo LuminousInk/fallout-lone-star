@@ -4,7 +4,7 @@
 
 Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
 
-**Map and terrain only until Diego returns.** The separate request for Prioress Dolores is complete in Tripo. Preserve the playable cast. Map work takes priority over the broader checklist below. Check streaming, regional variety and visual navigation next.
+**Continue world and terrain work.** The four Tripo previews and current road survey are on the private branch. Preserve the playable cast. Prioritize distinct regional destinations, landmark visibility and performance. The wash and roads have clearance tests. The scripted streaming sample covers one corridor.
 
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.
 

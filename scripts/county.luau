@@ -64,5 +64,20 @@ for _,row in Road.slots do
  end
  car.m:Destroy()
 end
-report.ok=report.passes==68 and #report.problems==0
+local plan=require(game.ServerScriptService.Game.County).plan(locations)
+local query=OverlapParams.new()
+query.FilterType=Enum.RaycastFilterType.Include
+query.FilterDescendantsInstances={workspace.Frontier}
+query.RespectCanCollide=true
+report.washSegments=0
+for i=2,#plan.wash do
+ local a,b=plan.wash[i-1],plan.wash[i]
+ local x,z=V(a.x,4,a.z),V(b.x,4,b.z)
+ local box=CFrame.lookAt((x+z)*.5,z)
+ for _,o in workspace:GetPartBoundsInBox(box,V(14,6,(x-z).Magnitude+12),query) do
+  table.insert(report.problems,"wash "..i.." blocked by "..o:GetFullName())
+ end
+ report.washSegments+=1
+end
+report.ok=report.washSegments>0 and report.passes==68 and #report.problems==0
 return game:GetService("HttpService"):JSONEncode(report)

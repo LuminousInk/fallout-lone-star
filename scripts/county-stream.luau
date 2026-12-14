@@ -1,0 +1,100 @@
+-- Temporary single-client drive camera. Run in the private QA edit session.
+local run=game:GetService("RunService")
+assert(run:IsStudio() and not run:IsRunning() and game.PlaceId==0 and workspace.StreamingEnabled)
+local rs=game.ReplicatedStorage
+local test=game:GetService("StudioTestService")
+local id="_CountyStreaming"
+local objects={}
+local function add(class,parent,code)
+ local inst=Instance.new(class)
+ table.insert(objects,inst)
+ inst.Name=id
+ if code then inst.Source=code end
+ inst.Parent=parent
+end
+local function launch()
+ assert(rs:FindFirstChild("Shared") and not rs:FindFirstChild(id))
+ add("RemoteEvent",rs)
+ add("Script",game.ServerScriptService,[==[
+local event=game.ReplicatedStorage:WaitForChild("_CountyStreaming")
+local test=game:GetService("StudioTestService")
+local function finish(t) test:EndTest(game.HttpService:JSONEncode(t)) end
+task.delay(95,function() finish({ok=false,error="timeout"}) end)
+event.OnServerEvent:Connect(function(player,result)
+ if result then finish(result) return end
+ repeat task.wait(.2) until workspace:GetAttribute("Booted")
+ local C=require(game.ReplicatedStorage.Shared.Catalog)
+ local road=require(game.ServerScriptService.Game.County).plan(C.locations).roads[4]
+ local start=Vector3.new(road.x,6,road.z)
+ local dir=Vector3.new(road.dx,0,road.dz)
+ local part=Instance.new("Part")
+ part.Transparency=1 part.Anchored=true part.CanCollide=false part.CanQuery=false
+ part.Position=start+dir*1100 part.Parent=workspace
+ player.ReplicationFocus=part
+ task.wait(4)
+ local now=workspace:GetServerTimeNow()+1
+ event:FireClient(player,now,start,dir)
+ local dest=road.d-120
+ while part.Parent do
+  local t=math.clamp(1100+(workspace:GetServerTimeNow()-now)*88,1100,dest)
+  part.Position=start+dir*t
+  if t>=dest then break end
+  task.wait(.05)
+ end
+end)
+]==])
+ add("LocalScript",game.StarterPlayer.StarterPlayerScripts,[==[
+local event=game.ReplicatedStorage:WaitForChild("_CountyStreaming")
+local run=game:GetService("RunService")
+event.OnClientEvent:Connect(function(now,start,dir)
+ local r={ok=false,route="yard to Perdido, scripted camera at 88 studs/s",samples=0,groundMiss=0,seen=0,peak=0}
+ local frames={}
+ local seen={}
+ local sample=0
+ local params=RaycastParams.new()
+ params.FilterType=Enum.RaycastFilterType.Include
+ run:BindToRenderStep("Survey",Enum.RenderPriority.Last.Value,function(dt)
+  local t=workspace:GetServerTimeNow()-now
+  local p=start+dir*(1100+math.max(0,t)*88)
+  local cam=workspace.CurrentCamera
+  cam.CameraType=Enum.CameraType.Scriptable
+  cam.CFrame=CFrame.lookAt(p,p+dir)
+  cam.Focus=CFrame.new(p+dir*50)
+  if t<0 then return end
+  table.insert(frames,dt)
+  if t>=sample then
+   sample=t+.2
+   r.samples+=1
+   local w=workspace:FindFirstChild("Frontier")
+   local floor=w and w:FindFirstChild("County surface")
+   params.FilterDescendantsInstances={floor}
+   if not floor or not workspace:Raycast(p,Vector3.new(0,-10,0),params) then r.groundMiss+=1 end
+   local hills=w and w:FindFirstChild("Palo Pinto Divide")
+   if hills then
+    r.peak=math.max(r.peak,#hills:GetDescendants())
+    for _,obj in hills:GetChildren() do
+     if obj:IsA("Model") and obj:FindFirstChildWhichIsA("BasePart",true) and not seen[obj] then
+      r.seen+=1 seen[obj]=true
+     end
+    end
+   end
+  end
+  if t>=39 then
+   run:UnbindFromRenderStep("Survey")
+   table.sort(frames)
+   r.frames=#frames
+   r.p50ms=math.round(frames[math.ceil(#frames*.50)]*10000)/10
+   r.p95ms=math.round(frames[math.ceil(#frames*.95)]*10000)/10
+   r.ok=r.groundMiss==0 and r.seen>=4 and r.samples>=100
+   event:FireServer(r)
+  end
+ end)
+end)
+event:FireServer()
+]==])
+ return test:ExecuteMultiplayerTestAsync(1,"CountyStreaming")
+end
+local ok,result=xpcall(launch,debug.traceback)
+for _,obj in objects do obj:Destroy() end
+assert(ok,result)
+return result

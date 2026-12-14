@@ -23,3 +23,18 @@ for i,s in p.roads do
 end
 print(#p.roads,"roads",math.round(total),"studs",#p.ridges,"ridges",#p.stops,"turnouts",math.ceil(longest),"max spacing")
 assert(#p.stops>=85 and longest<1200)
+local distance=0
+for i,q in p.wash do
+ assert(math.max(math.abs(q.x),math.abs(q.z))<c.countyHalf-90)
+ for _,r in p.ridges do
+  assert((q.x-r.x)^2+(q.z-r.z)^2>=(r.r+90)^2)
+ end
+ if i>1 then
+  local a=p.wash[i-1]
+  local d=math.sqrt((q.x-a.x)^2+(q.z-a.z)^2)
+  assert(d>1 and d<160)
+  distance+=d
+ end
+end
+assert(distance>14000)
+print(math.round(distance),"studs of seasonal wash")
