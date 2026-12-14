@@ -11,7 +11,7 @@ for _,name in {"IronMachines","Residents","Envoys","Units"} do
  if name=="Units" then src=src:gsub("return Units%s*$","return template") end
  modules[name]=luau.load(src,{environment=env,debugName=name})()
 end
-local kinds={"Medic","Engineer","Driver","Officer","Worker","Scout","Trader","Mercenary","Collector","Scrapper","Runner","Brute","Howler","Spitter","Wrecker","Colossus","Iron Chief","Warboss"}
+local kinds={"Medic","Engineer","Driver","Officer","Worker","Grower","Joiner","Weaver","Surveyor","Courier","Mason","Saddler","Scout","Trader","Mercenary","Collector","Scrapper","Runner","Brute","Howler","Spitter","Wrecker","Colossus","Iron Chief","Warboss"}
 for n=1,7 do table.insert(kinds,"Envoy"..n) end
 local total=0
 for _,kind in kinds do

@@ -162,6 +162,7 @@ local function air(now)
  radioUntil=now+math.clamp((utf8.len(message.text) or #message.text)*.057+1.2,2.25,6.4)
 end
 local waypoint=rect(gui,0,0,145,24,ink,.17)
+waypoint.Name="FieldBearing"
 waypoint.Visible=false
 waypoint.AnchorPoint=Vector2.new(.5,.5)
 local pointText=text(waypoint,4,0,137,24,"",13,orange,code,center)
@@ -332,7 +333,7 @@ local function repaint(s)
 	order.TextColor3=if s.down then rust elseif raid then paper else sea
 	if s.down then
 		order.Text="DOWN   /   "..s.down.." s    Wait for a teammate or return to the yard."
-	elseif s.objective then
+	elseif s.objective and (not tracking or t.phase~=1 or t.won) then
 		order.Text=string.upper(s.objective.title or "").."   /   "..(s.objective.detail or "")
 	elseif raid or not tracking then
 		order.Text=C.locations[1].detail
@@ -405,6 +406,7 @@ dispatch.OnClientEvent:Connect(function(kind,data)
 			tracking=nil
 			recapDue,seenWin=false,false
 		end
+		if tracking==5 and state and not state.town.claimed[5] and data.town.claimed[5] then tracking=nil end
 		state=data
 		if intro and state.deployed==true then deployAck() end
 		if not intro and state.deployed==false then
@@ -464,6 +466,30 @@ local function chase(cam,dt)
 	cam.CFrame=CFrame.lookAt(pivot+arm,focus)
 end
 local driven,priorChat=0,false
+-- Route foot travelers along the turntable bridge. A straight bearing
+-- from the service desk to either pad would lead into the flooded pit.
+local function guidance(obj,here)
+	local key=obj and obj.guide
+	if not key then return nil end
+	if key=="Home" then return 1 end
+	if key=="Perdido" then return 5 end
+	if not obj.x then return nil end
+	local x,z=obj.x,obj.z
+	local near=if key=="Ticket" then 6 elseif key=="Well pad" then 5 else 9
+	if math.abs(here.X)<47 then
+		local function span(exit)
+			return 0,{x=0,y=5,z=exit,name="Bridge",near=3}
+		end
+		if z<-89 and here.Z>-84 then
+			if here.Z>0 and (here.Z>10 or math.abs(here.X)>6) then return span(3) end
+			if here.Z>-6 or math.abs(here.X)<9 then return span(-88) end
+		elseif z>=0 and here.Z<0 then
+			if here.Z< -87 and (here.Z< -95 or math.abs(here.X)>6) then return span(-91) end
+			if here.Z< -82 or math.abs(here.X)<9 then return span(4) end
+		end
+	end
+	return 0,{x=x,z=z,y=5.5,name=key,near=near}
+end
 local function step(dt)
 	local cam=workspace.CurrentCamera
 	if not cam then return end
@@ -522,8 +548,10 @@ local function step(dt)
 		if not ui.Visible then return end
 		stamina.Size=U(FPS.stamina()*.01,0,1,0)
 	end
-	local id=if tracking and tracking<0 then tracking elseif state.town.phase==3 or state.town.phase==2 then 1 else tracking
-	local loc=id and (C.locations[id] or C.factions[id-100])
+	local id=if state.town.phase==1 or (tracking and tracking<0) then tracking else nil
+	local loc
+	if not id and not state.down then id,loc=guidance(state.objective,pos()) end
+	if id and not loc then loc=C.locations[id] or C.factions[id-100] end
 	if id and id<0 then
 		local row=Road.slots[-id]
 		local model=state.town[row.key] and Road.model(workspace:FindFirstChild("Interactives"),row)
@@ -533,8 +561,8 @@ local function step(dt)
 		end
 	end
 	if loc then
-		local point=V(loc.x,8,loc.z)
-		local closeRange=if id>100 or id<0 then 10 else 22
+		local point=V(loc.x,loc.y or 8,loc.z)
+		local closeRange=loc.near or (if id>100 or id<0 then 10 else 22)
 		local captionName=if id==1 then home() else loc.leader or loc.name
 		-- The combat marker is on the surface. Once the entrance is clear,
 		-- follow the ramp and the service lane to the unclaimed frame.

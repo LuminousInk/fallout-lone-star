@@ -338,7 +338,7 @@ local function pose(unit: Model, actor: Actor, now: number, distance: number)
 	)
 	joints.ElbowL.Transform = rot(arm + 0.17 * walk - 0.095 * step + 0.23 * follow, 0, 0)
 	joints.ElbowR.Transform = rot(arm + 0.17 * walk + 0.095 * step - 0.53 * strike + 0.33 * follow, 0, 0)
-	if kind == "Worker" and unit:GetAttribute("Worksite") then
+	if unit:GetAttribute("Worksite") then
 		local clock=now+actor.offset
 		local idle=1-walk
 		local workReach=idle*(.5-.5*math.cos(clock*2.3))

@@ -85,17 +85,69 @@ function Story.install(s)
   s.outfit(pl) s.regrid()
   return true
  end
- function s.objective()
+ -- These are hints only. The prompts and building checks still validate
+ -- every action. A party can split up and carry different amounts home.
+ local function mark(title,detail,guide,part)
+  return {title=title,detail=detail,guide=guide,x=part and part.Position.X,z=part and part.Position.Z}
+ end
+ local function supplies(pl,title,detail,cost)
+  local p=s.people[pl]
+  if p and p.bag>0 and (p.bag+s.t.scrap>=cost or #s.cachePads==0) then
+   return mark(title,W.GoalDeposit,"Home")
+  end
+  local hint=mark(title,detail,"Case")
+  local root=s.root(pl)
+  local here=if root then root.Position else V(0,0,36)
+  local best=math.huge
+  local function try(x,z)
+   local d=(x-here.X)^2+(z-here.Z)^2
+   if d<best then best=d hint.x=x hint.z=z end
+  end
+  for _,pad in s.cachePads do try(pad.x,pad.z) end
+  if not hint.x then
+   local stock=s.drops:FindFirstChild("CountyStock")
+   if stock then
+    for _,item in stock:GetChildren() do
+     if item.PrimaryPart then
+      local pos=item.PrimaryPart.Position
+      if pos.Y>=0 then try(pos.X,pos.Z) end
+     end
+    end
+   end
+  end
+  if not hint.x then return mark(title,W.GoalNoCases,"Home") end
+  return hint
+ end
+ function s.objective(pl)
   local t=s.t
   if t.won then return {title=W.TitleWin,detail=t.name..W.GoalWin} end
-  if t.phase==3 then return {title=if t.day==50 then "BULLHORN" else W.TitleDefense,detail=W.GoalDefense} end
+  if t.phase==3 then return mark(if t.day==50 then "BULLHORN" else W.TitleDefense,W.GoalDefense,"Feeder",s.tower.Switchboard.Case) end
+  if t.phase==2 then return mark(W.TitleDefense,W.GoalSunset,"Feeder",s.tower.Switchboard.Case) end
   if t.day>50 and not t.orders then return {title=W.TitlePack,detail=W.GoalPack} end
   if t.orders and t.refuge==0 then return {title=W.TitleInez,detail=W.GoalInez} end
-  if not t.awake then return {title=W.TitleTicket,detail=W.GoalTicket} end
-  if not t.shed then return {title=W.TitleRoof,detail=if t.scrap<12 then W.GoalRoof else W.GoalReadyRoof} end
-  if s.grid.water==0 then return {title=W.TitleWater,detail=if t.scrap<14 then W.GoalWater else W.GoalReadyWater} end
-  if not t.claimed[5] then return {title=W.TitlePart,detail=W.GoalPart} end
-  if not t.generator then return {title=W.TitleEngine,detail=W.GoalEngine} end
+  if not t.awake then return mark(W.TitleTicket,W.GoalTicket,"Ticket",s.drops.Ticket.PrimaryPart) end
+  if not t.shed then
+   if t.scrap<12 then return supplies(pl,W.TitleRoof,W.GoalRoof,12) end
+   return mark(W.TitleRoof,W.GoalReadyRoof,"Repair desk",s.tower["Repair desk"])
+  end
+  if s.grid.water==0 then
+   for _,b in s.b do
+    if b.id==8 and b.off then return mark(W.TitleWater,W.GoalEnable,"Well",s.models[b.uid] and s.models[b.uid].PrimaryPart) end
+   end
+   local cost=R.cost(s.people[pl],14)
+   if t.scrap<cost then return supplies(pl,W.TitleWater,W.GoalWater:gsub("14",tostring(cost)),cost) end
+   local root=s.root(pl)
+   local side=if root and root.Position.X<0 then -19 else 19
+   for _,x in {side,-side} do
+    if R.legal(C.buildings,s.b,8,x,3,0,R.radius(t),nil,s.cachePads) then
+     local message=if root and root.Position.Z < -40 then W.GoalWaterAway else W.GoalReadyWater:gsub("14",tostring(cost))
+     return {title=W.TitleWater,detail=message,guide="Well pad",x=x,z=3}
+    end
+   end
+   return {title=W.TitleWater,detail=W.GoalReadyWaterAgain}
+  end
+  if not t.claimed[5] then return mark(W.TitlePart,W.GoalPart,"Perdido") end
+  if not t.generator then return mark(W.TitleEngine,W.GoalEngine,"Governor",s.tower["No. 6"].Governor) end
   if t.pop==0 then return {title=W.TitleBand,detail=W.GoalBand} end
   if t.compact==0 then return {title=W.TitleMara,detail=W.GoalMara} end
   if t.faction==0 then return {title=W.TitlePact,detail=W.GoalPact} end
@@ -224,7 +276,7 @@ function Story.install(s)
    end})
   end
   table.insert(options,{W.TicketHelp,function()
-   local obj=s.objective()
+   local obj=s.objective(pl)
    talk(pl,a,"Ticket",obj.detail..W.TicketAdvice,{{W.TicketBack,function() ticket(pl) end},{W.TicketGo}})
   end})
   table.insert(options,{W.TicketEngineAsk,function()

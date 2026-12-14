@@ -171,10 +171,10 @@ def uniform(s):
     s.tube(C,dark,spine,.023,5)
     for sign in (-1,1):
         lapel=[(sign*.235,4.846,.31),(sign*.51,4.638,.345),(sign*.347,4.516,.492),(sign*.486,4.489,.42),(sign*.04,4.021,.671 if f else .594),(sign*.128,4.429,.556)]
-        if s.role in ('Envoy2','Officer','Trader','Envoy7','Medic'):
+        if s.role in ('Envoy2','Officer','Trader','Envoy7','Medic','Weaver','Surveyor'):
             s.panel(C,dark,lapel,.052)
             s.tube(C,trim,lapel[:5],.013,5)
-        elif s.role in ('Worker','Engineer'):
+        elif s.role in ('Worker','Engineer','Mason','Joiner'):
             path=[(sign*x,y,z) for x,y,z in [(.372,4.732,.31),(.328,4.414,.482),(.266,4.142,.643 if f else .557),(.269,3.805,.528),(.332,3.35,.433)]]
             s.tube(C,hide,path,.06,6)
             s.tube(C,brass,[path[2],lerp(path[2],path[3],.27)],.074,7)
@@ -203,9 +203,9 @@ def uniform(s):
     if s.role in ('Medic','Envoy3'):
         for w,h in ((.021,.076),(.077,.019)):
             s.panel(C,trim,[(.36+dx,4.19+dy,.597) for dx,dy in [(-w,h),(w,h),(w,-h),(-w,-h)]])
-    if s.role in ('Envoy6','Driver','Scout'):
+    if s.role in ('Envoy6','Driver','Scout','Courier','Saddler'):
         s.tube(C,hide,[(-.504,4.733,.248),(-.392,4.522,.448),(-.241,4.269,.604),(-.05,4.023,.659),(.236,3.625,.525),(.45,3.215,.367)],.062,6)
-    if s.role in ('Envoy2','Scout','Trader','Envoy6','Envoy7','Officer','Driver'):
+    if s.role in ('Envoy2','Scout','Trader','Envoy6','Envoy7','Officer','Driver','Saddler'):
         wide=s.role not in ('Officer','Driver')
         def brim(p,a,i):
             p[1]+=(.129 if wide else .03)*sin(a)**4-.046*cos(a)
@@ -249,14 +249,14 @@ def uniform(s):
         s.disc(C,brass,0,4.307,.759,.186,.077,12)
         s.disc(C,coal,0,4.307,.783,.153,.037,12)
         star(s,C,0,4.307,.797,.146,ivory)
-    if s.role in ('Driver','Scout','Envoy6'):
+    if s.role in ('Driver','Scout','Envoy6','Surveyor','Grower','Saddler'):
         # Bandannas, rolled at the collar with an asymmetrical fold.
         def scarf(p,a,k):
             p[1]-=.285*max(0,cos(a-.29))**7*(1-k/4)
             return p
         s.loft(C,[trim,mix(trim,coal,.31),trim,mix(trim,ivory,.19)],[(4.651,.453,.598,.052),(4.726,.434,.493,.062),
             (4.782,.448,.431,.063),(4.861,.373,.372,.077),(4.901,.336,.347,.08)],21,scarf)
-    if s.role in ('Medic','Trader','Envoy3'):
+    if s.role in ('Medic','Trader','Envoy3','Weaver'):
         # Double split coat skirts, clearance over the moving thigh.
         for sign,side in ((1,'L'),(-1,'R')):
             ink=c if s.role!='Medic' else 'e1d7b9'
@@ -405,3 +405,65 @@ def keeper(s):
         s.disc(b,brass,x,5.633,.386,.127,.091,11)
         s.disc(b,lens,x,5.633,.402,.091,.031,11)
         s.tube(C,bronze,[(x,5.61,-.25),(x*1.126,5.126,-.374),(x*.988,4.387,-.434),(x*.6,3.928,-.493),(x*.3,4.21,-.449)],.041,7)
+
+residents={'Grower','Joiner','Weaver','Surveyor','Courier','Mason','Saddler'}
+def workwear(s):
+    role,c,trim=s.role,s.coat,s.band
+    shade=mix(c,coal,.42)
+    if role=='Grower':
+        # Woven straw edge, low crown and a contrasting ribbon.
+        def warp(p,a,k):
+            p[1]+=.039*sin(3*a)+.041*cos(a)
+            return p
+        s.loft(H,['905a35','cf9c5a','e5bd79','d5a761'],[(5.498,.804,.819,.118),
+            (5.527,.816,.833,.118),(5.565,.674,.713,.119),(5.617,.56,.612,.121),(5.649,.344,.428,.126)],32,warp)
+        s.loft(H,[shade,trim,trim,'cf9c5a','e1b977'],[(5.552,.384,.44,.132),(5.638,.413,.462,.133),
+            (5.669,.423,.474,.136),(5.732,.412,.453,.135),(5.921,.322,.341,.116),(5.945,.265,.289,.104)],21)
+    if role in ('Weaver','Surveyor'):
+        # Two folds wound in opposite directions, with a side knot.
+        s.loft(H,[shade,trim,c,shade,c],[(5.42,.376,.443,.113),(5.493,.431,.491,.102),(5.567,.433,.497,.112),
+            (5.692,.469,.493,.082),(5.827,.39,.414,.064),(5.927,.232,.272,.052)],24,
+            lambda p,a,k:p+[0,.105*sin(a)*sin(k*1.46),0])
+        s.tube(H,trim,[(-.32,5.61,-.023),(-.45,5.494,-.106),(-.441,5.209,-.185),(-.396,4.988,-.253)],.079,8)
+    if role in ('Joiner','Courier'):
+        # Soft field cap with a forward visor and twin welt seams.
+        s.loft(H,[shade,trim,c,c],[(5.448,.388,.446,.144),(5.495,.419,.465,.133),(5.548,.414,.482,.125),
+            (5.807,.402,.444,.164),(5.943,.264,.328,.146)],21,lambda p,a,k:p+[0,-.015*k*cos(a),0])
+        s.loft(H,shade,[(5.455,.339,.258,.522),(5.482,.361,.283,.532),(5.506,.336,.259,.516)],18,
+            lambda p,a,k:p+[0,-.041*cos(a),0])
+        for d in (-1,1):
+            s.tube(H,trim,[(d*.234,5.48,.538),(d*.216,5.745,.533),(d*.169,5.866,.416)],.012,6)
+    if role in ('Weaver','Joiner'):
+        for d in (-1,1):
+            s.loop(H,brass,d*.155,5.31,.573,.112,.015,15)
+            s.tube(H,hide,[(d*.267,5.317,.573),(d*.354,5.337,.267),(d*.355,5.32,.125)],.013,6)
+        s.tube(H,brass,[(-.049,5.309,.579),(0,5.33,.594),(.049,5.309,.579)],.014,6)
+    if role in ('Courier','Surveyor'):
+        # Rolled bedding bound into an external frame pack.
+        s.loft(C,[hide,c,trim,hide],[(3.295,.388,.204,-.494),(3.432,.471,.229,-.525),(4.1,.482,.253,-.551),
+             (4.176,.472,.264,-.54),(4.355,.391,.184,-.505)],12)
+        s.tube(C,'bc976a',[(-.682,4.415,-.558),(.682,4.415,-.558)],.231,12)
+        for d in (-1,1):
+            s.tube(C,hide,[(d*.413,4.415,-.558),(d*.304,4.415,-.558)],.245,12)
+            s.tube(C,hide,[(d*.36,4.415,-.535),(d*.464,4.692,.006),(d*.431,4.65,.42),(d*.456,4.335,.494)],.045,6)
+    if role in ('Mason','Grower','Saddler'):
+        # A lined bib with a bound patch pocket.
+        ink=hide if role!='Grower' else '99825a'
+        bib=[(4.286,.364,.724),(4.14,.362,.722),(3.92,.394,.675),(3.63,.415,.63),(3.285,.435,.625)]
+        # Use one continuous surface. Separate panel solids left a dark grid
+        # along the joins when the yard's sun moved behind the resident.
+        prev=None
+        for y,x,z in bib:
+            row=[s.vertex((u*x,y,z-.068*u*u),C) for u in (-1,-.5,0,.5,1)]
+            if prev:
+                for i in range(4):s.face((prev[i],row[i],row[i+1],prev[i+1]),ink)
+            prev=row
+        for d in (-1,1):
+            s.tube(C,shade,[(d*x,y,z-.068) for y,x,z in bib],.014,6)
+        for y,x,z in (bib[0],bib[-1]):
+            s.tube(C,shade,[(u*x,y,z-.068*u*u) for u in (-1,-.5,0,.5,1)],.014,6)
+        s.panel(C,shade,[(-.264,3.972,.721),(.264,3.972,.721),(.23,3.678,.65),(-.227,3.678,.65)],.052)
+        s.tube(C,trim,[(-.27,3.972,.729),(.265,3.972,.729)],.018,6)
+        for d in (-1,1):
+            s.tube(C,ink,[(d*.285,4.264,.668),(d*.353,4.538,.452),(d*.386,4.734,.297)],.041,7)
+            s.disc(C,brass,d*.282,4.209,.692,.029)

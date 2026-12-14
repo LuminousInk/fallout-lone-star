@@ -362,6 +362,14 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
   g.power=math.floor((g.power+extra)*(1+math.max(0,tech-3)*.04))+(if R.allied(t,5) then 5 else 0)
  end
  local function priority(id:number):number
+  -- Balanced protects a minimum food supply, then water and housing.
+  -- Defense keeps the original tower and turret priority. Explicit work
+  -- orders still get first choice of both people and power.
+  if t.job==1 then
+   if id==13 then return -3 end
+   if id==9 then return -2 end
+   if id==7 then return -1 end
+  end
   if t.job==2 and id>=16 and id<=18 then return id-20 end
   if t.job==3 and id==14 then return 0 end
   return id
@@ -402,6 +410,56 @@ function R.grid(t:any,buildings:any,rows:any,tech:number):any
  g.production=(if t.generator and R.allied(t,5) then 2 else 1)*(if t.job==2 then 1.5 else 1)
  return g
 end
+-- Use the settled night grid, before plot upgrades or new staff. The
+-- caller controls whether a dawn happens (no payout on defeat or day 60).
+-- The first band fills up to three vacancies. After it arrives the
+-- Syndicate adds two arrivals to the normal one, subject to capacity.
+R.populationLimit=30
+function R.growth(t:any,g:any):any
+ local room=math.min(R.populationLimit,g.support)
+ local rate=if t.pop==0 or R.allied(t,7) then 3 else 1
+ local delta=math.clamp(room-t.pop,-1,rate)
+ local target=math.min(R.populationLimit,t.pop+rate)
+ local needs=0
+ local reason="ReadyGrowth"
+ if t.pop==0 then reason="ReadyBand" end
+ if not t.shed then reason="NeedShed"
+ elseif room<t.pop or (room==t.pop and room<R.populationLimit) then
+  if g.water==room then needs+=1 reason="NeedWell" end
+  if g.food==room then needs+=1 reason="NeedFood" end
+  if g.beds==room then needs+=1 reason="NeedBeds" end
+  if needs>1 then reason="NeedMix" end
+ elseif room==R.populationLimit and t.pop==room then reason="NeedLimit" end
+ local population=t.pop+delta
+ local salvage=math.min(10,population*2)+(if t.order==4 then #t.crew*5 else 0)+(if t.claimed[4] then 20 else 0)
+ return {population=population,change=delta,capacity=room,target=target,reason=reason,
+  beds=g.beds,water=g.water,food=g.food,staff=g.staff,load=g.load,power=g.power,
+  shortfall=g.shortfall,caps=35+g.income,scrap=salvage}
+end
+-- An unpowered farm is different from a missing farm. Prefer a free
+-- reconnection to suggesting that the player buy another building.
+function R.advice(dawn:any,night:any,lots:any):string
+ local key=dawn.reason
+ local extra=nil
+ local fault=nil
+ for _,b in lots do
+  local id=b.id
+  if key=="NeedFood" and id==13 then extra="FixFarm"
+  elseif key=="NeedWell" and (id==8 or id==9) then extra="FixWater"
+  elseif key=="NeedBeds" and (id==6 or id==7) then extra="FixBeds"
+  else continue end
+  if b.off then return "FixSwitch" end
+  if night.reason[b.uid]=="GridLink" then fault="FixLink"
+  elseif not fault and night.reason[b.uid]=="GridLow" then fault="FixPower" end
+ end
+ return fault or extra or key
+end
+function R.night(t:any,buildings:any,rows:any,tech:number,now:any):any
+ if t.phase==3 then return now end
+ local dark=table.clone(t)
+ dark.phase=3
+ return R.grid(dark,buildings,rows,tech)
+end
 -- Preview exactly the same priority pass the server applies. The ghost
 -- always sorts after existing buildings, including after a save import.
 function R.forecast(t:any,buildings:any,rows:any,tech:number,id:number,x:number,z:number):any
@@ -419,7 +477,10 @@ function R.forecast(t:any,buildings:any,rows:any,tech:number,id:number,x:number,
   local before=R.grid(oldTown,buildings,rows,tech)
   local lost=0
   for key in before.active do if not g.active[key] then lost+=1 end end
-  return {power=g.power,load=g.load,reason=g.reason[uid],lost=lost,links=g.links,active=g.active}
+  local nextDay=phase==3 and t.day<60
+  return {power=g.power,load=g.load,reason=g.reason[uid],lost=lost,links=g.links,active=g.active,
+   growth=if nextDay then R.growth(town,g) else nil,
+   previous=if nextDay then R.growth(oldTown,before) else nil}
  end
  local now=evaluate(t.phase)
  local night=if t.phase==3 then now else evaluate(3)

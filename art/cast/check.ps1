@@ -1,4 +1,4 @@
-# Optional independent, offline inspection of the 14 Blender GLB exports.
+# Optional independent, offline inspection of the Blender GLB exports.
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $raea=Join-Path $root '.tools/raea-0.2.0/raea/bin/raea.exe'

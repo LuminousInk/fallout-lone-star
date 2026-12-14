@@ -176,7 +176,8 @@ function Combat.install(s)
   elseif act=="Sprint" then q.sprint=d.on==true
   elseif act=="Crouch" then q.crouch=d.on==true end
  end
- function s.resetCrew()
+ function s.resetCrew(arrivals)
+  local before=s.t.pop-math.max(0,arrivals or 0)
   local returning={}
   for _,a in allies do
    if a.worker and a.seed-9<=s.t.pop and a.m.Parent and a.town==s.t then
@@ -187,9 +188,14 @@ function Combat.install(s)
   local function add(kind,name,i,worker)
    if worker and returning[i] then table.insert(allies,returning[i]) return end
    local pos=if worker then WorkerRoute.home(i) else V(math.sin(i*1.7)*22,0,math.cos(i*1.7)*14+13)
+   local home=pos
+   if worker and i-9>before then
+    pos=WorkerRoute.entry(R,C.buildings,s.b,i-9-before,home)
+   end
    local m=avatar(kind,pos,s.friends,100)
+   if pos~=home then m:SetAttribute("Arriving",true) end
    m.Name=name
-   local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=pos,worker=worker,seed=i,town=s.t}
+   local a={kind=kind,m=m,pos=pos,speed=18,cool=0,offset=pos*.28,home=home,worker=worker,seed=i,town=s.t}
    table.insert(allies,a)
   end
   for i,u in s.t.crew do add(u.kind,u.name,i,false) end
@@ -201,7 +207,7 @@ function Combat.install(s)
   if R.allied(s.t,4) then
    for i=19,20 do add("Envoy4",C.factions[4].name,i,false) end
   end
-  for i=1,math.min(5,s.t.pop) do add("Worker","Resident",i+9,true) end
+  for i=1,math.min(WorkerRoute.visible,s.t.pop) do add(WorkerRoute.figures[i],"Resident",i+9,true) end
  end
  function s.hire(kind,name,paid)
   table.insert(s.t.crew,{kind=kind,name=name,paid=paid})
@@ -251,6 +257,8 @@ function Combat.install(s)
     if point then
      move(a,point,dt*.39)
      if dist(a.pos,point)<.1 then a.waypoint+=1 end
+    elseif a.m:GetAttribute("Arriving") then
+     a.m:SetAttribute("Arriving",nil)
     elseif a.spot then
      if not a.m:GetAttribute("Worksite") then
       a.m.PrimaryPart.CFrame=CFrame.lookAt(a.pos,V(job.x,0,job.z))

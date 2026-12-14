@@ -380,15 +380,14 @@ function Campaign.install(s)
  function s.dawn()
   local t=s.t
   local g=s.grid
-  local joined=if t.pop==0 then 3 elseif R.allied(t,7) then 2 else 1
+  local dawn=R.growth(t,g)
   local wasEmpty=t.pop==0
-  t.pop=math.clamp(t.pop+(if g.support<t.pop then -1 else math.min(g.support-t.pop,joined)),0,30)
+  t.pop=dawn.population
   if t.pop>0 then
    if t.firstBand==0 then t.firstBand=t.day end
    t.market=true
   end
-  local scavengers=if t.order==4 then #t.crew*5 else 0
-  t.scrap+=math.min(10,t.pop*2)+scavengers+(if t.claimed[4] then 20 else 0)
+  t.scrap+=dawn.scrap
   local tech=1
   local activeChief=s.runtime[s.leader] and s.runtime[s.leader].deployed
   local chief=s.people[if activeChief then s.leader else Party.elect(s.runtime,nil)]
@@ -406,7 +405,7 @@ function Campaign.install(s)
     elseif t.recipe==2 then p.owned=math.min(5,p.owned+1)
     else p.plates=math.min(3,p.plates+1) end
    end
-   s.award(pl,85,35+g.income)
+   s.award(pl,85,dawn.caps)
    s.runtime[pl].hp=R.health(p)
   end
   for i=#t.crew,1,-1 do
@@ -416,11 +415,11 @@ function Campaign.install(s)
    end
   end
   local built=develop(g)
-  s.resetCrew()
+  s.resetCrew(dawn.change)
   s.restocks()
   s.regrid()
   s.updateYard()
-  return (if wasEmpty and t.pop>0 then W.NewsFirstBand elseif t.day==51 then W.NewsPack else "Day "..t.day.." • "..t.name.." stands").."   +"..(35+g.income).." caps"..built
+  return (if wasEmpty and t.pop>0 then W.NewsFirstBand elseif t.day==51 then W.NewsPack else "Day "..t.day.." • "..t.name.." stands").."   +"..dawn.caps.." caps"..(if dawn.change~=0 and not wasEmpty then ("   /   %+d settlers"):format(dawn.change) else "")..built
  end
 end
 return Campaign

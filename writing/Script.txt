@@ -89,11 +89,11 @@ GoalInez Only the leader can hear Inez out at the flag.
 TitleTicket THE BRASS CONDUCTOR
 GoalTicket Hold E beside the turntable to wake Ticket.
 TitleRoof KEEP THE RAIN OUT
-GoalRoof Search the cases behind you. A roof costs 12 scrap.
-GoalReadyRoof Cross the turntable. Patch the shed for 12 scrap.
+GoalRoof Follow the marker to scavenge. Roof costs 12 scrap.
+GoalReadyRoof Cross the bridge to the left desk. Patch roof for 12 scrap.
 TitleWater NO WATER HERE
-GoalWater Search cases south of here. A well costs 14 scrap.
-GoalReadyWater Build the well at either highlighted site by the turntable.
+GoalWater Follow the marker to scavenge. Well costs 14 scrap.
+GoalReadyWater Press B. Place the well on either pad for 14 scrap.
 TitlePart THE GOVERNOR
 GoalPart Clear Perdido Refinery. Recover the governor.
 TitleEngine LIGHT THE YARD
@@ -107,7 +107,7 @@ GoalPact Reach stat 10, meet an emissary, vote from day 3.
 TitleHold HOLD THE YARD
 GoalHold Prepare for dusk. Hold the yard through day 60.
 TitleDefense DEFEND THE SHED
-GoalDefense Defend the shed until the last Ironhide drops.
+GoalDefense Guard the feeder box east of the bridge.
 LogSpoke Told Ticket who I was
 LogSilent Kept my past to myself
 LogRoof The shed roof
@@ -263,3 +263,28 @@ MotorLimit Truck full. Extra scrap stays in your pack.
 MotorBank Truck unloaded
 MotorDriver W/S forward/back, A/D steer, F leave
 MotorGuest Press F to leave the vehicle.
+GoalReadyWaterAgain Press B, open Utilities, then build the well.
+GoalDeposit Walk back to the yard to deposit the scrap you carry.
+GoalSunset Return and defend the feeder box at the bridge.
+NeedShed Patch the roof to house settlers.
+NeedWell Restore or place a well for water.
+NeedFood Build a greenhouse for food.
+NeedBeds Build a homestead for more beds.
+NeedMix Fix each highlighted figure.
+NeedLimit Town holds at most 30 residents.
+ReadyBand Room for a first band at dawn.
+ReadyGrowth Room for more arrivals.
+FinalNight Last defense. No next dawn.
+JobHelp1 Food, water, homes get power first
+JobHelp2 Factories run first, 50% bonus output
+JobHelp3 Trading posts first, 50% more trade caps
+JobHelp4 Towers/turrets first, allies hit 45% harder
+GoalEnable Well is off. Open T Yard page, scroll to well, enable.
+GoalNoCases Cases gone. Return to yard, defend until dawn for more.
+GoalWaterAway Cross the bridge to the apron. B builds a well there.
+FixLink Check relay cables and poles
+FixPower Short on MW at night. Add power
+FixSwitch Shut off. Enable it below
+FixFarm Upgrade or add a greenhouse
+FixBeds Upgrade or add housing
+FixWater Upgrade or add a well or purifier

@@ -6,7 +6,23 @@ local V=Vector3.new
 local dirs={V(2,0,0),V(0,0,2),V(-2,0,0),V(0,0,-2)}
 -- Keep off-duty residents to the west. The east apron is the only clear
 -- approach to the feeder controls and needs room for a player to work.
-local rest={V(-10,0,7),V(-13,0,11),V(-9,0,14),V(-12,0,18),V(-7,0,21)}
+local rest={V(-10,0,7),V(-13,0,11),V(-9,0,14),V(-12,0,18),V(-7,0,21),V(-4,0,12),V(-4,0,18),V(-3,0,23)}
+-- A stable slot has a distinct body and outfit, including after a restore.
+Route.figures={"Worker","Grower","Joiner","Weaver","Surveyor","Courier","Mason","Saddler"}
+Route.visible=#rest
+-- Two approaches per walker. Fall back to the reserved apron when a
+-- player has closed the southern lane with lots or moved freight.
+function Route.entry(R,rows,lots,index,goal)
+ local lane=({-3.5,3.5,0})[index] or 0
+ local back=if index==3 then 4 else 0
+ for _,z in {53,37,23} do
+  local at=V(lane,0,z+back)
+  if R.clear(rows,lots,at.X,at.Z,2,2) and not R.yardObstacle(at.X,at.Z,2,2) and Route.plan(R,rows,lots,at,goal) then
+   return at
+  end
+ end
+ return goal
+end
 function Route.home(seed)
  return rest[seed-9]
 end

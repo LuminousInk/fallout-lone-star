@@ -17,6 +17,13 @@ styles={
 'Mercenary':(False,'454c55','a44631','935637','261e21',(.2,.7,.1),.91,.12),
 'Trader':(False,'7b3432','53b09c','c48866','bfb39a',(.6,.16,.24),.17,.64),
 'Worker':(False,'bb6028','ffc451','bc754b','4e301d',(.45,.25,.3),.53),
+'Grower':(True,'4c7457','df854e','804730','2b2225',(.13,.78,.09),.61,.08),
+'Joiner':(False,'8a4540','e0af68','d8a07b','b9a696',(.69,.14,.17),.51,.78),
+'Weaver':(True,'584460','d1af78','bc7856','443030',(.19,.15,.66),.25,.46),
+'Surveyor':(False,'365b62','af5037','774028','372923',(.16,.75,.09),.38,.21),
+'Courier':(True,'485b75','bb8241','e7a87d','783426',(.68,.07,.25),.46,.07),
+'Mason':(False,'81745d','643729','bc764d','2d2621',(.28,.21,.51),.87,.12),
+'Saddler':(True,'794630','70aca0','b7774f','48362b',(.47,.24,.29),.55,.32),
 'Scout':(False,'697651','b04429','d19260','3a2922',(.66,.06,.28),.43),
 'Officer':(False,'394d59','d09a4b','905339','46332d',(.19,.75,.06),.81,.33)
 }
@@ -36,6 +43,11 @@ def export(s,save):
         dec.use_collapse_triangulate=True
         bpy.ops.object.modifier_apply(modifier=dec.name)
         mesh=o.data
+    # Collapsing small fittings can leave a pair of coincident triangles.
+    # Clean the final topology once, before both the actual payload and GLB.
+    if mesh.validate():
+        mesh.update()
+    assert not mesh.validate(verbose=True), s.role
     points=np.array([v.co[:] for v in mesh.vertices])
     center=(points.max(axis=0)+points.min(axis=0))/2
     def rob(b):
@@ -99,4 +111,5 @@ for role in requested:
     if role=='Envoy5':keeper(s)
     else:uniform(s)
     if role=="Envoy7":gambler(s)
+    if role in residents:workwear(s)
     export(s,True)

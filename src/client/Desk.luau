@@ -38,6 +38,34 @@ end
 local function townName(t)
 	return if t.name and t.name~="" then t.name else C.locations[1].name
 end
+-- Dawn settles the previous night’s staffing, food and trade. Keep these
+-- gauges separate from live MW and mood, particularly when solar is online.
+local function forecast(f,t,night,lots)
+	local band=rect(f,7,67,869,66,dim,.78)
+	band.Name="NextDawn"
+	if t.day==60 or t.won then
+		label(band,12,2,844,62,if t.won then C.copy.ArchiveTitle else C.copy.FinalNight,18,paper,true,center)
+		return
+	end
+	local dawn=R.growth(t,night)
+	local sign=if dawn.change<0 then amber elseif dawn.change>0 then green else paper
+	rect(band,0,0,3,66,sign)
+	label(band,12,3,290,29,("DAWN   %02d → %02d   /   ROOM %02d"):format(t.pop,dawn.population,dawn.capacity),17,sign,true)
+	label(band,12,31,290,27,C.copy[R.advice(dawn,night,lots)],14,paper)
+	for i,field in {"beds","water","food"} do
+		local x=307+(i-1)*102
+		local n=dawn[field]
+		local tint=if n<dawn.target then amber else green
+		label(band,x,7,91,19,string.upper(field),14,tint,true,center)
+		label(band,x,24,91,22,n.." / "..dawn.target,16,paper,true,center)
+		rect(band,x,50,91,5,dim,.44)
+		rect(band,x,50,math.min(91,math.floor(91*n/dawn.target)),5,tint)
+	end
+	rect(band,618,9,1,48,dim)
+	local load=if dawn.shortfall>0 then ("   -%d MW"):format(dawn.shortfall) else ""
+	label(band,630,4,235,27,("NIGHT   %d/%d MW%s"):format(dawn.load,dawn.power,load),15,if dawn.shortfall>0 then amber else green,true)
+	label(band,630,31,235,27,("+%d CAPS    +%d SCRAP"):format(dawn.caps,dawn.scrap),15,paper)
+end
 local function logbook(panel,s,ctx,openPapers,count)
  local ending
 	local t=s.town
@@ -144,33 +172,35 @@ function Desk.new(gui,ctx)
 				chartUpdate(s,true)
 			end
 		elseif page=="Town" then
-			local height=265
+			local height=347
 			for _,b in s.buildings do height+=if R.plot(b.id) then 101 else 66 end
 			local f=rail(panel,height)
 			local power=R.grid(t,s.buildings,C.buildings,g.tech or 0)
 			label(f,7,0,592,35,string.upper(townName(t)),22,paper,true).TextTruncate=Enum.TextTruncate.AtEnd
 			button(f,615,1,262,31,if s.leader and not t.won then "EDIT NAME AND FLAG" else "VIEW YARD COLORS",function() api.open("Identity") end)
-			label(f,7,37,873,23,("Beds %d/%d    Water %d    Food %d    Grid %d/%d MW    Idle %d    Mood %d%%"):format(t.pop,g.beds,g.water,g.food,g.load,g.power,g.staff,g.happiness),17,green,true)
-			label(f,7,60,870,24,("Daily income +%d caps     Power shortfall %d MW     Work priority"):format(g.income,power.shortfall),15,if power.shortfall>0 then amber else dust)
-			for i,job in C.jobs do button(f,7+(i-1)*125,90,116,35,job,send("Job",i),t.job==i) end
+			label(f,7,35,873,26,("NOW   %d SETTLERS     %d IDLE     MOOD %d%%     %d/%d MW     TRADE +%d"):format(t.pop,g.staff,g.happiness,g.load,g.power,g.income),17,green,true)
+			forecast(f,t,R.night(t,s.buildings,C.buildings,g.tech or 0,power),s.buildings)
+			for i,job in C.jobs do button(f,7+(i-1)*125,143,116,35,job,send("Job",i),t.job==i) end
+			label(f,9,181,538,25,C.copy["JobHelp"..t.job],16,dust)
+			label(f,560,181,314,25,("YARD SUPPLY    %d SCRAP"):format(t.scrap),16,paper,true,center)
 			local yardCost=R.repairCost(t.core,t.maxCore)
 			local yardLabel=if t.shed then ("Repair yard   %d / %d"):format(t.core,t.maxCore) else "Repair roof   /   12 scrap"
 			if t.shed and yardCost>0 then yardLabel..="   •   "..yardCost.." scrap" end
-			button(f,558,90,318,35,yardLabel,send("Repair"),true)
-			label(f,7,134,268,37,"DAWN PRODUCTION",16,dust,true)
-			for i,mode in C.recipes do button(f,213+(i-1)*150,136,142,34,mode,send("Recipe",i),t.recipe==i) end
+			button(f,558,143,318,35,yardLabel,send("Repair"),true)
+			label(f,7,216,268,37,"DAWN PRODUCTION",16,dust,true)
+			for i,mode in C.recipes do button(f,213+(i-1)*150,218,142,34,mode,send("Recipe",i),t.recipe==i) end
 			local tier=R.tier(t)
 			local core=R.cores[tier]
 			local hints={C.copy.PilotHint,C.copy.GovernorHint,C.copy.AlloyHint,C.copy.BeaconHint,C.copy.CoreComplete}
-			label(f,8,177,575,24,("No. 6   /   T%d   %s    •    %d m    •    %d MW"):format(tier,core.name,core.radius,core.power),17,green,true)
-			label(f,8,202,575,23,hints[tier+1],15,dust)
+			label(f,8,259,575,24,("No. 6   /   T%d   %s    •    %d m    •    %d MW"):format(tier,core.name,core.radius,core.power),17,green,true)
+			label(f,8,284,575,23,hints[tier+1],15,dust)
 			if tier==2 or tier==3 then
 				local upgrade=R.cores[tier+1]
 				local available=s.leader and R.canForge(t,{[17]=g.forge},tier+1) and t.scrap>=upgrade.cost
-				label(f,597,173,278,23,upgrade.item,15,amber,true,center)
-				button(f,597,197,278,33,C.copy.ForgeAction.."   /   "..upgrade.cost.." SCRAP",send("Reactor",tier+1),available)
+				label(f,597,255,278,23,upgrade.item,15,amber,true,center)
+				button(f,597,279,278,33,C.copy.ForgeAction.."   /   "..upgrade.cost.." SCRAP",send("Reactor",tier+1),available)
 			end
-			local top=243
+			local top=325
 			for _,b in s.buildings do
 				local row=C.buildings[b.id]
 				local y=top

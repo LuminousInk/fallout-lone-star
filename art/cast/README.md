@@ -2,7 +2,7 @@
 
 [Studio captures](../../Concepts/Roundhouse/Cast.md) · [Blender sources](models) · [Rig checks](../../reports/roundhouse-raea.json)
 
-The 14 skinned actors cover five human faction leaders, the ghoul Winona Pruitt and eight human NPC roles. Ticket, Wendell-7, the Ironhides, the combat machines and player costumes still use their own rigs. Envoy5 is Odessa and Envoy2 is the Republic officer. [Envoy7](../../Concepts/Roundhouse/Sinkhole.md) uses a reshaped face, a fitted ivory hat and a charcoal jacket with a pair of cards in the breast pocket. There is no Envoy4 mesh in this set because that role is a robot.
+The 21 skinned actors cover five human faction leaders, the ghoul Winona Pruitt, eight original human roles and seven additional settlement residents. Up to eight residents have individual bodies, clothes and rigs. The rest of the town still contributes to staffing, development and income. Ticket, Wendell-7, the Ironhides, the combat machines and player costumes still use their own rigs. Envoy5 is Odessa and Envoy2 is the Republic officer. [Envoy7](../../Concepts/Roundhouse/Sinkhole.md) uses a reshaped face, a fitted ivory hat and a charcoal jacket with a pair of cards in the breast pocket. There is no Envoy4 mesh in this set because that role is a robot.
 
 ## Runtime
 

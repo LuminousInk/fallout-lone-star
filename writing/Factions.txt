@@ -48,8 +48,8 @@ FAllied6 Your trucks go twice as far now. I won't let a mechanic idle an engine,
 FEnding6 Comanche buggies circle the Roundhouse every dusk and never idle. Rawls still talks over his shoulder and still never waits for an answer.
 FName7 Sinkhole Syndicate
 FLeader7 Winona Pruitt
-FPitch7 Ghoul mob with thugs and hired mercs, selling water and protection. Trade doubles and two settlers arrive each dawn if there's space.
-FBonus7 2x trade income, +2 settlers per dawn if space
+FPitch7 Ghoul mob, thugs and mercenaries run the water racket. Trade doubles. After your first band, two extra arrive daily if room.
+FBonus7 2x trade, +2 settlers/day after first band, if room
 FGreeting7 Pull up a crate, sugar, we're one short at the table. Winona Pruitt. Every settled town on the Brazos buys water from my family and pays extra so nothing happens to the well. Yours is next on my ledger. Deal us in.
 FReply7 Cut the deck, Winona. Ace of Spades says you double our trade.
 FAllied7 We lost nine dowsers to the new shaft before the tenth hit water. Your share of the well is in my ledger with the protection fee beside it. You're family now. Watch the caps roll in.

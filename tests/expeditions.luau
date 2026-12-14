@@ -67,8 +67,8 @@ for seed=start,start+count-1 do
    assert(g.power>=g.load and g.staff>=0 and g.staff<=town.pop and g.income>=0)
    assert(g.support<=math.min(g.food,g.beds,g.water))
    if not town.generator then assert(g.power==R.cores[town.reactorTier].power) end
-   if phase==3 then
-    town.pop=math.clamp(town.pop+math.clamp(g.support-town.pop,-1,3),0,30)
+   if phase==3 and day<60 then
+    town.pop=R.growth(town,g).population
     maxPopulation=math.max(maxPopulation,town.pop)
    end
   end

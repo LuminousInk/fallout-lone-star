@@ -1,5 +1,14 @@
 [
   {
+    "actor": "Courier",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
     "actor": "Driver",
     "passed": true,
     "errors": 0,
@@ -72,6 +81,33 @@
     ]
   },
   {
+    "actor": "Grower",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Joiner",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Mason",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
     "actor": "Medic",
     "passed": true,
     "errors": 0,
@@ -99,6 +135,15 @@
     ]
   },
   {
+    "actor": "Saddler",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
     "actor": "Scout",
     "passed": true,
     "errors": 0,
@@ -108,7 +153,25 @@
     ]
   },
   {
+    "actor": "Surveyor",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
     "actor": "Trader",
+    "passed": true,
+    "errors": 0,
+    "warnings": 1,
+    "findings": [
+      "mesh.pieces"
+    ]
+  },
+  {
+    "actor": "Weaver",
     "passed": true,
     "errors": 0,
     "warnings": 1,

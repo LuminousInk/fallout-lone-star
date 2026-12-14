@@ -52,6 +52,10 @@ Lay overturned cars along a broken semicircle. Allow players to pick up and rota
 
 The Yard page lets the crew assign one worker to any of ten housing, water, food, trade, care and manufacturing plots. Staff production and defense first, then assign idle workers to remaining projects by lot number. A business operator can improve that same business. Count two successful dawns for tier 2 and three more for tier 3. Pause on loss of staffing or power, shutdown, or damage below half. Preserve partial progress on release and save. Preserve the damage fraction on completion, refresh the kit and recalculate housing, water and production before the next shift. A voluntary paid upgrade still finishes a tier immediately. Scaffolds, a working resident and stacked planks show work at the site.
 
+The [dawn forecast](../Concepts/Roundhouse/Growth.md) shows how many people can stay through the night. Capacity is the lowest of beds, water and food, up to 30. An unpatched roof reduces capacity to zero. The first group brings up to three people. Later groups bring one, plus two if the Syndicate signed. A shortage costs one resident at the next successful dawn. Settle power, labor, plot work, trade and factory production on the night shift. Bring the new staff and improved facilities online for the next day. A failed defense and the final victory pay no dawn rewards.
+
+Balanced allocates power to greenhouses, purifiers and apartments first. Defense prioritizes towers and turrets. Industry and Commerce each prioritize their own workplaces. Keep real-time service controls in Yard and show next dawn's population with each valid first-person placement. Flag interrupted connections before recommending extra construction.
+
 Frame the yard with multiple ridgelines and distant Texas escarpments. Keep Perdido’s stacks visible above the horizon from the approach. Leave pumpjacks broken and refinery stacks cold. Test landmarks at low draw distance and on the return drive at dusk.
 
 | Tier | Required event | Build radius | Base grid | Physical change |

@@ -60,8 +60,70 @@ b.off=false
 local loads={lot(1,11,20,16)}
 for i=1,6 do table.insert(loads,lot(1+i,5,20,i*5)) end
 local night=R.forecast(t,loads,rows,3,7,37,23)
-assert(not night.now.reason and night.night.reason=="GridLow")
+assert(not night.now.reason and not night.night.reason and night.night.lost==1)
+assert(night.night.growth.beds==9 and night.night.previous.beds==3)
+t.job=4
+night=R.forecast(t,loads,rows,3,7,37,23)
+assert(not night.now.reason and night.night.reason=="GridLow" and night.night.lost==0)
+t.job=1
 assert(grid(loads).power==17 and t.phase==1)
+-- Pilot power cannot support both turrets and the farm. Only an explicit
+-- defense order puts the second turret ahead of food.
+do
+ local q=R.town()
+ local lots={lot(1,8,19,3),lot(2,8,-19,3),lot(3,6,28,16),lot(4,5,-20,8),lot(5,5,29,7)}
+ local function nextBand()
+  local now=R.grid(q,lots,rows,3)
+  return R.growth(q,R.night(q,lots,rows,3,now))
+ end
+ assert(nextBand().reason=="NeedShed")
+ q.shed=true
+ assert(R.prime(q,lots))
+ assert(nextBand().change==3 and nextBand().reason=="ReadyBand")
+ q.pop=3 q.market=true
+ assert(nextBand().reason=="NeedFood")
+ local ghost=R.forecast(q,lots,rows,3,13,20,30)
+ assert(ghost.night.lost==1 and ghost.night.growth.population==4)
+ assert(ghost.night.previous.population==3)
+ table.insert(lots,lot(6,13,20,30))
+ assert(nextBand().change==1 and nextBand().shortfall==1)
+ q.job=4
+ assert(nextBand().change==0 and nextBand().shortfall==1)
+ assert(R.advice(nextBand(),R.grid(q,lots,rows,3),lots)=="FixPower")
+ lots[6].off=true
+ assert(R.advice(nextBand(),R.grid(q,lots,rows,3),lots)=="FixSwitch")
+ lots[6].off=false
+ q.job=1
+ local ordinary=nextBand().caps
+ q.allies=64
+ local band=nextBand()
+ assert(band.change==3 and band.population==6 and band.scrap==10)
+ assert(band.caps-35==2*(ordinary-35-12)+12)
+ q.pop=5
+ assert(nextBand().change==1 and nextBand().capacity==6)
+ q.pop=6
+ assert(nextBand().reason=="NeedBeds")
+ assert(R.advice(nextBand(),R.grid(q,lots,rows,3),lots)=="FixBeds")
+ lots[3].tier=2
+ assert(nextBand().change==2)
+ q.pop=8
+ assert(nextBand().reason=="NeedWell")
+ lots[2].off=true
+ assert(nextBand().change==-1)
+ lots[2].off=false
+ lots[1].tier=3 lots[2].tier=3 lots[3].tier=3 lots[6].tier=3
+ for i,id in {8,6,6,13} do
+  local bld=lot(6+i,id,24,6+i*4)
+  bld.tier=3
+  table.insert(lots,bld)
+ end
+ q.pop=29
+ assert(nextBand().population==30)
+ q.pop=30
+ assert(nextBand().reason=="NeedLimit" and nextBand().change==0)
+ q.day=60
+ assert(not R.forecast(q,lots,rows,3,8,20,19).night.growth)
+end
 -- Directed relay cycles cannot supply power unless reachable from the train.
 local islands={lot(1,19,84,0),lot(2,19,90,9),lot(3,19,90,-9),lot(4,10,86,-16)}
 assert(next(grid(islands).links)==nil and grid(islands).power==12)
@@ -91,6 +153,10 @@ for i=1,160 do
    local actual=R.grid(state,trial,rows,tech)
    assert(actual.power==result.power and actual.load==result.load)
    assert(actual.reason[candidate.uid]==result.reason)
+   if state.phase==3 then
+    local expected=R.growth(state,actual)
+    for key,value in expected do assert(result.growth[key]==value) end
+   end
    local lost=0
    for k in old.active do if not actual.active[k] then lost+=1 end end
    assert(lost==result.lost)

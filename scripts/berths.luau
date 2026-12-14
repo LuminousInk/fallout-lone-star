@@ -16,6 +16,12 @@ function Trip.read(s,root)
  local f=workspace:FindFirstChild("Frontier")
  local m=f and f:FindFirstChild("Roundhouse")
  if not m or not a then return end
+ a.guide=s.objective.guide
+ local gui=game.Players.LocalPlayer.PlayerGui
+ local marker=gui:FindFirstChild("FieldBearing",true)
+ local text=marker and marker:FindFirstChildOfClass("TextLabel")
+ a.bearing=if marker and marker.Visible and text then text.Text else ""
+ a.speaking=gui:FindFirstChild("Conversation",true)~=nil
  a.seal=m:GetAttribute("RoofSealed")
  a.pools=visible(m:FindFirstChild("Leaks"),"Pool")
  a.cots=visible(m:FindFirstChild("Pilot"),"Cot")
@@ -30,10 +36,11 @@ function Trip.read(s,root)
  a.steps=visible(m:FindFirstChild("Homes"),"Porch")
  a.band=s.town.firstBand
  a.y=math.round(root.Position.Y*10)/10
- a.residents=0
+ a.residents=0 a.walking=0
  local crew=workspace:FindFirstChild("Crew")
  if crew then
   for _,p in crew:GetChildren() do
+   if p:GetAttribute("Arriving") then a.walking+=1 end
    if p.Name=="Resident" then a.residents+=1 end
   end
  end
@@ -63,9 +70,23 @@ function Trip.exercise(signal,reports,leader,await,all)
   return s.power==0 and not s.roof and not s.market and a.pools==4 and a.cots==0
    and a.steps==0 and a.lanterns==0 and s.pop==0 and s.scrap==38 and a.band==0
  end
- check("Unpowered, four wet patches, vacant cars and no market",cold)
+ check("Unpowered, four wet patches, vacant cars and no market",function(s,a)
+  return cold(s,a) and a.guide=="Ticket"
+ end)
+ tell(leader,{walk={{-4,33}},label="Near conductor"})
+ await("Step into conductor range",6,function() return at(leader).at=="Near conductor" end)
+ tell(leader,{prompt="Ticket",action="Reactivate conductor"})
+ await("Conductor sends the other player across the bridge",8,function()
+  return at(leader).speaking and at(guest).guide=="Repair desk" and string.find(at(guest).bearing,"BRIDGE")
+ end)
+ log("Ticket")
  signal:FireClient(leader,"Export",{})
  await("Save the cold yard",6,function() return reports[leader].checkpoint end)
+ task.wait(.5)
+ signal:FireClient(leader,"RejoinRaid",{})
+ check("Restore keeps the roof objective and clears the conversation",function(s,a)
+  return cold(s,a) and not a.speaking and a.guide=="Repair desk" and string.find(a.bearing,"BRIDGE")~=nil
+ end)
  tell(guest,{walk={{0,-27},{0,-80},{-4,-94}},label="Cabinet"})
  await("Guest sees the four leaks at the workbench",17,function()
   return at(guest).at=="Cabinet" and at(guest).drips==4
@@ -73,21 +94,29 @@ function Trip.exercise(signal,reports,leader,await,all)
  log("Cold")
  tell(guest,{prompt="Roundhouse",action="Patch roof • 12 scrap"})
  check("Repair stops the leaks without turning on power",function(s,a)
-  return s.scrap==26 and s.roof and s.power==0 and a.cots==0 and a.pools==0 and a.drips==0
+  return a.guide=="Well pad" and (string.find(a.bearing,"WELL PAD") or string.find(a.bearing,"BRIDGE")) and s.scrap==26 and s.roof and s.power==0 and a.cots==0 and a.pools==0 and a.drips==0
  end)
  log("Roof sealed")
  signal:FireClient(leader,"Build",{id=8,x=-19,z=3,r=0})
  check("Bunks and lamps ready before the first arrivals",function(s,a)
-  return s.power==4 and s.water==4 and s.beds==3 and a.cots==3 and s.scrap==12
+  return a.guide=="Perdido" and s.power==4 and s.water==4 and s.beds==3 and a.cots==3 and s.scrap==12
    and a.steps==0 and a.lanterns==0 and not a.exchange
  end)
  log("Pilot")
  for _,phase in {2,3,1} do
   workspace:SetAttribute("AdvancePhase",true)
-  check("Advance to phase "..phase,function(s) return s.phase==phase end)
+  check("Advance to phase "..phase,function(s,a)
+   return s.phase==phase and (phase==1 or a.guide=="Feeder")
+  end)
+  if phase==2 then
+   await("Host sees feeder, guest sees the bridge from the shed",4,function()
+    return string.find(at(leader).bearing,"FEEDER") and string.find(at(guest).bearing,"BRIDGE")
+   end)
+   log("Defend")
+  end
  end
  check("First band, both porches and a trader at dawn",function(s,a)
-  return s.day==2 and a.band==2 and s.pop==3 and s.market and s.scrap==18
+  return a.walking==3 and s.day==2 and a.band==2 and s.pop==3 and s.market and s.scrap==18
    and a.lanterns==4 and a.steps==8 and s.spare==3
  end)
  log("Occupied")

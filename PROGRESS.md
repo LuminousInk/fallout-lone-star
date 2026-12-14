@@ -2,6 +2,20 @@
 
 ## Monday, December 14 · Pacific
 
+### 07:28 · The first group and the next three
+
+[Workshop, greenhouse and resident gallery](Concepts/Roundhouse/Growth.md)
+
+The new bearing takes a fresh crew to Ticket, then across the bridge to the desk or to a field case if the yard is short on scrap. A player carrying enough can follow it home. At dusk the marker leads back to the feeder cabinet. Both the [two-player](reports/roundhouse-berths-2.json) and [four-player](reports/roundhouse-berths-4.json) walks passed 19 checks covering the prompts, repair, well, first arrivals, occupied cars and a reload.
+
+The workshop now predicts the next population. T shows the night shift, three supply gauges and gross rewards. Placing a greenhouse by hand in Studio changed the forecast from three to six. Both poles could feed it. Cutting both lines initially produced bad advice to build another greenhouse. The ledger now suggests checking the cables first.
+
+* The [two-player](reports/roundhouse-growth-2.json) and [four-player](reports/roundhouse-growth-4.json) network tests passed 33 checks each. They started from a staged day three and bought all seven plots. The crew interrupted the supply, reloaded the outage and brought the farm back using the other pole. A staffed farm supported three arrivals and each player earned 115 caps. A second outage during the siege cost one resident and delayed the upgrade. The next dawn filled just the one vacancy and promoted the greenhouse. These tests advanced the clock and cleared waves.
+* The first arrival shot showed three identical workers. Seven more Blender rigs now give the eight visible residents different bodies, ages and clothes. Both groups of clients loaded six distinct skinned models. One Studio photo session loaded all eight. The remaining residents count toward staffing up to 30. Blender caught duplicate faces after decimation on 18 meshes. The export now cleans them before baking shadows and tests reject repeats. Raea passed all 21 rigs with warnings for separate fittings. Some belt and shoulder seams still clip in motion.
+* Accepted the 07:00 Claude review on Balanced power priority and the two extra Syndicate arrivals. Kept settlement on the night grid so the crew needs a night supply. Kept guest sessions isolated after three failed reads. A delayed restore could overwrite the session after deployment. A retry before deployment still needs a separate test. T3 provided revised cues. Release passed 6,400 forecast comparisons, 96 campaigns and the full build. Only the unpublished local place was used.
+
+Next check the recovery path after a breach, particularly the save just before the loss and a second attempt at the same day. Follow with the advanced pact installations and the remaining bonuses.
+
 ### 06:58 · The cardroom, Atlas and co-op arrivals
 
 [The Sinkhole gallery](Concepts/Roundhouse/Sinkhole.md) follows the ramp to the hoist, the upper walkway to Winona and the three working Atlas tiers back in the yard. The entrance fight now leads to two distinct destinations. The district marker follows the ramp after the guards fall. The upper deck cannot claim the suit through the floor. Retaining walls contain the flooded shafts and the grilles open to daylight. An early capture had a floating layer of sandstone above the hoist. The hills now recede around the cut.

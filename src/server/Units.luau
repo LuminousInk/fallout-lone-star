@@ -28,7 +28,7 @@ local mutants: { [string]: Brute } = {
 	["Iron Chief"] = { scale = 1.45, bulk = 1.08, skin = "787C40", plates = "9C2523", glow = "FFC047" },
 	Colossus = { scale = 1.92, bulk = 1.18, skin = "4E6034", plates = "9A4836", glow = "FF5722" },
 }
-type Outfit = { coat: string, band: string, skin: string, hair: string, height: number }
+type Outfit = { coat: string, band: string, skin: string, hair: string, height: number, cut: string? }
 local town: { [string]: Outfit } = {
 	Driver = { coat = "794B34", band = "337C82", skin = "BC7650", hair = "2F2324", height = 1.01 },
 	Medic = { coat = "D4CAAF", band = "AB302A", skin = "AE6845", hair = "392523", height = 0.97 },
@@ -37,6 +37,13 @@ local town: { [string]: Outfit } = {
 	Scout = { coat = "687253", band = "C1512E", skin = "D28A5A", hair = "372927", height = 0.95 },
 	Mercenary = { coat = "4B555D", band = "AD5635", skin = "905136", hair = "302C2D", height = 1.07 },
 	Worker = { coat = "BD6729", band = "F7C958", skin = "B66D49", hair = "593A2D", height = 0.98 },
+	Grower = { coat = "4c7457", band = "df854e", skin = "804730", hair = "2b2225", height = 0.94, cut = "Engineer" },
+	Joiner = { coat = "8a4540", band = "e0af68", skin = "d8a07b", hair = "b9a696", height = 1.01, cut = "Trader" },
+	Weaver = { coat = "584460", band = "d1af78", skin = "bc7856", hair = "443030", height = 0.96, cut = "Medic" },
+	Surveyor = { coat = "365b62", band = "af5037", skin = "774028", hair = "372923", height = 1.05, cut = "Scout" },
+	Courier = { coat = "485b75", band = "bb8241", skin = "e7a87d", hair = "783426", height = 0.99, cut = "Driver" },
+	Mason = { coat = "81745d", band = "643729", skin = "bc764d", hair = "2d2621", height = 1.08, cut = "Worker" },
+	Saddler = { coat = "794630", band = "70aca0", skin = "b7774f", hair = "48362b", height = 1.02, cut = "Driver" },
 	Trader = { coat = "79443F", band = "3FB8AA", skin = "C08A6A", hair = "A89987", height = 1 },
 }
 
@@ -436,7 +443,7 @@ local function template(kind: string): Model
 	elseif mutant then
 		badlands(add, root, kind, mutant)
 	else
-		residents(add, root, kind, human)
+		residents(add, root, human.cut or kind, human)
 	end
 	model:SetAttribute("Kind", kind)
 	model:SetAttribute("RigScale", scale)

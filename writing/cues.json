@@ -289,16 +289,16 @@
     "max": 19
   },
   "GoalRoof": {
-    "max": 51
+    "max": 52
   },
   "GoalReadyRoof": {
-    "max": 51
+    "max": 59
   },
   "TitleWater": {
     "max": 19
   },
   "GoalWater": {
-    "max": 51
+    "max": 52
   },
   "GoalReadyWater": {
     "max": 60
@@ -1104,6 +1104,100 @@
   },
   "MotorGuest": {
     "max": 40,
+    "public": true
+  },
+  "GoalReadyWaterAgain": {
+    "max": 60
+  },
+  "GoalDeposit": {
+    "max": 60
+  },
+  "GoalSunset": {
+    "max": 60
+  },
+  "NeedShed": {
+    "max": 35,
+    "public": true
+  },
+  "NeedWell": {
+    "max": 35,
+    "public": true
+  },
+  "NeedFood": {
+    "max": 35,
+    "public": true
+  },
+  "NeedBeds": {
+    "max": 35,
+    "public": true
+  },
+  "NeedMix": {
+    "max": 35,
+    "public": true
+  },
+  "NeedLimit": {
+    "max": 35,
+    "public": true
+  },
+  "ReadyBand": {
+    "max": 35,
+    "public": true
+  },
+  "ReadyGrowth": {
+    "max": 35,
+    "public": true
+  },
+  "FinalNight": {
+    "max": 35,
+    "public": true
+  },
+  "JobHelp1": {
+    "max": 48,
+    "public": true
+  },
+  "JobHelp2": {
+    "max": 48,
+    "public": true
+  },
+  "JobHelp3": {
+    "max": 48,
+    "public": true
+  },
+  "JobHelp4": {
+    "max": 48,
+    "public": true
+  },
+  "GoalEnable": {
+    "max": 56
+  },
+  "GoalNoCases": {
+    "max": 56
+  },
+  "GoalWaterAway": {
+    "max": 56
+  },
+  "FixLink": {
+    "max": 34,
+    "public": true
+  },
+  "FixPower": {
+    "max": 34,
+    "public": true
+  },
+  "FixSwitch": {
+    "max": 34,
+    "public": true
+  },
+  "FixFarm": {
+    "max": 34,
+    "public": true
+  },
+  "FixBeds": {
+    "max": 34,
+    "public": true
+  },
+  "FixWater": {
+    "max": 34,
     "public": true
   }
 }

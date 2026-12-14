@@ -159,7 +159,7 @@ local function town(src: any): any
 	num(t.job, 1, #Catalog.jobs, "job")
 	num(t.order, 1, #Catalog.orders, "order")
 	num(t.recipe, 1, #Catalog.recipes, "recipe")
-	num(t.pop, 0, 30, "population")
+	num(t.pop, 0, Rules.populationLimit, "population")
 	num(t.frameTier, 0, 3, "frame tier")
 	num(t.core, 0, t.maxCore, "roundhouse", true)
 	local count=if seven then 7 else #Catalog.locations

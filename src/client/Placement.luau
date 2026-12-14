@@ -184,6 +184,9 @@ local function ui(a)
 	a.budget=caption(meter,8,0,254,25,14,paper,"",right)
 	local nameplate=frame(top,0,42,186,25,ink,.16)
 	caption(nameplate,9,0,172,25,15,amber,copy.WorkshopTitle,nil,true)
+	local projection=frame(top,191,42,282,25,ink,.16)
+	a.dawn=caption(projection,5,0,272,25,14,good,"",center,true)
+	projection.Visible=false
 	a.reticle=frame(screen,0,0,6,6,paper)
 	a.reticle.AnchorPoint=Vector2.new(.5,.5)
 	a.reticle.Rotation=45
@@ -205,17 +208,17 @@ local function ui(a)
 	a.now=caption(detail,12,50,270,18,13,sand,"")
 	a.night=caption(detail,288,50,450,18,13,sand,"",right)
 	local keys=frame(bottom,0,104,750,30,ink,.14)
-	local function touchButton(parent,caption,x,w,action)
+	local function touchButton(parent,title,x,w,action)
 		local btn=Instance.new("TextButton")
 		btn.Name="Touch"
 		btn.Size=UDim2.new(w,-3,1,0)
 		btn.Position=UDim2.fromScale(x,0)
-		btn.BackgroundTransparency=if caption=="" then 1 else .12
-		btn.BackgroundColor3=if caption==copy.WorkshopPlace then amber else ink
+		btn.BackgroundTransparency=if title=="" then 1 else .12
+		btn.BackgroundColor3=if title==copy.WorkshopPlace then amber else ink
 		btn.BorderSizePixel=0
-		btn.TextColor3=if caption==copy.WorkshopPlace then ink else paper
+		btn.TextColor3=if title==copy.WorkshopPlace then ink else paper
 		btn.TextSize=20 btn.Font=Enum.Font.GothamBold
-		btn.Text=caption
+		btn.Text=title
 		btn.Activated:Connect(function() if active==a then action() end end)
 		btn.Parent=parent
 	end
@@ -323,6 +326,7 @@ local function project(a,s,x,z,valid)
 	if not valid then
 		if a.prediction then clearLinks(a) end
 		a.prediction=nil
+		a.dawn.Parent.Visible=false
 		a.now.Text,a.night.Text="",""
 		return
 	end
@@ -330,7 +334,6 @@ local function project(a,s,x,z,valid)
 	if old and old.town==s.town and old.grid==s.grid and old.lots==s.buildings and old.x==x and old.z==z then return old end
 	local projection=Rules.forecast(s.town,s.buildings,rows,s.grid.tech or 0,a.id,x,z)
 	routes(a,s,projection,x,z)
-	local copy=Catalog.copy
 	local function write(line,title,result)
 		local hint=""
 		if result.lost>0 then hint=" / "..result.lost.." "..copy.GridLost
@@ -341,6 +344,13 @@ local function project(a,s,x,z,valid)
 	write(a.now,copy.GridOffNow,projection.now)
 	write(a.night,copy.GridForecast,projection.night)
 	local now,night=projection.now,projection.night
+	local dawn=night.growth
+	a.dawn.Parent.Visible=dawn~=nil
+	if dawn then
+		a.dawn.Text=("DAWN   %d → %d    /    ROOM %d"):format(s.town.pop,dawn.population,dawn.capacity)
+		a.dawn.TextColor3=if dawn.change<0 or dawn.population<night.previous.population then amber
+			elseif dawn.change>0 then good else paper
+	end
 	a.prediction={town=s.town,lots=s.buildings,grid=s.grid,x=x,z=z,
 		warn=now.reason or night.reason or now.lost>0 or night.lost>0,
 		hint=if now.reason=="GridLink" then copy.GridGuide elseif now.reason then copy[now.reason] else nil}
@@ -374,6 +384,7 @@ selectPart=function(a,group,slot)
 	a.row=rows[a.id]
 	a.r=if a.source then a.source.r else 0
 	a.prediction,a.tint,a.x,a.z=nil,nil,nil,nil
+	a.dawn.Parent.Visible=false
 	a.submitted=false
 	ghost(a)
 	for i,t in a.tabs do
