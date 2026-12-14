@@ -2,15 +2,15 @@
   "ok": true,
   "fordAt": 3235,
   "bankPeak": 108,
-  "wreckDistance": 3007,
-  "samples": 163,
-  "frames": 584,
+  "wreckDistance": 3020,
+  "samples": 164,
+  "frames": 583,
   "route": "Webb road through ford 02, scripted camera at 88 studs/s",
-  "fordDistance": 2467,
-  "p95ms": 68.3,
+  "fordDistance": 2457,
+  "p95ms": 68.4,
   "groundMiss": 0,
   "seen": 7,
   "turnAt": 3730,
   "p50ms": 66.7,
-  "peak": 1530
+  "peak": 1187
 }

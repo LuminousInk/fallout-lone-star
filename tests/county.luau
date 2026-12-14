@@ -4,6 +4,23 @@ local p=County.plan(c.locations)
 local longest,total=0,0
 local minRadius=math.huge
 assert(#p.roads==17)
+local uses,signatures={},{}
+for i,stop in p.stops do
+ uses[stop.use]=true
+ if stop.belt==3 then signatures[stop.id]=stop.use end
+ for j=math.max(1,i-2),i-1 do
+  local prev=p.stops[j]
+  assert(prev.road~=stop.road or prev.use~=stop.use,"Repeated stop "..stop.use)
+ end
+end
+local count=0
+for _ in uses do count+=1 end
+assert(count>=20)
+for i=2,9 do
+ assert(signatures[i])
+ for j=2,i-1 do assert(signatures[i]~=signatures[j]) end
+end
+print(count,"roadside layouts")
 assert(#p.signs==26)
 local turns=0
 for _,a in p.signs do

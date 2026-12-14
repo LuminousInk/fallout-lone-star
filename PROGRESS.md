@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 13:35 · Reading the district from the road
+
+Replaced the four repeating turnout layouts with 21 designs across the same 113 stops. The nearest lots reflect the destination, from the striped Webb windsock to the Rust-Maw tailings. A layout cannot repeat within three consecutive stops on a road. Added 1,908 sediment patches tied to outcrops instead of changing the color of square floor tiles. The regenerated survey matched the existing SVG exactly.
+
+Private Studio verified [every turnout entrance](reports/roundhouse-county.json) with an 11-stud clearance box up to 22 studs before the lot center. All 68 road drives and four channel drives passed. The [Webb probe](reports/roundhouse-webb-stream.json) returned 164 samples with no missing ground. Median frame time was unchanged at 66.7 ms. The rebuilt preview contains 44,385 objects, down from 47,677. Visual ground transitions and phone performance remain unverified.
+
 ### 13:06 · Side trails
 
 Added eight different side destinations to the [survey](Concepts/Roundhouse/County.png), wrist chart and local place. The new branches are separate from the 113 regular turnouts. Tire tracks lead to a limestone bell court, Wattz returns dock, transport wreck, dead oil lease, receiver array, salt pans, drive-in and ore tipple. The 13:00 Claude review also identified repetitive turnouts and flat ground. Kept the existing lots in place for this pass. Ground transitions and smaller stops remain open. No gameplay rewards were added.

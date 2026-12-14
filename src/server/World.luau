@@ -1898,6 +1898,177 @@ local function dryWash(root,plan)
  washBanks(m,plan)
 end
 
+local function turnout(parent,p,title,beds)
+ local lot=model(parent,title.." turnout")
+ local use=p.use
+ lot:SetAttribute("LandUse",use)
+ lot:SetAttribute("District",locations[p.id].key)
+ local a,b=V(p.ax,0,p.az),V(p.x,0,p.z)
+ local f=CFrame.lookAt(b,a)*angle(180)
+ local len=(a-b).Magnitude
+ local soil=dust:Lerp(beds[p.id][1],.12*p.belt)
+ local side=if p.x*p.z>0 then 1 else -1
+ local function box(x,y,z,w,h,d,c,mat)
+  return shape(lot,f*F(x,y,z),V(w,h,d),c,mat,true)
+ end
+ local function rim(x,z,r,col)
+  for k=0,9 do
+   shape(lot,f*F(x,1.4,z)*angle(36*k)*F(0,0,r),V(r*.63,2.8,1.2),col,M.Limestone,true)
+  end
+ end
+ local function pipe(x,z)
+  for k=-2,2 do
+   local g=f*F(x+k*8,3.8,z)*angle(90)
+   if k~=0 then
+    tubeZ(lot,g,7.95,3.8,copper,rust,true)
+    tubeZ(lot,g*F(0,0,3.65),.48,4.4,soot,rust,true)
+    box(x+k*8,1,z,2,2,5,dust,stone)
+   else
+    tubeZ(lot,g*F(6,-1.9,0)*angle(25),7,3.8,steel,rust,true)
+   end
+  end
+ end
+ local shoulder=shape(lot,f*F(0,.025,len/2),V(14,.05,len),soil,M.Ground)
+ shoulder.CastShadow=false
+ shape(lot,f*F(0,.02,0),V(64,.04,48),shade(soil,.96),M.Ground).CastShadow=false
+ if p.belt==1 or use=="grid" then leanFence(lot,f*F(-30,0,-22),pick(3,9)) end
+ if use~="brine" and use~="tailings" and use~="lease" then
+  bareThorn(lot,f*F(30*side,0,18),n(.85,2.1))
+ end
+ for k=1,5-p.belt do
+  local g=f*F((if k%2==0 then -1 else 1)*n(11,18),0,n(24,len-21))
+  tuft(lot,g,n(1,2.3))
+ end
+ if use=="ranch" then
+  leanFence(lot,f*F(-25,0,-18)*angle(-90),6)
+  box(12,1.3,-9,16,2.6,5,dust,wood)
+  box(12,2.65,-9,14,.08,3,soot,M.Ground)
+  bareThorn(lot,f*F(-11,0,-6),3)
+ elseif use=="wreck" then
+  wrecker(lot,f*F(-13,0,-4)*angle(n(22,66)),brick)
+  wrecker(lot,f*F(9,0,3)*angle(n(75,160)),steel)
+  telegraph(lot,f*F(-23,0,10),23,true)
+ elseif use=="abandoned" then
+  box(0,.16,-4,38,.32,27,dust,stone)
+  for k=0,5 do box(-16,2+k*1.3,-13,5,4,5,brick,M.Brick) end
+  for k=1,4 do box(k*7-14,.8,-16,6.8,1.6,1.8,bone,stone) end
+  bareThorn(lot,f*F(13,0,-4),2.4)
+ elseif use=="yard" then
+  shed(lot,f*F(-8,0,-5),title,true)
+  wrecker(lot,f*F(16,0,5)*angle(22),diesel)
+ elseif use=="stockroom" then
+  shed(lot,f*F(8,0,-5),title,false)
+  for k=-1,1 do
+   box(-18,.4,k*9,9,.8,8,dust,wood)
+   box(-18,3,k*9,8,4.4,7,sage,metal)
+  end
+ elseif use=="garage" then
+  for j=-1,1,2 do
+   for k=-1,1,2 do box(17*j,7,8*k-4,1,14,1,steel,rust) end
+   wrecker(lot,f*F(11*j,0,-3)*angle(n(-11,11)),if j==1 then diesel else steel)
+  end
+  box(0,14,-4,39,.7,22,brick,rust)
+  sign(lot,f*F(0,13,7.3),14,3,"I-20",diesel,bone,true)
+ elseif use=="cistern" or use=="well" then
+  rim(-14,-6,8,if use=="well" then bone else chalk)
+  if use=="well" then rig(lot,f*F(-14,0,-6),31,13,3,true)
+  else box(10,2,-9,23,4,2,chalk,M.Limestone) end
+  drum(lot,f*F(18,0,3))
+ elseif use=="arcade" then
+  for k=-2,2 do
+   local h=if k==2*side then 5 else 14
+   box(k*12,h/2,-10,4,h,5,chalk,M.Limestone)
+   if k<2 and k~=(if side==1 then 1 else -2) then
+    box(k*12+6,15,-10,13,3,5,bone,M.Limestone)
+    for j=-1,1,2 do
+     shape(lot,f*F(k*12+6+j*3,12,-10)*A(0,0,.54*j),V(5,1.6,5),bone,M.Limestone,true)
+    end
+   end
+  end
+  rim(18*side,7,4.8,chalk)
+ elseif use=="pallets" then
+  for k=-2,2 do
+   local stacks=pick(1,4)
+   for j=1,stacks do
+    box(k*9,j*4-3.7,-7,8,.6,8,dust,wood)
+    box(k*9,j*4-1.7,-7,7,3.4,7,if j%2==0 then sage else steel,metal)
+   end
+  end
+  sign(lot,f*F(0,2,-3.4),6,1.8,"WATTZ",diesel,bone,false)
+ elseif use=="foam" or use=="tanks" then
+  tank(lot,f*F(-12,0,-6),if use=="foam" then 12 else 22,17,if use=="foam" then bone else brick,true)
+  tank(lot,f*F(10,5,-5)*A(0,.12,1.59),15,11,dust,true)
+  drum(lot,f*F(7,0,12))
+ elseif use=="windsock" then
+  box(-22,14,-5,.58,28,.58,steel,rust)
+  for k=1,6 do
+   local t=f*F(-22+k*1.65-1,28-k*.65,-5)*A(0,0,-.38)
+   shape(lot,t,V(1.92,4-k*.39,4-k*.39),if k%2==0 then brick else bone,M.Fabric,false,"Drum")
+  end
+  for k=-3,3 do box(8,.08,k*6,16,.16,2.3,bone,stone) end
+ elseif use=="line" or use=="lease" then
+  pipe(0,-14)
+  if use=="lease" then
+   jack(lot,f*F(-14,0,7)*angle(15),true)
+   jack(lot,f*F(16,0,6)*angle(173),true)
+  else drum(lot,f*F(12,0,4)) end
+ elseif use=="mast" or use=="repeater" then
+  local h=if use=="mast" then 34 else 58
+  rig(lot,f*F(-12,0,-8),h,12,4,true)
+  if use=="repeater" then
+   for j=0,2 do
+    local g=f*F(-12,h-4*j,-8)*angle(37*j)
+    shape(lot,g,V(19,.38,.38),bone,metal)
+   end
+  end
+  box(12,4,-6,12,8,10,diesel,rust)
+ elseif use=="brine" then
+  for j=-1,1,2 do
+   box(15*j,.12,-3,23,.24,34,bone,M.Sand)
+   box(15*j,.26,-3,20,.06,31,sage,M.Slate)
+   box(15*j,1,-20,23,2,.8,dust,wood)
+  end
+  tank(lot,f*F(-18,0,-12),14,10,steel,true)
+ elseif use=="grid" then
+  for k=-2,2 do
+   for j=1,3 do tube(lot,f*F(k*9,j-.5,-13),1,4,coal,M.SmoothPlastic,true) end
+   box(0,.08,k*4,48,.16,1,bone,stone)
+  end
+  wrecker(lot,f*F(-15,0,2),brick)
+ elseif use=="crusher" or use=="tailings" then
+  for k=-3,3 do
+   local h=n(4,14)
+   shape(lot,f*F(k*7,h*.44,-8)*angle(n(-24,24)),V(10,h,18),if k%2==0 then dark else copper,M.Slate,true,"Wedge")
+  end
+  if use=="crusher" then
+   for j=-1,1,2 do box(9*j,10,-12,2,20,2,steel,rust) end
+   box(0,19,-12,22,6,11,brick,rust)
+  end
+ else error("Missing turnout "..use) end
+end
+
+-- Sediment comes off each outcrop in overlapping fans. Use the same
+-- extent as the geology setback so deposits cannot span an entire roadway.
+local function deposits(root,ridges,beds)
+ local fans=model(root,"Alluvial fans")
+ local sand=C(163,121,88)
+ for i,p in ridges do
+  local edge=p.r
+  local col=beds[p.id][1]
+  local base=F(p.x,0,p.z)*A(0,p.yaw,0)
+  for side=-1,1,2 do
+   local k=math.sin(i*7.31+side*3.7)
+   local radius=edge*(.46+k*.06)
+   local localX=side*edge*.17
+   local localZ=side*edge*(.35+.035*k)
+   local top=.023+.008*k+.006*side
+   local deposit=tube(fans,base*F(localX,top-.06,localZ),.12,2*radius,
+    sand:Lerp(col,.27+.07*k),if p.id==7 or p.id==4 then M.Sand else M.Ground,false)
+   deposit.CastShadow=false
+  end
+ end
+end
+
 local function backcountry(root,plan)
  local m=model(root,"Palo Pinto Divide")
  local beds={
@@ -1925,49 +2096,13 @@ local function backcountry(root,plan)
   shape(m,f*F(-.09*r,h*.88,0)*angle(4),V(r*.77,h*.24,r*.37),shade(col,.94),mat,true)
  end
  local titles={[2]="San Saba", [3]="Wattz", [4]="Webb", [5]="Poseidon", [6]="Phantom", [7]="Shaft 91", [8]="I-20", [9]="Rust-Maw"}
- for _,p in plan.stops do
-  local id,j=p.id,p.variant
-  local title=titles[id]
-  local lot=model(m,title.." turnout")
-  local a,b=V(p.ax,0,p.az),V(p.x,0,p.z)
-  local f=CFrame.lookAt(b,a)*angle(180)
-  local len=(a-b).Magnitude
-  shape(lot,f*F(0,.025,len/2),V(14,.05,len),dust,M.Ground)
-  shape(lot,f*F(0,.02,2),V(65,.04,49),shade(dust,.92),M.Ground)
-  leanFence(lot,f*F(-30,0,-21),pick(4,9))
-  bareThorn(lot,f*F(28,0,19),n(1.1,2.2))
-  for k=1,4 do
-   local g=f*F((if k%2==0 then -1 else 1)*n(11,18),0,n(22,len-21))
-   tuft(lot,g,n(1,2.3))
-  end
-  if j==0 then
-   shed(lot,f*F(-7,0,-4),title,true)
-   wrecker(lot,f*F(16,0,8)*angle(22),diesel)
-  elseif j==1 then
-   rig(lot,f*F(-18,0,-4)*A(0,.1,.07),if id==6 then 63 else 38,12,4,true)
-   tank(lot,f*F(13,0,-6),11,14,steel,true)
-  elseif j==2 then
-   wrecker(lot,f*F(-12,0,-4)*angle(53),brick)
-   wrecker(lot,f*F(5,0,4)*angle(72),steel)
-   telegraph(lot,f*F(-20,0,10),23,true)
-  else
-   tank(lot,f*F(-12,0,-6),22,17,shade(brick,.92),true)
-   tank(lot,f*F(10,5,-5)*A(0,.12,1.59),15,11,dust,true)
-   drum(lot,f*F(7,0,12))
-  end
-  if id==5 then
-   jack(lot,f*F(31,0,-18)*angle(-15),true)
-  elseif id==2 or id==7 then
-   for k=0,8 do
-    local cf=f*F(-26,0,12)*angle(k*40)*F(0,1.3,4)
-    shape(lot,cf,V(2.7,2.6,1.14),chalk,M.Limestone,true)
-   end
-  elseif id==4 or id==8 then
-   for k=0,6 do
-    shape(lot,f*F(26,0.04,-15+k*5),V(4,.08,2),bone,stone)
-   end
-  end
+ deposits(root,plan.ridges,beds)
+ local saved=terrainSeed
+ for index,p in plan.stops do
+  terrainSeed=137*index+19081
+  turnout(m,p,titles[p.id],beds)
  end
+ terrainSeed=saved
 end
 
 -- Branches are scenery only. Keep the last fifty studs free as a turning apron.

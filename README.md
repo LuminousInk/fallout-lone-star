@@ -12,6 +12,8 @@ The numbered flood gauges match the map. **01** marks the limestone blocks on th
 
 Hollow diamonds mark eight side trails. Follow the tire tracks for 375–470 studs to find the old bell court, returns dock, downed transport, tar pits, receiver array, salt pans, drive-in or ore tipple. These are places to explore. They grant no claims or supplies.
 
+The last turnouts before each district give you a visual bearing. Look for the limestone arcade near San Saba, stacked freight near Wattz, the striped windsock near Webb and fallen pumpjacks near Perdido. Repeater masts lead to Fort Phantom, brine beds to the Sinkhole, a starting grid to the Loop and dark tailings to Rust-Maw.
+
 The [route controls](src/shared/Highways.luau) drive the road surfaces, the in-game chart and the [printable survey](Concepts/Roundhouse/County.svg). Run `.tools/luau.exe tests/county.luau` after editing a bend. It checks pavement seams, turn radius, unintended crossings and space around terrain and roadside lots. In the private QA place, run `./scripts/county-qa.ps1` during Play to test both vehicles in both directions.
 
 Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.

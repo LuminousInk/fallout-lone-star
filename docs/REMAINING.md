@@ -9,7 +9,8 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 - [x] Check 26 district approaches and all 60 branch arrows against the curved roads, then run both vehicle classes in both directions.
 - [x] Give the wash raised banks and recognizable crossings. Keep its center passable and clear of road traffic.
 - [x] Give each outbound road a different side destination. Test access and room to turn at all eight.
-- [ ] Vary the smaller roadside lots by district and approach. Break up the uniform ground without introducing square seams at tile boundaries.
+- [x] Vary the smaller roadside lots by district and approach. Add outcrop deposits independently of floor tiles.
+- [ ] Inspect the sediment edges and ground texture at driving speed. Vary the remaining open flats beyond the outcrops.
 - [ ] Check chart proportions, label collisions and sign readability in motion on small screens.
 
 The [production plan](BRAZOS-73H.md) gives the full design and numbers. The [progress log](../PROGRESS.md) records evidence. Check a box only after its listed behavior is verified. A check on one test does not mean every path works.

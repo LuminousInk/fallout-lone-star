@@ -3,6 +3,23 @@
 local County={}
 local function length(x,z) return math.sqrt(x*x+z*z) end
 local Highways=if script then require(game.ReplicatedStorage.Shared.Highways) else require("../shared/Highways")
+-- Rim roads count from the nearest district on either end. Each district's
+-- outer stops, service belt and final approach have different land uses.
+local belts={
+ [2]={"ranch","cistern","arcade"},[3]={"wreck","stockroom","pallets"},
+ [4]={"ranch","foam","windsock"},[5]={"tanks","line","lease"},
+ [6]={"wreck","mast","repeater"},[7]={"ranch","well","brine"},
+ [8]={"wreck","garage","grid"},[9]={"tanks","crusher","tailings"},
+}
+local function layout(id,distance,road,index)
+ local belt=if distance<840 then 3 elseif distance<1780 then 2 else 1
+ local use=belts[id][belt]
+ if belt==1 then
+  local choices={use,belts[id][2],"wreck","ranch","abandoned",use,"yard"}
+  use=choices[1+(road*11+index*5+id)%#choices]
+ end
+ return use,belt
+end
 function County.plan(locations)
  local roads,stops,ridges=Highways.routes(locations),{},{}
  local segments={}
@@ -40,9 +57,29 @@ function County.plan(locations)
        if k>1 and d<nearest then district,nearest=k,d end
       end
      end
-     table.insert(stops,{x=x,z=z,ax=a,az=b,road=i,t=t,id=district,variant=(j+i)%4})
+     local p=locations[district]
+     local use,belt=layout(district,length(x-p.x,z-p.z),i,j)
+     table.insert(stops,{x=x,z=z,ax=a,az=b,road=i,t=t,id=district,use=use,belt=belt})
      break
     end
+   end
+  end
+ end
+ -- Reserve the closest landmark first, then fit supporting sites into gaps.
+ local alternatives={"wreck","ranch","abandoned","yard","tanks"}
+ for belt=3,1,-1 do
+  for index,p in stops do
+   if p.belt~=belt then continue end
+   local taken={}
+   for j=index-2,index+2 do
+    local other=stops[j]
+    if other and other.road==p.road and (other.belt>belt or (other.belt==belt and j<index)) then
+     taken[other.use]=true
+    end
+   end
+   for k=1,#alternatives do
+    if not taken[p.use] then break end
+    p.use=alternatives[1+(index+p.road+k)%#alternatives]
    end
   end
  end

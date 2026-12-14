@@ -123,6 +123,27 @@ for _,site in plan.excursions do
  report.branches+=1
 end
 local boards=workspace.Frontier["Farm roads"]["County junctions"]
+local layouts={}
+report.turnouts=0
+for _,m in workspace.Frontier["Palo Pinto Divide"]:GetChildren() do
+ local use=m:GetAttribute("LandUse")
+ if use then
+  assert(m:GetAttribute("District") and m:FindFirstChildWhichIsA("BasePart"))
+  layouts[use]=true
+  report.turnouts+=1
+ end
+end
+report.layoutCount=0
+for _ in layouts do report.layoutCount+=1 end
+assert(report.turnouts==#plan.stops and report.layoutCount>=20)
+for _,lot in plan.stops do
+ local a,b=V(lot.ax,4,lot.az),V(lot.x,4,lot.z)
+ local length=(b-a).Magnitude-22
+ local entry=CFrame.lookAt(a,b)*CFrame.new(0,0,-length/2)
+ for _,o in workspace:GetPartBoundsInBox(entry,V(11,6,length),query) do
+  table.insert(report.problems,"turnout "..lot.use.." blocked by "..o:GetFullName())
+ end
+end
 local sight=RaycastParams.new()
 sight.FilterType=Enum.RaycastFilterType.Include
 sight.FilterDescendantsInstances={workspace.Frontier,workspace.Terrain}
