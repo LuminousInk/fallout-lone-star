@@ -33,6 +33,9 @@ return function(root, g, site)
 		p.CanQuery = solid == true
 		p.CastShadow = solid == true and math.min(w, t, d) > 0.6
 		p.CFrame = cf
+		if name == "Apron" or name == "Alert floor" then
+			p:AddTag("CountyDeck")
+		end
 		p.Parent = model
 		return p
 	end
@@ -234,13 +237,48 @@ return function(root, g, site)
 	end
 	for lane = -2, 2 do
 		local x = -82 + lane * 16
-		local y0 = if lane == 0 then seams[0] else h(x, -32) + 0.15
+		-- Survey the full width of each outside panel. Let the toe follow
+		-- crossfall and ease the higher shoulder into the shared inner seams.
+		local function edgeHeight(j)
+			if lane == 0 or j == 3 then
+				return seams[j]
+			end
+			local crest = -math.huge
+			for dx = -8, 8, 4 do
+				crest = math.max(crest, h(x + dx, -32 + j * 18))
+			end
+			if j == 0 then
+				return crest + 0.22
+			end
+			return math.max(seams[j], crest + 0.59)
+		end
+		local y0 = edgeHeight(0)
+		-- Let the long pickup's front axle start climbing before its bumper
+		-- reaches the concrete lip. Bury the outer end in the existing taxi lane.
+		if math.abs(lane) <= 1 then
+			local toe = math.min(h(x - 7, -62), h(x, -62), h(x + 7, -62)) - 0.45
+			local dy = y0 - toe
+			local pose = F(site.x + x, (toe + y0) / 2, site.z - 47) * A(-math.atan2(dy, 30), 0, 0)
+			local thickness = 1.6
+			for _, offset in { -7, 0, 7 } do
+				for dz = 0, 30, 5 do
+					thickness = math.max(thickness, toe + dy * dz / 30 - h(x + offset, dz - 62) + 0.35)
+				end
+			end
+			box(
+				"Apron",
+				pose * F(0, -thickness / 2, 0),
+				15.98,
+				thickness,
+				math.sqrt(900 + dy * dy) + 0.06,
+				ash,
+				true,
+				concrete
+			)
+		end
 		for j = 1, 3 do
 			local z = -41 + j * 18
-			local y1 = seams[j]
-			if math.abs(lane) == 2 and j < 3 then
-				y1 = math.max(y1, h(x, z + 9) + 0.26)
-			end
+			local y1 = edgeHeight(j)
 			local rise = y1 - y0
 			local cf = F(site.x + x, (y0 + y1) / 2, site.z + z) * A(-math.atan2(rise, 18), 0, 0)
 			local depth = 1.25

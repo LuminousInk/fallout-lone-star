@@ -40,6 +40,8 @@ Hangars, runway and abandoned airframes.
 
 | View | View |
 |---|---|
+| [![Runway marker](WestStrip-Field.jpg)](WestStrip-Field.jpg) | [![Hangar pickup](WestStrip-Inside.jpg)](WestStrip-Inside.jpg) |
+| [![Concrete approach](WestStrip-Approach.jpg)](WestStrip-Approach.jpg) | [![West runway](WestStrip-Runway.jpg)](WestStrip-Runway.jpg) |
 | [![Hangar](Apron-Hangar.jpg)](Apron-Hangar.jpg) | [![Workshop](Apron-Workshop.jpg)](Apron-Workshop.jpg) |
 | [![Webb Airfield — Guide WebbEast](Guide-WebbEast.jpg)](Guide-WebbEast.jpg) | [![Webb Airfield — Guide WebbWest](Guide-WebbWest.jpg)](Guide-WebbWest.jpg) |
 | [![Webb Airfield — Studio Webb](Studio-Webb.jpg)](Studio-Webb.jpg) | [![Webb Airfield — Studio Hangar](Studio-Hangar.jpg)](Studio-Hangar.jpg) |
