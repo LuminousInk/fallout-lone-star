@@ -100,17 +100,18 @@ for _, bay in bays do
 	assert(bay.Header.CFrame.Position.Y - bay.Header.Size.Y / 2 > 39, "Low lintel")
 end
 local line = require("../fresh/Mainline")
+local seated = require("./rail-surface")
 local spans = {}
 for _, p in rail:GetChildren() do
 	if p.Name ~= "Ballast" then
 		continue
 	end
-	local pos = p.CFrame.Position
+	local pos = p.CFrame.Position + p.CFrame.UpVector * 0.62
 	assert(pos.Z > -224, "Rail behind shed")
 	local i = math.floor(pos.X / 16)
 	local offset = (line(i * 16) + line((i + 1) * 16)) / 2 - pos.Z
 	if math.abs(pos.X - (i * 16 + 8)) < 0.05 and (math.abs(offset) < 0.05 or math.abs(offset - 21) < 0.05) then
-		assert(math.abs(p.CFrame.LookVector.Y) < 0.0501, "Excess mainline grade")
+		seated(p)
 		spans[i] = spans[i] or {}
 		spans[i][math.round(offset)] = true
 	end

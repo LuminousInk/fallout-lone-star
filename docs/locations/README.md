@@ -6,6 +6,16 @@ Roblox Studio playtests, December 15, 2026. The new survey covers the Boneyard a
 
 [The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
 
+## Co-op beta
+
+Stationary Tripo guides, derailed freight and abandoned oil leases.
+
+| View | View |
+|---|---|
+| [![Kit at the workshop](Beta03-Kit.jpg)](Beta03-Kit.jpg) | [![Derailed freight cars](Beta03-Wreck.jpg)](Beta03-Wreck.jpg) |
+| [![San Saba oilfield](Beta03-Lease.jpg)](Beta03-Lease.jpg) | [![Abandoned pumpjack](Beta03-Pump.jpg)](Beta03-Pump.jpg) |
+| [![Perdido track](Beta03-Grade.jpg)](Beta03-Grade.jpg) | [![Receiving pier](Pier02-Platform.jpg)](Pier02-Platform.jpg) |
+
 ## The Boneyard
 
 Strawn's roundhouse, freight barricades and the three approaches to camp.

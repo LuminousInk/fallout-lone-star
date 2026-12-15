@@ -1,0 +1,111 @@
+-- Build only streamed contacts. Leave the server proxy and Talk prompt intact
+-- on devices without an editable mesh budget or with mesh APIs disabled.
+local assets = game:GetService("AssetService")
+local tags = game:GetService("CollectionService")
+local codec = game:GetService("EncodingService")
+local records = {}
+local data = {
+	require(script.Parent.TripoData0),
+	require(script.Parent.TripoData1),
+	require(script.Parent.TripoData2),
+	require(script.Parent.TripoData3),
+	require(script.Parent.TripoData4),
+}
+local function pigment(raw, offset)
+	return math.sqrt(buffer.readu8(raw, offset) / 255)
+end
+local function build(anchor, record)
+	local id = anchor:GetAttribute("TripoIndex")
+	local raw = codec:Base64Decode(buffer.fromstring(data[id + 1]))
+	local nv, nf = buffer.readu16(raw, 0), buffer.readu16(raw, 2)
+	assert(nf < 15000 and buffer.len(raw) == 4 + 9 * nv + 6 * nf, "Invalid contact mesh")
+	local mesh = assert(assets:CreateEditableMesh(), "No editable mesh budget")
+	record.mesh = mesh
+	local vertex, color = {}, {}
+	local scale = anchor:GetAttribute("Height") / 32000
+	local index = 4
+	local start = os.clock()
+	local function budget()
+		if os.clock() - start > 0.002 then
+			task.wait()
+			assert(records[anchor] == record, "Contact streamed out")
+			start = os.clock()
+		end
+	end
+	for i = 0, nv - 1 do
+		vertex[i] = mesh:AddVertex(
+			Vector3.new(
+				buffer.readi16(raw, index),
+				buffer.readi16(raw, index + 2) - 16000,
+				buffer.readi16(raw, index + 4)
+			) * scale
+		)
+		color[i] =
+			mesh:AddColor(Color3.new(pigment(raw, index + 6), pigment(raw, index + 7), pigment(raw, index + 8)), 1)
+		index += 9
+		if i % 64 == 0 then
+			budget()
+		end
+	end
+	for i = 1, nf do
+		local a, b, c = buffer.readu16(raw, index), buffer.readu16(raw, index + 2), buffer.readu16(raw, index + 4)
+		local face = mesh:AddTriangle(vertex[a], vertex[b], vertex[c])
+		mesh:SetFaceColors(face, { color[a], color[b], color[c] })
+		index += 6
+		if i % 64 == 0 then
+			budget()
+		end
+	end
+	local skin =
+		assets:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	if records[anchor] ~= record then
+		skin:Destroy()
+		return
+	end
+	record.skin = skin
+	skin.Name = "Tripo " .. anchor.Parent.Name
+	skin.Anchored = true
+	skin.CanCollide, skin.CanTouch, skin.CanQuery = false, false, false
+	skin.Color = Color3.new(1, 1, 1)
+	skin.Material = Enum.Material.SmoothPlastic
+	skin.CFrame = anchor.CFrame
+	skin:SetAttribute("Triangles", nf)
+	skin.Parent = anchor.Parent
+	for _, part in anchor.Parent:GetDescendants() do
+		if part:IsA("BasePart") and part ~= skin then
+			part.LocalTransparencyModifier = 1
+		end
+	end
+end
+local function release(anchor)
+	local record = records[anchor]
+	if not record then
+		return
+	end
+	records[anchor] = nil
+	if record.skin then
+		record.skin:Destroy()
+	end
+	if record.mesh then
+		record.mesh:Destroy()
+	end
+end
+local function render(anchor)
+	if records[anchor] or not anchor:IsDescendantOf(workspace) then
+		return
+	end
+	local record = {}
+	records[anchor] = record
+	task.spawn(function()
+		local ok, err = pcall(build, anchor, record)
+		if not ok and records[anchor] == record then
+			release(anchor)
+			warn("Using contact radio proxy", err)
+		end
+	end)
+end
+tags:GetInstanceRemovedSignal("DepotContact"):Connect(release)
+tags:GetInstanceAddedSignal("DepotContact"):Connect(render)
+for _, anchor in tags:GetTagged("DepotContact") do
+	render(anchor)
+end

@@ -39,6 +39,7 @@ local palette = {
 	ice = { 121, 213, 206 },
 	pine = { 78, 96, 91 },
 }
+local activeSpan
 local function part(m, name, cf, w, h, d, color, solid, kind)
 	local p = rb.Instance.new("Part")
 	p.Name = name
@@ -53,6 +54,9 @@ local function part(m, name, cf, w, h, d, color, solid, kind)
 	p.Color = rb.Color3.fromRGB(unpack(palette[color]))
 	if kind then
 		p.Shape = rb.Enum.PartType.Cylinder
+	end
+	if activeSpan then
+		p:SetAttribute("TrackSpan", activeSpan)
 	end
 	p.Parent = m
 	return p
@@ -81,10 +85,12 @@ local function track(a, b, bed, parent)
 	local length = (a - b).Magnitude
 	local base = rb.CFrame.lookAt((a + b) / 2, b)
 	if bed then
-		part(target, "Ballast", base * F(0, -0.62, 0), 10, 1, length + 0.36, "slate", true)
+		part(target, "Ballast", base * F(0, -0.62, 0), 10, 1, length + 0.36, "slate", true).Material =
+			rb.Enum.Material.Pebble
 	end
 	for _, side in { -1, 1 } do
-		part(target, "Rail", base * F(side * 3.1, 0, 0), 0.44, 0.36, length + 0.64, "shadow")
+		part(target, "Rail", base * F(side * 3.1, 0, 0), 0.44, 0.36, length + 0.64, "shadow").Material =
+			rb.Enum.Material.CorrodedMetal
 	end
 end
 local function surface(x, z)
@@ -100,24 +106,13 @@ local function lead(x, z)
 	end
 	return surface(x, offset + z - 254)
 end
--- Max 5% ruling grade. Carry the deck over low ground without modifying voxels.
-local grades = {}
-for _, z in { 254, 233 } do
-	local grade = {}
-	for x = -8192, 8192, 16 do
-		grade[x] = math.max(lead(x, z).Y, (grade[x - 16] or -math.huge) - 0.8)
-	end
-	for x = 8176, -8192, -16 do
-		grade[x] = math.max(grade[x], grade[x + 16] - 0.8)
-	end
-	grades[z] = grade
-end
-local function station(x, z)
-	local p = lead(x, z)
-	if z == 207 then
-		return p
-	end
-	return V(x, grades[z][x], p.Z)
+-- Use the unmodified surface. The server seats each tagged span against
+-- the actual smooth terrain as its endpoint tiles stream in.
+local station = lead
+local serial = 0
+local function beginSpan()
+	serial += 1
+	activeSpan = serial
 end
 for _, z in { 254, 233, 207 } do
 	local first, last = -8192, 8192
@@ -126,12 +121,7 @@ for _, z in { 254, 233, 207 } do
 	end
 	for x = first, last - 16, 16 do
 		local a, b = station(x, z), station(x + 16, z)
-		if z ~= 207 then
-			local gap = a.Y - lead(x, z).Y
-			if gap > 1 then
-				part(rail, "Trestle", F(x, a.Y - gap / 2 - 0.68, a.Z), 2.6, gap + 1.2, 8, "stone", true)
-			end
-		end
+		beginSpan()
 		track(a, b, true)
 		if math.abs(x) < 480 then
 			for j = 1, 4 do
@@ -148,41 +138,16 @@ for _, z in { 254, 233, 207 } do
 		end
 	end
 end
--- Freight leads share a surveyed switch height. Build over dips, never cut the ground.
+activeSpan = nil
 for _, line in spurs do
 	local branch = group(line.name .. " Spur", rail)
 	local points = line.points
-	local bed = {}
-	local raw = {}
-	for i, p in points do
-		raw[i] = surface(p[1], p[2])
-		-- Studio's raycast surface at the Wattz platform is half a voxel above
-		-- the offline samples. Ease the bed up after the switch, before grading.
-		if line.name == "Wattz" then
-			raw[i] += V(0, 2 * math.clamp((i - 1) / 24, 0, 1), 0)
-		elseif line.name == "Perdido" then
-			-- Only the buffer end dips into the rising bank. Let the grade
-			-- solver carry this clearance back into the existing trestle.
-			raw[i] += V(0, 2.35 * math.clamp((i - #points + 5) / 4, 0, 1), 0)
-		end
-		bed[i] = math.max(raw[i].Y, (bed[i - 1] or -math.huge) - 0.8)
-	end
-	for i = #points - 1, 1, -1 do
-		bed[i] = math.max(bed[i], bed[i + 1] - 0.8)
-	end
-	local first = station(points[1][1], line.main)
-	assert(bed[1] <= first.Y + 0.01, line.name .. " turnout too steep")
-	bed[1] = first.Y
-	local a = first
+	local a = station(points[1][1], line.main)
+	local first = a
 	for i = 2, #points do
-		bed[i] = math.max(bed[i], bed[i - 1] - 0.8)
-		local b = V(raw[i].X, bed[i], raw[i].Z)
-		assert(math.abs(b.Y - a.Y) < 0.802, line.name .. " grade")
+		local b = surface(points[i][1], points[i][2])
+		beginSpan()
 		track(a, b, true, branch)
-		local gap = b.Y - raw[i].Y
-		if gap > 1 then
-			part(branch, "Pier", F(b.X, b.Y - gap / 2 - 0.68, b.Z), 2.6, gap + 1.2, 8, "stone", true)
-		end
 		if i <= 12 or i > #points - 6 then
 			for j = 1, 4 do
 				part(
@@ -203,6 +168,7 @@ for _, line in spurs do
 	for _, side in { -3, 3 } do
 		part(branch, "Buffer", endFrame * F(0, 1.1, side), 2, 3, 1.5, "iron", true)
 	end
+	activeSpan = nil
 	local direction = if line.main == 233 then -1 else 1
 	local sign = site(first.X - 40, mainline(first.X - 40) + line.main - 254 + direction * 14, 0)
 	part(branch, "Mast", sign * F(0, 5, 0), 0.7, 12, 0.7, "rust", true)

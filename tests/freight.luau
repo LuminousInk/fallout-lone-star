@@ -1,3 +1,4 @@
+local seated = require("./rail-surface")
 local fs = require("@lune/fs")
 local rb = require("@lune/roblox")
 local game = rb.deserializePlace(fs.readFile(require("@lune/process").args[1]))
@@ -22,7 +23,7 @@ for i, branch in require("../fresh/Spurs")(slots, main) do
 	local previous
 	for j, p in segments do
 		local dir = p.CFrame.LookVector
-		assert(math.abs(dir.Y) < 0.0501, "steep spur")
+		seated(p)
 		local length = (p.Size.Z - 0.36) * 0.5
 		local start = p.CFrame.Position - dir * length + p.CFrame.UpVector * 0.62
 		local stop = p.CFrame.Position + dir * length + p.CFrame.UpVector * 0.62

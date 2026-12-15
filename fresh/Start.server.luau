@@ -150,6 +150,9 @@ local function reserved(x, z, radius)
 	end
 	return false
 end
+local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network"], ground)
+local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, reserved)
+local wrecks = require(script.Parent.Wrecks)(root, ground, cfg, slots, reserved)
 local built = {}
 local budget = os.clock()
 local function tile(x, z, distant)
@@ -165,6 +168,13 @@ local function tile(x, z, distant)
 		local c = table.clone(cfg)
 		c.minChunkX, c.maxChunkX, c.minChunkZ, c.maxChunkZ = x, x, z, z
 		terrain.BuildRegion(c)
+		-- WriteVoxels may return before the collision surface can be queried.
+		-- Wait only on fresh tiles where the first probe misses.
+		local px, pz = x * 128 + 64, z * 128 + 64
+		if not ground.sample(px, pz) then
+			task.wait()
+		end
+		seatRail(x, z)
 		built[key] = 1
 	end
 	if distant then
@@ -176,7 +186,8 @@ local function tile(x, z, distant)
 	end
 	built[key] = 2
 	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
-		ground.dress(root, x, z, mainline, cfg.roads, reserved)
+		wrecks(x, z)
+		ground.dress(root, x, z, mainline, cfg.roads, oilPatch(x, z))
 	end
 	if os.clock() - budget >= 0.01 then
 		task.wait()
@@ -295,6 +306,7 @@ for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 	end
 end
 require(script.Parent.FieldEdges)(root, ground)
+require(script.Parent.TripoActors)(root, ground, slots)
 local V = Vector3.new
 local function at(site, x, z)
 	return (ground.required(site.x + x, site.z + z))

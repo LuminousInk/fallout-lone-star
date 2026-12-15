@@ -10,7 +10,7 @@ local function prepare(source, mesh)
 	local count, faces = buffer.readu16(bytes, 0), buffer.readu16(bytes, 2)
 	assert(buffer.len(bytes) == 4 + 6 * count + 9 * faces and faces < 20000, "Invalid freight data")
 	local v, ids, colors = {}, {}, {}
-	local lo, hi = Vector3.one * 100, -Vector3.one * 100
+
 	local k = 4
 	local slice = os.clock()
 	local function budget()
@@ -22,7 +22,7 @@ local function prepare(source, mesh)
 	for i = 0, count - 1 do
 		local p = Vector3.new(buffer.readi16(bytes, k), buffer.readi16(bytes, k + 2), buffer.readi16(bytes, k + 4))
 			/ 512
-		lo, hi = lo:Min(p), hi:Max(p)
+
 		v[i] = p
 		ids[i] = mesh:AddVertex(p)
 		k += 6
@@ -61,7 +61,7 @@ local function prepare(source, mesh)
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
-	return { part = part, mesh = mesh, offset = CFrame.new((lo + hi) / 2 - Vector3.new(0, 2.65, 0)) }
+	return { part = part, mesh = mesh, offset = CFrame.new(0, -2.65, 0) }
 end
 local function display(model)
 	if skins[model] or not model:IsDescendantOf(workspace) then
