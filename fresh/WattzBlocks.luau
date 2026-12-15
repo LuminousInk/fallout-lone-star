@@ -1,90 +1,97 @@
--- Early shifts came through the southern retail district. Freight and power
--- occupy the northern apron. The unbuilt east strip follows the cuesta face.
+-- The hub feeds one continuous logistics ring. The large transfers and
+-- sorter stations are built from the surveyed positions in Wattz.
 return function(b)
-	local hall, tower, put, path = b.hall, b.tower, b.prop, b.path
-	-- Region 6 freight campus. Zigzag sheds on either side of a through aisle.
-	hall("warehouse", -303, -368, 137, 86, 31, 5)
-	hall("warehouse", -102, -366, 139, 84, 38, -1)
-	hall("works", 86, -381, 114, 81, 33, 0)
-	hall("hangar", 233, -334, 112, 68, 27, -90)
-	hall("canopy", -184, -230, 115, 44, 19, 180)
-	hall("works", 93, -219, 123, 55, 29, 177)
-	tower("stack", 165, -394, 25, 87)
-	tower("stack", 164, -352, 21, 72)
-	tower("silo", -399, -365, 24, 52)
-	tower("silo", -435, -365, 24, 52)
-	tower("tank", -26, -221, 23, 38)
+	local hall, tower, path, put = b.hall, b.tower, b.path, b.prop
+	-- North dock and boiler house. Belts enter above the picking floors.
+	hall("warehouse", -333, -363, 151, 90, 40, 0)
+	hall("warehouse", -108, -370, 143, 93, 41, 0)
+	hall("works", 83, -378, 134, 83, 31, 0)
+	hall("warehouse", 230, -321, 122, 68, 33, -90)
+	hall("works", 92, -212, 114, 54, 34, 180)
+	tower("stack", 166, -394, 21, 87)
+	tower("stack", 167, -344, 18, 72)
+	tower("silo", -437, -378, 28, 55)
+	tower("silo", -437, -337, 28, 44)
 	b.wall(-455, -432, -195, -432, 9)
 	b.wall(-160, -432, -8, -432, 9)
-	b.wall(-451, -415, -454, -303, 7)
-	path(-434, -286, -375, -286, 20)
-	path(-354, -286, -332, -286, 8)
-	path(-301, -286, 193, -286, 22)
-	path(-347, -285, -354, -198, 18)
-	path(-79, -311, -68, -161, 16)
-	path(178, -317, 182, -98, 16)
-	put("Van", -278, -299, 78, 1, "solid")
-	put("Crate", -117, -302, 0, 1.65, "solid")
-	put("Crate", -231, -266, 26, 1.48, "solid")
-	put("Lamp", -314, -259, 144, 1, "upright")
-	put("Drum", 60, -321, -13, 1.25)
-	put("Pole", 17, -236, 95, 1)
-	-- Western salvage yard. Leave the northwest diagonal clear for Fort Phantom.
-	hall("hangar", -428, -49, 111, 78, 29, 91)
-	hall("works", -317, -40, 80, 54, 29, 0)
-	hall("canopy", -209, 20, 81, 38, 16, 90)
-	hall("warehouse", -321, 116, 126, 74, 32, 180)
-	tower("watch", -451, 85, 18, 41)
-	tower("tank", -405, 117, 22, 49)
+	path(-434, -288, -375, -288, 20)
+	path(-354, -288, -332, -288, 8)
+	path(-301, -288, 193, -288, 22)
+	path(-384, -287, -372, -209, 12)
+	path(-60, -310, -47, -158, 15)
+	path(177, -308, 177, -122, 13)
+	put("Van", -278, -301, 78, 1, "solid")
+	put("Lamp", -304, -258, 144, 1, "upright")
+	put("Pole", -211, -308, 18, 0.96)
+	-- Reclamation line. Machines span the Phantom road high overhead.
+	hall("works", -322, 25, 127, 97, 46, 0)
+	hall("warehouse", -449, 3, 111, 57, 30, 90)
+	hall("canopy", -205, 23, 97, 43, 18, -90)
+	tower("tank", -449, 136, 28, 47)
+	tower("watch", -206, 117, 17, 35)
 	b.wall(-486, -105, -486, 138, 8)
-	b.wall(-473, 171, -289, 171, 8)
-	path(-387, 43, -165, 43, 18)
-	path(-370, -141, -368, 51, 16)
-	path(-250, 46, -253, 238, 16)
-	put("Van", -337, 11, -75, 1, "solid")
-	put("Shed", -441, 134, 91, 1.2, "building")
-	put("Crate", -276, 10, -21, 1.36, "solid")
-	put("Bin", -420, 29, 0, 0.88, "solid")
+	path(-432, 90, -181, 90, 13)
+	path(-405, -141, -405, 97, 15)
+	path(-250, 94, -240, 199, 13)
+	put("Van", -386, 106, 78, 0.97, "solid")
+	put("Snag", -474, -93, 8, 1.46)
 	put("Shale", 239, -20, 21, 0.32)
-	put("Fence", -285, 56, -4, 1.4, "solid")
-	-- Employee court and original demonstration showroom west of the I-20 road.
-	hall("motel", -403, 237, 134, 54, 23, 5)
-	hall("diner", -268, 247, 97, 48, 17, 1)
-	hall("arcade", -186, 211, 58, 33, 14, 82)
-	hall("barracks", -392, 381, 123, 56, 20, 182)
-	hall("canopy", -229, 371, 104, 54, 18, -178)
-	b.wall(-495, 285, -488, 389, 6)
-	path(-477, 312, -306, 310, 18)
-	path(-290, 310, -239, 309, 11)
-	path(-217, 309, -132, 308, 18)
-	path(-322, 315, -326, 183, 14)
-	put("Bench", -385, 278, 3, 1, "solid")
-	put("Taxi", -274, 297, 76, 1, "solid")
-	put("Sedan", -252, 295, 115, 0.86, "solid")
-	put("Lamp", -180, 333, 30, 0.84, "upright")
-	put("Snag", -298, 339, -19, 1.51)
-	put("Sign", -143, 284, -60, 1.7, "upright")
-	-- Loading loop beneath the eastern escarpment, facing the interstate spur.
-	hall("diner", 68, 224, 113, 50, 18, 2)
-	hall("warehouse", 232, 242, 122, 70, 33, -2)
-	hall("canopy", 399, 263, 115, 48, 19, 0)
-	hall("hangar", 437, 381, 131, 74, 35, 180)
-	hall("works", 203, 392, 128, 57, 28, 176)
-	hall("barracks", 37, 388, 107, 46, 17, 184)
-	tower("radar", 326, 382, 29, 58)
-	tower("watch", 478, 247, 17, 41)
-	b.wall(507, 210, 507, 314, 8)
-	b.wall(504, 439, 324, 438, 8)
-	path(-48, 306, 475, 316, 22)
-	path(320, 201, 320, 345, 15)
-	path(115, 356, 118, 263, 12)
-	put("Stop", 61, 275, -2, 1.1, "solid")
-	put("Taxi", 86, 324, -85, 1, "solid")
-	put("Sedan", 108, 324, 107, 1, "solid")
-	put("Crate", 246, 288, 23, 1.42, "solid")
-	put("Van", 359, 338, 79, 1, "solid")
-	-- Dispatch break on the old freight apron. West loading wall still
-	-- stands. Broken 16-stud bays open toward the snagged utility line.
+	-- Two automated sorter banks with separate service roads and portals.
+	hall("custom", -315, 286, 246, 136, 37, 0)
+	hall("custom", 229, 272, 236, 129, 37, 0)
+	hall("warehouse", -318, 403, 158, 65, 35, 180)
+	hall("works", 185, 403, 145, 62, 37, 180)
+	hall("warehouse", 444, 266, 156, 73, 44, -90)
+	hall("canopy", 430, 404, 132, 57, 17, 180)
+	tower("watch", -472, 240, 17, 40)
+	tower("tank", 315, 415, 25, 51)
+	b.wall(-495, 195, -488, 389, 6)
+	b.wall(507, 201, 507, 430, 8)
+	path(-468, 177, -134, 177, 19)
+	path(-463, 360, -140, 360, 17)
+	path(-463, 187, -461, 362, 18)
+	path(-158, 182, -166, 353, 19)
+	path(58, 180, 298, 177, 18)
+	path(64, 351, 494, 359, 19)
+	path(372, 202, 372, 407, 19)
+	path(63, 183, 66, 353, 17)
+	put("Stop", -190, 203, 0, 1.12, "solid")
+	put("Taxi", -270, 190, 76, 1, "solid")
+	put("Sedan", -248, 188, 115, 0.86, "solid")
+	put("Pole", -217, 193, -18, 0.86)
+	put("Brush", -226, 192, 22, 2.3)
+	put("Brush", -228, 197, 73, 1.8)
+	put("Brush", -221, 199, -12, 1.6)
+	put("Sign", -148, 208, -67, 1.41, "upright")
+	put("Van", 388, 318, 5, 1, "solid")
+	put("Lamp", 389, 244, -97, 0.87, "upright")
+	-- Belt towers are grounded by the central module. Reserve their footprints.
+	for _, p in
+		{
+			{ -108, -231 },
+			{ -329, -251 },
+			{ -326, -62 },
+			{ -322, 148 },
+			{ -145, 266 },
+			{ 62, 266 },
+			{ 378, 266 },
+			{
+				170,
+				132,
+			},
+			{
+				170,
+				-33,
+			},
+			{
+				170,
+				-204,
+			},
+		}
+	do
+		hall("custom", p[1], p[2], 11, 11, 28, 0)
+	end
+	-- Dispatch wing was stripped down to 16-stud wall bays.
 	b.wall(-448, -272, -448, -240, 16)
 	b.wall(-448, -272, -416, -272, 12)
 	b.wall(-448, -240, -432, -240, 7)
@@ -92,14 +99,9 @@ return function(b)
 	b.wall(-400, -272, -384, -272, 6)
 	b.wall(-384, -272, -384, -240, 2)
 	put("Pole", -372, -265, -7, 0.87)
-	put("Pole", -246, -305, 21, 1.03)
-	put("Crate", -414, -254, 17, 1.3, "solid")
 	put("Brush", -435, -260, -32, 1.7)
 	put("Brush", -436, -252, 14, 2.4)
 	put("Brush", -430, -248, 62, 1.4)
-	put("Drum", -288, 287, 87, 0.85)
-	put("Fence", -249, 282, -10, 0.94)
-	-- Broken rock against the east ridge only, on 0.58 and 0.63 slopes.
 	put("Shale", 239, 140, -30, 0.29)
 	put("Brush", 229, 136, 11, 1.9)
 	put("Brush", 232, 148, 39, 1.6)

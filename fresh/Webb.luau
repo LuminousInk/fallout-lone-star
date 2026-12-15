@@ -14,7 +14,7 @@ local ribbed = Enum.Material.DiamondPlate
 
 return function(root, g, site)
 	local model = Instance.new("Model")
-	model.Name = "Webb • Hangar 3"
+	model.Name = "Webb Ã¢â‚¬Â¢ Hangar 3"
 	local function h(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -49,6 +49,104 @@ return function(root, g, site)
 		box(name, floor * F(0, -depth / 2, 0), w, depth, d, ash, true, concrete)
 		return floor
 	end
+	-- Runway 09/27. Each painted slab follows the existing crossfall. The worn
+	-- surface is visual only so driving remains on terrain through the gaps.
+	local function pavement(x, z, width, depth, paint, raised)
+		local sx = (h(x + width / 2, z) - h(x - width / 2, z)) / width
+		local sz = (h(x, z + depth / 2) - h(x, z - depth / 2)) / depth
+		local up = V(-sx, 1, -sz).Unit
+		local cf = CFrame.fromMatrix(V(site.x + x, h(x, z) + 0.11, site.z + z), V(1, sx, 0).Unit, up)
+		return box(
+			"Runway",
+			cf * F(0, raised or -0.22, 0),
+			width,
+			0.48,
+			depth,
+			paint,
+			false,
+			if raised then concrete else Enum.Material.Asphalt
+		)
+	end
+	local asphalt = Color3.fromRGB(76, 75, 69)
+	for j = 0, 22 do
+		local x = -499 + j * 24
+		if j ~= 9 and j ~= 17 then
+			local pad = pavement(x, -130, 24.02, 46, if j % 6 == 3 then iron else asphalt)
+			if j % 2 == 0 and j > 1 and j < 21 then
+				box("Center stripe", pad.CFrame * F(0, 0.29, 0), 14, 0.1, 1.3, chalk, false, concrete)
+			end
+			if j == 0 or j == 22 then
+				for k = -3, 3 do
+					box("Threshold bars", pad.CFrame * F(0, 0.3, k * 5), 17, 0.13, 2.8, chalk, false, concrete)
+				end
+			end
+		end
+		if j % 3 == 0 then
+			for _, s in { -1, 1 } do
+				local z = -130 + s * 25
+				box("Edge light", F(site.x + x, h(x, z) + 0.35, site.z + z), 1.4, 1.15, 1.4, stripe, false)
+			end
+		end
+	end
+	for _, x in { -416, -256, -82 } do
+		for j = 1, 4 do
+			local pad = pavement(x, -118 + j * 21, 21, 21.1, asphalt)
+			box("Taxi line", pad.CFrame * F(0, 0.29, 0), 0.7, 0.12, 19, stripe, false, concrete)
+		end
+	end
+
+	-- A tapered lookout cab and striped signal mast dominate the north apron.
+	local tower = slab("Tower pad", -45, -220, 29, 27)
+	local function cab(name, x, y, z, w, t, d, c)
+		box(name, tower * F(x, y, z), w, t, d, c, true, if c == ash then concrete else steel)
+	end
+	cab("Tower core", 0, 38, 0, 17, 76, 17, ash)
+	cab("Cable chase", -9, 39, 0, 4, 78, 9, olive)
+	for level = 12, 60, 12 do
+		cab("Stair light", 0, level, 8.5, 8, 3, 1, iron)
+	end
+	cab("Operations", 0, 72, 0, 23, 9, 22, olive)
+	cab("Gallery", 0, 77, 0, 36, 2, 33, iron)
+	cab("Control desk", 0, 80, 0, 27, 5, 23, rescue)
+	cab("Observation glass", 0, 86, 0, 28, 7, 24, Color3.fromRGB(52, 73, 76))
+	for _, s in { -1, 1 } do
+		for j = -2, 2 do
+			cab("Glazing bar", 6.9 * j, 86, s * 12, 0.6, 8, 0.6, ash)
+		end
+		cab("Guardrail", 0, 81, s * 16, 35, 0.5, 0.65, stripe)
+		for _, k in { -1, 1 } do
+			cab("Guard post", 17 * k, 79.5, s * 16, 0.65, 3, 0.65, stripe)
+		end
+	end
+	cab("Cab roof", 0, 90, 0, 33, 1.4, 30, ash)
+	for j = 1, 5 do
+		cab("Signal mast", -9, 88 + j * 5, 5, 1.3, 5, 1.3, if j % 2 == 0 then chalk else rescue)
+	end
+	cab("Crossbar", -9, 110, 5, 10, 0.6, 0.7, iron)
+
+	-- Hardened alert pens have battered, sloped concrete sides and low crowns.
+	for i, x in { -483, -419, -355 } do
+		local pen = slab("Dispersal pad", x, -373, 58, 86)
+		for _, s in { -1, 1 } do
+			box("Blast shell", pen * F(22 * s, 11, 0) * A(0, 0, s * 0.48), 5, 27, 84, ash, true, concrete)
+			box(
+				"Reveal",
+				pen * F(22 * s, 11, 42) * A(0, 0, s * 0.48),
+				5.2,
+				27,
+				2,
+				if i == 2 then rescue else olive,
+				true
+			)
+		end
+		box("Armored roof", pen * F(0, 23, -5), 38, 4, 76, olive, true, concrete)
+		box("End dam", pen * F(0, 11, -41), 40, 22, 2, iron, true)
+		if i ~= 2 then
+			box("Lip", pen * F(0, 23, 37), 38, 4, 8, olive, true, concrete)
+		end
+		box("Revetted seam", pen * F(0, 25, -11), 39, 0.6, 4, ash, false)
+	end
+
 	local base = slab("Alert floor", -82, 61, 112, 78)
 	-- Eight barrel roof panels meet at chords of the same arch as the exposed front truss.
 	local function arch(i)

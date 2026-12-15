@@ -109,6 +109,7 @@ local function pickSurfaceMaterial(
 	padMask: number,
 	tarMask: number,
 	riverMask: number,
+	saltMask: number,
 	strataWarp: number,
 	seed: number
 ): Enum.Material
@@ -131,7 +132,7 @@ local function pickSurfaceMaterial(
 	elseif riverMask == 1 then
 		local gravelBar = math.noise(wx * 0.045 + seed, wz * 0.045 + seed)
 		return if gravelBar > 0.18 then Enum.Material.Rock else Enum.Material.Mud
-	elseif height < -6 and slope <= 0.24 then
+	elseif (saltMask == 1 or height < -6) and slope <= 0.24 then
 		return Enum.Material.Salt
 	else
 		local drift = math.noise(wx * 0.014 + seed, wz * 0.014 - seed)
@@ -150,6 +151,15 @@ end
 local function poolAt(cfg: WorldTerrainConfig, x: number, z: number): (WastelandNoise.BiomeZone?, number)
 	local edge = CHUNK_VOXELS * VOXEL_SIZE
 	for _, zone in cfg.biomes do
+		if
+			zone.kind == "Ravine"
+			and zone.bx
+			and x + edge >= zone.x
+			and x <= zone.bx
+			and math.abs(z + edge / 2 - zone.z) <= zone.radius * 1.35 + edge / 2
+		then
+			return zone, -28
+		end
 		if zone.kind == "KarstSinkhole" and zone.depth > 0 then
 			local dx = zone.x - math.clamp(zone.x, x, x + edge)
 			local dz = zone.z - math.clamp(zone.z, z, z + edge)
@@ -203,7 +213,7 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 			local cols = grid.cols
 			local heights = grid.heights
 			local karst, waterline = poolAt(cfg, startX, startZ)
-			local peak = math.max(MIN_Y_STUDS + 4, waterline)
+			local peak = math.max(-16, waterline)
 			for _, h in heights do
 				peak = math.max(h, peak)
 			end
@@ -246,12 +256,13 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 					local tarM = grid.tarMask[centerIdx]
 					local riverM = grid.riverMask[centerIdx]
 					local sWarp = grid.strataWarp[centerIdx]
-					local flooded = false
+					local flooded = riverM == 2
 					local margin: Enum.Material? = nil
 					if karst and roadM == 0 and dirtM == 0 and padM == 0 then
-						local dist2 = (wx - karst.x) ^ 2 + (wz - karst.z) ^ 2
+						local ravine = karst.kind == "Ravine" and karst.bx and wx >= karst.x and wx <= karst.bx
+						local dist2 = if ravine then (wz - karst.z) ^ 2 else (wx - karst.x) ^ 2 + (wz - karst.z) ^ 2
 						if dist2 < (karst.radius * 1.15) ^ 2 then
-							flooded = dist2 < (karst.radius * 0.78) ^ 2 and h < waterline
+							flooded = h < waterline and (karst.kind == "Ravine" or dist2 < (karst.radius * 0.78) ^ 2)
 							if h < waterline + 2 then
 								margin = if slope > 0.38 then Enum.Material.Slate else Enum.Material.Mud
 							elseif slope > 0.32 then
@@ -287,11 +298,12 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 									padM,
 									tarM,
 									riverM,
+									grid.saltMask[centerIdx],
 									sWarp,
 									cfg.seed
 								)
 							end
-						elseif flooded and wy < waterline then
+						elseif flooded and wy < (if riverM == 2 then -20 else waterline) then
 							-- Never replace even a partially occupied solid voxel.
 							occupancies[vx][vy][vz] = 1
 							materials[vx][vy][vz] = Enum.Material.Water

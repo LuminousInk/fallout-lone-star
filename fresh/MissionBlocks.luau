@@ -1,111 +1,133 @@
--- The Lead Rosary keeps the western cuesta bare above the original parish.
--- Paths end short of the three county roads at the main crossing.
+-- The old processional route climbs from the Webb ford to the hospice,
+-- crosses the mission threshold and turns into the east cloister.
 return function(b)
-	local hall, tower, put, path = b.hall, b.tower, b.prop, b.path
-	-- Northern dormitory. Broad cloister opens east to the sisters' field hospital.
-	hall("barracks", -16, -364, 124, 54, 18, 0)
-	hall("arcade", -11, -227, 97, 38, 14, 180)
-	hall("chapel", 119, -304, 56, 91, 26, -90)
-	tower("bell", 120, -242, 19, 45)
-	hall("canopy", -383, -383, 119, 47, 16, 5)
-	tower("watch", -295, -350, 15, 37)
-	b.wall(-97, -383, -92, -294, 7)
-	b.wall(-81, -217, -70, -217, 5)
-	b.wall(-466, -425, -304, -413, 6)
-	path(-87, -276, 70, -276, 12)
-	path(61, -279, 54, -145, 11)
-	path(54, -145, 12, -60, 11)
-	path(-455, -340, -270, -330, 10)
-	put("Bench", 14, -318, 177, 1, "solid")
-	put("Snag", -48, -302, 73, 1.7)
-	put("Shed", -451, -305, 88, 1.28, "building")
-	put("Van", -352, -309, 71, 0.96, "solid")
-	-- Bell court below the high watch. Keep a break in the wall facing the parish.
+	local hall, tower, put = b.hall, b.tower, b.prop
+	hall("custom", -312, 284, 330, 94, 29, 0)
+	hall("custom", 284, 38, 114, 101, 11, 0)
+	hall("custom", 317, -285, 152, 95, 21, 0)
+	local function lane(width, points)
+		for i = 2, #points do
+			local a, c = points[i - 1], points[i]
+			b.path(a[1], a[2], c[1], c[2], width)
+		end
+	end
+	-- West shrine, abandoned beside the Rust-Maw road.
+	hall("chapel", -421, -361, 52, 68, 21, 53)
+	tower("bell", -357, -380, 16, 36)
+	b.wall(-484, -400, -320, -425, 5)
+	b.wall(-484, -400, -461, -321, 6)
+	lane(9, { { -392, -335 }, { -341, -312 }, { -291, -324 }, { -231, -319 } })
+	put("Snag", -358, -361, 64, 1.4)
+	put("Brush", -365, -359, 35, 2.1)
+	put("Brush", -369, -351, 80, 1.9)
+	put("Brush", -354, -356, 43, 2.5)
+	-- Chapel lane. The lower hospital loggia opens onto the wounded pilgrims' walk.
+	hall("arcade", -12, -363, 120, 42, 16, 4)
+	hall("chapel", 108, -341, 55, 77, 24, -17)
+	hall("arcade", 7, -228, 86, 34, 13, 174)
+	tower("bell", 55, -306, 14, 50)
+	hall("arcade", -192, -103, 81, 30, 14, 90)
 	tower("watch", -378, 114, 13, 41)
-	hall("barracks", -195, -95, 84, 37, 15, 90)
-	path(-161, -123, -161, 94, 8)
-	-- The old pilgrim hostel lies against a wall of shaded tile arcades.
-	hall("motel", 298, -357, 133, 56, 24, -5)
-	hall("arcade", 440, -291, 128, 44, 15, -90)
-	hall("chapel", 311, -199, 72, 64, 21, 180)
-	hall("canopy", 220, -223, 66, 36, 14, 180)
-	tower("tank", 392, -190, 26, 39)
-	b.wall(194, -394, 194, -301, 8)
-	b.wall(206, -403, 461, -403, 7)
-	b.wall(425, -211, 471, -211, 6)
-	path(178, -268, 415, -278, 14)
-	path(178, -268, 153, -144, 10)
-	path(153, -144, 25, -58, 10)
-	path(388, -274, 388, -237, 9)
-	put("Bench", 360, -303, 180, 1.2, "solid")
-	put("Crate", 402, -244, -18, 1.3, "solid")
-	put("Snag", 252, -300, 18, 1.65)
-	put("Van", 218, -319, 172, 1, "solid")
-	put("Pole", 175, -259, 81, 0.81, "upright")
-	-- Roadside clinic and covered ambulance bay, on the north lip of the Strawn road.
-	hall("arcade", 273, -79, 129, 42, 17, 2)
-	hall("barracks", 435, -57, 112, 51, 19, -87)
-	hall("canopy", 341, 42, 86, 41, 15, -18)
-	tower("bell", 213, -22, 17, 32)
-	path(171, -40, 251, -34, 11)
-	path(259, -34, 397, -22, 9)
-	path(382, -18, 440, 73, 9)
-	put("Van", 288, -19, 86, 1, "solid")
-	put("Crate", 382, -41, 20, 1.1, "solid")
-	put("Sign", 421, 79, -21, 1.6, "upright")
-	put("Drum", 402, 57, -10, 1.12)
-	-- South of the chapel the grain court wraps around the foot of the cuesta.
-	hall("warehouse", -393, 354, 123, 63, 24, 177)
-	hall("barracks", -218, 368, 106, 49, 17, 177)
-	hall("canopy", -159, 231, 94, 45, 16, 7)
-	hall("arcade", -75, 343, 100, 32, 15, -90)
-	tower("silo", -478, 320, 25, 54)
-	tower("silo", -477, 358, 24, 48)
-	b.wall(-464, 410, -130, 410, 7)
-	b.wall(-270, 258, -234, 206, 4)
-	path(-446, 293, -385, 292, 16)
-	path(-368, 291, -304, 288, 10)
-	path(-281, 289, -109, 287, 14)
-	path(-97, 286, -76, 199, 10)
-	path(-76, 199, -80, 143, 10)
+	lane(11, {
+		{ -110, -268 },
+		{ -53, -304 },
+		{ 31, -293 },
+		{ 73, -258 },
+		{ 67, -197 },
+		{ 40, -130 },
+		{ 34, -81 },
+		{ 14, -44 },
+	})
+	lane(7, { { -157, -136 }, { -149, -64 }, { -158, 34 }, { -148, 111 }, { -116, 152 } })
+	put("Bench", -41, -325, 170, 1, "solid")
+	put("Snag", -48, -281, 73, 1.56)
 	put("Shale", -259, 140, -15, 0.31)
-	put("Sedan", -335, 302, 74, 1, "solid")
-	put("Taxi", -310, 300, 105, 0.86, "solid")
-	put("Drum", -322, 311, -15, 0.82)
-	put("Crate", -250, 327, 17, 1.34, "solid")
-	put("Pole", -119, 312, -17, 0.88)
-	put("Fence", -125, 270, -4, 1.36, "solid")
-	-- Two wings of a stage stop facing the Webb road.
-	hall("arcade", 137, 260, 108, 43, 15, 0)
-	hall("motel", 173, 402, 133, 50, 22, 180)
-	hall("barracks", 332, 376, 98, 52, 17, -80)
-	tower("tank", 271, 302, 19, 34)
-	path(26, 323, 284, 343, 13)
-	path(92, 327, 91, 206, 9)
-	put("Van", 189, 353, -82, 1, "solid")
-	put("Bench", 135, 291, 0, 1, "solid")
-	put("Snag", 301, 292, 48, 1.44)
-	put("Fence", 79, 353, 10, 1.6, "solid")
-	put("Lamp", 54, 309, 67, 0.74, "upright")
-	-- A blown-out laundry on a 16-stud grid. At the center only a low sill
-	-- remains. Taller returns on the uphill side frame the view to the bells.
+	put("Shale", -247, -20, 28, 0.24)
+	put("Brush", -251, 132, 37, 1.9)
+	put("Brush", -254, 147, -34, 1.6)
+	put("Brush", -249, 145, 69, 2.45)
+	-- The east cloister rises in three stages. Each door faces the enclosed garden.
+	hall("arcade", 305, -373, 154, 39, 15, 0)
+	hall("arcade", 433, -285, 156, 38, 19, -90)
+	hall("chapel", 314, -195, 70, 62, 23, 180)
+	hall("arcade", 215, -236, 53, 27, 14, 90)
+	tower("bell", 387, -201, 21, 61)
+	b.wall(191, -406, 454, -406, 7)
+	b.wall(191, -406, 191, -334, 6)
+	lane(11, { { 73, -258 }, { 144, -298 }, { 237, -297 }, { 264, -282 }, { 388, -282 }, { 400, -307 } })
+	lane(8, { { 308, -350 }, { 309, -227 } })
+	lane(8, { { 132, -289 }, { 140, -212 }, { 171, -179 }, { 174, -125 }, { 149, -87 }, { 76, -61 }, { 30, -22 } })
+	put("Bench", 405, -251, 90, 1.1, "solid")
+	put("Bench", 407, -321, 90, 1.1, "solid")
+	put("Oak", 213, -334, 48, 1.9, "upright")
+	-- Cemetery gate and adobe canyon road, directly above Strawn traffic.
+	hall("arcade", 261, -92, 107, 40, 16, 8)
+	hall("chapel", 425, -63, 52, 67, 20, -65)
+	tower("bell", 215, -32, 16, 34)
+	lane(9, {
+		{ 33, 8 },
+		{ 117, 21 },
+		{ 177, -5 },
+		{ 248, -36 },
+		{ 322, -42 },
+		{ 356, -16 },
+		{ 394, -16 },
+		{ 430, 42 },
+		{
+			407,
+			121,
+		},
+	})
+	lane(6, { { 269, -35 }, { 271, 19 }, { 271, 88 } })
+	put("Bench", 310, -54, -8, 0.88, "solid")
+	put("Van", 372, 3, 34, 0.94, "solid")
+	put("Pole", 219, 46, 55, 0.9)
+	-- The orchard and stone aqueduct are constructed in SanSaba.
+	hall("arcade", -405, 403, 112, 37, 16, 182)
+	hall("chapel", -241, 412, 42, 50, 20, 159)
+	hall("arcade", -76, 344, 116, 31, 15, -90)
+	tower("bell", -475, 393, 19, 40)
+	b.wall(-473, 446, -329, 446, 6)
+	b.wall(-450, 235, -330, 231, 4)
+	b.wall(-300, 227, -196, 202, 4)
+	lane(13, {
+		{ -471, 370 },
+		{ -357, 356 },
+		{ -291, 366 },
+		{ -184, 350 },
+		{ -119, 318 },
+		{ -86, 222 },
+		{ -107, 181 },
+		{
+			-83,
+			137,
+		},
+	})
+	lane(8, { { -457, 284 }, { -338, 291 }, { -250, 282 }, { -124, 270 }, { -92, 246 } })
+	lane(9, { { -307, 220 }, { -298, 284 }, { -309, 350 } })
+	put("Bench", -431, 365, 15, 0.96, "solid")
+	put("Pole", -143, 345, -17, 0.91)
+	-- Staggered houses face each other across the route from the Webb ford.
+	hall("arcade", 118, 222, 77, 35, 14, 16)
+	hall("chapel", 204, 260, 41, 51, 16, -19)
+	hall("arcade", 316, 339, 81, 35, 15, -70)
+	hall("arcade", 240, 413, 88, 36, 16, 173)
+	hall("arcade", 96, 382, 78, 36, 13, 201)
+	tower("bell", 361, 375, 17, 35)
+	lane(12, { { 23, 350 }, { 105, 309 }, { 151, 317 }, { 175, 341 }, { 230, 352 }, { 303, 346 } })
+	lane(8, { { 85, 192 }, { 60, 233 }, { 67, 273 }, { 105, 309 } })
+	put("Sedan", 151, 303, 71, 1, "solid")
+	put("Taxi", 123, 294, 89, 0.86, "solid")
+	put("Bench", 226, 369, 8, 1, "solid")
+	-- Fallen laundry. Its broken 16-stud returns open toward the graves.
 	b.wall(352, 128, 384, 128, 13)
 	b.wall(416, 128, 448, 128, 9)
 	b.wall(448, 128, 448, 160, 12)
 	b.wall(448, 176, 448, 192, 6)
 	b.wall(448, 192, 416, 192, 4)
 	b.wall(400, 160, 384, 160, 2)
-	b.wall(352, 128, 352, 144, 8)
-	path(440, 73, 407, 122, 8)
-	put("Pole", 463, 152, 22, 0.96)
 	put("Snag", 367, 175, 3, 1.3)
-	put("Crate", 424, 144, 38, 0.92, "solid")
 	put("Brush", 434, 138, -12, 1.9)
 	put("Brush", 438, 143, 49, 2.2)
 	put("Brush", 433, 148, 18, 1.35)
-	-- The talus is confined to the sampled 0.55 and 0.70 slopes.
-	put("Shale", -247, -20, 28, 0.24)
-	put("Brush", -251, 132, 37, 1.9)
-	put("Brush", -254, 147, -34, 1.6)
-	put("Brush", -249, 145, 69, 2.45)
 end

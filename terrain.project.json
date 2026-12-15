@@ -1,0 +1,54 @@
+{
+  "name": "Brazos",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Survey": {
+          "$path": "scripts/Survey.client.luau"
+        }
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "LightingStyle": "Realistic"
+      }
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "world": {
+        "$className": "Folder",
+        "TerrainBuilder": {
+          "$path": "strawn-world/TerrainBuilder.luau"
+        },
+        "WastelandNoise": {
+          "$path": "strawn-world/WastelandNoise.luau"
+        }
+      },
+      "Bible": {
+        "$path": "src/shared/WorldBibleCatalog.luau"
+      },
+      "Plan": {
+        "$path": "fresh/Plan.luau"
+      },
+      "Slots": {
+        "$path": "fresh/Slots.luau"
+      }
+    }
+  }
+}

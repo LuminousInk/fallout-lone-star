@@ -1,6 +1,14 @@
-# Shaft 92 | Street-level review
+# Brazos Scorch | Terrain survey
 
-Open Shaft-92.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
+Open Terrain-Atlas.html locally to pan and zoom across all 16,384 by 16,384 studs. Toggle site anchors and planned roads separately. The cursor estimates bed elevation from an 8-stud grid. Rust-Maw is a reserved site. The geographic labels are working names.
+
+In Studio open Brazos-Terrain.rbxl and press Play. The inspection camera starts above the southern ravine. Use WASD to pan, Q and E for height, and 1 through 9 to jump between save anchors. Tiles build outward from the camera during Play. This file has no buildings or road surfacing. The separate gameplay build streams terrain near players.
+
+To reproduce the maps, create the build directory if missing and run `lune run scripts/world-scan`, then `py scripts/terrain-atlas.py` with NumPy and Pillow installed. Outputs land one level above this directory. The unlabelled relief is for viewing. Elevation.png stores unsigned 16-bit samples, with bed height in studs equal to (sample minus 32768) divided by 64. Pixels are four studs apart, starting at X -8190 and Z -8190. North is negative Z. Build the inspection place with `rojo build terrain.project.json -o ../Brazos-Terrain.rbxl`.
+
+## Gameplay review
+
+Open Brazos-Scorch.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
@@ -83,6 +91,8 @@ The I-20 forecourt has asphalt traces, a queue of salvaged vehicles and scrub. T
 3. Keep the session unlocks separate from existing STR1 codes until versioned. Preserve the nine district keys.
 
 ## TODO
+
+- [ ] Walk the full route network and check the dry Trinity crossing, rim exits, ravine approaches and loaded terrain edges before adding more structures.
 
 - [ ] Verify map input, waypoint readability, wagon streaming and shared key handoff in Studio.
 - [ ] Add route guidance at the I-20 junction and the next co-op objective at Perdido. Keep remaining districts on the survey until the crew loop is playable.

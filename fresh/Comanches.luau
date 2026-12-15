@@ -82,7 +82,7 @@ return function(root, g, site)
 	end
 	make("Shop roof", bay(97, 20, -118), 67, 1.8, 46, iron, true, steel)
 	make("Entablature", bay(97, 18, -97), 64, 5, 3, red, true)
-	legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   •   SERVICE", 70, oil)
+	legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   â€¢   SERVICE", 70, oil)
 	make("Jam", bay(111, 11.7, -98) * A(0, 0, -0.08), 21.6, 8, 1, iron, true, steel)
 	make("Stop strip", bay(111, 7.8, -98) * A(0, 0, -0.08), 21.6, 0.6, 1.2, gold, false)
 	for _, x in { 76, 90 } do
@@ -145,6 +145,136 @@ return function(root, g, site)
 			prop("Brush", x + math.sin(a) * (2 + j), z + math.cos(a) * 4, a * 57, 0.8 + 0.41 * j)
 		end
 	end
+	-- Twin launch lanes. The scarred asphalt and timing paint touch terrain,
+	-- leaving vehicle suspension to follow the original ground.
+	local function road(x, z, w, d, c)
+		local sx = (ground(x + w / 2, z) - ground(x - w / 2, z)) / w
+		local sz = (ground(x, z + d / 2) - ground(x, z - d / 2)) / d
+		local cf = CFrame.fromMatrix(V(x, ground(x, z) - 0.21, z), V(1, sx, 0).Unit, V(-sx, 1, -sz).Unit)
+		make("Drag strip", cf, w, 0.68, d, c, false, Enum.Material.Asphalt)
+		return cf
+	end
+	for i = 0, 17 do
+		local x = -501 + i * 22
+		if i ~= 11 then
+			local cf = road(x, -13, 22, 34, if i % 4 == 1 then iron else oil)
+			make("Lane divider", cf * F(0, 0.38, 0), 13, 0.1, 0.56, gold, false)
+			if i == 2 or i == 15 then
+				for k = 0, 11 do
+					make(
+						"Timing squares",
+						cf * F(if k % 2 == 0 then -1.4 else 1.4, 0.39, -15.4 + k * 2.8),
+						2.8,
+						0.12,
+						2.8,
+						ivory,
+						false
+					)
+				end
+			end
+		end
+	end
+	local function gantry(x, name)
+		local h = math.max(ground(x, 9), ground(x, -35)) + 23
+		for _, z in { -35, 9 } do
+			local low = ground(x, z) - 1
+			make("Gantry", F(x, (low + h) / 2, z), 2, h - low, 2, iron, true)
+			make("Pillar paint", F(x, low + 5, z), 2.15, 4, 2.15, gold, false)
+		end
+		local sign = F(x, h, -13) * A(0, quarter, 0)
+		make("Race bridge", sign, 48, 4, 3, iron, true)
+		for _, s in { -1, 1 } do
+			legend(
+				make(
+					"Race legend",
+					sign * F(0, 1, 1.8 * s) * A(0, if s < 0 then math.pi else 0, 0),
+					43,
+					7,
+					0.7,
+					red,
+					true
+				),
+				name,
+				98,
+				ivory
+			)
+		end
+		for _, lane in { -1, 1 } do
+			for i, c in { red, gold, Color3.fromRGB(84, 129, 103) } do
+				make("Timing lamp", sign * F(8.5 * lane + (i - 2) * 2.7, -4, -0.4) * A(0, quarter, 0), 3, 2, 2, c, true)
+			end
+			make("Lamp bar", sign * F(lane * 8.5, -3, 0), 10, 2, 2, iron, true)
+		end
+	end
+	gantry(-457, "LAST EXIT   //   START")
+	gantry(-171, "I-20   //   FINISH")
+	-- Banked grandstand, with the remains of a press box hanging above the seats.
+	local stand = footing(-331, 47, 116, 43, 0.1)
+	for j = 0, 5 do
+		local z = 31 + 6 * j
+		local t = 2 + 2 * j
+		make("Bleacher", F(-331, stand + t / 2, z), 114, t, 6, slab, true, stone)
+		for _, x in { -362, -300 } do
+			make("Bench", F(x, stand + t + 0.6, z), 49, 1.2, 2, if j % 2 == 0 then red else ivory, true, metal)
+		end
+	end
+	for _, x in { -383, -344, -317, -279 } do
+		make("Canopy post", F(x, stand + 15, 65), 2.5, 30, 2.5, iron, true)
+		make("Diagonal", F(x, stand + 23, 53) * A(-0.5, 0, 0), 1.5, 1.5, 28, iron, true)
+	end
+	make("Grandstand shade", F(-331, stand + 28, 48) * A(-0.1, 0, 0), 118, 1.5, 39, red, true)
+	make("Press booth", F(-331, stand + 34, 54), 32, 10, 18, ivory, true)
+	make("Booth glazing", F(-331, stand + 35, 44.8), 29, 5, 0.6, oil, false)
+	make("Booth roof", F(-331, stand + 40, 54), 36, 2, 21, iron, true)
+	-- A giant roadside retread identifies the pit lane from the flyover.
+	local ty = ground(-198, -62)
+	make("Tyre mast", F(-198, ty + 20, -62), 5, 42, 4, iron, true)
+	local wheel = F(-198, ty + 49, -62) * A(0, 0.6, 0)
+	make("Retread", wheel, 11, 36, 36, oil, true, Enum.Material.SmoothPlastic, true)
+	make("Rim", wheel, 11.6, 23, 23, ivory, true, metal, true)
+	make("Hub", wheel, 12.3, 13, 13, red, true, metal, true)
+	legend(make("Retread sign", F(-198, ty + 25, -62) * A(0, 0.6, 0), 32, 9, 5, red, true), "PIT ROW", 134, ivory)
+	-- South-side garage row with deep overhanging roofs and four open repair pits.
+	local pit = footing(-330, 261, 153, 58, 0.17)
+	for i = 0, 4 do
+		local x = -404 + i * 37
+		make("Bay portal", F(x, pit + 11, 287), 2.5, 22, 3, iron, true)
+		make("Portal paint", F(x, pit + 4, 287), 2.8, 6, 3.2, red, true)
+		if i < 4 then
+			for _, s in { -1, 1 } do
+				make("Lift guide", F(x + 18 + s * 6, pit + 4, 257), 1.6, 8, 2.5, gold, true)
+				make("Lift tray", F(x + 18 + s * 5, pit + 1.3, 258), 4, 0.7, 20, iron, true)
+			end
+			if i ~= 2 then
+				local shell = prop(if i == 3 then "Taxi" else "Sedan", x + 18, 258, i * 180, 0.97, "solid")
+				shell:PivotTo(F(site.x + x + 18, pit + 1.66, site.z + 258) * A(0, i * math.pi, 0))
+			end
+		end
+	end
+	make("Rear wall", F(-330, pit + 11, 234), 151, 22, 2, slab, true, stone)
+	make("Cantilever", F(-330, pit + 22, 265), 157, 1.5, 67, iron, true)
+	legend(
+		make("Pit fascia", F(-330, pit + 21, 297), 149, 6, 2, red, true),
+		"01                  02                  03                  04",
+		24,
+		ivory
+	)
+
+	-- The motel's old drive-in screen faces south toward the arriving traffic.
+	local screen = footing(308, -372, 132, 12, 0.2)
+	for i = -2, 2 do
+		make("Screen post", F(308 + i * 30, screen + 39, -372), 3, 78, 3, iron, true)
+		make("Backstay", F(308 + i * 30, screen + 23, -387) * A(0.57, 0, 0), 1.6, 55, 2, iron, true)
+	end
+	make("Screen", F(308, screen + 47, -369), 131, 62, 4, ivory, true)
+	make("Picture", F(308, screen + 47, -366.6), 119, 51, 1, oil, false)
+	legend(make("Drive in", F(308, screen + 47, -365.8), 108, 37, 0.7, oil, false), "LAST EXIT\nDRIVE-IN", 98, gold)
+	for i, v in
+		{ { 262, -340, 7 }, { 288, -332, 1 }, { 327, -341, -9 }, { 358, -318, -17 }, { 261, -307, 10 }, { 316, -302, 3 } }
+	do
+		prop(if i % 2 == 0 then "Sedan" else "Van", v[1], v[2], v[3], 0.93, "solid")
+	end
+
 	shop.Parent = root
 	return shop
 end

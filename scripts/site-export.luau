@@ -63,7 +63,7 @@ do
 	local build = module("fresh/" .. name)
 	local ground = { required = required, sample = required, put = put }
 	if type(build) == "function" then
-		build(root, ground, site)
+		build(root, ground, site, entries)
 	else
 		build.build(root, ground, site)
 	end

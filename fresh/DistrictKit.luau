@@ -85,6 +85,9 @@ return function(root, g, site, entries, yieldWork)
 		return base
 	end
 	local function hall(kind, x, z, w, d, h, yaw)
+		if kind == "custom" or kind == "phantom" then
+			return
+		end
 		start(kind)
 		local base = footing(x, z, w, d, yaw or 0)
 		local half, front = w / 2, d / 2

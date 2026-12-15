@@ -47,7 +47,18 @@ export type RoadSegment = {
 }
 
 export type BiomeZone = {
-	kind: "Cuesta" | "KarstSinkhole" | "TarBasin" | "Riverbed" | "SaltBasin" | "FloodplainTerrace",
+	kind: "Divide"
+		| "Arroyo"
+		| "Trinity"
+		| "Dune"
+		| "Playa"
+		| "Ravine"
+		| "Cuesta"
+		| "KarstSinkhole"
+		| "TarBasin"
+		| "Riverbed"
+		| "SaltBasin"
+		| "FloodplainTerrace",
 	x: number,
 	z: number,
 	bx: number?,
@@ -195,7 +206,64 @@ local function sampleBiomes(
 	local tarMask = 0
 	local riverMask = 0
 	local saltMask = 0
+	local rise, aeolian, dry, wet, pan = 0, 0, 0, 0, 0
 	for _, b in biomes do
+		if
+			b.bx
+			and b.bz
+			and (
+				b.kind == "Divide"
+				or b.kind == "Arroyo"
+				or b.kind == "Trinity"
+				or b.kind == "Dune"
+				or b.kind == "Playa"
+			)
+		then
+			local dx, dz = b.bx - b.x, b.bz - b.z
+			local x, z = wx - b.x, wz - b.z
+			local t = math.clamp((x * dx + z * dz) / (dx * dx + dz * dz), 0, 1)
+			local u, v = x - t * dx, z - t * dz
+			local rad = b.radius
+			if u * u + v * v < (rad * 1.31) ^ 2 then
+				local warp = math.noise(wx / 441, wz / 390, 53.16)
+				local chip = math.noise(wx / 114 + warp * 0.6, wz / 121, 74.63)
+				local r = math.sqrt(u * u + v * v) / rad
+				local ragged = r + 0.38 * warp + 0.18 * chip
+				local fade = 1 - smoothstep(0.92, 1.30, r)
+				if b.kind == "Divide" then
+					-- Folded crests give way to stepped caprock and gullies at the foot of the slope.
+					local spur = math.abs(math.noise(wx / 174 + warp, wz / 186, 4.2))
+					local pocket = math.abs(math.noise(wx / 69 + warp * 0.67, wz / 79 + chip * 0.24, 31.72))
+					local crown = 1 - smoothstep(0.04, 1.04, ragged + spur * 0.29)
+					local cut = (1 - smoothstep(0.02, 0.19, spur)) * 0.33 + (1 - smoothstep(0.01, 0.12, pocket)) * 0.13
+					local shoulder = math.noise(wx / 797, wz / 644, 47.17)
+					local rock = b.depth
+						* crown
+						* math.max(0.08, 0.87 + 0.46 * shoulder + warp * 0.46 + chip * 0.17 - cut)
+					local step = rock % 19
+					rise = math.max(rise, (rock + 0.59 * (19 * smoothstep(5, 15, step) - step)) * fade)
+				elseif b.kind == "Dune" then
+					local wind = (wx * 0.027 + wz * 0.043) + warp * 11 + chip * 1.65 + math.sin(wz * 0.009) * 2.7
+					local pattern = (0.5 + 0.5 * math.sin(wind)) ^ 2
+						* (0.58 + 0.42 * math.sin(wx * 0.008 + wz * 0.012 + warp * 3))
+					aeolian = math.max(
+						aeolian,
+						b.depth * (0.21 + 0.74 * pattern + 0.13 * chip) * fade * (1 - smoothstep(0.28, 1, ragged))
+					)
+				elseif b.kind == "Playa" then
+					pan = math.max(pan, fade * (1 - smoothstep(0.46, 1, ragged)))
+				else
+					local meander = math.noise(wx / 506, wz / 458, 91.73) * 0.46 + chip * 0.08
+					local q = math.sqrt((u + rad * meander) ^ 2 + (v + rad * 0.19 * warp) ^ 2) / rad
+					if b.kind == "Trinity" then
+						wet = math.max(wet, (1 - smoothstep(0.12, 1.03, q)) * fade)
+					else
+						dry = math.max(dry, b.depth * fade * (1 - smoothstep(0.08, 0.9, q)))
+					end
+				end
+			end
+			continue
+		end
 		if b.kind == "Cuesta" and b.bx and b.bz then
 			-- Short fault scarps. Runoff cuts channels down the face, exposing caprock.
 			local dx, dz = b.bx - b.x, b.bz - b.z
@@ -231,6 +299,23 @@ local function sampleBiomes(
 					riverMask = 1
 				end
 			end
+		elseif b.kind == "Ravine" and b.bx and wx > b.x and wx < b.bx then
+			local along = wx - b.x
+			local waist = math.min(along, b.bx - wx)
+			local offset = 32 * math.sin(along / 141) + 19 * math.sin(along / 63)
+			local cross = wz - b.z - offset
+			local seam = math.noise(wx / 117, wz / 175, 73.85)
+			local fissure = math.abs(math.noise(wx / 41 + seam, wz / 95, 5.1))
+			local width = b.radius * (0.88 + seam * 0.21 - fissure * 0.15)
+			local r = math.abs(cross) / width
+			if r < 1.12 then
+				local wall = 1 - smoothstep(0.35, 1.12, r)
+				local gorge = wall * smoothstep(0, 158, waist)
+				local bed = -b.depth + 4 * math.sin(along / 95) + seam * 5
+				local drop = math.max(0, h - bed) * gorge
+				local shelf = drop % 14
+				h -= drop + 0.56 * (smoothstep(4, 10, shelf) * 14 - shelf)
+			end
 		elseif b.kind == "KarstSinkhole" then
 			local dist = math.sqrt((wx - b.x) ^ 2 + (wz - b.z) ^ 2)
 			local rNorm = dist / b.radius
@@ -251,8 +336,8 @@ local function sampleBiomes(
 		elseif b.kind == "SaltBasin" then
 			local dist = math.sqrt((wx - b.x) ^ 2 + (wz - b.z) ^ 2)
 			if dist < b.radius then
-				local pan = 1 - smoothstep(b.radius * 0.55, b.radius, dist)
-				h += (-10 - h) * pan * 0.85
+				local saltPan = 1 - smoothstep(b.radius * 0.55, b.radius, dist)
+				h += (-10 - h) * saltPan * 0.85
 				if dist < b.radius * 0.68 then
 					saltMask = 1
 				end
@@ -266,7 +351,33 @@ local function sampleBiomes(
 			end
 		end
 	end
-	return h, tarMask, riverMask, saltMask
+	if rise > 0 then
+		h += rise * math.min(1, math.max(0, 206 - h) / 175)
+	end
+	h += aeolian
+	if pan > 0 then
+		h += (-11 + 2 * math.noise(wx / 153, wz / 153, 41.41) - h) * pan
+		if pan > 0.64 then
+			saltMask = 1
+		end
+	end
+	if dry > 0 then
+		h -= dry
+		if dry > 11 then
+			riverMask = 1
+		end
+	end
+	if wet > 0 then
+		local bed = -33 + 3 * math.noise(wx / 133, wz / 148, 93.33)
+		h += (bed - h) * wet
+		if wet > 0.24 then
+			riverMask = 1
+		end
+		if wet > 0.52 and h < -19 then
+			riverMask = 2
+		end
+	end
+	return math.clamp(h, -60, 220), tarMask, riverMask, saltMask
 end
 
 -- A road changes the top material only. Landforms never depend on road or building masks.
@@ -292,6 +403,9 @@ local function applyCraters(wx: number, wz: number, baseH: number, craters: { Cr
 	local scorched = 0
 	for _, c in craters do
 		local dx, dz = wx - c.x, wz - c.z
+		if math.abs(dx) > c.radius * 1.54 or math.abs(dz) > c.radius * 1.54 then
+			continue
+		end
 		local angle = math.atan2(dz, dx)
 		-- Radial rim warp breaks circular artificial geometry
 		local rimJitter = 1
@@ -303,17 +417,19 @@ local function applyCraters(wx: number, wz: number, baseH: number, craters: { Cr
 			local a2 = c.escapeAngle2 or -2.32
 			local diff1 = math.abs(math.atan2(math.sin(angle - a1), math.cos(angle - a1)))
 			local diff2 = math.abs(math.atan2(math.sin(angle - a2), math.cos(angle - a2)))
-			local rampMask = math.max(1 - smoothstep(0.14, 0.35, diff1), 1 - smoothstep(0.14, 0.35, diff2))
+			local breach = math.noise(wx / 111, wz / 94, 35.8) * 0.23
+			local rampMask = (1 - smoothstep(0.04, 0.48, math.min(diff1, diff2) + breach))
+				* smoothstep(0.24, 0.89, rNorm)
 
 			if rNorm < 1.0 then
 				local bowl = (rNorm * rNorm - 1) * c.depth
 				local rampGrade = (rNorm - 1) * (c.depth * 0.56)
 				h += bowl + (rampGrade - bowl) * rampMask
-				if rNorm < 0.76 and rampMask < 0.48 then
+				if rNorm < 0.69 + breach and rampMask < 0.65 then
 					scorched = 1
 				end
 			else
-				local rimT = (1.38 - rNorm) / 0.38
+				local rimT = math.sin((1.38 - rNorm) * math.pi / 0.38)
 				local ejecta = rimT * rimT * (c.depth * 0.22) * (1 - rampMask * 0.85)
 				h += ejecta
 			end

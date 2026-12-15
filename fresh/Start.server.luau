@@ -58,7 +58,7 @@ local function reserved(x, z, radius)
 	for index, areas in occupied do
 		local site = slots[index]
 		local dx, dz = x - site.x, z - site.z
-		if math.abs(dx) >= 580 + radius or math.abs(dz) >= 525 + radius then
+		if dx <= -580 - radius or dx >= (if index == 7 then 1330 else 580) + radius or math.abs(dz) >= 525 + radius then
 			continue
 		end
 		for _, a in areas do
@@ -99,7 +99,7 @@ local function reserved(x, z, radius)
 			end
 		elseif index == 7 then -- Suspended club, stay anchors and west landing
 			if
-				(dx - 180) ^ 2 + dz ^ 2 < (115 + r) ^ 2
+				(dx > 50 - r and dx < 1140 + r and math.abs(dz) < 177 + r)
 				or (dx >= 130 - r and dx <= 222 + r and math.abs(dz) < 156 + r)
 				or (dx >= 12 - r and dx <= 100 + r and math.abs(dz) <= 84 + r)
 			then
@@ -153,14 +153,14 @@ local function buildNear(x, z)
 	for index, source in compounds do
 		local site = slots[index]
 		if not placed[index] and math.abs(x - site.x) < 825 and math.abs(z - site.z) < 780 then
-			local east = if index == 7 then 815 else 570
-			local north = if index == 7 then 672 else 510
+			local east = if index == 7 then 1360 else 570
+			local north = if index == 7 then 556 else 510
 			for cx = math.floor((site.x - 570) / 128), math.floor((site.x + east) / 128) do
 				for cz = math.floor((site.z - north) / 128), math.floor((site.z + 510) / 128) do
 					tile(cx, cz)
 				end
 			end
-			local landmark = require(source)(root, ground, site)
+			local landmark = require(source)(root, ground, site, surveys[index])
 			kit(landmark, ground, site, surveys[index], task.wait)
 			landmark:SetAttribute("District", site.key)
 			placed[index] = true

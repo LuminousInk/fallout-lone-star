@@ -185,6 +185,127 @@ return function(root, g, site)
 	put("Taxi", -62, -85, 58, 1, "solid")
 	put("Crate", -124, -91, 21, 1.24, "solid")
 	put("Drum", -116, -90, 0, 1)
+	-- Closed-loop sorting gantries link the dispatch hall to both scan floors.
+	-- Their clear spans cross the Phantom road and interstate approach.
+	local datum = deck + 24
+	local function link(x1, z1, x2, z2)
+		local start, finish = V(x1, datum, z1), V(x2, datum, z2)
+		local frame = CFrame.lookAt((start + finish) / 2, finish)
+		local length = (start - finish).Magnitude
+		block("Overhead sorter", frame, 14, 3.5, length + 0.5, iron, true)
+		block("Transfer belt", frame * F(0, 1.85, 0), 11, 0.3, length, blue, true)
+		for _, side in { -1, 1 } do
+			block("Skirt", frame * F(side * 6.3, 2.7, 0), 1.3, 3.2, length, yellow, true)
+			block("Chord", frame * F(side * 6.3, -4, 0), 1.45, 1.5, length, rust, false, steel)
+		end
+		for i = 17, length - 8, 36 do
+			block("Cross bracket", frame * F(0, -2.95, i - length / 2), 14, 2.6, 1.4, blue, false)
+		end
+	end
+	link(-333, -363, -108, -370)
+	link(-108, -370, -108, -121)
+	link(-108, -370, 170, -370)
+	link(-333, -363, -322, 25)
+	link(-322, 25, -322, 266)
+	link(-322, 266, 444, 266)
+	link(170, 266, 170, -370)
+	link(170, -202, 94, -202)
+	link(170, -86, 140, -86)
+	link(-315, 266, -315, 403)
+	link(220, 266, 220, 403)
+	local function junction(x, z)
+		block("Transfer gate", F(x, datum + 5, z), 18, 11, 18, blue, true)
+		block("Hood", F(x, datum + 11, z), 20, 1.4, 20, iron, true)
+		block("Sort beacon", F(x, datum + 7, z), 18.4, 1.7, 18.4, yellow, false)
+	end
+	-- Southern sorting galleries. Side aisles pass below the transfer lines.
+	local function scanner(x, z, label)
+		local level = slab(x, z, 226, 112, 0.22)
+		local roof = datum - 3
+		for _, side in { -1, 1 } do
+			for _, dx in { -108, -54, 0, 54, 108 } do
+				local cx, cz = x + dx, z + side * 49
+				block("Frame", F(cx, (roof + level) / 2, cz), 3, roof - level, 3, blue, true)
+				block("Impact guard", F(cx, level + 3, cz), 4, 6, 4, yellow, true)
+			end
+			block("Roof truss", F(x, roof - 1, z + side * 49), 224, 3, 4, blue, true)
+			block("Dock face", F(x, roof + 1, z + side * 55), 230, 4, 2, rust, true, steel)
+		end
+		block("Long span roof", F(x, roof + 1, z), 228, 1.5, 112, plaster, true)
+		letter(block("Sorting code", F(x, roof - 2, z + 56), 47, 7, 1, blue, true), label, trim)
+		for i = -1, 1 do
+			local lane = x + i * 54
+			local raised = F(lane, level + 3, z)
+			block("Sort bench", raised, 13, 2, 85, iron, true)
+			for _, s in { -1, 1 } do
+				block("Roller edge", raised * F(s * 6, 1, 0), 1, 1, 85, yellow, false)
+				block("Optical gate", raised * F(s * 8, 4, 0), 2, 14, 8, blue, true)
+				for _, dz in { -37, 37 } do
+					block("Belt pedestal", raised * F(s * 4, -2, dz), 2, 2.2, 4, rust, true, steel)
+				end
+			end
+			block("Reader", raised * F(0, 11, 0), 18, 3, 8, iron, true)
+			block("Eye", raised * F(0, 9.4, 0), 13, 0.25, 1, rgb(112, 204, 190), false, Enum.Material.Neon)
+			for _, dz in { -30, 21 } do
+				local parcel = put("Crate", lane, z + dz, 0, 1.4, "solid")
+				parcel:PivotTo(F(site.x + lane, level + 4, site.z + z + dz))
+			end
+		end
+		for _, s in { -1, 1 } do
+			for _, dx in { -81, 81 } do
+				local run = if x < 0 and s < 0 then 21 elseif x < 0 then 14 else 8
+				local drop = level - ground(x + dx, z + s * (56 + run)) + 0.25
+				block(
+					"Apron",
+					F(x + dx, level - drop / 2 - 0.25, z + s * (56 + run / 2)) * A(s * math.atan2(drop, run), 0, 0),
+					23,
+					0.55,
+					math.sqrt(run * run + drop * drop) + 0.4,
+					plaster,
+					true,
+					stone
+				)
+			end
+		end
+	end
+	scanner(-315, 286, "01    INBOUND")
+	scanner(229, 272, "06    RETURNS")
+	for _, v in
+		{
+			{ -108, -231 },
+			{ -329, -251 },
+			{ -326, -62 },
+			{ -322, 148 },
+			{ -145, 266 },
+			{ 62, 266 },
+			{ 378, 266 },
+			{
+				170,
+				132,
+			},
+			{
+				170,
+				-33,
+			},
+			{
+				170,
+				-204,
+			},
+		}
+	do
+		local x, z = v[1], v[2]
+		pier(x, z, datum - 2, 5)
+		block("Bridge shoe", F(x, datum - 2, z), 14, 2, 14, blue, true)
+	end
+	pier(170, -370, datum, 5)
+	junction(170, -370)
+	block("Annex transfer", F(-108, datum - 6, -121), 11, 14, 11, blue, true)
+	junction(-108, -121)
+	junction(170, -204)
+	junction(170, -86)
+	junction(-322, 266)
+	junction(170, 266)
+	junction(220, 266)
 	zone.Parent = root
 	return zone
 end

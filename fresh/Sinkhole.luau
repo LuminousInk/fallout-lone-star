@@ -1,233 +1,316 @@
--- The Syndicate's bar hangs between the two limestone lips of Shaft 92.
+-- The Syndicate's stranded paddle steamer, suspended across the drowned Shaft 92 fault.
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+local pi = math.pi
 local metal, steel, light = Enum.Material.CorrodedMetal, Enum.Material.Metal, Enum.Material.Neon
-local ink = Color3.fromRGB(45, 48, 46)
-local rust = Color3.fromRGB(144, 75, 44)
-local sand = Color3.fromRGB(175, 147, 106)
-local jade = Color3.fromRGB(41, 102, 85)
-local aqua = Color3.fromRGB(84, 248, 210)
-local pink = Color3.fromRGB(255, 83, 114)
+local rgb = Color3.fromRGB
+local ink, rust, cream, jade = rgb(47, 43, 48), rgb(129, 63, 47), rgb(232, 207, 152), rgb(35, 97, 88)
+local brass, aqua, pink, wine = rgb(202, 143, 52), rgb(66, 237, 204), rgb(255, 91, 125), rgb(129, 34, 55)
+local function lettering(p, face, text, color)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Paint"
+	gui.Face = face
+	gui.CanvasSize = Vector2.new(960, 180)
+	gui.MaxDistance = 550
+	gui.LightInfluence = 0.3
+	gui.Parent = p
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(0.96, 0.91)
+	label.Position = UDim2.fromScale(0.02, 0.045)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.Text = text
+	label.Parent = gui
+end
 
 return function(root, g, site)
 	local club = Instance.new("Model")
 	club.Name = "Shaft 92"
+	local origin = F(site.x, 0, site.z)
 	local function y(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
-	local function part(name, cf, size, color, material, solid)
+	local function part(name, cf, w, h, d, c, m, solid, round)
 		local p = Instance.new("Part")
 		p.Name = name
+		if round then
+			p.Shape = Enum.PartType.Cylinder
+		end
 		p.Anchored = true
 		p.CanTouch = false
 		p.CanCollide = solid == true
 		p.CanQuery = p.CanCollide
-		p.CastShadow = math.min(size.X, size.Y, size.Z) > 0.8 and size.Magnitude > 6
-		p.Color = color
-		p.Material = material
-		p.Size = size
-		p.CFrame = F(site.x, 0, site.z) * cf
+		p.CastShadow = math.min(w, h, d) > 0.8 and math.max(w, h, d) > 6
+		p.Size = V(w, h, d)
+		p.Color = c
+		p.Material = m or steel
+		p.CFrame = origin * cf
 		p.Parent = club
 		return p
 	end
+	local function drum(name, cf, d, h, c, m, solid)
+		return part(name, cf * A(0, 0, pi / 2), h, d, d, c, m, solid, true)
+	end
 	local function cable(a, b, w, color)
-		part("Cable", CFrame.lookAt((a + b) / 2, b), V(w, w, (a - b).Magnitude + 0.2), color, steel)
+		part("Stay", CFrame.lookAt((a + b) * 0.5, b), w, w, (a - b).Magnitude + 0.25, color, metal)
 	end
-	local function stock(id, x, z, yaw, scale, mode)
-		return g.put(club, id, site.x + x, site.z + z, yaw, scale, mode)
+	local function pier(x, z, top, w, d)
+		local bottom = y(x, z) - 2
+		assert(top > bottom, "Cable seat below ground")
+		part("Anchorage", F(x, (top + bottom) * 0.5, z), w, top - bottom, d, ink, Enum.Material.Concrete, true)
 	end
-	-- Suspension elevation follows the rocky shoulders, never an excavated pad.
-	local top = -math.huge
-	for _, x in { 35, 50, 64, 72, 80 } do
-		for _, z in { -6, 0, 6 } do
-			top = math.max(top, y(x, z) + 0.65)
-		end
+	local deck = y(35, 0) + 7
+	for x = 40, 126, 6 do
+		deck = math.max(deck, y(x, 0) + 3)
 	end
-	local deck = top - 10
-	for x = 142, 210, 17 do
-		for z = -28, 28, 14 do
-			deck = math.max(deck, y(x, z) + 4)
-		end
-	end
+	club:SetAttribute("DeckY", deck)
 	local function at(x, h, z)
 		return F(x, deck + h, z)
 	end
-	part("Casino floor", at(176, -0.6, 0), V(68, 1.2, 56), sand, Enum.Material.WoodPlanks, true)
-	local crest = math.max(top + 44, deck + 48)
-	for _, x in { 146, 206 } do
-		for _, side in { -1, 1 } do
-			-- Even the inside edge of each foundation clears the 106-stud radius.
-			local z = side * 121
-			local lo, hi = math.huge, -math.huge
-			for i = -6, 6, 6 do
-				for j = -6, 6, 6 do
-					local level = y(x + i, z + j)
-					hi, lo = math.max(hi, level), math.min(lo, level)
+	local function guard(x1, x2, z, level, c)
+		part("Rail", at((x1 + x2) / 2, level + 3.4, z), x2 - x1, 0.64, 0.72, c, steel, true)
+		local steps = math.ceil((x2 - x1) / 22)
+		for j = 0, steps do
+			part("Baluster", at(x1 + (x2 - x1) * j / steps, level + 1.7, z), 0.65, 3.4, 0.65, c, steel)
+		end
+	end
+	local function ramp(x1, x2, z, lo, hi, width)
+		local rise = hi - lo
+		local length = math.sqrt((x2 - x1) ^ 2 + rise ^ 2)
+		local basis = at((x1 + x2) / 2, (lo + hi) / 2, z) * A(0, 0, math.atan2(rise, x2 - x1))
+		part("Ramp", basis * F(0, -0.56, 0), length + 0.35, 1.12, width, cream, Enum.Material.WoodPlanks, true)
+		for _, s in { -1, 1 } do
+			local edge = basis * F(0, 0, s * (width / 2 - 0.32))
+			part("Handrail", edge * F(0, 3, 0), length, 0.65, 0.65, brass, steel, true)
+			for _, u in { -0.48, 0, 0.48 } do
+				part("Post", edge * F(length * u, 1.5, 0), 0.55, 3, 0.55, ink, steel)
+			end
+		end
+	end
+	-- Ride over the lip on the west, then use the same grade across both spans.
+	ramp(35, 97, 0, y(35, 0) - deck - 0.28, 0, 19)
+	local function bridge(a, b, width)
+		local count = math.ceil((b - a) / 38)
+		local run = (b - a) / count
+		for j = 1, count do
+			local x = a + (j - 0.5) * run
+			part("Gangway", at(x, -0.7, 0), run + 0.04, 1.4, width, if j % 3 == 0 then rust else ink, metal, true)
+			for _, s in { -1, 1 } do
+				local z = s * (width / 2 - 0.5)
+				part("Stringer", at(x, -2.6, z), run, 3.1, 1, brass, metal, true)
+				part("Rail", at(x, 3.5, z), run, 0.7, 0.8, cream, steel, true)
+				for _, f in { -0.5, 0 } do
+					part("Post", at(x + f * run, 1.8, z), 0.65, 3.6, 0.65, ink, steel)
+				end
+				part("Marker", at(x, 3.95, z), 6, 0.22, 0.9, aqua, light)
+			end
+		end
+	end
+	bridge(97, 306, 19)
+	bridge(554, 832, 16)
+
+	-- Each paired tower has independent pier lengths and a winch station on the far ridge.
+	local function suspension(x, spread, low, top)
+		local peak = deck + top
+		local function sag(z)
+			return V(x, deck + low + (top - low) * (z / 183) ^ 2, z)
+		end
+		for _, s in { -1, 1 } do
+			local z = s * 183
+			local shoe = math.max(y(x - 10, z), y(x + 10, z), y(x, z)) + 6
+			peak = math.max(peak, shoe + 38)
+		end
+		top = peak - deck
+		for _, s in { -1, 1 } do
+			local z = s * 183
+			local shoe = math.max(y(x - 10, z), y(x + 10, z), y(x, z)) + 6
+			for _, u in { -1, 1 } do
+				pier(x + 10 * u, z, shoe, 10, 13)
+				part("Headframe", F(x + 10 * u, (peak + shoe) / 2, z), 4, peak - shoe, 5, rust, metal, true)
+				cable(V(x + 10 * u, shoe, z), V(x - 10 * u, peak, z), 1.6, ink)
+			end
+			part("Cable saddle", F(x, peak, z), 28, 6, 9, brass, steel, true)
+			part("Headlight", F(x, peak + 3.6, z), 6, 1.3, 3, pink, light)
+			local hoist = s * 302
+			local floor = -math.huge
+			for _, i in { -14, 0, 14 } do
+				for _, j in { -11, 0, 11 } do
+					floor = math.max(floor, y(x + i, hoist + j) + 3)
 				end
 			end
-			local base = hi + 1
-			part(
-				"Anchor block",
-				F(x, (base + lo - 2) / 2, z),
-				V(13, base - lo + 2, 13),
-				sand,
-				Enum.Material.Concrete,
-				true
-			)
-			part("Suspension pier", F(x, (base + crest) / 2, z), V(5, crest - base, 5), rust, metal, true)
-			part("Sheave", F(x, crest, z), V(7, 4, 6), ink, steel, true)
-			local endZ = side * 149
-			local anchor = y(x, endZ)
-			part("Deadman", F(x, anchor, endZ), V(8, 6, 9), ink, Enum.Material.Concrete, true)
-			cable(V(x, crest, z), V(x, anchor + 2, endZ), 1, ink)
+			for _, i in { -14, 14 } do
+				for _, j in { -11, 11 } do
+					pier(x + i, hoist + j, floor, 5, 5)
+				end
+			end
+			local frame = F(x, floor, hoist)
+			part("Winch deck", frame, 40, 2, 34, ink, steel, true)
+			for _, u in { -1, 1 } do
+				part("Winch cheek", frame * F(15 * u, 10, 0), 3, 20, 28, rust, metal, true)
+				part("Spool flange", frame * F(10 * u, 10, 0), 2, 17, 17, brass, steel, true, true)
+			end
+			part("Hauling drum", frame * F(0, 10, 0), 32, 12, 12, ink, steel, true, true)
+			part("Winch roof", frame * F(0, 20, 0) * A(-0.13 * s, 0, 0), 40, 2, 32, jade, metal, true)
+			cable(V(x, peak, z), V(x, floor + 10, hoist), 1.8, ink)
+			local points = { 0, spread, math.max(92, spread + 28), 140, 183 }
+			for j = 2, #points do
+				cable(sag(s * points[j - 1]), sag(s * points[j]), 1.4, ink)
+			end
+			cable(sag(spread * s), V(x, deck - 3, spread * s), 1.25, brass)
+			part("Hanger", at(x, -1, spread * s), 4, 6, 3, rust, steel, true)
 		end
-		local function main(z)
-			local sag = deck + 29
-			return V(x, sag + (crest - sag) * (z / 121) ^ 2, z)
-		end
-		local knots = { -121, -90, -58, -26, 0, 26, 58, 90, 121 }
-		for i = 2, #knots do
-			cable(main(knots[i - 1]), main(knots[i]), 0.86, ink)
-		end
-		for _, z in { -26, 26 } do
-			cable(main(z), V(x, deck - 2, z), 0.7, rust)
-			part("Hanger shoe", at(x, 1, z), V(2.1, 6, 2.1), ink, steel, true)
-		end
-		part("Stringer", at(x, -2, 0), V(2, 2, 57), ink, metal, true)
+		part("Keel beam", at(x, -3, 0), 5, 4, spread * 2 + 4, ink, steel, true)
 	end
-	for _, side in { -1, 1 } do
-		part("Tower header", F(176, crest - 3, side * 121), V(60, 3, 3), ink, steel, true)
-		part("Deck girder", at(176, -1.6, side * 26), V(68, 2, 2), rust, metal, true)
-		part("Guard", at(176, 3.6, side * 27), V(68, 1, 1), ink, steel, true)
-		for x = 144, 208, 16 do
-			part("Guard post", at(x, 1.8, side * 27), V(0.6, 3.6, 0.6), ink, steel)
+	suspension(178, 10, 29, 111)
+	suspension(337, 53, 75, 158)
+	suspension(525, 53, 77, 166)
+	suspension(715, 9, 27, 106)
+	suspension(887, 44, 47, 123)
+
+	-- A broad packet hull with round ends and stepped promenade decks.
+	local function packet(name, x1, x2, zRadius, level, depth, c)
+		part(name, at((x1 + x2) / 2, level - depth / 2, 0), x2 - x1, depth, 2 * zRadius, c, steel, true)
+		for _, x in { x1, x2 } do
+			drum(name, at(x, level - depth / 2, 0), zRadius * 2, depth, c, steel, true)
 		end
-		part("West guard", at(143, 3.6, side * 17), V(1, 1, 20), ink, steel, true)
-		part("Gate post", at(143, 1.8, side * 7), V(1, 4, 1), ink, steel, true)
 	end
-	-- The toe feathers into the west rim. No bridge supports in the throat.
-	local function crossing(x1, h1, x2, h2)
-		local delta = V(x2 - x1, h2 - h1, 0)
-		local cf = F((x1 + x2) / 2, (h1 + h2) / 2, 0) * A(0, 0, math.atan2(delta.Y, delta.X))
+	packet("Bilge", 353, 508, 43, -11, 10, rust)
+	packet("Hull", 350, 510, 51, -2, 10, ink)
+	packet("Main deck", 350, 510, 54, 0, 2, cream)
+	packet("Promenade", 375, 488, 39, 17, 1.7, cream)
+	packet("Texas deck", 400, 472, 26, 34, 1.7, jade)
+	for _, s in { -1, 1 } do
+		part("Boot stripe", at(430, -5, s * 51), 161, 1.1, 0.5, brass, steel)
+		part("Neon ribbon", at(430, -1, s * 54), 161, 0.5, 0.45, pink, light)
+		for _, u in { 0, 17 } do
+			local limit = if u == 0 then 32 else 20
+			local first, last = if u == 0 then 362 else 390, if u == 0 then 501 else 480
+			for i = 0, 6 do
+				local x = first + (last - first) * i / 6
+				part("Colonnade", at(x, u + 8, s * limit), 1.8, 16, 1.8, cream, steel, true)
+				part("Capital", at(x, u + 14.6, s * limit), 3.5, 2, 3.5, brass, steel)
+			end
+			part("Cornice", at((first + last) / 2, u + 15, s * limit), last - first + 4, 1.4, 3, jade, steel, true)
+		end
+		guard(351, 509, 53 * s, 0, cream)
+		if s < 0 then
+			guard(375, 488, -38, 17, brass)
+			guard(400, 472, -25, 34, cream)
+		else
+			guard(375, 386, 38, 17, brass)
+			guard(407, 488, 38, 17, brass)
+			guard(400, 434, 25, 34, cream)
+			guard(452, 472, 25, 34, cream)
+		end
+		-- Starboard and port paddle drums, with a cast rim and radial spokes.
+		local side = at(397, -4, s * 59) * A(0, pi / 2, 0)
+		part("Paddle casing", side, 11, 37, 37, wine, steel, true, true)
+		part("Paddle rim", side * F(-s * 5.8, 0, 0), 1.1, 35, 35, brass, steel, true, true)
+		part("Paddle disk", side * F(-s * 6.4, 0, 0), 0.65, 32, 32, jade, steel, true, true)
+		for i = 1, 6 do
+			part("Spoke", side * F(-s * 7, 0, 0) * A(i * pi / 6, 0, 0), 1, 1.4, 33, cream, steel)
+		end
+		part("Hub", side * F(-s * 7.7, 0, 0), 2.5, 7, 7, brass, steel, true, true)
+		local stack = at(449, 34, 14 * s)
+		drum("Funnel", stack * F(0, 26, 0), 13, 52, ink, metal, true)
+		for _, u in { 6, 39, 44 } do
+			drum("Steam band", stack * F(0, u, 0), 14, 2, brass, steel)
+		end
+		drum("Flared cap", stack * F(0, 53, 0), 17, 5, wine, steel, true)
+		drum("Flue lip", stack * F(0, 55.8, 0), 18, 1, aqua, light)
+		drum("Throat", stack * F(0, 56.4, 0), 15, 0.35, ink, steel)
+		cable(V(449, deck + 71, 14 * s), V(412, deck + 34, 24 * s), 0.65, ink)
+		cable(V(449, deck + 71, 14 * s), V(477, deck + 34, 23 * s), 0.65, ink)
+	end
+	-- Ramps run alongside the smaller deck above, leaving the central route open.
+	ramp(346, 387, 43, 0, 17, 8)
+	ramp(394, 435, 30, 17, 34, 8)
+	part("Upper gangway", at(397, 16.1, 42), 21, 1.8, 12, cream, steel, true)
+	guard(387, 407, 47.7, 17, brass)
+	guard(435, 451, 33.6, 34, cream)
+	part("Stack landing", at(443, 33, 29), 17, 2, 10, jade, steel, true)
+	-- Pilot house, backlit sign and steam whistle.
+	part("Pilot base", at(407, 38, 0), 33, 8, 25, cream, steel, true)
+	part("Wheelhouse glass", at(407, 46, 0), 35, 8, 26, jade, Enum.Material.Glass, true)
+	part("Visor", at(407, 51, 0), 40, 2, 31, cream, steel, true)
+	for _, xx in { 394, 401, 408, 415, 422 } do
+		for _, s in { -1, 1 } do
+			part("Mullion", at(xx, 46, s * 13), 0.8, 8, 1, brass, steel)
+		end
+	end
+	for _, step in { 0, 1, 2 } do
 		part(
-			"Boardwalk",
-			cf * F(0, -0.55, 0),
-			V(delta.Magnitude + 0.25, 1.1, 13),
-			ink,
-			Enum.Material.DiamondPlate,
+			"Crown",
+			at(407, 53 + step * 2, 0),
+			30 - step * 6,
+			2,
+			21 - step * 4,
+			if step == 1 then brass else wine,
+			steel,
 			true
 		)
-		for _, side in { -1, 1 } do
-			part("Handrail", cf * F(0, 3.6, 6.2 * side), V(delta.Magnitude + 0.4, 0.7, 0.7), rust, metal, true)
-			part("Edge plate", cf * F(0, 0.06, 5.7 * side), V(delta.Magnitude, 0.15, 0.42), sand, metal)
-			local n = math.ceil(delta.Magnitude / 16)
-			for i = 0, n - 1 do
-				part("Post", cf * F((i / n - 0.5) * delta.Magnitude, 1.7, 6.2 * side), V(0.55, 3.8, 0.55), rust, metal)
+	end
+	for _, s in { -1, 1 } do
+		local sign = part("Marquee", at(446, 26, s * 21.6), 48, 10, 1.2, wine, steel, true)
+		lettering(sign, if s == 1 then Enum.NormalId.Back else Enum.NormalId.Front, "THE  NINETY TWO", cream)
+		part("Marquee neon", at(446, 31, s * 21.6), 49, 0.45, 1.5, pink, light)
+	end
+	-- Felt tables share the wide lower saloon. The upper level has the cocktail bar.
+	for _, x in { 382, 416, 450, 484 } do
+		for _, s in { -1, 1 } do
+			local cf = at(x, 0, s * 17)
+			drum("Pedestal", cf * F(0, 1.6, 0), 3, 3.2, brass, steel, true)
+			drum("Table rail", cf * F(0, 3.2, 0), 12, 1, wine, Enum.Material.WoodPlanks, true)
+			drum("Felt", cf * F(0, 3.75, 0), 11, 0.2, jade, steel)
+			for _, angle in { 0, 2.1, 4.2 } do
+				drum("Stool", cf * F(math.cos(angle) * 8, 1.25, math.sin(angle) * 8), 3, 2.5, ink, steel, true)
 			end
 		end
 	end
-	crossing(35, y(35, 0) - 0.25, 78, top)
-	crossing(78, top, 142, deck)
-	local function aboard(id, x, z, yaw, scale, mode)
-		local prop = stock(id, x, z, yaw, scale, mode)
-		prop:PivotTo(F(site.x + x, deck, site.z + z) * A(0, math.rad(yaw), 0))
+	part("Cocktail counter", at(430, 19, -9), 52, 4, 5, ink, steel, true)
+	part("Bar rail", at(430, 21, -9), 54, 0.8, 6, brass, steel, true)
+	part("Light well", at(430, 32, -9), 54, 0.7, 4, aqua, light)
+	-- Suspended eastern intake, with an exposed cage dipping toward Vault 39.
+	drum("Satellite", at(890, -1, 0), 126, 2, cream, steel, true)
+	drum("Satellite rim", at(890, -3, 0), 124, 3, brass, steel, true)
+	drum("Intake", at(890, -18, 0), 26, 32, ink, metal, true)
+	for i = 0, 11 do
+		local a = pi * i / 6
+		local x, z = 890 + math.cos(a) * 54, math.sin(a) * 54
+		if i ~= 6 then
+			part("Pylon", at(x, 10, z), 2.4, 20, 2.4, jade, steel, true)
+		end
+		if i ~= 5 and i ~= 6 then
+			local p = at(890, 3, 0) * A(0, -a - pi / 12, 0) * F(54, 0, 0)
+			part("Guard", p, 1, 1, 30, rust, steel, true)
+		end
 	end
-	-- A pair of salvaged bus shelters face the table. A slab seals the east rail.
-	aboard("Stop", 163, -20, 0, 1, "solid")
-	aboard("Stop", 163, 20, 180, 1, "solid")
-	aboard("Bench", 163, -15, 0, 1, "solid")
-	aboard("Bench", 163, 15, 180, 1, "solid")
-	aboard("Scrapper", 200, 1, 90, 1, "upright")
-	aboard("Crate", 200, -13, 9, 1, "solid")
-	aboard("Drum", 199, 13, 0, 0.95, "solid")
-	aboard("Drum", 202, 15, 0, 0.9, "solid")
-	part("Saloon back", at(208, 7, 0), V(2, 14, 54), jade, metal, true)
-	part("Awning", at(198, 14, 0), V(23, 1, 42), rust, metal, true)
-	part("Counter", at(194, 2, 0), V(3, 4, 26), ink, Enum.Material.WoodPlanks, true)
-	part("Brass lip", at(194, 4.1, 0), V(4, 0.4, 27), sand, steel, true)
-	local footlight = part("Bar strip", at(192.4, 3, 0), V(0.18, 0.35, 26), aqua, light)
-	local board = part("Marquee", at(187, 12.4, 0), V(1, 5.5, 37), ink, steel, true)
-	local face = Instance.new("SurfaceGui")
-	face.Face = Enum.NormalId.Left
-	face.CanvasSize = Vector2.new(950, 140)
-	face.MaxDistance = 320
-	face.LightInfluence = 0.12
-	face.Parent = board
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.fromScale(1, 1)
-	title.BackgroundTransparency = 1
-	title.TextColor3 = pink
-	title.Font = Enum.Font.Highway
-	title.TextSize = 105
-	title.Text = "SHAFT  92   /   CLUB"
-	title.Parent = face
-	for _, side in { -1, 1 } do
-		local strip = part("Tube", at(186.4, 12.4 + side * 2.5, 0), V(0.35, 0.36, 37), pink, light)
-		local glow = Instance.new("PointLight")
-		glow.Color = if side == 1 then pink else aqua
-		glow.Range = 20
-		glow.Brightness = 1.5
-		glow.Parent = if side == 1 then strip else footlight
-	end
-	local function disc(name, h, r, t, color, mat)
-		local p = part(name, at(171, h, 0) * A(0, 0, math.pi / 2), V(t, 2 * r, 2 * r), color, mat, true)
-		p.Shape = Enum.PartType.Cylinder
-	end
-	disc("Hatch 92", 0.16, 6, 0.32, ink, metal)
-	disc("Pedestal", 1.7, 1.7, 3, sand, steel)
-	disc("Table rim", 3.25, 5.6, 0.65, rust, metal)
-	disc("Poker felt", 3.63, 5.2, 0.15, jade, Enum.Material.Fabric)
-	for i = 0, 4 do
-		local cf = at(171, 0, 0) * A(0, i * math.pi * 0.4, 0)
-		part("Stool", cf * F(0, 1.25, 7.6), V(2, 2.5, 2), ink, steel, true)
-		part("Hand", cf * F(0, 3.74, 3.75), V(1.5, 0.06, 1), sand, Enum.Material.SmoothPlastic)
-	end
-	stock("Van", 48, 26, 53, 1, "solid")
-	stock("Shed", 51, -34, -16, 1, "building")
-	stock("Lamp", 54, -14, 55, 0.84, "upright")
-	stock("Sign", 30, 11, 88, 1.35, "upright")
-	-- Exposed limestone shelves and broken scree around the two steep lips.
-	-- Avoid the bridge approach, the pier footings and the east footpath out.
-	for _, v in
-		{
-			{ "Talus", 111, -44, 23, 0.93 },
-			{ "Outcrop", 118, -68, 71, 0.82 },
-			{ "Talus", 139, -75, 36, 0.92 },
-			{ "Talus", 168, -87, 64, 1.08 },
-			{ "Shale", 218, -76, 18, 0.31 },
-			{ "Talus", 234, -65, 43, 0.96 },
-			{ "Talus", 241, 53, -61, 0.88 },
-			{ "Outcrop", 218, 79, 42, 0.78 },
-			{ "Shale", 193, 89, 66, 0.37 },
-			{ "Talus", 163, 81, 81, 0.98 },
-			{ "Talus", 146, 73, 34, 0.84 },
-			{ "Outcrop", 116, 58, -33, 0.77 },
-			{ "Shale", 101, 36, 91, 0.37 },
-		}
-	do
-		local _, normal, material = g.required(site.x + v[2], site.z + v[3])
-		if normal and material ~= Enum.Material.Water and normal.Y > 0.714 and normal.Y < 0.912 then
-			local rock = stock(v[1], v[2], v[3], v[4], v[5])
-			-- Bury the underside of broad irregular meshes on the steep bank.
-			rock:PivotTo(rock:GetPivot() - V(0, if v[1] == "Outcrop" then 3.4 else 1.3, 0))
-			local direction = math.atan2(v[3], v[2] - 180)
-			for j = -1, 1 do
-				local a = direction + j * 0.087
-				local x, z = 180 + math.cos(a) * (98 + 3 * j), math.sin(a) * (98 + 3 * j)
-				stock(if j == 0 then "Gravel" else "Scree", x, z, v[4] + j * 33, 1.1 + j * 0.23)
+	drum("Intake canopy", at(890, 21, 0), 114, 2, jade, steel, true)
+	drum("Signal", at(890, 22.5, 0), 86, 1, aqua, light)
+	drum("Registry", at(890, 3, 0), 18, 6, ink, metal, true)
+	drum("Hatch", at(890, 6, 0), 14, 1.6, brass, steel, true)
+	-- Toll booths and ticket gate on the west bank.
+	for _, v in { { -92, 77, 90, 40, 21 }, { 68, -64, 44, 28, 28 } } do
+		local x, z, w, d, height = unpack(v)
+		local floor = math.max(
+			y(x - w / 2, z - d / 2),
+			y(x + w / 2, z - d / 2),
+			y(x - w / 2, z + d / 2),
+			y(x + w / 2, z + d / 2)
+		) + 1
+		for _, s in { -1, 1 } do
+			for _, u in { -1, 1 } do
+				pier(x + s * (w / 2 - 4), z + u * (d / 2 - 4), floor + height, 2, 2)
 			end
 		end
+		part("Toll roof", F(x, floor + height, z), w, 2, d, jade, steel, true)
+		pier(x, z, floor, w * 0.35, d * 0.57)
+		part("Kiosk", F(x, floor + 5, z), w * 0.35, 13, d * 0.57, wine, steel, true)
+		part("Glass", F(x, floor + 11, z), w * 0.37, 5, d * 0.59, ink, steel, true)
+		local sign = part("Route", F(x, floor + height - 1, z + d / 2), w, 5, 1, ink, steel, true)
+		lettering(sign, Enum.NormalId.Back, if x < 0 then "SYNDICATE   â€¢   VALET" else "SHAFT 92", pink)
 	end
-	stock("Snag", 71, 60, 13, 1.6)
-	stock("Crate", 44, -17, 14, 1, "solid")
-	stock("Fence", 61, 15, 89, 1, "solid")
-	for j, v in { { 65, 16 }, { 79, -15 }, { 102, -63 }, { 243, 84 }, { 155, 109 }, { 225, -102 }, { 71, 48 } } do
-		stock("Gravel", v[1], v[2], 17 * j, 1.5)
-		for k = 1, 4 do
-			local a = 2 * j + k * 1.7
-			stock("Brush", v[1] + math.sin(a) * 5, v[2] + math.cos(a) * 6, 17 * j, 1 + 0.33 * k)
-		end
-	end
-	stock("Brush", 31, 15, 7, 2)
 	club.Parent = root
 	return club
 end

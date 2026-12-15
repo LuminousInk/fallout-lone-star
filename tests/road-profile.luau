@@ -1,16 +1,16 @@
 local n = require("../strawn-world/WastelandNoise")
 local rb = require("@lune/roblox")
-local b = require("@lune/luau").load(
+local bible = require("@lune/luau").load(
 	require("@lune/fs").readFile("src/shared/WorldBibleCatalog.luau"),
 	{ environment = table.clone(rb) }
 )()
-local slots = require("../fresh/Slots")(b)
+local slots = require("../fresh/Slots")(bible)
 local c = require("../fresh/Plan")(slots)
 local cache = {}
 local function y(x, z)
 	local key = x * 30000 + z
 	if not cache[key] then
-		cache[key] = n.SampleColumn(x, z, 2294, {}, {}, {}, c.biomes).height
+		cache[key] = n.SampleColumn(x, z, c.seed, c.craters, {}, {}, c.biomes).height
 	end
 	return cache[key]
 end

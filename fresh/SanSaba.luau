@@ -108,12 +108,19 @@ return function(root, g, site)
 	cross(b * F(0, 28, 0), 1)
 	-- The Webb road gate opens directly into the clinic courtyard.
 	for _, v in
-		{ { -139, 64, 3, 109 }, { -118, 118, 45, 3 }, { -54, 118, 41, 3 }, { -35, 103, 3, 31 }, { -35, 58, 3, 30 }, {
-			-45,
-			43,
-			22,
-			3,
-		} }
+		{
+			{ -139, 64, 3, 109 },
+			{ -118, 118, 45, 3 },
+			{ -54, 118, 41, 3 },
+			{ -35, 103, 3, 31 },
+			{ -35, 58, 3, 30 },
+			{
+				-45,
+				43,
+				22,
+				3,
+			},
+		}
 	do
 		local cap = support("Court wall", v[1], v[2], v[3], v[4], 6, stone)
 		block("Wall cap", cap, v[3] + 0.7, 0.75, v[4] + 0.7, tile, true, Enum.Material.Brick)
@@ -143,6 +150,116 @@ return function(root, g, site)
 	put("Stump", -112, 135, -15, 1.4)
 	put("Shale", -140, 3, 14, 0.22)
 	put("Snag", -132, 25, 42, 1.4)
+	-- The high irrigation channel follows the southern edge of the old orchard.
+	-- Alternating spans drain into a surviving catch cistern at the eastern end.
+	local waterZ = 318
+	local startX = -462
+	local crown = -math.huge
+	for k = 0, 9 do
+		crown = math.max(crown, ground(startX + 32 * k, waterZ) + 22)
+	end
+	for k = 0, 9 do
+		local x = startX + k * 32
+		local low = ground(x, waterZ) - 2
+		local hi = crown - 0.34 * k
+		block("Aqueduct pier", F(x, (low + hi) / 2, waterZ), 5, hi - low, 8, stone, true)
+		block("Spring course", F(x, hi - 10, waterZ), 6, 2, 9, base, true)
+		if k < 9 then
+			local span = F(x + 16, hi - 0.17, waterZ) * A(0, 0, -0.0106)
+			block("Water course", span, 32.4, 3, 8, stone, true)
+			for _, side in { -1, 1 } do
+				block("Channel lip", span * F(0, 2, side * 3.5), 32.4, 2, 1.25, tile, true, Enum.Material.Brick)
+				block("Haunch", span * F(10 * side, -5, 0) * A(0, 0, -side * 0.82), 13, 4, 7, stone, true)
+			end
+			block("Crown block", span * F(0, -2, 0), 15, 3, 7, trim, true)
+		end
+	end
+	local tank = support("Orchard cistern", -163, 318, 22, 22, 11, stone)
+	disk("Catch basin", tank, 10, 1, trim, true)
+	disk("Standing water", tank * F(0, 0.52, 0), 8.6, 0.18, rgb(56, 94, 85), false, Enum.Material.Glass)
+	-- Dead trees outnumber survivors. Gaps mark the mule track and blight.
+	for row, z in { 252, 270, 302 } do
+		for i, x in { -430, -391, -356, -266, -218, -182 } do
+			if (row * 5 + i) % 7 == 0 then
+				continue
+			end
+			local kind = if i == row or i == 6 then "Oak" elseif (i + row) % 3 == 0 then "Stump" else "Snag"
+			put(
+				kind,
+				x + 3 * math.sin(i * row),
+				z + 2 * math.cos(i),
+				i * 49 + row * 17,
+				1.1 + 0.1 * ((row + i) % 4),
+				"upright"
+			)
+		end
+	end
+	-- Spaced family plots straddle an unobstructed processional path.
+	for _, side in { -1, 1 } do
+		support("Cemetery wall", 283 + side * 53, 39, 2, 94, 4, stone)
+		support("Gatepost", 271 + side * 10, -7, 4, 4, 8, trim)
+		support("Gatepost", 271 + side * 10, 86, 4, 4, 8, trim)
+	end
+	for _, z in { -7, 86 } do
+		support("Low wall", 245, z, 29, 2, 4, stone)
+		support("Low wall", 309, z, 53, 2, 4, stone)
+	end
+	for row = 1, 4 do
+		for col, x in { 243, 255, 290, 305, 320 } do
+			if col == row and row % 2 == 0 then
+				continue
+			end
+			local z = row * 19 - 9 + math.sin(col * row)
+			local head = F(x, ground(x, z), z) * A(0, 0, 0.13 * math.cos(row * col))
+			if (row + col) % 3 == 0 then
+				cross(head * F(0, 1.8, 0), 0.51)
+			else
+				block("Headstone", head * F(0, 1.45, 0), 3.3, 4, 1.3, if row == 1 then trim else base, true)
+			end
+		end
+	end
+	-- Two raised cloister walks rise toward the belfry. Leave the center open
+	-- to the hospice and north gallery. Every threshold has its own short stair.
+	for _, z in { -319, -251 } do
+		local walk = support("Cloister terrace", 315, z, 134, 14, 1, stone)
+		local side = if z == -319 then 1 else -1
+		for i = 0, 6 do
+			local localX = (i - 3) * 21
+			block("Cloister column", walk * F(localX, 5.75, 0), 2.45, 11.5, 2.45, trim, true)
+			block("Abacus", walk * F(localX, 11, 0), 4.5, 1.6, 4.5, stone, true)
+			if i < 6 then
+				local y = ground(315 + localX + 10.5, z + 18 * side)
+				local drop = walk.Y - y + 0.3
+				block(
+					"Terrace approach",
+					walk * F(localX + 10.5, -drop / 2 - 0.3, 12.5 * side) * A(side * math.atan2(drop, 11), 0, 0),
+					13,
+					0.65,
+					math.sqrt(121 + drop * drop) + 0.4,
+					stone,
+					true
+				)
+			end
+		end
+		block("Arcade beam", walk * F(0, 12, 0), 134, 2, 3.6, base, true)
+		for _, k in { -1, 1 } do
+			block(
+				"Clay tiles",
+				walk * F(0, 13, k * 4) * A(0.29 * k, 0, 0),
+				136,
+				1.3,
+				9.4,
+				tile,
+				true,
+				Enum.Material.Brick
+			)
+		end
+	end
+	local basin = support("Font", 348, -284, 17, 17, 0.35, base)
+	disk("Pilgrim basin", basin * F(0, 1, 0), 8, 2, stone, true)
+	disk("Water", basin * F(0, 2, 0), 6.8, 0.15, rgb(75, 104, 88), false, Enum.Material.Glass)
+	disk("Stem", basin * F(0, 4, 0), 1.6, 5, base, true)
+	disk("Upper font", basin * F(0, 6.5, 0), 4, 1.2, trim, true)
 	zone.Parent = root
 	return zone
 end

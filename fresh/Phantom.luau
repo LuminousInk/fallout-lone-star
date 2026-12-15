@@ -7,7 +7,7 @@ local enamel = Color3.fromRGB(57, 83, 77)
 local dark = Color3.fromRGB(49, 55, 54)
 local red = Color3.fromRGB(158, 60, 37)
 
-return function(root, g, site)
+return function(root, g, site, entries)
 	local post = Instance.new("Model")
 	post.Name = "Fort Phantom"
 	local function ground(x, z)
@@ -41,6 +41,209 @@ return function(root, g, site)
 			end
 		end
 		return F(site.x + x, hi + 0.25, site.z + z), hi - lo + 1.4
+	end
+	-- Open-front concrete vaults sit above the highest sampled corner.
+	-- The apron runs to the existing terrain rather than reshaping the slope.
+	local function plate(cf, width, text)
+		local p = part("Unit placard", cf, V(width, 4, 0.45), enamel, metal)
+		local face = Instance.new("SurfaceGui")
+		face.Face = Enum.NormalId.Back
+		face.CanvasSize = Vector2.new(width * 30, 120)
+		face.MaxDistance = 380
+		face.LightInfluence = 0.42
+		face.Parent = p
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.Highway
+		l.TextColor3 = chalk
+		l.TextSize = 78
+		l.Text = text
+		l.Parent = face
+	end
+	local function girder(a, b, w, color)
+		part("Truss", CFrame.lookAt((a + b) / 2, b), V(w, w, (b - a).Magnitude), color, metal)
+	end
+	local function array(cf)
+		-- Two heavy piers carry the steel screen above the eastern cliff.
+		local base = cf * F(0, 31, 0)
+		for _, s in { -1, 1 } do
+			part("Array pedestal", base * F(s * 35, 29, 0), V(13, 59, 24), sand, concrete, true)
+			part("Pivot bearing", base * F(s * 35, 60, 0), V(16, 19, 19), dark, metal, true, Enum.PartType.Cylinder)
+			girder(base * V(s * 65, 0, -32), base * V(s * 35, 50, -6), 3, enamel)
+			girder(base * V(s * 65, 0, 32), base * V(s * 35, 50, 6), 3, enamel)
+			girder(base * V(s * 35, 3, 0), base * V(-s * 35, 52, 0), 2, enamel)
+		end
+		local panel = base * F(0, 62, 5) * A(-0.26, 0, 0)
+		part("Bearing rail", panel, V(148, 5, 8), dark, metal, true)
+		-- Faceted long-range reflector with a split lower corner and a ribbed back.
+		for i = -4, 4 do
+			local x = i * 16
+			local bay = panel * F(x, 0, x * x / 480 + 4) * A(0, -x / 240, 0)
+			local height = if i == -4 then 43 elseif math.abs(i) == 4 then 62 else 78
+			local section = bay * F(0, if i == -4 then 10 else 0, 0)
+			part(
+				"Reflector",
+				section,
+				V(16.3, height, 1.1),
+				if i % 3 == 0 then enamel else dark,
+				Enum.Material.DiamondPlate,
+				true
+			)
+			part("Rib", section * F(-7.5, 0, 0), V(1.1, height, 2), sand, metal)
+			part(
+				"Warning stripe",
+				section * F(0, height / 2 - 2, 0.65),
+				V(16, 4, 0.3),
+				if i % 2 == 0 then red else chalk,
+				metal
+			)
+			girder(bay * V(0, 0, -4), section * V(0, height / 2, -1), 1.1, sand)
+		end
+		for _, s in { -1, 1 } do
+			girder(panel * V(s * 48, -30, 9), panel * V(0, 0, 42), 1.1, chalk)
+			girder(panel * V(s * 48, 30, 9), panel * V(0, 0, 42), 1.1, chalk)
+			part("Beacon", panel * F(s * 48, 40, 9), V(2, 3, 2), red, Enum.Material.Neon)
+		end
+		part("Receiver", panel * F(0, 0, 42), V(10, 6, 6), red, metal, true)
+	end
+	local function furnish(cf, id, x, z, yaw, scale, mode)
+		local p = cf * F(x, 0, z) * A(0, math.rad(yaw), 0)
+		local m = g.put(post, id, p.X, p.Z, 0, scale, mode)
+		m:PivotTo(p)
+	end
+	local function vault(e)
+		local _, _, sx, sz, w, d, h, yaw, name = table.unpack(e)
+		local origin = F(site.x + sx, 0, site.z + sz) * A(0, math.rad(yaw), 0)
+		local lo, hi = math.huge, -math.huge
+		for i = -2, 2 do
+			for j = -2, 2 do
+				local pos = origin * V(i * w / 4, 0, j * d / 4)
+				local y = g.required(pos.X, pos.Z).Y
+				lo, hi = math.min(lo, y), math.max(hi, y)
+			end
+		end
+		local cf = origin + V(0, hi + 0.4, 0)
+		local height = if name == "BIG EAR" then 32 else h
+		local wall = height - 4
+		local depth = hi - lo + 1.6
+		local opening = if w >= 120 then 24 else 14
+		local wing = (w - 16 - opening) / 2
+		local umber = Color3.fromRGB(126, 111, 84)
+		part("Raft", cf * F(0, -depth / 2, 0), V(w, depth, d), sand, concrete, true)
+		part("Back", cf * F(0, wall / 2, -d / 2 + 3), V(w - 12, wall, 6), umber, concrete, true)
+		if name == "RELAY" then
+			-- Split roof at the scar. The dropped panel remains attached at its high edge.
+			part("Broken cap", cf * F(-11, wall + 2, 0), V(w - 32, 4, d + 2), umber, concrete, true)
+			local run = 25
+			local rise = wall + 3
+			part(
+				"Dropped slab",
+				cf * F(5 + run / 2, rise / 2, 0) * A(0, 0, -math.atan2(rise, run)),
+				V(math.sqrt(run * run + rise * rise), 2, 24),
+				sand,
+				concrete,
+				true
+			)
+			furnish(cf, "Drum", -16, -12, 0, 1)
+			furnish(cf, "Crate", -17, -6, 13, 1, "solid")
+		else
+			part("Cap", cf * F(0, wall + 2, 0), V(w - 10, 4, d + 2), umber, concrete, true)
+			part("Packed roof", cf * F(0, wall + 4, 0), V(w - 20, 1.4, d - 7), sand, Enum.Material.Ground, true)
+		end
+		for _, side in { -1, 1 } do
+			local xw = side * (wing + opening) / 2
+			local front = cf * F(xw, 0, d / 2 - 4)
+			part(
+				"Vault shoulder",
+				cf * F(side * (w / 2 - 8), wall / 2, 0) * A(0, 0, side * 0.23),
+				V(9, wall + 2, d),
+				umber,
+				concrete,
+				true
+			)
+			part("Return", front * F(0, wall / 2, 0), V(wing, wall, 7), sand, concrete, true)
+			part("Louver", front * F(0, wall * 0.64, 3.6), V(wing * 0.72, 2, 0.55), dark, metal)
+			part("Hood", front * F(0, wall * 0.64 + 1.6, 4), V(wing * 0.77, 0.8, 3), umber, concrete, true)
+			part("Portal edge", cf * F(side * (opening / 2 + 1), 5, d / 2), V(1.6, 10, 1), red, metal)
+		end
+		if wall > 12 then
+			part("Lintel", cf * F(0, wall - 7, d / 2 - 4), V(opening, 14, 7), sand, concrete, true)
+		end
+		plate(cf * F(0, wall + 1.5, d / 2 + 1.3), math.min(38, w * 0.5), name)
+		local toe = cf * V(0, 0, d / 2 + 14)
+		local rise = cf.Position.Y - g.required(toe.X, toe.Z).Y + 0.22
+		local slope = math.atan2(rise, 14)
+		part(
+			"Threshold",
+			cf * F(0, -rise / 2, d / 2 + 7) * A(slope, 0, 0) * F(0, -0.6, 0),
+			V(opening, 1.2, math.sqrt(196 + rise * rise) + 0.3),
+			sand,
+			concrete,
+			true
+		)
+		if name == "BIG EAR" then
+			array(cf)
+			for _, side in { -1, 1 } do
+				for i = -1, 1 do
+					part("Load pier", cf * F(35 * side, wall / 2, i * 25), V(6, wall, 6), umber, concrete, true)
+				end
+				furnish(cf, "Stop", side * 50, -26, 0, 1, "solid")
+			end
+			furnish(cf, "Sentry", -24, -14, 0, 1.35, "upright")
+		elseif name == "BAND 4" then
+			for i = -2, 2 do
+				local m = cf * F(i * 23, height, -7)
+				part("Listening mast", m * F(0, 17, 0), V(0.9, 34, 0.9), dark, metal, true)
+				for j = 1, 3 do
+					part("Yagi", m * F(0, 20 + 4 * j, 0), V(16 - j * 2, 0.65, 0.65), chalk, metal)
+				end
+			end
+		elseif name == "COLE HALL" then
+			for _, x in { -28, 28 } do
+				for i = 0, 2 do
+					furnish(cf, "Bench", x, 14 - i * 13, 180, 1.5, "solid")
+				end
+			end
+			part("Briefing board", cf * F(0, 9, -d / 2 + 6), V(42, 12, 1), enamel, metal, true)
+			part("Observation band", cf * F(0, height + 4, 0), V(65, 8, 24), dark, metal, true)
+			part("Command overhang", cf * F(0, height + 9, 0), V(75, 2, 30), sand, concrete, true)
+			for k = -2, 2 do
+				part("Mullion", cf * F(k * 14, height + 4, 12), V(1, 8, 1), sand, metal)
+			end
+		elseif name == "CONTROL" then
+			furnish(cf, "Scrapper", 12, -8, 0, 1.05, "upright")
+			furnish(cf, "Bench", -12, -7, 0, 1.35, "solid")
+			part("Roof vent", cf * F(0, height + 4, -6), V(35, 8, 10), enamel, metal, true)
+			part("Vent cap", cf * F(0, height + 8, -6), V(40, 1.5, 13), sand, concrete, true)
+		elseif name == "TAPE ARCHIVE" then
+			for i = -2, 2 do
+				if i == 0 then
+					continue
+				end
+				local x = i * 15
+				part("Archive rack", cf * F(x, 4, -3), V(5, 8, 32), enamel, metal, true)
+				part("Rack crown", cf * F(x, 8, -3), V(6, 1, 33), dark, metal, true)
+			end
+		elseif name == "RESERVE" then
+			for i = 1, 4 do
+				furnish(cf, "Crate", 11 + i * 8, -9, i * 7, 1.5, "solid")
+			end
+			furnish(cf, "Van", -25, 1, 74, 1, "solid")
+		elseif name == "SOUTH" then
+			furnish(cf, "Pickup", 28, 0, 83, 0.9, "solid")
+			furnish(cf, "Sentry", -14, 10, 0, 1.2, "upright")
+		elseif name == "WEST" then
+			furnish(cf, "Bench", -17, 4, 87, 1.2, "solid")
+			furnish(cf, "Drum", 16, -4, 0, 1)
+			part("Duct", cf * F(w * 0.21, height + 2, -d * 0.24), V(10, 5, 10), enamel, oxide, true)
+		end
+	end
+	for _, e in entries or {} do
+		if e[2] == "phantom" then
+			vault(e)
+			task.wait()
+		end
 	end
 	local function dome(x, z, r, h, number)
 		local cf, depth = footing(x, z, r)

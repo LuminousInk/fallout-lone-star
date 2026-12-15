@@ -8,14 +8,14 @@ return function(b)
 	-- Salvage row on the north side of the strip, with separate inspection bays.
 	b.hall("warehouse", -432, -128, 96, 64, 23, 5)
 	b.hall("canopy", -320, -80, 80, 48, 17, -4)
-	b.hall("diner", -224, -64, 64, 32, 14, -6)
+	b.hall("custom", -198, -62, 34, 33, 67, 0)
 	b.tower("watch", -382, -51, 14, 48)
 	b.tower("tank", -498, -59, 18, 29)
 	b.wall(-505, -163, -503, -85, 7)
 	b.path(-473, -57, -455, -15, 13)
 	-- Awning covered starting boxes opposite the tire stalls.
-	b.hall("canopy", -336, 48, 112, 48, 16, 180)
-	b.hall("works", -464, 96, 80, 64, 22, 91)
+	b.hall("custom", -331, 47, 118, 43, 40, 180)
+	b.hall("canopy", -464, 96, 80, 64, 22, 91)
 	b.hall("motel", -336, 160, 112, 48, 25, 177)
 	b.tower("watch", -211, 142, 17, 59)
 	b.path(-460, 8, -455, 40, 11)
@@ -23,26 +23,26 @@ return function(b)
 	b.wall(-386, 191, -284, 198, 6)
 
 	-- Trailer shops and a second line of rooms on the route toward the Sink.
-	b.hall("barracks", -448, 272, 96, 32, 15, 9)
+	b.hall("diner", -464, 272, 80, 48, 15, 9)
 	b.hall("warehouse", -448, 384, 112, 64, 24, 175)
-	b.hall("canopy", -304, 272, 96, 48, 18, -4)
-	b.hall("works", -224, 384, 96, 64, 24, -176)
+	b.hall("custom", -330, 263, 157, 67, 24, 0)
+	b.hall("canopy", -224, 384, 96, 64, 19, -176)
 	b.hall("diner", -144, 240, 64, 48, 15, -7)
-	b.tower("silo", -346, 396, 24, 32)
+	b.tower("watch", -346, 396, 18, 40)
 	b.path(-475, 323, -81, 311, 18)
 	b.path(-412, 191, -414, 322, 16)
 	b.path(-223, 326, -227, 194, 14)
 	b.wall(-497, 430, -377, 423, 7)
 
 	-- Inbound dormitory and night pits between the two northbound roads.
-	b.hall("barracks", -112, -336, 96, 32, 15, 1)
+	b.hall("canopy", -112, -336, 96, 32, 15, 1)
 	b.hall("canopy", -80, -256, 64, 32, 18, 175)
 	b.tower("watch", -13, -323, 18, 36)
 	b.path(-158, -297, 37, -294, 12)
 	-- The motel court bends around the highway, clear of the garage canopy.
-	b.hall("motel", 224, -368, 128, 48, 27, 5)
-	b.hall("motel", 384, -352, 128, 48, 27, -8)
-	b.hall("arcade", 464, -240, 96, 48, 19, -86)
+	b.hall("custom", 308, -383, 132, 39, 78, 0)
+	b.hall("motel", 182, -368, 96, 48, 24, 5)
+	b.hall("canopy", 464, -240, 96, 48, 19, -86)
 	b.hall("diner", 288, -192, 96, 48, 16, 176)
 	b.hall("canopy", 192, -240, 64, 48, 17, 92)
 	b.tower("tank", 490, -368, 27, 39)
@@ -52,7 +52,7 @@ return function(b)
 	b.wall(173, -416, 421, -417, 7)
 
 	-- An observation shack marks the rocky edge beyond the market.
-	b.hall("barracks", 144, 272, 80, 48, 17, -12)
+	b.hall("diner", 144, 272, 80, 48, 17, -12)
 	b.hall("warehouse", 80, 384, 96, 64, 23, 172)
 	b.tower("watch", 217, 346, 19, 52)
 	b.path(-61, 323, 195, 325, 14)
@@ -68,19 +68,13 @@ return function(b)
 			{ "Brush", 436, -170, 0, 1.2, "scatter" },
 			{ "Brush", 439, -177, 25, 0.93, "scatter" },
 			{ "Lamp", -436, -57, 95, 1 },
-			{ "Van", -441, -26, -66, 1, "solid" },
 			{ "Crate", -364, -47, 17, 1.2 },
-			{ "Drum", -305, -48, 5, 0.95 },
-			{ "Pole", -260, -36, 0, 1, "scatter" },
 			{ "Sign", -205, -32, -23, 1.12 },
-			{ "Sedan", -419, -26, 83, 0.98, "solid" },
-			{ "Taxi", -351, 0, -64, 0.94, "solid" },
 			{ "Bin", -263, 123, 40, 0.49 },
 			{ "Lamp", -292, 92, 1, 0.93 },
 			{ "Bench", -362, 118, 179, 1 },
 			{ "Van", -445, 309, 74, 0.89, "solid" },
 			{ "Crate", -332, 315, 5, 1.24 },
-			{ "Fence", -357, 263, 87, 1 },
 			{ "Log", -274, 223, 102, 1 },
 			{ "Pole", -481, 334, 0, 1, "scatter" },
 			{ "Stump", -168, 341, 0, 1 },
@@ -90,14 +84,12 @@ return function(b)
 			{ "Snag", -142, -268, 30, 1.24, "scatter" },
 			{ "Stop", 168, -320, 15, 0.92 },
 			{ "Taxi", 215, -300, 71, 0.95, "solid" },
-			{ "Van", 377, -291, 102, 1, "solid" },
 			{ "Lamp", 324, -300, 0, 1 },
 			{ "Bench", 310, -232, 178, 0.81 },
 			{ "Drum", 224, -232, 0, 1 },
 			{ "Bin", 431, -175, 19, 0.46 },
 			{ "Pole", 386, -200, 30, 1, "scatter" },
 			{ "Sign", 216, -104, 29, 1.28 },
-			{ "Rock", 185, 211, 6, 0.22 },
 			{ "Van", 76, 337, 84, 0.98, "solid" },
 			{ "Lamp", 157, 316, 15, 0.84 },
 		}
