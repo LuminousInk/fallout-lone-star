@@ -19,6 +19,20 @@ def mesh(name,pts,faces,col):
  obj=bpy.data.objects.new(name,data)
  scene.collection.objects.link(obj)
  return obj
+cf=info['engine']
+basis=Matrix(((1,0,0),(0,0,-1),(0,1,0)))
+rotation=basis@Matrix((cf[3:6],cf[6:9],cf[9:12]))@basis.transposed()
+bpy.ops.import_scene.gltf(filepath=os.path.abspath('build/Fusion.glb'))
+engine=next(o for o in scene.objects if o.type=='MESH')
+points=[engine.matrix_world@v.co for v in engine.data.vertices]
+mid=(Vector(map(min,zip(*points)))+Vector(map(max,zip(*points))))/2
+scale=96/engine.dimensions.y
+engine.matrix_world=Matrix.Identity(4)
+for v,pt in zip(engine.data.vertices,points):
+ v.co=rotation@((pt-mid)*scale)+basis@Vector(cf[:3])
+engine.data.materials.clear()
+engine.data.materials.append(material((.77,.39,.16)))
+engine.data.update()
 groups={}
 for cf,size,col,cylinder,name in info['parts']:
  if os.getenv("CUT") and name in {"Roof","Monitor","Rooflight","Roof pitch","Clerestory","Glass","Flue","Flue crown"}:continue
@@ -69,7 +83,7 @@ cam=bpy.context.object
 scene.camera=cam
 cam.data.type='ORTHO'
 cam.data.clip_end=4000
-shots={'Inside':((-14,102,1200),(-14,103,0),596),'Boneyard':((115,-1060,725),(0,29,8),796),'Plan':((0,-.1,1200),(0,0,0),915),'No6':((104,-243,107),(11,105,12),251)}
+shots={'Mainline':((72,-1070,803),(0,-36,8),1030),'Watch':((-345,-220,146),(-150,-14,26),325),'Fusion':((122,-88,62),(11,86,15),172),'Inside':((-14,102,1200),(-14,103,0),596),'Boneyard':((115,-1060,725),(0,29,8),796),'Plan':((0,-.1,1200),(0,0,0),915),'No6':((104,-243,107),(11,105,12),251)}
 for name in os.getenv("SHOTS","Boneyard").split(','):
  pos,target,span=shots[name]
  cam.location=pos

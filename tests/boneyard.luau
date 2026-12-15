@@ -43,7 +43,11 @@ for _, r in scene.home do
 	if r[6] == "building" or r[6] == "solid" then
 		table.insert(
 			walls,
-			{ rb.CFrame.new(r[2], 0, r[3]) * rb.CFrame.Angles(0, math.rad(r[4]), 0), bank[r[1]]:GetAttribute("Span") * r[5], r[1] }
+			{
+				rb.CFrame.new(r[2], 0, r[3]) * rb.CFrame.Angles(0, math.rad(r[4]), 0),
+				bank[r[1]]:GetAttribute("Span") * r[5],
+				r[1],
+			}
 		)
 	end
 end
@@ -86,3 +90,24 @@ for x = -260, 260, 16 do
 	h = math.max(h, peak)
 end
 print("North ridge peak", h)
+
+local lookout = yard["Crane lookout"]
+assert(lookout.Climb:IsA("TrussPart") and lookout.Climb.CanCollide)
+local walk = lookout.Catwalk
+local deck = lookout["Lookout deck"]
+assert(walk.CanCollide and deck.CanCollide and math.abs(deck.CFrame.Position.Y - walk.CFrame.Position.Y) < 0.01)
+assert(walk.CFrame.Position.X + walk.Size.X / 2 >= deck.CFrame.Position.X - deck.Size.Y / 2)
+local spans = {}
+for _, p in yard["Rail network"]:GetChildren() do
+	if p.Name == "Ballast" then
+		assert(p.CFrame.Position.Z > -224, "Rail behind shed")
+		if math.abs(p.CFrame.Position.X) > 600 then
+			assert(math.abs(p.CFrame.LookVector.Y) < 0.0501, "Excess mainline grade")
+			spans[math.floor(p.CFrame.Position.X / 16)] = true
+		end
+	end
+end
+for i = 38, 511 do
+	assert(spans[i] and spans[-i - 1], "Missing mainline span")
+end
+print("Mainline reaches both edges, crane deck connected")

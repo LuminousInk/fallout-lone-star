@@ -1,3 +1,4 @@
+local mainline = require(script.Parent.Mainline)
 local services = script.Parent.Parent
 local Players = game:GetService("Players")
 Players.CharacterAutoLoads = false
@@ -26,7 +27,7 @@ local function tile(x, z)
 	c.minChunkX, c.maxChunkX, c.minChunkZ, c.maxChunkZ = x, x, z, z
 	terrain.BuildRegion(c)
 	built[key] = true
-	ground.dress(root, x, z)
+	ground.dress(root, x, z, mainline)
 	if os.clock() - budget >= 0.01 then
 		task.wait()
 		budget = os.clock()

@@ -8,11 +8,23 @@ for _, p in yard:GetDescendants() do
 	if not p:IsA("BasePart") then
 		continue
 	end
+	if p.Parent.Name == "Locomotive_No_6" then
+		if p.Name == "Spine" then
+			data.engine = { (p.CFrame * rb.CFrame.new(0, 11.3, 0)):GetComponents() }
+		end
+		continue
+	end
 	local s, c = p.Size, p.Color
 	local cf = p.CFrame
 	table.insert(
 		data.parts,
-		{ { cf:GetComponents() }, { s.X, s.Y, s.Z }, { c.R, c.G, c.B }, p.Shape == rb.Enum.PartType.Cylinder, p.Name }
+		{
+			{ cf:GetComponents() },
+			{ s.X, s.Y, s.Z },
+			{ c.R, c.G, c.B },
+			p:IsA("Part") and p.Shape == rb.Enum.PartType.Cylinder,
+			p.Name,
+		}
 	)
 end
 for z = -1008, 912, 8 do

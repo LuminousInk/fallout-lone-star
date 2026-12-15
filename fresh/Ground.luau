@@ -64,12 +64,13 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	model.Parent = parent
 	return model, basis, size
 end
-local function dress(root, cx, cz)
+local function dress(root, cx, cz, mainline)
 	local random = Random.new(2181 + (cx + 64) * 128 + cz)
 	for i = 1, 9 do
 		local x, z = cx * 128 + random:NextNumber(6, 122), cz * 128 + random:NextNumber(6, 122)
 		if
-			(x / 365) ^ 2 + (z / 309) ^ 2 < 1
+			(math.abs(x) >= 340 and math.abs(z - mainline(x)) < 16)
+			or (x / 365) ^ 2 + (z / 309) ^ 2 < 1
 			or (math.abs(x) < 550 and math.abs(z) < 510 and (math.abs(z) < 22 or math.abs(x) < 22))
 			or (x - 3960) ^ 2 + (z - 1980) ^ 2 < 110 ^ 2
 		then
