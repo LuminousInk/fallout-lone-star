@@ -67,6 +67,7 @@ return function(root, g, site)
 		return high
 	end
 	local deck = slab(87, -67, 114, 102, 3.6)
+	zone:SetAttribute("DeckY", deck)
 	local function at(x, y, z)
 		return F(x, deck + y, z)
 	end
@@ -115,10 +116,71 @@ return function(root, g, site)
 		Enum.Material.DiamondPlate
 	)
 	for _, x in { 46, 60 } do
-		block("Safety line", ramp * F(x - 53, 0.025, 0), 0.6, 0.05, 26, yellow, false)
+		local length = math.sqrt(26 ^ 2 + rise ^ 2)
+		block("Safety line", ramp * F(x - 53, 0.04, 0), 0.6, 0.05, length, yellow, false)
+		block("Curb", ramp * F((x - 53) * 1.05, 0.23, 0), 0.32, 0.5, length, rust, true, steel)
+	end
+	-- The faded amber pickup route continues through the half-open west shutter.
+	local function strip(x, y, z, angle, range)
+		local frame = at(x, y, z) * A(angle, 0, 0)
+		block("Fluorescent trough", frame, 11, 0.65, 2.4, iron, false, steel)
+		local diffuser = block(
+			"Prismatic glass",
+			frame * F(0, -0.42, 0),
+			9.8,
+			0.32,
+			1.6,
+			rgb(255, 214, 148),
+			false,
+			Enum.Material.Neon
+		)
+		local lamp = Instance.new("SurfaceLight")
+		lamp.Face = Enum.NormalId.Bottom
+		lamp.Color = rgb(255, 207, 142)
+		lamp.Angle = 128
+		lamp.Range = range
+		lamp.Brightness = 2.4
+		lamp.Parent = diffuser
+	end
+	strip(53, 17, -16, 0.07, 30)
+	strip(121, 17, -16, 0.07, 28)
+	for _, x in { 45, 74, 101 } do
+		for _, dx in { -4, 4 } do
+			block("Rod", at(x + dx, 24.6, -71), 0.22, 9.8, 0.22, iron, false)
+		end
+		strip(x, 19.8, -71, 0, 34)
+	end
+	for i, x in { 53, 87, 121 } do
+		local enamel =
+			block("Bay legend", at(x, 15.9, -7.6), 21, 4.1, 0.45, if i == 2 then rust else iron, false, steel)
+		letter(
+			enamel,
+			({ "01   /   PICKUP", "02   /   CLOSED", "03   /   FREIGHT" })[i],
+			if i == 2 then trim else yellow
+		)
+	end
+	for _, x in { 41, 64 } do
+		block("Sill paint", at(x, 0.035, -34), 0.56, 0.06, 35, yellow, false)
+	end
+	-- Use the sampled dock datum for the abandoned returns station.
+	for _, item in
+		{
+			{ "Bench", 36, -21, 3, 0.84 },
+			{ "Mail", 69, -23, 10, 1 },
+			{ "Crate", 77, -20, -7, 1.1 },
+			{ "Drum", 100, -23, 14, 0.96 },
+			{ "Drum", 104, -24, -6, 0.92 },
+			{ "Crate", 135, -22, -3, 1.17 },
+		}
+	do
+		local key, x, z, yaw, scale = table.unpack(item)
+		local prop = put(key, x, z, yaw, scale, "solid")
+		prop:PivotTo(F(site.x + x, deck, site.z + z) * A(0, math.rad(yaw), 0))
 	end
 	-- Reuse stock freight above the slab. Keep the two end aisles clear.
 	for _, x in { 60, 87, 114 } do
+		local tag = block("Shelf index", at(x, 10, -54.2), 10, 2.35, 0.55, yellow, false)
+		letter(tag, if x == 60 then "A   /   01" elseif x == 87 then "B   /   02" else "C   /   03", iron)
 		for _, y in { 1, 10 } do
 			block("Picking rack", at(x, y, -79), 10, 1, 49, blue, true)
 		end

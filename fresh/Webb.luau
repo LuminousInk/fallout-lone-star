@@ -221,20 +221,51 @@ return function(root, g, site)
 		box("Three", base * F(-42, y, -39.95), 7, 1.6, 0.25, chalk, false)
 	end
 	box("Three", base * F(-44.7, 11, -39.95), 1.6, 9, 0.25, chalk, false)
-	-- A weathered row of concrete apron panels bridges the short rise to the threshold.
-	for i = 1, 5 do
-		local x = -82 + (i - 3) * 16
-		local front = h(x, -32) + 0.18
-		local rise = base.Y - front
-		local a = math.atan2(rise, 54)
-		local length = math.sqrt(rise ^ 2 + 54 ^ 2)
-		local cf = F(site.x + x, (base.Y + front) / 2, site.z - 5) * A(-a, 0, 0)
-		box("Apron", cf * F(0, -0.7, 0), 15.96, 1.4, length, if i == 2 then olive else ash, true, concrete)
-		box("Threshold", cf * F(0, 0.05, 16), 2, 0.1, 11, chalk, false)
-		if i == 3 then
-			for _, z in { -18, -6, 6 } do
-				box("Centerline", cf * F(0, 0.05, z), 0.65, 0.1, 7, stripe, false)
+	-- Fit three courses of apron panels over the existing hump. The inner
+	-- edges share elevations across the wheel path and meet the hangar slab.
+	local seams = {}
+	for i = 0, 3 do
+		local z = -32 + i * 18
+		local crest = -math.huge
+		for u = -12, 12, 4 do
+			crest = math.max(crest, h(-82 + u, z))
+		end
+		seams[i] = if i == 3 then base.Y else crest + (if i == 0 then 0.15 else 0.59)
+	end
+	for lane = -2, 2 do
+		local x = -82 + lane * 16
+		local y0 = if lane == 0 then seams[0] else h(x, -32) + 0.15
+		for j = 1, 3 do
+			local z = -41 + j * 18
+			local y1 = seams[j]
+			if math.abs(lane) == 2 and j < 3 then
+				y1 = math.max(y1, h(x, z + 9) + 0.26)
 			end
+			local rise = y1 - y0
+			local cf = F(site.x + x, (y0 + y1) / 2, site.z + z) * A(-math.atan2(rise, 18), 0, 0)
+			local depth = 1.25
+			for _, dx in { -7, 0, 7 } do
+				for _, dz in { -9, 0, 9 } do
+					depth = math.max(depth, y0 + rise * (dz + 9) / 18 - h(x + dx, z + dz) + 0.45)
+				end
+			end
+			box(
+				"Apron",
+				cf * F(0, -depth / 2, 0),
+				15.98,
+				depth,
+				math.sqrt(rise ^ 2 + 324) + 0.04,
+				if lane == -1 and j ~= 2 then olive else ash,
+				true,
+				concrete
+			)
+			if j == 3 then
+				box("Threshold", cf * F(0, 0.05, -1), 2, 0.1, 11, chalk, false)
+			end
+			if lane == 0 then
+				box("Centerline", cf * F(0, 0.05, 0), 0.65, 0.1, 8, stripe, false)
+			end
+			y0 = y1
 		end
 	end
 	-- Crash-rescue station. A covered service lane beside two foam vessels.
@@ -348,7 +379,50 @@ return function(root, g, site)
 	place("Lamp", -127, 9, 45, 0.92, "upright")
 	place("Fence", -37, 9, 14, 1)
 	place("Fence", -30, 6, 28, 1)
-	-- Freight still staged on the raised flight floor, outside the central drive lane.
+	-- The overhaul rig and test benches share the slab datum with the old freight.
+	-- Stay outside both yellow guides so the open throat remains a drive lane.
+	local weather = Enum.Material.CorrodedMetal
+	local function taskLight(cf, color)
+		local lens = box("Strip light", cf, 11, 0.35, 1.35, color, false, Enum.Material.Neon)
+		local lamp = Instance.new("SurfaceLight")
+		lamp.Face = Enum.NormalId.Bottom
+		lamp.Angle = 123
+		lamp.Range = 33
+		lamp.Brightness = 2.2
+		lamp.Color = color
+		lamp.Parent = lens
+	end
+	local hoist = base * F(-35, 0, -16)
+	for _, s in { -1, 1 } do
+		local x = s * 12
+		box("Gantry shoe", hoist * F(x, 0.5, 0), 3.5, 1, 13, iron, true, ribbed)
+		box("Upright", hoist * F(x, 10, 0), 1.8, 19, 2, rust, true, weather)
+		box("Hazard paint", hoist * F(x, 4, -1.04), 1.8, 4, 0.12, stripe, false)
+		box("Knee brace", hoist * F(x - s * 2, 17, 0) * A(0, 0, s * pi / 4), 1, 6, 1, iron, false)
+		box("Lift strap", hoist * F(0, 14, s * 3), 0.38, 8, 0.8, iron, false)
+	end
+	box("Travel beam", hoist * F(0, 20, 0), 28, 2, 2, rescue, true, weather)
+	box("Carriage", hoist * F(0, 18.4, 0), 5, 2, 8, stripe, true)
+	taskLight(hoist * F(0, 17.2, 0), Color3.fromRGB(255, 195, 125))
+	-- A stripped nacelle on slings. Inset vanes face the open hangar door.
+	local engine = hoist * F(0, 7, 0)
+	local function casing(z, length, diameter, color, material)
+		box("Nacelle", engine * F(0, 0, z) * A(0, pi / 2, 0), length, diameter, diameter, color, true, material, true)
+	end
+	casing(0, 11, 10, olive, weather)
+	casing(-5, 1.4, 10.5, ash, steel)
+	casing(-5.8, 0.3, 9.2, iron, steel)
+	for i = 0, 4 do
+		box("Fan", engine * F(0, 0, -6) * A(0, 0, i * pi / 5), 8.6, 0.5, 0.26, ash, false, steel)
+	end
+	casing(-6.2, 1.2, 2.6, stripe, steel)
+	for _, z in { -9, 21 } do
+		local rack = base * F(48, 0, z)
+		box("Workbench", rack * F(0, 2, 0), 5, 4, 13, olive, true, weather)
+		box("Bench top", rack * F(0, 4.15, 0), 5.6, 0.3, 14, ash, true, ribbed)
+		box("Light arm", rack * F(-1.5, 12, 0), 15, 0.75, 1.6, iron, false)
+		taskLight(rack * F(-2, 11.48, 0) * A(0, pi / 2, 0), Color3.fromRGB(182, 215, 239))
+	end
 	for _, v in
 		{
 			{ "Van", -32, 14, 159, 1.12 },
@@ -359,6 +433,10 @@ return function(root, g, site)
 			{ "Bench", 43, -8, -89, 1.2 },
 			{ "Pump", 42, 23, 90, 3 },
 			{ "Crate", 41, 11, 7, 1.35 },
+			{ "Scrapper", 39, -22, -101, 1.24 },
+			{ "Drum", 32, -25, 9, 0.86 },
+			{ "Crate", -45, -29, 17, 0.93 },
+			{ "Bench", -48, 10, 83, 1.07 },
 		}
 	do
 		local prop = place(v[1], v[2] - 82, v[3] + 61, v[4], v[5], "solid")

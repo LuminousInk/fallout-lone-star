@@ -30,6 +30,7 @@ Factory outlets and industrial ruins beside the rail spur.
 
 | View | View |
 |---|---|
+| [![Dock](Apron-Dock.jpg)](Apron-Dock.jpg) | [![Racks](Apron-Racks.jpg)](Apron-Racks.jpg) |
 | [![Wattz Distribution — Guide Outlet](Guide-Outlet.jpg)](Guide-Outlet.jpg) | [![Wattz Distribution — Studio Wattz Outlet](Studio-Wattz-Outlet.jpg)](Studio-Wattz-Outlet.jpg) |
 | [![Wattz Distribution — Wattz Ruins](Wattz-Ruins.jpg)](Wattz-Ruins.jpg) | [![Wattz Distribution — Studio Wattz](Studio-Wattz.jpg)](Studio-Wattz.jpg) |
 
@@ -39,6 +40,7 @@ Hangars, runway and abandoned airframes.
 
 | View | View |
 |---|---|
+| [![Hangar](Apron-Hangar.jpg)](Apron-Hangar.jpg) | [![Workshop](Apron-Workshop.jpg)](Apron-Workshop.jpg) |
 | [![Webb Airfield — Guide WebbEast](Guide-WebbEast.jpg)](Guide-WebbEast.jpg) | [![Webb Airfield — Guide WebbWest](Guide-WebbWest.jpg)](Guide-WebbWest.jpg) |
 | [![Webb Airfield — Studio Webb](Studio-Webb.jpg)](Studio-Webb.jpg) | [![Webb Airfield — Studio Hangar](Studio-Hangar.jpg)](Studio-Hangar.jpg) |
 
