@@ -30,6 +30,8 @@ Factory outlets and industrial ruins beside the rail spur.
 
 | View | View |
 |---|---|
+| [![Dock 01 approach](Wattz-Ramp-QA.jpg)](Wattz-Ramp-QA.jpg) | [![Inside the loading bay](Wattz-Dock-QA.jpg)](Wattz-Dock-QA.jpg) |
+| [![Freight directions](Wattz-Sign-QA.jpg)](Wattz-Sign-QA.jpg) | [![Outlet platform](Wattz-Spur-QA.jpg)](Wattz-Spur-QA.jpg) |
 | [![Dock](Apron-Dock.jpg)](Apron-Dock.jpg) | [![Racks](Apron-Racks.jpg)](Apron-Racks.jpg) |
 | [![Wattz Distribution — Guide Outlet](Guide-Outlet.jpg)](Guide-Outlet.jpg) | [![Wattz Distribution — Studio Wattz Outlet](Studio-Wattz-Outlet.jpg)](Studio-Wattz-Outlet.jpg) |
 | [![Wattz Distribution — Wattz Ruins](Wattz-Ruins.jpg)](Wattz-Ruins.jpg) | [![Wattz Distribution — Studio Wattz](Studio-Wattz.jpg)](Studio-Wattz.jpg) |

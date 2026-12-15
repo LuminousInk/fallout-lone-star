@@ -55,7 +55,7 @@ return function(root, g, site)
 		block("Pier", F(x, (y + top - 1) / 2, z), size, top - y + 1, size, rust, true, steel)
 		block("Boot", F(x, y + 0.5, z), size + 1.5, 3, size + 1.5, iron, true, stone)
 	end
-	local function slab(x, z, w, d, h)
+	local function slab(x, z, w, d, h, drivable)
 		local low, high = math.huge, -math.huge
 		for i = -2, 2 do
 			for j = -2, 2 do
@@ -63,10 +63,13 @@ return function(root, g, site)
 				low, high = math.min(low, y - 0.8), math.max(high, y + h)
 			end
 		end
-		block("Foundation", F(x, (high + low) / 2, z), w, high - low, d, plaster, true, stone)
+		local floor = block("Foundation", F(x, (high + low) / 2, z), w, high - low, d, plaster, true, stone)
+		if drivable then
+			floor:AddTag("CountyDeck")
+		end
 		return high
 	end
-	local deck = slab(87, -67, 114, 102, 3.6)
+	local deck = slab(87, -67, 114, 102, 3.6, true)
 	zone:SetAttribute("DeckY", deck)
 	local function at(x, y, z)
 		return F(x, deck + y, z)
@@ -114,7 +117,7 @@ return function(root, g, site)
 		iron,
 		true,
 		Enum.Material.DiamondPlate
-	)
+	):AddTag("CountyDeck")
 	for _, x in { 46, 60 } do
 		local length = math.sqrt(26 ^ 2 + rise ^ 2)
 		block("Safety line", ramp * F(x - 53, 0.04, 0), 0.6, 0.05, length, yellow, false)
@@ -472,6 +475,7 @@ return function(root, g, site)
 	end
 	shell(356, 52, 6, 128, 38, 1)
 	shell(360, -262, 4, 96, 34, -1)
+	require(script.Parent.FreightSign)(site, zone, ground)
 	zone.Parent = root
 	return zone
 end

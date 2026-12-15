@@ -156,6 +156,11 @@ for _, line in spurs do
 	local raw = {}
 	for i, p in points do
 		raw[i] = surface(p[1], p[2])
+		-- Studio's raycast surface at the Wattz platform is half a voxel above
+		-- the offline samples. Ease the bed up after the switch, before grading.
+		if line.name == "Wattz" then
+			raw[i] += V(0, 2 * math.clamp((i - 1) / 24, 0, 1), 0)
+		end
 		bed[i] = math.max(raw[i].Y, (bed[i - 1] or -math.huge) - 0.8)
 	end
 	for i = #points - 1, 1, -1 do

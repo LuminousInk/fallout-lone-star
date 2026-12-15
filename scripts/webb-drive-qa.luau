@@ -1,11 +1,14 @@
 -- Isolated Studio place only. Use the production controller and both seats.
+-- Select "Wattz" for the loading dock or "Webb" for Hangar 3.
+local route = "Webb"
 local studio = game:GetService("StudioTestService")
 local input = game.StarterPlayer.StarterPlayerScripts.Cab.Input
 local original = input.Source
 input.Source = [==[
+local dock=game.ReplicatedStorage:WaitForChild("WebbTest"):GetAttribute("Dock")
 local p=game.Players.LocalPlayer
 local steer=game.ReplicatedStorage:WaitForChild("CabInput")
-local site=game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage:WaitForChild("CountySurvey").Value).districts[4]
+local site=game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage:WaitForChild("CountySurvey").Value).districts[dock and 3 or 4]
 local params=RaycastParams.new()
 params.FilterType=Enum.RaycastFilterType.Include
 params.FilterDescendantsInstances={workspace.Terrain}
@@ -25,8 +28,23 @@ end)
 while task.wait(.06) do
  if p:GetAttribute("Camera") and not sent then
   local ready=true
-  for x=-1363,-1123,24 do
-   if not workspace:Raycast(Vector3.new(site.x+x,300,site.z-130),Vector3.new(0,-410,0),params) then ready=false break end
+  local first=dock and -48 or -1363
+  for x=first,first+240,24 do
+   if not workspace:Raycast(Vector3.new(site.x+x,300,site.z+(dock and 472 or -130)),Vector3.new(0,-410,0),params) then ready=false break end
+  end
+  if ready and dock then
+   local spur=workspace.Boneyard:FindFirstChild("Wattz Spur",true)
+   ready=spur and spur:FindFirstChild("Stop beam")
+   if ready then
+    local visible=0
+    for _,rail in spur:GetChildren() do
+     if rail.Name=="Rail" and rail.Position.X>site.x then
+      local hit=workspace:Raycast(rail.Position+Vector3.yAxis*20,-Vector3.yAxis*40,params)
+      if hit and rail.Position.Y+rail.Size.Y*.5>hit.Position.Y then visible+=1 end
+     end
+    end
+    ready=visible==26
+   end
   end
   if ready then ack:FireServer() sent=true end
  end
@@ -39,9 +57,11 @@ end
 ]==]
 local ack = Instance.new("RemoteEvent")
 ack.Name = "WebbTest"
+ack:SetAttribute("Dock", route == "Wattz")
 ack.Parent = game.ReplicatedStorage
 local probe = Instance.new("Script")
 probe.Source = [==[
+local dock=game.ReplicatedStorage.WebbTest:GetAttribute("Dock")
 local loaded={}
 game.ReplicatedStorage.WebbTest.OnServerEvent:Connect(function(p) loaded[p]=true end)
 local ok,result=pcall(function()
@@ -57,7 +77,7 @@ local ok,result=pcall(function()
   return root:GetAttribute("Ready") and #crew==2 and crew[1].Character and crew[2].Character
  end,95,"startup")
  local crew=players:GetPlayers()
- local site=game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage.CountySurvey.Value).districts[4]
+ local site=game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage.CountySurvey.Value).districts[dock and 3 or 4]
  local V=Vector3.new
  local g=require(game.ServerScriptService.Strawn.Ground)
  local function at(x,z,h) return g.required(site.x+x,site.z+z)+V(0,h,0) end
@@ -67,20 +87,21 @@ local ok,result=pcall(function()
  end
  for i,p in crew do
   p.Character.PrimaryPart.Anchored=true
-  p.Character:PivotTo(CFrame.new(site.x-1330+i*6,110,site.z-130))
+  p.Character:PivotTo(CFrame.new(site.x+(dock and 70 or -1330)+i*6,110,site.z+(dock and 472 or -130)))
  end
  local field
  waitFor(function()
   for _,m in root:GetChildren() do if m:GetAttribute("District")==site.key then field=m return true end end
  end,60,"field missing")
- shot("Runway",at(-1377,-145,8),at(-1123,-130,4))
- waitFor(function() return loaded[crew[1]] and loaded[crew[2]] end,22,"west threshold terrain")
+ if dock then shot("Spur",at(108,487,16),at(196,465,3)) else shot("Runway",at(-1377,-145,8),at(-1123,-130,4)) end
+ waitFor(function() return loaded[crew[1]] and loaded[crew[2]] end,22,"terrain missing or platform rails buried")
  task.wait(6)
- local slab=field["Alert floor"]
- local deck=slab.Position.Y+slab.Size.Y/2
+ local slab=field:FindFirstChild("Alert floor")
+ local deck=dock and field:GetAttribute("DeckY") or slab.Position.Y+slab.Size.Y/2
  local origin=V(site.x,deck,site.z)
- local truck=g.put(root,"Pickup",site.x-82,site.z-65,180,.88,"solid")
- require(game.ServerScriptService.Strawn.Cab)(truck,g,.88,180)
+ local yaw=dock and 0 or 180
+ local truck=g.put(root,"Pickup",site.x+(dock and 53 or -82),site.z+(dock and 38 or -65),yaw,.88,"solid")
+ require(game.ServerScriptService.Strawn.Cab)(truck,g,.88,yaw)
  local seats={truck.Passenger,truck.Cab}
  for i,p in crew do
   p.Character:PivotTo(seats[i].CFrame*CFrame.new(0,3,0))
@@ -90,10 +111,15 @@ local ok,result=pcall(function()
   task.wait(.25)
  end
  waitFor(function() return seats[1].Occupant and seats[2].Occupant end,6,"boarding")
+ if dock then
+  assert(field:FindFirstChild("Freight direction",true),"Missing sign")
+  shot("Sign",at(10,137,8),at(24,109,9))
+ else
  assert(field:FindFirstChild("Runway sign",true),"Missing signal")
  shot("Field",at(-64,-42,10),at(-20,-25,15))
+ end
  task.wait(7)
- shot("Approach",origin+V(-104,9,-58),origin+V(-77,8,27))
+ if dock then shot("Ramp",origin+V(25,9,21),origin+V(64,8,-18)) else shot("Approach",origin+V(-104,9,-58),origin+V(-77,8,27)) end
  local function drive(goal,gas)
   crew[2]:SetAttribute("Throttle",gas)
   local limit=os.clock()+28
@@ -105,11 +131,18 @@ local ok,result=pcall(function()
    assert(seats[1].Occupant and seats[2].Occupant,"lost seat")
    if math.abs(truck:GetPivot().Z-lastZ)>1 then last=os.clock() lastZ=truck:GetPivot().Z end
    assert(os.clock()<limit and os.clock()-last<4,tostring(pos).." obstacle "..tostring(truck:GetAttribute("Obstacle")))
-   if pos.Z>27 then assert(math.abs(pos.Y)<.45,"floor gap "..pos.Y) end
-  until ((truck:GetPivot().Z-site.z)-goal)*gas>=0
+   if (dock and pos.Z < -28) or (not dock and pos.Z>27) then assert(math.abs(pos.Y)<.45,"floor gap "..pos.Y) end
+  until ((truck:GetPivot().Z-site.z)-goal)*gas*(dock and -1 or 1)>=0
   crew[2]:SetAttribute("Throttle",0)
   task.wait(1.5)
   print("WEBB_DRIVE",truck:GetPivot().Position-origin)
+ end
+ if dock then
+  drive(-36,.19)
+  shot("Dock",origin+V(70,8,-50),origin+V(50,5,-32))
+  task.wait(7)
+  drive(31,-.19)
+  return "Both clients loaded Wattz spur. Pickup drove in and reversed out with two occupants."
  end
  drive(59,.23)
  shot("Inside",origin+V(-61,8,84),origin+V(-93,5,52))

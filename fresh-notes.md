@@ -2,9 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-Open Webb-Approach-02.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+Open Wattz-Dock-02.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
+
+## Wattz freight access
+
+The sign near the distribution hall points to Dock 01 and the rail spur. Pickups now follow the metal ramp and warehouse floor. In isolated two-client Studio runs, both clients loaded terrain along the final 240 studs of the spur. Studio ground measurements revealed buried track at the outlet. The revised spur rises gradually after the switch without editing terrain. Both clients checked that the rail head at each of the final 26 rail midpoints cleared the terrain. A test pickup with both players aboard entered Dock 01 and reversed back to open ground. This is a separate test from the spur survey. To repeat it, set route to "Wattz" in a disposable copy of scripts/webb-drive-qa.luau.
 
 ## Webb airfield approach
 
@@ -40,7 +44,7 @@ To reproduce the maps, create the build directory if missing and run `lune run s
 
 Follow the double main east from Strawn. At X 880 take the north branch to the Wattz dispatch warehouses or stay on the main until X 2944 for the south branch to the Perdido process works. Both branches have fixed stops. These tracks guide exploration on foot. There is no new train-driving system. The region anchors have moved in the world bible but the save order stays fixed.
 
-After changing the main line, spurs, site coordinates or height sampler, run `lune run scripts/boneyard` to regenerate the yard and tracks. Build with `rojo build fresh.project.json -o build/raw.rbxl` then `lune run scripts/yard-place build/raw.rbxl ../Webb-Approach-02.rbxl`. Run `lune run tests/freight ../Webb-Approach-02.rbxl` to verify the connections.
+After changing the main line, spurs, site coordinates or height sampler, run `lune run scripts/boneyard` to regenerate the yard and tracks. Build with `rojo build fresh.project.json -o build/raw.rbxl` then `lune run scripts/yard-place build/raw.rbxl ../Wattz-Dock-02.rbxl`. Run `lune run tests/freight ../Wattz-Dock-02.rbxl` to verify the connections.
 
 ## Copper Breaks
 
@@ -64,7 +68,7 @@ Use scripts/ramp-qa.luau only on a disposable local copy. It stages a two-person
 
 ## Five district revisions
 
-Open Webb-Approach-02.rbxl in Studio and press Play. East-Road.png shows the route from the Boneyard through both turns to the governor crate. The Freight atlas predates the San Saba trench pass. The save order and governor position relative to Perdido are unchanged.
+Open Wattz-Dock-02.rbxl in Studio and press Play. East-Road.png shows the route from the Boneyard through both turns to the governor crate. The Freight atlas predates the San Saba trench pass. The save order and governor position relative to Perdido are unchanged.
 
 - Perdido has a guarded plant below the Poseidon accumulator. The shutdown panel at X 3970, Z 774 turns off both sentries for the current crew. The east highway runs outside their court.
 - San Saba has a cloister, two drawbridges and a winding 26-stud-wide earthen trench. The trench follows the convent perimeter independently of pad and road masks.
@@ -76,7 +80,7 @@ Studio views were captured during the build. The factory outlet and station clos
 
 ## Gameplay review
 
-Open Webb-Approach-02.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
+Open Wattz-Dock-02.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
@@ -92,7 +96,7 @@ Work on world terrain and buildings only until Diego changes direction. The seve
 
 1. Prioritize believable lighting, rock surfaces and weathered building materials. Review the visible far terrain boundaries from elevated viewpoints. The client uses gust-dependent distance fog and removes Atmosphere during play. Review the glare on westbound approaches and check high viewpoints again.
 2. Find new free exterior props or modular kits from the Creator Store and Toolbox for the refinery and loading bays. Replace bright blue freight and intact showroom vehicles with grounded, weathered alternatives where possible. Preserve static geometry only.
-3. Inspect ground loading at the Wattz freight spur and check pickup access to the loading docks. Keep terrain independent of roads and buildings. Preserve the nine district keys.
+3. Inspect rail visibility and freight access at the Perdido siding. Keep terrain independent of roads and buildings. Preserve the nine district keys.
 
 ## Studio checks
 
