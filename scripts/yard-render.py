@@ -4,7 +4,9 @@ from mathutils import Vector,Matrix
 from math import sin,cos,pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-info=json.load(open('build/yard.json'))
+site=os.getenv('SITE','yard')
+online=os.getenv('SHOTS')=='Online'
+info=json.load(open('build/'+('online' if online else site)+'.json'))
 def material(col):
  m=bpy.data.materials.new(str(col))
  m.diffuse_color=tuple(c**2.2 for c in col)+(1,)
@@ -19,40 +21,60 @@ def mesh(name,pts,faces,col):
  obj=bpy.data.objects.new(name,data)
  scene.collection.objects.link(obj)
  return obj
-cf=info['engine']
-basis=Matrix(((1,0,0),(0,0,-1),(0,1,0)))
-rotation=basis@Matrix((cf[3:6],cf[6:9],cf[9:12]))@basis.transposed()
-bpy.ops.import_scene.gltf(filepath=os.path.abspath('build/Fusion.glb'))
-engine=next(o for o in scene.objects if o.type=='MESH')
-points=[engine.matrix_world@v.co for v in engine.data.vertices]
-mid=(Vector(map(min,zip(*points)))+Vector(map(max,zip(*points))))/2
-scale=96/engine.dimensions.y
-engine.matrix_world=Matrix.Identity(4)
-for v,pt in zip(engine.data.vertices,points):
- v.co=rotation@((pt-mid)*scale)+basis@Vector(cf[:3])
-engine.data.materials.clear()
-engine.data.materials.append(material((.77,.39,.16)))
-engine.data.update()
-fleet=json.load(open('build/wagons.json'))
-templates={}
-for name, (points,faces) in fleet.items():
- obj=mesh(name,[(x/512,-z/512,y/512) for x,y,z in points],[f[:3] for f in faces],(.3,.3,.3))
- mats={}
- for poly,f in zip(obj.data.polygons,faces):
-  rgb=tuple(v/255 for v in f[3:])
-  if rgb not in mats:
-   mats[rgb]=len(obj.data.materials)
-   obj.data.materials.append(material(rgb))
-  poly.material_index=mats[rgb]
- templates[name]=obj.data
- bpy.data.objects.remove(obj,do_unlink=True)
-for name,cf in info['wagons']:
- obj=bpy.data.objects.new(name,templates[name])
- scene.collection.objects.link(obj)
- obj.matrix_world=(basis@Matrix((cf[3:6],cf[6:9],cf[9:12]))@basis.transposed()).to_4x4()
- obj.location=basis@Vector(cf[:3])
+if site=='yard':
+ cf=info['engine']
+ basis=Matrix(((1,0,0),(0,0,-1),(0,1,0)))
+ rotation=basis@Matrix((cf[3:6],cf[6:9],cf[9:12]))@basis.transposed()
+ bpy.ops.import_scene.gltf(filepath=os.path.abspath('build/Fusion.glb'))
+ engine=next(o for o in scene.objects if o.type=='MESH')
+ points=[engine.matrix_world@v.co for v in engine.data.vertices]
+ mid=(Vector(map(min,zip(*points)))+Vector(map(max,zip(*points))))/2
+ scale=96/engine.dimensions.y
+ engine.matrix_world=Matrix.Identity(4)
+ for v,pt in zip(engine.data.vertices,points):
+  v.co=rotation@((pt-mid)*scale)+basis@Vector(cf[:3])
+ engine.data.materials.clear()
+ engine.data.materials.append(material((.77,.39,.16)))
+ engine.data.update()
+ fleet=json.load(open('build/wagons.json'))
+ templates={}
+ for name, (points,faces) in fleet.items():
+  obj=mesh(name,[(x/512,-z/512,y/512) for x,y,z in points],[f[:3] for f in faces],(.3,.3,.3))
+  mats={}
+  for poly,f in zip(obj.data.polygons,faces):
+   rgb=tuple(v/255 for v in f[3:])
+   if rgb not in mats:
+    mats[rgb]=len(obj.data.materials)
+    obj.data.materials.append(material(rgb))
+   poly.material_index=mats[rgb]
+  templates[name]=obj.data
+  bpy.data.objects.remove(obj,do_unlink=True)
+ for name,cf in info['wagons']:
+  obj=bpy.data.objects.new(name,templates[name])
+  scene.collection.objects.link(obj)
+  obj.matrix_world=(basis@Matrix((cf[3:6],cf[6:9],cf[9:12]))@basis.transposed()).to_4x4()
+  obj.location=basis@Vector(cf[:3])
 groups={}
-for cf,size,col,cylinder,name in info['parts']:
+def expand_trusses(parts):
+ for part in parts:
+  cf,size,col,cylinder,name=part[:5]
+  if name!='Access truss':
+   yield part
+   continue
+  for x in (-.84,.84):
+   m=cf.copy();m[0]+=x
+   yield m,[.32,size[1],.4],col,False,name
+  for i in range(0,int(size[1])+1,2):
+   m=cf.copy();m[1]+=i-size[1]/2
+   yield m,[1.8,.23,.3],col,False,name
+for cf,size,col,cylinder,name,*legend in expand_trusses(info['parts']):
+ if legend and legend[0]:
+  bpy.ops.object.text_add(location=(cf[0],-cf[2]+.2,cf[1]),rotation=(pi/2,0,pi))
+  lettering=bpy.context.object
+  lettering.data.body=legend[0]
+  lettering.data.align_x=lettering.data.align_y='CENTER'
+  lettering.data.size=4.2
+  lettering.data.materials.append(material((.97,.88,.65)))
  if os.getenv("CUT") and name in {"Roof","Monitor","Rooflight","Roof pitch","Clerestory","Glass","Flue","Flue crown"}:continue
  verts,faces=groups.setdefault(tuple(col),([],[]))
  center=Vector(cf[:3])
@@ -72,12 +94,35 @@ for cf,size,col,cylinder,name in info['parts']:
   faces.append((a,b,b+n,a+n))
 for c,(v,f) in groups.items():
  ob=mesh('Yard',v,f,c)
+ if online and ((c[1]>.94 and c[0]<.52) or (c[0]>.99 and .71<c[1]<.76)):
+  node=ob.data.materials[0].node_tree.nodes.get('Principled BSDF')
+  node.inputs['Emission Color'].default_value=tuple(x**2.2 for x in c)+(1,)
+  node.inputs['Emission Strength'].default_value=4.0
  bevel=ob.modifiers.new('Edge catch','BEVEL')
  bevel.width=.13;bevel.segments=2;bevel.harden_normals=True;bevel.use_clamp_overlap=True
 rows=info['terrain'];N=len(rows[0])
 v=[(-960+i*8,1008-j*8,y) for j,row in enumerate(rows) for i,y in enumerate(row)]
+if site!='yard':v=[(-420+i*5,420-j*5,y) for j,row in enumerate(rows) for i,y in enumerate(row)]
 f=[(a,a+N,a+N+1,a+1) for a in range(len(v)-N) if a%N<N-1]
 floor=mesh('Strawn',v,f,(.66,.62,.54))
+if site!='yard':
+ floor.data.materials.append(material((.32,.29,.25)))
+ floor.data.materials.append(material((.18,.15,.13)))
+ earth=floor.data.materials[0]
+ nodes=earth.node_tree.nodes
+ links=earth.node_tree.links
+ tex=nodes.new('ShaderNodeTexNoise')
+ tex.inputs['Scale'].default_value=.22
+ tex.inputs['Detail'].default_value=7
+ ramp=nodes.new('ShaderNodeValToRGB')
+ ramp.color_ramp.elements[0].color=(.10,.06,.035,1)
+ ramp.color_ramp.elements[1].color=(.61,.40,.21,1)
+ links.new(nodes.new('ShaderNodeTexCoord').outputs['Object'],tex.inputs['Vector'])
+ links.new(tex.outputs['Fac'],ramp.inputs[0])
+ links.new(ramp.outputs[0],nodes.get('Principled BSDF').inputs['Base Color'])
+ for p in floor.data.polygons:
+  j,i=divmod(p.index,N-1)
+  p.material_index=info['colors'][j][i]
 for p in floor.data.polygons:p.use_smooth=True
 scene.world=bpy.data.worlds.new('Overcast')
 scene.world.color=(.56,.64,.76)
@@ -102,6 +147,40 @@ scene.camera=cam
 cam.data.type='ORTHO'
 cam.data.clip_end=4000
 shots={'Freight':((304,-276,93),(138,-132,12),232),'Junction':((173,-1080,766),(0,-27,9),918),'Switchyard':((173,-1080,766),(0,-27,9),918),'TrackPlan':((0,-38,1150),(0,-37,0),1060),'Mainline':((72,-1070,803),(0,-36,8),1030),'Watch':((-345,-220,146),(-150,-14,26),325),'Fusion':((122,-88,62),(11,86,15),172),'Inside':((-14,102,1200),(-14,103,0),596),'Boneyard':((115,-1060,725),(0,29,8),796),'Plan':((0,-.1,1200),(0,0,0),915),'No6':((104,-243,107),(11,105,12),251)}
+if site!='yard':
+ sun.location=(-310,-165,300) if site=="CrackingUnit" else (240,340,295)
+ sun.rotation_euler=(-sun.location).to_track_quat('-Z','Y').to_euler()
+ sun.data.color=(1,.79,.55)
+ sun.data.energy=5
+ scene.world.color=(.42,.52,.66)
+ scene.world.use_nodes=True
+ sky=scene.world.node_tree.nodes.get('Background')
+ sky.inputs[0].default_value=(.5,.62,.8,1)
+ sky.inputs[1].default_value=.72
+ scene.render.resolution_y=int(scene.render.resolution_x*.62)
+ cam.data.type='PERSP'
+ cam.data.lens=52
+ shots['Flyover']=((167,470,184),(-12,0,16),406)
+ shots['CrackingUnit']=((-95,-211,100),(0,0,39),115)
+if online:
+ sun.location=(-320,425,120)
+ sun.rotation_euler=(-sun.location).to_track_quat('-Z','Y').to_euler()
+ sun.data.energy=1.8
+ sun.data.color=(1,.44,.19)
+ scene.world.use_nodes=True
+ bg=scene.world.node_tree.nodes.get('Background')
+ bg.inputs[0].default_value=(.18,.24,.45,1)
+ bg.inputs[1].default_value=.56
+ for pos in info['lights']:
+  bpy.ops.object.light_add(type='POINT',location=pos)
+  lamp=bpy.context.object.data
+  lamp.energy=19000
+  lamp.color=(.18,.98,.87)
+  lamp.shadow_soft_size=3
+ cam.data.type='PERSP'
+ cam.data.lens=43
+ scene.render.resolution_y=int(scene.render.resolution_x*.58)
+ shots['Online']=((83,-161,47),(13,85,19),280)
 for name in os.getenv("SHOTS","Boneyard").split(','):
  pos,target,span=shots[name]
  cam.location=pos

@@ -1,0 +1,104 @@
+-- All boards follow the direction of travel toward Perdido. The reverse face
+-- points the convoy home. Site offsets choose the road, never the ground Y.
+local Signs = {}
+local V, F = Vector3.new, CFrame.new
+local cream = Color3.fromRGB(242, 225, 183)
+local rust = Color3.fromRGB(128, 74, 45)
+local function face(board, side, heading, detail)
+	local panel = Instance.new("SurfaceGui")
+	panel.Name = "Route"
+	panel.Face = side
+	panel.CanvasSize = Vector2.new(850, 400)
+	panel.MaxDistance = 460
+	panel.LightInfluence = 0.38
+	panel.Parent = board
+	local function label(text, y, h, paint, size)
+		local t = Instance.new("TextLabel")
+		t.Name = "Legend"
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromOffset(22, y)
+		t.Size = UDim2.fromOffset(806, h)
+		t.TextColor3 = paint
+		t.Font = Enum.Font.Highway
+		t.TextSize = size
+		t.Text = text
+		t.Parent = panel
+	end
+	label(heading, 24, 176, cream, 98)
+	label(detail, 212, 152, Color3.fromRGB(245, 187, 94), 79)
+	local bar = Instance.new("Frame")
+	bar.BorderSizePixel = 0
+	bar.BackgroundColor3 = cream
+	bar.Size = UDim2.fromOffset(758, 6)
+	bar.Position = UDim2.fromOffset(46, 205)
+	bar.Parent = panel
+end
+local function part(zone, name, basis, size, paint, mat)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.CFrame = basis
+	p.Size = size
+	p.Material = mat
+	p.Color = paint
+	p.Parent = zone
+	return p
+end
+local function shoulder(roads, x, z, side)
+	local best = math.huge
+	local center, right
+	for _, r in roads do
+		local dir = V(r.bx - r.ax, 0, r.bz - r.az)
+		local origin = V(r.ax, 0, r.az)
+		local probe = V(x, 0, z)
+		local near = origin + dir * math.clamp((probe - origin):Dot(dir) / dir:Dot(dir), 0, 1)
+		local dist = (near - probe).Magnitude
+		if dist < best then
+			best = dist
+			right = dir.Unit:Cross(Vector3.yAxis)
+			center = near + right * (r.halfWidth + r.shoulder + 10) * side
+		end
+	end
+	return center, right
+end
+function Signs.install(root, ground, slots, cfg)
+	local zone = Instance.new("Folder")
+	zone.Name = "Road signs"
+	local home, loop, oil = slots[1], slots[8], slots[5]
+	local function sign(site, x, z, side, heading, detail, back, sub)
+		local c, r = shoulder(cfg.roads, site.x + x, site.z + z, side)
+		local near, far = c - r * 5, c + r * 5
+		local a, b = ground.required(near.X, near.Z).Y, ground.required(far.X, far.Z).Y
+		local h = math.max(a, b) + 11
+		local cf = CFrame.fromMatrix(c + Vector3.yAxis * h, -r, Vector3.yAxis)
+		for i, y in { a, b } do
+			local depth = h - y + 4
+			part(
+				zone,
+				"Post",
+				cf * F(if i == 1 then 5 else -5, 2 - depth / 2, 0),
+				V(0.65, depth, 0.65),
+				rust,
+				Enum.Material.CorrodedMetal
+			)
+		end
+		local board = part(zone, "Guide", cf, V(17, 8, 0.6), Color3.fromRGB(39, 80, 71), Enum.Material.Metal)
+		part(zone, "Drip cap", cf * F(0, 4, 0), V(17.6, 0.35, 0.96), rust, Enum.Material.CorrodedMetal)
+		face(board, Enum.NormalId.Front, heading, detail)
+		face(board, Enum.NormalId.Back, back, sub)
+	end
+	sign(home, 382, 0, 1, "I-20   ↑", "MARKET  /  OIL", "STRAWN   ↑", "EAST GATE")
+	sign(home, 0, 350, 1, "I-20   ↑", "MARKET  /  OIL", "STRAWN   ↑", "SOUTH GATE")
+	sign(loop, -87, -113, -1, "←  PERDIDO", "MARKET  →", "STRAWN   ↑", "EAST GATE")
+	sign(loop, -142, -92, 1, "←  PERDIDO", "MARKET  →", "STRAWN   ↑", "SOUTH GATE")
+	sign(loop, 107, -14, 1, "PERDIDO   ↑", "MAIL STOP", "STRAWN   →", "←  MARKET")
+	sign(loop, 1085, -143, -1.22, "MAIL STOP", "PERDIDO  ↑", "MAIL STOP", "I-20  ↑")
+	sign(oil, -32, -84, 1, "PERDIDO   ↑", "REFINERY", "I-20   ↑", "TO STRAWN")
+	zone.Parent = root
+	return zone
+end
+return Signs

@@ -133,8 +133,48 @@ dot.Rotation = 45
 local guide = label(gui, 0, 0, 268, 32, "", paper, true)
 guide.Position = UDim2.new(0.07, 0, 0.02, 42)
 guide.Visible = false
+guide.TextScaled = true
+local limit = Instance.new("UITextSizeConstraint")
+limit.MaxTextSize = 16
+limit.Parent = guide
+local function sizeGuide()
+	guide.Size = UDim2.new(0.86, -114, 0, 34)
+	local cap = guide:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
+	cap.MaxSize = Vector2.new(270, 34)
+	cap.Parent = guide
+end
+sizeGuide()
 guide.Activated:Connect(function()
 	destinations.selected = nil
+end)
+-- Party progress is replicated separately from streamed map geometry.
+local job = label(panel, 290, 9, 247, 34, "", blue, true)
+job.Name = "CrewObjective"
+local goal
+local function mission()
+	local stage = survey:GetAttribute("GovernorStage")
+	local follow = goal and destinations.selected == goal
+	if stage == "recover" then
+		goal = { key = "governor", x = data.districts[5].x + 56, z = data.districts[5].z - 21 }
+		job.Text = "TRACK  /  Get governor"
+	elseif stage == "deliver" then
+		goal = { key = "return", x = 25, z = -56 }
+		job.Text = "TRACK  /  Return to No. 6"
+	else
+		goal = nil
+		job.Text = if stage == "online" then "NO. 6   /   ONLINE" else ""
+	end
+	if follow then
+		destinations.selected = goal
+	end
+end
+survey:GetAttributeChangedSignal("GovernorStage"):Connect(mission)
+mission()
+job.Activated:Connect(function()
+	if goal then
+		destinations.selected = goal
+		flip()
+	end
 end)
 local directions = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 while gui.Parent do
@@ -145,11 +185,7 @@ while gui.Parent do
 		local p = char:GetPivot().Position
 		local pos = xy(p.X, p.Z)
 		dot.Position = UDim2.fromOffset(pos.X, pos.Y)
-		coords.Text = string.format(
-			"E %d   /   N %d     •     North ↑",
-			math.round(p.X),
-			math.round(-p.Z)
-		)
+		coords.Text = string.format("E %d   /   N %d     •     North ↑", math.round(p.X), math.round(-p.Z))
 		if target then
 			local dx, dz = target.x - p.X, target.z - p.Z
 			if target.key == "loop" then
@@ -161,9 +197,10 @@ while gui.Parent do
 				then "Boneyard"
 				elseif target.key == "perdido" then "Perdido"
 				elseif target.key == "loop" then "I-20 Market"
+				elseif target.key == "governor" then "Governor"
+				elseif target.key == "return" then "No. 6"
 				else "Exchange"
-			guide.Text =
-				string.format("%s   %s   %d studs   ×", title, dir, math.round(math.sqrt(dx * dx + dz * dz)))
+			guide.Text = string.format("%s   %s   %d studs   ×", title, dir, math.round(math.sqrt(dx * dx + dz * dz)))
 		end
 	end
 	task.wait(0.2)

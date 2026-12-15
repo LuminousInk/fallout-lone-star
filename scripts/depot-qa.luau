@@ -1,5 +1,5 @@
 -- Run from the Studio edit command bar on a disposable local copy only.
-local count = 4
+local count = 2
 local test = game:GetService("StudioTestService")
 local runtime = game:GetService("RunService")
 assert(runtime:IsStudio() and not runtime:IsRunning(), "Open the local QA place in edit mode")
@@ -8,6 +8,24 @@ local client = Instance.new("LocalScript")
 client.Name="JunctionProbe"
 client.Source=[==[
 local player=game:GetService("Players").LocalPlayer
+task.spawn(function()
+ local done={}
+ while task.wait(.25) do
+  local action=player:GetAttribute("QAAction")
+  if action and not done[action] then
+   for _,p in workspace.Strawn:GetDescendants() do
+    if p:IsA("ProximityPrompt") and p.ObjectText==action and p.Enabled then
+     done[action]=true
+     task.wait(.6)
+     p:InputHoldBegin()
+     task.wait(p.HoldDuration+.4)
+     p:InputHoldEnd()
+     break
+    end
+   end
+  end
+ end
+end)
 local gui=player:WaitForChild("PlayerGui")
 local map=gui:WaitForChild("CountyMap",45)
 local start=os.clock()
@@ -53,7 +71,22 @@ local ok,message=pcall(function()
    if ready==goal then
     assert(workspace.Boneyard.Locomotive_No_6 and root.roundhouse.Shed and root.perdido.Shop,"Missing scenery")
     assert(root:FindFirstChild("Last Exit Market") and root:FindFirstChild("I-20 \u{2022} Eastbound break"),"Missing I-20 market")
-    task.wait(39)
+    task.wait(18)
+    assert(root:FindFirstChild("Perdido Cracking Unit"),"Tower missing")
+    local function interact(pl,action,x,z,wanted)
+     local target=Vector3.new(x,40,z)
+     pl:RequestStreamAroundAsync(target,6)
+     local hit=assert(workspace:Raycast(Vector3.new(x,400,z),Vector3.new(0,-500,0)),"Missing landing")
+     pl.Character:PivotTo(CFrame.new(hit.Position+Vector3.new(0,4,0)))
+     task.wait(1)
+     pl:SetAttribute("QAAction",action)
+     local timeout=os.clock()+12
+     repeat task.wait(.25) until root:GetAttribute("GovernorStage")==wanted or os.clock()>timeout
+     assert(root:GetAttribute("GovernorStage")==wanted,action.." failed at "..tostring(pl.Character:GetPivot().Position))
+    end
+    interact(players:GetPlayers()[1],"Governor crate",4016,1963,"deliver")
+    interact(players:GetPlayers()[2],"No. 6 control",25,-52,"online")
+    assert(root:GetAttribute("scrap")==8,"Missing governor payment")
     local pl=players:GetPlayers()[1]
     local target=root["Last Exit Market"]:FindFirstChildWhichIsA("BasePart",true).Position
     pl:RequestStreamAroundAsync(target,5)
@@ -68,7 +101,7 @@ local ok,message=pcall(function()
      if v:IsA("ProximityPrompt") then prompts+=1 end
     end
     assert(drivers==3 and seats==9 and prompts>=24,"Missing seats or interactions")
-    return string.format("%d joined, %d driver seats, %d passenger seats, %d prompts",ready,drivers,seats,prompts)
+    return string.format("%d joined, governor online, %d driver seats, %d passenger seats, %d prompts",ready,drivers,seats,prompts)
    end
   end
  until os.clock()>limit

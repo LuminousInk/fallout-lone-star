@@ -2,9 +2,14 @@ local fs = require("@lune/fs")
 local rb = require("@lune/roblox")
 local serde = require("@lune/serde")
 local noise = require("../strawn-world/WastelandNoise")
-local yard = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
-local data = { parts = {}, terrain = {}, wagons = {} }
+local powered = require("@lune/process").args[1] == "powered"
+local yard = if powered then require("../tests/governor") else rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
+local data = { lights = {}, parts = {}, terrain = {}, wagons = {} }
 for _, p in yard:GetDescendants() do
+	if p:IsA("PointLight") and p.Parent.Name == "Governor feed" then
+		local pos = (p.Parent.Parent.CFrame * p.Parent.CFrame).Position
+		table.insert(data.lights, { pos.X, -pos.Z, pos.Y })
+	end
 	if not p:IsA("BasePart") then
 		continue
 	end
@@ -38,4 +43,4 @@ for z = -1008, 912, 8 do
 	end
 	table.insert(data.terrain, row)
 end
-fs.writeFile("build/yard.json", serde.encode("json", data))
+fs.writeFile(if powered then "build/online.json" else "build/yard.json", serde.encode("json", data))

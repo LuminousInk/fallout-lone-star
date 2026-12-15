@@ -56,6 +56,8 @@ for _, site in { home, oil, market } do
 	end
 end
 require(script.Parent.Flyover).build(root, ground, market)
+require(script.Parent.CrackingUnit).build(root, ground, oil)
+require(script.Parent.Signs).install(root, ground, slots, cfg)
 for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 	local site, items = entry[1], entry[2]
 	local zone = Instance.new("Folder")
@@ -130,6 +132,11 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 })
 survey.Parent = game:GetService("ReplicatedStorage")
 local joinLoop = require(script.Parent.Loop)(root, ground, slots)
+local function syncObjective()
+	survey:SetAttribute("GovernorStage", root:GetAttribute("GovernorStage"))
+end
+root:GetAttributeChangedSignal("GovernorStage"):Connect(syncObjective)
+syncObjective()
 root:SetAttribute("Ready", true)
 local joined = {}
 Players.PlayerRemoving:Connect(function(player)
