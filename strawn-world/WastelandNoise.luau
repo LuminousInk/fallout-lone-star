@@ -317,6 +317,24 @@ local function relief(worldX: number, worldZ: number, seed: number): number
 	local ledgeJitter = math.noise(wx * 0.0028 + seed, wz * 0.0028 - seed)
 	local rawMesa = ridgedNoise(wx * 0.00125, wz * 0.00125, seed + 999, 5) * 174
 	local h = flats + cuestaTerrace(rawMesa, 20, 3.05, ledgeJitter) * mesaMask
+	-- Strawn backs onto a single wind-cut cuesta. Its toe stays north of the rail fan.
+	if worldZ < -264 and worldZ > -980 and math.abs(worldX) < 640 then
+		local cross = math.abs(worldX + 32 * math.sin(worldZ / 75))
+		local fold = math.noise(worldX / 95, worldZ / 135, 32.17)
+		local run = -worldZ - 275 - 35 * math.sin(worldX / 104) - 42 * fold
+		local face = smoothstep(0, 185, run)
+		local back = 1 - smoothstep(490, 910, -worldZ)
+		local neck = 1 - smoothstep(295, 590, cross)
+		local gullies = math.abs(math.noise(worldX / 72 + fold * 0.75, worldZ / 188, 12.73))
+		local crest = 115 + fold * 54 + 28 * math.cos(worldX / 62) + math.min(1, gullies * 4) * 29
+		local shoulder = face * crest
+		local step = shoulder % 21
+		h += math.max(0, shoulder + (smoothstep(5, 14, step) * 21 - step) * 0.53) * neck * back * smoothstep(
+			264,
+			300,
+			-worldZ
+		)
+	end
 
 	return h
 end

@@ -14,6 +14,16 @@ return function(slots)
 		{ { 1, 2 }, { 2, 4 }, { 2, 9 }, { 9, 6 }, { 6, 3 }, { 3, 8 }, { 1, 8 }, { 8, 5 }, { 8, 7 }, { 4, 7 } }
 	do
 		local a, b = slots[pair[1]], slots[pair[2]]
+		-- The freight bowl is approached through the three gaps. No road grading.
+		if index == 1 then
+			link({ x = -66, z = 0 }, { x = -517, z = 0 })
+			a = { x = -517, z = 0 }
+		elseif index == 7 then
+			link({ x = 0, z = 66 }, { x = 0, z = 386 })
+			a = { x = 0, z = 386 }
+			link({ x = 66, z = 0 }, { x = 514, z = 0 })
+			link({ x = 514, z = 0 }, b)
+		end
 		local corner = bends[index]
 		if not corner then
 			link(a, b)
@@ -30,9 +40,10 @@ return function(slots)
 		for k = 1, 8 do
 			local t = k / 8
 			local u = 1 - t
-			local nextPoint = { x = u * u * start.x + 2 * t * u * corner.x + t * t * finish.x, z = u * u * start.z
-				+ 2 * t * u * corner.z
-				+ t * t * finish.z }
+			local nextPoint = {
+				x = u * u * start.x + 2 * t * u * corner.x + t * t * finish.x,
+				z = u * u * start.z + 2 * t * u * corner.z + t * t * finish.z,
+			}
 			link(prev, nextPoint)
 			prev = nextPoint
 		end

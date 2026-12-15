@@ -1,12 +1,14 @@
 --!nonstrict
 local Players = game:GetService("Players")
 local Round = require(script.Parent.Round)
+local approach = require(script.Parent.Approach)
 local V = Vector3.new
 return function(root, g, slots)
 	local state = Round.new()
 	local checkpoint = Round.save(state)
 	local host
 	local walls = {}
+	local gates = { { -15, 120, 90 }, { 122, -15, 0 }, { -122, 15, 0 }, { 15, 120, 90 } }
 	local function update()
 		for k, v in state do
 			root:SetAttribute(k, v)
@@ -41,12 +43,21 @@ return function(root, g, slots)
 		end
 		table.clear(walls)
 		for i = 1, state.barricades do
-			walls[i] = g.put(root, "Fence", -20 + 8 * i, 29, 0, 1, "solid")
+			local gate = gates[i]
+			walls[i] = g.put(root, "Fence", gate[1], gate[2], gate[3], 1, "solid")
 		end
 	end
 	for _, site in { slots[1], slots[5] } do
 		for i, offset in { { -7, 10 }, { -13, -6 }, { 18, 18 } } do
-			local box = g.put(root, "Crate", site.x + offset[1], site.z + offset[2], 12 * i, 0.8, "solid")
+			local box = g.put(
+				root,
+				"Crate",
+				site.x + offset[1] - (if site == slots[1] then 57 else 0),
+				site.z + offset[2] + (if site == slots[1] then 79 else 0),
+				12 * i,
+				0.8,
+				"solid"
+			)
 			prompt(box, "Salvage", "Collect scrap", function(_, key)
 				key.Enabled = false
 				state.scrap += if site == slots[5] then 4 else 2
@@ -59,14 +70,14 @@ return function(root, g, slots)
 			end)
 		end
 	end
-	local station = g.put(root, "Scrapper", 0, 1, 180, 1, "upright")
+	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
 	prompt(station, "Workshop", "Build fence · 3 scrap", function()
 		if Round.build(state) then
 			rebuild()
 			update()
 		end
 	end)
-	local console = g.put(root, "Pump", -6, 1, 0, 2.5, "upright")
+	local console = g.put(root, "Pump", -13, 71, 0, 2.5, "upright")
 	local enemies = {}
 	local running = false
 	local function wave()
@@ -81,10 +92,15 @@ return function(root, g, slots)
 		running = true
 		local count = state.remaining
 		for i = 1, count do
-			local x, z = (i - (count + 1) / 2) * 5, 59 + i * 2
-			local bot = g.put(root, "Sentry", x, z, 0, 1, "upright")
-			enemies[bot] = { x = x, z = z }
-			prompt(bot, "Rogue drone", "Disable", function(_, key)
+			local lane = approach.lanes[(i - 1) % 3 + 1]
+			local rank = math.floor((i - 1) / 3)
+			local offset = ({ 0, -6, 6, 3 })[rank + 1]
+			local distance = lane.range + rank * 5
+			local x, z = approach.point(lane, distance, offset)
+			local bot = g.put(root, "Mutant", x, z, 0, 1.23, "upright")
+			bot:SetAttribute("Approach", lane.name)
+			enemies[bot] = { lane = lane, offset = offset, distance = distance }
+			prompt(bot, lane.name .. " • Mutant", "Repel", function(_, key)
 				if not enemies[bot] then
 					return
 				end
@@ -103,9 +119,9 @@ return function(root, g, slots)
 				if state.remaining == 0 then
 					break
 				end
-				p.z -= dt * (2.3 + math.min(2, state.wave * 0.15))
-				local x = p.x * (p.z / 70)
-				if p.z < 4 then
+				p.distance -= dt * (6.6 + math.min(3, state.wave * 0.25))
+				local x, z = approach.point(p.lane, p.distance, p.offset)
+				if p.distance < approach.breach then
 					enemies[bot] = nil
 					bot:Destroy()
 					if Round.resolve(state, true) then
@@ -113,8 +129,8 @@ return function(root, g, slots)
 					end
 					update()
 				else
-					local pos = g.required(x, p.z) + V(0, 4.5, 0)
-					bot:PivotTo(CFrame.lookAt(pos, pos + V(-x, 0, -p.z)))
+					local pos = g.required(x, z) + V(0, 0.18, 0)
+					bot:PivotTo(CFrame.lookAt(pos, pos - V(p.lane.x, 0, p.lane.z)))
 				end
 			end
 		end
@@ -131,8 +147,8 @@ return function(root, g, slots)
 	local checkpointUI = Instance.new("RemoteEvent")
 	checkpointUI.Name = "DepotCheckpoint"
 	checkpointUI.Parent = game:GetService("ReplicatedStorage")
-	local save = g.put(root, "Mail", 11, 0, 0, 1.5, "upright")
-	local restore = g.put(root, "Mail", 17, 0, 0, 1.5, "upright")
+	local save = g.put(root, "Mail", -22, 90, 0, 1.5, "upright")
+	local restore = g.put(root, "Mail", -16, 90, 0, 1.5, "upright")
 	local function allowed(player)
 		if player ~= host then
 			checkpointUI:FireClient(player, "Only the host can manage checkpoints")
@@ -206,7 +222,7 @@ return function(root, g, slots)
 		label.Parent = gui
 		local function refresh()
 			label.Text = string.format(
-				"SCRAP %d    •    FENCES %d/4    •    CAMP %d%%    •    WAVE %d    •    DRONES %d",
+				"SCRAP %d    •    FENCES %d/4    •    CAMP %d%%    •    WAVE %d    •    MUTANTS %d",
 				state.scrap,
 				state.barricades,
 				state.hull,

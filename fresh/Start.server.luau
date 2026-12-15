@@ -44,7 +44,7 @@ local function around(x, z, r)
 end
 local home, oil = slots[1], slots[5]
 for _, site in { home, oil } do
-	for r = 0, 1 do
+	for r = 0, if site == home then 3 else 1 do
 		around(site.x, site.z, r)
 	end
 end
@@ -68,12 +68,20 @@ local spawnPoint = Instance.new("SpawnLocation")
 spawnPoint.Anchored = true
 spawnPoint.Neutral = true
 spawnPoint.Size = Vector3.new(8, 1, 8)
-spawnPoint.Position = at(home, 0, 12) + V(0, 0.3, 0)
+spawnPoint.Position = at(home, -19, 78) + V(0, 0.3, 0)
 spawnPoint.Transparency = 1
 spawnPoint.Duration = 0
 spawnPoint.Parent = root
 local function travel(site, to)
-	local terminal = ground.put(root, "Pump", site.x + 6, site.z + 9, 0, 2.5, "upright")
+	local terminal = ground.put(
+		root,
+		"Pump",
+		site.x + (if site == home then -26 else 6),
+		site.z + (if site == home then 73 else 9),
+		0,
+		2.5,
+		"upright"
+	)
 	local post = terminal:FindFirstChildWhichIsA("BasePart")
 	local from = post.Position
 	local ticket = Instance.new("ProximityPrompt")
@@ -90,7 +98,7 @@ local function travel(site, to)
 		then
 			return
 		end
-		local arrival = at(to, 0, 12) + V(0, 4, 0)
+		local arrival = (if to == home then at(home, -19, 78) else at(to, 0, 12)) + V(0, 4, 0)
 		player:RequestStreamAroundAsync(arrival, 5)
 		if player.Character == char then
 			char:PivotTo(CFrame.new(arrival))

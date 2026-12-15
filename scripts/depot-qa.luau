@@ -24,7 +24,7 @@ local ok,message=pcall(function()
     if char and char.PrimaryPart and gui and gui:FindFirstChild("Depot") and char:GetPivot().Position.Y>0 then ready+=1 end
    end
    if ready==goal then
-    assert(root.roundhouse.Saloon and root.perdido.Shop,"Missing scenery")
+    assert(workspace.Boneyard.Locomotive_No_6 and root.roundhouse.Shed and root.perdido.Shop,"Missing scenery")
     local seats,drivers,prompts=0,0,0
     for _,v in root:GetDescendants() do
      if v:IsA("VehicleSeat") then drivers+=1 elseif v:IsA("Seat") then seats+=1 end

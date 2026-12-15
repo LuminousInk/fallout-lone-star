@@ -4,10 +4,13 @@
     "$className": "DataModel",
     "Workspace": {
       "$className": "Workspace",
+      "Boneyard": {
+        "$path": "yard/Boneyard.rbxm"
+      },
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 128,
-        "StreamingTargetRadius": 640,
+        "StreamingTargetRadius": 768,
         "FallenPartsDestroyHeight": -128
       }
     },

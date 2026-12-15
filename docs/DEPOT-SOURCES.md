@@ -1,6 +1,6 @@
 # Creator Store sources
 
-Roblox listed these 12 models and packs as free at import. Only a selection of their visual assets is used. Roblox may need to download referenced meshes and textures during Play.
+Roblox listed these 13 models and packs as free at import. Only a selection of their visual assets is used. Roblox may need to download referenced meshes and textures during Play.
 
 - [Western Lounge](https://create.roblox.com/store/asset/286794498)
 - [Pickup Truck](https://create.roblox.com/store/asset/6418225759)
@@ -14,3 +14,4 @@ Roblox listed these 12 models and packs as free at import. Only a selection of t
 - [City Props Pack](https://create.roblox.com/store/asset/6370681139)
 - [Synty City Pack](https://create.roblox.com/store/asset/6933556508)
 - [Synty Nature Pack](https://create.roblox.com/store/asset/6933438443)
+- [Drooling Zombie, Rthro](https://create.roblox.com/store/asset/3924238625) supplies the stripped mutant geometry.

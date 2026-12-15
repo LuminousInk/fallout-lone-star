@@ -88,6 +88,7 @@ local function take(name, id, index, path)
 	model:SetAttribute("Span", span)
 	print(name, #model:GetChildren(), math.round(span.X), math.round(span.Y), math.round(span.Z))
 end
+take("Mutant", 3924238625)
 take("Saloon", 286794498)
 take("Pickup", 6418225759, 2)
 take("Buggy", 6418221666)
