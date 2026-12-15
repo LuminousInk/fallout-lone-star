@@ -1,0 +1,5 @@
+{"name":"Strawn","tree":{"$className":"DataModel",
+ "Workspace":{"$className":"Workspace","$properties":{"StreamingEnabled":true,"StreamingMinRadius":128,"StreamingTargetRadius":640,"FallenPartsDestroyHeight":-128}},
+ "Lighting":{"$className":"Lighting","$properties":{"LightingStyle":"Realistic"}},
+ "ServerScriptService":{"$className":"ServerScriptService","Strawn":{"$path":"fresh"},"world":{"$path":"src/server/world"},"Bible":{"$path":"src/shared/WorldBibleCatalog.luau"}}
+}}
