@@ -249,6 +249,9 @@ local function buildNear(x, z)
 			end
 			local landmark = require(source)(root, ground, site, surveys[index])
 			kit(landmark, ground, site, surveys[index], task.wait)
+			if index == 7 then
+				require(script.Parent.Valet)(landmark, ground, site)
+			end
 			if index == 8 then
 				driveable(root.TrackDeck)
 			end

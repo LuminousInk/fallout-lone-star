@@ -180,6 +180,31 @@ return function(root, g, site)
 	packet("Main deck", 350, 510, 54, 0, 2, cream)
 	packet("Promenade", 375, 488, 39, 17, 1.7, cream)
 	packet("Texas deck", 400, 472, 26, 34, 1.7, jade)
+	-- Faceted steel bulwarks follow the circular ends. At the main deck, stop
+	-- beside the existing bridge rails so both gangways remain unobstructed.
+	local function bulwark(a, b, color)
+		local mid = (a + b) * 0.5
+		part("Bulwark", CFrame.lookAt(mid, b), 0.8, 3.6, (b - a).Magnitude + 0.36, color, metal, true)
+	end
+	local function roundGuard(x, dir, radius, level, mouth)
+		local limit = math.acos(mouth / radius)
+		for _, side in { -1, 1 } do
+			local prev = at(x, level + 1.8, radius * side).Position
+			for i = 1, 4 do
+				local angle = limit * i / 4
+				local nextPoint =
+					at(x + dir * radius * math.sin(angle), level + 1.8, side * radius * math.cos(angle)).Position
+				bulwark(prev, nextPoint, if level == 17 then brass else jade)
+				prev = nextPoint
+			end
+		end
+	end
+	roundGuard(350, -1, 53, 0, 9)
+	roundGuard(510, 1, 53, 0, 7.5)
+	roundGuard(375, -1, 38, 17, 0)
+	roundGuard(488, 1, 38, 17, 0)
+	roundGuard(400, -1, 25, 34, 0)
+	roundGuard(472, 1, 25, 34, 0)
 	for _, s in { -1, 1 } do
 		part("Boot stripe", at(430, -5, s * 51), 161, 1.1, 0.5, brass, steel)
 		part("Neon ribbon", at(430, -1, s * 54), 161, 0.5, 0.45, pink, light)
@@ -193,7 +218,7 @@ return function(root, g, site)
 			end
 			part("Cornice", at((first + last) / 2, u + 15, s * limit), last - first + 4, 1.4, 3, jade, steel, true)
 		end
-		guard(351, 509, 53 * s, 0, cream)
+		guard(350, 510, 53 * s, 0, cream)
 		if s < 0 then
 			guard(375, 488, -38, 17, brass)
 			guard(400, 472, -25, 34, cream)
@@ -225,11 +250,22 @@ return function(root, g, site)
 	end
 	-- Ramps run alongside the smaller deck above, leaving the central route open.
 	ramp(346, 387, 43, 0, 17, 8)
-	ramp(394, 435, 30, 17, 34, 8)
+	-- Leave a full turning bay between the top of the first ramp and the second handrail.
+	ramp(399, 435, 30, 17, 34, 8)
 	part("Upper gangway", at(397, 16.1, 42), 21, 1.8, 12, cream, steel, true)
 	guard(387, 407, 47.7, 17, brass)
 	guard(435, 451, 33.6, 34, cream)
 	part("Stack landing", at(443, 33, 29), 17, 2, 10, jade, steel, true)
+	-- Close the free end of each landing and brace its projecting edge back to the deck.
+	for _, landing in { { 407, 38, 47.7, 17 }, { 451, 25, 33.6, 34 } } do
+		local x, inner, outer, h = table.unpack(landing)
+		bulwark(at(x, h + 1.8, inner).Position, at(x, h + 1.8, outer).Position, brass)
+		for _, dx in { -12, -2 } do
+			local low = at(x + dx, h - 17, outer - 1).Position
+			local high = at(x + dx, h - 1, outer - 1).Position
+			part("Landing stanchion", F((low + high) * 0.5), 1.2, 16, 1.2, ink, steel, true)
+		end
+	end
 	-- Pilot house, backlit sign and steam whistle.
 	part("Pilot base", at(407, 38, 0), 33, 8, 25, cream, steel, true)
 	part("Wheelhouse glass", at(407, 46, 0), 35, 8, 26, jade, Enum.Material.Glass, true)
@@ -260,6 +296,17 @@ return function(root, g, site)
 	for _, x in { 382, 416, 450, 484 } do
 		for _, s in { -1, 1 } do
 			local cf = at(x, 0, s * 17)
+			-- Low enamel shades bring the felt out of the shadow of the promenade.
+			drum("Shade", cf * F(0, 14.85, 0), 6.1, 0.9, brass, steel)
+			local lens = drum("Opal glass", cf * F(0, 14.28, 0), 5.3, 0.32, rgb(255, 219, 154), light)
+			local lamp = Instance.new("SurfaceLight")
+			lamp.Face = Enum.NormalId.Left
+			lamp.Color = rgb(255, 206, 143)
+			lamp.Range = 24
+			lamp.Brightness = 2.25
+			lamp.Angle = 114
+			lamp.Shadows = false
+			lamp.Parent = lens
 			drum("Pedestal", cf * F(0, 1.6, 0), 3, 3.2, brass, steel, true)
 			drum("Table rail", cf * F(0, 3.2, 0), 12, 1, wine, Enum.Material.WoodPlanks, true)
 			drum("Felt", cf * F(0, 3.75, 0), 11, 0.2, jade, steel)

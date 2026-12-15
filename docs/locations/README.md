@@ -66,6 +66,8 @@ The rim, flooded cut and Shaft 92 crossing.
 
 | View | View |
 |---|---|
+| [![Shaft 92 Steamer](Crossing-Steamer.jpg)](Crossing-Steamer.jpg) | [![Shaft 92 Promenade](Crossing-Promenade.jpg)](Crossing-Promenade.jpg) |
+| [![Shaft 92 Valet](Crossing-Valet.jpg)](Crossing-Valet.jpg) | [![Shaft 92 Saloon](Crossing-Saloon.jpg)](Crossing-Saloon.jpg) |
 | [![Devil’s Sinkhole — Guide Chasm](Guide-Chasm.jpg)](Guide-Chasm.jpg) | [![Devil’s Sinkhole — Studio Shaft](Studio-Shaft.jpg)](Studio-Shaft.jpg) |
 | [![Devil’s Sinkhole — Studio Shoreline](Studio-Shoreline.jpg)](Studio-Shoreline.jpg) |
 
