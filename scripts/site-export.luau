@@ -7,6 +7,7 @@ local function module(path)
 end
 local slots = require("../fresh/Slots")(module("src/shared/WorldBibleCatalog"))
 local cfg = require("../fresh/Plan")(slots)
+local highways = cfg.roads
 local function column(x, z)
 	return noise.SampleColumn(x, z, cfg.seed, cfg.craters, cfg.roads, cfg.pads, cfg.biomes)
 end
@@ -32,6 +33,17 @@ do
 		continue
 	end
 	local site = slots[slot]
+	local full = name ~= "CrackingUnit" and name ~= "Flyover"
+	local entries = {}
+	cfg.roads = table.clone(highways)
+	if full then
+		dx, dz = 0, 0
+		entries = require("../fresh/DistrictPlan")(
+			module("fresh/" .. (if name == "SanSaba" then "Mission" else name) .. "Blocks"),
+			site,
+			cfg.roads
+		)
+	end
 	local x, z = site.x + dx, site.z + dz
 	local origin = required(x, z)
 	local root = rb.Instance.new("Folder")
@@ -62,7 +74,11 @@ do
 	if name == "Comanches" then
 		module("fresh/Flyover").build(root, ground, site)
 	end
-	local data = { parts = {}, terrain = {}, colors = {} }
+	if full then
+		module("fresh/DistrictKit")(root, ground, site, entries)
+	end
+	local radius = if full then 800 else 420
+	local data = { parts = {}, terrain = {}, colors = {}, radius = radius }
 	for _, p in root:GetDescendants() do
 		if not p:IsA("BasePart") or p.Transparency == 1 then
 			continue
@@ -80,12 +96,15 @@ do
 			label and label.Text or "",
 		})
 	end
-	for j = -420, 420, 5 do
+	for j = -radius, radius, 5 do
 		local row, cols = {}, {}
-		for i = -420, 420, 5 do
+		for i = -radius, radius, 5 do
 			local h = column(x + i, z + j)
 			table.insert(row, h.height - origin.Y)
-			table.insert(cols, if h.roadMask == 1 then 1 elseif h.tarMask == 1 then 2 else 0)
+			table.insert(
+				cols,
+				if h.roadMask == 1 then 1 elseif h.tarMask == 1 then 2 elseif h.dirtRoadMask == 1 then 0.42 else 0
+			)
 		end
 		table.insert(data.terrain, row)
 		table.insert(data.colors, cols)

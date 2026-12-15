@@ -26,6 +26,9 @@ env.game = {
 							Clone = function()
 								local copy = original:Clone()
 								return {
+									AddTag = function(self, tag)
+										self.tag = tag
+									end,
 									ScaleTo = function(self, s)
 										self.scale = s
 									end,
@@ -81,7 +84,11 @@ for _, scene in scenes do
 				end
 			end
 		elseif kind ~= "upright" then
-			assert(cf.UpVector:Dot(normal) > 0.999)
+			local target = if name == "Pole" or name == "Snag" then V(0, 1, 0):Lerp(normal, 0.12).Unit else normal
+			assert(cf.UpVector:Dot(target) > 0.999)
+			if name == "Brush" then
+				assert(o.tag == "WindShake")
+			end
 		end
 		n += 1
 	end

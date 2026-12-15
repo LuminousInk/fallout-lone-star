@@ -109,7 +109,8 @@ for c,(v,f) in groups.items():
  bevel.width=.13;bevel.segments=2;bevel.harden_normals=True;bevel.use_clamp_overlap=True
 rows=info['terrain'];N=len(rows[0])
 v=[(-960+i*8,1008-j*8,y) for j,row in enumerate(rows) for i,y in enumerate(row)]
-if site!='yard':v=[(-420+i*5,420-j*5,y) for j,row in enumerate(rows) for i,y in enumerate(row)]
+radius=info.get('radius',420)
+if site!='yard':v=[(-radius+i*5,radius-j*5,y) for j,row in enumerate(rows) for i,y in enumerate(row)]
 f=[(a,a+N,a+N+1,a+1) for a in range(len(v)-N) if a%N<N-1]
 floor=mesh('Strawn',v,f,(.66,.62,.54))
 if 'colors' in info:
@@ -134,12 +135,12 @@ if 'colors' in info:
  links.new(bump.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
  # Interpolate the sampled surface masks between survey points.
  attr=floor.data.attributes.new('paving','FLOAT','POINT')
- attr.data.foreach_set('value',[float(i>0) for row in info['colors'] for i in row])
+ attr.data.foreach_set('value',[min(1,float(i)) for row in info['colors'] for i in row])
  mask=nodes.new('ShaderNodeAttribute')
  mask.attribute_name='paving'
  edge=nodes.new('ShaderNodeValToRGB')
- edge.color_ramp.elements[0].position=.28
- edge.color_ramp.elements[1].position=.72
+ edge.color_ramp.elements[0].position=.05
+ edge.color_ramp.elements[1].position=.85
  links.new(mask.outputs['Fac'],edge.inputs[0])
  mix=nodes.new('ShaderNodeMixRGB')
  links.new(edge.outputs[0],mix.inputs[0])
@@ -233,6 +234,20 @@ if os.getenv('SHOTS','').split(',')[0] in ('WestGate','TowerDeck','SouthGate','A
  shots['TowerDeck']=((-140,-50,78),(25,70,12),280)
  shots['SouthGate']=((3,-286,18),(10,55,27),220)
  shots['Apron']=((-46,-17,11),(14,94,20),230)
+if radius==800 and site!='yard':
+ cam.data.type='ORTHO'
+ scene.render.resolution_y=int(scene.render.resolution_x*.72)
+ sun.location=(-390,-300,252)
+ sun.rotation_euler=(-sun.location).to_track_quat('-Z','Y').to_euler()
+ scene.view_settings.exposure=-.15
+ shots[site]=((140,-1340,1050),(0,0,16),1190)
+ if os.getenv('STREET'):
+  cam.data.type='PERSP'
+  cam.data.lens=35
+  scene.render.resolution_y=int(scene.render.resolution_x*.56)
+  shots['Phantom']=((9,-215,28),(0,100,27),200)
+  shots['SanSaba']=((39,-150,18),(-86,-12,19),200)
+  shots['Comanches']=((-197,-68,24),(-405,110,11),240)
 for name in os.getenv("SHOTS","Boneyard").split(','):
  pos,target,span=shots[name]
  cam.location=pos

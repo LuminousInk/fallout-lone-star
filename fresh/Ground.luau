@@ -48,8 +48,18 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		foot.CFrame = basis * F(0, -depth / 2, 0)
 		foot.Parent = parent
 	elseif mode ~= "upright" then
+		local sink = math.min(0.22, size.Y * 0.045)
+		if key == "Pole" or key == "Snag" then
+			normal = V(0, 1, 0):Lerp(normal, 0.12).Unit
+			sink = 0.4
+		elseif key == "Shale" or key == "Outcrop" or key == "Talus" then
+			normal = V(0, 1, 0):Lerp(normal, 0.85).Unit
+			sink = math.min(0.65, size.Y * 0.4)
+		elseif key == "Van" or key == "Taxi" or key == "Sedan" then
+			sink = 0.35
+		end
 		local right = basis.LookVector:Cross(normal).Unit
-		basis = CFrame.fromMatrix(pos - normal * math.min(0.22, size.Y * 0.045), right, normal)
+		basis = CFrame.fromMatrix(pos - normal * sink, right, normal)
 	end
 	for _, p in model:GetChildren() do
 		local solid = mode == "building" and p.Size.Magnitude > 4 or mode == "solid"
@@ -59,6 +69,9 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		if key == "Taxi" or key == "Sedan" or key == "Van" then
 			p.Color = Color3.fromRGB(202, 162, 119)
 		end
+	end
+	if key == "Brush" then
+		model:AddTag("WindShake")
 	end
 	model:PivotTo(basis)
 	model.Parent = parent
@@ -116,6 +129,9 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 		end
 		local pos, n, m = sample(x, z)
 		if not pos or bare[m] or n.Y < 0.65 then
+			return false
+		end
+		if (key == "Talus" or key == "Outcrop") and (n.Y > 0.912 or n.Y < 0.715) then
 			return false
 		end
 		if (key == "Brush" or key == "Snag" or key == "Oak") and (n.Y < 0.91 or m == material.Salt) then

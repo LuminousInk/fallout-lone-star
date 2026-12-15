@@ -1,0 +1,111 @@
+-- Split-level refinery. The old tar pool stays open between the fractionator
+-- and the pumping field. Rough ground south of the settling tanks remains wild.
+return function(b)
+	-- High western machine shops. Break large buildings at the terrace edges.
+	b.hall("works", -416, -224, 64, 32, 26, 12)
+	b.hall("warehouse", -304, -208, 48, 32, 20, -5)
+	b.hall("works", -240, -64, 64, 48, 23, -6)
+	b.hall("canopy", -240, 64, 80, 32, 17, 168)
+	b.hall("barracks", -352, 160, 64, 32, 13, 180)
+	b.tower("stack", -467, -263, 16, 104)
+	b.tower("stack", -440, -287, 13, 86)
+	b.tower("watch", -369, -142, 18, 51)
+	b.path(-450, -177, -185, -178, 12)
+	b.path(-320, -174, -328, 88, 13)
+	b.path(-330, 87, -146, 7, 11)
+	b.path(-180, -178, -96, -134, 14)
+	b.wall(-489, -286, -489, -221, 9)
+	b.wall(-261, 127, -166, 127, 7)
+	-- A sheltered camp on the low southwest trail.
+	b.hall("arcade", -448, 192, 64, 32, 18, -12)
+	b.hall("barracks", -384, 288, 80, 32, 15, 167)
+	b.hall("diner", -304, 256, 64, 32, 15, 167)
+	b.tower("tank", -476, 270, 21, 36)
+	b.path(-454, 248, -266, 205, 11)
+	b.path(-370, 225, -329, 87, 10)
+	b.wall(-478, 311, -396, 333, 7)
+
+	-- The Ordo maintain the oldest gauges in a long clerestory assembly hall.
+	b.hall("works", 0, -336, 112, 80, 37, 0)
+	b.hall("warehouse", 144, -352, 128, 64, 27, 1)
+	b.hall("canopy", 144, -240, 80, 48, 19, 1)
+	b.hall("barracks", 16, -208, 80, 32, 16, 0)
+	b.tower("silo", 242, -355, 29, 53)
+	b.tower("silo", 246, -316, 29, 47)
+	b.path(-93, -266, 289, -269, 18)
+	b.path(66, -269, 50, -111, 14)
+	b.wall(-49, -392, 79, -392, 9)
+	b.wall(105, -394, 256, -394, 9)
+
+	-- Pipe handling yards and compressor houses beyond the east lip.
+	b.hall("works", 368, -304, 96, 64, 31, -12)
+	b.hall("warehouse", 448, -176, 112, 64, 20, -95)
+	b.hall("canopy", 336, -112, 64, 48, 19, 94)
+	b.hall("works", 448, 0, 128, 64, 24, -92)
+	b.tower("stack", 452, -315, 18, 93)
+	b.tower("tank", 317, 9, 31, 36)
+	b.path(288, -268, 375, -228, 16)
+	b.path(375, -228, 373, -103, 20)
+	b.path(373, -92, 374, 91, 18)
+	b.path(373, 89, 134, 123, 14)
+	b.wall(498, -240, 495, -51, 7)
+
+	-- Truck loading and settling tanks follow the shallow drainage back south.
+	b.hall("warehouse", 272, 176, 80, 48, 20, 178)
+	b.hall("canopy", 400, 176, 96, 64, 21, 183)
+	b.hall("works", 432, 336, 80, 64, 26, 175)
+	b.hall("diner", 144, 192, 80, 32, 16, 177)
+	b.tower("silo", 495, 311, 30, 51)
+	b.path(366, 90, 360, 285, 17)
+	b.path(360, 277, 458, 267, 13)
+	b.path(371, 118, 89, 161, 17)
+	-- Wind-trapped brush and wrecks cluster beside broken service routes.
+	for _, p in
+		{
+			{ "Taxi", -340, 48, -7, 0.85, "solid" },
+			{ "Sedan", 386, -115, 16, 0.95, "solid" },
+			{ "Van", 387, -137, -8, 1, "solid" },
+			{ "Brush", 394, -181, -12, 1.9, "scatter" },
+			{ "Brush", 397, -173, 51, 1.21, "scatter" },
+			{ "Brush", 405, -181, 48, 1.43, "scatter" },
+			{ "Brush", -419, -196, 0, 1.68, "scatter" },
+			{ "Brush", -430, -198, 0, 1.2, "scatter" },
+			{ "Brush", -432, -197, 25, 0.93, "scatter" },
+			{ "Lamp", -354, -190, 75, 1 },
+			{ "Drum", -427, -194, 0, 1 },
+			{ "Drum", -422, -193, 0, 1 },
+			{ "Bin", -372, -194, 29, 0.7 },
+			{ "Sedan", -309, -101, 18, 1, "solid" },
+			{ "Pole", -307, -12, 0, 1, "scatter" },
+			{ "Crate", -205, 22, -18, 1.3, "solid" },
+			{ "Oak", -460, 103, -25, 1.4, "scatter" },
+			{ "Van", -340, 68, -18, 0.89, "solid" },
+			{ "Stop", -434, 239, -12, 0.92 },
+			{ "Taxi", -353, 238, 79, 0.9, "solid" },
+			{ "Bench", -290, 222, 164, 0.88 },
+			{ "Sign", -75, -296, 48, 1.3 },
+			{ "Crate", 33, -281, 8, 1.38, "solid" },
+			{ "Crate", 26, -282, -18, 1.12 },
+			{ "Lamp", 101, -279, 56, 0.9 },
+			{ "Pole", 203, -228, 0, 1, "scatter" },
+			{ "Van", 200, -281, 100, 1, "solid" },
+			{ "Fence", 196, -186, 0, 1 },
+			{ "Warning", 174, -181, 17, 1.1 },
+			{ "Snag", 277, -107, 72, 1.1, "scatter" },
+			{ "Shale", 292, -62, 88, 0.32 },
+			{ "Drum", 398, -181, 0, 0.98 },
+			{ "Crate", 401, -176, 43, 1.35 },
+			{ "Shed", 478, 97, 115, 0.78, "building" },
+			{ "Lamp", 415, 120, 9, 1 },
+			{ "Drum", 428, 130, 0, 1 },
+			{ "Sedan", 404, 285, 111, 1, "solid" },
+			{ "Pole", 338, 235, 0, 1, "scatter" },
+			{ "Bin", 212, 136, -16, 0.52 },
+			{ "Van", 183, 160, -71, 1, "solid" },
+			{ "Bench", 130, 168, 175, 1 },
+			{ "Brush", 203, 200, 52, 2 },
+		}
+	do
+		b.prop(table.unpack(p))
+	end
+end

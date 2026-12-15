@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 --[[
 	TerrainBuilder.luau
 	Chunked WriteVoxels Smooth Terrain Executor, Texas Scorch Material Palette, Future Atmosphere,
@@ -31,43 +33,43 @@ export type WorldTerrainConfig = {
 -- 1. Desaturated Brazos Scorch (North-Central Texas) Terrain Colors & Bruised-Brass Atmosphere
 function TerrainBuilder.ConfigureAtmosphereAndPalette()
 	local t = workspace.Terrain
-	t:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(164, 140, 110))
-	t:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(124, 104, 86))
-	t:SetMaterialColor(Enum.Material.Sandstone, Color3.fromRGB(146, 98, 74))
+	t:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(168, 146, 118))
+	t:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(122, 108, 92))
+	t:SetMaterialColor(Enum.Material.Sandstone, Color3.fromRGB(138, 104, 82))
 	t:SetMaterialColor(Enum.Material.Limestone, Color3.fromRGB(182, 168, 144))
-	t:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(98, 90, 82))
-	t:SetMaterialColor(Enum.Material.Salt, Color3.fromRGB(178, 170, 156))
+	t:SetMaterialColor(Enum.Material.Slate, Color3.fromRGB(104, 96, 88))
+	t:SetMaterialColor(Enum.Material.Salt, Color3.fromRGB(185, 178, 165))
 	t:SetMaterialColor(Enum.Material.Mud, Color3.fromRGB(68, 58, 48))
-	t:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(46, 44, 43))
+	t:SetMaterialColor(Enum.Material.Basalt, Color3.fromRGB(52, 50, 48))
 	t:SetMaterialColor(Enum.Material.CrackedLava, Color3.fromRGB(54, 42, 36))
-	t:SetMaterialColor(Enum.Material.Asphalt, Color3.fromRGB(66, 65, 63))
-	t:SetMaterialColor(Enum.Material.Cobblestone, Color3.fromRGB(110, 102, 94))
+	t:SetMaterialColor(Enum.Material.Asphalt, Color3.fromRGB(68, 67, 65))
+	t:SetMaterialColor(Enum.Material.Cobblestone, Color3.fromRGB(112, 105, 98))
 	t:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(128, 114, 98))
-	t:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(136, 118, 74))
+	t:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(142, 124, 78))
 
 	Lighting.ClockTime = 16.4
 	Lighting.GeographicLatitude = 32.5 -- Strawn / Fort Worth, Texas latitude!
 	Lighting.Brightness = 2.8
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.24
+	Lighting.ShadowSoftness = 0.25
 	Lighting.Ambient = Color3.fromRGB(58, 50, 44)
-	Lighting.OutdoorAmbient = Color3.fromRGB(116, 98, 80)
-	Lighting.EnvironmentDiffuseScale = 0.82
-	Lighting.EnvironmentSpecularScale = 0.72
+	Lighting.OutdoorAmbient = Color3.fromRGB(115, 98, 82)
+	Lighting.EnvironmentDiffuseScale = 0.85
+	Lighting.EnvironmentSpecularScale = 0.75
 
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	atmo.Density = 0.36
 	atmo.Offset = 0.18
-	atmo.Color = Color3.fromRGB(198, 164, 122) -- Bruised-brass Texas Scorch sky
-	atmo.Decay = Color3.fromRGB(140, 106, 78)
-	atmo.Glare = 0.44
-	atmo.Haze = 2.25
+	atmo.Color = Color3.fromRGB(196, 164, 128) -- Bruised-brass Texas Scorch sky
+	atmo.Decay = Color3.fromRGB(142, 110, 82)
+	atmo.Glare = 0.45
+	atmo.Haze = 2.2
 	atmo.Parent = Lighting
 
 	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
-	cc.Saturation = -0.21
+	cc.Saturation = -0.22
 	cc.Contrast = 0.16
-	cc.TintColor = Color3.fromRGB(255, 242, 222)
+	cc.TintColor = Color3.fromRGB(255, 242, 224)
 	cc.Parent = Lighting
 
 	local rays = Lighting:FindFirstChildOfClass("SunRaysEffect") or Instance.new("SunRaysEffect")
@@ -76,15 +78,15 @@ function TerrainBuilder.ConfigureAtmosphereAndPalette()
 	rays.Parent = Lighting
 
 	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
-	bloom.Intensity = 0.34
+	bloom.Intensity = 0.35
 	bloom.Size = 24
 	bloom.Threshold = 1.8
 	bloom.Parent = Lighting
 
 	local clouds = t:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-	clouds.Cover = 0.60
-	clouds.Density = 0.44
-	clouds.Color = Color3.fromRGB(204, 180, 150)
+	clouds.Cover = 0.62
+	clouds.Density = 0.45
+	clouds.Color = Color3.fromRGB(205, 182, 155)
 	clouds.Parent = t
 
 	workspace.GlobalWind = Vector3.new(14, 0, 5)
@@ -112,14 +114,14 @@ local function pickSurfaceMaterial(
 		return if crust > 0.25 then Enum.Material.Mud else Enum.Material.Basalt
 	elseif roadMask == 1 then
 		local pothole = math.noise(wx * 0.11 + seed, wz * 0.11 - seed)
-		return if pothole > 0.32 then Enum.Material.Ground else Enum.Material.Asphalt
+		return if pothole > 0.34 then Enum.Material.Ground else Enum.Material.Asphalt
 	elseif dirtRoadMask == 1 then
 		return Enum.Material.Rock
 	elseif padMask == 1 then
 		return Enum.Material.Cobblestone
-	elseif slope > 1.12 then
+	elseif slope > 1.15 then
 		return WastelandNoise.PickCliffStrataMaterial(wx, wy, wz, strataWarp, seed)
-	elseif slope > 0.54 then
+	elseif slope > 0.55 then
 		return Enum.Material.Slate
 	elseif riverMask == 1 then
 		local gravelBar = math.noise(wx * 0.045 + seed, wz * 0.045 + seed)
@@ -128,7 +130,7 @@ local function pickSurfaceMaterial(
 		return Enum.Material.Salt
 	else
 		local drift = math.noise(wx * 0.014 + seed, wz * 0.014 - seed)
-		if drift > 0.22 then
+		if drift > 0.15 then
 			return Enum.Material.Sand
 		elseif drift < -0.34 and slope < 0.20 then
 			return Enum.Material.LeafyGrass -- Sparse sun-bleached prairie scrub patches

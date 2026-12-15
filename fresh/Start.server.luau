@@ -26,15 +26,52 @@ local compounds = {
 	[7] = script.Parent.Sinkhole,
 	[8] = script.Parent.Comanches,
 }
+local plan = require(script.Parent.DistrictPlan)
+local kit = require(script.Parent.DistrictKit)
+local layouts =
+	{ [2] = "Mission", [3] = "Wattz", [4] = "Webb", [5] = "Ordo", [6] = "Phantom", [7] = "Sinkhole", [8] = "Comanches" }
+local surveys = {}
+local highways = table.clone(cfg.roads)
+local occupied = {}
+for index, name in layouts do
+	local site = slots[index]
+	local entries = plan(require(script.Parent[name .. "Blocks"]), site, cfg.roads)
+	surveys[index] = entries
+	local areas = {}
+	for _, e in entries do
+		if e[1] == "hall" or e[1] == "tower" then
+			local a = math.rad(e[1] == "hall" and (e[8] or 0) or 0)
+			local w, d = e[5] / 2, (if e[1] == "hall" then e[6] else e[5]) / 2
+			table.insert(
+				areas,
+				{
+					site.x + e[3],
+					site.z + e[4],
+					math.abs(w * math.cos(a)) + math.abs(d * math.sin(a)) + 6,
+					math.abs(w * math.sin(a)) + math.abs(d * math.cos(a)) + 6,
+				}
+			)
+		end
+	end
+	occupied[index] = areas
+end
 local function reserved(x, z, radius)
-	for index in compounds do
+	for index, areas in occupied do
 		local site = slots[index]
-		if
-			x >= site.x - 164 - radius
-			and x <= site.x + (if index == 7 then 264 else 164) + radius
-			and math.abs(z - site.z) <= 164 + radius
-		then
-			return true
+		local dx, dz = x - site.x, z - site.z
+		if math.abs(dx) < 580 + radius and math.abs(dz) < 525 + radius then
+			if
+				dx >= -164 - radius
+				and dx <= (if index == 7 then 264 else 164) + radius
+				and math.abs(dz) <= 164 + radius
+			then
+				return true
+			end
+			for _, a in areas do
+				if math.abs(x - a[1]) < a[3] + radius and math.abs(z - a[2]) < a[4] + radius then
+					return true
+				end
+			end
 		end
 	end
 	return false
@@ -76,13 +113,14 @@ local placed = {}
 local function buildNear(x, z)
 	for index, source in compounds do
 		local site = slots[index]
-		if not placed[index] and math.abs(x - site.x) < 560 and math.abs(z - site.z) < 560 then
-			for cx = math.floor((site.x - 175) / 128), math.floor((site.x + (if index == 7 then 275 else 175)) / 128) do
-				for cz = math.floor((site.z - 175) / 128), math.floor((site.z + 175) / 128) do
+		if not placed[index] and math.abs(x - site.x) < 825 and math.abs(z - site.z) < 780 then
+			for cx = math.floor((site.x - 570) / 128), math.floor((site.x + 570) / 128) do
+				for cz = math.floor((site.z - 510) / 128), math.floor((site.z + 510) / 128) do
 					tile(cx, cz)
 				end
 			end
 			local landmark = require(source)(root, ground, site)
+			kit(landmark, ground, site, surveys[index], task.wait)
 			landmark:SetAttribute("District", site.key)
 			placed[index] = true
 			task.wait()
@@ -98,7 +136,9 @@ for _, site in { home, oil, market } do
 end
 require(script.Parent.Flyover).build(root, ground, market)
 require(script.Parent.CrackingUnit).build(root, ground, oil)
-require(script.Parent.Signs).install(root, ground, slots, cfg)
+local signPlan = table.clone(cfg)
+signPlan.roads = highways
+require(script.Parent.Signs).install(root, ground, slots, signPlan)
 for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 	local site, items = entry[1], entry[2]
 	local zone = Instance.new("Folder")
@@ -167,7 +207,7 @@ for x = -8192, 8192, 256 do
 end
 survey.Value = game:GetService("HttpService"):JSONEncode({
 	districts = slots,
-	roads = cfg.roads,
+	roads = highways,
 	rails = rails,
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
