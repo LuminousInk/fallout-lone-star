@@ -21,6 +21,9 @@ local function legend(board, text, size, color)
 	ink.Text = text
 	ink.TextColor3 = color
 	ink.TextSize = size
+	if board.Name == "Advisory" then
+		ink.TextScaled = true
+	end
 	ink.Font = Enum.Font.Highway
 	ink.Parent = sign
 end
@@ -373,13 +376,40 @@ return function(root, g, site)
 			support(previous)
 		end
 		if j % 2 == 1 then
-			local cf = F(154 + 75 * math.sin(a), previous.Y, 132 - 75 * math.cos(a)) * A(0, -a, 0)
+			local cf = F(154 + 75 * math.sin(a), previous.Y, 132 - 75 * math.cos(a)) * A(0, -a - 1.02, 0)
 			make("Curve stake", cf * F(0, 4, 0), 0.6, 10, 0.6, iron, true, steel)
 			legend(make("Advisory", cf * F(0, 6.4, 0), 8, 6, 0.6, oil, true), ">>", 350, gold)
 		end
 	end
 	link(V(20, exitHeight, 192), 0.35)
 	support(V(87, (entry + exitHeight) * 0.5, 192))
+	-- Steel timing portals use the same elevations as the two ramp spans.
+	local low = math.min(ground(-198, 52), ground(-198, 72), ground(-198, 92)) - 1
+	local function portal(x, z, y, yaw, half, caption)
+		local frame = F(x, y, z) * A(0, yaw, 0)
+		for _, s in { -1, 1 } do
+			local leg = frame * F(s * half, 0, 0)
+			make("Timing upright", leg * F(0, 8, 0), 1.4, 18, 1.5, iron, true, steel)
+			make("Safety paint", leg * F(0, 3, 0), 1.5, 3, 1.6, gold, false)
+			make("Knee brace", leg * F(-s * 2.5, 12, 0) * A(0, 0, s * 0.77), 0.9, 7, 1, iron, false)
+		end
+		make("Gantry truss", frame * F(0, 16, 0), 2 * half + 2, 4, 2, red, true, steel)
+		local board = make("Race legend", frame * F(0, 16, 1.1), 2 * half - 2, 4.7, 0.4, oil, false)
+		legend(board, caption, 72, ivory)
+		for i = -3, 3 do
+			make("Timing stripe", frame * F(i * 3, 13.55, 1.2), 3, 0.7, 0.35, if i % 2 == 0 then ivory else iron, false)
+		end
+	end
+	local approach = F(-216, ground(-216, 48), 48) * A(0, -quarter + 0.24, 0)
+	make("Trial post", approach * F(0, 6, 0), 1.4, 15, 1.4, iron, true, steel)
+	legend(
+		make("Trial rules", approach * F(0, 11, 0), 26, 10, 0.75, red, true, steel),
+		"I-20 RUN\n5 CREW SCRAP",
+		94,
+		ivory
+	)
+	portal(-145, 72, low + (high - low) * 53 / 148, -quarter, 18, "LAST EXIT  /  START")
+	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, 13, "FINISH")
 	deck.Parent = root
 	shop.Parent = root
 	return shop

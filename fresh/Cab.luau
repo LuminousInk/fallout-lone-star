@@ -3,6 +3,7 @@ local input = Instance.new("RemoteEvent")
 input.Name = "CabInput"
 input.Parent = game:GetService("ReplicatedStorage")
 local cars = {}
+local Run = require(script.Parent.LastExitRun)
 local V, F = Vector3.new, CFrame.new
 input.OnServerEvent:Connect(function(player, gas, turn)
 	local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -42,7 +43,7 @@ updateDecks()
 local function road(x, z, y)
 	local hit = workspace:Raycast(V(x, y + 3, z), V(0, -8, 0), surface)
 	if hit then
-		return hit.Position, hit.Normal
+		return hit.Position, hit.Instance ~= workspace.Terrain
 	end
 	return nil
 end
@@ -57,7 +58,7 @@ local function step(car, dt)
 	local yaw = car.yaw - car.turn * dt * math.clamp(speed / 11, -1, 1) * 1.18
 	local dir = CFrame.Angles(0, yaw, 0).LookVector
 	local nextPos = cf.Position + heading.LookVector * speed * dt
-	local p = road(nextPos.X, nextPos.Z, cf.Y)
+	local p, onDeck = road(nextPos.X, nextPos.Z, cf.Y)
 	if not p or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
 		halt(car, "Slope")
 		return
@@ -95,10 +96,15 @@ local function step(car, dt)
 		car.body:SetAttribute("Obstacle", nil)
 	end
 	car.body:PivotTo(target)
+	Run.step(car, p, onDeck, workspace:GetServerTimeNow())
 	car.yaw, car.speed = yaw, speed
 end
 game:GetService("RunService").Heartbeat:Connect(function(dt)
 	for seat, car in cars do
+		if car.driver ~= seat.Occupant then
+			Run.cancel(car)
+			car.driver = seat.Occupant
+		end
 		if not seat.Occupant then
 			car.speed = 0
 			car.gas = 0
@@ -108,6 +114,12 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
 		if os.clock() - car.time > 0.4 then
 			car.gas = 0
 			car.turn = 0
+		end
+		if
+			car.resultUntil and workspace:GetServerTimeNow() >= car.resultUntil
+			or car.run and workspace:GetServerTimeNow() - car.run.start > 75
+		then
+			Run.cancel(car)
 		end
 		step(car, math.min(0.05, dt))
 	end

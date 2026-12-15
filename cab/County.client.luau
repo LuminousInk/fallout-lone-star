@@ -224,20 +224,44 @@ local status = label(gui, 0, 0, 296, 30, "", paper, false)
 status.AnchorPoint = Vector2.new(0.5, 1)
 status.Position = UDim2.fromScale(0.5, 0.91)
 status.Visible = false
+local prompts = game:GetService("ProximityPromptService")
+local hidden = false
+local function boarding(seated)
+	if seated and not hidden and prompts.Enabled then
+		prompts.Enabled = false
+		hidden = true
+	elseif not seated and hidden then
+		prompts.Enabled = true
+		hidden = false
+	end
+end
+gui.Destroying:Once(function()
+	boarding(false)
+end)
 local directions = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 while gui.Parent do
 	local char = player.Character
 	local h = char and char:FindFirstChildOfClass("Humanoid")
 	local riding = h and h.SeatPart
 	local inCar = riding and (riding.Name == "Cab" or riding.Name == "Passenger")
+	boarding(inCar)
 	status.Visible = not panel.Visible and inCar == true
 	if status.Visible then
 		local reason = riding.Parent:GetAttribute("Obstacle")
+		local run = riding.Parent:GetAttribute("RunText")
 		status.TextColor3 = if reason then amber else paper
 		if reason then
-			status.Text = if reason == "Slope" or reason == "Axle clearance"
+			status.Text = if reason == "Slope"
+					or reason == "Axle clearance"
+					or reason == "Wheel clearance"
+					or reason == "Cross slope"
 				then "Rough ground   /   Back up"
 				else "Blocked   /   Back up"
+		elseif run then
+			local start = riding.Parent:GetAttribute("RunStart")
+			status.Text = if start
+				then string.format("%.1fs  /  %s", workspace:GetServerTimeNow() - start, run)
+				else run
 		else
 			status.Text = (if riding.Name == "Cab" then "DRIVER" else "PASSENGER")
 				.. "   /   "
@@ -283,7 +307,8 @@ while gui.Parent do
 				elseif target.key == "loop" then "I-20 Market"
 				elseif target.key == "governor" then "Governor"
 				elseif target.key == "return" then "No. 6"
-				else "Exchange"
+				elseif target == data.exchange then "Exchange"
+				else target.name or "Waypoint"
 			guide.Text = string.format("%s   %s   %d studs   ×", title, dir, distance)
 		end
 	end

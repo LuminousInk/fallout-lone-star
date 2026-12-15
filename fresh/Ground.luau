@@ -16,6 +16,54 @@ local function required(x, z)
 	assert(pos, "Missing ground " .. x .. ", " .. z)
 	return pos, normal, material
 end
+-- The three parked vehicles carry one baked color atlas each. Tint the
+-- original texture, preserving the painted livery, windows and tire detail.
+-- The drivable kits instead have named, independently finishable panels.
+local rgb = Color3.fromRGB
+local parked = { Taxi = rgb(199, 157, 111), Sedan = rgb(188, 135, 92), Van = rgb(176, 149, 119) }
+local fleet = {
+	Pickup = { rgb(134, 90, 60), rgb(93, 109, 99), rgb(164, 142, 102) },
+	Buggy = { rgb(101, 97, 71), rgb(139, 80, 47), rgb(84, 93, 85) },
+}
+local oxide, silt = rgb(132, 72, 42), rgb(187, 151, 111)
+local repair = { "LF_door", "RR_door", "RF_door", "LR_door" }
+local function weather(p, key, variant)
+	local name = p.Name
+	p.Reflectance = 0
+	if parked[key] then
+		p.Color = parked[key]:Lerp(oxide, variant % 5 * 0.08)
+		p.Material = Enum.Material.CorrodedMetal
+	elseif name == "tire" then
+		p.Color = rgb(163, 146, 124)
+	elseif name:find("glass", 1, true) then
+		p.Color = rgb(86, 82, 68)
+		p.Transparency = 0.39
+	elseif name == "light_white" or name == "light_red" or name == "light_tail_red" then
+		p.Material = Enum.Material.Metal
+		p.Color = if name == "light_white" then rgb(193, 170, 126) else rgb(126, 43, 29)
+	elseif
+		name == "body"
+		or name == "roof"
+		or name == "hood"
+		or name:match("_door$")
+		or name:match("_fender$")
+		or name:match("_mirror_frame$")
+	then
+		local enamel = fleet[key][variant % 3 + 1]
+		local exposed = name == "roof" or name == "hood"
+		local patched = name == repair[variant % 4 + 1] or name:match("_fender$")
+		p.Material = if patched or exposed then Enum.Material.CorrodedMetal else Enum.Material.Metal
+		p.Color = if patched then enamel:Lerp(oxide, 0.62) elseif exposed then enamel:Lerp(silt, 0.37) else enamel
+	elseif name:match("_wheel_trim$") or name == "trim_silver" or name:match("_mirror$") then
+		p.Color = rgb(131, 116, 96)
+		p.Material = Enum.Material.CorrodedMetal
+	elseif name:match("_wheel$") or p.Material == Enum.Material.DiamondPlate then
+		p.Color = rgb(82, 67, 54)
+		p.Material = Enum.Material.CorrodedMetal
+	else
+		p.Color = p.Color:Lerp(silt, 0.16)
+	end
+end
 local function put(parent, key, x, z, yaw, scale, mode)
 	local source = stock[key]
 	local size = source:GetAttribute("Span") * scale
@@ -61,13 +109,15 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		local right = basis.LookVector:Cross(normal).Unit
 		basis = CFrame.fromMatrix(pos - normal * sink, right, normal)
 	end
+	local vehicle = parked[key] or fleet[key]
+	local variant = if vehicle then math.floor(x * 17 + z * 41 + yaw * 7) else 0
 	for _, p in model:GetChildren() do
 		local solid = mode == "building" and p.Size.Magnitude > 4 or mode == "solid"
 		p.CanCollide = solid
 		p.CanQuery = solid
 		p.CastShadow = mode ~= "scatter" and p.Size.Magnitude >= 5
-		if key == "Taxi" or key == "Sedan" or key == "Van" then
-			p.Color = Color3.fromRGB(168, 131, 97)
+		if vehicle then
+			weather(p, key, variant)
 		elseif key == "Fence" then
 			p.Color = Color3.fromRGB(133, 114, 87)
 		elseif key == "Shale" or key == "Rock" or key == "Talus" or key == "Outcrop" or key == "Scree" then

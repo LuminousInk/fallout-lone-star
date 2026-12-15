@@ -41,6 +41,7 @@ return function(root, g, slots)
 		state.scrap = math.min(999999, state.scrap + scrap)
 		update()
 	end
+	require(script.Parent.LastExitRun).install(root, slots[8], grant)
 	require(script.Parent.Governor).install(root, g, slots, prompt, grant)
 	require(script.Parent.Roadside).install(root, g, prompt, grant)
 	require(script.Parent.Market).install(root, g, slots[8], prompt, grant, function(cost, amount)
