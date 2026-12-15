@@ -138,8 +138,8 @@ WorldBibleCatalog.Regions = {
 	{
 		id = "PerdidoRefinery",
 		name = "Perdido Refinery",
-		x = 3960,
-		z = 1980,
+		x = 4032,
+		z = 864,
 		status = "PlayableDistrict",
 		controllingFaction = "OrdoMachina",
 		geography = "Poseidon Energy petrochemical cracking towers leaning over boiling tar depressions, dead pumpjack fields, and yellow sulfur spoil.",
@@ -151,8 +151,8 @@ WorldBibleCatalog.Regions = {
 	{
 		id = "WattzDistribution",
 		name = "Wattz Distribution Center",
-		x = 2790,
-		z = -3240,
+		x = 2112,
+		z = -304,
 		status = "PlayableDistrict",
 		controllingFaction = "WattzRegion6",
 		geography = "Windowless pre-war electronics megastore & automated conveyor prairie patrolled by pristine Loss Prevention Assaultrons.",

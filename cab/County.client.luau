@@ -93,11 +93,18 @@ for i = 2, #data.rails do
 	local a, b = data.rails[i - 1], data.rails[i]
 	line(xy(a[1], a[2]), xy(b[1], b[2]), 2, amber, 4)
 end
+for _, branch in data.spurs or {} do
+	local p = branch.points
+	for i = 1, #p - 1, 8 do
+		local a, b = p[i], p[math.min(i + 8, #p)]
+		line(xy(a[1], a[2]), xy(b[1], b[2]), 2, amber, 4)
+	end
+end
 local names = { "Boneyard", "San Saba", "Wattz", "Webb", "Perdido", "Phantom", "Sinkhole", "I-20", "Rust-Maw" }
 local offsets = {
 	{ -90, -38 },
 	{ -104, -19 },
-	{ 8, -16 },
+	{ 8, -36 },
 	{ -96, 4 },
 	{ 9, 0 },
 	{ 8, -14 },

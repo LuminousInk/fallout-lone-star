@@ -91,7 +91,6 @@ local function clear(x, z, r, mainline, roads)
 		(math.abs(x) + r >= 340 and math.abs(z - mainline(x) + 10.5) < 27 + r * 1.3)
 		or (x / (365 + r)) ^ 2 + (z / (309 + r)) ^ 2 < 1
 		or (math.abs(x) < 550 + r and math.abs(z) < 510 + r and (math.abs(z) < 22 + r or math.abs(x) < 22 + r))
-		or (x - 3960) ^ 2 + (z - 1980) ^ 2 < (110 + r) ^ 2
 	then
 		return false
 	end
@@ -212,6 +211,13 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 					if dry then range(0.48, 0.82) elseif industrial then range(0.75, 1.15) else range(0.85, 1.6)
 				)
 			end
+		elseif m == material.Salt or m == material.Mud then
+			-- Exposed salt crust stays barren. Silt catches driftwood on the wash margins.
+			if m == material.Mud and n.Y > 0.96 and patch > 0.12 then
+				scatter(if i == 1 then "Log" else "Branch", x, z, angle, range(0.65, 1.14))
+			else
+				scatter("Gravel", x, z, angle, range(0.5, 1.25))
+			end
 		elseif
 			n.Y < 0.92
 			or patch < -0.19
@@ -225,7 +231,7 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 				slope = math.rad(angle)
 			end
 			local yaw = -math.deg(slope)
-			local shale = range(0, 1) < 0.62
+			local shale = m == material.Slate or (m ~= material.Limestone and range(0, 1) < 0.62)
 			local high = n.Y < 0.84 and patch < 0
 			scatter(
 				if high then "Outcrop" elseif shale then "Shale" else "Rock",
@@ -246,7 +252,8 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 				)
 			end
 		elseif patch > -0.05 or m == material.LeafyGrass then
-			if i == 1 and patch > 0.16 then
+			local woodThreshold = if m == material.Sand then 0.3 elseif m == material.LeafyGrass then -0.08 else 0.16
+			if i == 1 and patch > woodThreshold then
 				local wood = { "Snag", "Stump", "Oak", "Log", "Fall" }
 				scatter(wood[math.floor(range(1, 5.999))], x, z, angle, range(0.66, 1.13))
 			else

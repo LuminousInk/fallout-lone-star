@@ -14,7 +14,7 @@ local TerrainBuilder = {}
 
 local VOXEL_SIZE = 4
 local CHUNK_VOXELS = 32 -- 128x128 studs per chunk
-local MIN_Y_STUDS = -64
+local MIN_Y_STUDS = -76
 local MAX_Y_STUDS = 224
 local FRAME_BUDGET_SEC = 0.012 -- Yield smoothly before locking Studio/Server heartbeat
 
@@ -129,20 +129,83 @@ local function pickSurfaceMaterial(
 		return WastelandNoise.PickCliffStrataMaterial(wx, wy, wz, strataWarp, seed)
 	elseif slope > 0.55 then
 		return Enum.Material.Slate
-	elseif riverMask == 1 then
+	elseif riverMask > 0 then
 		local gravelBar = math.noise(wx * 0.045 + seed, wz * 0.045 + seed)
 		return if gravelBar > 0.18 then Enum.Material.Rock else Enum.Material.Mud
 	elseif (saltMask == 1 or height < -6) and slope <= 0.24 then
 		return Enum.Material.Salt
 	else
-		local drift = math.noise(wx * 0.014 + seed, wz * 0.014 - seed)
+		-- Mix regional beds with the same weathered ground at the edges of outcrops.
+		local zone = WastelandNoise.Zone(wx, wz)
+		local drift = math.noise(wx * 0.014 + seed, wz * 0.014 - seed) + 0.28 * math.noise(wx / 21, wz / 17, 36.31)
+		local bed = math.noise(wx / 245, wz / 190, 71.4) + 0.51 * drift
+		if zone == "iron" then
+			-- Strip-mine shale and breaches in the burnt coal seam at Rust-Maw.
+			if bed < -0.21 then
+				return Enum.Material.Basalt
+			end
+			if bed > 0.14 then
+				return Enum.Material.Sandstone
+			end
+			if slope > 0.14 then
+				return Enum.Material.Slate
+			end
+		elseif zone == "oil" then
+			if bed < -0.21 then
+				return Enum.Material.Mud
+			end
+			if bed > 0.21 or slope > 0.23 then
+				return Enum.Material.Slate
+			end
+		elseif zone == "karst" then
+			if slope > 0.18 or bed > 0.08 then
+				return Enum.Material.Limestone
+			end
+			if bed < -0.29 then
+				return Enum.Material.Slate
+			end
+		elseif zone == "divide" then
+			if slope > 0.20 or bed > 0.19 then
+				return Enum.Material.Sandstone
+			end
+			if bed < -0.18 then
+				return Enum.Material.Slate
+			end
+		elseif zone == "trinity" then
+			if height < 3 and bed < 0.12 then
+				return Enum.Material.Mud
+			end
+			if slope < 0.23 and bed > 0.04 then
+				return Enum.Material.LeafyGrass
+			end
+		elseif zone == "mission" then
+			if slope > 0.26 then
+				return Enum.Material.Limestone
+			end
+			if bed > 0.07 then
+				return Enum.Material.LeafyGrass
+			end
+		elseif zone == "webb" then
+			if bed > 0.19 then
+				return Enum.Material.Limestone
+			end
+			if slope < 0.12 and bed < -0.14 then
+				return Enum.Material.Sand
+			end
+		elseif zone == "dunes" then
+			if bed > -0.29 then
+				return Enum.Material.Sand
+			end
+			if slope > 0.24 then
+				return Enum.Material.Sandstone
+			end
+		end
 		if drift > 0.15 then
 			return Enum.Material.Sand
-		elseif drift < -0.34 and slope < 0.20 then
-			return Enum.Material.LeafyGrass -- Sparse sun-bleached prairie scrub patches
-		else
-			return Enum.Material.Ground
+		elseif zone == "basin" and drift < -0.34 and slope < 0.20 then
+			return Enum.Material.LeafyGrass
 		end
+		return Enum.Material.Ground
 	end
 end
 
@@ -276,6 +339,8 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 						end
 					end
 
+					-- Only sheer faces vary with voxel Y. Reuse other surfaces down the column.
+					local surface: Enum.Material? = margin
 					for vy = 1, sizeY do
 						local wy = MIN_Y_STUDS + (vy - 0.5) * VOXEL_SIZE
 						local occ = math.clamp((h - wy) / VOXEL_SIZE + 0.5, 0, 1)
@@ -283,8 +348,8 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 							occupancies[vx][vy][vz] = occ
 							if (h - wy) > 12 then
 								materials[vx][vy][vz] = Enum.Material.Rock
-							elseif margin then
-								materials[vx][vy][vz] = margin
+							elseif surface then
+								materials[vx][vy][vz] = surface
 							else
 								materials[vx][vy][vz] = pickSurfaceMaterial(
 									wx,
@@ -302,6 +367,9 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 									sWarp,
 									cfg.seed
 								)
+								if slope <= 1.15 then
+									surface = materials[vx][vy][vz]
+								end
 							end
 						elseif flooded and wy < (if riverM == 2 then -20 else waterline) then
 							-- Never replace even a partially occupied solid voxel.

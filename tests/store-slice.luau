@@ -15,7 +15,7 @@ for _, obj in bank:GetDescendants() do
 		obj.ClassName
 	)
 	if obj:IsA("BasePart") then
-		assert(obj.Anchored and not obj.CanTouch and not obj.CanQuery and not obj.CanCollide)
+		assert(obj.Anchored and not obj.CanTouch and not obj.CanQuery and not obj.CanCollide, "Unsafe stock part")
 		count += 1
 	end
 end
@@ -29,22 +29,22 @@ local noise = module(service.world.WastelandNoise)
 local round = module(service.Strawn.Round)
 local scenes = module(service.Strawn.Scenes)
 local regions = require("../src/shared/Catalog").locations
-assert(#slots == #regions)
+assert(#slots == #regions, "Save slot count changed")
 for i, slot in slots do
-	assert(slot.key == regions[i].key)
+	assert(slot.key == regions[i].key, "Region key moved")
 end
-assert(#plan.pads == 0 and #plan.craters == 0)
+assert(#plan.pads == 0 and #plan.craters == 16, "Expected impact field and no graded building pads")
 local grids = {}
 local cells, roadPixels = 0, 0
 local function get(x, z)
 	local a, b = math.floor(x / 128) * 128, math.floor(z / 128) * 128
 	local key = a .. ":" .. b
 	if not grids[key] then
-		local g = noise.SampleChunkGrid(a, b, 32, 4, plan.seed, {}, plan.roads, {}, plan.biomes)
-		local clear = noise.SampleChunkGrid(a, b, 32, 4, plan.seed, {}, {}, {}, plan.biomes)
+		local g = noise.SampleChunkGrid(a, b, 32, 4, plan.seed, plan.craters, plan.roads, {}, plan.biomes)
+		local clear = noise.SampleChunkGrid(a, b, 32, 4, plan.seed, plan.craters, {}, {}, plan.biomes)
 		for k, h in g.heights do
 			assert(h == clear.heights[k], "road altered elevation")
-			assert(h > -60 and h < 224)
+			assert(h > -60 and h < 224, "Unexpected site height")
 			if g.roadMask[k] > 0 then
 				roadPixels += 1
 			end
@@ -60,7 +60,7 @@ for _, pair in { { slots[1], scenes.home }, { slots[5], scenes.oil } } do
 	for _, item in scene do
 		local key, x, z, yaw, scale, kind = unpack(item)
 		local src = bank[key]
-		assert(tonumber(src:GetAttribute("StoreId")) > 0)
+		assert(tonumber(src:GetAttribute("StoreId")) > 0, "Missing store ID")
 		local size = src:GetAttribute("Span") * scale
 		local cf = rb.CFrame.new(site.x + x, 0, site.z + z) * rb.CFrame.Angles(0, math.rad(yaw), 0)
 		local low, high = math.huge, -math.huge
@@ -78,27 +78,27 @@ for _, pair in { { slots[1], scenes.home }, { slots[5], scenes.oil } } do
 		uses += 1
 	end
 end
-assert(roadPixels > 0 and maxDepth < 2)
+assert(roadPixels > 0 and maxDepth < 2, "Road missing or foundation exceeds tolerance")
 for n = 1, 4 do
 	local state = round.new()
 	state.scrap = 12
-	for i = 1, 4 do
-		assert(round.build(state))
+	for _ = 1, 4 do
+		assert(round.build(state), "Construction failed")
 	end
-	assert(not round.build(state))
+	assert(not round.build(state), "Unexpected fifth barricade")
 	for i = 1, 10 do
-		assert(round.begin(state, n))
-		assert(not round.begin(state, n))
+		assert(round.begin(state, n), "Wave did not start")
+		assert(not round.begin(state, n), "Duplicate wave")
 		local total = state.remaining
 		for j = 1, total do
-			assert(round.resolve(state, false) == (j == total))
+			assert(round.resolve(state, false) == (j == total), "Incorrect wave completion")
 		end
 		local saved = round.save(state)
-		state = assert(round.load(saved))
-		assert(state.wave == i and state.barricades == 4)
+		state = assert(round.load(saved), "Cannot reload saved game")
+		assert(state.wave == i and state.barricades == 4, "Round state changed after reload")
 	end
 end
-assert(not round.load("FLS2-anything") and not round.load("STR1-0-0-5-900"))
+assert(not round.load("FLS2-anything") and not round.load("STR1-0-0-5-900"), "Accepted invalid save")
 print(
 	"PASS",
 	#bank:GetChildren(),

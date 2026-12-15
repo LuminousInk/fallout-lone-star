@@ -5,10 +5,15 @@ local rb = require("@lune/roblox")
 local noise = require("../strawn-world/WastelandNoise")
 local V, F, A = rb.Vector3.new, rb.CFrame.new, rb.CFrame.Angles
 local rad, pi = math.rad, math.pi
+local bible =
+	require("@lune/luau").load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
+local slots = require("../fresh/Slots")(bible)
+local cfg = require("../fresh/Plan")(slots)
+local spurs = require("../fresh/Spurs")(slots, mainline)
 local function land(x, z)
 	local a, b = math.floor(x / 16) * 16, math.floor(z / 16) * 16
 	local function y(i, j)
-		return noise.SampleColumn(i, j, 2294, {}, {}, {}, {}).height
+		return noise.SampleColumn(i, j, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height
 	end
 	local u, v = (x - a) / 16, (z - b) / 16
 	return ((1 - u) * y(a, b) + u * y(a + 16, b)) * (1 - v) + ((1 - u) * y(a, b + 16) + u * y(a + 16, b + 16)) * v
@@ -71,14 +76,15 @@ local function polar(deg, r)
 	return yaw(-deg) * F(0, 0, -r)
 end
 local rail = group("Rail network", root)
-local function track(a, b, bed)
+local function track(a, b, bed, parent)
+	local target = parent or rail
 	local length = (a - b).Magnitude
 	local base = rb.CFrame.lookAt((a + b) / 2, b)
 	if bed then
-		part(rail, "Ballast", base * F(0, -0.62, 0), 10, 1, length + 0.36, "slate", true)
+		part(target, "Ballast", base * F(0, -0.62, 0), 10, 1, length + 0.36, "slate", true)
 	end
 	for _, side in { -1, 1 } do
-		part(rail, "Rail", base * F(side * 3.1, 0, 0), 0.44, 0.36, length + 0.64, "shadow")
+		part(target, "Rail", base * F(side * 3.1, 0, 0), 0.44, 0.36, length + 0.64, "shadow")
 	end
 end
 local function surface(x, z)
@@ -141,6 +147,73 @@ for _, z in { 254, 233, 207 } do
 			end
 		end
 	end
+end
+-- Freight leads share a surveyed switch height. Build over dips, never cut the ground.
+for _, line in spurs do
+	local branch = group(line.name .. " Spur", rail)
+	local points = line.points
+	local bed = {}
+	local raw = {}
+	for i, p in points do
+		raw[i] = surface(p[1], p[2])
+		bed[i] = math.max(raw[i].Y, (bed[i - 1] or -math.huge) - 0.8)
+	end
+	for i = #points - 1, 1, -1 do
+		bed[i] = math.max(bed[i], bed[i + 1] - 0.8)
+	end
+	local first = station(points[1][1], line.main)
+	assert(bed[1] <= first.Y + 0.01, line.name .. " turnout too steep")
+	bed[1] = first.Y
+	local a = first
+	for i = 2, #points do
+		bed[i] = math.max(bed[i], bed[i - 1] - 0.8)
+		local b = V(raw[i].X, bed[i], raw[i].Z)
+		assert(math.abs(b.Y - a.Y) < 0.802, line.name .. " grade")
+		track(a, b, true, branch)
+		local gap = b.Y - raw[i].Y
+		if gap > 1 then
+			part(branch, "Pier", F(b.X, b.Y - gap / 2 - 0.68, b.Z), 2.6, gap + 1.2, 8, "stone", true)
+		end
+		if i <= 12 or i > #points - 6 then
+			for j = 1, 4 do
+				part(
+					branch,
+					"Tie",
+					rb.CFrame.lookAt(a:Lerp(b, (j - 0.5) / 4), b) * F(0, -0.15, 0),
+					9,
+					0.22,
+					0.86,
+					"rust"
+				)
+			end
+		end
+		a = b
+	end
+	local endFrame = F(a)
+	part(branch, "Stop beam", endFrame * F(0, 2.65, 0), 1.4, 1.4, 10, "ochre", true)
+	for _, side in { -3, 3 } do
+		part(branch, "Buffer", endFrame * F(0, 1.1, side), 2, 3, 1.5, "iron", true)
+	end
+	local direction = if line.main == 233 then -1 else 1
+	local sign = site(first.X - 40, mainline(first.X - 40) + line.main - 254 + direction * 14, 0)
+	part(branch, "Mast", sign * F(0, 5, 0), 0.7, 12, 0.7, "rust", true)
+	local plate = part(branch, "Freight board", sign * F(0, 10, 0), 0.45, 5, 19, "pine")
+	for _, face in { rb.Enum.NormalId.Left, rb.Enum.NormalId.Right } do
+		local gui = rb.Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.CanvasSize = rb.Vector2.new(608, 160)
+		gui.LightInfluence = 1
+		gui.Parent = plate
+		local title = rb.Instance.new("TextLabel")
+		title.Size = rb.UDim2.fromScale(1, 1)
+		title.BackgroundTransparency = 1
+		title.Text = string.upper(line.name) .. "  /  " .. (if direction == -1 then "N" else "S")
+		title.TextColor3 = rb.Color3.fromRGB(242, 216, 160)
+		title.FontFace = rb.Font.fromEnum(rb.Enum.Font.Highway)
+		title.TextScaled = true
+		title.Parent = gui
+	end
+	print(line.name, "turnout", first, "stop", a)
 end
 local function siding(points)
 	for i = 2, #points do
@@ -756,4 +829,4 @@ for _, side in { -1, 1 } do
 end
 local count = #root:GetDescendants()
 print("Yard", count)
-fs.writeFile("yard/Boneyard.rbxm", rb.serializeModel({ root }))
+fs.writeFile(require("@lune/process").args[1] or "yard/Boneyard.rbxm", rb.serializeModel({ root }))

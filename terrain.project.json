@@ -12,6 +12,9 @@
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
+        "Dust": {
+          "$path": "cab/Dust.client.luau"
+        },
         "Survey": {
           "$path": "scripts/Survey.client.luau"
         }

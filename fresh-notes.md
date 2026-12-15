@@ -1,14 +1,20 @@
 # Brazos Scorch | Terrain survey
 
-Open Terrain-Atlas.html locally to pan and zoom across all 16,384 by 16,384 studs. Toggle site anchors and planned roads separately. The cursor estimates bed elevation from an 8-stud grid. Rust-Maw is a reserved site. The geographic labels are working names.
+Open Freight-Atlas.html locally to pan and zoom across all 16,384 by 16,384 studs. Toggle rail, biome colors, site anchors and planned roads separately. The cursor estimates bed elevation from an 8-stud grid. Rust-Maw is a reserved site. The geographic labels are working names.
 
-In Studio open Brazos-Terrain.rbxl and press Play. The inspection camera starts above the southern ravine. Use WASD to pan, Q and E for height, and 1 through 9 to jump between save anchors. Tiles build outward from the camera during Play. This file has no buildings or road surfacing. The separate gameplay build streams terrain near players.
+In Studio open Freight-Terrain.rbxl and press Play. The inspection camera starts above the southern ravine. Use WASD to pan, Q and E for height, and 1 through 9 to jump between save anchors. Tiles build outward from the camera during Play. This file has no buildings or road surfacing. The separate gameplay build streams terrain near players.
 
-To reproduce the maps, create the build directory if missing and run `lune run scripts/world-scan`, then `py scripts/terrain-atlas.py` with NumPy and Pillow installed. Outputs land one level above this directory. The unlabelled relief is for viewing. Elevation.png stores unsigned 16-bit samples, with bed height in studs equal to (sample minus 32768) divided by 64. Pixels are four studs apart, starting at X -8190 and Z -8190. North is negative Z. Build the inspection place with `rojo build terrain.project.json -o ../Brazos-Terrain.rbxl`.
+To reproduce the maps, create the build directory if missing and run `lune run scripts/world-scan`, then `py scripts/terrain-atlas.py` with NumPy and Pillow installed. Outputs land one level above this directory. The unlabelled relief is for viewing. Freight-Height.png stores unsigned 16-bit samples, with bed height in studs equal to (sample minus 32768) divided by 64. Pixels are four studs apart, starting at X -8190 and Z -8190. North is negative Z. Build the inspection place with `rojo build terrain.project.json -o ../Freight-Terrain.rbxl`.
+
+## Freight branches
+
+Follow the double main east from Strawn. At X 880 take the north branch to the Wattz dispatch warehouses or stay on the main until X 2944 for the south branch to the Perdido process works. Both branches have fixed stops. These tracks guide exploration on foot. There is no new train-driving system. The region anchors have moved in the world bible but the save order stays fixed.
+
+After changing the main line, spurs, site coordinates or height sampler, run `lune run scripts/boneyard` to regenerate the yard and tracks. Build with `rojo build fresh.project.json -o build/raw.rbxl` then `lune run scripts/yard-place build/raw.rbxl ../Freight-Divide.rbxl`. Run `lune run tests/freight ../Freight-Divide.rbxl` to verify the connections.
 
 ## Gameplay review
 
-Open Brazos-Scorch.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
+Open Freight-Divide.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 

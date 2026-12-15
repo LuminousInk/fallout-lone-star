@@ -438,6 +438,37 @@ local function applyCraters(wx: number, wz: number, baseH: number, craters: { Cr
 	return h, scorched
 end
 
+-- Irregular ecological boundaries are independent of the road and settlement survey.
+function WastelandNoise.Zone(x: number, z: number): string
+	local dx = x + math.noise(x / 820, z / 990, 33.8) * 650 + math.noise(x / 151, z / 197, 4.3) * 165
+	local dz = z + math.noise(x / 1060, z / 930, 12.1) * 720 + math.noise(x / 217, z / 169, 5.4) * 168
+	if dx > 5650 - math.max(dz, 0) * 0.24 then
+		return "trinity"
+	end
+	if dx < -3300 and dz < -3100 then
+		return "iron"
+	end
+	if dz < -4250 and dx < 1320 then
+		return "divide"
+	end
+	if dz > 3950 and dx > -2850 then
+		return "karst"
+	end
+	if dx < -2850 and dz > 670 then
+		return "webb"
+	end
+	if dx < -2040 then
+		return "mission"
+	end
+	if dx > 3020 and dz > -920 then
+		return "oil"
+	end
+	if dx > 1250 and dz < -510 then
+		return "dunes"
+	end
+	return "basin"
+end
+
 local function relief(worldX: number, worldZ: number, seed: number): number
 	-- 1. Domain Warping (Strawn flash-flood arroyos & Northern Divide wind erosion)
 	local warpX = fbm(worldX * 0.00095, worldZ * 0.00095, seed + 101, 3, 2.0, 0.5) * 94
@@ -473,6 +504,9 @@ local function relief(worldX: number, worldZ: number, seed: number): number
 		)
 	end
 
+	-- Broad swells break up the prairie. Fine ripples survive the 16-stud sampling lattice.
+	local b = smoothstep(650, 1850, math.sqrt(worldX * worldX + worldZ * worldZ))
+	h += b * (math.noise(wx / 426, wz / 361, 22.47) * 15 + math.noise(wx / 132, wz / 118, 7.32) * 3.8)
 	return h
 end
 function WastelandNoise.SampleColumn(
@@ -496,6 +530,7 @@ function WastelandNoise.SampleColumn(
 	local tarMask, riverMask, saltMask = 0, 0, 0
 	h, tarMask, riverMask, saltMask = sampleBiomes(worldX, worldZ, h, biomes)
 
+	h += 0.45 * math.noise(worldX / 35, worldZ / 46, 35.48)
 	local roadMask, buriedRoadMask, dirtRoadMask = roadPaint(worldX, worldZ, roads)
 	local padMask = 0
 	local scorched = 0

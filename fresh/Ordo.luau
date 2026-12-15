@@ -181,6 +181,10 @@ return function(root, g, site)
 		local n = math.ceil(span / 42)
 		for i = 0, n do
 			local mid = start:Lerp(finish, i / n)
+			-- Leave the east highway under the suspended pipe crossing.
+			if x == -418 and i == n then
+				continue
+			end
 			local foot = ground(mid.X - site.x, mid.Z - site.z) - 1.5
 			local height = level - foot - 4
 			local bent = cf + mid - cf.Position
@@ -211,7 +215,7 @@ return function(root, g, site)
 			pipe(f.Position + V(-47, 6, 0), f.Position + V(0, 6, 0), 4, iron)
 		end
 	end
-	local manifold = ground(-421, -62) + 28
+	local manifold = math.max(ground(-421, -62), ground(-418, 37)) + 28
 	rackSpan(-418, -218, -418, 43, manifold)
 	pipe(at(-418, manifold, 43), at(-418, manifold, 197), 4, oxide)
 	pipe(at(-418, manifold, 197), at(-418, ground(-418, 197) + 17, 197), 4, oxide)

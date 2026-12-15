@@ -16,7 +16,9 @@ return function(b)
 	b.path(-180, -178, -96, -134, 14)
 	b.wall(-489, -286, -489, -221, 9)
 	b.wall(-261, 127, -166, 127, 7)
-	b.hall("custom", -418, 5, 15, 339, 27, 0)
+	-- The highway passes between the last bent and first riser.
+	b.hall("custom", -418, -106, 15, 232, 27, 0)
+	b.hall("custom", -418, 126, 15, 92, 27, 0)
 	b.hall("custom", 185, -56, 180, 16, 37, 0)
 	-- A sheltered camp on the low southwest trail.
 	b.hall("custom", -410, 197, 148, 44, 36, 0)

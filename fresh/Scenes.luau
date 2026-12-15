@@ -51,7 +51,7 @@ return {
 		{ "Pole", 33, 264, 25, 0.8, "upright" },
 	},
 	oil = {
-		{ "Shed", -54, 29, 162, 1, "building" },
+		{ "Shed", -80, 42, 162, 1, "building" },
 		{ "Shop", 33, -63, 0, 1.22, "building" },
 		{ "Van", 32, -12, -17, 0.93, "solid" },
 		{ "Pickup", -46, -37, 24, 0.88, "solid" },

@@ -21,7 +21,7 @@ return function(slots)
 		)
 	end
 	-- Surveyed crossings keep the carriageway clear of the steepest faces.
-	local bends = { [2] = { x = -3429, z = -171 }, [4] = { x = -3223, z = -4336 }, [8] = { x = 3654, z = 1170 } }
+	local bends = { [2] = { x = -3429, z = -171 }, [4] = { x = -3223, z = -4336 }, [8] = { x = 3190, z = 938 } }
 	for index, pair in
 		{ { 1, 2 }, { 2, 4 }, { 2, 9 }, { 9, 6 }, { 6, 3 }, { 3, 8 }, { 1, 8 }, { 8, 5 }, { 8, 7 }, { 4, 7 } }
 	do
@@ -35,6 +35,17 @@ return function(slots)
 			a = { x = 0, z = 386 }
 			link({ x = 66, z = 0 }, { x = 514, z = 0 })
 			link({ x = 514, z = 0 }, b)
+		end
+		if index == 5 then
+			local junction = { x = 2790, z = -3240 }
+			link(a, junction)
+			a = { x = b.x - 10, z = b.z - 710 }
+			link(junction, a)
+		end
+		if index == 8 then
+			local turn = { x = 3000, z = 1257 }
+			link(a, turn)
+			a = turn
 		end
 		local corner = bends[index]
 		if not corner then
@@ -69,9 +80,9 @@ return function(slots)
 		biomes = {
 			-- Independent rock formations beyond the seven settlements.
 			cuesta(2, -380, -201, -342, 144, 159, 76),
-			cuesta(3, 410, -290, 326, 91, 145, 58),
+			cuesta(3, 790, -750, 680, -410, 145, 58),
 			cuesta(4, -288, 365, 32, 395, 161, 55),
-			cuesta(5, -124, 374, 222, 398, 174, 62),
+			cuesta(5, -124, 574, 222, 598, 174, 62),
 			cuesta(6, -256, -466, 188, -358, 182, 112),
 			-- Shaft 92 follows a drowned limestone fault between two escarpments.
 			cuesta(7, 244, -290, 1003, -308, 144, 158),

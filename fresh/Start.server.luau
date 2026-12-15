@@ -52,7 +52,18 @@ for index, name in layouts do
 	end
 	occupied[index] = areas
 end
+local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
+	for _, branch in spurs do
+		local pts = branch.points
+		local offset = (x - pts[1][1]) / 16
+		local i = math.clamp(math.floor(offset) + 1, 1, #pts - 1)
+		local t = math.clamp(offset - i + 1, 0, 1)
+		local px, pz = pts[i][1] + t * 16, pts[i][2] + t * (pts[i + 1][2] - pts[i][2])
+		if (px - x) ^ 2 + (pz - z) ^ 2 < (14 + radius * 1.2) ^ 2 then
+			return true
+		end
+	end
 	-- Keep the arrival pad and actual stage footprints clear. A second result
 	-- identifies the shoulder where only low, non-colliding clusters can grow.
 	for index, areas in occupied do
@@ -250,6 +261,7 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	districts = slots,
 	roads = highways,
 	rails = rails,
+	spurs = spurs,
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
 survey.Parent = game:GetService("ReplicatedStorage")
