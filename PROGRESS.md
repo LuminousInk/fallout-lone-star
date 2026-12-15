@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 19:09 · Isolated terrain profiling
+
+The private Webb to San Saba run reproduced the slow startup in isolation at 15.97 seconds. Smaller corridor buckets matched all 8,170,496 sampled heights and materials but took 16.00 seconds. Pooling surface arrays as well took 17.21 seconds. Removed both experiments.
+
+[Timed build](reports/roundhouse-ranch-profile.json) measured 15.63 seconds across 3,174 tiles. Height and material sampling took 7.30 seconds, packing 1.89 and native writes 3.80. The remaining 2.64 includes yields and setup. Investigate the sampling stage first. The ward loaded with zero misses in 195 probes. Frame time remains 66.7 ms median and 69.5 ms p95. Terrain geometry and survey unchanged. Terrain tests and private preview build passed.
+
 ### 18:34 · Webb to San Saba
 
 [34-page photo report](Concepts/Roundhouse/Lone-Star-Field-Report.pdf). The 1,792-stud gap between the two western patches now has continuous native relief and a ridge above the ranch road. Reworked the edge of the airfield and sampled both terrain boundaries. Native terrain now covers 132 ridge sites. All 76 driving tests passed. Of the 46,197 grade samples 3,432 were in the outer yard. All met tolerance. Nine simulated dungeon checks passed.

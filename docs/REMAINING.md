@@ -18,7 +18,8 @@ Follow the [terrain plan](TERRAIN-PLAN.md) before further buildings. Fort Worth 
 - [x] Shape the San Saba limestone bluff and dry channel. Check the mission footprint, all three ford centers and the outer yard road grades.
 - [x] Keep the runway and hangar annex level, shape the western notch and test the dry drainage east of Webb.
 - [x] Connect the two western terrain patches through the 1,792-stud gap and soften the apron edge. Preserve the wash.
-- [ ] Repeat startup timing in isolation. Break up the first ford banks, circular sand patches and rectangular ranch turnout before the southern pass.
+- [x] Repeat startup timing in isolation and measure sampling, packing and terrain writes separately. Sampling took 7.30 of 15.63 seconds. Smaller corridor buckets and row pooling failed to improve total time.
+- [ ] Break up the first ford banks, circular sand patches and rectangular ranch turnout before the southern pass. Investigate sampling costs before extending the native terrain footprint.
 - [ ] Complete west, south, east and central terrain passes and walk both proposed city approaches.
 - [ ] After terrain approval in QA, build a skeletal skyline and gutted industrial blocks. Leave every building broken open.
 

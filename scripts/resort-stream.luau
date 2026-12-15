@@ -33,7 +33,19 @@ local function finish(result)
 end
 task.delay(95,function() finish({ok=false,error="timeout"}) end)
 event.OnServerEvent:Connect(function(player,result)
- if result then finish(result) return end
+ if result then
+  result.writeSeconds=workspace.Terrain:GetAttribute("DistrictWriteSeconds")
+  result.profile={}
+  for _,district in {"Phantom","Resort"} do
+   local data={}
+   for _,key in {"Tiles","Sampling","Packing","Writing"} do
+    data[key]=workspace.Terrain:GetAttribute(district..key)
+   end
+   result.profile[district]=data
+  end
+  finish(result)
+  return
+ end
  repeat task.wait(.2) until workspace:GetAttribute("Booted")
  local H=require(game.ReplicatedStorage.Shared.Highways)
  local west=event:GetAttribute("Mine")

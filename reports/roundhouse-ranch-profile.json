@@ -1,0 +1,36 @@
+{
+  "terrainPeakMB": 11.723030090332031,
+  "deltaMB": 97,
+  "terrainEndMB": 11.723030090332031,
+  "firstCityAt": 4252,
+  "peakMB": 2327,
+  "groundMiss": 0,
+  "speed": 88,
+  "startMB": 2230,
+  "seconds": 46,
+  "route": "Mission San Saba",
+  "samples": 195,
+  "terrainStartMB": 0,
+  "writeSeconds": 15.627445799997076,
+  "profile": {
+    "Phantom": {
+      "Packing": 1.7486175996309612,
+      "Writing": 3.4985532008868176,
+      "Sampling": 7.108060099708382,
+      "Tiles": 3005
+    },
+    "Resort": {
+      "Packing": 0.13759090020903386,
+      "Writing": 0.29929829976754263,
+      "Sampling": 0.19368010014295578,
+      "Tiles": 169
+    }
+  },
+  "tagsEnabled": true,
+  "p95ms": 69.5,
+  "endMB": 2327,
+  "cityLoaded": true,
+  "frames": 688,
+  "p50ms": 66.7,
+  "ok": true
+}

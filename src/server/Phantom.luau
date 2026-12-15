@@ -263,6 +263,7 @@ local function write(terrain,bounds,tile,name)
  local M=Enum.Material
  local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone,M.Slate}
  local peak,filled=0,0
+ local sampleSeconds,packSeconds,writeSeconds,tiles=0,0,0,0
  -- WriteVoxels copies numeric values before returning. Unmodified
  -- interior and air rows can share the same immutable table.
  local solid=table.freeze(table.create(32,1))
@@ -275,6 +276,7 @@ local function write(terrain,bounds,tile,name)
   if x%1024==0 then task.wait() end
   for z=bounds.north,bounds.south-128,128 do
    if bounds==P and rim(x+64,z+64)<=0 then continue end
+   local began=os.clock()
    local sample=tile(x+64,z+64)
    local top=0
    for i=1,32 do
@@ -290,6 +292,8 @@ local function write(terrain,bounds,tile,name)
     end
     low[i]=lo/4-.56 high[i]=hi/4-.56 top=max(top,hi)
    end
+   local sampled=os.clock()
+   sampleSeconds+=sampled-began
    peak=max(peak,top)
    local height=math.ceil(top/4)
    local mats,density={},{}
@@ -318,9 +322,17 @@ local function write(terrain,bounds,tile,name)
     end
     mats[i]=a density[i]=b
    end
+   local packed=os.clock()
+   packSeconds+=packed-sampled
    terrain:WriteVoxels(Region3.new(V(x,-8,z),V(x+128,height*4,z+128)),4,mats,density)
+   writeSeconds+=os.clock()-packed
+   tiles+=1
   end
  end
+ terrain:SetAttribute(name.."Tiles",tiles)
+ terrain:SetAttribute(name.."Sampling",sampleSeconds)
+ terrain:SetAttribute(name.."Packing",packSeconds)
+ terrain:SetAttribute(name.."Writing",writeSeconds)
  terrain:SetAttribute(name.."Peak",peak)
  terrain:SetAttribute(name.."Columns",filled)
 end
