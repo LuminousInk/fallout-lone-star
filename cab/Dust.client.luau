@@ -70,8 +70,8 @@ while anchor.Parent do
 				atmosphere.Parent = nil
 			end
 			lighting.FogColor = Color3.fromRGB(216, 184, 143):Lerp(Color3.fromRGB(205, 164, 114), gust)
-			lighting.FogStart = 42
-			lighting.FogEnd = 700 - 170 * gust
+			lighting.FogStart = 108 - 36 * gust
+			lighting.FogEnd = 720 - 156 * gust
 		end
 		if fade > 0 then
 			drift(camera, gust)

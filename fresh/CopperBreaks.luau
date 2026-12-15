@@ -1,25 +1,61 @@
 -- A neutral discovery, outside the legacy save-slot list.
 local Copper = {}
 local X, Z = -1430, 760
-local trail =
-	{ { 550, -474 }, { 478, -391 }, { 447, -268 }, { 420, -159 }, { 352, -71 }, { 311, -23 }, { 231, 9 }, { 162, 15 }, {
-		101,
-		0,
-	}, {
-		70,
-		0,
-	} }
+local trail = {
+	{ 550, -530 },
+	{ 550, -474 },
+	{ 478, -391 },
+	{ 447, -268 },
+	{ 420, -159 },
+	{ 352, -71 },
+	{ 311, -23 },
+	{ 246, -27 },
+	{ 208, -6 },
+	{ 177, 6 },
+	{ 101, 0 },
+	{ 70, 0 },
+}
+Copper.trail = trail
 local ready = false
+-- The trail is marked in both directions. Keep the inside of each turn open.
+local stops = {
+	{ 535, -522, -0.74, "COPPER BREAKS", "ORE ROAD", { "Pole", -7, 8, 11, 1 }, { "Van", -13, 23, 31, 0.93 }, {
+		"Drum",
+		-9,
+		16,
+		8,
+		1,
+	} },
+	{ 454, -360, -0.37, "SHAFT 04", "KEEP LEFT", { "Pole", -9, 4, 26, 0.85 }, { "Talus", -6, 10, 33, 0.84 } },
+	{ 368, -107, -0.93, "COPPER BREAKS", "MILL ROAD", { "Snag", -14, -6, 46, 1.6 }, { "Rock", -21, -17, 53, 0.48 } },
+	{ 262, -44, -1.48, "MINE CAMP", "WEST RIM", { "Pole", 9, -6, 89, 1 }, { "Bin", 15, -14, 77, 0.92 } },
+}
+local marked = {}
 function Copper.paint(roads)
 	for i = 2, #trail do
 		local a, b = trail[i - 1], trail[i]
 		table.insert(
 			roads,
-			{ ax = X + a[1], az = Z + a[2], bx = X + b[1], bz = Z + b[2], halfWidth = 7, shoulder = 4, elevationA = 0, elevationB = 0, isDirt = true }
+			{
+				ax = X + a[1],
+				az = Z + a[2],
+				bx = X + b[1],
+				bz = Z + b[2],
+				halfWidth = 7,
+				shoulder = 4,
+				elevationA = 0,
+				elevationB = 0,
+				isDirt = true,
+			}
 		)
 	end
 end
 function Copper.reserved(x, z, r)
+	for _, stop in stops do
+		if math.abs(x - X - stop[1]) < r + 36 and math.abs(z - Z - stop[2]) < r + 36 then
+			return true
+		end
+	end
 	return x > X - 212 - r and x < X + 119 + r and math.abs(z - Z) < 89 + r
 end
 local function marker(parent, g, x, z, angle, title, detail)
@@ -40,9 +76,41 @@ local function marker(parent, g, x, z, angle, title, detail)
 	end
 	panel(CFrame.new(0, 4, 0), Vector3.new(0.64, 11, 0.64))
 	local board = panel(CFrame.new(0, 8, -0.5), Vector3.new(16, 7, 0.4))
-	require(script.Parent.Signs).face(board, Enum.NormalId.Front, title, detail)
+	local signs = require(script.Parent.Signs)
+	signs.face(board, Enum.NormalId.Front, title, detail)
+	signs.face(board, Enum.NormalId.Back, "BONEYARD", "VIA RAIL LINE")
 end
 function Copper.visit(root, g, tile, x, z, reward)
+	for i, stop in stops do
+		local sx, sz = X + stop[1], Z + stop[2]
+		if not marked[i] and (x - sx) ^ 2 + (z - sz) ^ 2 < 440 ^ 2 then
+			for a = math.floor((sx - 40) / 128), math.floor((sx + 40) / 128) do
+				for b = math.floor((sz - 40) / 128), math.floor((sz + 40) / 128) do
+					tile(a, b)
+				end
+			end
+			local zone = Instance.new("Folder")
+			zone.Name = "OreRoad" .. i
+			zone.Parent = root
+			marker(zone, g, sx, sz, stop[3], stop[4], stop[5])
+			for j = 6, #stop do
+				local p = stop[j]
+				g.put(zone, p[1], sx + p[2], sz + p[3], p[4], p[5], "scatter")
+			end
+			for j, key in { "Brush", "Scree", "Brush", "Gravel", "Brush", "Scree" } do
+				g.put(
+					zone,
+					key,
+					sx + math.cos(j * 3.5) * j,
+					sz + math.sin(j * 3.5) * j,
+					j * 53,
+					1 + j * 0.22,
+					"scatter"
+				)
+			end
+			marked[i] = true
+		end
+	end
 	if ready or math.abs(x - X) > 755 or math.abs(z - Z) > 688 then
 		return
 	end

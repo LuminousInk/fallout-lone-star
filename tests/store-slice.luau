@@ -26,6 +26,28 @@ end
 local slots = module(service.Strawn.Slots)(module(service.Bible))
 local plan = module(service.Strawn.Plan)(slots)
 local noise = module(service.world.WastelandNoise)
+local trail = {}
+module(service.Strawn.CopperBreaks).paint(trail)
+assert(#trail > 0, "Missing ore trail")
+for _, road in trail do
+	local dx, dz = road.bx - road.ax, road.bz - road.az
+	local length = math.sqrt(dx * dx + dz * dz)
+	local previous
+	for i = 0, math.floor(length / 4) do
+		local t = i * 4 / length
+		local h = noise.SampleColumn(
+			road.ax + t * dx,
+			road.az + t * dz,
+			plan.seed,
+			plan.craters,
+			trail,
+			{},
+			plan.biomes
+		).height
+		assert(not previous or math.abs(h - previous) <= 1.4, "Ore Road grade above 35%")
+		previous = h
+	end
+end
 local round = module(service.Strawn.Round)
 local scenes = module(service.Strawn.Scenes)
 local regions = require("../src/shared/Catalog").locations

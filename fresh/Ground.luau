@@ -64,10 +64,35 @@ local function weather(p, key, variant)
 		p.Color = p.Color:Lerp(silt, 0.16)
 	end
 end
+-- These six meshes share a pale polygon atlas. On placed copies let the
+-- surface material show through instead, keeping the source kit intact.
+local stone = { Shale = true, Rock = true, Talus = true, Outcrop = true, Scree = true, Gravel = true }
+local mat = Enum.Material
+local function finishStone(p, key, pos, surface)
+	local layer = math.noise(pos.X / 121, pos.Z / 121, pos.Y / 24)
+	local grain = math.noise(pos.X / 9, pos.Z / 9, 7.18)
+	local slate = surface == mat.Slate or key == "Shale"
+	local dark = surface == mat.Basalt or surface == mat.CrackedLava
+	local pale = surface == mat.Salt or surface == mat.Limestone
+	local tone = if dark
+		then rgb(74, 65, 60)
+		elseif slate then rgb(101, 89, 79)
+		elseif pale then rgb(145, 124, 97)
+		else rgb(128, 93, 71)
+	local dust = if key == "Gravel" or key == "Scree" then 0.28 else 0.1
+	if p:IsA("MeshPart") then
+		p.TextureID = ""
+	end
+	p.Material = if dark then mat.Basalt elseif slate then mat.Slate elseif pale then mat.Limestone else mat.Sandstone
+	p.Reflectance = 0
+	p.Color = tone:Lerp(silt, math.clamp(dust + grain * 0.18, 0, 0.42))
+		:Lerp(rgb(49, 41, 37), math.clamp(0.2 + layer * 0.34, 0, 0.49))
+	p.CastShadow = p.Size.Magnitude > 12
+end
 local function put(parent, key, x, z, yaw, scale, mode)
 	local source = stock[key]
 	local size = source:GetAttribute("Span") * scale
-	local pos, normal = required(x, z)
+	local pos, normal, surface = required(x, z)
 	local basis = F(pos) * CFrame.Angles(0, math.rad(yaw), 0)
 	local model = source:Clone()
 	model.WorldPivot = F()
@@ -120,12 +145,20 @@ local function put(parent, key, x, z, yaw, scale, mode)
 			weather(p, key, variant)
 		elseif key == "Fence" then
 			p.Color = Color3.fromRGB(133, 114, 87)
-		elseif key == "Shale" or key == "Rock" or key == "Talus" or key == "Outcrop" or key == "Scree" then
-			p.Color = Color3.fromRGB(136, 113, 93)
+		elseif stone[key] then
+			finishStone(p, key, pos, surface)
 		elseif key == "Brush" then
 			p.Color = Color3.fromRGB(182, 144, 88)
 		elseif key == "Crate" then
+			local finish = p:FindFirstChildOfClass("SurfaceAppearance")
+			if finish then
+				finish.Color =
+					rgb(255, 145, 82):Lerp(rgb(250, 181, 124), math.noise(x * 0.13, z * 0.17, 6.21) * 0.5 + 0.5)
+			end
 			p.Color = Color3.fromRGB(154, 123, 91)
+		elseif key == "Drum" then
+			p.Color = if p.Size.Magnitude < 4.5 then rgb(77, 67, 55) else oxide
+			p.Material = Enum.Material.CorrodedMetal
 		end
 	end
 	if key == "Brush" then

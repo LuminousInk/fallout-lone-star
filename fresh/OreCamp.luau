@@ -102,7 +102,7 @@ return function(parent, g, x, z)
 	beam(down, foot(down), 1, tar, metal)
 	-- Roofs share a datum but each footing follows the stone. Open floors keep
 	-- thresholds walkable on the slope, including both sides of the assay bay.
-	local function shop(u, v, yaw, w, d, h, text)
+	local function shop(u, v, yaw, w, d, h, text, mill)
 		local base = F(at(u, v)) * A(0, math.rad(yaw), 0)
 		local high = base.Y
 		for _, dx in { -w, 0, w } do
@@ -134,13 +134,76 @@ return function(parent, g, x, z)
 			local upper = roof * V(w * s, 0, d)
 			local low = math.min(foot(upper).Y, foot(roof * V(0, 0, d)).Y, foot(roof.Position).Y)
 			local height = upper.Y - low
-			part("Siding", roof * F(s * w / 2, -height / 2, d), w, height, 0.72, ash, wood, true)
+			-- A high strip of missing boards lets light fall across the old sorting line.
+			local gap = if mill and s > 0 then 5.4 else 0
+			part(
+				"Siding",
+				roof * F(s * w / 2, -(height + gap) / 2, d),
+				w,
+				height - gap,
+				0.72,
+				if s < 0 then oak else ash,
+				wood,
+				true
+			)
+			if gap > 0 then
+				for _, dx in { 0, w * 0.65 } do
+					beam(roof * V(dx, -gap, d), roof * V(dx, 0, d), 0.46, tar, wood)
+				end
+				part(
+					"Bent shutter",
+					roof * F(w * 0.26, -3, d - 0.56) * A(0.13, 0, -0.12),
+					w * 0.4,
+					5.6,
+					0.29,
+					rust,
+					metal
+				)
+			end
 		end
-		part("Windbreak", roof * F(-w, -h * 0.46, 0), 0.55, h * 0.92, 2 * d, oak, wood, true)
+		local drop = roof.Y - math.min(
+			foot(roof * V(-w, 0, -d)).Y,
+			foot(roof * V(-w, 0, d)).Y,
+			foot(roof * V(-w, 0, 0)).Y
+		)
+		part("Windbreak", roof * F(-w, -drop / 2, 0), 0.55, drop, 2 * d, oak, wood, true)
+		beam(roof * V(-w + 0.4, -1, -d), roof * V(-w + 0.4, -h + 0.8, d), 0.53, ash, wood)
+		part(
+			"Galvanized repair",
+			roof * F(-w + 0.42, -h + 0.95, -d * 0.45) * A(0.05, 0, 0),
+			0.19,
+			5.6,
+			d * 0.87,
+			tin,
+			metal
+		)
+		local function salvage(key, dx, dz, angle, scale, mode)
+			local p = base * V(dx, 0, dz)
+			g.put(parent, key, p.X, p.Z, yaw + angle, scale, mode or "solid")
+		end
+		if mill then
+			-- Bins and spillage stay along the left wall, leaving the open side clear.
+			salvage("Bin", -8, 4, 1, 0.62)
+			salvage("Drum", -10, -3, -9, 0.97)
+			salvage("Scree", -6, -1, 27, 0.9, "scatter")
+			salvage("Gravel", -9, -6, 17, 0.86, "scatter")
+			salvage("Crate", 10, 7, -11, 0.88)
+			local peak = math.tan(0.31) * w
+			for _, s in { -1, 1 } do
+				part("Vent cheek", roof * F(s * 2, peak + 0.53, 1), 0.48, 2.9, 10, tar, wood)
+			end
+			part("Monitor roof", roof * F(0, peak + 1.95, 1) * A(0, 0, 0.08), 6, 0.3, 11.5, rust, metal)
+			part("Hoist rail", roof * F(-8, -0.68, 0), 0.58, 0.86, d * 2 + 1, tar, iron)
+			beam(roof * V(-8, -1, 4), roof * V(-8, -4, 4), 0.13, tar, iron)
+		else
+			salvage("Bench", -8, 8, 1, 1)
+			salvage("Crate", -14, 6, 14, 0.75)
+			salvage("Mail", 14, 8, -10, 0.95)
+		end
 		sign(roof * F(0, 1, -d - 0.7), w * 1.54, text)
 	end
-	shop(-18, 36, 7, 18, 12, 13, "ASSAY  OFFICE")
-	shop(9, -36, 173, 14, 11, 11, "MILL   No. 2")
+	shop(-18, 36, 7, 18, 12, 13, "ASSAY  OFFICE", false)
+	shop(9, -36, 173, 14, 11, 11, "MILL   No. 2", true)
 	local function prop(key, u, v, angle, scale, mode)
 		g.put(parent, key, x + u, z + v, angle, scale, mode)
 	end

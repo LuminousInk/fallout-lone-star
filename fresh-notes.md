@@ -10,13 +10,13 @@ To reproduce the maps, create the build directory if missing and run `lune run s
 
 Follow the double main east from Strawn. At X 880 take the north branch to the Wattz dispatch warehouses or stay on the main until X 2944 for the south branch to the Perdido process works. Both branches have fixed stops. These tracks guide exploration on foot. There is no new train-driving system. The region anchors have moved in the world bible but the save order stays fixed.
 
-After changing the main line, spurs, site coordinates or height sampler, run `lune run scripts/boneyard` to regenerate the yard and tracks. Build with `rojo build fresh.project.json -o build/raw.rbxl` then `lune run scripts/yard-place build/raw.rbxl ../Copper-Breaks-02.rbxl`. Run `lune run tests/freight ../Copper-Breaks-02.rbxl` to verify the connections.
+After changing the main line, spurs, site coordinates or height sampler, run `lune run scripts/boneyard` to regenerate the yard and tracks. Build with `rojo build fresh.project.json -o build/raw.rbxl` then `lune run scripts/yard-place build/raw.rbxl ../Ore-Road-02.rbxl`. Run `lune run tests/freight ../Ore-Road-02.rbxl` to verify the connections.
 
 ## Copper Breaks
 
-Neutral ore camp at X -1565, Z 760. Follow the western rail line out of the Boneyard to X -880. The dirt track turns south at Z 286 and bends up the east shelf past the van. Cross on foot to the assay works and recover four shared scrap from the central ore crate. The crate resets after 90 seconds. The cut and its sandstone towers come from the voxel field. No save slot was added. Earlier terrain atlas exports predate this cut.
+Neutral ore camp at X -1565, Z 760. Follow the western rail line out of the Boneyard to X -880. The signed dirt track starts at Z 230, turns southwest at Z 286 and bends up the east shelf past the van. Cross on foot to the assay works and recover four shared scrap from the central ore crate. The crate resets after 90 seconds. The cut and its sandstone towers come from the voxel field. No save slot was added. Earlier terrain atlas exports predate this cut.
 
-In an isolated two-client Studio test (scripts/copper-qa.luau) both players started at the rim. One walked across the 140-stud span, triggered the crate and earned four shared scrap. Measured rim-to-channel drop was 76 studs. Still test the rail-to-rim approach manually and improve rock variation and the mill interior.
+In the original Copper Breaks two-client Studio test both players started at the rim. One walked across the 140-stud span, triggered the crate and earned four shared scrap. Measured rim-to-channel drop was 76 studs. The Ore Road revision adds four two-sided signs, a gentler trail bend below the rim, locally colored rock materials and mill equipment. The 828-stud dirt trail follows the underlying terrain. The build test now checks the sampled centerline for grades above 35%. The first scripted rail-to-camp walk reached the crate but the prompt timed out with the camera facing the mill. The revised QA view faces the crate while collecting. The repeat run passed. One scripted character walked the entire rail turnout trail, crossed the span and collected four shared scrap with two players connected. Both clients reported distance fog. Studio also logged a CreatorType warning in its own StarterScript. A full manual drive from the Boneyard to the footbridge remains unverified.
 
 ## Night Watch
 
@@ -34,7 +34,7 @@ Use scripts/ramp-qa.luau only on a disposable local copy. It stages a two-person
 
 ## Five district revisions
 
-Open Copper-Breaks-02.rbxl in Studio and press Play. East-Road.png shows the route from the Boneyard through both turns to the governor crate. The Freight atlas predates the San Saba trench pass. The save order and governor position relative to Perdido are unchanged.
+Open Ore-Road-02.rbxl in Studio and press Play. East-Road.png shows the route from the Boneyard through both turns to the governor crate. The Freight atlas predates the San Saba trench pass. The save order and governor position relative to Perdido are unchanged.
 
 - Perdido has a guarded plant below the Poseidon accumulator. The shutdown panel at X 3970, Z 774 turns off both sentries for the current crew. The east highway runs outside their court.
 - San Saba has a cloister, two drawbridges and a winding 26-stud-wide earthen trench. The trench follows the convent perimeter independently of pad and road masks.
@@ -46,7 +46,7 @@ Studio views were captured during the build. The factory outlet and station clos
 
 ## Gameplay review
 
-Open Copper-Breaks-02.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
+Open Ore-Road-02.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
@@ -118,7 +118,7 @@ The I-20 forecourt has asphalt traces, a queue of salvaged vehicles and scrub. T
 
 ## Next environment work
 
-1. Prioritize believable lighting, rock surfaces and weathered building materials. Review the visible far terrain boundaries from elevated viewpoints. Check which local lighting effects the live client actually displays.
+1. Prioritize believable lighting, rock surfaces and weathered building materials. Review the visible far terrain boundaries from elevated viewpoints. The client uses gust-dependent distance fog and removes Atmosphere during play. Review the glare on westbound approaches and check high viewpoints again.
 2. Find new free exterior props or modular kits from the Creator Store and Toolbox for the refinery and loading bays. Replace bright blue freight and intact showroom vehicles with grounded, weathered alternatives where possible. Preserve static geometry only.
 3. Walk the motel gallery ramps, hangar, dock and Shaft 92 bridge on live clients. Inspect underfoot ground loading and edge support. Keep terrain independent of roads and buildings. Preserve the nine district keys.
 
