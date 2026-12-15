@@ -19,7 +19,7 @@ return function(root, g, site)
 		return g.required(site.x + x, site.z + z).Y
 	end
 	local function box(name, cf, w, t, d, color, solid, material, round)
-		local p = Instance.new("Part")
+		local p = if name == "Gable infill" then Instance.new("WedgePart") else Instance.new("Part")
 		p.Name = name
 		if round then
 			p.Shape = Enum.PartType.Cylinder
@@ -79,6 +79,17 @@ return function(root, g, site)
 		end
 		local rear = math.min(a.Y, b.Y)
 		box("Gable", base * F((a.X + b.X) / 2, rear / 2, 38), b.X - a.X + 0.2, rear, 1.4, olive, true)
+		-- Close the triangular gaps above the rear wall along each roof chord.
+		local rise = math.abs(b.Y - a.Y)
+		box(
+			"Gable infill",
+			base * F((a.X + b.X) / 2, rear + rise / 2, 38) * A(0, if b.Y > a.Y then math.pi / 2 else -math.pi / 2, 0),
+			1.4,
+			rise,
+			b.X - a.X,
+			olive,
+			true
+		)
 		span("Arch rib", a + V(0, 0, -41), b + V(0, 0, -41), 2.1, 2, iron, true)
 		local chord = V(a.X, 25, -40)
 		span("Web", chord, b + V(0, 0, -40), 0.8, 1, iron, false)
@@ -111,7 +122,7 @@ return function(root, g, site)
 	for _, y in { 6.5, 11, 15.5 } do
 		box("Three", base * F(-42, y, -39.95), 7, 1.6, 0.25, chalk, false)
 	end
-	box("Three", base * F(-39.3, 11, -39.95), 1.6, 9, 0.25, chalk, false)
+	box("Three", base * F(-44.7, 11, -39.95), 1.6, 9, 0.25, chalk, false)
 	-- A weathered row of concrete apron panels bridges the short rise to the threshold.
 	for i = 1, 5 do
 		local x = -82 + (i - 3) * 16
@@ -166,5 +177,21 @@ return function(root, g, site)
 	place("Lamp", -127, 9, 45, 0.92, "upright")
 	place("Fence", -37, 9, 14, 1)
 	place("Fence", -30, 6, 28, 1)
+	-- Freight still staged on the raised flight floor, outside the central drive lane.
+	for _, v in
+		{
+			{ "Van", -32, 14, 159, 1.12 },
+			{ "Crate", -29, 28, 6, 1.2 },
+			{ "Crate", -38, 27, -15, 1 },
+			{ "Drum", -22, 29, 0, 1 },
+			{ "Drum", -25, 25, 0, 1 },
+			{ "Bench", 43, -8, -89, 1.2 },
+			{ "Pump", 42, 23, 90, 3 },
+			{ "Crate", 41, 11, 7, 1.35 },
+		}
+	do
+		local prop = place(v[1], v[2] - 82, v[3] + 61, v[4], v[5], "solid")
+		prop:PivotTo(base * F(v[2], 0, v[3]) * A(0, math.rad(v[4]), 0))
+	end
 	return model, van
 end

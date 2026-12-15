@@ -42,37 +42,76 @@ for index, name in layouts do
 		if e[1] == "hall" or e[1] == "tower" then
 			local a = math.rad(e[1] == "hall" and (e[8] or 0) or 0)
 			local w, d = e[5] / 2, (if e[1] == "hall" then e[6] else e[5]) / 2
-			table.insert(
-				areas,
-				{
-					site.x + e[3],
-					site.z + e[4],
-					math.abs(w * math.cos(a)) + math.abs(d * math.sin(a)) + 6,
-					math.abs(w * math.sin(a)) + math.abs(d * math.cos(a)) + 6,
-				}
-			)
+			table.insert(areas, {
+				site.x + e[3],
+				site.z + e[4],
+				math.abs(w * math.cos(a)) + math.abs(d * math.sin(a)) + 6,
+				math.abs(w * math.sin(a)) + math.abs(d * math.cos(a)) + 6,
+			})
 		end
 	end
 	occupied[index] = areas
 end
 local function reserved(x, z, radius)
+	-- Keep the arrival pad and actual stage footprints clear. A second result
+	-- identifies the shoulder where only low, non-colliding clusters can grow.
 	for index, areas in occupied do
 		local site = slots[index]
 		local dx, dz = x - site.x, z - site.z
-		if math.abs(dx) < 580 + radius and math.abs(dz) < 525 + radius then
+		if math.abs(dx) >= 580 + radius or math.abs(dz) >= 525 + radius then
+			continue
+		end
+		for _, a in areas do
+			if math.abs(x - a[1]) < a[3] + radius and math.abs(z - a[2]) < a[4] + radius then
+				return true
+			end
+		end
+		local r = radius + 6
+		if dx * dx + dz * dz < (57 + r) ^ 2 then
+			return true
+		end
+		-- Bounds include access aprons, overhead structures and all quest stops.
+		if index == 2 then -- Mission courtyard and nave on the west bank
+			if dx >= -154 - r and dx <= -23 + r and dz >= -42 - r and dz <= 147 + r then
+				return true
+			end
+		elseif index == 3 then -- North conveyors and east dock
 			if
-				dx >= -164 - radius
-				and dx <= (if index == 7 then 264 else 164) + radius
-				and math.abs(dz) <= 164 + radius
+				(dx >= -145 - r and dx <= 155 + r and dz >= -154 - r and dz <= -66 + r)
+				or (dx >= 14 - r and dx <= 155 + r and dz >= -75 - r and dz <= 128 + r)
 			then
 				return true
 			end
-			for _, a in areas do
-				if math.abs(x - a[1]) < a[3] + radius and math.abs(z - a[2]) < a[4] + radius then
-					return true
-				end
+		elseif index == 4 then -- Hangar and rescue apron
+			if math.abs(dx) <= 151 + r and dz >= -86 - r and dz <= 143 + r then
+				return true
 			end
+		elseif index == 5 then -- Refinery pipe bridge, tanks and tar basin
+			if
+				(math.abs(dx) <= 131 + r and dz >= -100 - r and dz <= 145 + r)
+				or (dx - 170) ^ 2 + (dz + 46) ^ 2 <= (94 + r) ^ 2
+			then
+				return true
+			end
+		elseif index == 6 then -- Ridge station north of the fork
+			if math.abs(dx) <= 140 + r and dz >= -148 - r and dz <= 4 + r then
+				return true
+			end
+		elseif index == 7 then -- Suspended club, stay anchors and west landing
+			if
+				(dx - 180) ^ 2 + dz ^ 2 < (115 + r) ^ 2
+				or (dx >= 130 - r and dx <= 222 + r and math.abs(dz) < 156 + r)
+				or (dx >= 12 - r and dx <= 100 + r and math.abs(dz) <= 84 + r)
+			then
+				return true
+			end
+		elseif index == 8 and math.abs(dx) <= 225 + r and math.abs(dz) <= 156 + r then
+			return true
 		end
+		if dx * dx + dz * dz <= (221 + r) ^ 2 then
+			return false, index
+		end
+		return false
 	end
 	return false
 end
@@ -114,8 +153,10 @@ local function buildNear(x, z)
 	for index, source in compounds do
 		local site = slots[index]
 		if not placed[index] and math.abs(x - site.x) < 825 and math.abs(z - site.z) < 780 then
-			for cx = math.floor((site.x - 570) / 128), math.floor((site.x + 570) / 128) do
-				for cz = math.floor((site.z - 510) / 128), math.floor((site.z + 510) / 128) do
+			local east = if index == 7 then 815 else 570
+			local north = if index == 7 then 672 else 510
+			for cx = math.floor((site.x - 570) / 128), math.floor((site.x + east) / 128) do
+				for cz = math.floor((site.z - north) / 128), math.floor((site.z + 510) / 128) do
 					tile(cx, cz)
 				end
 			end

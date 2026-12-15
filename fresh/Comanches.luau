@@ -118,8 +118,8 @@ return function(root, g, site)
 	local post = footing(53, -57, 6, 6, 0.7)
 	local pylon = F(53, post, -57) * A(0, -0.23, 0.045)
 	make("Roadside mast", pylon * F(0, 15, 0), 2, 31, 2, iron, true, steel)
-	legend(make("Fuel sign", pylon * F(0, 28, 0), 22, 10, 2, red, true), "LAST EXIT\nFUEL", 132, ivory)
-	legend(make("Price sign", pylon * F(0, 18, 0), 15, 6.5, 1.8, oil, true), "METHANOL\nSOLD OUT", 106, gold)
+	legend(make("Fuel sign", pylon * F(0, 28, 2), 22, 10, 2, red, true), "LAST EXIT\nFUEL", 132, ivory)
+	legend(make("Price sign", pylon * F(0, 18, 1.92), 15, 6.5, 1.8, oil, true), "METHANOL\nSOLD OUT", 106, gold)
 	prop("Bench", 51, -83, 82, 1, "solid")
 	prop("Crate", 57, -90, 18, 1.15, "solid")
 	prop("Drum", 55, -97, 3, 1)
@@ -130,6 +130,21 @@ return function(root, g, site)
 	prop("Brush", 140, -121, 0, 2.4)
 	prop("Lamp", 144, -71, 90, 0.79, "upright")
 	prop("Snag", 137, -58, -13, 1.4)
+	-- The old pump queue is off the through road. Leave the central pair of lanes open.
+	prop("Taxi", 122, -47, -11, 0.88, "solid")
+	prop("Sedan", 38, -76, 164, 0.89, "solid")
+	prop("Pole", 146, -58, 93, 1.04, "scatter")
+	prop("Bin", 43, -92, 69, 0.7, "solid")
+	prop("Log", 62, -41, 65, 0.57, "scatter")
+	for i, spot in { { 52, -54 }, { 61, -82 }, { 130, -47 }, { 35, -65 }, { 143, -90 }, { 136, -131 }, { 127, -141 } } do
+		local x, z = spot[1], spot[2]
+		prop("Gravel", x, z, 37 * i, 1.28)
+		prop("Scree", x - 2, z + 4, -39 * i, 0.83)
+		for j = 1, 3 do
+			local a = i * 2.73 + j * 1.33
+			prop("Brush", x + math.sin(a) * (2 + j), z + math.cos(a) * 4, a * 57, 0.8 + 0.41 * j)
+		end
+	end
 	shop.Parent = root
 	return shop
 end

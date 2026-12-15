@@ -91,6 +91,11 @@ return function(root, g, site, entries, yieldWork)
 		local function part(name, xx, yy, zz, ww, hh, dd, c, m, solid, tilt)
 			return box(name, base * F(xx, yy, zz) * A(0, 0, tilt or 0), ww, hh, dd, c, m, solid)
 		end
+		-- Carry the front edge to actual ground, including on stepped foundations.
+		local function post(xx, zz, upper, width)
+			local lower = ground(base * F(xx, 0, zz)) - base.Y - 0.45
+			part("Post", xx, (upper + lower) / 2, zz, width, upper - lower, width, tar, iron, true)
+		end
 		local seed = math.abs(math.floor(x * 7 + z * 13))
 		local damage = math.sqrt((x - scar[1]) ^ 2 + (z - scar[2]) ^ 2) / 300
 		local collapsed = damage < 0.45
@@ -144,6 +149,22 @@ return function(root, g, site, entries, yieldWork)
 				local X = s * (half - 0.7)
 				local gap = if s == 1 and (fractured or seed % 3 == 1) then math.min(18, d * 0.42) else 0
 				if gap > 0 then
+					-- Carry the eave across the breach. Only the torn upper strip leans.
+					part("Edge girder", X, h - 0.65, 0, 1.8, 1.3, gap + 4, tar, iron, true)
+					local torn = math.min(4, h - 9)
+					part(
+						"Peeling sheet",
+						X + 0.35,
+						h - 1 - torn / 2,
+						gap * 0.23,
+						0.56,
+						torn,
+						gap * 0.52,
+						rust,
+						oxide,
+						false,
+						math.rad(2)
+					)
 					for _, k in { -1, 1 } do
 						part("Broken return", X, h / 2, k * (d + gap) / 4, 1.4, h, (d - gap) / 2, tint, wall, true)
 					end
@@ -184,7 +205,30 @@ return function(root, g, site, entries, yieldWork)
 					end
 				end
 			end
-			part("Header", 0, (h + bay) / 2, front - 0.7, w, h - bay, 1.4, tint, wall, true)
+			-- The motel's ground and upper doors share an axis.
+			if kind == "motel" then
+				local mid = h * 0.5
+				for _, s in { -1, 1 } do
+					part(
+						"Gallery wall",
+						s * (w + door) / 4,
+						(mid + h) / 2,
+						front - 0.7,
+						(w - door) / 2,
+						h - mid,
+						1.4,
+						tint,
+						wall,
+						true
+					)
+				end
+				part("Header", 0, h - 0.75, front - 0.7, door, 1.5, 1.4, tint, wall, true)
+				if mid > bay then
+					part("Spandrel", 0, (mid + bay) / 2, front - 0.7, w, mid - bay, 1.4, tint, wall, true)
+				end
+			else
+				part("Header", 0, (h + bay) / 2, front - 0.7, w, h - bay, 1.4, tint, wall, true)
+			end
 			part("Fascia", 0, h - 1.5, front + 0.35, w + 1, 2, 0.8, accent, iron)
 		else
 			local n = math.max(2, math.ceil(w / 18))
@@ -212,11 +256,41 @@ return function(root, g, site, entries, yieldWork)
 		if collapsed then
 			part("Spalled footing", half - 5, 1.5, front - 1, 10, 3, 2, ash, stone, true)
 		elseif kind == "hangar" then
+			-- Tied arch. The steel truss continues across missing roof cladding.
+			part("Tie", 0, h, front + 0.75, w, 1.6, 1.6, tar, iron, true)
 			local lastX, lastY = -half, h
 			for j = 1, 8 do
 				local nextX = (j / 8 - 0.5) * w
 				local nextY = h + math.sin(j * math.pi / 8) * w * 0.18
 				local dx, dy = nextX - lastX, nextY - lastY
+				local ribLength = math.sqrt(dx * dx + dy * dy)
+				part(
+					"Arch rib",
+					(lastX + nextX) / 2,
+					(lastY + nextY) / 2,
+					front + 1.55,
+					ribLength + 0.3,
+					1.8,
+					1.5,
+					tar,
+					iron,
+					true,
+					math.atan2(dy, dx)
+				)
+				if j % 2 == 0 and j < 8 then
+					part(
+						"King post",
+						nextX,
+						(h + nextY) / 2,
+						front + 1,
+						nextX == 0 and 1.5 or 0.95,
+						nextY - h,
+						1.4,
+						tar,
+						iron,
+						true
+					)
+				end
 				if fractured and (j == 4 or j == 5) then
 					lastX, lastY = nextX, nextY
 					continue
@@ -239,8 +313,43 @@ return function(root, g, site, entries, yieldWork)
 		elseif kind == "warehouse" or kind == "works" then
 			local count = math.max(2, math.ceil(w / 29))
 			local pitch = w / count
+			-- Run purlins across the front and back wall heads, exposing the last
+			-- bay under a missing sheet instead of leaving an unsupported monitor.
+			for _, side in { -1, 1 } do
+				part("Eave beam", 0, h, side * (front - 0.6), w + 1.2, 1.4, 1.7, tar, iron, true)
+			end
 			for i = 1, count do
 				if fractured and i == count then
+					local run = pitch * 0.56
+					local rise = 6 * run / pitch
+					part(
+						"Roof remnant",
+						half - pitch + run / 2,
+						h + rise / 2,
+						0,
+						math.sqrt(run ^ 2 + rise ^ 2),
+						1,
+						d + 2,
+						rust,
+						oxide,
+						true,
+						math.atan2(rise, run)
+					)
+					part("Exposed purlin", half - pitch + run - 0.4, h + rise - 0.8, 0, 1.4, 1.2, d, tar, iron, true)
+					for _, s in { -1, 1 } do
+						part(
+							"Web",
+							half - pitch + run - 0.4,
+							h + rise / 2,
+							s * (front - 0.6),
+							1.2,
+							rise,
+							1.4,
+							tar,
+							iron,
+							true
+						)
+					end
 					continue
 				end
 				part(
@@ -257,6 +366,8 @@ return function(root, g, site, entries, yieldWork)
 					math.atan2(6, pitch)
 				)
 				part("Monitor", i * pitch - half, h + 3, 0, 0.8, 6, d, ash, iron, true)
+				part("Ridge flashing", i * pitch - half, h + 6, 0, 1.45, 0.65, d + 2.2, accent, oxide, false)
+				part("Clerestory", i * pitch - half + 0.44, h + 3, 0, 0.15, 3.7, d - 3, paint[3], mat.Glass, false)
 			end
 		elseif kind == "diner" or kind == "motel" or kind == "canopy" then
 			part("Deck", 0, h, 0, w + 3, 1.4, d + 3, tar, stone, true)
@@ -265,21 +376,88 @@ return function(root, g, site, entries, yieldWork)
 				local level = if kind == "motel" then h * 0.5 else bay + 0.4
 				part("Veranda", 0, level, front + 3.7, w, 1, 8, ash, stone, true)
 				for _, s in { -1, 1 } do
-					part("Post", s * (half - 3), level / 2, front + 6, 1, level, 1, tar, iron, true)
+					post(s * (half - 3), front + 6, level, 1.2)
+					if w > 84 then
+						post(s * math.max(door / 2 + 2, w * 0.17), front + 6, level, 1.2)
+					end
 				end
 				if kind == "motel" then
-					part("Gallery", 0, level, -0.5, w - 2, 1, d - 2, ash, stone, true)
-					part("Parapet", 0, level + 3, front + 7.4, w, 0.6, 0.6, tar, iron)
+					-- Cut the floor around a 26-degree ramp along the back wall.
+					local rise = level + 0.5
+					local run = rise / math.tan(math.rad(26))
+					local endX = half - 15
+					local startX = endX - run
+					local back = -front + 8
+					part("Gallery", 0, level, 7.5, w - 2, 1, d - 15, ash, stone, true)
+					local beamZ = back + 8
+					part("Gallery girder", 0, level - 1, beamZ, w - 2, 1.3, 1.6, tar, iron, true)
+					for _, side in { -1, 1 } do
+						part("Interior pier", side * w * 0.26, level / 2, beamZ, 1.65, level, 1.65, tar, iron, true)
+					end
+					part(
+						"Gallery return",
+						(-half + 1 + startX) / 2,
+						level,
+						back,
+						startX + half - 1,
+						1,
+						14,
+						ash,
+						stone,
+						true
+					)
+					part("Upper landing", endX + 7, level, back, 14, 1, 14, ash, stone, true)
+					local tilt = math.atan2(rise, run)
+					part(
+						"Gallery ramp",
+						startX + run / 2,
+						rise / 2 - 0.5,
+						back,
+						math.sqrt(run ^ 2 + rise ^ 2) + 0.6,
+						1,
+						12,
+						ash,
+						stone,
+						true,
+						tilt
+					)
+					part(
+						"Stringer",
+						startX + run / 2,
+						rise / 2 - 0.86,
+						back + 5.7,
+						math.sqrt(run ^ 2 + rise ^ 2),
+						1,
+						1,
+						tar,
+						iron,
+						true,
+						tilt
+					)
+					part("Landing post", endX + 1, level / 2, back + 5, 1.5, level, 1.5, tar, iron, true)
+					part("Guard", startX + run / 2, level + 3, back + 7, run, 0.6, 0.65, accent, iron, true)
+					for _, xx in { startX, endX } do
+						part("Stanchion", xx, level + 1.5, back + 7, 0.65, 3, 0.65, tar, iron, true)
+					end
+					part("Parapet", 0, level + 3, front + 7.4, w, 0.6, 0.6, tar, iron, true)
 					for i = 1, math.floor(w / 13) do
 						local xx = (i - 0.5) * w / math.floor(w / 13) - half
-						part("Room", xx, level + 4, front + 0.2, 5, 7, 0.44, accent, wood)
+						if math.abs(xx) > door / 2 + 2.5 then
+							part("Room", xx, level + 4, front + 0.2, 5, 7, 0.44, accent, wood)
+						end
 						part("Rail", xx, level + 1.5, front + 7.4, 0.5, 3, 0.5, tar, iron)
 					end
 				end
 			end
 		else
+			local pitch = if kind == "chapel" then 0.46 else 0.21
+			local ridge = half * math.tan(pitch)
+			part("Ridge cap", 0, h + ridge, 0, 2, 0.74, d + 4, tar, oxide, false)
 			for _, s in { -1, 1 } do
-				local pitch = if kind == "chapel" then 0.46 else 0.21
+				if open then
+					part("Cross tie", 0, h - 0.4, s * (front - 2), w, 1.25, 1.9, ash, wood, true)
+				end
+				part("King post", 0, h + ridge / 2, s * (front - 1), 1.8, ridge, 1.8, tar, wood, true)
 				part(
 					"Pitch",
 					s * half * 0.5,

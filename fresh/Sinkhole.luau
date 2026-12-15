@@ -118,7 +118,7 @@ return function(root, g, site)
 		)
 		for _, side in { -1, 1 } do
 			part("Handrail", cf * F(0, 3.6, 6.2 * side), V(delta.Magnitude + 0.4, 0.7, 0.7), rust, metal, true)
-			part("Guide light", cf * F(0, 0.06, 5.7 * side), V(delta.Magnitude, 0.15, 0.26), aqua, light)
+			part("Edge plate", cf * F(0, 0.06, 5.7 * side), V(delta.Magnitude, 0.15, 0.42), sand, metal)
 			local n = math.ceil(delta.Magnitude / 16)
 			for i = 0, n - 1 do
 				part("Post", cf * F((i / n - 0.5) * delta.Magnitude, 1.7, 6.2 * side), V(0.55, 3.8, 0.55), rust, metal)
@@ -185,10 +185,48 @@ return function(root, g, site)
 	stock("Shed", 51, -34, -16, 1, "building")
 	stock("Lamp", 54, -14, 55, 0.84, "upright")
 	stock("Sign", 30, 11, 88, 1.35, "upright")
-	stock("Rock", 58, -69, -8, 0.55)
+	-- Exposed limestone shelves and broken scree around the two steep lips.
+	-- Avoid the bridge approach, the pier footings and the east footpath out.
+	for _, v in
+		{
+			{ "Talus", 111, -44, 23, 0.93 },
+			{ "Outcrop", 118, -68, 71, 0.82 },
+			{ "Talus", 139, -75, 36, 0.92 },
+			{ "Talus", 168, -87, 64, 1.08 },
+			{ "Shale", 218, -76, 18, 0.31 },
+			{ "Talus", 234, -65, 43, 0.96 },
+			{ "Talus", 241, 53, -61, 0.88 },
+			{ "Outcrop", 218, 79, 42, 0.78 },
+			{ "Shale", 193, 89, 66, 0.37 },
+			{ "Talus", 163, 81, 81, 0.98 },
+			{ "Talus", 146, 73, 34, 0.84 },
+			{ "Outcrop", 116, 58, -33, 0.77 },
+			{ "Shale", 101, 36, 91, 0.37 },
+		}
+	do
+		local _, normal, material = g.required(site.x + v[2], site.z + v[3])
+		if normal and material ~= Enum.Material.Water and normal.Y > 0.714 and normal.Y < 0.912 then
+			local rock = stock(v[1], v[2], v[3], v[4], v[5])
+			-- Bury the underside of broad irregular meshes on the steep bank.
+			rock:PivotTo(rock:GetPivot() - V(0, if v[1] == "Outcrop" then 3.4 else 1.3, 0))
+			local direction = math.atan2(v[3], v[2] - 180)
+			for j = -1, 1 do
+				local a = direction + j * 0.087
+				local x, z = 180 + math.cos(a) * (98 + 3 * j), math.sin(a) * (98 + 3 * j)
+				stock(if j == 0 then "Gravel" else "Scree", x, z, v[4] + j * 33, 1.1 + j * 0.23)
+			end
+		end
+	end
 	stock("Snag", 71, 60, 13, 1.6)
 	stock("Crate", 44, -17, 14, 1, "solid")
 	stock("Fence", 61, 15, 89, 1, "solid")
+	for j, v in { { 65, 16 }, { 79, -15 }, { 102, -63 }, { 243, 84 }, { 155, 109 }, { 225, -102 }, { 71, 48 } } do
+		stock("Gravel", v[1], v[2], 17 * j, 1.5)
+		for k = 1, 4 do
+			local a = 2 * j + k * 1.7
+			stock("Brush", v[1] + math.sin(a) * 5, v[2] + math.cos(a) * 6, 17 * j, 1 + 0.33 * k)
+		end
+	end
 	stock("Brush", 31, 15, 7, 2)
 	club.Parent = root
 	return club

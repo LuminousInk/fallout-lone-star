@@ -33,6 +33,11 @@ export type WorldTerrainConfig = {
 -- 1. Desaturated Brazos Scorch (North-Central Texas) Terrain Colors & Bruised-Brass Atmosphere
 function TerrainBuilder.ConfigureAtmosphereAndPalette()
 	local t = workspace.Terrain
+	t.WaterColor = Color3.fromRGB(64, 78, 66)
+	t.WaterReflectance = 0.23
+	t.WaterTransparency = 0.38
+	t.WaterWaveSize = 0.08
+	t.WaterWaveSpeed = 6
 	t:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(168, 146, 118))
 	t:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(122, 108, 92))
 	t:SetMaterialColor(Enum.Material.Sandstone, Color3.fromRGB(138, 104, 82))
@@ -140,6 +145,31 @@ local function pickSurfaceMaterial(
 	end
 end
 
+-- Resolve only tiles near Shaft 92. Its water table follows the sampled
+-- basin floor and is snapped to a cell face for a continuous pool across tiles.
+local function poolAt(cfg: WorldTerrainConfig, x: number, z: number): (WastelandNoise.BiomeZone?, number)
+	local edge = CHUNK_VOXELS * VOXEL_SIZE
+	for _, zone in cfg.biomes do
+		if zone.kind == "KarstSinkhole" and zone.depth > 0 then
+			local dx = zone.x - math.clamp(zone.x, x, x + edge)
+			local dz = zone.z - math.clamp(zone.z, z, z + edge)
+			if dx * dx + dz * dz < (zone.radius * 1.15) ^ 2 then
+				local bed = WastelandNoise.SampleColumn(
+					zone.x,
+					zone.z,
+					cfg.seed,
+					cfg.craters,
+					cfg.roads,
+					cfg.pads,
+					cfg.biomes
+				).height
+				return zone, math.round((bed + zone.depth * 0.45) / VOXEL_SIZE) * VOXEL_SIZE
+			end
+		end
+	end
+	return nil, MIN_Y_STUDS
+end
+
 -- 2. High-Speed Chunked WriteVoxels Builder (uses 1-pass PaddedChunkGrid)
 function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: number, elapsedSeconds: number }
 	local t0 = os.clock()
@@ -172,7 +202,8 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 			)
 			local cols = grid.cols
 			local heights = grid.heights
-			local peak = MIN_Y_STUDS + 4
+			local karst, waterline = poolAt(cfg, startX, startZ)
+			local peak = math.max(MIN_Y_STUDS + 4, waterline)
 			for _, h in heights do
 				peak = math.max(h, peak)
 			end
@@ -215,6 +246,24 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 					local tarM = grid.tarMask[centerIdx]
 					local riverM = grid.riverMask[centerIdx]
 					local sWarp = grid.strataWarp[centerIdx]
+					local flooded = false
+					local margin: Enum.Material? = nil
+					if karst and roadM == 0 and dirtM == 0 and padM == 0 then
+						local dist2 = (wx - karst.x) ^ 2 + (wz - karst.z) ^ 2
+						if dist2 < (karst.radius * 1.15) ^ 2 then
+							flooded = dist2 < (karst.radius * 0.78) ^ 2 and h < waterline
+							if h < waterline + 2 then
+								margin = if slope > 0.38 then Enum.Material.Slate else Enum.Material.Mud
+							elseif slope > 0.32 then
+								local seam = math.noise(wx / 25, wz / 31, 16.34)
+									+ math.noise(wx / 9, wz / 8, 8.7) * 0.28
+								margin = if slope > 0.72 or seam < -0.14
+									then Enum.Material.Rock
+									elseif seam > 0.24 then Enum.Material.Limestone
+									else Enum.Material.Sandstone
+							end
+						end
+					end
 
 					for vy = 1, sizeY do
 						local wy = MIN_Y_STUDS + (vy - 0.5) * VOXEL_SIZE
@@ -223,6 +272,8 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 							occupancies[vx][vy][vz] = occ
 							if (h - wy) > 12 then
 								materials[vx][vy][vz] = Enum.Material.Rock
+							elseif margin then
+								materials[vx][vy][vz] = margin
 							else
 								materials[vx][vy][vz] = pickSurfaceMaterial(
 									wx,
@@ -240,6 +291,10 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 									cfg.seed
 								)
 							end
+						elseif flooded and wy < waterline then
+							-- Never replace even a partially occupied solid voxel.
+							occupancies[vx][vy][vz] = 1
+							materials[vx][vy][vz] = Enum.Material.Water
 						else
 							occupancies[vx][vy][vz] = 0
 							materials[vx][vy][vz] = Enum.Material.Air
@@ -276,6 +331,7 @@ end
 -- 3. Universal Ground Elevation Helper (replaces hardcoded Y=0 across Frontier/Combat/Vehicles!)
 local groundRayParams = RaycastParams.new()
 groundRayParams.FilterType = Enum.RaycastFilterType.Include
+groundRayParams.IgnoreWater = true
 
 function TerrainBuilder.GetGroundY(x: number, z: number, fallbackCfg: WorldTerrainConfig?): (number, Vector3)
 	groundRayParams.FilterDescendantsInstances = { workspace.Terrain }

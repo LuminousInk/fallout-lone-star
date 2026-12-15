@@ -92,6 +92,6 @@ up = rb.Vector3.new(0.6, 0.8, 0)
 local talus = run(12, 17)
 assert(#talus >= 2)
 for _, v in talus do
-	assert(v[1] == "Rock" or v[1] == "Shale")
+	assert(({ Rock = true, Shale = true, Talus = true, Scree = true, Outcrop = true })[v[1]], v[1])
 end
 print("PASS clustered scatter, exclusion zones, road shoulders, deterministic tile budget, rocky slopes")

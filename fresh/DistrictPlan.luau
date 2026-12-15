@@ -1,6 +1,26 @@
 -- Resolve the local survey once. Paths paint the surface, never the navigation graph.
 return function(layout, site, roads)
 	local entries = {}
+	-- Asphalt survives in two uneven forecourt strips. Only paint material.
+	if site.key == "loop" then
+		for _, r in
+			{ { 67, -76, 119, -75, 19 }, { 56, -67, 26, -53, 9 }, { 93, -72, 95, -14, 11 }, { 117, -48, 148, -38, 9 } }
+		do
+			table.insert(
+				roads,
+				{
+					ax = site.x + r[1],
+					az = site.z + r[2],
+					bx = site.x + r[3],
+					bz = site.z + r[4],
+					halfWidth = r[5],
+					shoulder = 3,
+					elevationA = 0,
+					elevationB = 0,
+				}
+			)
+		end
+	end
 	local function add(kind, ...)
 		table.insert(entries, { kind, ... })
 	end
@@ -18,20 +38,17 @@ return function(layout, site, roads)
 			add("wall", ...)
 		end,
 		path = function(x, z, ex, ez, width)
-			table.insert(
-				roads,
-				{
-					ax = site.x + x,
-					az = site.z + z,
-					bx = site.x + ex,
-					bz = site.z + ez,
-					halfWidth = width / 2,
-					shoulder = 3,
-					isDirt = true,
-					elevationA = 0,
-					elevationB = 0,
-				}
-			)
+			table.insert(roads, {
+				ax = site.x + x,
+				az = site.z + z,
+				bx = site.x + ex,
+				bz = site.z + ez,
+				halfWidth = width / 2,
+				shoulder = 3,
+				isDirt = true,
+				elevationA = 0,
+				elevationB = 0,
+			})
 		end,
 	})
 	return entries

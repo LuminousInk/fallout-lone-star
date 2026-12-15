@@ -1,0 +1,85 @@
+-- Run on an isolated local QA copy only. No camera or player changes in release.
+local test = game:GetService("StudioTestService")
+local server = Instance.new("Script")
+local client = Instance.new("LocalScript")
+client.Name = "FieldCamera"
+client.Source = [==[
+local player=game:GetService("Players").LocalPlayer
+local gui=player:WaitForChild("PlayerGui")
+local sg=game:GetService("StarterGui")
+pcall(function() sg:SetCoreGuiEnabled(Enum.CoreGuiType.All,false) end)
+local shot
+game:GetService("RunService"):BindToRenderStep("FieldSurvey",Enum.RenderPriority.Camera.Value+20,function()
+ local frame=player:GetAttribute("View")
+ if not frame then return end
+ local cam=workspace.CurrentCamera
+ cam.CameraType=Enum.CameraType.Scriptable
+ cam.CFrame=frame
+ cam.FieldOfView=63
+ cam.Focus=frame*CFrame.new(0,0,-75)
+ if shot~=frame then
+  print("STREET_FRAME",player:GetAttribute("Location"))
+  shot=frame
+ end
+ for _,v in gui:GetChildren() do if v:IsA("ScreenGui") then v.Enabled=false end end
+end)
+]==]
+server.Source = [==[
+local ok,result=pcall(function()
+ local root=workspace:WaitForChild("Strawn",60)
+ local data=game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage:WaitForChild("CountySurvey",90).Value)
+ local players=game.Players
+ local deadline=os.clock()+90
+ repeat task.wait(.25) until os.clock()>deadline or root:GetAttribute("Ready") and players:GetPlayers()[1] and players:GetPlayers()[1].Character
+ local pl=players:GetPlayers()[1]
+ local char=pl.Character
+ local params=RaycastParams.new()
+ params.FilterType=Enum.RaycastFilterType.Include
+ params.FilterDescendantsInstances={workspace.Terrain}
+ local function visit(i,x,z,elev,tx,tz,aim)
+  local site=data.districts[i]
+  char.PrimaryPart.Anchored=true
+  char:PivotTo(CFrame.new(site.x+x,135,site.z+z))
+  local limit=os.clock()+45
+  repeat
+   task.wait(.25)
+   for _,m in root:GetChildren() do
+    if m:GetAttribute("District")==site.key then
+     local function at(a,b,h)
+      return assert(workspace:Raycast(Vector3.new(site.x+a,350,site.z+b),Vector3.new(0,-500,0),params)).Position+Vector3.new(0,h,0)
+     end
+     local from=at(x,z,elev)
+     pl:RequestStreamAroundAsync(from,5)
+     local to=at(tx,tz,aim)
+     pl:SetAttribute("Location",site.key)
+     pl:SetAttribute("View",CFrame.lookAt(from,to))
+     print("STREET_SHOT",site.key,from)
+     task.wait(13)
+     return
+    end
+   end
+  until os.clock()>limit
+  error("Missing "..site.key)
+ end
+ visit(8,73,-18,6,96,-100,12)
+ visit(2,-49,113,6,-95,21,12)
+ visit(4,-81,-29,6,-82,57,17)
+ visit(6,-4,18,6,-23,-86,22)
+ visit(3,23,65,6,89,-54,13)
+ visit(5,-117,-23,6,-42,71,22)
+ visit(7,42,0,7,169,0,11)
+ visit(7,61,82,46,161,0,5)
+ visit(7,114,-41,16,177,0,3)
+ return "7 districts, 9 camera positions"
+end)
+game:GetService("StudioTestService"):EndTest(game:GetService("HttpService"):JSONEncode({ok=ok,result=tostring(result)}))
+]==]
+client.Parent = game.StarterPlayer.StarterPlayerScripts
+server.Parent = game.ServerScriptService
+local ok, result = pcall(function()
+	return test:ExecuteMultiplayerTestAsync(1, "Street")
+end)
+server:Destroy()
+client:Destroy()
+assert(ok, tostring(result))
+print("STREET_QA", result)

@@ -67,7 +67,15 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		p.CanQuery = solid
 		p.CastShadow = mode ~= "scatter" and p.Size.Magnitude >= 5
 		if key == "Taxi" or key == "Sedan" or key == "Van" then
-			p.Color = Color3.fromRGB(202, 162, 119)
+			p.Color = Color3.fromRGB(168, 131, 97)
+		elseif key == "Fence" then
+			p.Color = Color3.fromRGB(133, 114, 87)
+		elseif key == "Shale" or key == "Rock" or key == "Talus" or key == "Outcrop" or key == "Scree" then
+			p.Color = Color3.fromRGB(136, 113, 93)
+		elseif key == "Brush" then
+			p.Color = Color3.fromRGB(182, 144, 88)
+		elseif key == "Crate" then
+			p.Color = Color3.fromRGB(154, 123, 91)
 		end
 	end
 	if key == "Brush" then
@@ -114,13 +122,37 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 	local function range(a, b)
 		return random:NextNumber(a, b)
 	end
+	-- Only the road segments whose shoulders touch this tile can disqualify a
+	-- seed. Include oversize rock footprints at the tile edges.
+	if roads and #roads > 24 then
+		local localRoads = {}
+		local x0, z0 = cx * 128, cz * 128
+		for _, road in roads do
+			local margin = road.halfWidth + road.shoulder + 48
+			if
+				math.max(road.ax, road.bx) + margin >= x0
+				and math.min(road.ax, road.bx) - margin <= x0 + 128
+				and math.max(road.az, road.bz) + margin >= z0
+				and math.min(road.az, road.bz) - margin <= z0 + 128
+			then
+				table.insert(localRoads, road)
+			end
+		end
+		roads = localRoads
+	end
 	local left = 8
 	local placed = {}
 	local function scatter(key, x, z, angle, scale)
 		local span = stock[key]:GetAttribute("Span")
 		local r = 0.5 * scale * math.sqrt(span.X ^ 2 + span.Z ^ 2)
-		if left == 0 or (reserved and reserved(x, z, r)) or not clear(x, z, r, mainline, roads) then
+		if left == 0 or not clear(x, z, r, mainline, roads) then
 			return false
+		end
+		if reserved then
+			local blocked, edge = reserved(x, z, r)
+			if blocked or (edge and key ~= "Brush" and key ~= "Gravel" and key ~= "Scree") then
+				return false
+			end
 		end
 		for _, other in placed do
 			if (x - other.x) ^ 2 + (z - other.z) ^ 2 < (0.68 * (r + other.radius)) ^ 2 then
@@ -152,9 +184,41 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 		if not pos or bare[m] or n.Y < 0.65 then
 			continue
 		end
-		local patch = math.noise(x / 89, z / 107, 7.19)
+		local edge
+		if reserved then
+			local blocked, district = reserved(x, z, 1)
+			if blocked then
+				continue
+			end
+			edge = district
+		end
+		local patch = math.noise(x / 89, z / 107, 7.19) * 0.76 + math.noise(x / 34, z / 41, 9.23) * 0.24
 		local angle = range(0, 360)
-		if n.Y < 0.92 or patch < -0.19 or m == material.Slate or m == material.Sandstone or m == material.Limestone then
+		if edge then
+			-- Small colonies only. Keep the central approaches legible and avoid
+			-- large rocks or trees obscuring the silhouette of a landmark.
+			local industrial = edge == 3 or edge == 4 or edge == 5 or edge == 8
+			local dry = n.Y < 0.94 or m == material.Salt or patch < (if industrial then 0.08 else -0.2)
+			local heading = math.rad(angle)
+			for j = 0, 2 do
+				local a = heading + j * 2.4
+				local d = if j == 0 then 0 else range(5, 9)
+				local key = if dry then (if j == 0 then "Gravel" else "Scree") else "Brush"
+				scatter(
+					key,
+					x + math.cos(a) * d,
+					z + math.sin(a) * d,
+					range(0, 360),
+					if dry then range(0.48, 0.82) elseif industrial then range(0.75, 1.15) else range(0.85, 1.6)
+				)
+			end
+		elseif
+			n.Y < 0.92
+			or patch < -0.19
+			or m == material.Slate
+			or m == material.Sandstone
+			or m == material.Limestone
+		then
 			-- Shale beds follow the contour. Smaller fragments descend along the fall line.
 			local slope = math.atan2(n.Z, n.X)
 			if n.Y > 0.995 then
