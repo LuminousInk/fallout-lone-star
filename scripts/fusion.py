@@ -23,6 +23,6 @@ for f in faces:
     data+=struct.pack('<HHH',*f)
 encoded=base64.b64encode(data).decode()
 for i,chunk in enumerate((encoded[:120000],encoded[120000:])):
-    with open(f'cab/Fusion{i}.luau','w') as out:
+    with open(f'cab/Fusion{i}.luau','w',newline='\n') as out:
         out.write('return "'+chunk+'"\n')
 print(len(pts),len(faces), (hi-lo)*scale)
