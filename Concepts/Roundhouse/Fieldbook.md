@@ -2,6 +2,14 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## North divide
+
+Between Rust-Maw and Fort Phantom the mining benches run into a pair of sandstone shoulders. The dashed path on the county survey follows the dry cut north of the main road. Both views are from the private Studio build.
+
+![The haul road through the divide](NorthPass.png)
+
+![On foot in the dry cut](DivideFoot.png)
+
 ## Rust-Maw
 
 The road from the Roundhouse bends towards the excavator. A dry cut runs through the sandstone on the opposite side. Studio captures from the western rim, the haul road and the entrance follow. The entrance view precedes the final widening of the level mill pad.

@@ -45,6 +45,11 @@ for _,s in roads do
  table.insert(points,string.format("%d,%d",last.u,last.v))
  emit('<polyline stroke="%s" stroke-width="40" fill="none" stroke-linejoin="round" points="%s"/>',if s.w==17 then "#ff8851" else "#ecd6a3",table.concat(points," "))
 end
+local draw={}
+for _,s in p.divide.parts do table.insert(draw,string.format("%d,%d",s.x,s.z)) end
+local endPoint=p.divide.parts[#p.divide.parts]
+table.insert(draw,string.format("%d,%d",endPoint.u,endPoint.v))
+emit('<polyline stroke="#ffe6a3" stroke-width="24" stroke-dasharray="48 27" fill="none" points="%s"/>',table.concat(draw," "))
 for _,s in p.stops do
  emit('<circle cx="%d" cy="%d" r="48" fill="#83e3c5"/>',s.x,s.z)
 end

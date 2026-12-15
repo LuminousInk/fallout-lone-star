@@ -2,7 +2,7 @@
 -- occupancy and materials to the dense formula before Studio consumes them.
 local fs=require("@lune/fs")
 local luau=require("@lune/luau")
-local palette={"Sand","Pebble","Ground","Limestone","Rock","Sandstone"}
+local palette={"Sand","Pebble","Ground","Limestone","Rock","Sandstone","Slate"}
 local M={Air="Air"}
 for _,name in palette do M[name]=name end
 local P=luau.load(fs.readFile("src/server/Phantom.luau"),{environment={

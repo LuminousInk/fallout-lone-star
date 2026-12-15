@@ -201,4 +201,15 @@ function Highways.mineral()
   {4220,-4930},{4670,-5420},{5030,-5590},{5670,-5450},{6110,-5940},
   {6350,-6250},{6720,-6280},{6900,-6480},{6900,-6800}},false)
 end
+-- A dry cut through the north face, starting and finishing on the haul road.
+-- Only the footpath is carved. No paved road or bridges across the draw.
+function Highways.divide(roads)
+ local road=roads[10]
+ assert(road.from==9 and road.id==6)
+ local x,z=Highways.sample(road,1120)
+ local u,v=Highways.sample(road,2910)
+ return path(6,20,{{x,z},{-4480,-5690},{-4400,-5740},{-4250,-5720},
+  {-4090,-5780},{-3950,-5925},{-3760,-5985},{-3540,-5920},{-3330,-5940},
+  {-3190,-5830},{-3030,-5820},{-2900,-5740},{u,v}},false)
+end
 return Highways

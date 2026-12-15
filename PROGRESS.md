@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 17:05 · North divide
+
+[Studio views](Concepts/Roundhouse/Fieldbook.md#north-divide). The Rust-Maw benches and Phantom hills now overlap, with a smooth transition across the former gap. The independent terrain review identified a seam risk where the two height functions met. The northern route now has a 2,033-stud dry cut that rejoins the original road. Both maps use the same distance sampler as the terrain. Native coverage reached 97 ridges. The alternate path passed 2,034 ground checks and a five-stud-wide clearance test. All 20,423 terrain samples and 76 driving tests passed. The dense voxel comparison matched 2,082,816 cells. Native generation took 9.55 seconds on the final run.
+
+[42-second stream test](reports/roundhouse-divide-stream.json) at 88 studs per second. The radar court loaded and all 176 ground probes hit. Peak terrain voxel memory was 11.18 MB and peak total Studio client memory was 2,277 MB. Median frame time was 66.6 ms and p95 was 70.9 ms. Local offline tests ran concurrently. These whole-client numbers do not establish mobile performance. Next protect the Mission and Webb approaches and the three wash crossings. Keep the terrain write time bounded before a wider rollout.
+
 ### 16:36 · Western mine cut
 
 The new 2,048 by 2,048 stud Rust-Maw patch replaces 19 more block ridges with native terrain. The western gully follows a dry channel through three sandstone benches. The excavator is visible from the haul road. [Studio views](Concepts/Roundhouse/Fieldbook.md#rust-maw). The updated survey samples the same relief. An offline test found slight encroachment at the northwest corner of the mill grounds, so the flat radius grew from 201 to 220 studs. The final tests found 181 raised cross sections along the cut, all mill pads at grade, 18,389 clear ground probes, all 76 drives passing, and nine accessible locker rooms. The native write took 8.15 seconds in that run.

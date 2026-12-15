@@ -8,7 +8,7 @@ local function rim(x,z)
  -- Union of the Fort Phantom belt and the narrower Trinity approach.
  local west=min(x+2688,-128-x,z-P.north,P.south-z)
  local north=min(x+2688,P.east-x,z-P.north,-4096-z)
- local quarry=min(x-P.west,-4608-x,z+6272,-4224-z)
+ local quarry=min(x-P.west,-2304-x,z+6272,-4224-z)
  return max(west,north,quarry)
 end
 function P.contains(p)
@@ -42,9 +42,9 @@ local function quarry(x,z,fold,fine,grain,broad,crest,gap)
  local bench=step*(.39+spur*.58)+talus+crest*.55
  local slope=max(0,bench+fold*11+broad*12+fine*3+grain)
  local h=slope*cut*ease((radius-220)/56)*ease(gap/79)*ease(rim(x,z)/154)
- local band=(h+fold*3+fine*2)%27
+ local band=(h+fold*12+fine*5+grain*2)%31
  local surface=if bed<23 and dx<0 then 2 elseif h<6 then 1
-  elseif band<4 then 4 elseif band<9 then 5 elseif band>24 then 2 else 6
+  elseif band<5 then 4 elseif band<9 and fine<.18 then 5 elseif band>26 and fold>.12 then 7 else 6
  return h,surface
 end
 function P.prepare(plan)
@@ -57,6 +57,7 @@ function P.prepare(plan)
   local a,b=plan.wash[i-1],plan.wash[i]
   line(lines,a.x,a.z,b.x,b.z,max(a.width,b.width)/2+12)
  end
+ for _,a in plan.divide.parts do line(lines,a.x,a.z,a.u,a.v,10) end
  for _,a in plan.mineral.parts do
   line(lines,a.x,a.z,a.u,a.v,a.w/2+8)
  end
@@ -135,7 +136,7 @@ function P.prepare(plan)
     local fan=ease((1.26-radius)/1.13)
     crest=max(crest,p.h*(fan*.62+shelf*.38))
    end
-   if x< -4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
+   if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)
    -- The divide drops east into branching prairie gullies. Keep a
    -- saddle towards Wattz and open out to low terraces in the east.
@@ -151,6 +152,17 @@ function P.prepare(plan)
    local band=(h+fold*4+fine)%23
    local surface=if (transition>.5 and valley<36+fine*12) or bed<38+fine*9 then 2 elseif h<5 or (crest<7 and fold>.04) then 1
     elseif crest<13 then 3 elseif band<4 then 4 elseif band<11 then 5 else 6
+   if x< -2688 then
+    -- Blend the mined terraces into Phantom limestone across the full
+    -- divide. The two headlands are separated by a natural saddle.
+    local west,stone=quarry(x,z,fold,fine,grain,broad,crest,gap)
+    local t=ease((x+4608)/1920)
+    local shoulder=abs(z+5700+math.sin(x/176)*70+fold*41)
+    local spur=(1-ease(shoulder/270))*ease((abs(x+3620)-65)/270)
+    h=west*(1-t)+h*t+4*t*(1-t)*spur*65*ease(gap/78)*ease(rim(x,z)/144)
+    if t<.5 then surface=stone end
+    if h>25 and spur>.4 then surface=if (h+fold*13+fine*6)%23<5 then 4 else 6 end
+   end
    return h,surface
   end
  end
@@ -158,7 +170,7 @@ end
 local function write(terrain,bounds,tile,name)
  local V=Vector3.new
  local M=Enum.Material
- local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone}
+ local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone,M.Slate}
  local peak,filled=0,0
  -- WriteVoxels copies numeric values before returning. Unmodified
  -- interior and air rows can share the same immutable table.

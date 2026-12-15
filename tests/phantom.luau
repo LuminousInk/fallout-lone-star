@@ -23,7 +23,7 @@ for x=P.west,P.east-128,128 do
  end
 end
 assert(ridges>10 and columns>250000 and high>120 and high<300)
-for i=1,6 do assert((materials[i] or 0)>30,"Missing material "..i) end
+for i=1,7 do assert((materials[i] or 0)>30,"Missing material "..i) end
 print("Fort Phantom",ridges,"ridges",columns,"raised columns",high,"peak")
 -- Leave a twelve-stud walking lane through the western cut and verify
 -- that there is a real sandstone rim on both sides of the draw.
@@ -42,3 +42,15 @@ for x=-5765,-5495,4 do
  for z=-5335,-5095,4 do assert(ground(x,z)==0,"buried mill yard") end
 end
 print("Rust-Maw dry cut",flanks,"cross sections with two raised banks")
+local H=require("../src/shared/Highways")
+local pass=plan.divide
+local elevated=0
+for d=0,pass.d,4 do
+ local x,z,dx,dz=H.sample(pass,d)
+ for offset=-4,4,2 do
+  assert(ground(x+offset*dz,z-offset*dx)==0,"blocked saddle")
+ end
+ if ground(x+dz*100,z-dx*100)>12 and ground(x-dz*100,z+dx*100)>12 then elevated+=1 end
+end
+assert(elevated>80,"lost saddle flanks")
+print("North divide",math.round(pass.d),"stud cut",elevated,"enclosed sections")

@@ -27,6 +27,7 @@ local function index(x,z,u,v,width,road)
  end
 end
 local routes=H.routes(C.locations)
+for _,s in H.divide(routes).parts do index(s.x,s.z,s.u,s.v,s.w/2,false) end
 for _,s in H.mineral().parts do index(s.x,s.z,s.u,s.v,s.w/2,true) end
 for _,r in routes do
  for _,s in r.parts do index(s.x,s.z,s.u,s.v,s.w/2,true) end

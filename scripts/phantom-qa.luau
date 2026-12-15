@@ -37,6 +37,21 @@ local function check(x,z)
  report.maxGradeHeight=math.max(y,report.maxGradeHeight)
  if math.abs(y)>.14 then report.blocked+=1 end
 end
+local draw=H.divide(routes)
+report.drawLength=math.round(draw.d)
+report.drawSamples=0
+local hitbox=OverlapParams.new()
+hitbox.FilterType=Enum.RaycastFilterType.Include
+hitbox.FilterDescendantsInstances={workspace.Frontier}
+hitbox.RespectCanCollide=true
+for t=0,draw.d,3 do
+ local x,z,dx,dz=H.sample(draw,t)
+ assert(#workspace:GetPartBoundsInBox(CFrame.new(x,3,z),Vector3.new(5,5,5),hitbox)==0,"blocked north cut")
+ for side=-1,1 do
+  check(x+side*dz*4,z-side*dx*4)
+  report.drawSamples+=1
+ end
+end
 local native=require(game.ServerScriptService.Game.Phantom)
 local previous=0
 report.mineRise=0

@@ -1,0 +1,21 @@
+{
+  "terrainPeakMB": 11.176582336425781,
+  "deltaMB": 75,
+  "terrainEndMB": 10.988609313964844,
+  "firstCityAt": 3260,
+  "peakMB": 2277,
+  "groundMiss": 0,
+  "speed": 88,
+  "startMB": 2202,
+  "seconds": 42,
+  "route": "Fort Phantom",
+  "samples": 176,
+  "terrainStartMB": 7.611183166503906,
+  "tagsEnabled": true,
+  "p95ms": 70.9,
+  "endMB": 2277,
+  "cityLoaded": true,
+  "frames": 628,
+  "p50ms": 66.6,
+  "ok": true
+}

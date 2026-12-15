@@ -200,6 +200,14 @@ function Chart.draw(panel,s,ctx)
   end
   route(map,points,if road.w==17 then "dirt" else "road")
  end
+ local cut=Highways.divide(routes)
+ for t=0,cut.d-80,160 do
+  local x,z=Highways.sample(cut,t)
+  local u,v=Highways.sample(cut,t+80)
+  local a,b=project(x,z)
+  local c,d=project(u,v)
+  stroke(map,a,b,c,d,1,dust)
+ end
  local mx,my=project(6900,-6900)
  rect(map,mx-3,my-3,7,7,dust)
  label(map,mx-93,my+4,105,18,"FORT WORTH",12,dust,true,center)
