@@ -74,9 +74,8 @@ local function showFront(side, part, count)
 	marker.Enabled = true
 end
 
-local function closest()
+local function approaches()
 	local fronts = {}
-	local lane, best = nil, math.huge
 	for model in actors do
 		local side = model:GetAttribute("Approach")
 		local part = model:FindFirstChildWhichIsA("BasePart")
@@ -85,34 +84,35 @@ local function closest()
 		end
 		local p = model:GetPivot().Position
 		local distance = math.abs(if side == "South" then p.Z else p.X)
-		local front = fronts[side]
-		if not front then
-			fronts[side] = { part = part, distance = distance, count = 1 }
-		else
-			front.count += 1
-			if distance < front.distance then
-				front.part, front.distance = part, distance
+		if not fronts[side] or distance < fronts[side].distance then
+			fronts[side] = { part = part, distance = distance }
+		end
+	end
+
+	-- Keep the bearings in map order, including lanes outside streaming range.
+	local lanes = {}
+	local urgent = false
+	for _, side in { "West", "South", "East" } do
+		local count = camp:GetAttribute(side) or 0
+		if count > 0 then
+			local front = fronts[side]
+			if front then
+				showFront(side, front.part, count)
 			end
+			local eta = math.ceil(camp:GetAttribute(side .. "ETA") or 0)
+			local warning = eta <= 8
+			urgent = urgent or warning
+			table.insert(
+				lanes,
+				string.format("%s x%d %s%ds", string.upper(side), count, if warning then "!" else "", eta)
+			)
 		end
-		if distance < best then
-			lane, best = side, distance
-		end
 	end
-	for side, front in fronts do
-		showFront(side, front.part, front.count)
-	end
-	if not lane then
-		return "BONEYARD   /   UNDER ATTACK"
-	end
-	return string.format(
-		"%s   /   %d studs to gate   /   Hold Repel",
-		string.upper(lane),
-		math.max(0, math.round(best - 68))
-	)
+	return if #lanes > 0 then table.concat(lanes, "  /  ") else "BONEYARD   /   UNDER ATTACK", urgent
 end
 
+local lost = camp:GetAttribute("WaveDamage") or 0
 local previous = camp:GetAttribute("remaining") or 0
-local health = camp:GetAttribute("hull")
 local wave = camp:GetAttribute("wave")
 local expires = 0
 local active = false
@@ -129,21 +129,22 @@ local function refresh()
 	if not remaining or not hull or not current then
 		return false
 	end
-	local damage = if health then health - hull else 0
+	local total = camp:GetAttribute("WaveDamage") or 0
+	local damage = total - lost
 	if previous > 0 and remaining == 0 then
 		if current == 0 then
 			flash("CAMP OVERRUN   /   Defenses reset", alarm, 4)
-		elseif damage > 0 then
-			flash(string.format("WAVE %d ENDED   /   -%d hull   /   Camp %d%%", current, damage, hull), alarm, 3)
+		elseif total > 0 then
+			flash(string.format("WAVE %d ENDED   /   -%d hull   /   Camp %d%%", current, total, hull), alarm, 3)
 		else
 			flash(string.format("WAVE %d CLEARED   /   Camp %d%%", current, hull), clear, 3)
 		end
 	elseif remaining > 0 and (previous == 0 or wave ~= current) then
-		flash(string.format("WAVE %d   /   SOUTH + EAST + WEST", current), alarm, 2)
+		flash(string.format("WAVE %d   /   Hold Repel to defend the gates", current), alarm, 2)
 	elseif remaining > 0 and damage > 0 then
 		flash(string.format("BREACH   /   -%d hull   /   Camp %d%%", damage, hull), alarm, 1.6)
 	end
-	previous, health, wave = remaining, hull, current
+	previous, lost, wave = remaining, total, current
 	local now = os.clock()
 	local showing = remaining > 0 or now < expires
 	local map = gui:FindFirstChild("CountyMap")
@@ -154,12 +155,12 @@ local function refresh()
 		marker.Enabled = false
 	end
 	if banner.Visible and remaining > 0 then
-		local message = closest()
+		local message, urgent = approaches()
 		if now < expires then
 			return showing
 		end
-		banner.BackgroundColor3 = ink
-		banner.TextColor3 = amber
+		banner.BackgroundColor3 = if urgent then alarm else ink
+		banner.TextColor3 = if urgent then paper else amber
 		banner.Text = message
 	end
 	return showing

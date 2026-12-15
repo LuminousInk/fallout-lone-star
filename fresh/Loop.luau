@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local Round = require(script.Parent.Round)
 local approach = require(script.Parent.Approach)
+local rig = require(script.Parent.Runner)
 local V = Vector3.new
 return function(root, g, slots)
 	local state = Round.new()
@@ -94,6 +95,20 @@ return function(root, g, slots)
 	local console = g.put(root, "Pump", -13, 71, 0, 2.5, "upright")
 	local enemies = {}
 	local running = false
+	local function status()
+		for _, lane in approach.lanes do
+			local n, eta = 0, math.huge
+			for _, p in enemies do
+				if p.lane == lane then
+					n += 1
+					eta = math.min(eta, (p.distance - approach.breach) / p.speed)
+				end
+			end
+			root:SetAttribute(lane.name, n)
+			root:SetAttribute(lane.name .. "ETA", if n == 0 then 0 else math.max(1, math.ceil(eta)))
+		end
+	end
+	status()
 	local function wave()
 		if running then
 			return
@@ -102,7 +117,8 @@ return function(root, g, slots)
 		if not Round.begin(state, party) then
 			return
 		end
-		update()
+		local damage = 0
+		root:SetAttribute("WaveDamage", 0)
 		running = true
 		local count = state.remaining
 		for i = 1, count do
@@ -111,9 +127,17 @@ return function(root, g, slots)
 			local offset = ({ 0, -6, 6, 3 })[rank + 1]
 			local distance = lane.range + rank * 5
 			local x, z = approach.point(lane, distance, offset)
-			local bot = g.put(root, "Mutant", x, z, 0, 1.23, "upright")
+			local bot, basis = g.put(nil, "Mutant", x, z, math.deg(math.atan2(-lane.x, -lane.z)), 1.23, "upright")
+			local rest = rig(bot, basis, i * 2.37)
 			bot:SetAttribute("Approach", lane.name)
-			enemies[bot] = { lane = lane, offset = offset, distance = distance }
+			bot.Parent = root
+			enemies[bot] = {
+				lane = lane,
+				offset = offset,
+				distance = distance,
+				rest = rest,
+				speed = (6.6 + math.min(3, state.wave * 0.25)) * (1 - rank * 0.052),
+			}
 			prompt(bot, lane.name .. " • Mutant", "Repel", function(_, key)
 				if not enemies[bot] then
 					return
@@ -121,37 +145,51 @@ return function(root, g, slots)
 				key.Enabled = false
 				enemies[bot] = nil
 				bot:Destroy()
+				status()
 				if Round.resolve(state, false) then
 					checkpoint = Round.save(state)
 				end
 				update()
 			end, 19)
 		end
+		status()
+		update()
+		local elapsed = 0
 		while state.remaining > 0 do
-			local dt = math.min(0.3, task.wait(0.1))
+			local dt = math.min(0.3, task.wait(0.05))
 			for bot, p in enemies do
 				if state.remaining == 0 then
 					break
 				end
-				p.distance -= dt * (6.6 + math.min(3, state.wave * 0.25))
+				p.distance -= dt * p.speed
 				local x, z = approach.point(p.lane, p.distance, p.offset)
 				if p.distance < approach.breach then
 					enemies[bot] = nil
 					bot:Destroy()
+					damage += math.min(state.hull, 18 - 3 * state.barricades)
+					root:SetAttribute("WaveDamage", damage)
+					status()
 					if Round.resolve(state, true) then
 						checkpoint = Round.save(state)
 					end
 					update()
 				else
-					local pos = g.required(x, z) + V(0, 0.18, 0)
-					bot:PivotTo(CFrame.lookAt(pos, pos - V(p.lane.x, 0, p.lane.z)))
+					local nx, nz = approach.point(p.lane, p.distance - 3, p.offset)
+					local pos = g.required(x, z) + V(0, 0.08 + 0.085 * math.cos(1.86 * p.distance), 0)
+					bot.LowerTorso.CFrame = CFrame.lookAt(pos, pos + V(x - nx, 0, z - nz)) * p.rest
 				end
+			end
+			elapsed += dt
+			if elapsed >= 0.25 then
+				status()
+				elapsed = 0
 			end
 		end
 		for bot in enemies do
 			bot:Destroy()
 		end
 		table.clear(enemies)
+		status()
 		running = false
 		if state.wave == 0 then
 			rebuild()

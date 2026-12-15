@@ -10,7 +10,13 @@ To reproduce the maps, create the build directory if missing and run `lune run s
 
 Follow the double main east from Strawn. At X 880 take the north branch to the Wattz dispatch warehouses or stay on the main until X 2944 for the south branch to the Perdido process works. Both branches have fixed stops. These tracks guide exploration on foot. There is no new train-driving system. The region anchors have moved in the world bible but the save order stays fixed.
 
-After changing the main line, spurs, site coordinates or height sampler, run `lune run scripts/boneyard` to regenerate the yard and tracks. Build with `rojo build fresh.project.json -o build/raw.rbxl` then `lune run scripts/yard-place build/raw.rbxl ../Last-Exit-Run.rbxl`. Run `lune run tests/freight ../Last-Exit-Run.rbxl` to verify the connections.
+After changing the main line, spurs, site coordinates or height sampler, run `lune run scripts/boneyard` to regenerate the yard and tracks. Build with `rojo build fresh.project.json -o build/raw.rbxl` then `lune run scripts/yard-place build/raw.rbxl ../Night-Watch-02.rbxl`. Run `lune run tests/freight ../Night-Watch-02.rbxl` to verify the connections.
+
+## Night Watch
+
+Start the wave at the pump near X -13, Z 71. Hold Repel near a mutant. Attackers turn with the path and later ranks trail the leaders. The banner shows each lane's count and seconds to breach. Red warns of eight seconds or less.
+
+In Night-Watch-02.rbxl the two-client Studio test scripts/yard-siege-qa.luau placed defenders at South and East and activated real prompts. Both clients registered moving knees and the final banner. Two attackers repelled, two through, two scrap, 64% camp, zero attackers left. This covers one scripted wave. Manual movement and later waves still need testing. Use an isolated copy for the test.
 
 ## Last Exit Run
 
@@ -22,7 +28,7 @@ Use scripts/ramp-qa.luau only on a disposable local copy. It stages a two-person
 
 ## Five district revisions
 
-Open Last-Exit-Run.rbxl in Studio and press Play. East-Road.png shows the route from the Boneyard through both turns to the governor crate. The Freight atlas predates the San Saba trench pass. The save order and governor position relative to Perdido are unchanged.
+Open Night-Watch-02.rbxl in Studio and press Play. East-Road.png shows the route from the Boneyard through both turns to the governor crate. The Freight atlas predates the San Saba trench pass. The save order and governor position relative to Perdido are unchanged.
 
 - Perdido has a guarded plant below the Poseidon accumulator. The shutdown panel at X 3970, Z 774 turns off both sentries for the current crew. The east highway runs outside their court.
 - San Saba has a cloister, two drawbridges and a winding 26-stud-wide earthen trench. The trench follows the convent perimeter independently of pad and road masks.
@@ -34,7 +40,7 @@ Studio views were captured during the build. The factory outlet and station clos
 
 ## Gameplay review
 
-Open Last-Exit-Run.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
+Open Night-Watch-02.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
@@ -117,7 +123,7 @@ The two-player test cleared the final 310 studs into Perdido, turned and returne
 ## Deferred gameplay work
 
 1. Retest the entire east gate round trip using the new refinery coordinates with two players. Confirm sentry shutdown for both players. Test the I-20 loop in the longer pickup with manual steering. Check the route highlight and obstacle cue manually in Studio.
-2. Improve mutant movement and feedback, then run a cooperative siege in Studio.
+2. Test later waves, barricades and recovery with a moving party. Dress the bare approach fields and shipping containers without blocking the three lanes.
 3. Keep the session unlocks separate from existing STR1 codes until versioned. Preserve the nine district keys.
 
 ## TODO
