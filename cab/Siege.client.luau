@@ -1,0 +1,192 @@
+-- Local readout only. The server owns the count and damage, even when the
+-- Boneyard has streamed out. Bearings use visible attackers, never inferred kills.
+local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+local camp = workspace:WaitForChild("Strawn")
+local depot = gui:WaitForChild("Depot")
+local banner = Instance.new("TextLabel")
+banner.Name = "SiegeAlert"
+banner.AnchorPoint = Vector2.new(0.5, 0)
+banner.Position = UDim2.new(0.5, 0, 0.02, 80)
+banner.Size = UDim2.new(0.86, 0, 0, 31)
+banner.BackgroundTransparency = 0.08
+banner.BorderSizePixel = 0
+banner.Font = Enum.Font.Code
+banner.TextScaled = true
+banner.Visible = false
+banner.Parent = depot
+local limit = Instance.new("UITextSizeConstraint")
+limit.MaxTextSize = 17
+limit.MinTextSize = 9
+limit.Parent = banner
+local width = Instance.new("UISizeConstraint")
+width.MaxSize = Vector2.new(458, 31)
+width.Parent = banner
+
+local paper = Color3.fromRGB(255, 232, 183)
+local alarm = Color3.fromRGB(130, 49, 29)
+local clear = Color3.fromRGB(23, 86, 70)
+local ink = Color3.fromRGB(34, 39, 34)
+local amber = Color3.fromRGB(255, 190, 86)
+local actors = {}
+local links = {}
+local function added(model)
+	if model.Name == "Mutant" and model:IsA("Model") then
+		actors[model] = true
+	end
+end
+table.insert(links, camp.ChildAdded:Connect(added))
+table.insert(
+	links,
+	camp.ChildRemoved:Connect(function(model)
+		actors[model] = nil
+	end)
+)
+for _, model in camp:GetChildren() do
+	added(model)
+end
+
+-- One marker per active approach. Follow the front rank as the crew repels it.
+local markers = {}
+local function showFront(side, part, count)
+	local marker = markers[side]
+	if not marker then
+		marker = Instance.new("BillboardGui")
+		marker.Name = "Front_" .. side
+		marker.Size = UDim2.fromOffset(92, 20)
+		marker.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+		marker.MaxDistance = 510
+		marker.AlwaysOnTop = true
+		local label = Instance.new("TextLabel")
+		label.Name = "Readout"
+		label.BackgroundColor3 = alarm
+		label.BackgroundTransparency = 0.14
+		label.TextColor3 = paper
+		label.Font = Enum.Font.Code
+		label.TextSize = 14
+		label.Size = UDim2.fromScale(1, 1)
+		label.BorderSizePixel = 0
+		label.Parent = marker
+		marker.Parent = gui
+		markers[side] = marker
+	end
+	marker.Adornee = part
+	marker.Readout.Text = string.upper(side) .. "  x" .. count
+	marker.Enabled = true
+end
+
+local function closest()
+	local fronts = {}
+	local lane, best = nil, math.huge
+	for model in actors do
+		local side = model:GetAttribute("Approach")
+		local part = model:FindFirstChildWhichIsA("BasePart")
+		if not side or not part then
+			continue
+		end
+		local p = model:GetPivot().Position
+		local distance = math.abs(if side == "South" then p.Z else p.X)
+		local front = fronts[side]
+		if not front then
+			fronts[side] = { part = part, distance = distance, count = 1 }
+		else
+			front.count += 1
+			if distance < front.distance then
+				front.part, front.distance = part, distance
+			end
+		end
+		if distance < best then
+			lane, best = side, distance
+		end
+	end
+	for side, front in fronts do
+		showFront(side, front.part, front.count)
+	end
+	if not lane then
+		return "BONEYARD   /   UNDER ATTACK"
+	end
+	return string.format(
+		"%s   /   %d studs to gate   /   Hold Repel",
+		string.upper(lane),
+		math.max(0, math.round(best - 68))
+	)
+end
+
+local previous = camp:GetAttribute("remaining") or 0
+local health = camp:GetAttribute("hull")
+local wave = camp:GetAttribute("wave")
+local expires = 0
+local active = false
+local function flash(message, color, duration)
+	banner.BackgroundColor3 = color
+	banner.TextColor3 = paper
+	banner.Text = message
+	expires = os.clock() + duration
+end
+local function refresh()
+	local remaining = camp:GetAttribute("remaining")
+	local hull = camp:GetAttribute("hull")
+	local current = camp:GetAttribute("wave")
+	if not remaining or not hull or not current then
+		return false
+	end
+	local damage = if health then health - hull else 0
+	if previous > 0 and remaining == 0 then
+		if current == 0 then
+			flash("CAMP OVERRUN   /   Defenses reset", alarm, 4)
+		elseif damage > 0 then
+			flash(string.format("WAVE %d ENDED   /   -%d hull   /   Camp %d%%", current, damage, hull), alarm, 3)
+		else
+			flash(string.format("WAVE %d CLEARED   /   Camp %d%%", current, hull), clear, 3)
+		end
+	elseif remaining > 0 and (previous == 0 or wave ~= current) then
+		flash(string.format("WAVE %d   /   SOUTH + EAST + WEST", current), alarm, 2)
+	elseif remaining > 0 and damage > 0 then
+		flash(string.format("BREACH   /   -%d hull   /   Camp %d%%", damage, hull), alarm, 1.6)
+	end
+	previous, health, wave = remaining, hull, current
+	local now = os.clock()
+	local showing = remaining > 0 or now < expires
+	local map = gui:FindFirstChild("CountyMap")
+	local panel = map and map:FindFirstChildOfClass("Frame")
+	local checkpoint = gui:FindFirstChild("Checkpoints")
+	banner.Visible = showing and not (panel and panel.Visible) and not (checkpoint and checkpoint.Enabled)
+	for _, marker in markers do
+		marker.Enabled = false
+	end
+	if banner.Visible and remaining > 0 then
+		local message = closest()
+		if now < expires then
+			return showing
+		end
+		banner.BackgroundColor3 = ink
+		banner.TextColor3 = amber
+		banner.Text = message
+	end
+	return showing
+end
+
+-- Sample replicated state together so one update can carry both damage and a
+-- wave clear. No render-step work and no idle polling.
+local function wake()
+	if active then
+		return
+	end
+	active = true
+	task.defer(function()
+		while banner.Parent and refresh() do
+			task.wait(0.25)
+		end
+		active = false
+	end)
+end
+table.insert(links, camp:GetAttributeChangedSignal("remaining"):Connect(wake))
+depot.Destroying:Once(function()
+	for _, connection in links do
+		connection:Disconnect()
+	end
+	for _, marker in markers do
+		marker:Destroy()
+	end
+	table.clear(actors)
+end)
+wake()
