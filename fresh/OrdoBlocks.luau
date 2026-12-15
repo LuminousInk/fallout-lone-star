@@ -38,7 +38,9 @@ return function(b)
 	b.tower("silo", 246, -316, 29, 47)
 	b.path(-93, -266, 289, -269, 18)
 	b.path(66, -269, 50, -111, 14)
-	b.wall(-49, -392, 79, -392, 9)
+	b.wall(-49, -392, 56, -392, 9)
+	b.hall("custom", 101, -402, 130, 12, 28, 0)
+	b.hall("custom", 68, -361, 18, 70, 9, 0)
 	b.wall(105, -394, 256, -394, 9)
 
 	-- Pipe handling yards and compressor houses beyond the east lip.

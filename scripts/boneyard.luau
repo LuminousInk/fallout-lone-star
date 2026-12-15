@@ -160,6 +160,10 @@ for _, line in spurs do
 		-- the offline samples. Ease the bed up after the switch, before grading.
 		if line.name == "Wattz" then
 			raw[i] += V(0, 2 * math.clamp((i - 1) / 24, 0, 1), 0)
+		elseif line.name == "Perdido" then
+			-- Only the buffer end dips into the rising bank. Let the grade
+			-- solver carry this clearance back into the existing trestle.
+			raw[i] += V(0, 2.35 * math.clamp((i - #points + 5) / 4, 0, 1), 0)
 		end
 		bed[i] = math.max(raw[i].Y, (bed[i - 1] or -math.huge) - 0.8)
 	end

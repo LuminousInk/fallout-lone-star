@@ -405,5 +405,90 @@ return function(root, g, site)
 	put("Fence", 68, 119, 7, 1)
 	put("Snag", -112, 52, 130, 1.25)
 	put("Warning", 58, 87, 180, 1.2, "upright")
+	-- The north receiving pier stands on the bank, clear of the spur.
+	local top = ground(68, -397) + 7
+	local bottom = math.huge
+	for x = 36, 166, 10 do
+		for _, z in { -408, -396 } do
+			local y = ground(x, z)
+			top, bottom = math.max(top, y + 2), math.min(bottom, y - 1)
+		end
+	end
+	local function pier(x, y, z)
+		return F(at(x, top + y, z))
+	end
+	part(
+		"Receiving pier",
+		pier(101, (bottom - top) / 2, -402),
+		V(130, top - bottom, 12),
+		ash,
+		true,
+		false,
+		Enum.Material.Concrete
+	)
+	local rise = top - ground(68, -356) + 0.45
+	local length = math.sqrt(40 ^ 2 + rise ^ 2)
+	local slope = pier(68, -rise / 2, -376) * A(math.atan2(rise, 40), 0, 0)
+	part(
+		"Receiving ramp",
+		slope * F(0, -0.55, 0),
+		V(14, 1.1, length + 0.18),
+		iron,
+		true,
+		false,
+		Enum.Material.DiamondPlate
+	)
+	for _, side in { -1, 1 } do
+		part("Ramp stripe", slope * F(side * 6.45, 0.03, 0), V(0.6, 0.06, length), brass)
+	end
+	for x = 41, 161, 20 do
+		part("Rub rail", pier(x, -1, -408), V(8, 2, 0.55), iron)
+		part("Pier marking", pier(x, 0.035, -407.5), V(9, 0.07, 0.75), brass)
+	end
+	-- Twin oil headers with paired drop legs over the cargo end.
+	for _, x in { 87, 119, 151 } do
+		for _, z in { -406, -398 } do
+			part("Rack leg", pier(x, 9, z), V(1.2, 18, 1.2), iron, true)
+		end
+		part("Pipe saddle", pier(x, 17, -402), V(2, 1, 12), ash, true)
+	end
+	for i, z in { -404, -400 } do
+		local color = if i == 1 then oxide else green
+		local axis = top + 19
+		pipe(at(84, axis, z), at(158, axis, z), 2.8, color)
+		pipe(at(158, axis, z), at(158, top, z), 2.8, color)
+		for _, x in { 92, 116, 143 } do
+			part("Coupling", pier(x, 19, z), V(0.9, 3.7, 3.7), iron, false, true)
+		end
+	end
+	local plate = part("Receiving board", pier(119, 13.5, -406.7), V(55, 5.8, 0.5), green, false)
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Front
+	face.CanvasSize = Vector2.new(1300, 140)
+	face.LightInfluence = 0.45
+	face.MaxDistance = 420
+	face.Parent = plate
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.Highway
+	label.Text = "POSEIDON    /    RECEIVING   04"
+	label.TextSize = 86
+	label.TextColor3 = porcelain
+	label.Parent = face
+	for _, spec in
+		{
+			{ "Crate", 44, -401, 13 },
+			{ "Drum", 50, -399, 0 },
+			{ "Drum", 52, -402, 0 },
+			{ "Crate", 99, -400, -7 },
+			{ "Drum", 105, -400, 0 },
+			{ "Crate", 136, -401, 5 },
+		}
+	do
+		local cargo = put(spec[1], spec[2], spec[3], spec[4], 1, "solid")
+		cargo:PivotTo(pier(spec[2], 0, spec[3]) * A(0, math.rad(spec[4]), 0))
+	end
+	put("Lamp", 57, -385, -14, 1, "upright")
 	return model
 end

@@ -54,6 +54,8 @@ The Ordo Machina enclave at the Poseidon works.
 
 | View | View |
 |---|---|
+| [![Poseidon siding](Pier02-Overview.jpg)](Pier02-Overview.jpg) | [![Receiving 04](Pier02-Platform.jpg)](Pier02-Platform.jpg) |
+| [![Trestle approach](Pier02-Spur.jpg)](Pier02-Spur.jpg) | [![Two players on the ramp](Pier02-Ramp.jpg)](Pier02-Ramp.jpg) |
 | [![Perdido Refinery — Guide Refinery](Guide-Refinery.jpg)](Guide-Refinery.jpg) | [![Perdido Refinery — Ordo Foundry](Ordo-Foundry.jpg)](Ordo-Foundry.jpg) |
 | [![Perdido Refinery — Ordo Court](Ordo-Court.jpg)](Ordo-Court.jpg) | [![Perdido Refinery — Ordo Skyline](Ordo-Skyline.jpg)](Ordo-Skyline.jpg) |
 | [![Perdido Refinery — Sentry Watch](Sentry-Watch.jpg)](Sentry-Watch.jpg) | [![Perdido Refinery — Poseidon Overlook](Poseidon-Overlook.jpg)](Poseidon-Overlook.jpg) |
