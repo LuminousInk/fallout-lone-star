@@ -187,7 +187,7 @@ local function cell(a,b,id)
    or (ranch and x>ranch.Min.X and x<ranch.Max.X and z>ranch.Min.Y and z<ranch.Max.Y)
    or (field and x>field.Min.X and x<field.Max.X and z>field.Min.Y and z<field.Max.Y) then
    local hit=workspace:Raycast(V(x,300,z),V(0,-301,0),terrainOnly)
-   if hit and hit.Normal.Y<.86 then continue end
+   if hit and (hit.Normal.Y<.86 or hit.Material==M.Basalt) then continue end
    if hit then y=math.max(0,hit.Position.Y)-.18 end
   end
   local base=F(x,y,z)*A(0,n(0,6.28),0)

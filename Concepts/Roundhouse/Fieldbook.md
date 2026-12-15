@@ -2,6 +2,24 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Western impact basin
+
+The December 14 evening pilot covers 1,536 × 1,280 studs west of the Roundhouse. These screenshots come from private Studio play. The black floor is basalt. The eastern and northwestern breaks in the rim lead back out.
+
+![Impact bowl from the northeast](CraterImpact.png)
+![From the crater rim](RimImpact.png)
+
+| Previous western pass | New terrain and light |
+|---|---|
+| ![Ranch road before](BendAfter.png) | ![The saddle ahead](BendImpact.png) |
+| ![Wreck turnout before](ScrapyardAfter.png) | ![New western cliffs](ScrapyardImpact.png) |
+| ![Cattle pen before](PastureNow.png) | ![The break in the ridge](PastureImpact.png) |
+| ![First ford before](WashViewNow.png) | ![Gravel bars and open wash](WashViewImpact.png) |
+
+![Looking east from the road](MesaImpact.png)
+
+The dark side of the rim still needs more definition. Beyond the pilot the old silhouettes remain visible.
+
 ## Western ford and wreck turnout
 
 December 14, 7:36 PM Pacific. All four pairs use the same camera positions in the private Studio test place. The right column shows the new pass.

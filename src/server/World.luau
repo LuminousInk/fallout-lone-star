@@ -1,5 +1,5 @@
 --!nonstrict
--- The Brazos Scorch • 2294. A low rail basin ringed by escarpments.
+-- The Brazos Scorch â€¢ 2294. A low rail basin ringed by escarpments.
 -- Fictional compressed districts. Asset-free geometry handspun for Studio and Rojo.
 local Embassies = require(script.Parent.Embassies)
 local Yard = require(script.Parent.Yard)
@@ -115,15 +115,15 @@ end
 local function ambience()
 	local l=game:GetService("Lighting")
 	l.GlobalShadows=true
-	l.ShadowSoftness=.27
+	l.ShadowSoftness=.25
 	l.GeographicLatitude=32
-	l.Ambient=C(112,104,99)
-	l.OutdoorAmbient=C(130,127,123)
-	l.Brightness=2.85
+	l.Ambient=C(58,50,44)
+	l.OutdoorAmbient=C(115,98,82)
+	l.Brightness=2.8
 	l.ColorShift_Top=C(255,227,189)
 	l.ColorShift_Bottom=C(90,57,35)
-	l.EnvironmentDiffuseScale=.48
-	l.EnvironmentSpecularScale=.62
+	l.EnvironmentDiffuseScale=.85
+	l.EnvironmentSpecularScale=.75
 	l.ExposureCompensation=-.055
 	-- LightingStyle is studio-only on some engine versions.
 	pcall(function() l.LightingStyle=Enum.LightingStyle.Realistic end)
@@ -132,11 +132,11 @@ local function ambience()
 		for key,value in pairs(props) do layer[key]=value end
 		layer.Parent=root
 	end
-	effect("Atmosphere",l,{Density=.47,Offset=.081,Color=C(231,213,186),Decay=C(171,146,124),Glare=.31,Haze=2.84})
+	effect("Atmosphere",l,{Density=.36,Offset=.18,Color=C(196,164,128),Decay=C(142,110,82),Glare=.45,Haze=2.2})
 	effect("SunRaysEffect",l,{Intensity=.059,Spread=.67})
 	effect("BloomEffect",l,{Intensity=.26,Threshold=1.48,Size=19})
-	effect("ColorCorrectionEffect",l,{Contrast=.055,Saturation=-.19,TintColor=C(255,246,228)})
-	effect("Clouds",workspace.Terrain,{Cover=.325,Density=.47,Color=C(227,212,195)})
+	effect("ColorCorrectionEffect",l,{Contrast=.16,Saturation=-.22,TintColor=C(255,242,224)})
+	effect("Clouds",workspace.Terrain,{Cover=.62,Density=.45,Color=C(205,182,155)})
 	workspace.GlobalWind=V(14,0,3)
 end
 
@@ -151,7 +151,7 @@ end
 local function countyFloor(root)
  local ground=model(root,"County surface")
  local function slab(x,z,x2,z2)
-  local part=shape(ground,F((x+x2)/2,-8,(z+z2)/2),V(x2-x,16,z2-z),C(163,121,88),M.Sand,true)
+  local part=shape(ground,F((x+x2)/2,-8,(z+z2)/2),V(x2-x,16,z2-z),C(168,146,118),M.Sand,true)
   part.CastShadow=false
  end
  -- The last smooth voxel rounds down at the edge of a terrain chunk.
@@ -197,8 +197,8 @@ local function approachGap(x,z)
 end
 local function escarpment()
  local terrain=workspace.Terrain
- terrain:SetMaterialColor(M.Limestone,C(155,121,88))
- terrain:SetMaterialColor(M.Basalt,C(101,86,83))
+ terrain:SetMaterialColor(M.Limestone,C(155,137,110))
+ terrain:SetMaterialColor(M.Basalt,C(52,50,48))
  local function fade(x)
   x=math.clamp(x,0,1)
   return x*x*(3-2*x)
@@ -276,7 +276,7 @@ local function mapFloor(root,plan)
    local b=V(s.u,0,s.v)
    if math.max(math.abs(a.X),math.abs(a.Z))>1060 then break end
    local bed=shape(root["County surface"],CFrame.lookAt((a+b)*.5,b)*F(0,-.5,0),
-    V(s.w+8,1,s.d-start+3),C(163,121,88),M.Sand,true)
+    V(s.w+8,1,s.d-start+3),C(168,146,118),M.Sand,true)
    bed.Name="Approach bed" bed.CastShadow=false
    for i=math.floor((math.min(a.X,b.X)-21)/4),math.ceil((math.max(a.X,b.X)+21)/4) do
     for j=math.floor((math.min(a.Z,b.Z)-21)/4),math.ceil((math.max(a.Z,b.Z)+21)/4) do
@@ -295,11 +295,11 @@ local function mapFloor(root,plan)
 	-- A half-occupied top cell keeps the smooth terrain surface at Y~0.016.
 	-- A full top cell would bury road markings and raise stations two studs.
 	local t=workspace.Terrain
-	t:SetMaterialColor(M.Sand,C(162,121,82))
-	t:SetMaterialColor(M.Sandstone,C(175,125,88))
-	t:SetMaterialColor(M.Ground,C(158,121,95))
+	t:SetMaterialColor(M.Sand,C(168,146,118))
+	t:SetMaterialColor(M.Sandstone,C(138,104,82))
+	t:SetMaterialColor(M.Ground,C(122,108,92))
 	t:SetMaterialColor(M.Rock,C(122,86,70))
-	t:SetMaterialColor(M.Slate,C(177,141,103))
+	t:SetMaterialColor(M.Slate,C(104,96,88))
 	t:SetMaterialColor(M.Mud,C(131,94,66))
 	t:FillBlock(F(0,-14,0),V(2048,28,2048),M.Sandstone)
 	for x0=-256,192,64 do
@@ -661,13 +661,13 @@ local function countyRoads(root,plan)
     for k=1,3 do
      local l=n(-1,1)
      local finger=cf*F(side*s.w*(.49+.13*l),-.28,s.d*n(-.48,.48))*angle(side*n(18,65))
-     sandDrift(m,finger,V(n(6,13),n(.87,1.14),s.w*(1.39+.44*l)),C(165,126,93))
+     sandDrift(m,finger,V(n(6,13),n(.87,1.14),s.w*(1.39+.44*l)),C(167,143,115))
     end
    end
-   local drift=sandDrift(m,foot,mass,shade(C(163,121,88),n(.99,1.025)))
+   local drift=sandDrift(m,foot,mass,shade(C(168,146,118),n(.99,1.025)))
    if n(0,1)<.61 and i~=15 then
     sandDrift(m,foot*F(-side*reach*.49,.06,s.d*n(-.45,.45))*angle(n(-33,33)),
-     V(reach*n(.88,1.65),n(.92,1.38),s.d*n(.57,1.22)),C(165,123,89))
+     V(reach*n(.88,1.65),n(.92,1.38),s.d*n(.57,1.22)),C(166,142,113))
    end
    terrainSeed=saved
    drift.Name="Wind drift"
@@ -676,7 +676,7 @@ local function countyRoads(root,plan)
    -- A single lower course runs under the cobbles and clears the wash.
    local width=6+2.4*math.sin(s.t/77+i)
    local shoulder=shape(m,cf*F(1.56*math.sin(s.t/94),.038+.003*(j%2),0),
-    V(s.w+width,.07,s.d+6),if s.w==17 then dust else C(126,106,84),M.Pebble)
+    V(s.w+width,.07,s.d+6),if i==15 then C(161,137,110) elseif s.w==17 then dust else C(126,106,84),M.Pebble)
    shoulder.CastShadow=false
    local prev=r.parts[j-1]
    if prev and j%2==0 then
@@ -711,7 +711,7 @@ local function countyRoads(root,plan)
    local bg=if row.dirt then brick else diesel
    local plate=sign(board,at*F(1.85,0,0),16.3,3.58,string.upper(locations[row.target].name),bg,bone,true)
    plate:SetAttribute("District",locations[row.target].key)
-   local arrow=sign(board,at*F(-8.24,0,0),3.5,3.58,"↑",bg,bone,true)
+   local arrow=sign(board,at*F(-8.24,0,0),3.5,3.58,"â†‘",bg,bone,true)
    arrow.Lettering.TextLabel.Rotation=math.deg(row.yaw)
   end
  end
@@ -1974,7 +1974,7 @@ local function dryWash(root,plan)
    -- Gravel bars collect at the outer bends. Fragments of the high
    -- water line continue beyond the crushed-stone wheel paths.
    for side=-1,1,2 do
-    for j=1,5 do
+    for j=1,3 do
      local bar=f*F(side*w*n(.33,.6),0,d*n(-.5,.5))*angle(n(-27,27))
      if (bar.X-ford.x)^2+(bar.Z-ford.z)^2<200^2 then
       if math.abs((bar.X-ford.x)*dz-(bar.Z-ford.z)*dx)>route.w/2+6 then
@@ -1985,19 +1985,19 @@ local function dryWash(root,plan)
     end
    end
    terrainSeed=saved
-   for k=0,4 do
-    local t=k/4
+   local edges={-.65,-.29,.14,.61}
+   local cols={C(163,127,93),C(152,120,93),C(167,131,96)}
+   for k=0,3 do
+    local t=k/3
     local pos=p:Lerp(q,t)
     local left=l:Lerp(r,t)
     local width=a.width+(b.width-a.width)*t
     local j=(i+t)*8
-    local edges={-.69,-.45,-.25,.04,.38,.62}
-    local cols={C(166,130,97),C(153,121,94),C(125,103,81),C(152,123,99),C(171,135,98)}
     local row={}
     for u,v in edges do
      row[u]=pos+left*(width*v+6*math.sin(j*.39+u)+3*math.sin(j*1.69+u*3)+5*math.sin(j*.22))
      if prev and u>1 then
-      local mat=if u==4 then M.Ground elseif u%2==0 then M.Sand else M.Pebble
+      local mat=if u==3 or math.sin(j+u)>.65 then M.Pebble else M.Sand
       silt(m,prev[u-1],row[u-1],row[u],cols[u-1],mat)
       silt(m,prev[u-1],prev[u],row[u],cols[u-1],mat)
      end
@@ -2024,8 +2024,11 @@ local function dryWash(root,plan)
    if i%5==0 then bareThorn(m,bank,n(1.5,2.8)) end
    if i%3==0 then tuft(m,bank*F(4,0,-6),n(1.2,2.6)) end
    local height=n(1,6)
-   shape(m,bank*angle(n(-16,16))*F(0,height*.36,0),V(n(9,19),height,n(14,34)),
-    if i>141 then bone else dust,M.Limestone,true,"Wedge")
+   local rock=bank*angle(n(-16,16))*F(0,height*.36,0)
+   local size=V(n(9,19),height,n(14,34))
+   if (bank.X-ford.x)^2+(bank.Z-ford.z)^2>=525^2 then
+    shape(m,rock,size,if i>141 then bone else dust,M.Limestone,true,"Wedge")
+   end
   end
  end
  washBanks(m,plan)
@@ -2061,23 +2064,24 @@ local function turnout(parent,p,title,beds)
    end
   end
  end
- if use=="wreck" then
-  for side=-1,1,2 do
-   local track=f*F(side*3.6,.01,len*.49)*angle(side*1.2)
-   shape(lot,track,V(2.8,.047,len*.96),C(139,108,83),M.Pebble).CastShadow=false
-  end
-  for j=1,17 do
-   local a=math.sin(j*3.81)
-   local g=f*F(a*21,-.19,math.cos(j*2.31)*14)*angle(31*j)
-   sandDrift(lot,g,V(6+4*a,.67,18+7*a),C(145,108,77))
-  end
+ if use=="wreck" or use=="ranch" then
   local saved=terrainSeed
-  for j=1,15 do
-   local g=f*angle(22*j)*F(0,0,n(20,39))
-   if math.abs(f:PointToObjectSpace(g.Position).X)>9 then
-    gravel(lot,g,n(1.2,3.4))
-    tuft(lot,g*F(2,0,-1),n(1.4,3.8))
+  terrainSeed=math.floor(math.abs(p.x*141+p.z*187))+1
+  for side=-1,1,2 do
+   for j=1,4 do
+    local t=(j-.5)/4
+    local track=f*F(side*3.4+2*math.sin(t*4),.008,len*t)*angle(5*math.cos(t*4))
+    shape(lot,track,V(n(1.4,2.4),.042,len*n(.13,.24)),C(157,133,109),M.Pebble).CastShadow=false
    end
+  end
+  for j=1,5 do
+   local g=f*F(n(-24,24),-.19,n(-18,18))*angle(n(-35,35))
+   sandDrift(lot,g,V(n(6,15),.67,n(14,27)),C(165,141,115))
+  end
+  for k=-1,1,2 do
+   local g=f*F(k*n(18,29),0,n(-15,19))
+   gravel(lot,g,n(1.2,3.4))
+   tuft(lot,g*F(2,0,-1),n(1.4,3.8))
   end
   terrainSeed=saved
  else

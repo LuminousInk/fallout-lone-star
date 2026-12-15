@@ -69,6 +69,21 @@ for t=0,draw.d,3 do
  end
 end
 local native=require(game.ServerScriptService.Game.Phantom)
+local crater=require(game.ServerScriptService.Game.MapLayout).west.crater
+report.exitGrades={}
+for index,e in crater.exits do
+ local worst=0
+ for side=-6,6,3 do
+  local previous
+  for d=0,148,4 do
+   local ground=height(crater.x+e.dx*d-e.dz*side,crater.z+e.dz*d+e.dx*side)
+   if previous then worst=math.max(worst,math.abs(ground-previous)/4) end
+   previous=ground
+  end
+ end
+ table.insert(report.exitGrades,worst)
+ assert(worst<=.75,"Crater exit grade "..index.." at "..worst)
+end
 report.missionSamples=0
 local mission=require(shared.Catalog).locations[2]
 for dx=-75,45,5 do

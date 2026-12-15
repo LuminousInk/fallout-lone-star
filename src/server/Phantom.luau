@@ -1,5 +1,7 @@
 --!native
+--!optimize 2
 --!nonstrict
+local west=if script then require(script.Parent.MapLayout).west else require("./MapLayout").west
 -- Northern divide and western districts. Distances are studs. The existing floor
 -- supports the roads, so feather the heightfield to zero at every approach.
 local P={west=-6656,east=6272,north=-6784,south=3328}
@@ -108,6 +110,66 @@ local function pasture(x,z,gap,crest,broad,fold,fine,grain)
 end
 -- The ranch road threads the east face of a broken cuesta. A low
 -- cross-cut near the cattle pens opens the view to the dry western fork.
+local function westRelief(x,z,h,m,gap,broad,fold,fine,grain)
+ local b=west.bounds
+ local edge=min(x-b[1],z-b[2],b[3]-x,b[4]-z)
+ if edge<=0 then return h,m end
+ local mask=ease(edge/98)*ease(gap/70)
+ local u=x+53*fold+12*fine
+ local v=z+63*broad+9*fine
+ local noise=math.noise
+ local fan=noise(u/117,v/135,6.1)+.47*noise(u/53,v/61,7.2)+.21*noise(u/22,v/27,9.5)
+ local spine=1-abs(noise(u/96,v/152,1.7))
+ spine=spine*spine
+ local rib=spine+.5*min(1,2*spine)*(1-abs(noise(u/46,v/72,4.8)))^2
+ local rise=0
+ for _,p in west.ribs do
+  local dx,dz=u-p.x,v-p.z
+  local r=sqrt(((dx+p.skew*dz)/p.rx)^2+((dz-p.skew*dx)/p.rz)^2)+fan*.19
+  if r<1.43 then
+   -- Stepped caprock above a broad apron of fallen scree.
+   local body=.37*ease((1.43-r)/.86)+.47*ease((.97-r)/.23)+.16*ease((.64-r)/.13)
+   rise=max(rise,body*(p.top+fan*18+20*(rib-1)))
+  end
+ end
+ local relief=max(h+fan*12+(rib-.96)*9,rise)
+ local bed=relief+fold*6+broad*11
+ local f=bed%17
+ local ledge=17*ease((f-5)/7)-f
+ local target=relief+ledge*.74+fine*2+grain
+ local c=west.crater
+ local dx,dz=x-c.x,z-c.z
+ local r=sqrt(dx*dx+dz*dz)/c.radius+fine*.055+fold*.08
+ local ash=false
+ if r<1.65 then
+  local breach=ease((dx-20)/65)*(1-ease(abs(dz+16)/51))
+  local lip=c.lip+fan*17+grain*4-35*breach
+  local bowl=c.floor+(lip-c.floor)*min(1,r*r)+fine*3
+  target=bowl+(target-bowl)*ease((r-1)/.65)
+  ash=r<.68+grain*.14
+ end
+ if abs(dx)<226 and abs(dz)<226 then
+  -- Two slumped sections of the ejecta rim, with the lower one facing
+  -- the ranch road. A 20-stud core stays independent of voxel noise.
+  for _,exit in c.exits do
+   local t=dx*exit.dx+dz*exit.dz
+   local distance=abs(dx*exit.dz-dz*exit.dx)
+   if t>=0 and t<217 and distance<58 then
+    local cut=ease((58-distance)/48)*ease((217-t)/66)*ease(t/23)
+    local ramp=c.floor+exit.rise*ease(t/132)+grain*.75
+    target+=cut*(ramp-target)
+   end
+  end
+ end
+ h=max(0,h+(target-h)*mask)
+ if mask>.12 then
+  if ash then m=8
+  elseif r<1.13 then m=if r<.87 then 7 else 5
+  elseif rise>37 then m=if f<4+fine*2 then 4 else 6
+  else m=if fan+grain*.45>.17 then 1 elseif rib>1.18 then 2 else 3 end
+ end
+ return h,m
+end
 local function ranch(x,z,gap,crest,broad,fold,fine,grain)
  local t=ease((z+512)/1792)
  local h1,m1=breaks(x,z,gap,crest,broad,fold,fine,grain)
@@ -122,7 +184,7 @@ local function ranch(x,z,gap,crest,broad,fold,fine,grain)
   local bed=(h+fold*11+fine*3)%19
   m=if bed<4 then 4 elseif bed<8 then 7 else 6
  end
- return h,m
+ return westRelief(x,z,h,m,gap,broad,fold,fine,grain)
 end
 function P.prepare(plan)
  local lines,peaks={},{}
@@ -213,17 +275,14 @@ function P.prepare(plan)
    local fold=noise(x/85,z/97,3.1)
    local fine=noise(x/19,z/24,7.3)
    local grain=noise(x/8,z/9,1.33)
-   -- A dry tributary winds down the western flank and cuts through
-   -- the smaller fans. The inside banks remain walkable.
-   local bed=abs(x+1740+132*math.sin(z/188)+fold*30+fine*6)
-   local drain=ease((bed-9)/56)
-   local base=max(2,17+26*broad+9*fold+fine*2)
    local crest=0
    for _,p in hills do
+    if p.h<=crest then continue end
     local dx,dz=x-p.x,z-p.z
     local u=(dx*p.c-dz*p.s)/p.r
     local v=(dx*p.s+dz*p.c)/p.r
     local radius=sqrt(u*u*.65+v*v*1.39)+fold*.22+fine*.085+grain*.028
+    if radius>=1.26 then continue end
     local shelf=ease((.68-radius)/.26)
     local fan=ease((1.26-radius)/1.13)
     crest=max(crest,p.h*(fan*.62+shelf*.38))
@@ -248,6 +307,10 @@ function P.prepare(plan)
     return h,m
    end
    if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
+   -- Only the northern belt uses this tributary and prairie base.
+   local bed=abs(x+1740+132*math.sin(z/188)+fold*30+fine*6)
+   local drain=ease((bed-9)/56)
+   local base=max(2,17+26*broad+9*fold+fine*2)
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)
    -- The divide drops east into branching prairie gullies. Keep a
    -- saddle towards Wattz and open out to low terraces in the east.
@@ -281,7 +344,7 @@ end
 local function write(terrain,bounds,tile,name)
  local V=Vector3.new
  local M=Enum.Material
- local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone,M.Slate}
+ local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone,M.Slate,M.Basalt}
  local peak,filled=0,0
  local sampleSeconds,packSeconds,writeSeconds,tiles=0,0,0,0
  -- WriteVoxels copies numeric values before returning. Unmodified
@@ -291,6 +354,7 @@ local function write(terrain,bounds,tile,name)
  local rock=table.freeze(table.create(32,M.Sandstone))
  local sand=table.freeze(table.create(32,M.Sand))
  local heights,colors,low,high={},{},{},{}
+ local detailed=0
  for i=1,32 do heights[i]=table.create(32) colors[i]=table.create(32) end
  for x=bounds.west,bounds.east-128,128 do
   if x%1024==0 then task.wait() end
@@ -311,6 +375,24 @@ local function write(terrain,bounds,tile,name)
      if h>2 then filled+=1 end
     end
     low[i]=lo/4-.56 high[i]=hi/4-.56 top=max(top,hi)
+   end
+   local b=west.bounds
+   if x>=b[1] and x<b[3] and z>=b[2] and z<b[4] then
+    detailed+=1
+    -- Reuse voxel heights for slope. One-sided derivatives at the
+    -- perimeter avoid sampling a neighbor with this tile's road mask.
+    for i=1,32 do
+     local l,r=max(1,i-1),min(32,i+1)
+     for k=1,32 do
+      if heights[i][k]<1 or colors[i][k]==M.Basalt then continue end
+      local a,d=max(1,k-1),min(32,k+1)
+      local sx=(heights[r][k]-heights[l][k])/(r-l)
+      local sz=(heights[i][d]-heights[i][a])/(d-a)
+      local grade=sx*sx+sz*sz
+      if grade>1.15^2 then colors[i][k]=M.Sandstone
+      elseif grade>.55^2 then colors[i][k]=M.Slate end
+     end
+    end
    end
    local sampled=os.clock()
    sampleSeconds+=sampled-began
@@ -347,6 +429,7 @@ local function write(terrain,bounds,tile,name)
    terrain:WriteVoxels(Region3.new(V(x,-8,z),V(x+128,height*4,z+128)),4,mats,density)
    writeSeconds+=os.clock()-packed
    tiles+=1
+   if detailed==4 then detailed=0 task.wait() end
   end
  end
  terrain:SetAttribute(name.."Tiles",tiles)

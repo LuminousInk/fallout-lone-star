@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 19:49 · Western impact basin
+
+Applied the terrain handoff in a 1,536 × 1,280 stud area along the western road. [Seven Studio captures](Concepts/Roundhouse/Fieldbook.md) show the new saddle, layered faces, cattle pen entrance and 212-stud impact bowl. Rebuilt the county survey and private preview. Reduced preview objects by 1,546. Kept the cobblestones, authored routes and day cycle. Used native materials and the existing private Studio pipeline. No new external assets or buildings.
+
+Studio measured peak grades of 0.598 and 0.648 across the two crater exits. All 76 accelerated drives and 46,197 ground probes passed. The [streaming test](reports/roundhouse-impact-stream.json) sampled 191 points with zero misses, 2,352 MB peak and 66.7 ms median. Native generation took 14.25 seconds in Play and 16.51 seconds on the streaming run. Performance remains unresolved. Continue with the terrain plan and check cliff shadows and patchy material transitions before further expansion.
+
 ### 19:36 · First ford and wreck turnouts
 
 [Four matched camera pairs and four additional Studio views](Concepts/Roundhouse/Fieldbook.md). Replaced the western ford's straight walls with a native limestone bank, broke up the flood deposits, changed the sand cover on road 15 and replaced the rectangular dirt surface at wreck stops with tire tracks. An initial test found a blocked tributary. Restored its clearance and retested. Updated the county survey.

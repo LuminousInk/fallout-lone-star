@@ -9,6 +9,12 @@ The playable county is a fictional compression of North Central Texas. Keep the 
 3. Check vehicle travel, foot shortcuts, guard routes, spawning, streaming, memory and boot time. Retest after each new native district. Optimize generation before adding more territory. Reuse the county sampler for the map. Mark unbuilt areas as reservations.
 4. Finish all terrain districts before constructing the Fort Worth skyline. Walk the empty city footprint, check approaches with both vehicles and validate two exits from each block before adding a shell.
 
+## December 14 handoff pilot
+
+Use [MapLayout](../src/server/MapLayout.luau) for the authored western geology and the existing County plan for roads, protected sites, drainage and approaches. Keep the road material and daily lighting cycle. The handoff's asphalt and fixed clock would conflict with those choices. The western test uses fractional voxel occupancy, a warped three-octave base, weighted ridges, terracing and slope-based rock selection. The 120 detailed chunks yield every four writes. Do not extend this cadence to the whole county until startup has been measured.
+
+Inspect the [paired cameras](../Concepts/Roundhouse/Fieldbook.md) before reusing the method. Keep the ash floor free of scrub. Sample both exits over 12 studs of width and a 148-stud run with a maximum grade of 0.75. Check distances against the real road spline. Next, improve the shadow detail and turn the disconnected slope colors into continuous rock beds. Keep native materials until suitable texture assets are available. Architecture remains after county QA.
+
 ## District passes
 
 | Order | Area | Landform and navigational cue | Traversal choice |

@@ -20,8 +20,9 @@ Follow the [terrain plan](TERRAIN-PLAN.md) before further buildings. Fort Worth 
 - [x] Connect the two western terrain patches through the 1,792-stud gap and soften the apron edge. Preserve the wash.
 - [x] Repeat startup timing in isolation and measure sampling, packing and terrain writes separately. Sampling took 7.30 of 15.63 seconds. Smaller corridor buckets and row pooling failed to improve total time.
 - [x] First pass on native banks at ford 01, sand streaks on the Webb–San Saba road and twin tire tracks at wreck stops. Added 121 wash sections to regression checks.
-- [ ] Reduce terrain sampling and scene cost before extending the native footprint. The preview gained 3,411 objects. Profile clustered details, measure in Studio and keep collision grades unchanged.
-- [ ] Remove the leftover wedge beside the western wash, soften the central sediment stripe, vary tire track wear, blend the cattle pen entrance and reduce repetitive distant flat tops. Recheck against the paired [field photos](../Concepts/Roundhouse/Fieldbook.md).
+- [x] Remove the leftover wedge beside the western wash, lighten the sediment stripe, break up tire tracks and blend the cattle pen entrance. The preview dropped from 58,797 to 57,251 objects.
+- [x] Trial the supplied terrain handoff in the western district. Test both crater exits and compare the road, pasture, turnout and ford in [Studio](../Concepts/Roundhouse/Fieldbook.md).
+- [ ] Improve dark cliff faces, alternating terrain material patches and the repetitive flat tops beyond the pilot. Reduce sampling and scene cost before extending the native footprint.
 - [ ] Complete west, south, east and central terrain passes and walk both proposed city approaches.
 - [ ] After terrain approval in QA, build a skeletal skyline and gutted industrial blocks. Leave every building broken open.
 

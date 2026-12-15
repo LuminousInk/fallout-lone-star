@@ -131,3 +131,21 @@ for _,boundary in {-512,1280} do
  end
 end
 print("Ranch link",border,"raised approach samples")
+local layout=require("../src/server/MapLayout").west
+local impact=layout.crater
+local floor,ash=ground(impact.x,impact.z)
+assert(ash==8 and floor>7 and floor<20,"missing basalt basin")
+assert(ground(impact.x,impact.z+impact.radius)>floor+48,"lost ejecta rim")
+for i,e in impact.exits do
+ local grade=0
+ for side=-6,6,3 do
+  local prev=nil
+  for d=0,148,4 do
+   local h=ground(impact.x+e.dx*d-e.dz*side,impact.z+e.dz*d+e.dx*side)
+   if prev then grade=math.max(grade,math.abs(h-prev)/4) end
+   prev=h
+  end
+ end
+ print("Impact exit",i,"peak grade",grade)
+ assert(grade<=.75,"steep impact exit")
+end
