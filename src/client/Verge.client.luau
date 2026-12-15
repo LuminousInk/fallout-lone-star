@@ -47,6 +47,7 @@ while not surveyData do
  surveyData=workspace:GetAttribute("CountySurvey")
 end
 local survey=game:GetService("HttpService"):JSONDecode(surveyData)
+local ranch=workspace:GetAttribute("RanchBounds")
 local field=workspace:GetAttribute("WebbBounds")
 local bounds=workspace:GetAttribute("PhantomBounds")
 local terrainOnly=RaycastParams.new()
@@ -181,6 +182,7 @@ local function cell(a,b,id)
   if not clear(id,x,z) then continue end
   local y=0
   if (x>6272 and x<7936 and z> -7936 and z< -6272) or bounds and (x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y)
+   or (ranch and x>ranch.Min.X and x<ranch.Max.X and z>ranch.Min.Y and z<ranch.Max.Y)
    or (field and x>field.Min.X and x<field.Max.X and z>field.Min.Y and z<field.Max.Y) then
    local hit=workspace:Raycast(V(x,300,z),V(0,-301,0),terrainOnly)
    if hit and hit.Normal.Y<.86 then continue end

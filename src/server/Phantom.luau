@@ -6,6 +6,7 @@ local P={west=-6656,east=6272,north=-6784,south=3328}
 local min,max,abs,sqrt,clamp=math.min,math.max,math.abs,math.sqrt,math.clamp
 P.field={west=P.west,east=-4608,north=1280,south=P.south}
 P.northSouth=-512
+P.ranch={west=-6016,east=-3968,north=-896,south=1664}
 local function rim(x,z)
  -- Union of the Fort Phantom belt and the narrower Trinity approach.
  local west=min(x+2688,-128-x,z-P.north,-3072-z)
@@ -13,7 +14,8 @@ local function rim(x,z)
  local quarry=min(x-P.west,-2304-x,z+6272,-4224-z)
  local mission=min(x+4992,-2688-x,z+3072,P.northSouth-z)
  local field=min(x-P.field.west,P.field.east-x,z-P.field.north,P.field.south-z)
- return max(west,north,quarry,mission,field)
+ local link=min(x-P.ranch.west,P.ranch.east-x,z-P.ranch.north,P.ranch.south-z)
+ return max(west,north,quarry,mission,field,link)
 end
 function P.contains(p)
  return rim(p.x,p.z)>p.r*.6
@@ -90,6 +92,11 @@ local function pasture(x,z,gap,crest,broad,fold,fine,grain)
  local notch=ease((abs(z-2310+fold*45)-24)/119)
  local cap=ease((scarp-30)/91)*60+ease((scarp-136)/43)*34
  local lee=cap*(.09+.91*notch)*ease((850-abs(z-2450))/315)
+ -- Vary the edge of the prepared apron without lifting the flat pad.
+ local apron=1-ease((abs(x+6080)-284)/150)
+ local margin=apron*(1-ease((abs(z-2400)-170)/105))
+ local fringe=margin*max(0,12+32*fold+16*fine+grain*5)
+ gap=max(0,gap-fringe)
  local h=(rise+terrace*(22+hummock*21)+lee)*waterway*ease(rim(x,z)/141)*ease(gap/(65+fold*23))
  if lee>18 and h>21 then
   local band=(h+fold*7+fine*3)%21
@@ -97,6 +104,24 @@ local function pasture(x,z,gap,crest,broad,fold,fine,grain)
  end
  local m=if h<4 then 1 elseif creek<78 then 7 elseif h<14+fine*9 then 3
   elseif terrace>.4 and (h+fine*6)%20<6 then 4 elseif fold>.23 then 5 else 6
+ return h,m
+end
+-- The ranch road threads the east face of a broken cuesta. A low
+-- cross-cut near the cattle pens opens the view to the dry western fork.
+local function ranch(x,z,gap,crest,broad,fold,fine,grain)
+ local t=ease((z+512)/1792)
+ local h1,m1=breaks(x,z,gap,crest,broad,fold,fine,grain)
+ local h2,m2=pasture(x,z,gap,crest,broad,fold,fine,grain)
+ local axis=x+5100+z*.23+math.sin(z/166)*93+fold*60
+ local bluff=ease((axis+315)/230)*(1-ease((axis-18)/71))
+ local cleft=ease((abs(z-302+fold*67+fine*18)-28)/142)
+ local height=bluff*cleft*(64+fine*8+broad*21)
+ local h=h1+(h2-h1)*t+height*(4*t*(1-t))*ease(rim(x,z)/136)*ease(gap/80)
+ local m=if t<.5 then m1 else m2
+ if height>25 and h>18 then
+  local bed=(h+fold*11+fine*3)%19
+  m=if bed<4 then 4 elseif bed<8 then 7 else 6
+ end
  return h,m
 end
 function P.prepare(plan)
@@ -200,6 +225,7 @@ function P.prepare(plan)
     crest=max(crest,p.h*(fan*.62+shelf*.38))
    end
    if z>=1280 then return pasture(x,z,gap,crest,broad,fold,fine,grain) end
+   if z> -512 then return ranch(x,z,gap,crest,broad,fold,fine,grain) end
    if z>=-3072 then return breaks(x,z,gap,crest,broad,fold,fine,grain) end
    if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)

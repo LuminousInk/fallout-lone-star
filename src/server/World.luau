@@ -2128,6 +2128,8 @@ local function backcountry(root,plan)
   pilot=require(script.Parent.Phantom)
   pilot.write(workspace.Terrain,plan)
   workspace:SetAttribute("PhantomBounds",Rect.new(pilot.west,pilot.north,pilot.east,pilot.northSouth))
+  local r=pilot.ranch
+  workspace:SetAttribute("RanchBounds",Rect.new(r.west,r.north,r.east,r.south))
   local f=pilot.field
   workspace:SetAttribute("WebbBounds",Rect.new(f.west,f.north,f.east,f.south))
   local survey={lots={},ridges={}}

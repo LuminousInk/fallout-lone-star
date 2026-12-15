@@ -17,7 +17,8 @@ Follow the [terrain plan](TERRAIN-PLAN.md) before further buildings. Fort Worth 
 - [x] Connect Rust-Maw to Fort Phantom across the divide and check both the dry footpath and the haul road.
 - [x] Shape the San Saba limestone bluff and dry channel. Check the mission footprint, all three ford centers and the outer yard road grades.
 - [x] Keep the runway and hangar annex level, shape the western notch and test the dry drainage east of Webb.
-- [ ] Connect the two western terrain patches through the remaining 1,792-stud gap and blend the edge of the airfield apron. Preserve the wash. Review generation costs before another large patch.
+- [x] Connect the two western terrain patches through the 1,792-stud gap and soften the apron edge. Preserve the wash.
+- [ ] Repeat startup timing in isolation. Break up the first ford banks, circular sand patches and rectangular ranch turnout before the southern pass.
 - [ ] Complete west, south, east and central terrain passes and walk both proposed city approaches.
 - [ ] After terrain approval in QA, build a skeletal skyline and gutted industrial blocks. Leave every building broken open.
 

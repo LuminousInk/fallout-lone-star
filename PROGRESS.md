@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 18:34 · Webb to San Saba
+
+[34-page photo report](Concepts/Roundhouse/Lone-Star-Field-Report.pdf). The 1,792-stud gap between the two western patches now has continuous native relief and a ridge above the ranch road. Reworked the edge of the airfield and sampled both terrain boundaries. Native terrain now covers 132 ridge sites. All 76 driving tests passed. Of the 46,197 grade samples 3,432 were in the outer yard. All met tolerance. Nine simulated dungeon checks passed.
+
+[The 46-second streaming run](reports/roundhouse-ranch-stream.json) loaded the mission and saw no ground misses across 194 samples. Peak terrain voxel memory reached 11.21 MB, total Studio client peak 2,311 MB. Frame times were 66.7 ms median and 69.7 ms p95. The terrain write took 16.03 seconds during concurrent offline tests. Recheck without concurrent loads before expanding. First ford edges and the rectangular turnout need blending. No Fort Worth skyline or Perdido overhaul yet.
+
 ### 18:06 · Webb prairie and west ridge
 
 [Matched views](Concepts/Roundhouse/Fieldbook.md#webb-airfield). Added a 2,048-stud square of native terrain around Webb. A winding dry channel crosses the eastern pasture. The initial approach left the hangars against a flat horizon. The revised western ridge has two shoulders and a low notch. The runway apron edge still needs blending. Reduced repeated distance calculations for road clearance and kept the new client terrain checks within a separate rectangle around Webb. The terrain review flagged the outlying hangar, which is inside the protected level pad.

@@ -2,6 +2,18 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Western connection
+
+[Open the 34-page mobile photo report](Lone-Star-Field-Report.pdf). Earlier tests and archived workshop views are labeled in the report.
+
+![Roundhouse overview](RailOverview.png)
+![Webb apron](WebbLatest.png)
+![Above the ranch road](RanchHigh.png)
+![Driving through the cut](RanchDriver.png)
+![First ford](WestFord.png)
+![Unfinished Fort Worth basin](TrinityReserve.png)
+![Current refinery terrain](RefineryNow.png)
+
 ## Webb Airfield
 
 The first prairie pass left a flat horizon behind the runway. In the second pass two limestone shoulders frame the airfield. Look for the low notch beyond the hangars when approaching from the east. Both pairs use the same Studio camera positions.

@@ -3,6 +3,7 @@ assert(game.PlaceId==0 and game.RunService:IsStudio() and game.RunService:IsServ
 local shared=game.ReplicatedStorage.Shared
 local H=require(shared.Highways)
 local routes=H.routes(require(shared.Catalog).locations)
+local ranch=workspace:GetAttribute("RanchBounds")
 local field=workspace:GetAttribute("WebbBounds")
 local bounds=workspace:GetAttribute("PhantomBounds")
 local terrain=workspace.Terrain
@@ -30,6 +31,7 @@ for t=0,resort.d,5 do
 end
 local function inside(x,z)
  return (x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y)
+   or (ranch and x>ranch.Min.X and x<ranch.Max.X and z>ranch.Min.Y and z<ranch.Max.Y)
    or (field and x>field.Min.X and x<field.Max.X and z>field.Min.Y and z<field.Max.Y)
 end
 -- Expansion of the western survey rectangle now crosses the original

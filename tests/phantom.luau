@@ -91,3 +91,19 @@ local left,right=ground(-6480,2130),ground(-6480,2530)
 local saddle=ground(-6480,2310)
 print("Webb west scarp",left,saddle,right)
 assert(math.min(left,right)>saddle+25,"western notch obscured")
+local ranch=plan.roads[15]
+local border=0
+for d=0,ranch.d,4 do
+ local x,z,dx,dz=H.sample(ranch,d)
+ for side=-1,1 do
+  assert(ground(x+dz*side*ranch.w*.5,z-dx*side*ranch.w*.5)==0,"ranch road grade")
+ end
+ if z> -512 and z<1280 and (ground(x-160,z)>15 or ground(x+160,z)>15) then border+=1 end
+end
+assert(border>120,"empty ranch approaches")
+for _,boundary in {-512,1280} do
+ for x=-6000,-3970,8 do
+  assert(math.abs(ground(x,boundary-.01)-ground(x,boundary+.01))<.5,"west grade seam")
+ end
+end
+print("Ranch link",border,"raised approach samples")
