@@ -5,7 +5,7 @@ from math import sin,cos,pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 site=os.getenv('SITE','yard')
-online=os.getenv('SHOTS')=='Online'
+online=os.getenv('SHOTS','').split(',')[0] in ('Turntable','Online','YardDusk','LookoutDusk','CrossingDusk')
 info=json.load(open('build/'+('online' if online else site)+'.json'))
 def material(col):
  m=bpy.data.materials.new(str(col))
@@ -68,6 +68,13 @@ def expand_trusses(parts):
    m=cf.copy();m[1]+=i-size[1]/2
    yield m,[1.8,.23,.3],col,False,name
 for cf,size,col,cylinder,name,*legend in expand_trusses(info['parts']):
+ if cylinder=='ball':
+  bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,location=(cf[0],-cf[2],cf[1]))
+  obj=bpy.context.object
+  obj.scale=(size[0]/2,size[2]/2,size[1]/2)
+  obj.data.materials.append(material(tuple(col)))
+  bpy.ops.object.shade_smooth()
+  continue
  if legend and legend[0]:
   bpy.ops.object.text_add(location=(cf[0],-cf[2]+.2,cf[1]),rotation=(pi/2,0,pi))
   lettering=bpy.context.object
@@ -94,7 +101,7 @@ for cf,size,col,cylinder,name,*legend in expand_trusses(info['parts']):
   faces.append((a,b,b+n,a+n))
 for c,(v,f) in groups.items():
  ob=mesh('Yard',v,f,c)
- if online and ((c[1]>.94 and c[0]<.52) or (c[0]>.99 and .71<c[1]<.76)):
+ if online and (c[0]>.99 and .71<c[1]<.76):
   node=ob.data.materials[0].node_tree.nodes.get('Principled BSDF')
   node.inputs['Emission Color'].default_value=tuple(x**2.2 for x in c)+(1,)
   node.inputs['Emission Strength'].default_value=4.0
@@ -105,7 +112,7 @@ v=[(-960+i*8,1008-j*8,y) for j,row in enumerate(rows) for i,y in enumerate(row)]
 if site!='yard':v=[(-420+i*5,420-j*5,y) for j,row in enumerate(rows) for i,y in enumerate(row)]
 f=[(a,a+N,a+N+1,a+1) for a in range(len(v)-N) if a%N<N-1]
 floor=mesh('Strawn',v,f,(.66,.62,.54))
-if site!='yard':
+if 'colors' in info:
  floor.data.materials.append(material((.32,.29,.25)))
  floor.data.materials.append(material((.18,.15,.13)))
  earth=floor.data.materials[0]
@@ -120,9 +127,25 @@ if site!='yard':
  links.new(nodes.new('ShaderNodeTexCoord').outputs['Object'],tex.inputs['Vector'])
  links.new(tex.outputs['Fac'],ramp.inputs[0])
  links.new(ramp.outputs[0],nodes.get('Principled BSDF').inputs['Base Color'])
- for p in floor.data.polygons:
-  j,i=divmod(p.index,N-1)
-  p.material_index=info['colors'][j][i]
+ bump=nodes.new('ShaderNodeBump')
+ bump.inputs['Strength'].default_value=.38
+ bump.inputs['Distance'].default_value=.32
+ links.new(tex.outputs['Fac'],bump.inputs['Height'])
+ links.new(bump.outputs['Normal'],nodes.get('Principled BSDF').inputs['Normal'])
+ # Interpolate the sampled surface masks between survey points.
+ attr=floor.data.attributes.new('paving','FLOAT','POINT')
+ attr.data.foreach_set('value',[float(i>0) for row in info['colors'] for i in row])
+ mask=nodes.new('ShaderNodeAttribute')
+ mask.attribute_name='paving'
+ edge=nodes.new('ShaderNodeValToRGB')
+ edge.color_ramp.elements[0].position=.28
+ edge.color_ramp.elements[1].position=.72
+ links.new(mask.outputs['Fac'],edge.inputs[0])
+ mix=nodes.new('ShaderNodeMixRGB')
+ links.new(edge.outputs[0],mix.inputs[0])
+ links.new(ramp.outputs[0],mix.inputs[1])
+ mix.inputs[2].default_value=(.073,.062,.052,1)
+ links.new(mix.outputs[0],nodes.get('Principled BSDF').inputs['Base Color'])
 for p in floor.data.polygons:p.use_smooth=True
 scene.world=bpy.data.worlds.new('Overcast')
 scene.world.color=(.56,.64,.76)
@@ -162,6 +185,18 @@ if site!='yard':
  cam.data.lens=52
  shots['Flyover']=((167,470,184),(-12,0,16),406)
  shots['CrackingUnit']=((-95,-211,100),(0,0,39),115)
+ shots.update({
+ 'SanSaba':((133,-126,39),(-3,7,16),262),
+ 'Webb':((52,163,36),(-4,0,15),270),
+ 'Phantom':((93,-255,55),(0,0,26),280),
+ 'Wattz':((-163,-210,62),(0,10,20),320),
+ 'Ordo':((-241,178,101),(0,-22,24),301),
+ 'Sinkhole':((-100,279,77),(0,0,0),303),
+ 'Comanches':((201,-83,35),(89,89,12),303)})
+ if site not in ('Flyover','CrackingUnit'):
+  cam.data.lens=32
+  sun.location=(255,-235,223)
+  sun.rotation_euler=(-sun.location).to_track_quat('-Z','Y').to_euler()
 if online:
  sun.location=(-320,425,120)
  sun.rotation_euler=(-sun.location).to_track_quat('-Z','Y').to_euler()
@@ -174,17 +209,34 @@ if online:
  for pos in info['lights']:
   bpy.ops.object.light_add(type='POINT',location=pos)
   lamp=bpy.context.object.data
-  lamp.energy=19000
-  lamp.color=(.18,.98,.87)
+  lamp.energy=6300
+  lamp.color=(1,.72,.44)
   lamp.shadow_soft_size=3
  cam.data.type='PERSP'
  cam.data.lens=43
  scene.render.resolution_y=int(scene.render.resolution_x*.58)
+ shots['Turntable']=((129,-248,85),(16,72,19),270)
  shots['Online']=((83,-161,47),(13,85,19),280)
+ shots['YardDusk']=((-190,-329,139),(13,50,14),400)
+ shots['LookoutDusk']=((-248,-121,71),(-130,4,37),180)
+ shots['CrossingDusk']=((202,-248,42),(50,-93,9),212)
+ cam.data.lens=34
+if os.getenv('SHOTS','').split(',')[0] in ('WestGate','TowerDeck','SouthGate','Apron'):
+ cam.data.type='PERSP'
+ cam.data.lens=27
+ scene.render.resolution_y=int(scene.render.resolution_x*.58)
+ sun.location=(-440,-140,205)
+ sun.rotation_euler=(-sun.location).to_track_quat('-Z','Y').to_euler()
+ sun.data.energy=5.4
+ sun.data.color=(1,.80,.61)
+ shots['WestGate']=((-306,-7,16),(-60,48,17),240)
+ shots['TowerDeck']=((-140,-50,78),(25,70,12),280)
+ shots['SouthGate']=((3,-286,18),(10,55,27),220)
+ shots['Apron']=((-46,-17,11),(14,94,20),230)
 for name in os.getenv("SHOTS","Boneyard").split(','):
  pos,target,span=shots[name]
  cam.location=pos
  cam.rotation_euler=(Vector(target)-Vector(pos)).to_track_quat('-Z','Y').to_euler()
  cam.data.ortho_scale=span
- scene.render.filepath=os.path.abspath('../'+name+'.png')
+ scene.render.filepath=os.path.abspath('../'+name+os.getenv('SUFFIX','')+'.png')
  bpy.ops.render.render(write_still=True)

@@ -1,0 +1,190 @@
+-- Wattz Region 6. Keep the I-20 road west of the loading apron and
+-- the Phantom road south of the high conveyor. Local +Z faces the trucks.
+local F, A, V = CFrame.new, CFrame.Angles, Vector3.new
+local rgb = Color3.fromRGB
+local plaster, blue, trim = rgb(188, 173, 139), rgb(39, 84, 91), rgb(230, 215, 177)
+local iron, rust, yellow = rgb(50, 57, 57), rgb(128, 71, 45), rgb(230, 157, 46)
+local metal, steel, stone = Enum.Material.Metal, Enum.Material.CorrodedMetal, Enum.Material.Concrete
+local function letter(part, text, color)
+	local face = Instance.new("SurfaceGui")
+	face.Name = "Enamel"
+	face.Face = Enum.NormalId.Back
+	face.CanvasSize = Vector2.new(960, 180)
+	face.LightInfluence = 0.48
+	face.MaxDistance = 560
+	face.Parent = part
+	local label = Instance.new("TextLabel")
+	label.Text = text
+	label.Font = Enum.Font.Highway
+	label.TextColor3 = color
+	label.TextScaled = true
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(0.93, 0.84)
+	label.Position = UDim2.fromScale(0.035, 0.08)
+	label.Parent = face
+end
+return function(root, g, site)
+	local zone = Instance.new("Model")
+	zone.Name = "Wattz Distribution Center"
+	local function ground(x, z)
+		return g.required(site.x + x, site.z + z).Y
+	end
+	local function put(key, x, z, yaw, scale, mode)
+		return g.put(zone, key, site.x + x, site.z + z, yaw, scale, mode)
+	end
+	local function block(name, cf, w, h, d, paint, solid, mat, cylinder)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanTouch = false
+		p.CanCollide = solid
+		p.CanQuery = solid
+		p.CastShadow = math.min(w, h, d) > 0.7
+		p.Material = mat or metal
+		p.Size = V(w, h, d)
+		p.CFrame = F(site.x, 0, site.z) * cf
+		p.Color = paint
+		if cylinder then
+			p.Shape = Enum.PartType.Cylinder
+		end
+		p.Parent = zone
+		return p
+	end
+	local function pier(x, z, top, size)
+		local y = ground(x, z)
+		block("Pier", F(x, (y + top - 1) / 2, z), size, top - y + 1, size, rust, true, steel)
+		block("Boot", F(x, y + 0.5, z), size + 1.5, 3, size + 1.5, iron, true, stone)
+	end
+	local function slab(x, z, w, d, h)
+		local low, high = math.huge, -math.huge
+		for i = -2, 2 do
+			for j = -2, 2 do
+				local y = ground(x + i * w / 4, z + j * d / 4)
+				low, high = math.min(low, y - 0.8), math.max(high, y + h)
+			end
+		end
+		block("Foundation", F(x, (high + low) / 2, z), w, high - low, d, plaster, true, stone)
+		return high
+	end
+	local deck = slab(87, -67, 114, 102, 3.6)
+	local function at(x, y, z)
+		return F(x, deck + y, z)
+	end
+	-- Windowless panel construction with a cast concrete kick wall.
+	block("Back wall", at(87, 15, -116), 114, 30, 3, plaster, true, stone)
+	for _, x in { 31, 143 } do
+		block("Side cladding", at(x, 15, -73), 2, 30, 86, plaster, true, metal)
+		block("Wainscot", at(x, 3, -73), 2.4, 6, 86, blue, true, stone)
+		for z = -114, -30, 14 do
+			block("Panel seam", at(x, 15, z), 2.75, 30, 0.72, iron, false)
+		end
+	end
+	block("Roof", at(87, 30, -73), 118, 1.5, 90, iron, true)
+	block("Fascia", at(87, 26, -30), 114, 9, 3, blue, true)
+	block("Gold band", at(87, 22.5, -28.3), 114, 0.9, 0.6, yellow, false)
+	for _, x in { 36, 70, 104, 138 } do
+		block("Bay divider", at(x, 11, -31), 12, 22, 3, plaster, true, stone)
+		block("Strike plate", at(x, 3, -29), 11.5, 6, 0.9, blue, false)
+	end
+	for i, x in { 53, 87, 121 } do
+		local drop = ({ 8, 21.5, 4 })[i]
+		block("Roller shutter", at(x, 21.5 - drop / 2, -31), 22, drop, 1.4, if i == 2 then rust else iron, true, steel)
+		block("Shutter lip", at(x, 21.5 - drop, -31), 22, 0.6, 1.9, yellow, false)
+		letter(block("Dock number", at(x, 26, -28.25), 18, 4, 0.55, iron, false), "DOCK   0" .. i, trim)
+		for _, side in { -1, 1 } do
+			block("Bumper", at(x + side * 8, -1.4, -15.6), 2, 2.8, 1.3, iron, true)
+		end
+	end
+	block("Awning", at(87, 18, -20) * A(0.07, 0, 0), 118, 1, 24, blue, true)
+	block("Edge strip", at(87, 17.25, -8), 118, 1.5, 0.6, trim, false)
+	for _, x in { 36, 70, 104, 138 } do
+		block("Brace", at(x, 14, -23) * A(-0.47, 0, 0), 1.3, 1.3, 15, rust, false, steel)
+	end
+	-- The west bay stays accessible via a walk-up ramp across the dock apron.
+	local h = ground(53, 10) - 0.3
+	local rise = deck - h
+	local ramp = F(53, h + rise / 2, -3) * A(math.atan2(rise, 26), 0, 0)
+	block(
+		"Dock ramp",
+		ramp * F(0, -0.6, 0),
+		15,
+		1.2,
+		math.sqrt(26 ^ 2 + rise ^ 2) + 0.25,
+		iron,
+		true,
+		Enum.Material.DiamondPlate
+	)
+	for _, x in { 46, 60 } do
+		block("Safety line", ramp * F(x - 53, 0.025, 0), 0.6, 0.05, 26, yellow, false)
+	end
+	-- Reuse stock freight above the slab. Keep the two end aisles clear.
+	for _, x in { 60, 87, 114 } do
+		for _, y in { 1, 10 } do
+			block("Picking rack", at(x, y, -79), 10, 1, 49, blue, true)
+		end
+		for _, z in { -102, -56 } do
+			for _, side in { -1, 1 } do
+				block("Rack upright", at(x + 4.6 * side, 8, z), 0.8, 16, 0.8, rust, true, steel)
+			end
+		end
+		for i, z in { -97, -83, -61 } do
+			local crate = put("Crate", x, z, 0, 1.65, "solid")
+			crate:PivotTo(F(site.x + x, deck + (if i == 2 then 10.5 else 1.5), site.z + z))
+		end
+	end
+	for _, x in { 63, 111 } do
+		block("Sign legs", at(x, 36, -39), 1.6, 12, 1.6, rust, false, steel)
+		block("Air handler", at(x, 34, -87), 21, 7, 17, plaster, true)
+		block("Fan rim", at(x, 37.7, -87) * A(0, 0, math.pi / 2), 1.4, 12, 12, iron, false, metal, true)
+	end
+	local board = block("Roof sign", at(87, 40, -39), 70, 13, 2, blue, true)
+	letter(board, "W A T T Z", trim)
+	letter(block("Returns", at(87, 32.5, -38), 49, 4, 0.8, yellow, false), "REGION 6    /    RETURNS", iron)
+
+	-- The sorting annex feeds the hall on an inclined enclosed belt.
+	local annex = slab(-100, -121, 62, 46, 0.8)
+	block("Sorting annex", F(-100, annex + 12, -121), 60, 24, 44, blue, true)
+	block("Annex roof", F(-100, annex + 24, -121), 64, 1.3, 48, iron, true)
+	block("Roller door", F(-103, annex + 7, -98.6), 28, 14, 1, plaster, true, steel)
+	letter(block("Dispatch", F(-103, annex + 19, -98), 30, 5, 1, yellow, false), "DISPATCH", iron)
+	local a, b = V(-71, annex + 13, -119), V(31, deck + 21, -94)
+	local belt = CFrame.lookAt((a + b) / 2, b)
+	local len = (a - b).Magnitude
+	block("Sorter", belt, 12, 2, len + 5, iron, true)
+	block("Covered belt", belt * F(0, 8, 0), 14, 0.9, len + 4, rust, true, steel)
+	for _, s in { -1, 1 } do
+		block("Skirt", belt * F(s * 5.5, 2.2, 0), 1, 3, len + 4, yellow, false)
+		for i = 0, 6 do
+			block(
+				"Truss",
+				belt * F(s * 5.5, 5, (i - 3) * len / 7) * A(if i % 2 == 0 then 0.37 else -0.37, 0, 0),
+				1,
+				1,
+				len / 6,
+				blue,
+				false
+			)
+		end
+	end
+	for _, t in { 0.28, 0.73 } do
+		local pos = a:Lerp(b, t)
+		pier(pos.X, pos.Z, pos.Y, 4)
+	end
+	put("Van", 87, -4, 0, 1, "solid")
+	put("Sedan", 47, 69, -21, 1, "solid")
+	put("Lamp", 132, 24, -90, 0.84, "upright")
+	put("Shed", 117, 85, 177, 1.32, "building")
+	put("Crate", 128, 57, 5, 1.24, "solid")
+	put("Drum", 121, 60, 0, 1.12)
+	put("Bin", 132, -7, 12, 0.63)
+	put("Fence", 112, 113, 5, 1.4, "solid")
+	put("Fence", 126, 112, 5, 1.4, "solid")
+	put("Brush", 119, 117, 20, 2.4)
+	put("Sign", 39, 32, 86, 1.5, "upright")
+	put("Sentry", 69, 15, 152, 1.1)
+	put("Taxi", -62, -85, 58, 1, "solid")
+	put("Crate", -124, -91, 21, 1.24, "solid")
+	put("Drum", -116, -90, 0, 1)
+	zone.Parent = root
+	return zone
+end

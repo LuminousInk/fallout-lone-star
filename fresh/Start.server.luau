@@ -15,6 +15,30 @@ root.Parent = workspace
 terrain.ConfigureAtmosphereAndPalette()
 local market = slots[8]
 local marketX, marketZ = math.floor(market.x / 128), math.floor(market.z / 128)
+-- Keep the player tile cache as the sole terrain writer. Build each compound
+-- on first approach, after its entire footprint and apron have ground.
+local compounds = {
+	[2] = script.Parent.SanSaba,
+	[3] = script.Parent.Wattz,
+	[4] = script.Parent.Webb,
+	[5] = script.Parent.Ordo,
+	[6] = script.Parent.Phantom,
+	[7] = script.Parent.Sinkhole,
+	[8] = script.Parent.Comanches,
+}
+local function reserved(x, z, radius)
+	for index in compounds do
+		local site = slots[index]
+		if
+			x >= site.x - 164 - radius
+			and x <= site.x + (if index == 7 then 264 else 164) + radius
+			and math.abs(z - site.z) <= 164 + radius
+		then
+			return true
+		end
+	end
+	return false
+end
 local built = {}
 local budget = os.clock()
 local function tile(x, z)
@@ -31,7 +55,7 @@ local function tile(x, z)
 	terrain.BuildRegion(c)
 	built[key] = true
 	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
-		ground.dress(root, x, z, mainline, cfg.roads)
+		ground.dress(root, x, z, mainline, cfg.roads, reserved)
 	end
 	if os.clock() - budget >= 0.01 then
 		task.wait()
@@ -45,6 +69,23 @@ local function around(x, z, r)
 			if math.max(math.abs(i), math.abs(j)) == r then
 				tile(a + i, b + j)
 			end
+		end
+	end
+end
+local placed = {}
+local function buildNear(x, z)
+	for index, source in compounds do
+		local site = slots[index]
+		if not placed[index] and math.abs(x - site.x) < 560 and math.abs(z - site.z) < 560 then
+			for cx = math.floor((site.x - 175) / 128), math.floor((site.x + (if index == 7 then 275 else 175)) / 128) do
+				for cz = math.floor((site.z - 175) / 128), math.floor((site.z + 175) / 128) do
+					tile(cx, cz)
+				end
+			end
+			local landmark = require(source)(root, ground, site)
+			landmark:SetAttribute("District", site.key)
+			placed[index] = true
+			task.wait()
 		end
 	end
 end
@@ -172,6 +213,9 @@ while true do
 			if char then
 				local p = char:GetPivot().Position
 				around(p.X, p.Z, r)
+				if r == 2 then
+					buildNear(p.X, p.Z)
+				end
 			end
 		end
 	end

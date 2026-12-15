@@ -117,6 +117,9 @@ end
 for name, index in { Oak = 10, Snag = 9, Stump = 97, Rock = 95, Shale = 53, Brush = 1, Log = 79 } do
 	take(name, 6933438443, index)
 end
+for name, index in { Scree = 68, Gravel = 77, Outcrop = 37, Fall = 11, Branch = 19, Talus = 50 } do
+	take(name, 6933438443, index)
+end
 local data = rb.serializeModel({ out })
 local check = rb.deserializeModel(data)[1]
 for _, p in check:GetDescendants() do

@@ -96,7 +96,7 @@ local bare = {
 	[material.Cobblestone] = true,
 	[material.Water] = true,
 }
-local function dress(root, cx, cz, mainline, roads)
+local function dress(root, cx, cz, mainline, roads, reserved)
 	local random = Random.new(2181 + (cx + 64) * 128 + cz)
 	local function range(a, b)
 		return random:NextNumber(a, b)
@@ -106,7 +106,7 @@ local function dress(root, cx, cz, mainline, roads)
 	local function scatter(key, x, z, angle, scale)
 		local span = stock[key]:GetAttribute("Span")
 		local r = 0.5 * scale * math.sqrt(span.X ^ 2 + span.Z ^ 2)
-		if left == 0 or not clear(x, z, r, mainline, roads) then
+		if left == 0 or (reserved and reserved(x, z, r)) or not clear(x, z, r, mainline, roads) then
 			return false
 		end
 		for _, other in placed do
@@ -146,36 +146,47 @@ local function dress(root, cx, cz, mainline, roads)
 			end
 			local yaw = -math.deg(slope)
 			local shale = range(0, 1) < 0.62
+			local high = n.Y < 0.84 and patch < 0
 			scatter(
-				if shale then "Shale" else "Rock",
+				if high then "Outcrop" elseif shale then "Shale" else "Rock",
 				x,
 				z,
 				yaw,
-				if shale then range(0.12, 0.19) else range(0.105, 0.195)
+				if high then range(0.22, 0.38) elseif shale then range(0.12, 0.19) else range(0.105, 0.195)
 			)
 			for j = 1, 2 do
 				local a = slope + range(-0.85, 0.85)
 				local d = range(4, 7) + j * 2
 				scatter(
-					if j == 1 then "Rock" else "Shale",
+					if j == 1 then "Talus" else "Scree",
 					x + math.cos(a) * d,
 					z + math.sin(a) * d,
 					yaw + range(-22, 22),
-					range(0.035, 0.09)
+					if j == 1 then range(0.14, 0.29) else range(0.62, 1.32)
 				)
 			end
 		elseif patch > -0.05 or m == material.LeafyGrass then
 			if i == 1 and patch > 0.16 then
-				local wood = { "Snag", "Stump", "Oak", "Log" }
-				scatter(wood[math.floor(range(1, 4.999))], x, z, angle, range(0.66, 1.13))
+				local wood = { "Snag", "Stump", "Oak", "Log", "Fall" }
+				scatter(wood[math.floor(range(1, 5.999))], x, z, angle, range(0.66, 1.13))
 			else
 				scatter("Brush", x, z, angle, range(1.45, 2.45))
 			end
 			for j = 1, 2 do
 				local a = math.rad(angle) + j * 2.4 + range(-0.7, 0.7)
 				local d = range(3, 8)
-				scatter("Brush", x + math.cos(a) * d, z + math.sin(a) * d, range(0, 360), range(0.76, 1.54))
+				scatter(
+					if j == 2 and patch > 0.21 then "Branch" else "Brush",
+					x + math.cos(a) * d,
+					z + math.sin(a) * d,
+					range(0, 360),
+					range(0.76, 1.54)
+				)
 			end
+		else
+			-- Fine gravel accumulates in the transition from rock to prairie.
+			scatter("Gravel", x, z, angle, range(0.65, 1.25))
+			scatter("Scree", x + range(-6, 6), z + range(-6, 6), angle + 41, range(0.5, 1))
 		end
 	end
 end

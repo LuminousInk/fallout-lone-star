@@ -1,14 +1,14 @@
-# Road Trip | Strawn, I-20 and Perdido
+# Seven Sites | County architecture review
 
-Open Road-Trip.rbxl in Roblox Studio and press Play. The server builds the terrain around the three districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. This build populates Strawn, I-20 and Perdido. The older map and Tripo source files are separate.
+Open Seven-Sites.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
 The host can copy a STR1 camp code from the first mailbox and paste it into Restore camp at the second mailbox between waves. Codes store scrap, completed waves, fences and camp health. Keep a copy before leaving. They are editable private game codes. This slice does not read or write FLS2 profiles, vehicle positions or personal inventory.
 
-Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Road-Trip.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
+Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Seven-Sites.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
 
-For offline checks run `lune run tests/store-slice.luau Road-Trip.rbxl`, `lune run tests/ground-fit.luau Road-Trip.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. The test checks startup and a scripted market arrival. Asset rendering, driving, live combat and performance require playtesting.
+For offline checks run `lune run tests/store-slice.luau Seven-Sites.rbxl`, `lune run tests/ground-fit.luau Seven-Sites.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. The test checks startup and a scripted market arrival. Asset rendering, driving, live combat and performance require playtesting.
 
 ## Boneyard layout review
 
@@ -16,7 +16,7 @@ North is negative Z. Nine bays fan around the turntable. The 110-stud stalls are
 
 The model photograph supplies proportions, not surveyed dimensions. The rail yard, locomotive and freight collision proxies and defenses are purpose-built greybox solids. The Creator Store kit supplies runtime vehicles, the smaller shed, props and actors. The turntable, train and maintenance equipment are static for layout review. Attackers follow three fixed routes and use a placeholder mutant mesh. Fences contribute to camp defense through damage reduction.
 
-The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Road-Trip.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
+The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Seven-Sites.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
 
 ## Junction revision
 
@@ -46,9 +46,23 @@ The four-seat buggy starts beside the south gate at X -22, Z 110 facing the rail
 
 The printable Drive-Guide.png comes from scripts/drive-guide.py using the actual terrain, roads and stops. The optional scripts/drive-qa.luau runs on a disposable Studio copy. It seats a passenger and a driver, replaces keyboard input only in the test session, and sends throttle and steering through the normal CabInput remote. No position changes are scripted once the crew has boarded.
 
-## Next playable work
+## Seven Sites
 
-1. Test the east road and return journey. Check the route highlight and obstacle cue manually in Studio.
+Work on world terrain and buildings only until Diego changes direction. The seven site modules are SanSaba, Wattz, Webb, Ordo, Phantom, Sinkhole and Comanches. On first approach within 560 studs on both axes the existing terrain writer finishes the footprint before placing the landmark. A site stays on the server and streams to clients. The map offers bearings to all seven. Road turn instructions still cover the original corridor only. Faction objectives are future work.
+
+Six more meshes from the local Roblox Creator Store nature pack add gravel, scree, boulder clusters, dead birch, branches and talus. Seven new fault scarps use the smooth terrain generator. Neither rail nor bridge curb changes material when the locomotive powers up.
+
+For architecture previews run lune run scripts/site-export then run scripts/yard-render.py in Blender with SITE and SHOTS set to the same module name. These are geometry reviews with illustrative lighting. They omit Studio-only stock meshes, painted signs and terrain scatter. Run scripts/district-qa.luau on a disposable Studio copy to check server placement on two scripted visits.
+
+## Next environment work
+
+1. Inspect the seven landmarks in Studio at walking height. Review entrance support, roof connections, building weathering and sightlines. Prioritize the abrupt transition between open terrain and the compound props.
+2. Look for more free Creator Store and Toolbox exterior kits. Keep the cleaned stock bank script-free and review mesh scale and collision before integration.
+3. Review natural erosion, karst water and rocky margins around the suspended deck. Keep terrain independent of roads and structures. Preserve the nine district keys and keep local builds separate.
+
+## Deferred gameplay work
+
+1. The two-player east road test reached Perdido but stopped while turning back on a slope near X 3957, Z 1941. Revisit the turn and test the return journey. Check the route highlight and obstacle cue manually in Studio.
 2. Improve mutant movement and feedback, then run a cooperative siege in Studio.
 3. Keep the session unlocks separate from existing STR1 codes until versioned. Preserve the nine district keys.
 
@@ -58,7 +72,7 @@ The printable Drive-Guide.png comes from scripts/drive-guide.py using the actual
 - [ ] Add route guidance at the I-20 junction and the next co-op objective at Perdido. Keep remaining districts on the survey until the crew loop is playable.
 
 
-- [ ] Get DiegoÃ¢â‚¬â„¢s layout approval before adding finished textures or detailed trim.
+- [ ] Get Diego’s layout approval before adding finished textures or detailed trim.
 - [ ] Playtest the three field approaches with 2 and 4 players. Check garage clearance, streaming and frame times.
 - [ ] After layout approval, build the vehicle modification and power armor rack interactions.
 - [ ] Later, let the player choose their character and class, the group they lead and the kind of settlement they establish. Starting groups include raiders, settlers, a religious group, a trading company and soldiers.

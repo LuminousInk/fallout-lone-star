@@ -31,8 +31,8 @@ local function restorePower(yard)
 		outlet.CFrame = CFrame.new(offset)
 		outlet.Parent = spine
 		local light = Instance.new("PointLight")
-		light.Color = teal
-		light.Brightness = 3.3
+		light.Color = Color3.fromRGB(255, 216, 164)
+		light.Brightness = 1.45
 		light.Range = 28
 		light.Parent = outlet
 	end
@@ -40,12 +40,6 @@ local function restorePower(yard)
 		if p.Name == "Glass" or p.Name == "Rooflight" then
 			p.Material = Enum.Material.Neon
 			p.Color = amber
-		end
-	end
-	for _, p in yard.Turntable:GetChildren() do
-		if p.Name == "Bridge curb" then
-			p.Material = Enum.Material.Neon
-			p.Color = teal
 		end
 	end
 end

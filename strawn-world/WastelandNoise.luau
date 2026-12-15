@@ -47,7 +47,7 @@ export type RoadSegment = {
 }
 
 export type BiomeZone = {
-	kind: "KarstSinkhole" | "TarBasin" | "Riverbed" | "SaltBasin" | "FloodplainTerrace",
+	kind: "Cuesta" | "KarstSinkhole" | "TarBasin" | "Riverbed" | "SaltBasin" | "FloodplainTerrace",
 	x: number,
 	z: number,
 	bx: number?,
@@ -196,7 +196,28 @@ local function sampleBiomes(
 	local riverMask = 0
 	local saltMask = 0
 	for _, b in biomes do
-		if b.kind == "Riverbed" and b.bx and b.bz then
+		if b.kind == "Cuesta" and b.bx and b.bz then
+			-- Short fault scarps. Runoff cuts channels down the face, exposing caprock.
+			local dx, dz = b.bx - b.x, b.bz - b.z
+			local x, z = wx - b.x, wz - b.z
+			local len2 = dx * dx + dz * dz
+			local t = math.clamp((x * dx + z * dz) / len2, 0, 1)
+			local d2 = (x - dx * t) ^ 2 + (z - dz * t) ^ 2
+			if d2 < b.radius * b.radius then
+				local len = math.sqrt(len2)
+				local along = (x * dx + z * dz) / len
+				local across = (x * dz - z * dx) / len
+				local r = math.sqrt(d2) / b.radius
+				local fault = math.noise(wx / 113, wz / 109, 22.7)
+				local gullies = math.abs(math.noise(along / 43 + fault, across / 134, 7.1))
+				local channels = (1 - smoothstep(0, 0.21, gullies)) * 0.29
+				local shoulder = 1 - smoothstep(0.17, 0.95, r + 0.22 * fault)
+				local uplift = b.depth * shoulder * (0.91 + fault * 0.45 - channels)
+				local layer = uplift % 15
+				local terrace = smoothstep(4, 11, layer) * 15 - layer
+				h += math.max(0, uplift + 0.65 * terrace) * (1 - smoothstep(0.78, 1, r))
+			end
+		elseif b.kind == "Riverbed" and b.bx and b.bz then
 			local abx, abz = b.bx - b.x, b.bz - b.z
 			local lenSq = abx * abx + abz * abz
 			local t = if lenSq > 0 then math.clamp(((wx - b.x) * abx + (wz - b.z) * abz) / lenSq, 0, 1) else 0

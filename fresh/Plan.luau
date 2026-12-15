@@ -1,5 +1,9 @@
 return function(slots)
 	local oil = slots[5]
+	local function cuesta(i, x, z, ex, ez, radius, height)
+		local site = slots[i]
+		return { kind = "Cuesta", x = site.x + x, z = site.z + z, bx = site.x + ex, bz = site.z + ez, radius = radius, depth = height }
+	end
 	local pads = {}
 	local roads = {}
 	local function link(a, b)
@@ -55,6 +59,14 @@ return function(slots)
 		roads = roads,
 		craters = {},
 		biomes = {
+			-- Independent rock formations beyond the seven settlements.
+			cuesta(2, -380, -201, -342, 144, 159, 76),
+			cuesta(3, 410, -290, 326, 91, 145, 58),
+			cuesta(4, -288, 365, 32, 395, 161, 55),
+			cuesta(5, -124, 374, 222, 398, 174, 62),
+			cuesta(6, -256, -466, 188, -358, 182, 112),
+			cuesta(7, 44, 348, 401, 436, 172, 89),
+			cuesta(8, 338, 194, 484, 424, 138, 51),
 			{ kind = "TarBasin", x = oil.x + 170, z = oil.z - 46, radius = 94, depth = 9 },
 			{ kind = "KarstSinkhole", x = slots[7].x + 180, z = slots[7].z, radius = 106, depth = 32 },
 		},

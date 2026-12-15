@@ -70,6 +70,6 @@ for _, p in yard:GetDescendants() do
 		curbs += 1
 	end
 end
-assert(lights == 3 and glass == 18 and curbs == 2 and roofs == 9, "Fixture count")
+assert(lights == 3 and glass == 18 and curbs == 0 and roofs == 9, "Fixture count")
 print("PASS shared governor recovery, one payout and powered fixtures", lights, glass, curbs, roofs)
 return yard

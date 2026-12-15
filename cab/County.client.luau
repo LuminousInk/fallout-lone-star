@@ -159,7 +159,7 @@ local function pin(site, i, live)
 	end
 end
 for i, site in data.districts do
-	pin(site, i, i == 1 or i == 5 or i == 8)
+	pin(site, i, i ~= 9)
 end
 pin(data.exchange, 10, true)
 label(panel, 10, 568, 580, 25, "GOLD  Select a stop     GREY  Planned     CYAN  You", paper, false)
