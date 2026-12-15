@@ -1,4 +1,5 @@
 -- North is -Z. The server supplies the same road segments used to paint the terrain.
+local route = require(script.Parent.Route)
 local players = game:GetService("Players")
 local input = game:GetService("UserInputService")
 local player = players.LocalPlayer
@@ -69,12 +70,16 @@ end)
 local function xy(x, z)
 	return Vector2.new(300 + x / 32, 305 + z / 32)
 end
-local function line(a, b, width, color, layer)
+local function line(a, b, width, color, layer, reuse)
 	local mid = (a + b) / 2
 	local d = b - a
-	local f = rect(panel, mid.X, mid.Y, d.Magnitude + 1, width, color, layer)
+	local f = reuse or rect(panel, 0, 0, 0, 0, color, layer)
+	f.Position = UDim2.fromOffset(mid.X, mid.Y)
+	f.Size = UDim2.fromOffset(d.Magnitude + 1, width)
+	f.Visible = true
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
 	f.Rotation = math.deg(math.atan2(d.Y, d.X))
+	return f
 end
 for i = 0, 8 do
 	local t = 64 * i
@@ -104,6 +109,38 @@ local offsets = {
 		-46,
 	},
 }
+-- Reuse the highlighted path while the crew moves. Only redraw on a new
+-- selection or after moving about one map pixel.
+local path = {}
+local lastPin, lastPos
+local function trace(pos, pin)
+	if pin == lastPin and lastPos and (pos - lastPos).Magnitude < 24 then
+		return
+	end
+	lastPin, lastPos = pin, pos
+	local used = 0
+	if pin then
+		local point = pos
+		local start = xy(pos.X, pos.Z)
+		for _ = 1, 90 do
+			local nextPoint = route.next(data, point, pin)
+			if not nextPoint then
+				break
+			end
+			local finish = xy(nextPoint.x, nextPoint.z)
+			if (finish - start).Magnitude < 0.01 then
+				break
+			end
+			used += 1
+			path[used] = line(start, finish, 3, blue, 5, path[used])
+			point = Vector3.new(nextPoint.x, 0, nextPoint.z)
+			start = finish
+		end
+	end
+	for i = used + 1, #path do
+		path[i].Visible = false
+	end
+end
 local destinations = {}
 local function pin(site, i, live)
 	local pos = xy(site.x, site.z)
@@ -176,13 +213,37 @@ job.Activated:Connect(function()
 		flip()
 	end
 end)
+local status = label(gui, 0, 0, 296, 30, "", paper, false)
+status.AnchorPoint = Vector2.new(0.5, 1)
+status.Position = UDim2.fromScale(0.5, 0.91)
+status.Visible = false
 local directions = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
 while gui.Parent do
 	local char = player.Character
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	local riding = h and h.SeatPart
+	local inCar = riding and (riding.Name == "Cab" or riding.Name == "Passenger")
+	status.Visible = not panel.Visible and inCar == true
+	if status.Visible then
+		local reason = riding.Parent:GetAttribute("Obstacle")
+		status.TextColor3 = if reason then amber else paper
+		if reason then
+			status.Text = if reason == "Slope" or reason == "Axle clearance"
+				then "Rough ground   /   Back up"
+				else "Blocked   /   Back up"
+		else
+			status.Text = (if riding.Name == "Cab" then "DRIVER" else "PASSENGER")
+				.. "   /   "
+				.. (if destinations.selected then "Jump to exit" else "Map to set route")
+		end
+	end
 	local target = destinations.selected
 	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
 	if char and (target or panel.Visible) then
 		local p = char:GetPivot().Position
+		if panel.Visible then
+			trace(p, target)
+		end
 		local pos = xy(p.X, p.Z)
 		dot.Position = UDim2.fromOffset(pos.X, pos.Y)
 		coords.Text = string.format("E %d   /   N %d     •     North ↑", math.round(p.X), math.round(-p.Z))
@@ -192,7 +253,23 @@ while gui.Parent do
 				dx += 52
 				dz += 56
 			end
+			local distance = math.round(math.sqrt(dx * dx + dz * dz))
+			local seat = riding
+			local turn = if seat then route.next(data, p, target) else nil
+			if turn then
+				dx, dz = turn.x - p.X, turn.z - p.Z
+			end
 			local dir = directions[math.round(math.atan2(dx, -dz) * 4 / math.pi) % 8 + 1]
+			if seat and (seat:IsA("VehicleSeat") or seat.Name == "Passenger") then
+				local delta = seat.CFrame:VectorToObjectSpace(Vector3.new(dx, 0, dz))
+				local angle = math.deg(math.atan2(delta.X, -delta.Z))
+				dir = if distance < 16
+					then "ARRIVED"
+					elseif math.abs(angle) > 145 then "TURN BACK"
+					elseif angle > 12 then "RIGHT"
+					elseif angle < -12 then "LEFT"
+					else "AHEAD"
+			end
 			local title = if target.key == "roundhouse"
 				then "Boneyard"
 				elseif target.key == "perdido" then "Perdido"
@@ -200,7 +277,7 @@ while gui.Parent do
 				elseif target.key == "governor" then "Governor"
 				elseif target.key == "return" then "No. 6"
 				else "Exchange"
-			guide.Text = string.format("%s   %s   %d studs   ×", title, dir, math.round(math.sqrt(dx * dx + dz * dz)))
+			guide.Text = string.format("%s   %s   %d studs   ×", title, dir, distance)
 		end
 	end
 	task.wait(0.2)

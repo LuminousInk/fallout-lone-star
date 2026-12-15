@@ -1,14 +1,14 @@
-# Pilot Light | Strawn, I-20 and Perdido
+# Road Trip | Strawn, I-20 and Perdido
 
-Open Pilot-Light.rbxl in Roblox Studio and press Play. The server builds the terrain around the three districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. This build populates Strawn, I-20 and Perdido. The older map and Tripo source files are separate.
+Open Road-Trip.rbxl in Roblox Studio and press Play. The server builds the terrain around the three districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. This build populates Strawn, I-20 and Perdido. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
 The host can copy a STR1 camp code from the first mailbox and paste it into Restore camp at the second mailbox between waves. Codes store scrap, completed waves, fences and camp health. Keep a copy before leaving. They are editable private game codes. This slice does not read or write FLS2 profiles, vehicle positions or personal inventory.
 
-Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Pilot-Light.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
+Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Road-Trip.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
 
-For offline checks run `lune run tests/store-slice.luau Pilot-Light.rbxl`, `lune run tests/ground-fit.luau Pilot-Light.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. The test checks startup and a scripted market arrival. Asset rendering, driving, live combat and performance require playtesting.
+For offline checks run `lune run tests/store-slice.luau Road-Trip.rbxl`, `lune run tests/ground-fit.luau Road-Trip.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. The test checks startup and a scripted market arrival. Asset rendering, driving, live combat and performance require playtesting.
 
 ## Boneyard layout review
 
@@ -16,7 +16,7 @@ North is negative Z. Nine bays fan around the turntable. The 110-stud stalls are
 
 The model photograph supplies proportions, not surveyed dimensions. The rail yard, locomotive and freight collision proxies and defenses are purpose-built greybox solids. The Creator Store kit supplies runtime vehicles, the smaller shed, props and actors. The turntable, train and maintenance equipment are static for layout review. Attackers follow three fixed routes and use a placeholder mutant mesh. Fences contribute to camp defense through damage reduction.
 
-The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Pilot-Light.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
+The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Road-Trip.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
 
 ## Junction revision
 
@@ -38,9 +38,17 @@ Two Roblox Studio clients completed the scripted handoff on the Pilot Light buil
 
 For the Blender previews, use Lune to run scripts/site-export followed by scripts/yard-export powered. Run scripts/yard-render.py from the project root in Blender with SITE and SHOTS both set to CrackingUnit or Flyover. For the powered yard set SHOTS to Online and leave SITE unset. The pictures use sampled terrain and geometry with illustrative lighting. They omit runtime kit props.
 
+## Road Trip
+
+Studio QA drive02 took two seated players from Strawn via I-20 to Perdido in 116 seconds with scripted steering. Final HUD changes came afterward.
+
+The four-seat buggy starts beside the south gate at X -22, Z 110 facing the rail crossing. The pickup remains at the west garage. M opens the survey. Select a gold destination or the shared governor objective. In a vehicle, driver and passengers see the next steering direction relative to the vehicle. Reopen the survey to see the road highlighted in cyan. Distance is straight-line distance to the destination. Walkers still get compass bearings. If the chassis meets a slope or obstacle, reverse and choose a new line.
+
+The printable Drive-Guide.png comes from scripts/drive-guide.py using the actual terrain, roads and stops. The optional scripts/drive-qa.luau runs on a disposable Studio copy. It seats a passenger and a driver, replaces keyboard input only in the test session, and sends throttle and steering through the normal CabInput remote. No position changes are scripted once the crew has boarded.
+
 ## Next playable work
 
-1. Verify driving from Strawn to Last Exit and onward to Perdido. Review road and railway crossings with the crew in a vehicle.
+1. Test the east road and return journey. Check the route highlight and obstacle cue manually in Studio.
 2. Improve mutant movement and feedback, then run a cooperative siege in Studio.
 3. Keep the session unlocks separate from existing STR1 codes until versioned. Preserve the nine district keys.
 

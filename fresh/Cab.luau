@@ -20,6 +20,12 @@ input.OnServerEvent:Connect(function(player, gas, turn)
 	end
 	car.time, car.gas, car.turn = os.clock(), gas, turn
 end)
+local function halt(car, reason)
+	car.speed = 0
+	if car.body:GetAttribute("Obstacle") ~= reason then
+		car.body:SetAttribute("Obstacle", reason)
+	end
+end
 local function step(car, dt)
 	local cf = car.body:GetPivot()
 	local heading = CFrame.Angles(0, car.yaw, 0)
@@ -33,22 +39,26 @@ local function step(car, dt)
 	local nextPos = cf.Position + heading.LookVector * speed * dt
 	local p, n = car.g.sample(nextPos.X, nextPos.Z)
 	if not p or n.Y < 0.83 or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
-		car.speed = 0
+		halt(car, "Slope")
 		return
 	end
 	local front = car.g.sample(p.X + dir.X * car.axle, p.Z + dir.Z * car.axle)
 	local rear = car.g.sample(p.X - dir.X * car.axle, p.Z - dir.Z * car.axle)
 	if not front or not rear or math.abs(front.Y - rear.Y) > car.axle then
-		car.speed = 0
+		halt(car, "Axle clearance")
 		return
 	end
 	local forward = (front - rear).Unit
 	local right = forward:Cross(n).Unit
 	local target =
 		CFrame.fromMatrix(V(p.X, math.max(p.Y, (front.Y + rear.Y) * 0.5), p.Z), right, right:Cross(forward).Unit)
-	if #workspace:GetPartBoundsInBox(target * F(0, 3.3, 0), car.size, car.query) > 0 then
-		car.speed = 0
+	local hit = workspace:GetPartBoundsInBox(target * F(0, 3.3, 0), car.size, car.query)[1]
+	if hit then
+		halt(car, hit.Name)
 		return
+	end
+	if car.body:GetAttribute("Obstacle") then
+		car.body:SetAttribute("Obstacle", nil)
 	end
 	car.body:PivotTo(target)
 	car.yaw, car.speed = yaw, speed
