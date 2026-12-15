@@ -10,7 +10,7 @@ Earlier build reviews are available in [the project history](https://github.com/
 
 The [Roblox beta](https://www.roblox.com/games/97625740054613) is private. Verify live asset and mesh permissions before inviting testers. The local 06 build includes the corrected faces and both clients loaded the five guide skins in the isolated Studio tour. See scripts/guide-qa.luau.
 
-Start at Strawn and use T or gamepad Y to talk to Kit, Rook or Penny. Archivist Vale and Warden Sable are at the refinery. Each guide uses a simplified Tripo mesh with a radio proxy if Roblox mesh access is unavailable. Their visuals are stationary. The separate Kit-Rig-02.glb prototype contains an idle and a wave and is excluded from this place.
+Start at Strawn and use T or gamepad Y to talk to Kit, Rook or Penny. Archivist Vale and Warden Sable are at the refinery. Each guide uses a simplified Tripo mesh with a radio proxy if Roblox mesh access is unavailable. Their visuals are stationary. The separate Kit-Rig-04.glb prototype includes an idle and greeting, and is excluded from this place. Its compact variant has 13,437 triangles. Version 04 replaces the waving hand, adds a forearm roll joint and reshapes the jaw. Use scripts/kit-rig.py with --compact to generate the lower-detail model.
 
 Follow the road northwest of Strawn to the first oil lease near (-816, -80). The abandoned trucks are scenery. The pair of derailed cars east of town are near (700, 99). The rail bed now follows sampled terrain and waits for both sides of chunk boundaries. Rails can be steeper than the former 5% grade limit. No rail traffic simulation is included.
 

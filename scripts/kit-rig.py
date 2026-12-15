@@ -2,14 +2,26 @@
 Run from rebuild with the same dependencies as tripo-contacts.py.
 """
 from pathlib import Path
-import runpy, json, struct, math
+import runpy, json, struct, math, sys
 import numpy as np
 
 load = runpy.run_path("scripts/tripo-contacts.py")["load"]
 pos, uv, tris, normals, image = load(next(Path("../Tripo").glob("3-*.glb")), full=True)
-from portraits import sculpt
+from portraits import sculpt,reduce
+compact="--compact" in sys.argv
+if compact:
+    verts,pigment,faces=load(next(Path("../Tripo").glob("3-*.glb")))
+    pos,tris,pigment=reduce(verts,pigment,faces,3)
+    normals=np.zeros_like(pos)
+    a,b,c=pos[tris].transpose(1,0,2)
+    for j in range(3): np.add.at(normals,tris[:,j],np.cross(b-a,c-a))
+    normals/=np.maximum(np.linalg.norm(normals,axis=1,keepdims=True),1e-12)
+    uv=np.zeros((len(pos),2))
 body_count,body_faces=len(pos),len(tris)
-pos,tris,col=sculpt(pos.astype(float),tris,np.zeros((body_count,3),dtype=np.uint8),3)
+pos,tris,col=sculpt(pos.astype(float),tris,np.zeros((body_count,3),dtype=np.uint8),3,cinematic=True)
+from kit_glove import rebuild
+pos,tris,col,glove_start=rebuild(pos,tris,col)
+body_faces=int((tris[:,0]<body_count).sum())
 # Compute smooth normals for the new facial contours, keeping atlas seams intact.
 face_tris=tris[body_faces:]-body_count
 points=pos[body_count:]
@@ -40,7 +52,7 @@ bone("Spine",1,(0,.585,-.006))
 bone("Chest",2,(0,.677,-.012))
 bone("Neck",3,(0,.788,-.005))
 bone("Head",4,(0,.825,.003))
-weights=np.zeros((len(pos),18))
+weights=np.zeros((len(pos),19))
 def fade(a,b,v):
     t=np.clip((v-a)/(b-a),0,1)
     return t*t*(3-2*t)
@@ -67,6 +79,17 @@ for side,label in [(1,"L"),(-1,"R")]:
     k=1-fade(.232,.298,y)
     f=1-fade(.052,.104,y)
     weights[:,hip:hip+3]=(mask*leg)[:,None]*np.column_stack([1-k,k-f,f])
+# A forearm roll joint shares the turn between elbow and palm. Keep
+# the cuff rigid and turn the hand around the axis of the radius.
+roll=bone("ForearmRoll.L",7,(.183,.625,-.006))
+nodes[7]["children"].remove(8)
+nodes[roll]["children"]=[8]
+nodes[8]["translation"]=(centers[8]-centers[roll]).tolist()
+twist_share=1-fade(.601,.627,y)
+weights[:,roll]=weights[:,7]*twist_share
+weights[:,7]-=weights[:,roll]
+weights[glove_start:]=0
+weights[glove_start:,8]=1
 assert np.allclose(weights.sum(1),1) and np.min(weights)>-1e-6
 joints=np.argsort(-weights,axis=1)[:,:4]
 weights=np.take_along_axis(weights,joints,axis=1)
@@ -107,10 +130,13 @@ def animate(name,seconds,tracks):
     clock=acc(times,"SCALAR",extrema=True)
     samplers,channels=[],[]
     for joint,axis,angle in tracks:
-        theta=np.radians(angle(times))/2
+        theta=np.radians(angle(times))/2 if axis is not None else None
         q=np.zeros((len(times),4))
-        q[:,axis]=np.sin(theta)
-        q[:,3]=np.cos(theta)
+        if axis is None:
+            q=angle(times)
+        else:
+            q[:,axis]=np.sin(theta)
+            q[:,3]=np.cos(theta)
         channels.append(dict(sampler=len(samplers),target=dict(node=joint,path="rotation")))
         samplers.append(dict(input=clock,output=acc(q,"VEC4"),interpolation="LINEAR"))
     animations.append(dict(name=name,samplers=samplers,channels=channels))
@@ -118,18 +144,43 @@ def animate(name,seconds,tracks):
 animate("Idle",4,[(2,0,lambda t:1.4*np.sin(t*math.pi/2)),(3,2,lambda t:.7*np.sin(t*math.pi/2)),(5,1,lambda t:4*np.sin(t*math.pi/2))])
 def raise_arm(t):
     return fade(.05,.75,t)*(1-fade(1.96,2.7,t))
-animate("Greeting",2.8,[(6,2,lambda t:44*raise_arm(t)),(7,2,lambda t:raise_arm(t)*(96+10*np.sin(9*t))),
-                         (8,2,lambda t:raise_arm(t)*12*np.sin(9*t+.4)),(5,2,lambda t:-5*raise_arm(t)),(3,1,lambda t:-5*raise_arm(t))])
+def quat(axis,degrees):
+    axis=np.array(axis,dtype=float)
+    axis/=np.linalg.norm(axis)
+    phase=np.deg2rad(degrees)*.5
+    return np.column_stack([np.sin(phase)[:,None]*axis,np.cos(phase)])
+
+def compose(a,b):
+    return np.column_stack([a[:,3:]*b[:,:3]+b[:,3:]*a[:,:3]+np.cross(a[:,:3],b[:,:3]),
+                            a[:,3]*b[:,3]-np.sum(a[:,:3]*b[:,:3],axis=1)])
+
+def elbow(t):
+    a=raise_arm(t)
+    return compose(quat((0,0,1),a*(100+4*np.sin(8*t))),quat((.046,-.070,.015),-32*a))
+def palm(t):
+    a=raise_arm(t)
+    return compose(quat((0,0,1),a*(12+12*np.sin(8*t+.4))),quat((.023,-.076,.014),-19*a))
+animate("Greeting",2.8,[(6,None,lambda t:compose(quat((0,0,1),48*raise_arm(t)),quat((1,0,0),-14*raise_arm(t)))),
+                         (7,None,elbow),(roll,None,lambda t:quat((.044,-.069,.015),-42*raise_arm(t))),
+                         (8,None,palm),(5,2,lambda t:-3*raise_arm(t)),(3,1,lambda t:-4*raise_arm(t))])
 nodes.append(dict(name="Kit",mesh=0,skin=0))
-img=view(image)
+if compact:
+    attrs.pop("TEXCOORD_0")
+    attrs["COLOR_0"]=acc((pigment/255)**2.2,"VEC3")
+    assert len(tris)<15000
+img=view(image if not compact else b"")
 blob.extend(bytes(-len(blob)%4))
 scene=dict(asset=dict(version="2.0"),scene=0,scenes=[dict(nodes=[0,len(nodes)-1])],nodes=nodes,
            skins=[skin],animations=animations,meshes=[dict(name="Kit",primitives=[prim,portrait])],
            textures=[dict(source=0)],images=[dict(bufferView=img,mimeType="image/jpeg")],
            materials=[dict(name="Work leathers",pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.84)),dict(name="Portrait",pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.78))],
            buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=access)
+if compact:
+    del scene['textures'], scene['images']
+    views.pop()
+    del scene['materials'][0]['pbrMetallicRoughness']['baseColorTexture']
 meta=json.dumps(scene,separators=(",",":")).encode()
 meta+=b' '*(-len(meta)%4)
-with Path("../Kit-Rig-02.glb").open("xb") as out:
+with Path("../Kit-Rig-04-compact.glb" if compact else "../Kit-Rig-04.glb").open("xb") as out:
     out.write(struct.pack("<4sIII4s",b"glTF",2,28+len(meta)+len(blob),len(meta),b"JSON")+meta+struct.pack("<I4s",len(blob),b"BIN\0")+blob)
 print(len(tris),"triangles",len(centers),"joints",len(animations),"clips")

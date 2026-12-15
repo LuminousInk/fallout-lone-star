@@ -7,7 +7,7 @@ import zipfile
 import numpy as np
 
 names = ["Archivist Vale", "Rook", "Warden Sable", "Kit", "Penny"]
-out = Path("../Lone-Star-Guides-06")
+out = Path("../Lone-Star-Guides-07")
 out.mkdir(exist_ok=True)
 for i, name in enumerate(names):
     source = Path(f"cab/TripoData{i}.luau").read_text(encoding="utf8")
@@ -58,5 +58,6 @@ for i, name in enumerate(names):
 with zipfile.ZipFile(out.with_suffix(".zip"),"x",compression=zipfile.ZIP_DEFLATED) as z:
     for name in names:
         z.write(out/(name+".glb"),name+".glb")
-    z.write("../Kit-Rig-02.glb","Rigged/Kit.glb")
-    z.write("../Kit-Greeting-02.mp4","Rigged/Greeting.mp4")
+    z.write("../Kit-Rig-04.glb","Rigged/Kit.glb")
+    z.write("../Kit-Rig-04-compact.glb","Rigged/Kit-compact.glb")
+    z.write("../Kit-Greeting-04.mp4","Rigged/Greeting.mp4")

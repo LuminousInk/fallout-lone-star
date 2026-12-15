@@ -19,7 +19,7 @@ def reduce(verts,c,t,i):
     return xyz[ids].astype(float),rev.reshape(-1,3),rgb[ids].astype(np.uint8)
 
 
-def sculpt(v,f,col,i):
+def sculpt(v,f,col,i,cinematic=False):
     if i not in (0,3,4): return v,f,col
     # nose depth, chin height, centreline, half width, height, complexion, hair, iris
     front,base,cz,w,h,skin,hair,iris={
@@ -27,6 +27,9 @@ def sculpt(v,f,col,i):
         3:(.073,.878,.008,.036,.092,(220,157,120),(79,42,32),(47,103,96)),
         4:(.089,.766,-.002,.031,.078,(219,170,160),(52,25,47),(111,66,136))
     }[i]
+    if cinematic and i==3:
+        front,base,cz,w,h=.070,.861,.007,.039,.108
+        skin=(211,145,107)
     X,Y,Z=v.T
     # Tuck the old expression behind the new surface. Lift low bangs and hat
     # brims only over the eyes, retaining the original outside silhouette.
@@ -45,6 +48,9 @@ def sculpt(v,f,col,i):
         Y+=.017*smooth(.24,.55,t)*(1-smooth(.76,1,t))*(1-smooth(.6,1.3,a))*smooth(-.4,.22,depth)
     t=(Y-base)/h
     mask=smooth(-.2,.15,t)*(1-smooth(.72,.99,t))*(1-smooth(.77,1.1,a))*smooth(-.98,-.36,depth)
+    if cinematic:
+        # Blend the scan's lower lip and old chin behind the new jawline.
+        mask=np.maximum(mask,smooth(-.13,.06,t)*(1-smooth(.45,.66,t))*(1-smooth(.58,1.04,a))*smooth(-.96,-.32,depth))
     X-=mask*np.maximum(X-front+w*.57,0)
     verts=list(v);colors=list(col);faces=list(f)
     def gauss(x,y,dx,dy):return np.exp(-(x/dx)**2-(y/dy)**2)
@@ -77,6 +83,7 @@ def sculpt(v,f,col,i):
         c*=1-.185*a*a-.11*gauss(a-.39,t-.56,.31,.105)-.12*gauss(s,t-.303,.18,.029)
         c+=np.array([12,-10,-7])*gauss(a-.51,t-.385,.24,.1)
         c+=np.array([18,20,17])*gauss(s,t-.40,.099,.12)
+        if cinematic: c+=np.array([10,-4,-3])*gauss(a-.5,t-.38,.22,.08)
         add(s,t,c)
     grid(38,36,contour)
     def band(left,right,mid,width,tint,extra):
