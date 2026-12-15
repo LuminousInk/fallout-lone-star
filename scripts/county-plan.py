@@ -67,21 +67,21 @@ for col,w in [(ink,7),(cream,3.5)]:
 rail=[xy(*p) for p in data['rail']]
 line(rail,rust,7);line(rail,cream,2)
 for x,y in rail[::4]:line([(x,y-5),(x,y+5)],rust,2)
-names=['Boneyard','San Saba','Wattz','Webb Airfield','Perdido','Fort Phantom','Devilâ€™s Sinkhole','I-20 Loop','Rust-Maw']
-notes=['Turntable & fusion engine','Limestone mission & well','Conveyor hall & returns dock','Hangar 3 & foam station','Cracking towers & tar basin','Radar domes & ridge relay','Vault 39 & suspended casino','Flyover market & drag strip','Bucket wheel & slag furnaces']
+names=['Boneyard','San Saba','Wattz','Webb Airfield','Perdido','Fort Phantom','Devil’s Sinkhole','I-20 Loop','Rust-Maw']
+notes=['Turntable & fusion engine','Limestone mission & well','Conveyor hall & returns dock','Hangar 3 & foam station','Cracking towers & tar basin','Radar domes & ridge relay','Vault 39 & suspended casino','Last Exit Market & flyover','Bucket wheel & slag furnaces']
 offsets=[(0,-58),(-42,-35),(0,-47),(-42,33),(38,32),(0,-43),(0,47),(0,48),(-37,-32)]
 for i,r in enumerate(data['slots']):
  x,y=xy(r['x'],r['z'])
- c=rust if i in [0,4] else ink
+ c=rust if i in [0,4,7] else ink
  circle(x,y,26,cream);circle(x,y,22,c)
  txt(x,y,str(i+1),26,cream,'m','mm')
  u,v=offsets[i]
  txt(x+u,y+v,names[i],28,c,'b','rm' if u<0 else 'lm' if u else 'mm',3)
  yy=225+i*107
  line([(1260,yy-45),(1762,yy-45)],'#617066',1)
- circle(1283,yy,21,gold if i in [0,4] else cream)
+ circle(1283,yy,21,gold if i in [0,4,7] else cream)
  txt(1283,yy,str(i+1),23,ink,'m','mm')
- txt(1322,yy-9,names[i],31,gold if i in [0,4] else cream)
+ txt(1322,yy-9,names[i],31,gold if i in [0,4,7] else cream)
  txt(1762,yy-8,f"{r['x']:+d}  {r['z']:+d}",18,'#c4cebc','m','rm')
  txt(1322,yy+24,notes[i],21,'#dae0d4','r')
 import re
@@ -97,12 +97,12 @@ line([(x-12,y-12),(x+12,y+12)],ink,3);line([(x+12,y-12),(x-12,y+12)],ink,3)
 txt(x,y+34,"FORT WORTH",21,ink,'b','mm',2)
 txt(x,y+58,"RESERVED",16,ink,'m','mm',2)
 txt(30,44,"LONE STAR   /   COUNTY SURVEY",36,cream)
-txt(1230,44,"STRAWN   â€¢   TEXAS   /   2294",21,gold,'m','rm')
+txt(1230,44,"STRAWN   •   TEXAS   /   2294",21,gold,'m','rm')
 txt(1260,58,"District plan",48,cream,'h')
 txt(1262,120,"SAVE SLOT ORDER",19,gold,"m")
 txt(1760,120,"X    /    Z   STUDS",17,cream,"m","rm")
 txt(30,1315,"TERRAIN SAMPLE   32 STUDS      /      GRID   2,048 STUDS",17,cream,'m')
-txt(1230,1315,"NORTH   âˆ’Z     /     EAST   +X",17,cream,'m','rm')
+txt(1230,1315,"NORTH   −Z     /     EAST   +X",17,cream,'m','rm')
 line([(1260,1140),(1762,1140)],'#617066',1)
 for x,c,t in [(1280,gold,"In build"),(1512,cream,"Planned")]:
  circle(x,1180,10,c);txt(x+25,1180,t,23,cream)
@@ -114,4 +114,4 @@ d.polygon([pt(94,197),pt(77,247),pt(94,237),pt(111,247)],fill=ink)
 box(70,1240,300,7,ink);box(220,1241,149,5,cream)
 for j in range(3):txt(70+j*150,1218,str(j*2048),17,ink,"m","mm",1)
 txt(400,1242,"STUDS",17,ink,'m','lm',1)
-im.resize((1800,1340),Image.Resampling.LANCZOS).save(root.parent/"County-Plan.png")
+im.resize((1800,1340),Image.Resampling.LANCZOS).save(root.parent/"County-Market.png")

@@ -13,6 +13,8 @@ local root = Instance.new("Folder")
 root.Name = "Strawn"
 root.Parent = workspace
 terrain.ConfigureAtmosphereAndPalette()
+local market = slots[8]
+local marketX, marketZ = math.floor(market.x / 128), math.floor(market.z / 128)
 local built = {}
 local budget = os.clock()
 local function tile(x, z)
@@ -28,8 +30,8 @@ local function tile(x, z)
 	c.minChunkX, c.maxChunkX, c.minChunkZ, c.maxChunkZ = x, x, z, z
 	terrain.BuildRegion(c)
 	built[key] = true
-	if x ~= roadside.cx or z ~= roadside.cz then
-		ground.dress(root, x, z, mainline)
+	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
+		ground.dress(root, x, z, mainline, cfg.roads)
 	end
 	if os.clock() - budget >= 0.01 then
 		task.wait()
@@ -48,11 +50,12 @@ local function around(x, z, r)
 end
 tile(roadside.cx, roadside.cz)
 local home, oil = slots[1], slots[5]
-for _, site in { home, oil } do
+for _, site in { home, oil, market } do
 	for r = 0, if site == home then 3 else 1 do
 		around(site.x, site.z, r)
 	end
 end
+require(script.Parent.Flyover).build(root, ground, market)
 for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 	local site, items = entry[1], entry[2]
 	local zone = Instance.new("Folder")

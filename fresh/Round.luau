@@ -4,6 +4,14 @@ export type State = { scrap: number, wave: number, barricades: number, remaining
 function Round.new(): State
 	return { scrap = 0, wave = 0, barricades = 0, remaining = 0, hull = 100 }
 end
+function Round.repair(s: State, cost: number, amount: number)
+	if s.hull >= 100 or s.hull <= 0 or s.scrap < cost or cost <= 0 or amount <= 0 then
+		return false
+	end
+	s.scrap -= cost
+	s.hull = math.min(100, s.hull + amount)
+	return true
+end
 function Round.build(s: State)
 	if s.scrap < 3 or s.barricades >= 4 then
 		return false

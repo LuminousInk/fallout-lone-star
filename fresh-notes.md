@@ -1,14 +1,14 @@
-# Strawn and Perdido co-op slice
+# Last Exit | Strawn, I-20 and Perdido
 
-Open Boneyard-Junction.rbxl in Roblox Studio and press Play. The server builds the terrain around the two stops at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. This build only populates Strawn and Perdido. The older map and Tripo source files are separate.
+Open Last-Exit.rbxl in Roblox Studio and press Play. The server builds the terrain around the three districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. This build populates Strawn, I-20 and Perdido. The older map and Tripo source files are separate.
 
-Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between the two stops. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
+Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
 The host can copy a STR1 camp code from the first mailbox and paste it into Restore camp at the second mailbox between waves. Codes store scrap, completed waves, fences and camp health. Keep a copy before leaving. They are editable private game codes. This slice does not read or write FLS2 profiles, vehicle positions or personal inventory.
 
-Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Boneyard-Junction.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
+Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Last-Exit.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
 
-For offline checks run `lune run tests/store-slice.luau Boneyard-Junction.rbxl`, `lune run tests/ground-fit.luau Boneyard-Junction.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. This test checks joins and setup only. Asset rendering, driving, live combat and performance require playtesting.
+For offline checks run `lune run tests/store-slice.luau Last-Exit.rbxl`, `lune run tests/ground-fit.luau Last-Exit.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. The test checks startup and a scripted market arrival. Asset rendering, driving, live combat and performance require playtesting.
 
 ## Boneyard layout review
 
@@ -16,7 +16,7 @@ North is negative Z. Nine bays fan around the turntable. The 110-stud stalls are
 
 The model photograph supplies proportions, not surveyed dimensions. The rail yard, locomotive and freight collision proxies and defenses are purpose-built greybox solids. The Creator Store kit supplies runtime vehicles, the smaller shed, props and actors. The turntable, train and maintenance equipment are static for layout review. Attackers follow three fixed routes and use a placeholder mutant mesh. Fences contribute to camp defense through damage reduction.
 
-The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Boneyard-Junction.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
+The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Last-Exit.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
 
 ## Junction revision
 
@@ -26,13 +26,26 @@ At [Dead Letter Exchange](docs/ROADSIDE.md), one player can search the mail van 
 
 The car visuals use six [Kenney freight models](docs/FREIGHT.md) and four paint variations. Play mode builds local reusable meshes. The editor and clients with insufficient mesh access or memory retain the simple collision models. Run py scripts/pack-wagons.py before regenerating the Blender review pictures, then use SHOTS=Freight,Junction. Runtime scenery and characters are omitted in these renders.
 
+## Last Exit
+
+Select I-20 on the map for a bearing to the trading post. Follow the road from Strawn to the fractured overpass. Its west ramp is walkable. Look for the taxi under the east deck. Salvage its relay, light the sign for two shared scrap and trade with the robot for camp repairs. Four scrap restores up to 18 hull. The shop unlock is session-local. See [market notes](docs/MARKET.md).
+
+Studio QA uses scripts/depot-qa.luau with an isolated copy of the place. It starts a local server and four clients by default, checks the team HUD, steps one player over to the market, then ends the test. The injected probes are absent from the playable place.
+
+## Next playable work
+
+1. Guide the first drive with signs at the two Strawn exits and the I-20 fork. Keep road shoulders clear and leave the railway intact.
+2. Give the Perdido run a team objective. Recover the governor at the refinery, bring it to No. 6 and show a shared change at the roundhouse. Keep the unlock separate from existing STR1 codes until versioned.
+3. Verify travel by car, party scavenging and siege timing in Studio. A scripted move to the market verifies arrival and streaming only. It does not test driving.
+4. Prioritize the co-op loop before new district construction. Respect outstanding layout approvals for finished materials.
+
 ## TODO
 
 - [ ] Verify map input, waypoint readability, wagon streaming and shared key handoff in Studio.
-- [ ] Build the I-20 market interchange first among the planned districts. Keep the rest in the survey until the crew loop is playable.
+- [ ] Add route guidance at the I-20 junction and a playable recovery objective at Perdido. Keep remaining districts on the survey until the crew loop is playable.
 
 
-- [ ] Get DiegoÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s layout approval before adding finished textures or detailed trim.
+- [ ] Get Diegoâ€™s layout approval before adding finished textures or detailed trim.
 - [ ] Playtest the three field approaches with 2 and 4 players. Check garage clearance, streaming and frame times.
 - [ ] After layout approval, build the vehicle modification and power armor rack interactions.
 - [ ] Later, let the player choose their character and class, the group they lead and the kind of settlement they establish. Starting groups include raiders, settlers, a religious group, a trading company and soldiers.

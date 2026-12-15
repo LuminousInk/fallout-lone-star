@@ -38,6 +38,12 @@ local function prepare(source, mesh)
 			task.wait()
 		end
 	end
+	-- Freeze topology once built to release the editable mesh allocation.
+	local fixed = asset:CreateEditableMeshAsync(Content.fromObject(mesh), { FixedSize = true })
+	if fixed then
+		mesh:Destroy()
+		mesh = fixed
+	end
 	local part = asset:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
 	part.Name = source.Name
 	part.Color = Color3.new(1, 1, 1)

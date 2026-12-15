@@ -89,11 +89,21 @@ for i = 2, #data.rails do
 	line(xy(a[1], a[2]), xy(b[1], b[2]), 2, amber, 4)
 end
 local names = { "Boneyard", "San Saba", "Wattz", "Webb", "Perdido", "Phantom", "Sinkhole", "I-20", "Rust-Maw" }
-local offsets =
-	{ { -90, -38 }, { -104, -19 }, { 8, -16 }, { -96, 4 }, { 9, 0 }, { 8, -14 }, { 8, -14 }, { -95, 6 }, { -93, -31 }, {
+local offsets = {
+	{ -90, -38 },
+	{ -104, -19 },
+	{ 8, -16 },
+	{ -96, 4 },
+	{ 9, 0 },
+	{ 8, -14 },
+	{ 8, -14 },
+	{ -95, 6 },
+	{ -93, -31 },
+	{
 		0,
 		-46,
-	} }
+	},
+}
 local destinations = {}
 local function pin(site, i, live)
 	local pos = xy(site.x, site.z)
@@ -112,7 +122,7 @@ local function pin(site, i, live)
 	end
 end
 for i, site in data.districts do
-	pin(site, i, i == 1 or i == 5)
+	pin(site, i, i == 1 or i == 5 or i == 8)
 end
 pin(data.exchange, 10, true)
 label(panel, 10, 568, 580, 25, "GOLD  Select a stop     GREY  Planned     CYAN  You", paper, false)
@@ -135,15 +145,25 @@ while gui.Parent do
 		local p = char:GetPivot().Position
 		local pos = xy(p.X, p.Z)
 		dot.Position = UDim2.fromOffset(pos.X, pos.Y)
-		coords.Text = string.format("E %d   /   N %d     â€¢     North â†‘", math.round(p.X), math.round(-p.Z))
+		coords.Text = string.format(
+			"E %d   /   N %d     •     North ↑",
+			math.round(p.X),
+			math.round(-p.Z)
+		)
 		if target then
 			local dx, dz = target.x - p.X, target.z - p.Z
+			if target.key == "loop" then
+				dx += 52
+				dz += 56
+			end
 			local dir = directions[math.round(math.atan2(dx, -dz) * 4 / math.pi) % 8 + 1]
 			local title = if target.key == "roundhouse"
 				then "Boneyard"
 				elseif target.key == "perdido" then "Perdido"
+				elseif target.key == "loop" then "I-20 Market"
 				else "Exchange"
-			guide.Text = string.format("%s   %s   %d studs   Ã—", title, dir, math.round(math.sqrt(dx * dx + dz * dz)))
+			guide.Text =
+				string.format("%s   %s   %d studs   ×", title, dir, math.round(math.sqrt(dx * dx + dz * dz)))
 		end
 	end
 	task.wait(0.2)

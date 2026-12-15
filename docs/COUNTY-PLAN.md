@@ -1,10 +1,10 @@
 # Lone Star county field plan
 
-The current slice has two populated district centers, Strawn and Perdido. Dead Letter Exchange is a roadside stop on the way to Perdido. Roads and terrain already reach the remaining seven anchors. Their landmark buildings and encounters are proposals. Numbers identify existing save slots and never change with build order.
+The current slice has three populated district centers, Strawn, I-20 and Perdido. Dead Letter Exchange is a roadside stop on the way to Perdido. Roads and terrain already reach the remaining six anchors. Their landmark buildings and encounters are proposals. Numbers identify existing save slots and never change with build order.
 
 ## First drive
 
-Leave Strawn by the east or south road. Both lead to the future I-20 interchange. Turn east toward Perdido. At **2752, 1242** look north for the bus shelter, stranded van and post shop at Dead Letter Exchange. Salvage there before continuing round the bend near **3654, 1170** to the refinery. Rail dispatch between the two district centers skips this detour. The stop has no district slot.
+Leave Strawn by the east or south road. Both lead to the I-20 interchange. Turn east toward Perdido. At **2752, 1242** look north for the bus shelter, stranded van and post shop at Dead Letter Exchange. Salvage there before continuing round the bend near **3654, 1170** to the refinery. Rail dispatch between Strawn and Perdido skips this detour. The stop has no district slot.
 
 ## Placement by build priority
 
@@ -13,7 +13,7 @@ Coordinates use X, Z in studs. North is negative Z. Keep the anchor clear for ar
 | Slot | Anchor | Arrival and landmark placement | Proposed objective |
 |---|---|---|---|
 | 1 | Strawn Â· 0, 0 | Existing nine-bay roundhouse against the north ridge. Preserve the west repair spur, eastern ore spur, south double track and three open approaches. | Ticket starts roof repairs and the well. Bring No. 6 to Pilot Light. Leave Shed 9 sealed. |
-| 8 | I-20 Â· 1620, 1440 | Build the first broken ramp southeast of the junction. Leave both Strawn approaches unobstructed. Put the market under the ramp facing the eastbound Perdido turn. | Restore the road signs and choose between the refinery run, Wattz or the southern basin. |
+| 8 | I-20 Â· 1620, 1440 | The broken ramp shelters Last Exit Market southeast of the junction. The west end rises from the ground and both Strawn approaches remain open. | Recover the taxi relay, light the sign and trade for repairs. |
 | 5 | Perdido Â· 3960, 1980 | Keep the existing shop and shed. Place Cracking Unit 4 on the west lip of the tar basin centered at 4130, 1934. Put dead pumpjacks beyond the east lip. | Recover the governor and return to No. 6 for Governor Online. |
 | 2 | San Saba Â· âˆ’3420, âˆ’1800 | Follow Strawnâ€™s west road northwest. Put the chapel uphill of the crossing, the well inside the court and the bell tower facing the Webb road. | Restore drinking water for the Lead Rosary and open an alliance route. |
 | 4 | Webb Â· âˆ’5400, 2160 | Approach from San Saba via the bend at âˆ’3429, âˆ’171. Put Hangar 3 west of the road and the foam station beside the southeast exit to the sinkhole. | Recover a rescue rig with the Hellfighters and bring it to the Strawn garage. |
@@ -26,4 +26,4 @@ Fort Worth at **6200, âˆ’6100** remains reserved. Keep it outside the nine-s
 
 ## Rebuild the field sheet
 
-Run `py scripts/county-plan.py` from the rebuild directory with Lune on PATH, Windows Arial and Consolas fonts, Python, Pillow and NumPy. The script samples the runtime height function every 32 studs and draws the road segments, mainline alignment, district anchors and roadside stop. It saves `County-Plan.png` one directory above the repository. Relief is illustrative at county scale. The paired rails use an enlarged symbol for legibility. The map omits local switches and buildings.
+Run `py scripts/county-plan.py` from the rebuild directory with Lune on PATH, Windows Arial and Consolas fonts, Python, Pillow and NumPy. The script samples the runtime height function every 32 studs and draws the road segments, mainline alignment, district anchors and roadside stop. It saves `County-Market.png` one directory above the repository. Relief is illustrative at county scale. The paired rails use an enlarged symbol for legibility. The map omits local switches and buildings.

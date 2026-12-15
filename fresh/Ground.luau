@@ -64,40 +64,119 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	model.Parent = parent
 	return model, basis, size
 end
-local function dress(root, cx, cz, mainline)
+-- Clip the scatter footprint, including the shoulders of unpaved and broken roads.
+local function clear(x, z, r, mainline, roads)
+	if
+		(math.abs(x) + r >= 340 and math.abs(z - mainline(x) + 10.5) < 27 + r * 1.3)
+		or (x / (365 + r)) ^ 2 + (z / (309 + r)) ^ 2 < 1
+		or (math.abs(x) < 550 + r and math.abs(z) < 510 + r and (math.abs(z) < 22 + r or math.abs(x) < 22 + r))
+		or (x - 3960) ^ 2 + (z - 1980) ^ 2 < (110 + r) ^ 2
+	then
+		return false
+	end
+	if roads then
+		for _, road in roads do
+			local limit = road.halfWidth + road.shoulder + r
+			local dx, dz = road.bx - road.ax, road.bz - road.az
+			local u, v = x - road.ax, z - road.az
+			local t = math.clamp((u * dx + v * dz) / math.max(dx * dx + dz * dz, 0.001), 0, 1)
+			if (u - dx * t) ^ 2 + (v - dz * t) ^ 2 < limit ^ 2 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local material = Enum.Material
+local bare = {
+	[material.Asphalt] = true,
+	[material.Rock] = true,
+	[material.Basalt] = true,
+	[material.Cobblestone] = true,
+	[material.Water] = true,
+}
+local function dress(root, cx, cz, mainline, roads)
 	local random = Random.new(2181 + (cx + 64) * 128 + cz)
-	for i = 1, 9 do
-		local x, z = cx * 128 + random:NextNumber(6, 122), cz * 128 + random:NextNumber(6, 122)
-		if
-			(math.abs(x) >= 340 and math.abs(z - mainline(x) + 10.5) < 27)
-			or (x / 365) ^ 2 + (z / 309) ^ 2 < 1
-			or (math.abs(x) < 550 and math.abs(z) < 510 and (math.abs(z) < 22 or math.abs(x) < 22))
-			or (x - 3960) ^ 2 + (z - 1980) ^ 2 < 110 ^ 2
-		then
+	local function range(a, b)
+		return random:NextNumber(a, b)
+	end
+	local left = 8
+	local placed = {}
+	local function scatter(key, x, z, angle, scale)
+		local span = stock[key]:GetAttribute("Span")
+		local r = 0.5 * scale * math.sqrt(span.X ^ 2 + span.Z ^ 2)
+		if left == 0 or not clear(x, z, r, mainline, roads) then
+			return false
+		end
+		for _, other in placed do
+			if (x - other.x) ^ 2 + (z - other.z) ^ 2 < (0.68 * (r + other.radius)) ^ 2 then
+				return false
+			end
+		end
+		local pos, n, m = sample(x, z)
+		if not pos or bare[m] or n.Y < 0.65 then
+			return false
+		end
+		if (key == "Brush" or key == "Snag" or key == "Oak") and (n.Y < 0.91 or m == material.Salt) then
+			return false
+		end
+		put(root, key, x, z, angle, scale, "scatter")
+		table.insert(placed, { x = x, z = z, radius = r })
+		left -= 1
+		return true
+	end
+	-- Grow small groups from three separated seeds. Noise joins patches across tiles.
+	for i = 1, 3 do
+		local x, z = cx * 128 + range(18, 110), cz * 128 + range(18, 110)
+		if left == 0 or not clear(x, z, 1, mainline, roads) then
 			continue
 		end
-		local p, n, m = sample(x, z)
-		if
-			not p
-			or n.Y < 0.65
-			or m == Enum.Material.Asphalt
-			or m == Enum.Material.Pebble
-			or m == Enum.Material.Basalt
-		then
+		local pos, n, m = sample(x, z)
+		if not pos or bare[m] or n.Y < 0.65 then
 			continue
 		end
 		local patch = math.noise(x / 89, z / 107, 7.19)
-		local key, scale = "Brush", random:NextNumber(0.85, 2.1)
-		if n.Y < 0.92 or patch < -0.23 then
-			key = if i % 2 == 0 then "Shale" else "Rock"
-			scale = random:NextNumber(0.045, 0.19)
-		elseif patch > 0.22 and i <= 2 then
-			key = if i == 1 then "Snag" else "Oak"
-			scale = random:NextNumber(0.55, 1.15)
-		elseif patch < 0.06 then
-			continue
+		local angle = range(0, 360)
+		if n.Y < 0.92 or patch < -0.19 or m == material.Slate or m == material.Sandstone or m == material.Limestone then
+			-- Shale beds follow the contour. Smaller fragments descend along the fall line.
+			local slope = math.atan2(n.Z, n.X)
+			if n.Y > 0.995 then
+				slope = math.rad(angle)
+			end
+			local yaw = -math.deg(slope)
+			local shale = range(0, 1) < 0.62
+			scatter(
+				if shale then "Shale" else "Rock",
+				x,
+				z,
+				yaw,
+				if shale then range(0.12, 0.19) else range(0.105, 0.195)
+			)
+			for j = 1, 2 do
+				local a = slope + range(-0.85, 0.85)
+				local d = range(4, 7) + j * 2
+				scatter(
+					if j == 1 then "Rock" else "Shale",
+					x + math.cos(a) * d,
+					z + math.sin(a) * d,
+					yaw + range(-22, 22),
+					range(0.035, 0.09)
+				)
+			end
+		elseif patch > -0.05 or m == material.LeafyGrass then
+			if i == 1 and patch > 0.16 then
+				local wood = { "Snag", "Stump", "Oak", "Log" }
+				scatter(wood[math.floor(range(1, 4.999))], x, z, angle, range(0.66, 1.13))
+			else
+				scatter("Brush", x, z, angle, range(1.45, 2.45))
+			end
+			for j = 1, 2 do
+				local a = math.rad(angle) + j * 2.4 + range(-0.7, 0.7)
+				local d = range(3, 8)
+				scatter("Brush", x + math.cos(a) * d, z + math.sin(a) * d, range(0, 360), range(0.76, 1.54))
+			end
 		end
-		put(root, key, x, z, random:NextNumber(0, 360), scale, "scatter")
 	end
 end
 return { put = put, sample = sample, required = required, dress = dress }

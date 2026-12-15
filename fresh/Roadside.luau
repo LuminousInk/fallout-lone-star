@@ -45,8 +45,8 @@ function Roadside.install(root, g, prompt, grant)
 	local label = Instance.new("TextLabel")
 	local hints = {
 		wreck = "Find the key beside the mail van",
-		unlocked = "Key found â€¢ open the lockbox",
-		empty = "Cleared â€¢ next delivery pending",
+		unlocked = "Key found • open the lockbox",
+		empty = "Cleared • next delivery pending",
 	}
 	local phase = "wreck"
 	local bagKey, boxKey
@@ -57,12 +57,12 @@ function Roadside.install(root, g, prompt, grant)
 		boxKey.Enabled = phase == "unlocked"
 		label.Text = Roadside.name .. "\n" .. hints[phase]
 	end
-	bagKey = prompt(bag, "Mail van â€¢ lost dispatch", "Take lockbox key", function()
+	bagKey = prompt(bag, "Mail van • lost dispatch", "Take lockbox key", function()
 		if phase == "wreck" then
 			show("unlocked")
 		end
 	end)
-	boxKey = prompt(box, Roadside.name, "Unlock â€¢ 6 scrap", function()
+	boxKey = prompt(box, Roadside.name, "Unlock • 6 scrap", function()
 		if phase ~= "unlocked" then
 			return
 		end

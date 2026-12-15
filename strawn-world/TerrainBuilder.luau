@@ -42,7 +42,7 @@ function TerrainBuilder.ConfigureAtmosphereAndPalette()
 	t:SetMaterialColor(Enum.Material.CrackedLava, Color3.fromRGB(54, 42, 36))
 	t:SetMaterialColor(Enum.Material.Asphalt, Color3.fromRGB(66, 65, 63))
 	t:SetMaterialColor(Enum.Material.Cobblestone, Color3.fromRGB(110, 102, 94))
-	t:SetMaterialColor(Enum.Material.Pebble, Color3.fromRGB(128, 114, 98))
+	t:SetMaterialColor(Enum.Material.Rock, Color3.fromRGB(128, 114, 98))
 	t:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(136, 118, 74))
 
 	Lighting.ClockTime = 16.4
@@ -114,7 +114,7 @@ local function pickSurfaceMaterial(
 		local pothole = math.noise(wx * 0.11 + seed, wz * 0.11 - seed)
 		return if pothole > 0.32 then Enum.Material.Ground else Enum.Material.Asphalt
 	elseif dirtRoadMask == 1 then
-		return Enum.Material.Pebble
+		return Enum.Material.Rock
 	elseif padMask == 1 then
 		return Enum.Material.Cobblestone
 	elseif slope > 1.12 then
@@ -123,7 +123,7 @@ local function pickSurfaceMaterial(
 		return Enum.Material.Slate
 	elseif riverMask == 1 then
 		local gravelBar = math.noise(wx * 0.045 + seed, wz * 0.045 + seed)
-		return if gravelBar > 0.18 then Enum.Material.Pebble else Enum.Material.Mud
+		return if gravelBar > 0.18 then Enum.Material.Rock else Enum.Material.Mud
 	elseif height < -6 and slope <= 0.24 then
 		return Enum.Material.Salt
 	else

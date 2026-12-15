@@ -15,13 +15,13 @@ Train Kit (1.1)
 
 			------------------------------
 
-	â€¢ Website : www.kenney.nl
-	â€¢ Donate  : www.kenney.nl/donate
+	• Website : www.kenney.nl
+	• Donate  : www.kenney.nl/donate
 
-	â€¢ Patreon : patreon.com/kenney
+	• Patreon : patreon.com/kenney
 
 	Follow on social media for updates:
 
-	â€¢ Twitter:   twitter.com/KenneyNL
-	â€¢ Instagram: instagram.com/kenney_nl
-	â€¢ Mastodon:  mastodon.gamedev.place/@kenney
+	• Twitter:   twitter.com/KenneyNL
+	• Instagram: instagram.com/kenney_nl
+	• Mastodon:  mastodon.gamedev.place/@kenney
