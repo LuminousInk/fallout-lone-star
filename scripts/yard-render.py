@@ -33,6 +33,24 @@ for v,pt in zip(engine.data.vertices,points):
 engine.data.materials.clear()
 engine.data.materials.append(material((.77,.39,.16)))
 engine.data.update()
+fleet=json.load(open('build/wagons.json'))
+templates={}
+for name, (points,faces) in fleet.items():
+ obj=mesh(name,[(x/512,-z/512,y/512) for x,y,z in points],[f[:3] for f in faces],(.3,.3,.3))
+ mats={}
+ for poly,f in zip(obj.data.polygons,faces):
+  rgb=tuple(v/255 for v in f[3:])
+  if rgb not in mats:
+   mats[rgb]=len(obj.data.materials)
+   obj.data.materials.append(material(rgb))
+  poly.material_index=mats[rgb]
+ templates[name]=obj.data
+ bpy.data.objects.remove(obj,do_unlink=True)
+for name,cf in info['wagons']:
+ obj=bpy.data.objects.new(name,templates[name])
+ scene.collection.objects.link(obj)
+ obj.matrix_world=(basis@Matrix((cf[3:6],cf[6:9],cf[9:12]))@basis.transposed()).to_4x4()
+ obj.location=basis@Vector(cf[:3])
 groups={}
 for cf,size,col,cylinder,name in info['parts']:
  if os.getenv("CUT") and name in {"Roof","Monitor","Rooflight","Roof pitch","Clerestory","Glass","Flue","Flue crown"}:continue
@@ -83,7 +101,7 @@ cam=bpy.context.object
 scene.camera=cam
 cam.data.type='ORTHO'
 cam.data.clip_end=4000
-shots={'Switchyard':((173,-1080,766),(0,-27,9),918),'TrackPlan':((0,-38,1150),(0,-37,0),1060),'Mainline':((72,-1070,803),(0,-36,8),1030),'Watch':((-345,-220,146),(-150,-14,26),325),'Fusion':((122,-88,62),(11,86,15),172),'Inside':((-14,102,1200),(-14,103,0),596),'Boneyard':((115,-1060,725),(0,29,8),796),'Plan':((0,-.1,1200),(0,0,0),915),'No6':((104,-243,107),(11,105,12),251)}
+shots={'Freight':((304,-276,93),(138,-132,12),232),'Junction':((173,-1080,766),(0,-27,9),918),'Switchyard':((173,-1080,766),(0,-27,9),918),'TrackPlan':((0,-38,1150),(0,-37,0),1060),'Mainline':((72,-1070,803),(0,-36,8),1030),'Watch':((-345,-220,146),(-150,-14,26),325),'Fusion':((122,-88,62),(11,86,15),172),'Inside':((-14,102,1200),(-14,103,0),596),'Boneyard':((115,-1060,725),(0,29,8),796),'Plan':((0,-.1,1200),(0,0,0),915),'No6':((104,-243,107),(11,105,12),251)}
 for name in os.getenv("SHOTS","Boneyard").split(','):
  pos,target,span=shots[name]
  cam.location=pos

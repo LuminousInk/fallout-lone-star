@@ -37,6 +37,10 @@ return function(root, g, slots)
 		end)
 		return key
 	end
+	require(script.Parent.Roadside).install(root, g, prompt, function(scrap)
+		state.scrap = math.min(999999, state.scrap + scrap)
+		update()
+	end)
 	local function rebuild()
 		for _, wall in walls do
 			wall:Destroy()
@@ -71,7 +75,7 @@ return function(root, g, slots)
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
-	prompt(station, "Workshop", "Build fence · 3 scrap", function()
+	prompt(station, "Workshop", "Build fence Â· 3 scrap", function()
 		if Round.build(state) then
 			rebuild()
 			update()
@@ -100,7 +104,7 @@ return function(root, g, slots)
 			local bot = g.put(root, "Mutant", x, z, 0, 1.23, "upright")
 			bot:SetAttribute("Approach", lane.name)
 			enemies[bot] = { lane = lane, offset = offset, distance = distance }
-			prompt(bot, lane.name .. " • Mutant", "Repel", function(_, key)
+			prompt(bot, lane.name .. " â€¢ Mutant", "Repel", function(_, key)
 				if not enemies[bot] then
 					return
 				end
@@ -222,7 +226,7 @@ return function(root, g, slots)
 		label.Parent = gui
 		local function refresh()
 			label.Text = string.format(
-				"SCRAP %d    •    FENCES %d/4    •    CAMP %d%%    •    WAVE %d    •    MUTANTS %d",
+				"SCRAP %d    â€¢    FENCES %d/4    â€¢    CAMP %d%%    â€¢    WAVE %d    â€¢    MUTANTS %d",
 				state.scrap,
 				state.barricades,
 				state.hull,

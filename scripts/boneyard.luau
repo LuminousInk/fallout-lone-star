@@ -168,8 +168,36 @@ for _, side in { -1, 1 } do
 	part(turn, "Bridge curb", deck * F(side * 6.7, 0.5, 0), 0.56, 0.58, 130, "ochre")
 end
 local fan = group("Roundhouse", root)
+local variants = {
+	["Hopper tender"] = "coal",
+	["Repair van"] = "hopper",
+	["West work train"] = "lumber",
+	["Stores"] = "lumber",
+	["Freight_5"] = "coal",
+	["Freight_2"] = "hopper",
+}
 local function car(parent, name, base, kind, col)
 	local m = group(name, parent)
+	local style = variants[name] or kind
+	if name == "Stored flat" then
+		style = if col == "clay" or col == "pine" then "lumber" else "flat"
+	end
+	if style == "box" then
+		if col == "pine" or col == "slate" then
+			style = "oxide"
+		elseif col == "shell" or col == "ochre" then
+			style = "cream"
+		end
+	elseif style == "tank" then
+		if col == "shell" or col == "cream" then
+			style = "silver"
+		elseif col == "rust" or col == "slate" then
+			style = "tar"
+		end
+	end
+	m:SetAttribute("Wagon", style)
+	m.ModelStreamingMode = rb.Enum.ModelStreamingMode.Atomic
+	m:AddTag("StrawnWagon")
 	local flat = kind == "flat"
 	local tank = kind == "tank"
 	local len = if flat then 36 else 39
@@ -199,7 +227,7 @@ local function car(parent, name, base, kind, col)
 		disk(m, "Hatch", base * F(0, 14.15, 0), 3.8, 1.1, "slate")
 	elseif flat then
 		part(m, "Flat deck", base * F(0, 3.68, 0), 12, 0.56, 36, col, true)
-		if name == "Stored flat" then
+		if name == "Stored flat" and style == "flat" then
 			for _, x in { -3, 0, 3 } do
 				tube(m, "Pipe stock", base * F(x, 5.42, 0), 2.88, 26, "rust")
 			end
@@ -217,6 +245,22 @@ local function car(parent, name, base, kind, col)
 			part(m, "Latch", base * F(side * 6.15, 8, 3), 0.3, 6, 0.5, "ochre")
 			part(m, "Sliding door", base * F(5.94 * side, 9, 0), 0.3, 10.6, 11, "iron")
 		end
+	end
+	if style == "lumber" then
+		part(m, "Timber load", base * F(0, 8, 0), 10, 8, 30, "rust", true)
+	elseif style == "hopper" then
+		m.Box.CanCollide = false
+		m.Box.CanQuery = false
+		m["Rain cap"].CanCollide = false
+		m["Rain cap"].CanQuery = false
+		for _, sign in { -1, 1 } do
+			part(m, "Hopper side", base * F(sign * 5.4, 8.5, 0), 0.85, 9, 33, "iron", true).Transparency = 1
+			part(m, "Hopper end", base * F(0, 8.5, sign * 16), 10, 9, 0.9, "iron", true).Transparency = 1
+		end
+		part(m, "Hopper floor", base * F(0, 5.3, 0), 10.8, 2.7, 32, "iron", true).Transparency = 1
+		m.Box.Size = V(11.7, 9.5, 38)
+		m.Box.CFrame = base * F(0, 8.12, 0)
+		m["Rain cap"].CFrame = base * F(0, 13, 0)
 	end
 	return m
 end
@@ -469,17 +513,14 @@ local ore = spur(
 	{ surface(119, -71), surface(148, -82), surface(173, -100), surface(206, -124), surface(265, -144) }
 )
 car(freight, "Hopper tender", ore * F(0, 0, 30), "box", "clay")
-local repair = spur(
-	"Repair spur",
-	{
-		surface(-226, 58.5),
-		surface(-251, 54),
-		surface(-270, 38),
-		surface(-277, 14),
-		surface(-278, -41),
-		surface(-286, -138),
-	}
-)
+local repair = spur("Repair spur", {
+	surface(-226, 58.5),
+	surface(-251, 54),
+	surface(-270, 38),
+	surface(-277, 14),
+	surface(-278, -41),
+	surface(-286, -138),
+})
 car(freight, "Stripped wagon", repair * F(0, 0, 28), "flat", "iron")
 car(freight, "Repair van", repair * F(0, 0, 78), "box", "pine")
 -- A ladder of turnouts connects the outbound tank tracks to the through route.

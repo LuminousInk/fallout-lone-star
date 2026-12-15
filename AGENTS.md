@@ -1,2 +1,8 @@
 # Fallout Lone Star
 Private, original co-op Roblox project. Native Luau. Rojo maps src/server, src/client, src/shared into Game (server/client) and Shared (ReplicatedStorage). Game world uses Y up, X/Z ground, Y=0 floor, -Z forward. Original western wasteland industrial designs. Avoid external asset dependencies. Do not publish, start Studio or touch other projects. Only change files assigned to you.
+
+## Continuous development
+
+NEVER idle during an active request while useful, authorized work remains. Keep progressing on the highest priority playable feature. When blocked on layout feedback, assets, Studio access or a build, move to independent implementation, world placement or integration. Track remaining work in fresh-notes.md. Keep checks targeted and report gameplay outcomes and blockers, not sample counts. Do not claim unattended work between sessions.
+
+Use fresh.project.json for the current co-op slice. Keep the nine Slots keys in their existing order. Use terrain samples for placement, preserve local assets and never alter D:\CodexBackups. Keep Creator Store originals outside mapped folders and bake only inspected static geometry. Test in Studio only when Diego authorizes it.

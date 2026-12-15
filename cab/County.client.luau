@@ -1,0 +1,150 @@
+-- North is -Z. The server supplies the same road segments used to paint the terrain.
+local players = game:GetService("Players")
+local input = game:GetService("UserInputService")
+local player = players.LocalPlayer
+local survey = game:GetService("ReplicatedStorage"):WaitForChild("CountySurvey")
+local data = game:GetService("HttpService"):JSONDecode(survey.Value)
+local ink = Color3.fromRGB(32, 37, 34)
+local paper = Color3.fromRGB(231, 211, 163)
+local amber = Color3.fromRGB(255, 183, 73)
+local blue = Color3.fromRGB(127, 221, 212)
+local quiet = Color3.fromRGB(153, 156, 133)
+local gui = Instance.new("ScreenGui")
+gui.Name = "CountyMap"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 3
+gui.Parent = player:WaitForChild("PlayerGui")
+local function rect(parent, x, y, w, h, c, layer)
+	local f = Instance.new("Frame")
+	f.Position = UDim2.fromOffset(x, y)
+	f.Size = UDim2.fromOffset(w, h)
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = c
+	f.ZIndex = layer
+	f.Parent = parent
+	return f
+end
+local function label(parent, x, y, w, h, text, c, button)
+	local l = Instance.new(if button then "TextButton" else "TextLabel")
+	l.Text = text
+	l.TextColor3 = c
+	l.Font = Enum.Font.Code
+	l.TextSize = 16
+	l.BackgroundColor3 = ink
+	l.BorderSizePixel = 0
+	l.Position = UDim2.fromOffset(x, y)
+	l.Size = UDim2.fromOffset(w, h)
+	l.ZIndex = 6
+	l.Parent = parent
+	return l
+end
+local toggle = label(gui, 0, 0, 106, 34, "MAP  [M]", amber, true)
+toggle.AnchorPoint = Vector2.new(1, 0)
+toggle.Position = UDim2.new(0.93, 0, 0.02, 42)
+local panel = rect(gui, 0, 0, 600, 628, ink, 2)
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.fromScale(0.5, 0.52)
+panel.Visible = false
+local scale = Instance.new("UIScale")
+scale.Parent = panel
+local function fit()
+	local size = gui.AbsoluteSize
+	scale.Scale = math.min(1.25, size.X * 0.96 / 600, size.Y * 0.86 / 628)
+end
+fit()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+label(panel, 12, 9, 272, 34, "LONE STAR   /   COUNTY SURVEY", paper, false)
+local close = label(panel, 542, 5, 50, 44, "[X]", amber, true)
+local function flip()
+	panel.Visible = not panel.Visible
+	toggle.Visible = not panel.Visible
+end
+toggle.Activated:Connect(flip)
+close.Activated:Connect(flip)
+input.InputBegan:Connect(function(key, used)
+	if not used and key.KeyCode == Enum.KeyCode.M then
+		flip()
+	end
+end)
+local function xy(x, z)
+	return Vector2.new(300 + x / 32, 305 + z / 32)
+end
+local function line(a, b, width, color, layer)
+	local mid = (a + b) / 2
+	local d = b - a
+	local f = rect(panel, mid.X, mid.Y, d.Magnitude + 1, width, color, layer)
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Rotation = math.deg(math.atan2(d.Y, d.X))
+end
+for i = 0, 8 do
+	local t = 64 * i
+	rect(panel, 44 + t, 49, 1, 513, Color3.fromRGB(55, 62, 53), 3)
+	rect(panel, 44, 49 + t, 513, 1, Color3.fromRGB(55, 62, 53), 3)
+end
+for _, r in data.roads do
+	line(xy(r.ax, r.az), xy(r.bx, r.bz), 2, quiet, 4)
+end
+for i = 2, #data.rails do
+	local a, b = data.rails[i - 1], data.rails[i]
+	line(xy(a[1], a[2]), xy(b[1], b[2]), 2, amber, 4)
+end
+local names = { "Boneyard", "San Saba", "Wattz", "Webb", "Perdido", "Phantom", "Sinkhole", "I-20", "Rust-Maw" }
+local offsets =
+	{ { -90, -38 }, { -104, -19 }, { 8, -16 }, { -96, 4 }, { 9, 0 }, { 8, -14 }, { 8, -14 }, { -95, 6 }, { -93, -31 }, {
+		0,
+		-46,
+	} }
+local destinations = {}
+local function pin(site, i, live)
+	local pos = xy(site.x, site.z)
+	local c = if live then amber else quiet
+	rect(panel, pos.X - 4, pos.Y - 4, 8, 8, c, 5)
+	local offset = offsets[i]
+	local title = names[i] or site.name
+	local tag = label(panel, pos.X + offset[1], pos.Y + offset[2], if i == 10 then 210 else 94, 30, title, c, live)
+	if live then
+		tag.Activated:Connect(function()
+			destinations.selected = if destinations.selected == site then nil else site
+			if destinations.selected then
+				flip()
+			end
+		end)
+	end
+end
+for i, site in data.districts do
+	pin(site, i, i == 1 or i == 5)
+end
+pin(data.exchange, 10, true)
+label(panel, 10, 568, 580, 25, "GOLD  Select a stop     GREY  Planned     CYAN  You", paper, false)
+local coords = label(panel, 10, 595, 580, 24, "", blue, false)
+local dot = rect(panel, 0, 0, 10, 10, blue, 8)
+dot.AnchorPoint = Vector2.new(0.5, 0.5)
+dot.Rotation = 45
+local guide = label(gui, 0, 0, 268, 32, "", paper, true)
+guide.Position = UDim2.new(0.07, 0, 0.02, 42)
+guide.Visible = false
+guide.Activated:Connect(function()
+	destinations.selected = nil
+end)
+local directions = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+while gui.Parent do
+	local char = player.Character
+	local target = destinations.selected
+	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
+	if char and (target or panel.Visible) then
+		local p = char:GetPivot().Position
+		local pos = xy(p.X, p.Z)
+		dot.Position = UDim2.fromOffset(pos.X, pos.Y)
+		coords.Text = string.format("E %d   /   N %d     â€¢     North â†‘", math.round(p.X), math.round(-p.Z))
+		if target then
+			local dx, dz = target.x - p.X, target.z - p.Z
+			local dir = directions[math.round(math.atan2(dx, -dz) * 4 / math.pi) % 8 + 1]
+			local title = if target.key == "roundhouse"
+				then "Boneyard"
+				elseif target.key == "perdido" then "Perdido"
+				else "Exchange"
+			guide.Text = string.format("%s   %s   %d studs   Ã—", title, dir, math.round(math.sqrt(dx * dx + dz * dz)))
+		end
+	end
+	task.wait(0.2)
+end

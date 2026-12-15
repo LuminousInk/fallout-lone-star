@@ -1,26 +1,38 @@
 # Strawn and Perdido co-op slice
 
-Open Boneyard-Switchyard.rbxl in Roblox Studio and press Play. The server builds the terrain around the two stops at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. This build only populates Strawn and Perdido. The older map and Tripo source files are separate.
+Open Boneyard-Junction.rbxl in Roblox Studio and press Play. The server builds the terrain around the two stops at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. This build only populates Strawn and Perdido. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between the two stops. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
 The host can copy a STR1 camp code from the first mailbox and paste it into Restore camp at the second mailbox between waves. Codes store scrap, completed waves, fences and camp health. Keep a copy before leaving. They are editable private game codes. This slice does not read or write FLS2 profiles, vehicle positions or personal inventory.
 
-Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Boneyard-Switchyard.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
+Build from this directory with Rojo using `rojo build fresh.project.json -o raw.rbxl`. Run `lune run scripts/yard-place.luau raw.rbxl Boneyard-Junction.rbxl` for the review camera. The sanitized model bank is included. Do not put raw Toolbox downloads under a mapped Rojo path. See [asset credits](docs/DEPOT-SOURCES.md). The archived importer requires the original Creator Store responses and downloads in the local build directory and is unnecessary for playing or rebuilding.
 
-For offline checks run `lune run tests/store-slice.luau Boneyard-Switchyard.rbxl`, `lune run tests/ground-fit.luau Boneyard-Switchyard.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. This test checks joins and setup only. Asset rendering, driving, live combat and performance require playtesting.
+For offline checks run `lune run tests/store-slice.luau Boneyard-Junction.rbxl`, `lune run tests/ground-fit.luau Boneyard-Junction.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. This test checks joins and setup only. Asset rendering, driving, live combat and performance require playtesting.
 
 ## Boneyard layout review
 
 North is negative Z. Nine bays fan around the turntable. The 110-stud stalls are five times the nominal depth of the previous 22-stud shed. The central stall holds No. 6 with its nose on the bridge. Bays 2 and 7 each hold a boxcar and a flatbed. The separate, welded western shed holds West Tek tanker 17. Its doors have no interactive prompt. The machine shop farther west has a reinforced roof, two lift positions and three empty rack frames.
 
-The model photograph supplies proportions, not surveyed dimensions. The rail yard, locomotive collision proxy, freight cars and defenses are purpose-built greybox solids. The Creator Store kit supplies runtime vehicles, the smaller shed, props and actors. The turntable, train and maintenance equipment are static for layout review. Attackers follow three fixed routes and use a placeholder mutant mesh. Fences contribute to camp defense through damage reduction.
+The model photograph supplies proportions, not surveyed dimensions. The rail yard, locomotive and freight collision proxies and defenses are purpose-built greybox solids. The Creator Store kit supplies runtime vehicles, the smaller shed, props and actors. The turntable, train and maintenance equipment are static for layout review. Attackers follow three fixed routes and use a placeholder mutant mesh. Fences contribute to camp defense through damage reduction.
 
-The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Boneyard-Switchyard.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
+The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Boneyard-Junction.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
+
+## Junction revision
+
+Press M or tap Map. Select a gold stop to see compass direction and straight-line distance. Tap the distance to clear it. Grey labels mark proposed districts. The numbered [county plan](docs/COUNTY-PLAN.md) follows the legacy save order.
+
+At [Dead Letter Exchange](docs/ROADSIDE.md), one player can search the mail van and another can use the recovered key at the crate. The crew shares six scrap and the stop restocks after 75 seconds. Take the east or south road from Strawn toward I-20 and continue toward Perdido. Rail dispatch skips this stop.
+
+The car visuals use six [Kenney freight models](docs/FREIGHT.md) and four paint variations. Play mode builds local reusable meshes. The editor and clients with insufficient mesh access or memory retain the simple collision models. Run py scripts/pack-wagons.py before regenerating the Blender review pictures, then use SHOTS=Freight,Junction. Runtime scenery and characters are omitted in these renders.
 
 ## TODO
 
-- [ ] Get Diegoâ€™s layout approval before adding finished textures or detailed trim.
+- [ ] Verify map input, waypoint readability, wagon streaming and shared key handoff in Studio.
+- [ ] Build the I-20 market interchange first among the planned districts. Keep the rest in the survey until the crew loop is playable.
+
+
+- [ ] Get DiegoÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s layout approval before adding finished textures or detailed trim.
 - [ ] Playtest the three field approaches with 2 and 4 players. Check garage clearance, streaming and frame times.
 - [ ] After layout approval, build the vehicle modification and power armor rack interactions.
 - [ ] Later, let the player choose their character and class, the group they lead and the kind of settlement they establish. Starting groups include raiders, settlers, a religious group, a trading company and soldiers.

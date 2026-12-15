@@ -1,3 +1,4 @@
+local roadside = require(script.Parent.Roadside)
 local mainline = require(script.Parent.Mainline)
 local services = script.Parent.Parent
 local Players = game:GetService("Players")
@@ -27,7 +28,9 @@ local function tile(x, z)
 	c.minChunkX, c.maxChunkX, c.minChunkZ, c.maxChunkZ = x, x, z, z
 	terrain.BuildRegion(c)
 	built[key] = true
-	ground.dress(root, x, z, mainline)
+	if x ~= roadside.cx or z ~= roadside.cz then
+		ground.dress(root, x, z, mainline)
+	end
 	if os.clock() - budget >= 0.01 then
 		task.wait()
 		budget = os.clock()
@@ -43,6 +46,7 @@ local function around(x, z, r)
 		end
 	end
 end
+tile(roadside.cx, roadside.cz)
 local home, oil = slots[1], slots[5]
 for _, site in { home, oil } do
 	for r = 0, if site == home then 3 else 1 do
@@ -108,6 +112,20 @@ local function travel(site, to)
 end
 travel(home, oil)
 travel(oil, home)
+-- Send a compact survey once. Map markers never depend on streamed instances.
+local survey = Instance.new("StringValue")
+survey.Name = "CountySurvey"
+local rails = {}
+for x = -8192, 8192, 256 do
+	table.insert(rails, { x, mainline(x) })
+end
+survey.Value = game:GetService("HttpService"):JSONEncode({
+	districts = slots,
+	roads = cfg.roads,
+	rails = rails,
+	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
+})
+survey.Parent = game:GetService("ReplicatedStorage")
 local joinLoop = require(script.Parent.Loop)(root, ground, slots)
 root:SetAttribute("Ready", true)
 local joined = {}
