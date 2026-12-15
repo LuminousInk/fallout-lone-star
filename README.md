@@ -8,6 +8,8 @@ This branch contains the 1–4 player rebuild. Start at the Boneyard in Strawn. 
 
 ## Co-op beta
 
+[Roblox beta for collaborators](https://www.roblox.com/games/97625740054613)
+
 The [Studio gallery](docs/locations/README.md#co-op-beta) shows the grounded siding, oil leases, derailed cars and Kit. On foot, press T near a guide to talk. Use the mailboxes to copy and restore your camp code. The static Tripo contacts and locomotive have fallback models when mesh access is unavailable.
 
 ## Build locally

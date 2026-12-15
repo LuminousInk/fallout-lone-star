@@ -26,6 +26,7 @@
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
+        "Technology": "Future",
         "LightingStyle": "Realistic"
       }
     },

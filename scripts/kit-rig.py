@@ -7,6 +7,17 @@ import numpy as np
 
 load = runpy.run_path("scripts/tripo-contacts.py")["load"]
 pos, uv, tris, normals, image = load(next(Path("../Tripo").glob("3-*.glb")), full=True)
+from portraits import sculpt
+body_count,body_faces=len(pos),len(tris)
+pos,tris,col=sculpt(pos.astype(float),tris,np.zeros((body_count,3),dtype=np.uint8),3)
+# Compute smooth normals for the new facial contours, keeping atlas seams intact.
+face_tris=tris[body_faces:]-body_count
+points=pos[body_count:]
+abc=points[face_tris]
+n=np.cross(abc[:,1]-abc[:,0],abc[:,2]-abc[:,0])
+face_normals=np.zeros_like(points)
+for j in range(3): np.add.at(face_normals,face_tris[:,j],n)
+face_normals/=np.maximum(np.linalg.norm(face_normals,axis=1,keepdims=True),1e-8)
 def rotate(v):
     return v[:, [2,1,0]] * [-1,1,1]
 
@@ -78,9 +89,15 @@ def acc(data,kind,fmt="<f4",extrema=False):
     access.append(a)
     return len(access)-1
 
-attrs=dict(POSITION=acc(pos,"VEC3",extrema=True),NORMAL=acc(normals,"VEC3"),TEXCOORD_0=acc(uv,"VEC2"),
-           JOINTS_0=acc(joints,"VEC4","<u2"),WEIGHTS_0=acc(weights,"VEC4"))
-prim=dict(attributes=attrs,indices=acc(tris.flatten(),"SCALAR","<u2"),material=0)
+attrs=dict(POSITION=acc(pos[:body_count],"VEC3",extrema=True),NORMAL=acc(normals,"VEC3"),TEXCOORD_0=acc(uv,"VEC2"),
+           JOINTS_0=acc(joints[:body_count],"VEC4","<u2"),WEIGHTS_0=acc(weights[:body_count],"VEC4"))
+prim=dict(attributes=attrs,indices=acc(tris[:body_faces].flatten(),"SCALAR","<u2"),material=0)
+portrait_attrs=dict(POSITION=acc(pos[body_count:],"VEC3",extrema=True),
+                    NORMAL=acc(rotate(face_normals),"VEC3"),
+                    COLOR_0=acc((col[body_count:]/255)**2.2,"VEC3"),
+                    JOINTS_0=acc(joints[body_count:],"VEC4","<u2"),
+                    WEIGHTS_0=acc(weights[body_count:],"VEC4"))
+portrait=dict(attributes=portrait_attrs,indices=acc(face_tris.flatten(),"SCALAR","<u2"),material=1)
 inverse=np.tile(np.eye(4),(len(nodes),1,1))
 inverse[:,3,:3]=-np.array(centers)
 skin=dict(name="Kit",joints=list(range(len(nodes))),skeleton=0,inverseBindMatrices=acc(inverse,"MAT4"))
@@ -107,12 +124,12 @@ nodes.append(dict(name="Kit",mesh=0,skin=0))
 img=view(image)
 blob.extend(bytes(-len(blob)%4))
 scene=dict(asset=dict(version="2.0"),scene=0,scenes=[dict(nodes=[0,len(nodes)-1])],nodes=nodes,
-           skins=[skin],animations=animations,meshes=[dict(name="Kit",primitives=[prim])],
+           skins=[skin],animations=animations,meshes=[dict(name="Kit",primitives=[prim,portrait])],
            textures=[dict(source=0)],images=[dict(bufferView=img,mimeType="image/jpeg")],
-           materials=[dict(name="Work leathers",pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.84))],
+           materials=[dict(name="Work leathers",pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.84)),dict(name="Portrait",pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.78))],
            buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=access)
 meta=json.dumps(scene,separators=(",",":")).encode()
 meta+=b' '*(-len(meta)%4)
-with Path("../Kit-Greeting.glb").open("xb") as out:
+with Path("../Kit-Rig-02.glb").open("xb") as out:
     out.write(struct.pack("<4sIII4s",b"glTF",2,28+len(meta)+len(blob),len(meta),b"JSON")+meta+struct.pack("<I4s",len(blob),b"BIN\0")+blob)
 print(len(tris),"triangles",len(centers),"joints",len(animations),"clips")

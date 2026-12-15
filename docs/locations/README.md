@@ -16,6 +16,14 @@ Stationary Tripo guides, derailed freight and abandoned oil leases.
 | [![San Saba oilfield](Beta03-Lease.jpg)](Beta03-Lease.jpg) | [![Abandoned pumpjack](Beta03-Pump.jpg)](Beta03-Pump.jpg) |
 | [![Perdido track](Beta03-Grade.jpg)](Beta03-Grade.jpg) | [![Receiving pier](Pier02-Platform.jpg)](Pier02-Platform.jpg) |
 
+### Tripo guides
+
+| Strawn and Perdido | Character details |
+|---|---|
+| [![Kit](Face06-Kit.jpg)](Face06-Kit.jpg) | [![Penny](Face06-Penny.jpg)](Face06-Penny.jpg) |
+| [![Vale](Face06-Vale.jpg)](Face06-Vale.jpg) | [![Rook](Face06-Rook.jpg)](Face06-Rook.jpg) |
+| [![Sable](Face06-Sable.jpg)](Face06-Sable.jpg) | Stationary contacts. Press T nearby to talk. |
+
 ## The Boneyard
 
 Strawn's roundhouse, freight barricades and the three approaches to camp.

@@ -1,12 +1,12 @@
 """Bake the five local Tripo GLBs as reduced vertex-coloured NPCs. Run from rebuild.
-Install numpy, Pillow and fast-simplification into the active Python environment.
-Install the Node decoder using npm install --prefix build/tripo-py meshoptimizer.
+Install numpy and Pillow into the active Python environment.
+Install meshoptimizer with npm install --prefix build/tripo-py meshoptimizer.
 The original numbered GLB files must exist in ../Tripo."""
 from pathlib import Path
 import io, struct, json, base64
 import numpy as np
 from PIL import Image
-import fast_simplification
+from portraits import reduce,sculpt
 import subprocess
 
 def load(p,full=False):
@@ -48,21 +48,15 @@ if __name__ == "__main__":
     for i in range(5):
         path=next(Path('../Tripo').glob(f'{i}-*.glb'))
         verts,c,t=load(path)
-        xyz,idx,rev=np.unique(verts,axis=0,return_index=True,return_inverse=True)
-        t=rev.flatten()[t].astype(np.int32)
-        v,f=fast_simplification.simplify(xyz,t,target_count=5600)
-        # Sample the original atlas at the closest surviving source vertex.
-        # Pick from the original seam-welded points to avoid sampling blank atlas space.
-        col=np.empty((len(v),3),np.uint8)
-        for j in range(0,len(v),48):
-            d=v[j:j+48].astype(np.float32)[:,None,:]-xyz[None,:,:]
-            nearest=np.argmin(np.einsum('ijk,ijk->ij',d,d),axis=1)
-            col[j:j+48]=c[idx[nearest]]
+        v,f,col=sculpt(*reduce(verts,c,t,i),i)
         # Transform +X front to Roblox -Z. Feet on origin, normalized height.
         v=v[:,[2,1,0]]*[1,1,-1]
         v[:,1]-=v[:,1].min()
         v/=v[:,1].max()
         packed=np.column_stack([np.ascontiguousarray(np.rint(v*32000),dtype='<i2').view(np.uint8),col])
+        quantized=np.rint(v*32000).astype(np.int64)
+        a,b,d=quantized[f].transpose(1,0,2)
+        f=f[np.any(np.cross(b-a,d-a)!=0,axis=1)]
         assert f.min()>=0 and f.max()<len(v) and len(f)<15000
         stream=struct.pack('<HH',len(v),len(f))+packed.tobytes()+f.astype('<u2').tobytes()
         b64=base64.b64encode(stream).decode()
