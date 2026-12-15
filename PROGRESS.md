@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 20:38 · Repository and offline terrain checks
+
+GitHub hosts the public source on roundhouse. The Roblox experience remains unpublished. The default branch main still holds the original alpha. The repository had no open issues, open pull requests or recorded Actions runs at review time.
+
+Fixed the offline voxel test's layout import and obsolete material checks. The release script now checks county routes, the terrain sampler and packed rows. A clean export with the local toolchain passed 8,714,240 cell checks across 481 selected tiles, including all 120 western tiles, plus the existing 96 campaign simulations. Kept binary exports out of text conversions.
+
+The western pale seam now thins in gullies. Before slope filtering, pale samples dropped from 3,192 to 1,654. Heights, routes and survey coordinates are unchanged. No new Studio session or live performance measurement. Check the appearance from the existing rim cameras when available.
+
 ### 20:05 · Western cliff strata
 
 [Five camera comparisons](Concepts/Roundhouse/Fieldbook.md) show the new dipping beds, lighter shoulder gravel and improved shadow detail. Ground geometry and county survey are unchanged. Replaced an unsupported terrain pebble color override after private Studio testing caught a startup failure. The pale band still needs irregular breaks where gullies cut across the rim.

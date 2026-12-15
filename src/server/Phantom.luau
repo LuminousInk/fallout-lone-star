@@ -341,6 +341,24 @@ function P.prepare(plan)
   end
  end
 end
+-- Evaluate exposed strata at the voxel center. Match the warped drainage
+-- field in westRelief so the pale layer thins under runoff and disappears
+-- at the bottom of a cut. Never displace terrain or the two exit ramps.
+function P.bed(x,z,y)
+ local seam=(y+x/236-z/184)%19
+ if seam<1.6 then return 3 end
+ if seam>16.6 then return 7 end
+ if seam<7 or seam>11 then return 6 end
+ local noise=math.noise
+ local fold=noise(x/85,z/97,3.1)
+ local fine=noise(x/19,z/24,7.3)
+ local u=x+53*fold+12*fine
+ local v=z+63*noise(x/252,z/290,5.31)+9*fine
+ local drainage=abs(noise(u/96,v/152,1.7))
+ local thickness=ease((drainage-.055)/.24)*(.93+.39*fold)
+ if abs(seam-9-.68*fold-.21*fine)<thickness then return 2 end
+ return 6
+end
 local function write(terrain,bounds,tile,name)
  local V=Vector3.new
  local M=Enum.Material
@@ -425,10 +443,7 @@ local function write(terrain,bounds,tile,name)
         if layered and (surface==M.Sandstone or surface==M.Limestone) then
          -- Dip these beds northeast in world space. Continue each seam
          -- through the exposed face instead of painting a column solid.
-         local level=y+(x+i*4)/236-(z+k*4)/184
-         local seam=level%19
-         surface=if seam<1.6 then M.Ground elseif seam>16.6 then M.Slate
-          elseif seam>8 and seam<10 then M.Mud else M.Sandstone
+         surface=palette[P.bed(x+i*4-2,z+k*4-2,y)]
         end
         material[k]=surface
        end

@@ -1,0 +1,3 @@
+# Preserve the printable survey and character exports byte for byte.
+*.pdf binary
+*.glb binary

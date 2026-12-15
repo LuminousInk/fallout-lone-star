@@ -2,7 +2,7 @@
 
 **Monday December 14 to Thursday December 17, 2026 · Pacific time**
 
-Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
+The roundhouse branch is public on GitHub. Keep the Roblox experience unpublished. The final cutoff is **Thursday at 1:36 a.m.** Times are targets. Move unfinished playability and save fixes ahead of optional polish. Keep the final qualification and recovery window.
 
 **Terrain comes first.** The dated production windows below are the original plan. Campaign work remains on hold while the map takes priority.
 
@@ -23,7 +23,7 @@ Follow the [terrain plan](TERRAIN-PLAN.md) before further buildings. Fort Worth 
 - [x] Remove the leftover wedge beside the western wash, lighten the sediment stripe, break up tire tracks and blend the cattle pen entrance. The preview dropped from 58,797 to 57,251 objects.
 - [x] Trial the supplied terrain handoff in the western district. Test both crater exits and compare the road, pasture, turnout and ford in [Studio](../Concepts/Roundhouse/Fieldbook.md).
 - [x] Lift western shadow detail and carry sediment beds across steep terrain faces. Compare the crater, eastern cliff, road bend and turnout from the same cameras.
-- [ ] Break up the pale seam with erosion where gullies cut across it. Reduce repetitive flat tops beyond the pilot. Reduce sampling and scene cost before extending the native footprint.
+- [ ] Verify the new erosion breaks in the pale rock seam with matched Studio views when available. Reduce repetitive flat tops beyond the pilot. Reduce sampling and scene cost before extending the native footprint.
 - [ ] Complete west, south, east and central terrain passes and walk both proposed city approaches.
 - [ ] After terrain approval in QA, build a skeletal skyline and gutted industrial blocks. Leave every building broken open.
 

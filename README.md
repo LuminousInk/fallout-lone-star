@@ -18,7 +18,7 @@ The last turnouts before each district give you a visual bearing. Look for the l
 
 The [route controls](src/shared/Highways.luau) drive the road surfaces, the in-game chart and the [printable survey](Concepts/Roundhouse/County.svg). Run `.tools/luau.exe tests/county.luau` after editing a bend. It checks pavement seams, turn radius, unintended crossings and space around terrain and roadside lots. In the private QA place, run `./scripts/county-qa.ps1` during Play to test both vehicles in both directions.
 
-Private Roblox co-op prototype for one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
+The GitHub repository is public. The Roblox co-op prototype stays unpublished and supports one to four players. The [73-hour production plan](docs/BRAZOS-73H.md) tracks the transition from the Big Spring prototype to the Brazos Scorch. See [progress](PROGRESS.md) for tested changes. The original alpha remains on main.
 
 [Ordered checklist for the remaining run](docs/REMAINING.md) · [Plot crews and registration](Concepts/Roundhouse/Crews.md) · [Workshop and Wattz tests](Concepts/Roundhouse/Contract.md) · [Overnight screenshots](Concepts/Roundhouse/Overnight.md) · [No. 6 before and after](Concepts/Roundhouse/Pilot.md) · [Daily calls and payroll](Concepts/Roundhouse/Exchange.md)
 
@@ -79,7 +79,7 @@ A returning guest in the same server keeps their character and remaining health.
 
 ## Local build
 
-With Node.js on PATH, run `./scripts/setup.ps1` in a fresh checkout to prepare the project tools, then `./scripts/release.ps1`. The release command compiles Luau, runs the rules and randomized tests, uses Rojo to build a place and uses Lune to add the edit preview. The server regenerates that world at play time. Binary place files stay local. [Progress and test limits](PROGRESS.md) are tracked with the source.
+With Node.js on PATH, run `./scripts/setup.ps1` in a fresh checkout to prepare the project tools, then `./scripts/release.ps1`. The release command compiles Luau, checks the county, terrain samples and packed voxel rows, runs the rules and randomized tests, uses Rojo to build a place and uses Lune to add the edit preview. The server regenerates that world at play time. Binary place files stay local. [Progress and test limits](PROGRESS.md) are tracked with the source.
 
 For a first-person control test, open the private disposable `LoneStarQA.rbxl` in Studio Edit mode. From the project root, run `node scripts/sync.cjs` and then `node scripts/input-probe.cjs`. The test stages five slots in a temporary Studio session, sends keyboard and mouse input, checks the camera, moving models, loaded sounds and expiring effects, then stops play. It writes [the samples](reports/roundhouse-input.json) only after the checks pass.
 

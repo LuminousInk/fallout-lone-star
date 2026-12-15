@@ -1,6 +1,12 @@
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 & .\scripts\build.ps1 -Name 'Runtime'
+foreach($case in 'county','phantom'){
+ & .\.tools\luau.exe --codegen "tests/$case.luau"
+ if($LASTEXITCODE){throw "$case terrain checks failed"}
+}
+& .\.tools\lune.exe run tests/voxel-rows.luau
+if($LASTEXITCODE){throw 'Terrain packing regression'}
 & .\.tools\lune.exe run tests/characters.luau
 if($LASTEXITCODE){throw 'Actor checks failed'}
 & .\.tools\lune.exe run tests/coalition.luau
