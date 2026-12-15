@@ -2,7 +2,7 @@
 
 [Project](../../README.md) · [Development notes](../../fresh-notes.md)
 
-Roblox Studio playtests, December 15, 2026. The newest survey covers the Boneyard and six faction sites. Webb uses earlier captures because the new runway view did not show the wreck. Open a picture for the full frame. The gallery combines several builds, so older angles may differ from the current place. Rust-Maw is reserved and has no built location to photograph.
+Roblox Studio playtests, December 15, 2026. The new survey covers the Boneyard and all seven faction locations, including both Webb wrecks. Open a picture for the full frame. The gallery combines several builds, so older angles may differ from the current place. Rust-Maw is reserved and has no built location to photograph.
 
 [The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
 
@@ -39,8 +39,8 @@ Hangars, runway and abandoned airframes.
 
 | View | View |
 |---|---|
+| [![Webb Airfield — Guide WebbEast](Guide-WebbEast.jpg)](Guide-WebbEast.jpg) | [![Webb Airfield — Guide WebbWest](Guide-WebbWest.jpg)](Guide-WebbWest.jpg) |
 | [![Webb Airfield — Studio Webb](Studio-Webb.jpg)](Studio-Webb.jpg) | [![Webb Airfield — Studio Hangar](Studio-Hangar.jpg)](Studio-Hangar.jpg) |
-| [![Webb Airfield — Studio Webb Wreck](Studio-Webb-Wreck.jpg)](Studio-Webb-Wreck.jpg) |
 
 ## Perdido Refinery
 

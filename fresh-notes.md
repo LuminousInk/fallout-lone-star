@@ -4,6 +4,8 @@
 
 Open Field-Guide.rbxl and press Play. The latest Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
+Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
+
 ## Brazos Scorch | Terrain survey
 
 Open Freight-Atlas.html locally to pan and zoom across all 16,384 by 16,384 studs. Toggle rail, biome colors, site anchors and planned roads separately. The cursor estimates bed elevation from an 8-stud grid. Rust-Maw is a reserved site. The geographic labels are working names.
@@ -62,67 +64,9 @@ Build from this directory with Rojo using `rojo build fresh.project.json -o raw.
 
 For offline checks run `lune run tests/store-slice.luau Shaft-92.rbxl`, `lune run tests/ground-fit.luau Shaft-92.rbxl`, `lune run tests/road-profile.luau` and `lune run tests/fresh.luau`. The scripted Studio smoke test is scripts/depot-qa.luau. The test checks startup and a scripted market arrival. Asset rendering, driving, live combat and performance require playtesting.
 
-## Boneyard layout review
-
-North is negative Z. Nine bays fan around the turntable. The 110-stud stalls are five times the nominal depth of the previous 22-stud shed. The central stall holds No. 6 with its nose on the bridge. Bays 2 and 7 each hold a boxcar and a flatbed. The separate, welded western shed holds West Tek tanker 17. Its doors have no interactive prompt. The machine shop farther west has a reinforced roof, two lift positions and three empty rack frames.
-
-The model photograph supplies proportions, not surveyed dimensions. The rail yard, locomotive and freight collision proxies and defenses are purpose-built greybox solids. The Creator Store kit supplies runtime vehicles, the smaller shed, props and actors. The turntable, train and maintenance equipment are static for layout review. Attackers follow three fixed routes and use a placeholder mutant mesh. Fences contribute to camp defense through damage reduction.
-
-The Blender review pictures use the baked yard geometry and an offline terrain sample. They omit runtime props and characters. Inside.png hides roof elements only for inspection. To regenerate the yard run `lune run scripts/boneyard.luau` before the Rojo build. Run `lune run tests/boneyard.luau Shaft-92.rbxl` to check the serialized place. To regenerate the review data make a build directory, then run `lune run scripts/yard-export.luau`. The Blender script accepts SHOTS=Boneyard,No6,Inside and CUT=1 for cutaways. Run Inside separately with CUT=1.
-
-## Junction revision
-
-Press M or tap Map. Select a gold stop to see compass direction and straight-line distance. Tap the distance to clear it. Grey labels mark proposed districts. The numbered [county plan](docs/COUNTY-PLAN.md) follows the legacy save order.
-
-At [Dead Letter Exchange](docs/ROADSIDE.md), one player can search the mail van and another can use the recovered key at the crate. The crew shares six scrap and the stop restocks after 75 seconds. Take the east or south road from Strawn toward I-20 and continue toward Perdido. Rail dispatch skips this stop.
-
-The car visuals use six [Kenney freight models](docs/FREIGHT.md) and four paint variations. Play mode builds local reusable meshes. The editor and clients with insufficient mesh access or memory retain the simple collision models. Run py scripts/pack-wagons.py before regenerating the Blender review pictures, then use SHOTS=Freight,Junction. Runtime scenery and characters are omitted in these renders.
-
-## Last Exit
-
-Select I-20 on the map for a bearing to the trading post. Follow the road from Strawn to the fractured overpass. Its west ramp is walkable. Look for the taxi under the east deck. Salvage its relay, light the sign for two shared scrap and trade with the robot for camp repairs. Four scrap restores up to 18 hull. The shop unlock is session-local. See [market notes](docs/MARKET.md).
-
-## Pilot Light
-
-Press M and select Track to find the governor. Follow seven new signs along the driving route or take rail dispatch to Perdido. Recover the governor by the cracking tower and fit it at the turntable control. Any teammate can finish the installation. The map follows the shared objective. Power and market unlocks last for the server session. [Mission details](docs/GOVERNOR.md).
-
-Two Roblox Studio clients completed the scripted handoff on the Pilot Light build. The first player recovered the governor, the second installed it, the team gained eight scrap, and the first player then arrived at Last Exit Market. These tests move characters to each location, so actual driving and visual inspection are still needed. The four-player startup result in docs/LAST-EXIT-QA.md covers the earlier build.
-
-For the Blender previews, use Lune to run scripts/site-export followed by scripts/yard-export powered. Run scripts/yard-render.py from the project root in Blender with SITE and SHOTS both set to CrackingUnit or Flyover. For the powered yard set SHOTS to Online and leave SITE unset. The pictures use sampled terrain and geometry with illustrative lighting. They omit runtime kit props.
-
-## Road Trip
-
-Studio QA drive02 took two seated players from Strawn via I-20 to Perdido in 116 seconds with scripted steering. Final HUD changes came afterward.
-
-The four-seat buggy starts beside the south gate at X -22, Z 110 facing the rail crossing. The pickup remains at the west garage. M opens the survey. Select a gold destination or the shared governor objective. In a vehicle, driver and passengers see the next steering direction relative to the vehicle. Reopen the survey to see the road highlighted in cyan. Distance is straight-line distance to the destination. Walkers still get compass bearings. If the chassis meets a slope or obstacle, reverse and choose a new line.
-
-The printable Drive-Guide.png comes from scripts/drive-guide.py using the actual terrain, roads and stops. The optional scripts/drive-qa.luau runs on a disposable Studio copy. It seats a passenger and a driver, replaces keyboard input only in the test session, and sends throttle and steering through the normal CabInput remote. No position changes are scripted once the crew has boarded.
-
-## Seven Sites
-
-Work on world terrain and buildings only until Diego changes direction. The seven site modules are SanSaba, Wattz, Webb, Ordo, Phantom, Sinkhole and Comanches. On first approach within 825 studs east-west and 780 north-south the existing terrain writer finishes the footprint before placing the landmark. A site stays on the server and streams to clients. The map offers bearings to all seven. Road turn instructions still cover the original corridor only. Faction objectives are future work.
-
-Six more meshes from the local Roblox Creator Store nature pack add gravel, scree, boulder clusters, dead birch, branches and talus. Seven new fault scarps use the smooth terrain generator. Neither rail nor bridge curb changes material when the locomotive powers up.
-
-For architecture previews run lune run scripts/site-export then run scripts/yard-render.py in Blender with SITE and SHOTS set to the same module name. These are geometry reviews with illustrative lighting. They omit Studio-only stock meshes, painted signs and terrain scatter. Run scripts/district-qa.luau on a disposable Studio copy to check server placement on two scripted visits.
-
-## County Yards
-
-Read [the terrain handoff](docs/WASTELAND.md) before continuing. Seven independent Blocks layouts feed DistrictPlan and DistrictKit. Plan paths paint gravel without moving the road or building foundations. The seven sites have 195 additional structural footprints including ruined buildings, towers and open shelters. Run lune run tests/district-size for the spans, convex hull areas, roof rectangles and nearest highway centerline. The hull includes open courtyards. Keep the full built envelope larger than the Boneyard. Rust-Maw is outside this assignment.
-
-Use scripts/district-qa.luau on a disposable local Studio copy for server placement. This is a scripted survey. It does not confirm all mesh downloads, traversal or final appearance. Previews from scripts/site-export and scripts/yard-render.py omit runtime meshes, crew and clutter. The latest images use SUFFIX=-Yards. The local shell kit remains provisional. The eight modular GLBs, custom PBR maps, animated cloth and Studio eye-level art review are outstanding. WindShake tags alone do not animate a mesh.
-
-The County Yards Studio survey on December 15 used two simulated players and visited each location twice. It found 6,474 parts and 704 premade placements across the seven district models. The QA script moves players between sites. It does not prove the return drive or real-world frame rates.
-
-## Street review
-
-Two isolated Studio camera runs covered all seven sites, followed by repeat views at I-20, Webb and the Sinkhole. scripts/street-qa.luau runs a single local test client with a temporary scripted camera. It does not alter the shipped camera. Player-height shots verify composition only. Finish a walking test for slopes, deck edges, entrances and elevated galleries.
-
-The pool fills only empty cells in the deep karst throat. The boardwalk has painted edges. Talus and small clusters break up the bank. A broken ridge behind the plant reduces the visible gap between generated terrain islands from the western approach. High views may still show gaps beyond local generation. The first QA jump to Perdido briefly showed unloaded ground. The review camera now requests streaming at its destination. Keep dispatch's existing destination streaming request.
-
-The I-20 forecourt has asphalt traces, a queue of salvaged vehicles and scrub. The price sign has been moved in front of its mast. Webb has staged freight and the hangar number now reads correctly from the apron. The hangar gable infill and last road clearance adjustment were made after the pictures.
-
 ## Next environment work
+
+Work on world terrain and buildings only until Diego changes direction. The seven site modules are SanSaba, Wattz, Webb, Ordo, Phantom, Sinkhole and Comanches. The map offers bearings to all seven. Keep the single terrain writer and build each landmark after its footprint has loaded.
 
 1. Prioritize believable lighting, rock surfaces and weathered building materials. Review the visible far terrain boundaries from elevated viewpoints. The client uses gust-dependent distance fog and removes Atmosphere during play. Review the glare on westbound approaches and check high viewpoints again.
 2. Find new free exterior props or modular kits from the Creator Store and Toolbox for the refinery and loading bays. Replace bright blue freight and intact showroom vehicles with grounded, weathered alternatives where possible. Preserve static geometry only.
@@ -135,7 +79,7 @@ The two-player test cleared the final 310 studs into Perdido, turned and returne
 ## Deferred gameplay work
 
 1. Retest the entire east gate round trip using the new refinery coordinates with two players. Confirm sentry shutdown for both players. Test the I-20 loop in the longer pickup with manual steering. Check the route highlight and obstacle cue manually in Studio.
-2. Test later waves, barricades and recovery with a moving party. Dress the bare approach fields and shipping containers without blocking the three lanes.
+2. Test later waves, barricades and recovery with a moving party. Continue the field dressing around shipping containers without blocking the three lanes. Six small brush patches are in the current build.
 3. Keep the session unlocks separate from existing STR1 codes until versioned. Preserve the nine district keys.
 
 ## TODO
@@ -143,7 +87,7 @@ The two-player test cleared the final 310 studs into Perdido, turned and returne
 - [ ] Walk the full route network and check the dry Trinity crossing, rim exits, ravine approaches and loaded terrain edges before adding more structures.
 
 - [ ] Verify map input, waypoint readability, wagon streaming and shared key handoff in Studio.
-- [ ] Add route guidance at the I-20 junction and the next co-op objective at Perdido. Keep remaining districts on the survey until the crew loop is playable.
+- [ ] Check the I-20 route guidance and the next co-op objective at Perdido.
 
 
 - [ ] Get Diego’s layout approval before adding finished textures or detailed trim.
