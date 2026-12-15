@@ -1,0 +1,101 @@
+# Lone Star | Location gallery
+
+[Project](../../README.md) · [Development notes](../../fresh-notes.md)
+
+Roblox Studio playtests, December 15, 2026. The newest survey covers the Boneyard and six faction sites. Webb uses earlier captures because the new runway view did not show the wreck. Open a picture for the full frame. The gallery combines several builds, so older angles may differ from the current place. Rust-Maw is reserved and has no built location to photograph.
+
+[The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
+
+## The Boneyard
+
+Strawn's roundhouse, freight barricades and the three approaches to camp.
+
+| View | View |
+|---|---|
+| [![The Boneyard — Guide Depot](Guide-Depot.jpg)](Guide-Depot.jpg) | [![The Boneyard — Guide South](Guide-South.jpg)](Guide-South.jpg) |
+| [![The Boneyard — Siege South](Siege-South.jpg)](Siege-South.jpg) | [![The Boneyard — Siege Pair](Siege-Pair.jpg)](Siege-Pair.jpg) |
+| [![The Boneyard — Siege Gate](Siege-Gate.jpg)](Siege-Gate.jpg) | [![The Boneyard — Siege Warning](Siege-Warning.jpg)](Siege-Warning.jpg) |
+
+## Mission San Saba
+
+Convent, courtyard and trench crossings.
+
+| View | View |
+|---|---|
+| [![Mission San Saba — Guide Convent](Guide-Convent.jpg)](Guide-Convent.jpg) | [![Mission San Saba — Studio Court](Studio-Court.jpg)](Studio-Court.jpg) |
+
+## Wattz Distribution
+
+Factory outlets and industrial ruins beside the rail spur.
+
+| View | View |
+|---|---|
+| [![Wattz Distribution — Guide Outlet](Guide-Outlet.jpg)](Guide-Outlet.jpg) | [![Wattz Distribution — Studio Wattz Outlet](Studio-Wattz-Outlet.jpg)](Studio-Wattz-Outlet.jpg) |
+| [![Wattz Distribution — Wattz Ruins](Wattz-Ruins.jpg)](Wattz-Ruins.jpg) | [![Wattz Distribution — Studio Wattz](Studio-Wattz.jpg)](Studio-Wattz.jpg) |
+
+## Webb Airfield
+
+Hangars, runway and abandoned airframes.
+
+| View | View |
+|---|---|
+| [![Webb Airfield — Studio Webb](Studio-Webb.jpg)](Studio-Webb.jpg) | [![Webb Airfield — Studio Hangar](Studio-Hangar.jpg)](Studio-Hangar.jpg) |
+| [![Webb Airfield — Studio Webb Wreck](Studio-Webb-Wreck.jpg)](Studio-Webb-Wreck.jpg) |
+
+## Perdido Refinery
+
+The Ordo Machina enclave at the Poseidon works.
+
+| View | View |
+|---|---|
+| [![Perdido Refinery — Guide Refinery](Guide-Refinery.jpg)](Guide-Refinery.jpg) | [![Perdido Refinery — Ordo Foundry](Ordo-Foundry.jpg)](Ordo-Foundry.jpg) |
+| [![Perdido Refinery — Ordo Court](Ordo-Court.jpg)](Ordo-Court.jpg) | [![Perdido Refinery — Ordo Skyline](Ordo-Skyline.jpg)](Ordo-Skyline.jpg) |
+| [![Perdido Refinery — Sentry Watch](Sentry-Watch.jpg)](Sentry-Watch.jpg) | [![Perdido Refinery — Poseidon Overlook](Poseidon-Overlook.jpg)](Poseidon-Overlook.jpg) |
+
+## Fort Phantom
+
+Ranger post and radio compound.
+
+| View | View |
+|---|---|
+| [![Fort Phantom — Guide Fort](Guide-Fort.jpg)](Guide-Fort.jpg) | [![Fort Phantom — Studio Rangers](Studio-Rangers.jpg)](Studio-Rangers.jpg) |
+
+## Devil’s Sinkhole
+
+The rim, flooded cut and Shaft 92 crossing.
+
+| View | View |
+|---|---|
+| [![Devil’s Sinkhole — Guide Chasm](Guide-Chasm.jpg)](Guide-Chasm.jpg) | [![Devil’s Sinkhole — Studio Shaft](Studio-Shaft.jpg)](Studio-Shaft.jpg) |
+| [![Devil’s Sinkhole — Studio Shoreline](Studio-Shoreline.jpg)](Studio-Shoreline.jpg) |
+
+## Asphalt Comanches
+
+Red Rocket, the garage and the I-20 interchange.
+
+| View | View |
+|---|---|
+| [![Asphalt Comanches — Guide Rocket](Guide-Rocket.jpg)](Guide-Rocket.jpg) | [![Asphalt Comanches — Studio Rocket Interchange](Studio-Rocket-Interchange.jpg)](Studio-Rocket-Interchange.jpg) |
+| [![Asphalt Comanches — Studio I20](Studio-I20.jpg)](Studio-I20.jpg) | [![Asphalt Comanches — Studio Club](Studio-Club.jpg)](Studio-Club.jpg) |
+
+## Last Exit
+
+The elevated run, from the start gantry to the shared payout.
+
+| View | View |
+|---|---|
+| [![Last Exit — Last Exit Start](Last-Exit-Start.jpg)](Last-Exit-Start.jpg) | [![Last Exit — Last Exit Bend](Last-Exit-Bend.jpg)](Last-Exit-Bend.jpg) |
+| [![Last Exit — Last Exit Cloverleaf](Last-Exit-Cloverleaf.jpg)](Last-Exit-Cloverleaf.jpg) | [![Last Exit — Last Exit Upper](Last-Exit-Upper.jpg)](Last-Exit-Upper.jpg) |
+| [![Last Exit — Last Exit Descent](Last-Exit-Descent.jpg)](Last-Exit-Descent.jpg) | [![Last Exit — Last Exit Finish](Last-Exit-Finish.jpg)](Last-Exit-Finish.jpg) |
+| [![Last Exit — Last Exit Reward](Last-Exit-Reward.jpg)](Last-Exit-Reward.jpg) |
+
+## Copper Breaks
+
+The ore road, 140-stud suspension bridge and neutral mining camp.
+
+| View | View |
+|---|---|
+| [![Copper Breaks — Ore Turnoff](Ore-Turnoff.jpg)](Ore-Turnoff.jpg) | [![Copper Breaks — Ore Climb](Ore-Climb.jpg)](Ore-Climb.jpg) |
+| [![Copper Breaks — Ore Ridge](Ore-Ridge.jpg)](Ore-Ridge.jpg) | [![Copper Breaks — Ore Deck](Ore-Deck.jpg)](Ore-Deck.jpg) |
+| [![Copper Breaks — Ore Channel](Ore-Channel.jpg)](Ore-Channel.jpg) | [![Copper Breaks — Copper Overview](Copper-Overview.jpg)](Copper-Overview.jpg) |
+| [![Copper Breaks — Ore Claim](Ore-Claim.jpg)](Ore-Claim.jpg) | [![Copper Breaks — Ore Millhouse](Ore-Millhouse.jpg)](Ore-Millhouse.jpg) |

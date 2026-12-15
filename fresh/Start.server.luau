@@ -285,6 +285,7 @@ for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 		end
 	end
 end
+require(script.Parent.FieldEdges)(root, ground)
 local V = Vector3.new
 local function at(site, x, z)
 	return (ground.required(site.x + x, site.z + z))
