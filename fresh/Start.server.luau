@@ -266,6 +266,8 @@ local function buildNear(x, z)
 			kit(landmark, ground, site, surveys[index], task.wait, finishMotel)
 			if index == 4 then
 				require(script.Parent.FieldSignal)(landmark, ground, site)
+			elseif index == 5 then
+				require(script.Parent.ReceivingWalls)(landmark, ground, site)
 			elseif index == 7 then
 				require(script.Parent.Valet)(landmark, ground, site)
 			end

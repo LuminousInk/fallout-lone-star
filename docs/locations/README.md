@@ -72,6 +72,7 @@ The Ordo Machina enclave at the Poseidon works.
 
 | View | View |
 |---|---|
+| [![Unit 6 passage](Transfer-Passage.jpg)](Transfer-Passage.jpg) | [![Governor approach](Transfer-Objective.jpg)](Transfer-Objective.jpg) |
 | [![Poseidon siding](Pier02-Overview.jpg)](Pier02-Overview.jpg) | [![Receiving 04](Pier02-Platform.jpg)](Pier02-Platform.jpg) |
 | [![Trestle approach](Pier02-Spur.jpg)](Pier02-Spur.jpg) | [![Two players on the ramp](Pier02-Ramp.jpg)](Pier02-Ramp.jpg) |
 | [![Perdido Refinery — Guide Refinery](Guide-Refinery.jpg)](Guide-Refinery.jpg) | [![Perdido Refinery — Ordo Foundry](Ordo-Foundry.jpg)](Ordo-Foundry.jpg) |

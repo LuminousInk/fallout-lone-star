@@ -2,9 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-Open Lone-Star-Beta-06.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+Open Receiving-Walk-01.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
+
+## Receiving walk 01
+
+Follow the overhead Unit 6 board south from Receiving 04. The next two signs lead to the governor crate and the reverse faces point back to the docks. Two Studio clients walked from the pier down the ramp and finished within ten studs of the crate in scripts/receiving-walk-qa.luau. Pickup and return still need testing. This build is local.
 
 ## Co-op beta 06
 
@@ -110,7 +114,7 @@ Work on world terrain and buildings only until Diego changes direction. The seve
 
 1. Prioritize believable lighting, rock surfaces and weathered building materials. Review the visible far terrain boundaries from elevated viewpoints. The client uses gust-dependent distance fog and removes Atmosphere during play. Review the glare on westbound approaches and check high viewpoints again.
 2. Find new free exterior props or modular kits from the Creator Store and Toolbox for the refinery and loading bays. Replace bright blue freight and intact showroom vehicles with grounded, weathered alternatives where possible. Preserve static geometry only.
-3. Follow the receiving ramp south to the governor objective. Improve wayfinding and wall detail along this passage. Keep terrain independent of roads and buildings. Preserve the nine district keys.
+3. Review the exposed crossing south of Receiving 04 and improve the sightline from Unit 6 back to the docks. Keep terrain independent of roads and buildings. Preserve the nine district keys.
 
 ## Studio checks
 
