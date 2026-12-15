@@ -37,6 +37,18 @@ local function check(x,z)
  report.maxGradeHeight=math.max(y,report.maxGradeHeight)
  if math.abs(y)>.14 then report.blocked+=1 end
 end
+local native=require(game.ServerScriptService.Game.Phantom)
+local previous=0
+report.mineRise=0
+for x=-6640,-5752,4 do
+ local y=height(x,native.draw(x))
+ report.mineRise=math.max(report.mineRise,math.abs(y-previous))
+ previous=y
+end
+assert(report.mineRise<1,"rough mine exit")
+for dx=-165,105,5 do
+ for dz=-135,105,5 do check(-5600+dx,-5200+dz) end
+end
 for _,r in routes do
  for t=0,r.d,5 do
   local x,z,dx,dz=H.sample(r,t)

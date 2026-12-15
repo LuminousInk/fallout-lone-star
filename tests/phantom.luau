@@ -25,3 +25,20 @@ end
 assert(ridges>10 and columns>250000 and high>120 and high<300)
 for i=1,6 do assert((materials[i] or 0)>30,"Missing material "..i) end
 print("Fort Phantom",ridges,"ridges",columns,"raised columns",high,"peak")
+-- Leave a twelve-stud walking lane through the western cut and verify
+-- that there is a real sandstone rim on both sides of the draw.
+local function ground(x,z)
+ local sample=prepare(math.floor(x/128)*128+64,math.floor(z/128)*128+64)
+ return sample(x,z)
+end
+local flanks=0
+for x=-6624,-5780,4 do
+ local z=P.draw(x)
+ for dz=-6,6,3 do assert(ground(x,z+dz)==0,"buried mill cut") end
+ if ground(x,z-125)>16 and ground(x,z+125)>16 then flanks+=1 end
+end
+assert(flanks>=70,"lost ravine relief")
+for x=-5765,-5495,4 do
+ for z=-5335,-5095,4 do assert(ground(x,z)==0,"buried mill yard") end
+end
+print("Rust-Maw dry cut",flanks,"cross sections with two raised banks")

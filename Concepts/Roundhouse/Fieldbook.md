@@ -2,6 +2,16 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Rust-Maw
+
+The road from the Roundhouse bends towards the excavator. A dry cut runs through the sandstone on the opposite side. Studio captures from the western rim, the haul road and the entrance follow. The entrance view precedes the final widening of the level mill pad.
+
+![West cut](MillCut.png)
+
+![Haul road](MillDriver.png)
+
+![Mine entrance](MillGround.png)
+
 ## Fort Worth approach and rail profile
 
 The northeastern dashed area is a terrain reservation. The former resort has been removed. See the [district plan](../../docs/TERRAIN-PLAN.md). Earlier city captures below are archived.

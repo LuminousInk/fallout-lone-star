@@ -1,0 +1,17 @@
+{
+  "startMB": 2082,
+  "seconds": 25,
+  "route": "Rust-Maw",
+  "deltaMB": 24,
+  "samples": 105,
+  "frames": 374,
+  "firstCityAt": 6800,
+  "cityLoaded": true,
+  "groundMiss": 0,
+  "p95ms": 69.3,
+  "endMB": 2106,
+  "speed": 88,
+  "peakMB": 2106,
+  "p50ms": 66.7,
+  "ok": true
+}

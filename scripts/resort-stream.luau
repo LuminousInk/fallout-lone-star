@@ -4,11 +4,13 @@ assert(run:IsStudio() and not run:IsRunning() and game.PlaceId==0 and workspace.
 local rs=game.ReplicatedStorage
 local test=game:GetService("StudioTestService")
 local id="_ResortStreaming"
+local mine=false -- Set true for the Rust-Maw haul road.
 local objects={}
 local function add(class,parent,code)
  local inst=Instance.new(class)
  table.insert(objects,inst)
  inst.Name=id
+ inst:SetAttribute("Mine",mine)
  if code then inst.Source=code end
  inst.Parent=parent
 end
@@ -26,7 +28,8 @@ event.OnServerEvent:Connect(function(player,result)
  if result then finish(result) return end
  repeat task.wait(.2) until workspace:GetAttribute("Booted")
  local H=require(game.ReplicatedStorage.Shared.Highways)
- local road=H.mineral()
+ local west=event:GetAttribute("Mine")
+local road=if west then H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations)[8] else H.mineral()
  local duration,speed=25,88
  local start=road.d-duration*speed
  local function position(t)
@@ -58,9 +61,10 @@ local event=game.ReplicatedStorage:WaitForChild("_ResortStreaming")
 local run=game:GetService("RunService")
 local stats=game:GetService("Stats")
 local H=require(game.ReplicatedStorage.Shared.Highways)
-local road=H.mineral()
+local west=event:GetAttribute("Mine")
+local road=if west then H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations)[8] else H.mineral()
 event.OnClientEvent:Connect(function(now,start,duration,speed)
- local r={ok=false,route="Fort Worth",seconds=duration,speed=speed,samples=0,groundMiss=0,peakMB=0}
+ local r={ok=false,route=if west then "Rust-Maw" else "Fort Worth",seconds=duration,speed=speed,samples=0,groundMiss=0,peakMB=0}
  local frames={}
  local params=RaycastParams.new()
  params.FilterType=Enum.RaycastFilterType.Include
@@ -96,8 +100,8 @@ event.OnClientEvent:Connect(function(now,start,duration,speed)
     r.groundMiss+=1
     r.firstMissAt=r.firstMissAt or math.round(distance)
    end
-   local city=world and world:FindFirstChild("Fort Worth")
-   local bath=city and city:FindFirstChild("PUMP HOUSE")
+   local city=world and world:FindFirstChild(r.route)
+   local bath=city and city:FindFirstChild(if west then "SLAG MILL" else "PUMP HOUSE")
    r.cityLoaded=bath~=nil and bath:FindFirstChildWhichIsA("BasePart",true)~=nil
    if r.cityLoaded and not r.firstCityAt then r.firstCityAt=math.round(distance) end
   end

@@ -2,13 +2,14 @@
 --!nonstrict
 -- Fort Phantom test catchment. Distances are studs. The existing floor
 -- supports the roads, so feather the heightfield to zero at every approach.
-local P={west=-2688,east=6272,north=-6784,south=-3072}
+local P={west=-6656,east=6272,north=-6784,south=-3072}
 local min,max,abs,sqrt,clamp=math.min,math.max,math.abs,math.sqrt,math.clamp
 local function rim(x,z)
  -- Union of the Fort Phantom belt and the narrower Trinity approach.
- local west=min(x-P.west,-128-x,z-P.north,P.south-z)
- local north=min(x-P.west,P.east-x,z-P.north,-4096-z)
- return max(west,north)
+ local west=min(x+2688,-128-x,z-P.north,P.south-z)
+ local north=min(x+2688,P.east-x,z-P.north,-4096-z)
+ local quarry=min(x-P.west,-4608-x,z+6272,-4224-z)
+ return max(west,north,quarry)
 end
 function P.contains(p)
  return rim(p.x,p.z)>p.r*.6
@@ -22,12 +23,40 @@ local function line(lines,x,z,u,v,w)
  if d<.01 then return end
  table.insert(lines,{x=x,z=z,u=u,v=v,dx=(u-x)/d,dz=(v-z)/d,d=d,w=w})
 end
+-- Rust-Maw sits on the floor of a cut through sandstone beds. The west
+-- draw is a second way down from the rim to the mill. Its invert stays
+-- at grade through the two higher benches.
+function P.draw(x)
+ local t=math.clamp((-x-5750)/900,0,1)
+ return -5268+119*math.sin(t*6.5)-58*math.sin(t*10.2)
+end
+local function quarry(x,z,fold,fine,grain,broad,crest,gap)
+ local dx,dz=x+5600,z+5200
+ local radius=sqrt(dx*dx*.81+dz*dz*1.14)
+ local bed=abs(z-P.draw(x))
+ local cut=if dx<0 then ease((bed-17)/103) else 1
+ local edge=radius+fold*58+fine*14
+ local step=ease((edge-252)/51)*26+ease((edge-394)/48)*31+ease((edge-610)/72)*38
+ local talus=17*ease((edge-194)/232)*(1-ease((edge-399)/188))
+ local spur=ease((-dx+dz*.38+135)/520)
+ local bench=step*(.39+spur*.58)+talus+crest*.55
+ local slope=max(0,bench+fold*11+broad*12+fine*3+grain)
+ local h=slope*cut*ease((radius-220)/56)*ease(gap/79)*ease(rim(x,z)/154)
+ local band=(h+fold*3+fine*2)%27
+ local surface=if bed<23 and dx<0 then 2 elseif h<6 then 1
+  elseif band<4 then 4 elseif band<9 then 5 elseif band>24 then 2 else 6
+ return h,surface
+end
 function P.prepare(plan)
  local lines,peaks={},{}
  -- Leave the new radar court level. Taper into the gullies beyond its fence.
  local site=plan.fort
  line(lines,site.x-105,site.z-97,site.x+90,site.z-97,66)
  line(lines,site.x,site.z-80,site.x,site.z+8,80)
+ for i=2,#plan.wash do
+  local a,b=plan.wash[i-1],plan.wash[i]
+  line(lines,a.x,a.z,b.x,b.z,max(a.width,b.width)/2+12)
+ end
  for _,a in plan.mineral.parts do
   line(lines,a.x,a.z,a.u,a.v,a.w/2+8)
  end
@@ -106,6 +135,7 @@ function P.prepare(plan)
     local fan=ease((1.26-radius)/1.13)
     crest=max(crest,p.h*(fan*.62+shelf*.38))
    end
+   if x< -4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)
    -- The divide drops east into branching prairie gullies. Keep a
    -- saddle towards Wattz and open out to low terraces in the east.
