@@ -227,6 +227,10 @@ local function driveable(model)
 	end
 end
 local placed = {}
+local function finishMotel(model, g, base, w, d, h, offset)
+	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
+	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
+end
 local function buildNear(x, z)
 	copper.visit(root, ground, tile, x, z, rewardOre)
 	for index, source in compounds do
@@ -248,7 +252,7 @@ local function buildNear(x, z)
 				end
 			end
 			local landmark = require(source)(root, ground, site, surveys[index])
-			kit(landmark, ground, site, surveys[index], task.wait)
+			kit(landmark, ground, site, surveys[index], task.wait, finishMotel)
 			if index == 7 then
 				require(script.Parent.Valet)(landmark, ground, site)
 			end

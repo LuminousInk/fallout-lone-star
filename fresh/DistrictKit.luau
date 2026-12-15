@@ -13,7 +13,7 @@ local schemes = {
 	wattz = { rgb(142, 130, 105), rgb(52, 97, 105), rgb(181, 161, 116) },
 	perdido = { rgb(125, 105, 85), rgb(158, 80, 37), rgb(155, 148, 122) },
 }
-return function(root, g, site, entries, yieldWork)
+return function(root, g, site, entries, yieldWork, finishMotel)
 	local paint = schemes[site.key]
 	-- Historic damage changes the architecture, never the ground under a building.
 	local scar = ({
@@ -442,11 +442,31 @@ return function(root, g, site, entries, yieldWork)
 					for _, xx in { startX, endX } do
 						part("Stanchion", xx, level + 1.5, back + 7, 0.65, 3, 0.65, tar, iron, true)
 					end
+					if finishMotel then
+						finishMotel(building, g, base, w, d, h, x)
+					end
 					part("Parapet", 0, level + 3, front + 7.4, w, 0.6, 0.6, tar, iron, true)
 					for i = 1, math.floor(w / 13) do
 						local xx = (i - 0.5) * w / math.floor(w / 13) - half
 						if math.abs(xx) > door / 2 + 2.5 then
 							part("Room", xx, level + 4, front + 0.2, 5, 7, 0.44, accent, wood)
+							part("Room transom", xx, level + 8.1, front + 0.28, 5, 1, 0.36, tar, iron)
+							part("Handle", xx + 1.85, level + 3.8, front + 0.54, 0.38, 0.86, 0.26, cream, iron)
+							local plaque =
+								part("Room number", xx, level + 5.8, front + 0.5, 1.86, 0.84, 0.15, tar, iron)
+							local sign = Instance.new("SurfaceGui")
+							sign.Face = Enum.NormalId.Back
+							sign.CanvasSize = Vector2.new(128, 58)
+							sign.MaxDistance = 110
+							sign.Parent = plaque
+							local glyph = Instance.new("TextLabel")
+							glyph.BackgroundTransparency = 1
+							glyph.TextColor3 = cream
+							glyph.Font = Enum.Font.Highway
+							glyph.TextScaled = true
+							glyph.Size = UDim2.fromScale(1, 1)
+							glyph.Text = tostring(200 + i)
+							glyph.Parent = sign
 						end
 						part("Rail", xx, level + 1.5, front + 7.4, 0.5, 3, 0.5, tar, iron)
 					end
