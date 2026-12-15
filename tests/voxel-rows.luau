@@ -18,7 +18,7 @@ function terrain:WriteVoxels(region,step,materials,fill)
  tiles+=1
  local a,b=region.a,region.b
  assert(step==4 and a.y==-8 and b.x-a.x==128 and b.z-a.z==128)
- if tiles%37~=1 and b.y<265 then return end
+ if a.z<P.field.north and tiles%37~=1 and b.y<265 then return end
  checked+=1
  local sample=(if a.x>=P.resort.west then east else north)(a.x+64,a.z+64)
  for i=1,32 do

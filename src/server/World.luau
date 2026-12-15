@@ -2127,7 +2127,9 @@ local function backcountry(root,plan)
  if not editPreview then
   pilot=require(script.Parent.Phantom)
   pilot.write(workspace.Terrain,plan)
-  workspace:SetAttribute("PhantomBounds",Rect.new(pilot.west,pilot.north,pilot.east,pilot.south))
+  workspace:SetAttribute("PhantomBounds",Rect.new(pilot.west,pilot.north,pilot.east,pilot.northSouth))
+  local f=pilot.field
+  workspace:SetAttribute("WebbBounds",Rect.new(f.west,f.north,f.east,f.south))
   local survey={lots={},ridges={}}
   for _,p in plan.stops do
    table.insert(survey.lots,{math.round(p.x),math.round(p.z),math.round(p.ax),math.round(p.az)})

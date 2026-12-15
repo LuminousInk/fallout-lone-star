@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 18:06 · Webb prairie and west ridge
+
+[Matched views](Concepts/Roundhouse/Fieldbook.md#webb-airfield). Added a 2,048-stud square of native terrain around Webb. A winding dry channel crosses the eastern pasture. The initial approach left the hangars against a flat horizon. The revised western ridge has two shoulders and a low notch. The runway apron edge still needs blending. Reduced repeated distance calculations for road clearance and kept the new client terrain checks within a separate rectangle around Webb. The terrain review flagged the outlying hangar, which is inside the protected level pad.
+
+The native count reached 122 ridges. All 76 drives, 41,091 county probes including 3,233 airfield samples, 3,432 outer yard probes, nine locker rooms and three ford checks passed. The dense voxel comparison matched 5,870,592 cells, including every Webb tile. Native generation took 10.73 seconds in the last run. [Webb streaming](reports/roundhouse-webb-stream.json) loaded Hangar C with no ground misses in 106 samples. Peak voxel memory was 8.04 MB. Whole Studio client peak was 2,266 MB, with median frame time 66.7 ms and p95 70.3 ms. The local voxel test ran concurrently. Next connect San Saba and Webb through the remaining gap, with transitions across the current patch boundaries and full protection for the wash.
+
 ### 17:38 · San Saba limestone bluff
 
 [Private Studio views](Concepts/Roundhouse/Fieldbook.md#san-saba-bluff). Native terrain now includes 108 ridges. The new patch wraps a dry tributary around a limestone bluff and leaves a saddle west of the mission. The first survey exposed 132 original yard approaches above the 0.14-stud grade tolerance in absolute value. Recessed the sand below the outer road courses and supported them on level beds following the authored paths. After moving the bed start back from 400 to 235 studs along each route, all 3,432 outer yard probes passed at the original tolerance. The 34,894 other ground probes, all three ford checks, 800 mission pad points, nine dungeon rooms, dock checks and 76 drives passed. The offline dense comparison matched 2,131,968 cells across 85 tiles.

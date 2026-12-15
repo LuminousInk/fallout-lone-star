@@ -168,7 +168,7 @@ function County.plan(locations)
   end
   if cut then table.remove(ridges,i) end
  end
- return {mission=locations[2],divide=Highways.divide(roads),fort=locations[6],mineral=mineral,roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,
+ return {webb=locations[4],mission=locations[2],divide=Highways.divide(roads),fort=locations[6],mineral=mineral,roads=roads,segments=segments,stops=stops,ridges=ridges,wash=wash,
   signs=Highways.directions(roads),banks=banks,fords=fords,excursions=Highways.excursions(roads)}
 end
 return County

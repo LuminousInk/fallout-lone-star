@@ -47,6 +47,7 @@ while not surveyData do
  surveyData=workspace:GetAttribute("CountySurvey")
 end
 local survey=game:GetService("HttpService"):JSONDecode(surveyData)
+local field=workspace:GetAttribute("WebbBounds")
 local bounds=workspace:GetAttribute("PhantomBounds")
 local terrainOnly=RaycastParams.new()
 terrainOnly.FilterType=Enum.RaycastFilterType.Include
@@ -179,7 +180,8 @@ local function cell(a,b,id)
   local x,z=x0+n(0,span),z0+n(0,span)
   if not clear(id,x,z) then continue end
   local y=0
-  if (x>6272 and x<7936 and z> -7936 and z< -6272) or bounds and x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y then
+  if (x>6272 and x<7936 and z> -7936 and z< -6272) or bounds and (x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y)
+   or (field and x>field.Min.X and x<field.Max.X and z>field.Min.Y and z<field.Max.Y) then
    local hit=workspace:Raycast(V(x,300,z),V(0,-301,0),terrainOnly)
    if hit and hit.Normal.Y<.86 then continue end
    if hit then y=hit.Position.Y-.18 end

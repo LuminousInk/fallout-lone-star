@@ -1,16 +1,19 @@
 --!native
 --!nonstrict
--- Fort Phantom test catchment. Distances are studs. The existing floor
+-- Northern divide and western districts. Distances are studs. The existing floor
 -- supports the roads, so feather the heightfield to zero at every approach.
-local P={west=-6656,east=6272,north=-6784,south=-512}
+local P={west=-6656,east=6272,north=-6784,south=3328}
 local min,max,abs,sqrt,clamp=math.min,math.max,math.abs,math.sqrt,math.clamp
+P.field={west=P.west,east=-4608,north=1280,south=P.south}
+P.northSouth=-512
 local function rim(x,z)
  -- Union of the Fort Phantom belt and the narrower Trinity approach.
  local west=min(x+2688,-128-x,z-P.north,-3072-z)
  local north=min(x+2688,P.east-x,z-P.north,-4096-z)
  local quarry=min(x-P.west,-2304-x,z+6272,-4224-z)
- local mission=min(x+4992,-2688-x,z+3072,P.south-z)
- return max(west,north,quarry,mission)
+ local mission=min(x+4992,-2688-x,z+3072,P.northSouth-z)
+ local field=min(x-P.field.west,P.field.east-x,z-P.field.north,P.field.south-z)
+ return max(west,north,quarry,mission,field)
 end
 function P.contains(p)
  return rim(p.x,p.z)>p.r*.6
@@ -70,9 +73,37 @@ local function breaks(x,z,gap,crest,broad,fold,fine,grain)
   elseif channel<70 then 7 elseif h<18 then 3 elseif ledge<4 then 5 else 6
  return h,m
 end
+-- Two low prairie ridges enclose the airfield. A winding runoff swale
+-- descends past the east fence, leaving views to the old control tower.
+function P.swale(z)
+ return -5420+94*math.sin(z/170)+37*math.sin(z/71)
+end
+local function pasture(x,z,gap,crest,broad,fold,fine,grain)
+ local creek=abs(x-P.swale(z))
+ local waterway=ease((creek-14)/85)
+ local terrace=ease((abs(z-2400+fold*157)-335)/115)
+ local hummock=abs(math.noise(x/147,z/106,5.47)+fine*.22)
+ local rise=max(0,11+broad*20+fold*7+fine*2+grain+crest*.71)
+ -- A notch and a lower saddle split the western limestone scarp. Keep
+ -- its tallest face beyond the hangars, visible across the runway.
+ local scarp=-x-6300+fold*50+fine*14+math.sin(z/84)*47
+ local notch=ease((abs(z-2310+fold*45)-24)/119)
+ local cap=ease((scarp-30)/91)*60+ease((scarp-136)/43)*34
+ local lee=cap*(.09+.91*notch)*ease((850-abs(z-2450))/315)
+ local h=(rise+terrace*(22+hummock*21)+lee)*waterway*ease(rim(x,z)/141)*ease(gap/(65+fold*23))
+ if lee>18 and h>21 then
+  local band=(h+fold*7+fine*3)%21
+  return h,if band<4 then 4 elseif band<8 then 7 else 6
+ end
+ local m=if h<4 then 1 elseif creek<78 then 7 elseif h<14+fine*9 then 3
+  elseif terrace>.4 and (h+fine*6)%20<6 then 4 elseif fold>.23 then 5 else 6
+ return h,m
+end
 function P.prepare(plan)
  local lines,peaks={},{}
  -- Leave the new radar court level. Taper into the gullies beyond its fence.
+ local field=plan.webb
+ line(lines,field.x-222,field.z-9,field.x+60,field.z-9,141)
  local mission=plan.mission
  line(lines,mission.x,mission.z-82,mission.x,mission.z+10,103)
  local site=plan.fort
@@ -119,6 +150,11 @@ function P.prepare(plan)
   local pad=160+a.w
   for i=math.floor((min(a.x,a.u)-pad)/128),math.floor((max(a.x,a.u)+pad)/128) do
    for j=math.floor((min(a.z,a.v)-pad)/128),math.floor((max(a.z,a.v)+pad)/128) do
+    -- Discard distant diagonal segments once per tile. The farthest
+    -- corner is 90.51 studs from center. At 80 studs relief is unmasked.
+    local dx,dz=128*i+64-a.x,128*j+64-a.z
+    local along=clamp(dx*a.dx+dz*a.dz,0,a.d)
+    if (dx-a.dx*along)^2+(dz-a.dz*along)^2>(a.w+171)^2 then continue end
     local key=i*256+j
     local bucket=buckets[key]
     if not bucket then bucket={} buckets[key]=bucket end
@@ -139,9 +175,10 @@ function P.prepare(plan)
    for _,a in corridors do
     local dx,dz=x-a.x,z-a.z
     local t=clamp(dx*a.dx+dz*a.dz,0,a.d)
-    gap=min(gap,sqrt((dx-a.dx*t)^2+(dz-a.dz*t)^2)-a.w)
+    local d2=(dx-a.dx*t)^2+(dz-a.dz*t)^2
+    if d2<=a.w*a.w then return 0,0 end
+    if d2<(gap+a.w)^2 then gap=sqrt(d2)-a.w end
    end
-   if gap<=0 then return 0,0 end
    local noise=math.noise
    local broad=noise(x/252,z/290,5.31)
    local fold=noise(x/85,z/97,3.1)
@@ -162,6 +199,7 @@ function P.prepare(plan)
     local fan=ease((1.26-radius)/1.13)
     crest=max(crest,p.h*(fan*.62+shelf*.38))
    end
+   if z>=1280 then return pasture(x,z,gap,crest,broad,fold,fine,grain) end
    if z>=-3072 then return breaks(x,z,gap,crest,broad,fold,fine,grain) end
    if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)

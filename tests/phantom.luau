@@ -73,3 +73,21 @@ for _,ford in plan.fords do
  end
 end
 print("San Saba",highest,"bluff height, mission pad and three ford checks passed")
+local airfield=plan.webb
+for x=-235,65,4 do
+ for z=-135,125,4 do
+  assert(ground(airfield.x+x,airfield.z+z)==0,"airfield or hangar buried")
+ end
+end
+local banks=0
+for z=1300,3310,4 do
+ local x=P.swale(z)
+ for dx=-6,6,3 do assert(ground(x+dx,z)==0,"Webb swale") end
+ if ground(x-110,z)>6 and ground(x+110,z)>6 then banks+=1 end
+end
+assert(banks>100,"lost Webb pasture shoulders")
+print("Webb",banks,"enclosed swale samples, level apron")
+local left,right=ground(-6480,2130),ground(-6480,2530)
+local saddle=ground(-6480,2310)
+print("Webb west scarp",left,saddle,right)
+assert(math.min(left,right)>saddle+25,"western notch obscured")

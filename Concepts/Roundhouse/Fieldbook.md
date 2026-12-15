@@ -2,6 +2,15 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Webb Airfield
+
+The first prairie pass left a flat horizon behind the runway. In the second pass two limestone shoulders frame the airfield. Look for the low notch beyond the hangars when approaching from the east. Both pairs use the same Studio camera positions.
+
+| First prairie pass | Western ridge and saddle |
+|---|---|
+| ![Road approach](WebbApproach.png) | ![Road approach with notch](WebbNotch.png) |
+| ![First aerial](WebbPrairie.png) | ![Aerial with ridge](WebbRim.png) |
+
 ## San Saba bluff
 
 The mission sits east of the limestone rim. Its bell tower comes into view above the buried cobbles before the fork towards Webb and Rust-Maw. A dry channel winds along the other side of the bluff. These are private Studio captures.

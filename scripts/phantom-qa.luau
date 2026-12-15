@@ -3,6 +3,7 @@ assert(game.PlaceId==0 and game.RunService:IsStudio() and game.RunService:IsServ
 local shared=game.ReplicatedStorage.Shared
 local H=require(shared.Highways)
 local routes=H.routes(require(shared.Catalog).locations)
+local field=workspace:GetAttribute("WebbBounds")
 local bounds=workspace:GetAttribute("PhantomBounds")
 local terrain=workspace.Terrain
 local report={samples=0,exits=0,raised=0,crossings=0,blocked=0,maxGradeHeight=-100,
@@ -28,7 +29,8 @@ for t=0,resort.d,5 do
  end
 end
 local function inside(x,z)
- return x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y
+ return (x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y)
+   or (field and x>field.Min.X and x<field.Max.X and z>field.Min.Y and z<field.Max.Y)
 end
 -- Expansion of the western survey rectangle now crosses the original
 -- 2048-stud native yard. Track its own sand skin separately from the
@@ -85,6 +87,15 @@ for z=-3000,-1130,4 do
  local x=native.arroyo(z)
  check(x,z)
 end
+local webb=require(shared.Catalog).locations[4]
+report.webbSamples=0
+for x=-235,65,5 do
+ for z=-135,125,5 do
+  check(webb.x+x,webb.z+z)
+  report.webbSamples+=1
+ end
+end
+for z=1300,3310,5 do check(native.swale(z),z) end
 local previous=0
 report.mineRise=0
 for x=-6640,-5752,4 do
