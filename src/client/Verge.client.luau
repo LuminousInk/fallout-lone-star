@@ -124,7 +124,7 @@ end
 -- Large server floor slabs can stream out before the distant heights.
 -- Leave the central terrain and the full mine opening unobstructed.
 local function underlay(x,z,u,v)
- part(root,F((x+u)*.5,-1.8,(z+v)*.5),V(u-x,.5,v-z),rgb(163,121,88),M.Sand)
+ part(root,F((x+u)*.5,-1.8,(z+v)*.5),V(u-x,.5,v-z),rgb(168,146,118),M.Sand)
 end
 local shaft=C.locations[7]
 local sx,sz=shaft.x-36,shaft.z+18

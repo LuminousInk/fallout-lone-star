@@ -2,6 +2,18 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Rock beds and road shoulders
+
+The December 14 evening comparison uses the same private Studio camera positions. The strata now run through the face of each cliff. The pale seam is still too regular in the aerial view. The crater floor and road bend have more visible shadow detail.
+
+| Initial crater | Revised rock beds |
+|---|---|
+| ![Original rim](RimImpact.png) | ![Rim in shadow](RimLayers.png) |
+| ![Original basin](CraterImpact.png) | ![Basin from above](CraterLayers.png) |
+| ![Original bend](BendImpact.png) | ![New shoulder](BendLayers.png) |
+| ![Original side road](ScrapyardImpact.png) | ![Side road at distance](ScrapyardLayers.png) |
+| ![Original east face](MesaImpact.png) | ![Eastern rock bands](MesaLayers.png) |
+
 ## Western impact basin
 
 The December 14 evening pilot covers 1,536 × 1,280 studs west of the Roundhouse. These screenshots come from private Studio play. The black floor is basalt. The eastern and northwestern breaks in the rim lead back out.

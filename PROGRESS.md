@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 20:05 · Western cliff strata
+
+[Five camera comparisons](Concepts/Roundhouse/Fieldbook.md) show the new dipping beds, lighter shoulder gravel and improved shadow detail. Ground geometry and county survey are unchanged. Replaced an unsupported terrain pebble color override after private Studio testing caught a startup failure. The pale band still needs irregular breaks where gullies cut across the rim.
+
+All 76 automated drives and 46,197 grade probes passed. Both crater exits stayed below 0.61 grade. The [46-second traversal](reports/roundhouse-layers-stream.json) recorded zero misses across 192 samples, 11.52 MB terrain peak, 2,373 MB client peak and 66.7 ms median frame time. Generation took 13.52 seconds in Play and 16.31 seconds on traversal. No proven speedup. Address sampling cost before extending the pilot.
+
 ### 19:49 · Western impact basin
 
 Applied the terrain handoff in a 1,536 × 1,280 stud area along the western road. [Seven Studio captures](Concepts/Roundhouse/Fieldbook.md) show the new saddle, layered faces, cattle pen entrance and 212-stud impact bowl. Rebuilt the county survey and private preview. Reduced preview objects by 1,546. Kept the cobblestones, authored routes and day cycle. Used native materials and the existing private Studio pipeline. No new external assets or buildings.

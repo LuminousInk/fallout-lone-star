@@ -164,7 +164,7 @@ local function westRelief(x,z,h,m,gap,broad,fold,fine,grain)
  h=max(0,h+(target-h)*mask)
  if mask>.12 then
   if ash then m=8
-  elseif r<1.13 then m=if r<.87 then 7 else 5
+  elseif r<1.13 then m=if r<.87 then 7 else 6
   elseif rise>37 then m=if f<4+fine*2 then 4 else 6
   else m=if fan+grain*.45>.17 then 1 elseif rib>1.18 then 2 else 3 end
  end
@@ -344,7 +344,7 @@ end
 local function write(terrain,bounds,tile,name)
  local V=Vector3.new
  local M=Enum.Material
- local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone,M.Slate,M.Basalt}
+ local palette={M.Sand,M.Mud,M.Ground,M.Limestone,M.Rock,M.Sandstone,M.Slate,M.Basalt}
  local peak,filled=0,0
  local sampleSeconds,packSeconds,writeSeconds,tiles=0,0,0,0
  -- WriteVoxels copies numeric values before returning. Unmodified
@@ -377,20 +377,23 @@ local function write(terrain,bounds,tile,name)
     low[i]=lo/4-.56 high[i]=hi/4-.56 top=max(top,hi)
    end
    local b=west.bounds
-   if x>=b[1] and x<b[3] and z>=b[2] and z<b[4] then
+   local layered=x>=b[1] and x<b[3] and z>=b[2] and z<b[4]
+   if layered then
     detailed+=1
     -- Reuse voxel heights for slope. One-sided derivatives at the
     -- perimeter avoid sampling a neighbor with this tile's road mask.
     for i=1,32 do
-     local l,r=max(1,i-1),min(32,i+1)
+     local l,r=max(1,i-2),min(32,i+2)
      for k=1,32 do
       if heights[i][k]<1 or colors[i][k]==M.Basalt then continue end
-      local a,d=max(1,k-1),min(32,k+1)
+      local a,d=max(1,k-2),min(32,k+2)
       local sx=(heights[r][k]-heights[l][k])/(r-l)
       local sz=(heights[i][d]-heights[i][a])/(d-a)
       local grade=sx*sx+sz*sz
       if grade>1.15^2 then colors[i][k]=M.Sandstone
-      elseif grade>.55^2 then colors[i][k]=M.Slate end
+      elseif grade>.55^2 then
+       colors[i][k]=if heights[i][k]<10 then M.Slate else M.Sandstone
+      end
      end
     end
    end
@@ -417,7 +420,18 @@ local function write(terrain,bounds,tile,name)
       local d=row[k]-y+1
       if d>0 then
        fill[k]=min(1,d)
-       if d<1.9 then material[k]=col[k] end
+       if d<1.9 then
+        local surface=col[k]
+        if layered and (surface==M.Sandstone or surface==M.Limestone) then
+         -- Dip these beds northeast in world space. Continue each seam
+         -- through the exposed face instead of painting a column solid.
+         local level=y+(x+i*4)/236-(z+k*4)/184
+         local seam=level%19
+         surface=if seam<1.6 then M.Ground elseif seam>16.6 then M.Slate
+          elseif seam>8 and seam<10 then M.Mud else M.Sandstone
+        end
+        material[k]=surface
+       end
       end
      end
      a[y+2]=material b[y+2]=fill

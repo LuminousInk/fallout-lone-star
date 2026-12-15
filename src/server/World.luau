@@ -118,7 +118,7 @@ local function ambience()
 	l.ShadowSoftness=.25
 	l.GeographicLatitude=32
 	l.Ambient=C(58,50,44)
-	l.OutdoorAmbient=C(115,98,82)
+	l.OutdoorAmbient=C(142,127,110)
 	l.Brightness=2.8
 	l.ColorShift_Top=C(255,227,189)
 	l.ColorShift_Bottom=C(90,57,35)
@@ -135,7 +135,7 @@ local function ambience()
 	effect("Atmosphere",l,{Density=.36,Offset=.18,Color=C(196,164,128),Decay=C(142,110,82),Glare=.45,Haze=2.2})
 	effect("SunRaysEffect",l,{Intensity=.059,Spread=.67})
 	effect("BloomEffect",l,{Intensity=.26,Threshold=1.48,Size=19})
-	effect("ColorCorrectionEffect",l,{Contrast=.16,Saturation=-.22,TintColor=C(255,242,224)})
+	effect("ColorCorrectionEffect",l,{Contrast=.085,Saturation=-.22,TintColor=C(255,242,224)})
 	effect("Clouds",workspace.Terrain,{Cover=.62,Density=.45,Color=C(205,182,155)})
 	workspace.GlobalWind=V(14,0,3)
 end
@@ -198,7 +198,7 @@ end
 local function escarpment()
  local terrain=workspace.Terrain
  terrain:SetMaterialColor(M.Limestone,C(155,137,110))
- terrain:SetMaterialColor(M.Basalt,C(52,50,48))
+ terrain:SetMaterialColor(M.Basalt,C(68,62,57))
  local function fade(x)
   x=math.clamp(x,0,1)
   return x*x*(3-2*x)
@@ -299,7 +299,7 @@ local function mapFloor(root,plan)
 	t:SetMaterialColor(M.Sandstone,C(138,104,82))
 	t:SetMaterialColor(M.Ground,C(122,108,92))
 	t:SetMaterialColor(M.Rock,C(122,86,70))
-	t:SetMaterialColor(M.Slate,C(104,96,88))
+	t:SetMaterialColor(M.Slate,C(116,103,90))
 	t:SetMaterialColor(M.Mud,C(131,94,66))
 	t:FillBlock(F(0,-14,0),V(2048,28,2048),M.Sandstone)
 	for x0=-256,192,64 do
@@ -676,7 +676,7 @@ local function countyRoads(root,plan)
    -- A single lower course runs under the cobbles and clears the wash.
    local width=6+2.4*math.sin(s.t/77+i)
    local shoulder=shape(m,cf*F(1.56*math.sin(s.t/94),.038+.003*(j%2),0),
-    V(s.w+width,.07,s.d+6),if i==15 then C(161,137,110) elseif s.w==17 then dust else C(126,106,84),M.Pebble)
+    V(s.w+width,.07,s.d+6),if s.w==17 then C(164,140,114) else C(156,131,105),M.Pebble)
    shoulder.CastShadow=false
    local prev=r.parts[j-1]
    if prev and j%2==0 then
