@@ -41,14 +41,11 @@ for _, p in yard:GetDescendants() do
 end
 for _, r in scene.home do
 	if r[6] == "building" or r[6] == "solid" then
-		table.insert(
-			walls,
-			{
-				rb.CFrame.new(r[2], 0, r[3]) * rb.CFrame.Angles(0, math.rad(r[4]), 0),
-				bank[r[1]]:GetAttribute("Span") * r[5],
-				r[1],
-			}
-		)
+		table.insert(walls, {
+			rb.CFrame.new(r[2], 0, r[3]) * rb.CFrame.Angles(0, math.rad(r[4]), 0),
+			bank[r[1]]:GetAttribute("Span") * r[5],
+			r[1],
+		})
 	end
 end
 assert(cars == 6 and boxes == 12)
@@ -97,17 +94,28 @@ local walk = lookout.Catwalk
 local deck = lookout["Lookout deck"]
 assert(walk.CanCollide and deck.CanCollide and math.abs(deck.CFrame.Position.Y - walk.CFrame.Position.Y) < 0.01)
 assert(walk.CFrame.Position.X + walk.Size.X / 2 >= deck.CFrame.Position.X - deck.Size.Y / 2)
+local rail = yard["Rail network"]
+assert(rail:FindFirstChild("Ore spur") and rail:FindFirstChild("Repair spur"))
+for _, bay in bays do
+	assert(bay.Header.CFrame.Position.Y - bay.Header.Size.Y / 2 > 39, "Low lintel")
+end
+local line = require("../fresh/Mainline")
 local spans = {}
-for _, p in yard["Rail network"]:GetChildren() do
-	if p.Name == "Ballast" then
-		assert(p.CFrame.Position.Z > -224, "Rail behind shed")
-		if math.abs(p.CFrame.Position.X) > 600 then
-			assert(math.abs(p.CFrame.LookVector.Y) < 0.0501, "Excess mainline grade")
-			spans[math.floor(p.CFrame.Position.X / 16)] = true
-		end
+for _, p in rail:GetChildren() do
+	if p.Name ~= "Ballast" then
+		continue
+	end
+	local pos = p.CFrame.Position
+	assert(pos.Z > -224, "Rail behind shed")
+	local i = math.floor(pos.X / 16)
+	local offset = (line(i * 16) + line((i + 1) * 16)) / 2 - pos.Z
+	if math.abs(pos.X - (i * 16 + 8)) < 0.05 and (math.abs(offset) < 0.05 or math.abs(offset - 21) < 0.05) then
+		assert(math.abs(p.CFrame.LookVector.Y) < 0.0501, "Excess mainline grade")
+		spans[i] = spans[i] or {}
+		spans[i][math.round(offset)] = true
 	end
 end
-for i = 38, 511 do
-	assert(spans[i] and spans[-i - 1], "Missing mainline span")
+for i = -512, 511 do
+	assert(spans[i] and spans[i][0] and spans[i][21], "Missing double track at " .. i * 16)
 end
-print("Mainline reaches both edges, crane deck connected")
+print("2 x 1024 through spans, 2 stub sidings, raised headers and lookout checked")

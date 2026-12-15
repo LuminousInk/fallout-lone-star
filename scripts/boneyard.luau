@@ -84,35 +84,43 @@ end
 local function surface(x, z)
 	return V(x, land(x, z) + 0.56, z)
 end
--- The three receiving tracks converge into a single cross-county main.
+-- A passing siding peels off the north main at unequal distances from the yard.
 local function lead(x, z)
-	local d = math.abs(x)
-	local t = math.clamp((d - 242) / 190, 0, 1)
-	local gap = (254 - z) * (1 - t * t * (3 - 2 * t))
 	local offset = mainline(x)
-	return surface(x, offset - gap)
+	if z == 207 then
+		local t = math.clamp((math.abs(x) - 200) / (if x < 0 then 264 else 168), 0, 1)
+		local gap = (26 + 5 * math.sin(x / 70)) * (1 - t * t * (3 - 2 * t))
+		return surface(x, offset - 21 - gap)
+	end
+	return surface(x, offset + z - 254)
 end
 -- Max 5% ruling grade. Carry the deck over low ground without modifying voxels.
-local grade = {}
-for x = -8192, 8192, 16 do
-	local p = lead(x, 254)
-	grade[x] = math.max(p.Y, (grade[x - 16] or -math.huge) - 0.8)
-end
-for x = 8176, -8192, -16 do
-	grade[x] = math.max(grade[x], grade[x + 16] - 0.8)
+local grades = {}
+for _, z in { 254, 233 } do
+	local grade = {}
+	for x = -8192, 8192, 16 do
+		grade[x] = math.max(lead(x, z).Y, (grade[x - 16] or -math.huge) - 0.8)
+	end
+	for x = 8176, -8192, -16 do
+		grade[x] = math.max(grade[x], grade[x + 16] - 0.8)
+	end
+	grades[z] = grade
 end
 local function station(x, z)
 	local p = lead(x, z)
-	if z ~= 254 or math.abs(x) < 432 then
+	if z == 207 then
 		return p
 	end
-	return V(x, grade[x], p.Z)
+	return V(x, grades[z][x], p.Z)
 end
 for _, z in { 254, 233, 207 } do
-	local stop = if z == 254 then 8192 else 432
-	for x = -stop, stop - 16, 16 do
+	local first, last = -8192, 8192
+	if z == 207 then
+		first, last = -464, 368
+	end
+	for x = first, last - 16, 16 do
 		local a, b = station(x, z), station(x + 16, z)
-		if z == 254 and math.abs(x) >= 432 then
+		if z ~= 207 then
 			local gap = a.Y - lead(x, z).Y
 			if gap > 1 then
 				part(rail, "Trestle", F(x, a.Y - gap / 2 - 0.68, a.Z), 2.6, gap + 1.2, 8, "stone", true)
@@ -239,8 +247,8 @@ for i = 1, 9 do
 	spoke(deg, 222)
 	part(bay, "Floor", at(168, -1.67), 26, 3.25, 110, "stone", true)
 	part(bay, "Rear apron", at(184, -1.81), 39.4, 3.4, 78, "stone", true)
-	part(bay, "Rear wall", at(222, 17), 39.25, 34, 2, "clay", true)
-	for k, s in { { 113, 143, 33 }, { 143, 179, 41 }, { 179, 223, 35 } } do
+	part(bay, "Rear wall", at(222, 20), 39.25, 40, 2, "clay", true)
+	for k, s in { { 113, 143, 39 }, { 143, 179, 47 }, { 179, 223, 41 } } do
 		local near, far, y = unpack(s)
 		local w = far * 0.175 + 1
 		local roof = at((near + far) / 2, y + 0.04 * (i % 2))
@@ -252,28 +260,28 @@ for i = 1, 9 do
 		end
 	end
 	for _, r in { 143, 179 } do
-		part(bay, "Clerestory", at(r, 37.6), r * 0.176, 6.7, 1.5, "iron", true)
+		part(bay, "Clerestory", at(r, 43.6), r * 0.176, 6.7, 1.5, "iron", true)
 		part(bay, "Glass", at(r - 0.83, 37.7), r * 0.152, 3.6, 0.27, "shell")
 	end
-	part(bay, "Header", at(113, 29.8), 20.1, 3.8, 2.3, "clay", true)
+	part(bay, "Header", at(113, 35.8), 20.1, 3.8, 2.3, "clay", true)
 	for _, s in { -1, 1 } do
-		part(bay, "Haunch", at(113, 26.55) * F(7.3 * s, 0, 0) * A(0, 0, -s * 0.73), 6, 2.4, 2.1, "rust", true)
+		part(bay, "Haunch", at(113, 32.55) * F(7.3 * s, 0, 0) * A(0, 0, -s * 0.73), 6, 2.4, 2.1, "rust", true)
 	end
-	part(bay, "Keystone", at(111.65, 29.7), 3.7, 3, 0.65, if i == 5 then "ochre" else "bone")
+	part(bay, "Keystone", at(111.65, 35.7), 3.7, 3, 0.65, if i == 5 then "ochre" else "bone")
 	if i == 2 or i == 7 then
-		car(bay, "Boxcar", ray(deg, 144), "box", if i == 2 then "clay" else "pine")
-		car(bay, "Flatbed", ray(deg, 191), "flat", "ochre")
+		car(bay, "Boxcar", ray(deg, if i == 2 then 138 else 194), "box", if i == 2 then "clay" else "pine")
+		car(bay, "Flatbed", ray(deg, if i == 2 then 183 else 144), "flat", "ochre")
 	end
 end
 for i = 0, 9 do
 	local d = -35 + i * 10
 	for _, r in { 114, 144, 179, 220 } do
-		part(fan, "Truss pier", F(0, foundation + 15.4, 0) * polar(d, r), 2.4, 34, 3, "clay", true)
+		part(fan, "Truss pier", F(0, foundation + 18.4, 0) * polar(d, r), 2.4, 40, 3, "clay", true)
 	end
 	if i == 0 or i == 9 then
 		local side = if i == 0 then -1 else 1
-		local g = F(0, foundation + 16, 0) * polar(d, 168)
-		part(fan, "End wall", g, 2, 34, 110, "clay", true)
+		local g = F(0, foundation + 19, 0) * polar(d, 168)
+		part(fan, "End wall", g, 2, 40, 110, "clay", true)
 		for j = -3, 3 do
 			part(fan, "High window", g * F(side * 1.07, 5, 14 * j), 0.4, 12, 8, "iron")
 		end
@@ -436,11 +444,44 @@ local freight = group("East tank sidings", root)
 for i = 0, 2 do
 	local z = -29 - i * 21
 	siding({ surface(62, z * 0.4), surface(119, z), surface(199, z), surface(259 - i * 3, z) })
-	for k = 0, 2 do
-		local x = 138 + k * 43 + i * 2
-		car(freight, "Oil_" .. i .. "_" .. k, ontrack(x, z, 90), "tank", if k == 2 then "shell" else "bone")
+	local oil = { { 143, 186, 229 }, { 211 }, { 158, 201 } }
+	for k, x in oil[i + 1] do
+		car(
+			freight,
+			"Oil_" .. i .. "_" .. k,
+			ontrack(x, z, 90),
+			"tank",
+			if i == 1 then "rust" elseif k == 2 then "shell" else "bone"
+		)
 	end
 end
+-- Two refuge spurs with separate buffer stops. The western spur crosses the field road at grade.
+local function spur(name, points)
+	siding(points)
+	local a, b = points[#points - 1], points[#points]
+	local cf = rb.CFrame.lookAt(b, b + (b - a))
+	part(rail, name, cf * F(0, 2, 0), 10, 3.5, 2, "rust", true)
+	part(rail, "Stop beam", cf * F(0, 3.7, 0), 11, 0.6, 2.2, "ochre")
+	return cf
+end
+local ore = spur(
+	"Ore spur",
+	{ surface(119, -71), surface(148, -82), surface(173, -100), surface(206, -124), surface(265, -144) }
+)
+car(freight, "Hopper tender", ore * F(0, 0, 30), "box", "clay")
+local repair = spur(
+	"Repair spur",
+	{
+		surface(-226, 58.5),
+		surface(-251, 54),
+		surface(-270, 38),
+		surface(-277, 14),
+		surface(-278, -41),
+		surface(-286, -138),
+	}
+)
+car(freight, "Stripped wagon", repair * F(0, 0, 28), "flat", "iron")
+car(freight, "Repair van", repair * F(0, 0, 78), "box", "pine")
 -- A ladder of turnouts connects the outbound tank tracks to the through route.
 siding({
 	surface(253, -71),
@@ -450,38 +491,109 @@ siding({
 	surface(411, -32),
 	surface(429, 32),
 	surface(454, 96),
-	surface(487, 139),
-	surface(532, 165),
-	station(576, 254),
+	surface(487, 134),
+	surface(532, 152),
+	station(576, 233),
 })
 siding({ surface(256, -50), surface(284, -66), surface(316, -99) })
 siding({ surface(259, -29), surface(284, -45), surface(304, -86) })
 local south = group("South freight apron", root)
-for i = 0, 3 do
-	local z = 74 + 24 * i
-	siding({ surface(25 + i * 5, 61 - i * 3), surface(86, z), surface(165, z), surface(237 - i * 18, z - 10) })
-	for j = 0, if i >= 2 then 1 else 2 do
-		local x = 95 + j * 42
-		local kind = if i == 0 or i == 2 then "tank" elseif i == 3 then "flat" else "box"
-		car(south, "Freight_" .. i .. "_" .. j, ontrack(x, z, 90), kind, if i % 2 == 0 then "bone" else "rust")
+local cuts = {
+	{ { 25, 61 }, { 86, 74 }, { 170, 74 }, { 247, 60 } },
+	{ { 30, 58 }, { 89, 95 }, { 177, 98 }, { 223, 101 } },
+	{ { 35, 55 }, { 94, 122 }, { 176, 122 }, { 219, 128 } },
+	{ { 40, 52 }, { 85, 146 }, { 165, 146 } },
+}
+for _, cut in cuts do
+	local points = {}
+	for _, v in cut do
+		table.insert(points, surface(v[1], v[2]))
+	end
+	siding(points)
+end
+for i, v in
+	{
+		{ 118, 74, 90, "tank", "bone" },
+		{ 213, 66, 100, "box", "pine" },
+		{ 115, 96, 88, "box", "rust" },
+		{ 158, 97, 88, "flat", "ochre" },
+		{ 201, 100, 86, "box", "slate" },
+		{ 143, 122, 90, "tank", "rust" },
+		{ 88, 146, 90, "flat", "iron" },
+	}
+do
+	car(south, "Freight_" .. i, ontrack(v[1], v[2], v[3]), v[4], v[5])
+end
+siding({ surface(-265, 58), surface(-185, 59), surface(-110, 45), surface(-63, 20) })
+siding({
+	surface(-329, 184),
+	surface(-324, 156),
+	surface(-308, 127),
+	surface(-289, 111),
+	surface(-272, 106),
+	surface(-198, 106),
+	surface(-141, 106),
+	surface(-113, 71),
+	surface(-76, 41),
+})
+-- Leave open rail between stranded strings, with a few wheelsets off the ballast.
+local parked = {
+	{
+		254,
+		{
+			{ -284, "tank" },
+			{ -242, "tank" },
+			{ -200, "box" },
+			{ -98, "flat" },
+			{ 66, "box" },
+			{ 109, "box" },
+			{
+				152,
+				"tank",
+			},
+		},
+	},
+	{
+		233,
+		{
+			{ -181, "box" },
+			{ -138, "flat" },
+			{ -95, "box" },
+			{ -52, "box" },
+			{ 147, "flat" },
+			{ 239, "tank" },
+			{
+				282,
+				"box",
+			},
+		},
+	},
+	{ 207, { { -256, "box" }, { -212, "flat" }, { -92, "tank" }, { 54, "flat" }, { 97, "flat" }, { 185, "box" } } },
+}
+local paints = { "rust", "pine", "ochre", "clay", "shell", "slate" }
+for index, row in parked do
+	local z = row[1]
+	for k, v in row[2] do
+		local x, kind = unpack(v)
+		local at = lead(x, z)
+		local cf = rb.CFrame.lookAt(at, at + lead(x + 10, z) - lead(x - 10, z))
+		car(south, "Stored " .. kind, cf, kind, paints[(k + index * 3) % 6 + 1])
 	end
 end
-siding({ surface(-273, 58), surface(-185, 59), surface(-110, 45), surface(-63, 20) })
-siding({ surface(-272, 106), surface(-198, 106), surface(-141, 106), surface(-113, 71), surface(-76, 41) })
-for i, z in { 254, 233, 207 } do
-	for _, side in { -1, 1 } do
-		for k = 0, 5 do
-			local x = side * (38 + 43 * k)
-			local at = lead(x, z)
-			local cf = rb.CFrame.lookAt(at, at + lead(x + 10, z) - lead(x - 10, z))
-			local kind = if i == 3 then "flat" elseif i == 2 and k % 2 == 0 then "tank" else "box"
-			local paint = { "rust", "pine", "ochre", "clay", "shell", "slate" }
-			car(south, "Stored " .. kind, cf, kind, paint[(k + 3 * i + side) % 6 + 1])
-		end
-	end
-end
-for _, side in { -1, 1 } do
-	siding({ surface(side * 165, 144), surface(side * 237, 150), surface(side * 308, 171), lead(side * 368, 207) })
+siding({
+	surface(-165, 144),
+	surface(-224, 148),
+	surface(-275, 161),
+	surface(-329, 184),
+	surface(-368, 192),
+	lead(-416, 207),
+})
+siding({ surface(165, 146), surface(225, 149), surface(278, 164), surface(315, 172), lead(368, 207) })
+for _, v in
+	{ { -239, 284, 67, "box" }, { 178, 270, 115, "tank" }, { 216, 289, 75, "flat" }, { -123, 302, 123, "flat" } }
+do
+	local cf = site(v[1], v[2], v[3])
+	car(south, "Runaway " .. v[4], cf, v[4], if v[4] == "tank" then "rust" else "slate")
 end
 -- Vehicle-width gaps stay open on all three approaches.
 local berm = group("Salvage defenses", root)
@@ -526,8 +638,8 @@ for _, side in { -1, 1 } do
 end
 for i = 1, 9 do
 	local frame = F(0, foundation, 0) * polar(-30 + 10 * (i - 1), 201)
-	disk(fan, "Flue", frame * F(0, 38, 0), 2.7, 12, "iron")
-	disk(fan, "Flue crown", frame * F(0, 44, 0), 3.7, 0.9, "shadow")
+	disk(fan, "Flue", frame * F(0, 44, 0), 2.7, 12, "iron")
+	disk(fan, "Flue crown", frame * F(0, 50, 0), 3.7, 0.9, "shadow")
 end
 -- Old switchman's hut and freight scale on the west apron.
 local hut = group("Yard office", root)
@@ -546,26 +658,22 @@ for _, x in { -11, 11 } do
 	end
 end
 -- Open-ended west maintenance lead and two short strings on the apron.
-siding({ surface(-215, -115), surface(-215, -33), surface(-202, 6), surface(-180, 52) })
-for _, x in { -116, -64 } do
-	car(south, "Stores", ontrack(x, 144, 90), "flat", "ochre")
-end
-siding({ surface(-165, 144), surface(-31, 144), surface(85, 146), surface(165, 146) })
+siding({ surface(-215, -115), surface(-215, -33), surface(-208, 6), surface(-194, 30), surface(-166, 55.5) })
+car(south, "Stores", ontrack(-107, 144, 90), "flat", "ochre")
+siding({ surface(-165, 144), surface(-31, 144), surface(85, 146) })
 -- Freight left on the west storage leads, repair stock and line-side salvage.
 local stores = group("Freight stores", root)
-for _, x in { -246, -202 } do
-	car(stores, "West reserve", ontrack(x, 58.5, 90), "box", if x == -246 then "pine" else "rust")
-	car(stores, "West work train", ontrack(x, 106, 90), "flat", "ochre")
-end
+car(stores, "West reserve", ontrack(-208, 58.5, 90), "box", "rust")
+car(stores, "West work train", ontrack(-244, 106, 90), "flat", "ochre")
 for _, loc in
 	{
-		{ -268, -76, 5 },
+		{ -263, -76, 5 },
 		{ -216, 79, 90 },
 		{ -253, 132, 82 },
 		{ -121, 175, 88 },
 		{ -45, 178, 92 },
 		{ 209, 113, 12 },
-		{ 229, -98, 86 },
+		{ 243, -98, 86 },
 		{ 104, 38, 91 },
 		{ 279, 123, -13 },
 		{ -118, -73, 35 },

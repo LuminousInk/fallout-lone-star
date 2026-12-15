@@ -69,7 +69,7 @@ local function dress(root, cx, cz, mainline)
 	for i = 1, 9 do
 		local x, z = cx * 128 + random:NextNumber(6, 122), cz * 128 + random:NextNumber(6, 122)
 		if
-			(math.abs(x) >= 340 and math.abs(z - mainline(x)) < 16)
+			(math.abs(x) >= 340 and math.abs(z - mainline(x) + 10.5) < 27)
 			or (x / 365) ^ 2 + (z / 309) ^ 2 < 1
 			or (math.abs(x) < 550 and math.abs(z) < 510 and (math.abs(z) < 22 or math.abs(x) < 22))
 			or (x - 3960) ^ 2 + (z - 1980) ^ 2 < 110 ^ 2
