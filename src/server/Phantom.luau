@@ -1,3 +1,4 @@
+--!native
 --!nonstrict
 -- Fort Phantom test catchment. Distances are studs. The existing floor
 -- supports the roads, so feather the heightfield to zero at every approach.
@@ -55,14 +56,25 @@ function P.prepare(plan)
    table.insert(peaks,{x=p.x,z=p.z,c=math.cos(p.yaw),s=math.sin(p.yaw),r=p.r,h=p.h})
   end
  end
- return function(cx,cz)
-  local corridors,hills={},{}
-  for _,a in lines do
-   local pad=160+a.w
-   if cx>min(a.x,a.u)-pad and cx<max(a.x,a.u)+pad and cz>min(a.z,a.v)-pad and cz<max(a.z,a.v)+pad then
-    table.insert(corridors,a)
+ -- Bucket once instead of testing every county segment on every tile.
+ -- A tile samples at most 64 studs from its center. Keep the original
+ -- corridor margins so shared boundary samples see the same candidates.
+ local buckets={}
+ for _,a in lines do
+  local pad=160+a.w
+  for i=math.floor((min(a.x,a.u)-pad)/128),math.floor((max(a.x,a.u)+pad)/128) do
+   for j=math.floor((min(a.z,a.v)-pad)/128),math.floor((max(a.z,a.v)+pad)/128) do
+    local key=i*256+j
+    local bucket=buckets[key]
+    if not bucket then bucket={} buckets[key]=bucket end
+    table.insert(bucket,a)
    end
   end
+ end
+ local empty={}
+ return function(cx,cz)
+  local corridors=buckets[math.floor(cx/128)*256+math.floor(cz/128)] or empty
+  local hills={}
   for _,p in peaks do
    if (p.x-cx)^2+(p.z-cz)^2<(p.r*1.7+120)^2 then table.insert(hills,p) end
   end
@@ -118,38 +130,55 @@ local function write(terrain,bounds,tile,name)
  local M=Enum.Material
  local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone}
  local peak,filled=0,0
+ -- WriteVoxels copies numeric values before returning. Unmodified
+ -- interior and air rows can share the same immutable table.
+ local solid=table.freeze(table.create(32,1))
+ local empty=table.freeze(table.create(32,0))
+ local rock=table.freeze(table.create(32,M.Sandstone))
+ local sand=table.freeze(table.create(32,M.Sand))
+ local heights,colors,low,high={},{},{},{}
+ for i=1,32 do heights[i]=table.create(32) colors[i]=table.create(32) end
  for x=bounds.west,bounds.east-128,128 do
   if x%1024==0 then task.wait() end
   for z=bounds.north,bounds.south-128,128 do
    if bounds==P and rim(x+64,z+64)<=0 then continue end
    local sample=tile(x+64,z+64)
-   local heights,colors,top={},{},0
+   local top=0
    for i=1,32 do
-    local row,col={},{}
+    local row,col=heights[i],colors[i]
+    local lo,hi=math.huge,0
     for k=1,32 do
      local h,s=sample(x+4*i-2,z+4*k-2)
      -- A continuous buried layer prevents a vertical voxel lip where
      -- sand meets the lower, drivable stone course.
      row[k]=h/4-.56 col[k]=palette[s] or M.Sand
-     top=max(top,h)
+     lo=min(lo,h) hi=max(hi,h)
      if h>2 then filled+=1 end
     end
-    heights[i]=row colors[i]=col
+    low[i]=lo/4-.56 high[i]=hi/4-.56 top=max(top,hi)
    end
    peak=max(peak,top)
    local height=math.ceil(top/4)
    local mats,density={},{}
    for i=1,32 do
-    local a,b={table.create(32,M.Sand),table.create(32,M.Sand)},{table.create(32,1),{}}
-    for k=1,32 do b[2][k]=clamp(1+heights[i][k],.44,1) end
-    for y=1,height do
+    local a,b=table.create(height+2,rock),table.create(height+2,empty)
+    local row,col=heights[i],colors[i]
+    a[1],a[2],b[1]=sand,sand,solid
+    if low[i]>=0 then b[2]=solid else
+     local base=table.create(32)
+     for k=1,32 do base[k]=clamp(1+row[k],.44,1) end
+     b[2]=base
+    end
+    local buried=math.max(0,math.floor(low[i]-.9))
+    for y=1,buried do b[y+2]=solid end
+    for y=buried+1,math.ceil(high[i]) do
      local material=table.create(32,M.Sandstone)
      local fill=table.create(32,0)
      for k=1,32 do
-      local d=heights[i][k]-y+1
+      local d=row[k]-y+1
       if d>0 then
        fill[k]=min(1,d)
-       if d<1.9 then material[k]=colors[i][k] end
+       if d<1.9 then material[k]=col[k] end
       end
      end
      a[y+2]=material b[y+2]=fill
