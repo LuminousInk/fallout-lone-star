@@ -109,4 +109,5 @@ function Signs.install(root, ground, slots, cfg, tile)
 	zone.Parent = root
 	return zone
 end
+Signs.face = face
 return Signs

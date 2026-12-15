@@ -32,20 +32,20 @@ local layouts =
 	{ [2] = "Mission", [3] = "Wattz", [4] = "Webb", [5] = "Ordo", [6] = "Phantom", [7] = "Sinkhole", [8] = "Comanches" }
 local surveys = {}
 local highways = table.clone(cfg.roads)
+local copper = require(script.Parent.CopperBreaks)
+copper.paint(cfg.roads)
+local rewardOre
 local runway = slots[4]
-table.insert(
-	cfg.roads,
-	{
-		ax = runway.x - 1345,
-		az = runway.z - 130,
-		bx = runway.x + 23,
-		bz = runway.z - 130,
-		halfWidth = 32,
-		shoulder = 3,
-		elevationA = 0,
-		elevationB = 0,
-	}
-)
+table.insert(cfg.roads, {
+	ax = runway.x - 1345,
+	az = runway.z - 130,
+	bx = runway.x + 23,
+	bz = runway.z - 130,
+	halfWidth = 32,
+	shoulder = 3,
+	elevationA = 0,
+	elevationB = 0,
+})
 local occupied = {}
 for index, name in layouts do
 	local site = slots[index]
@@ -68,6 +68,9 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
+	if copper.reserved(x, z, radius) then
+		return true
+	end
 	for _, branch in spurs do
 		local pts = branch.points
 		local offset = (x - pts[1][1]) / 16
@@ -225,6 +228,7 @@ local function driveable(model)
 end
 local placed = {}
 local function buildNear(x, z)
+	copper.visit(root, ground, tile, x, z, rewardOre)
 	for index, source in compounds do
 		local site = slots[index]
 		local onStrip = index == 4 and x > site.x - 1770 and x < site.x - 500 and math.abs(z - site.z + 130) < 501
@@ -343,7 +347,8 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
 survey.Parent = game:GetService("ReplicatedStorage")
-local joinLoop = require(script.Parent.Loop)(root, ground, slots)
+local joinLoop, ore = require(script.Parent.Loop)(root, ground, slots)
+rewardOre = ore
 local function syncObjective()
 	survey:SetAttribute("GovernorStage", root:GetAttribute("GovernorStage"))
 end

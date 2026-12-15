@@ -516,6 +516,50 @@ local function relief(worldX: number, worldZ: number, seed: number): number
 	h += b * (math.noise(wx / 426, wz / 361, 22.47) * 15 + math.noise(wx / 132, wz / 118, 7.32) * 3.8)
 	return h
 end
+-- Twin caprock shelves split by a meandering arroyo. Independent of road paint,
+-- settlement footprints and tile boundaries. The open eastern dip is walkable.
+local function copperBreaks(x: number, z: number, h: number): number
+	if math.abs(x) > 540 or math.abs(z) > 400 then
+		return h
+	end
+	local fracture = math.noise(x / 37, z / 53, 9.28) * 9 + math.noise(x / 13, z / 10, 2.61) * 3
+	local u = x + fracture + math.sin(z / 57) * 14 + math.sin(z / 22) * 5
+	local v = z + fracture * 0.55
+	local edge = math.sqrt(((u + 10) / (if u > 0 then 476 else 348)) ^ 2 + (v / 323) ^ 2)
+	local shoulder = 1 - smoothstep(if u > 0 then 0.23 else 0.65, 1, edge)
+	local bed = 78 + math.noise(x / 132, z / 118, 3.7) * 8 + math.noise(x / 42, z / 38, 1.31) * 2.8 + z * 0.012
+	local rise = math.max(0, bed - h)
+	local height = h + rise * shoulder
+	local bank = math.abs(u) + 7 * math.sin(z / 33)
+	local cut = 1 - (
+			0.27 * smoothstep(11, 38, bank)
+			+ 0.45 * smoothstep(34, 42, bank)
+			+ 0.28 * smoothstep(42, 57, bank)
+		)
+	height -= cut * shoulder * math.max(0, bed - 4 - 2.7 * math.noise(x / 19, z / 32, 1.12) - z * 0.009)
+	local function stack(dx: number, dz: number, rx: number, rz: number, peak: number)
+		local r = math.sqrt(((x - dx + fracture) / rx) ^ 2 + ((v - dz) / rz) ^ 2)
+		return peak * (
+				1
+				- 0.35 * smoothstep(0.13, 0.85, r)
+				- 0.43 * smoothstep(0.41, 0.53, r)
+				- 0.22 * smoothstep(0.58, 1, r)
+			)
+	end
+	return height
+		+ math.max(
+			0,
+			stack(-244, 18, 64, 152, 91),
+			stack(-189, 138, 91, 51, 63),
+			stack(-90, 172, 35, 60, 103),
+			stack(67, 172, 38, 49, 80),
+			stack(137, 143, 68, 65, 56),
+			stack(211, -119, 42, 76, 84),
+			stack(-134, -163, 65, 63, 57),
+			stack(-59, -120, 36, 50, 69)
+		)
+end
+
 function WastelandNoise.SampleColumn(
 	worldX: number,
 	worldZ: number,
@@ -542,6 +586,7 @@ function WastelandNoise.SampleColumn(
 	local padMask = 0
 	local scorched = 0
 	h, scorched = applyCraters(worldX, worldZ, h, craters)
+	h = copperBreaks(worldX + 1430, worldZ - 760, h)
 
 	return {
 		height = h,

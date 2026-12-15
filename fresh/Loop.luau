@@ -288,5 +288,15 @@ return function(root, g, slots)
 			link:Disconnect()
 		end)
 		gui.Parent = player:WaitForChild("PlayerGui")
+	end, function(box)
+		prompt(box, "Copper Breaks", "Recover ore · 4 scrap", function(_, key)
+			key.Enabled = false
+			grant(4)
+			task.delay(90, function()
+				if key.Parent then
+					key.Enabled = true
+				end
+			end)
+		end)
 	end
 end
