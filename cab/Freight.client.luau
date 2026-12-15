@@ -12,6 +12,13 @@ local function prepare(source, mesh)
 	local v, ids, colors = {}, {}, {}
 	local lo, hi = Vector3.one * 100, -Vector3.one * 100
 	local k = 4
+	local slice = os.clock()
+	local function budget()
+		if os.clock() - slice >= 0.003 then
+			task.wait()
+			slice = os.clock()
+		end
+	end
 	for i = 0, count - 1 do
 		local p = Vector3.new(buffer.readi16(bytes, k), buffer.readi16(bytes, k + 2), buffer.readi16(bytes, k + 4))
 			/ 512
@@ -19,6 +26,9 @@ local function prepare(source, mesh)
 		v[i] = p
 		ids[i] = mesh:AddVertex(p)
 		k += 6
+		if i % 64 == 63 then
+			budget()
+		end
 	end
 	for i = 1, faces do
 		local a, b, c = buffer.readu16(bytes, k), buffer.readu16(bytes, k + 2), buffer.readu16(bytes, k + 4)
@@ -34,8 +44,8 @@ local function prepare(source, mesh)
 			mesh:SetFaceColors(face, { color, color, color })
 		end
 		k += 9
-		if i % 180 == 0 then
-			task.wait()
+		if i % 64 == 63 then
+			budget()
 		end
 	end
 	-- Freeze topology once built to release the editable mesh allocation.

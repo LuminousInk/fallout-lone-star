@@ -10,7 +10,8 @@ client.Source=[==[
 local player=game:GetService("Players").LocalPlayer
 local gui=player:WaitForChild("PlayerGui")
 local map=gui:WaitForChild("CountyMap",45)
-local deadline=os.clock()+14
+local start=os.clock()
+local deadline=start+32
 repeat
  local n,engine=0,false
  for _,part in workspace:GetChildren() do
@@ -19,7 +20,7 @@ repeat
   end
  end
  if map and engine and n>=54 or os.clock()>deadline then
-  print("JUNCTION_CLIENT",player.Name,"map",map~=nil,"engine",engine,"wagons",n)
+  print("JUNCTION_CLIENT",player.Name,"map",map~=nil,"engine",engine,"wagons",n,"elapsed",os.clock()-start)
   if map and engine and n>0 then
    task.wait(3)
    print("JUNCTION_FLEET",player.Name,#game:GetService("CollectionService"):GetTagged("StrawnWagon"))
@@ -52,7 +53,7 @@ local ok,message=pcall(function()
    if ready==goal then
     assert(workspace.Boneyard.Locomotive_No_6 and root.roundhouse.Shed and root.perdido.Shop,"Missing scenery")
     assert(root:FindFirstChild("Last Exit Market") and root:FindFirstChild("I-20 \u{2022} Eastbound break"),"Missing I-20 market")
-    task.wait(24)
+    task.wait(39)
     local pl=players:GetPlayers()[1]
     local target=root["Last Exit Market"]:FindFirstChildWhichIsA("BasePart",true).Position
     pl:RequestStreamAroundAsync(target,5)

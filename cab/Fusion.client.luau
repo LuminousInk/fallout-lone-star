@@ -9,14 +9,21 @@ local function build()
 	mesh = assert(asset:CreateEditableMesh(), "Mesh budget unavailable")
 	local vertex = {}
 	local index = 4
+	local slice = os.clock()
+	local function budget()
+		if os.clock() - slice >= 0.003 then
+			task.wait()
+			slice = os.clock()
+		end
+	end
 	for i = 0, nv - 1 do
 		vertex[i] = mesh:AddVertex(
 			Vector3.new(buffer.readi16(data, index), buffer.readi16(data, index + 2), buffer.readi16(data, index + 4))
 				/ 512
 		)
 		index += 6
-		if i % 750 == 749 then
-			task.wait()
+		if i % 64 == 63 then
+			budget()
 		end
 	end
 	for i = 1, nf do
@@ -26,8 +33,8 @@ local function build()
 			vertex[buffer.readu16(data, index + 4)]
 		)
 		index += 6
-		if i % 750 == 0 then
-			task.wait()
+		if i % 64 == 63 then
+			budget()
 		end
 	end
 	-- Freeze topology once built to release the editable mesh allocation.
@@ -37,7 +44,7 @@ local function build()
 		mesh = fixed
 	end
 	local part = asset:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
-	part.Name = "No 6 • Fusion"
+	part.Name = "No 6 â€¢ Fusion"
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
