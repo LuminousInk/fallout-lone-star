@@ -73,6 +73,30 @@ for _,ford in plan.fords do
  end
 end
 print("San Saba",highest,"bluff height, mission pad and three ford checks passed")
+-- Follow the actual wash through the first crossing. Sample the gravel
+-- lane and verify that both banks rise away from the crossing.
+local ford=plan.fords[1]
+local station,sections=0,0
+local relief={0,0}
+for i=2,#plan.wash do
+ local a,b=plan.wash[i-1],plan.wash[i]
+ local dx,dz=b.x-a.x,b.z-a.z
+ local len=math.sqrt(dx*dx+dz*dz)
+ for d=0,len,6 do
+  if math.abs(station+d-ford.station)>350 then continue end
+  local x,z=a.x+dx*d/len,a.z+dz*d/len
+  for k,side in {-1,1} do
+   local u,v=dz*side/len,-dx*side/len
+   assert(ground(x+u*14,z+v*14)==0,"ford lane obstructed")
+   local edge=math.max(a.width,b.width)*.5+12
+   if ground(x+u*(edge+26),z+v*(edge+26))>6 then relief[k]+=1 end
+  end
+  sections+=1
+ end
+ station+=len
+end
+assert(sections>100 and math.min(relief[1],relief[2])>30,"missing ford bank")
+print("Western ford",sections,"clear cross sections",relief[1],relief[2],"raised banks")
 local airfield=plan.webb
 for x=-235,65,4 do
  for z=-135,125,4 do

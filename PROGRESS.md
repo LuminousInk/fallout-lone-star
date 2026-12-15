@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 19:36 · First ford and wreck turnouts
+
+[Four matched camera pairs and four additional Studio views](Concepts/Roundhouse/Fieldbook.md). Replaced the western ford's straight walls with a native limestone bank, broke up the flood deposits, changed the sand cover on road 15 and replaced the rectangular dirt surface at wreck stops with tire tracks. An initial test found a blocked tributary. Restored its clearance and retested. Updated the county survey.
+
+All 76 accelerated drives and 46,197 grade probes passed. The new wash regression checks 121 sections. [Private traversal](reports/roundhouse-ford-stream.json) reached the ward with 195 samples and zero ground misses. Studio peak 2,341 MB, 66.7 ms median and 70.8 ms p95. Terrain writes took 12.47 seconds in Play and 16.30 in the separate traversal. No performance improvement established. Preview grew from 55,386 to 58,797 objects. Further work on the cattle pen, wash edge, material transitions, distant silhouettes and sampling cost remains.
+
 ### 19:09 · Isolated terrain profiling
 
 The private Webb to San Saba run reproduced the slow startup in isolation at 15.97 seconds. Smaller corridor buckets matched all 8,170,496 sampled heights and materials but took 16.00 seconds. Pooling surface arrays as well took 17.21 seconds. Removed both experiments.

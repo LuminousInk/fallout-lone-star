@@ -652,8 +652,20 @@ local function countyRoads(root,plan)
    local skew=n(-19,19)
    local mass=V(reach*2.23,n(1.19,1.86),s.d*n(1.6,2.96))
    local foot=cf*F(side*s.w*n(.73,1.12),-.32,s.d*n(-.24,.24))*angle(skew)
+   -- A windrow runs along the broken edge, with narrow tongues of
+   -- sediment spilling diagonally across the stones.
+   if i==15 then
+    local rake=math.sin(s.t/64)
+    foot=cf*F(side*s.w*(.61+.07*rake),-.28,0)*angle(skew*.39)
+    mass=V(s.w*(.98+.34*rake),1.04,s.d*1.91)
+    for k=1,3 do
+     local l=n(-1,1)
+     local finger=cf*F(side*s.w*(.49+.13*l),-.28,s.d*n(-.48,.48))*angle(side*n(18,65))
+     sandDrift(m,finger,V(n(6,13),n(.87,1.14),s.w*(1.39+.44*l)),C(165,126,93))
+    end
+   end
    local drift=sandDrift(m,foot,mass,shade(C(163,121,88),n(.99,1.025)))
-   if n(0,1)<.61 then
+   if n(0,1)<.61 and i~=15 then
     sandDrift(m,foot*F(-side*reach*.49,.06,s.d*n(-.45,.45))*angle(n(-33,33)),
      V(reach*n(.88,1.65),n(.92,1.38),s.d*n(.57,1.22)),C(165,123,89))
    end
@@ -1869,6 +1881,8 @@ local function washBanks(m,plan)
   local a,b=plan.wash[s.section-1],plan.wash[s.section]
   local p,q=V(a.x,0,a.z),V(b.x,0,b.z)
   local frame=CFrame.lookAt((p+q)*.5,q)*angle(s.side*90)
+  local ford=plan.fords[1]
+  if not editPreview and (frame.X-ford.x)^2+(frame.Z-ford.z)^2<525^2 then continue end
   local col,mat=table.unpack(strata[s.zone])
   local h,d=s.height,(p-q).Magnitude
   local edge=s.toe+s.depth
@@ -1899,7 +1913,8 @@ local function washBanks(m,plan)
    sign(site,f*F(0,12,.62),5.2,3.7,("0%d"):format(i),coal,palette[i] or chalk,true)
    if i==1 then
     for k=1,4 do
-     shape(site,f*F(0,1.7,-k*7),V(3.4,3.4,5.7),chalk,M.Limestone,true)
+     local rock=f*F(1+math.sin(k*3.8),.36,-k*7)*A(.16*k,.53*k,.22)
+     shape(site,rock,V(3.2,1.3+k*.38,4.2),shade(chalk,.8+k*.04),M.Limestone,true)
     end
    elseif i==2 then
     leanFence(site,f*F(4,0,4)*angle(-12),7)
@@ -1911,8 +1926,29 @@ local function washBanks(m,plan)
  end
 end
 
+-- A sediment ribbon uses pairs of flat triangles. Adjacent sections share
+-- endpoints even where a dry channel changes width or direction.
+local function silt(m,a,b,c,col,mat)
+ local ab,bc,ca=(a-b).Magnitude,(b-c).Magnitude,(c-a).Magnitude
+ if ab>=bc and ab>=ca then a,b,c=c,a,b elseif ca>=bc then a,b,c=b,c,a end
+ local axis=(c-b).Unit
+ local foot=b+axis*(a-b):Dot(axis)
+ local h=(a-foot).Magnitude
+ if h<.05 then return end
+ local up=(a-foot).Unit
+ for _,p in {b,c} do
+  local len=(foot-p).Magnitude
+  if len<.05 then continue end
+  local back=(foot-p).Unit
+  local cf=CFrame.fromMatrix((a+p)*.5,up:Cross(back),up,back)
+  shape(m,cf,V(.05,h,len),col,mat,false,"Wedge").CastShadow=false
+ end
+end
 local function dryWash(root,plan)
  local m=model(root,"Seasonal wash")
+ local ford=plan.fords[1]
+ local route=plan.roads[ford.road]
+ local _,_,dx,dz=require(game.ReplicatedStorage.Shared.Highways).sample(route,ford.t)
  local gravelColor=C(146,119,97)
  for i=2,#plan.wash do
   local a,b=plan.wash[i-1],plan.wash[i]
@@ -1926,9 +1962,53 @@ local function dryWash(root,plan)
    local part=shape(m,f*F(x,y-.05+.002*(i%3),0),V(width,.1,d+extra),col,mat)
    part.CastShadow=false
   end
-  band(0,.009,w+31,24,C(182,150,115),M.Sand)
-  band(0,.018,w,17,gravelColor,M.Pebble)
-  band(w*.17*math.sin(i*.22),.027,w*.41,9,if i>141 then C(201,182,146) else C(118,99,86),M.Ground)
+  if (f.X-ford.x)^2+(f.Z-ford.z)^2<360^2 then
+   local prev
+   local function normal(index)
+    local a,b=plan.wash[index-1],plan.wash[index+1]
+    return V(a.z-b.z,0,b.x-a.x).Unit
+   end
+   local l,r=normal(i-1),normal(i)
+   local saved=terrainSeed
+   terrainSeed=127*i+72685
+   -- Gravel bars collect at the outer bends. Fragments of the high
+   -- water line continue beyond the crushed-stone wheel paths.
+   for side=-1,1,2 do
+    for j=1,5 do
+     local bar=f*F(side*w*n(.33,.6),0,d*n(-.5,.5))*angle(n(-27,27))
+     if (bar.X-ford.x)^2+(bar.Z-ford.z)^2<200^2 then
+      if math.abs((bar.X-ford.x)*dz-(bar.Z-ford.z)*dx)>route.w/2+6 then
+       gravel(m,bar,n(1.4,4.7))
+       tuft(m,bar*F(2,0,3),n(1.5,3.6))
+      end
+     end
+    end
+   end
+   terrainSeed=saved
+   for k=0,4 do
+    local t=k/4
+    local pos=p:Lerp(q,t)
+    local left=l:Lerp(r,t)
+    local width=a.width+(b.width-a.width)*t
+    local j=(i+t)*8
+    local edges={-.69,-.45,-.25,.04,.38,.62}
+    local cols={C(166,130,97),C(153,121,94),C(125,103,81),C(152,123,99),C(171,135,98)}
+    local row={}
+    for u,v in edges do
+     row[u]=pos+left*(width*v+6*math.sin(j*.39+u)+3*math.sin(j*1.69+u*3)+5*math.sin(j*.22))
+     if prev and u>1 then
+      local mat=if u==4 then M.Ground elseif u%2==0 then M.Sand else M.Pebble
+      silt(m,prev[u-1],row[u-1],row[u],cols[u-1],mat)
+      silt(m,prev[u-1],prev[u],row[u],cols[u-1],mat)
+     end
+    end
+    prev=row
+   end
+  else
+   band(0,.009,w+31,24,C(182,150,115),M.Sand)
+   band(0,.018,w,17,gravelColor,M.Pebble)
+   band(w*.17*math.sin(i*.22),.027,w*.41,9,if i>141 then C(201,182,146) else C(118,99,86),M.Ground)
+  end
   local side=if math.sin(i*.23)>0 then 1 else -1
   local bank=f*F(side*(w*.5+9),0,0)
   local safe=true
@@ -1981,9 +2061,30 @@ local function turnout(parent,p,title,beds)
    end
   end
  end
- local shoulder=shape(lot,f*F(0,.025,len/2),V(14,.05,len),soil,M.Ground)
- shoulder.CastShadow=false
- shape(lot,f*F(0,.02,0),V(64,.04,48),shade(soil,.96),M.Ground).CastShadow=false
+ if use=="wreck" then
+  for side=-1,1,2 do
+   local track=f*F(side*3.6,.01,len*.49)*angle(side*1.2)
+   shape(lot,track,V(2.8,.047,len*.96),C(139,108,83),M.Pebble).CastShadow=false
+  end
+  for j=1,17 do
+   local a=math.sin(j*3.81)
+   local g=f*F(a*21,-.19,math.cos(j*2.31)*14)*angle(31*j)
+   sandDrift(lot,g,V(6+4*a,.67,18+7*a),C(145,108,77))
+  end
+  local saved=terrainSeed
+  for j=1,15 do
+   local g=f*angle(22*j)*F(0,0,n(20,39))
+   if math.abs(f:PointToObjectSpace(g.Position).X)>9 then
+    gravel(lot,g,n(1.2,3.4))
+    tuft(lot,g*F(2,0,-1),n(1.4,3.8))
+   end
+  end
+  terrainSeed=saved
+ else
+  local shoulder=shape(lot,f*F(0,.025,len/2),V(14,.05,len),soil,M.Ground)
+  shoulder.CastShadow=false
+  shape(lot,f*F(0,.02,0),V(64,.04,48),shade(soil,.96),M.Ground).CastShadow=false
+ end
  if p.belt==1 or use=="grid" then leanFence(lot,f*F(-30,0,-22),pick(3,9)) end
  if use~="brine" and use~="tailings" and use~="lease" then
   bareThorn(lot,f*F(30*side,0,18),n(.85,2.1))

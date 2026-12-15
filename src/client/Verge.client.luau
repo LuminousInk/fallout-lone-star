@@ -177,6 +177,8 @@ local function cell(a,b,id)
  local x0,z0=a*span,b*span
  local moisture=math.noise(x0/570,z0/570,4.75)
  local density=math.clamp(math.floor(10+moisture*9),5,15)
+ local west=x0< -3750 and x0> -5600 and z0> -1700 and z0<1500
+ if west then density+=12 end
  for _=1,density do
   local x,z=x0+n(0,span),z0+n(0,span)
   if not clear(id,x,z) then continue end
@@ -186,11 +188,21 @@ local function cell(a,b,id)
    or (field and x>field.Min.X and x<field.Max.X and z>field.Min.Y and z<field.Max.Y) then
    local hit=workspace:Raycast(V(x,300,z),V(0,-301,0),terrainOnly)
    if hit and hit.Normal.Y<.86 then continue end
-   if hit then y=hit.Position.Y-.18 end
+   if hit then y=math.max(0,hit.Position.Y)-.18 end
   end
   local base=F(x,y,z)*A(0,n(0,6.28),0)
   local r=n(.66,1.62)
   local k=n(0,1)
+  if west then
+   local thicket=math.noise(x/48,z/53,5.3)
+   if thicket>.08 then
+    r*=1.4
+    for j=1,4 do
+     local tuft=base*A(0,j*1.7,0)*F(r*1.5,.42*r,0)*A(.1,j,.24)
+     draw(tuft,r*1.6,r*1.1,r,olive:Lerp(straw,n(.16,.79)),M.Grass,"round")
+    end
+   elseif thicket<-.22 then k=.95 r*=1.7 end
+  end
   if k<.085 and moisture>-.21 then
    -- A split mesquite trunk and uneven, wind-pruned canopy.
    local h=n(3.2,5.5)

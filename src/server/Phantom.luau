@@ -134,9 +134,11 @@ function P.prepare(plan)
  local site=plan.fort
  line(lines,site.x-105,site.z-97,site.x+90,site.z-97,66)
  line(lines,site.x,site.z-80,site.x,site.z+8,80)
+ local crossing=plan.fords[1]
  for i=2,#plan.wash do
   local a,b=plan.wash[i-1],plan.wash[i]
   line(lines,a.x,a.z,b.x,b.z,max(a.width,b.width)/2+12)
+  lines[#lines].wash=true
  end
  for _,a in plan.divide.parts do line(lines,a.x,a.z,a.u,a.v,10) end
  for _,a in plan.mineral.parts do
@@ -191,17 +193,19 @@ function P.prepare(plan)
  return function(cx,cz)
   if rim(cx,cz)<=-64 then return function() return 0,0 end end
   local corridors=buckets[math.floor(cx/128)*256+math.floor(cz/128)] or empty
+  local ford=(cx-crossing.x)^2+(cz-crossing.z)^2<690^2
   local hills={}
   for _,p in peaks do
    if (p.x-cx)^2+(p.z-cz)^2<(p.r*1.7+120)^2 then table.insert(hills,p) end
   end
   return function(x,z)
-   local gap=80
+   local gap,beach=80,80
    for _,a in corridors do
     local dx,dz=x-a.x,z-a.z
     local t=clamp(dx*a.dx+dz*a.dz,0,a.d)
     local d2=(dx-a.dx*t)^2+(dz-a.dz*t)^2
     if d2<=a.w*a.w then return 0,0 end
+    if ford and a.wash then beach=min(beach,sqrt(d2)-a.w) end
     if d2<(gap+a.w)^2 then gap=sqrt(d2)-a.w end
    end
    local noise=math.noise
@@ -226,7 +230,23 @@ function P.prepare(plan)
    end
    if z>=1280 then return pasture(x,z,gap,crest,broad,fold,fine,grain) end
    if z> -512 then return ranch(x,z,gap,crest,broad,fold,fine,grain) end
-   if z>=-3072 then return breaks(x,z,gap,crest,broad,fold,fine,grain) end
+   if z>=-3072 then
+    local h,m=breaks(x,z,gap,crest,broad,fold,fine,grain)
+    if ford and beach<80 then
+     -- Scalloped chalk bluffs above the flood line. Drop to a gravel
+     -- shelf at the bend, keeping the grade mask for all three exits.
+     local dist=sqrt((x-crossing.x)^2+(z-crossing.z)^2)
+     local toe=beach+fold*21+fine*8
+     local scour=ease((abs(math.noise(x/93,z/78,3.61))-.03)/.29)
+     local lip=ease((toe-1)/21)*(1-ease((toe-26)/49))
+     local height=lip*(10+scour*14+fine*4+grain)*ease(gap/23)
+      *ease((555-dist)/155)*ease((80-beach)/18)
+      *ease((abs(x-P.arroyo(z))-12)/46)*ease(rim(x,z)/90)
+     h+=height
+     if height>2 then m=if h<7 then 2 elseif (h+fold*6+fine*2)%11<4 then 4 else 6 end
+    end
+    return h,m
+   end
    if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)
    -- The divide drops east into branching prairie gullies. Keep a

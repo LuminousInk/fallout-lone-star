@@ -2,6 +2,25 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Western ford and wreck turnout
+
+December 14, 7:36 PM Pacific. All four pairs use the same camera positions in the private Studio test place. The right column shows the new pass.
+
+| Before | After |
+|---|---|
+| ![Ford from above](CrossingBefore.png) | ![Chalk banks and sediment bars](CrossingAfter.png) |
+| ![Old wreck turnout](ScrapyardBefore.png) | ![Worn vehicle tracks](ScrapyardAfter.png) |
+| ![Old flood gauge](GaugeBefore.png) | ![Approach from the south](GaugeAfter.png) |
+| ![Old bend](BendBefore.png) | ![Cobbles and broken sand cover](BendAfter.png) |
+
+![Side view of the first ford](BankNow.png)
+![The wrecks from the entrance](WreckViewNow.png)
+
+The following two views show remaining issues. The creek still has hard material boundaries and a wedge at the edge. The neighboring cattle pen still has a rectangular pad.
+
+![Looking down the wash](WashViewNow.png)
+![Pasture entrance](PastureNow.png)
+
 ## Western connection
 
 [Open the 34-page mobile photo report](Lone-Star-Field-Report.pdf). Earlier tests and archived workshop views are labeled in the report.
