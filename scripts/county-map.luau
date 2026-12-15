@@ -14,7 +14,21 @@ print([[<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1420" viewB
 for i=-8192,8192,2048 do
  emit('<path stroke="#40504a" stroke-width="9" d="M%d -8192v16384M-8192 %dh16384"/>',i,i)
 end
+local terrain=require("../src/server/Phantom")
+local tile=terrain.prepare(p)
+for x=terrain.west,terrain.east-128,128 do
+ for z=terrain.north,terrain.south-128,128 do
+  local sample=tile(x+64,z+64)
+  for i=16,112,32 do for j=16,112,32 do
+   local h=sample(x+i,z+j)
+   if h>20 then
+    emit('<rect x="%d" y="%d" width="33" height="33" fill="%s"/>',x+i-16,z+j-16,if h>115 then "#ad8250" elseif h>58 then "#766048" elseif h>36 then "#52543e" else "#394939")
+   end
+  end end
+ end
+end
 for _,q in p.ridges do
+ if terrain.contains(q) then continue end
  emit('<ellipse cx="0" cy="0" transform="translate(%d %d) rotate(%d)" rx="%d" ry="%d" fill="%s"/>',q.x,q.z,-math.deg(q.yaw),q.r*.82,q.r*.42,if q.h>95 then "#90714b" elseif q.h>46 then "#6f6147" else "#505541")
 end
 local bed={}
@@ -45,10 +59,8 @@ for x=6300,7936,68 do for z=-7900,-6272,68 do
  local h=relief(x,z)(x,z)
  if h>18 then emit('<rect x="%d" y="%d" width="69" height="69" fill="%s"/>',x,z,if h>90 then "#90714b" else "#505541") end
 end end
-for i=-2,1 do for j=-2,1 do
- emit('<rect x="%d" y="%d" width="136" height="136" fill="#d19b69"/>',6900+i*160+12,-6900+j*160+12)
-end end
-print('</g><text x="1097" y="271" text-anchor="middle" font-size="21" fill="#ffe6a3">MINERAL WELLS</text>')
+print('<rect x="6460" y="-7340" width="880" height="880" stroke="#e99e60" stroke-width="26" stroke-dasharray="70 40" fill="none"/>')
+print('</g><text x="1097" y="271" text-anchor="middle" font-size="21" fill="#ffe6a3">FORT WORTH</text>')
 for i,q in p.fords do
  local x,z=640+q.x*1170/16384,695+q.z*1170/16384
  local dx,dz=if i==2 then 39 else -42,if i==2 then 33 else -34

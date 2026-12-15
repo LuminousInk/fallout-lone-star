@@ -2,6 +2,18 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## Fort Worth approach and rail profile
+
+The northeastern dashed area is a terrain reservation. The former resort has been removed. See the [district plan](../../docs/TERRAIN-PLAN.md). Earlier city captures below are archived.
+
+![Survey](County.png)
+
+![New northern pass in Studio](TrinityPass.png)
+
+![Rail head, web and foot beside a switch in Studio](RailProfile.png)
+
+### Archived build
+
 ## Mineral Wells and the northern scarp
 
 The Roundhouse sits near [Strawn and the Palo Pinto Mountains](https://tpwd.texas.gov/state-parks/palo-pinto-mountains/). Distances and district positions are fictional. The resort skyline draws on the [rail and spa history of Mineral Wells](https://www.tshaonline.org/handbook/entries/mineral-wells-tx). Follow the branch from the Fort Phantom–Wattz road into the northeast corner.

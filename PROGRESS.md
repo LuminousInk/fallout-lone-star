@@ -2,6 +2,14 @@
 
 ## Monday, December 14 · Pacific
 
+### 16:07 · Northern divide and Fort Worth reservation
+
+Removed the intact resort blocks. The retained ninth dungeon is the damaged pump house. [Terrain plan](docs/TERRAIN-PLAN.md) takes priority over further buildings. [Studio captures](Concepts/Roundhouse/Fieldbook.md#fort-worth-approach-and-rail-profile) show the new rail cross section and the graded Trinity approach. The six sidings and main line retain the earlier gauge. Three-layer rail sections meet on the original running surface. Dock tests and all 76 simulated drives passed. The county survey now uses native terrain heights in the north. Native coverage reached 70 ridges and 10,673 ground checks passed. The voxel pass took 8.58 seconds on the last private run. Reduce its cost before scaling up.
+
+The [25-second approach test](reports/roundhouse-trinity-stream.json) delivered the pump house and missed no ground in 106 samples. Studio client peak memory reached 2,002 MB, with median 66.7 ms and p95 69.1 ms per frame. This is a slow Studio run and mobile performance remains unknown.
+
+Each dungeon now has its own interior arrangement. In the server fixture, simulated party members competed for the first locker, both side routes were tested, and the claims survived a JSON round trip. Live two-client QA remains open.
+
 ### 15:55 · Mineral Wells and district expansion
 
 [Survey and Studio captures](Concepts/Roundhouse/Fieldbook.md#mineral-wells-and-the-northern-scarp). The expanded Phantom terrain includes the radar court. Native cliffs now ring Mineral Wells. [Studio ground samples](reports/roundhouse-districts.json) found zero obstructions at 7,395 points. Both voxel patches together took 2.74 seconds to generate in this run. [Vehicle tests](reports/roundhouse-county.json) passed 68 existing trips, four dry wash trips and four new resort road trips. Tests in scripts/dungeons-qa.luau used real geometry and simulated players and guards to check all nine passages, 26 guard spawns, full bags, guard locks, duplicate collection, save validation and dawn. The first test caught a blocked Rust-Maw spawn. Moved it and retested. Server booted without logged errors. Multiplayer balance, final artwork and mobile streaming remain open.

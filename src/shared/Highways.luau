@@ -195,7 +195,7 @@ function Highways.excursions(roads)
  end
  return sites
 end
--- Mineral Wells is an exploration destination, independent of claim IDs.
+-- Fort Worth is an exploration destination, independent of claim IDs.
 function Highways.mineral()
  return path(10,24,{{2170,-4830},{2570,-5080},{3090,-5150},{3630,-4890},
   {4220,-4930},{4670,-5420},{5030,-5590},{5670,-5450},{6110,-5940},

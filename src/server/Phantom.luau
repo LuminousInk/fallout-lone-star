@@ -1,10 +1,13 @@
 --!nonstrict
 -- Fort Phantom test catchment. Distances are studs. The existing floor
 -- supports the roads, so feather the heightfield to zero at every approach.
-local P={west=-2688,east=-128,north=-6784,south=-3072}
+local P={west=-2688,east=6272,north=-6784,south=-3072}
 local min,max,abs,sqrt,clamp=math.min,math.max,math.abs,math.sqrt,math.clamp
 local function rim(x,z)
- return min(x-P.west,P.east-x,z-P.north,P.south-z)
+ -- Union of the Fort Phantom belt and the narrower Trinity approach.
+ local west=min(x-P.west,-128-x,z-P.north,P.south-z)
+ local north=min(x-P.west,P.east-x,z-P.north,-4096-z)
+ return max(west,north)
 end
 function P.contains(p)
  return rim(p.x,p.z)>p.r*.6
@@ -24,6 +27,9 @@ function P.prepare(plan)
  local site=plan.fort
  line(lines,site.x-105,site.z-97,site.x+90,site.z-97,66)
  line(lines,site.x,site.z-80,site.x,site.z+8,80)
+ for _,a in plan.mineral.parts do
+  line(lines,a.x,a.z,a.u,a.v,a.w/2+8)
+ end
  for _,a in plan.segments do
   line(lines,a.x,a.z,a.u,a.v,a.w/2+5)
  end
@@ -89,12 +95,19 @@ function P.prepare(plan)
     crest=max(crest,p.h*(fan*.62+shelf*.38))
    end
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)
-   local relief=(base+crest)*(1-.28*runoff)*drain
+   -- The divide drops east into branching prairie gullies. Keep a
+   -- saddle towards Wattz and open out to low terraces in the east.
+   local transition=ease((x-80)/1200)
+   local valley=abs(z+5520+math.sin(x/350)*270+fold*86)
+   local spur=ease((x-1050)/850)*(1-ease((x-3950)/1650))
+   local saddle=ease((valley-27)/145)
+   local prairie=base*.68+spur*(36+fold*42)+crest*.86
+   local relief=((1-transition)*(base+crest)*drain+transition*prairie*(.13+.87*saddle))*(1-.28*runoff)
    local layer=relief%16
    local high=relief+(ease((layer-5)/6)*16-layer)*.32+grain*.94+fine*1.6
    local h=max(0,high)*ease(rim(x,z)/135)*ease(gap/(63+fold*34+fine*15))
    local band=(h+fold*4+fine)%23
-   local surface=if bed<38+fine*9 then 2 elseif h<5 or (crest<7 and fold>.04) then 1
+   local surface=if (transition>.5 and valley<36+fine*12) or bed<38+fine*9 then 2 elseif h<5 or (crest<7 and fold>.04) then 1
     elseif crest<13 then 3 elseif band<4 then 4 elseif band<11 then 5 else 6
    return h,surface
   end
@@ -106,7 +119,9 @@ local function write(terrain,bounds,tile,name)
  local palette={M.Sand,M.Pebble,M.Ground,M.Limestone,M.Rock,M.Sandstone}
  local peak,filled=0,0
  for x=bounds.west,bounds.east-128,128 do
+  if x%1024==0 then task.wait() end
   for z=bounds.north,bounds.south-128,128 do
+   if bounds==P and rim(x+64,z+64)<=0 then continue end
    local sample=tile(x+64,z+64)
    local heights,colors,top={},{},0
    for i=1,32 do
@@ -147,7 +162,7 @@ local function write(terrain,bounds,tile,name)
  terrain:SetAttribute(name.."Peak",peak)
  terrain:SetAttribute(name.."Columns",filled)
 end
--- Broken limestone cuestas around the former resort.
+-- Broken limestone cuestas above the Trinity industrial basin.
 P.resort={west=6272,east=7936,north=-7936,south=-6272}
 function P.resortTile(plan)
  local b=P.resort
@@ -158,7 +173,16 @@ function P.resortTile(plan)
   end
   return function(x,z)
    local edge=min(x-b.west,b.east-x,z-b.north,b.south-z)
-   local gap=max(abs(x-6900),abs(z+6900))-425
+   -- Let wind-blown fans run in between blocks at the edge of town.
+   local east,north=abs(x-6900),abs(z+6900)
+   local gap=max(east,north)-130
+   if gap>0 then
+    local axis=min(east,north)
+    if axis<345 then
+     local street=math.min(axis,abs(axis-260))
+     gap=min(gap,max(street-20,max(east,north)-426))
+    end
+   end
    if gap<=0 then return 0,0 end
    for _,s in links do
     local dx,dz=x-s.x,z-s.z
@@ -169,11 +193,18 @@ function P.resortTile(plan)
    local fold=math.noise(x/165,z/180,2.7)
    local cut=math.noise(x/55,z/71,1.3)
    local grit=math.noise(x/17,z/22,7.7)
-   local scarp=max(x-7440,-z-7460)+fold*165+cut*27+grit*6
+   -- A slanted fold through the north ridge, with two switchback gullies.
+   local spur=math.sin((x+z)/118)*49+math.sin(z/83)*23
+   local scarp=max(x-7440+spur,-z-7460+math.sin(x/132)*68)+fold*165+cut*27+grit*6
+   local channel=abs(x-7060+155*math.sin(z/152)+fold*80)
+   local bench=51*ease((6530-x+fold*128)/115)*ease((-z-6540)/300)
    local wash=ease(abs(math.noise(x/225+cut*.1,z/250,4.7))/.19)
-   local h=(27+fold*42+cut*11+grit*3+85*ease(scarp/73)+54*ease((scarp-126)/75))
+   local h=(27+fold*42+cut*11+grit*3+85*ease(scarp/73)+54*ease((scarp-126)/75)+bench)
+    *(.28+.72*ease((channel-12)/86))
     *(.42+.58*wash)*ease(edge/140)*ease(gap/104)
-   return max(0,h),if h<10 then 1 elseif h<25 then 3 elseif (h+grit*4)%26<7 then 4 else 6
+   local band=(h+grit*4+cut*9)%26
+   return max(0,h),if h<4 and channel<23 then 2 elseif h<10+cut*7 then 1
+    elseif h<25+grit*12 then 3 elseif band<7 then 4 elseif band<12 then 5 else 6
   end
  end
 end

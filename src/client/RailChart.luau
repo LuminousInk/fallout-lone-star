@@ -202,7 +202,7 @@ function Chart.draw(panel,s,ctx)
  end
  local mx,my=project(6900,-6900)
  rect(map,mx-3,my-3,7,7,dust)
- label(map,mx-93,my+4,105,18,"MINERAL WELLS",12,dust,true,center)
+ label(map,mx-93,my+4,105,18,"FORT WORTH",12,dust,true,center)
  for _,site in excursions do
   local x,y=project(site.x,site.z)
   local a,b=project(site.nodes[1].x,site.nodes[1].z)

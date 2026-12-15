@@ -424,6 +424,14 @@ function Yard.engine(train,live,boost,body)
 end
 -- Main and sidings use analytic center lines. Offset each rail along
 -- the normal at BOTH ends, so adjacent chords share their actual endpoints.
+-- Origin follows the running surface, local -Z runs down the track.
+-- The foot sits on the tie or bridge deck. All three layers are cosmetic.
+function Yard.railSection(parent,top,length,color,headName,height)
+ local h=height or .25
+ part(parent,"Rail foot",top*F(0,-h+.025,0),.52,.05,length,rgb(83,54,38))
+ part(parent,"Rail web",top*F(0,-h*.5-.0125,0),.108,h-.125,length,rust)
+ part(parent,headName or "Rail",top*F(0,-.0375,0),.262,.075,length,color,M.Metal)
+end
 function Yard.tracks(root,trackPlan)
  local yard=folder(root,"Freight ladder")
  local gauge=trackPlan.halfGauge
@@ -444,9 +452,9 @@ function Yard.tracks(root,trackPlan)
     part(g,"Ballast",F((p+q)*.5,q)*F(0,.026,0),15.5,.144,(p-q).Magnitude+(if segments>1 then .57 else 0),stone,M.Pebble)
    end
    for _,side in {-1,1} do
-    local off=F(gauge*side,.29,0)
+    local off=F(gauge*side,.395,0)
     local v,w=(a*off).Position,(b*off).Position
-    part(g,"Rail",F((v+w)*.5,w),.33,.21,(w-v).Magnitude+.021,steel,M.Metal)
+    Yard.railSection(g,F((v+w)*.5,w),(w-v).Magnitude+.021,steel)
    end
   end
   local ties=math.ceil(length/2.8)
@@ -454,9 +462,9 @@ function Yard.tracks(root,trackPlan)
    local u=(k+.5)/ties
    if branch and u<.46 then continue end
    local cf=frame(u)
-   part(g,"Tie",cf*F(0,.139,0),14.6,.19,.79,if k%4==0 then rust else rail,M.Wood)
+   part(g,"Tie",cf*F(0,.074,0),14.6,.142,.79,if k%4==0 then rust else rail,M.Wood)
    if k%3==1 and segments>1 then
-    for _,side in {-1,1} do part(g,"Chair",cf*F(side*gauge,.243,0),.86,.105,.47,tar,M.Metal) end
+    for _,side in {-1,1} do part(g,"Chair",cf*F(side*gauge,.152,0),.86,.055,.47,tar,M.Metal) end
    end
   end
  end
@@ -606,8 +614,8 @@ function Yard.build(root,layout,preview,feeder,trackPlan)
   end
   for _,y in {1.88,3.18} do part(hub,"Handrail",F(s*7.76,y,pitZ),.18,.16,79,orange,M.Metal) end
   local x=s*trackPlan.halfGauge
-  part(hub,"Web",F(x,.53,pitZ),.2,.16,90,rust)
-  part(hub,"Rail",F(x,.624,pitZ),.36,.11,90,rgb(153,146,127),M.Metal)
+  Yard.railSection(hub,F(x,.679,pitZ),90,rgb(153,146,127),"Rail",.215)
+
  end
  cyl(hub,"Pivot",F(0,-1.56,pitZ)*flat,3.47,14.23,rail,M.Concrete,true)
  part(hub,"Seized bridge",F(0,.124,pitZ),15.94,.68,90,rail,M.DiamondPlate,true)
@@ -659,8 +667,8 @@ function Yard.build(root,layout,preview,feeder,trackPlan)
    part(bay,"Tie",at(0,.39,r),gauge*2+2.28,.155,.64,rail,M.Wood)
   end
   for _,s in {-1,1} do
-   part(bay,"Rail web",at(s*gauge,.52,97.5),.23,.21,105,rust)
-   part(bay,"Rail head",at(s*gauge,.624,97.5),.37,.11,105,steel,M.Metal)
+   Yard.railSection(bay,at(s*gauge,.679,97.5),105,steel,"Rail head",.209)
+
   end
   for k=0,4 do
    local r=inside+23*k

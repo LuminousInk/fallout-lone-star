@@ -6,12 +6,22 @@ Private roundhouse branch. The final cutoff is **Thursday at 1:36 a.m.** Times a
 
 **Terrain comes first.** The dated production windows below are the original plan. Campaign work remains on hold while the map takes priority.
 
+## Current priority, December 14
+
+Follow the [terrain plan](TERRAIN-PLAN.md) before further buildings. Fort Worth replaces Mineral Wells. The northeast is a terrain reservation and the existing damaged pump house remains accessible. Earlier references to expanding the resort no longer apply.
+
+- [x] Match rail head, web and foot along the westbound, all yard tracks, switches, turntable and nine bays.
+- [x] Extend native relief from Fort Phantom to the Trinity approach and check all routes.
+- [ ] Reduce terrain generation cost before the next rollout. Check material blends from driver height. Budget for streaming on a real low-end device.
+- [ ] Complete west, south, east and central terrain passes and walk both proposed city approaches.
+- [ ] After terrain approval in QA, build a skeletal skyline and gutted industrial blocks. Leave every building broken open.
+
 ## District follow-up
 
 - [x] Enlarge all seven faction grounds by 3–4 times their former bounding area, preserve door scale and keep the original flags.
 - [x] Add Mineral Wells in the northeast, nine guarded interiors, daily salvage, route QA and a new survey.
-- [ ] Test two players entering and reloading the same dungeon. Diversify floor plans and add more distinct ruins, alleys and trail stops on the long approach.
-- [ ] Profile streaming through the northern pass and city. Break up broad flat courtyards and soften abrupt transitions from sand to limestone.
+- [ ] Test two real clients entering and reloading the same dungeon. Simulated competing claims passed.
+- [ ] Recheck streaming after each terrain pass. Soften abrupt transitions from sand to limestone.
 
 ## Next terrain pass, in order
 

@@ -466,20 +466,17 @@ local function railroad(root)
 		local function from(x,y,z) return route*F(side*x,y,z) end
 		for k=1,156 do
 			if k%11==0 or k%27==0 then continue end
-			shape(m,from(2.52*k-.98,.092,n(-.11,.11))*angle(n(-3.4,3.4)),
+			shape(m,from(2.52*k-.98,.03,n(-.11,.11))*angle(n(-3.4,3.4)),
 				V(n(.56,.88),.23,n(14.21,14.86)),shade(C(99,75,54),n(.69,1.17)),wood)
 		end
 		for k=1,20 do
 			local mid=19.6*k-9.8
 			shape(m,from(mid,.012,0)*angle(n(-1,1)),V(19.72,.157,n(15.6,16.14)),shade(C(113,94,75),n(.83,1.12)),M.Pebble)
 			for s=-1,1,2 do
-				if k==9 and s==side then
-					shape(m,from(mid,.26,(TrackPlan.halfGauge+1.6)*s)*angle(side*-13),V(16.54,.27,.22),copper,rust)
-				else
-					local p=from(mid,.166,TrackPlan.halfGauge*s)
-					shape(m,p,V(19.47,.26,.19),dark,rust)
-					shape(m,p*F(0,.146,0),V(19.52,.117,.31),shade(steel,n(.72,.98)),metal)
-				end
+				local broken=k==9 and s==side
+                local cf=from(mid,.395,(TrackPlan.halfGauge+(if broken then 1.6 else 0))*s)
+                local head=if broken then copper else shade(steel,n(.72,.98))
+                Yard.railSection(m,cf*angle(if broken then 90-side*13 else 90),if broken then 16.54 else 19.59,head)
 			end
 			if k%3==2 then
 				tuft(m,from(mid,0,-7.82),n(.54,1.53))

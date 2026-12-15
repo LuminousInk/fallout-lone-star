@@ -44,12 +44,23 @@ assert(depot:GetAttribute("PitDiameter")>max-min)
 local bays,exits,cars=1,0,0
 local shed=depot["Engine shed"]
 local road=depot["Freight ladder"]
+local layers={["Rail foot"]=0,["Rail web"]=0,["Rail"]=0,["Rail head"]=0}
+for _,p in depot:GetDescendants() do
+ if layers[p.Name] and (p:IsDescendantOf(road) or p.Parent==shed or p.Parent==depot.Turntable) then
+  layers[p.Name]+=1
+  if p.Name=="Rail foot" then assert(p.Size.X>.5)
+  elseif p.Name=="Rail web" then assert(p.Size.X<.12)
+  else assert(p.Size.X>.24 and p.Size.X<.3) end
+ end
+end
+assert(layers["Rail foot"]==layers["Rail web"] and layers["Rail web"]==layers.Rail+layers["Rail head"])
 local function checkRoad(name,x1,z1,x2,z2,dx,dz,tx,tz)
  local points={}
  for _,p in road[name]:GetChildren() do
   if p.Name=="Rail" then
    local along=p.CFrame.LookVector*((p.Size.Z-.021)*.5)
-   table.insert(points,{p.CFrame.Position-along,p.CFrame.Position+along})
+   local surface=p.CFrame.Position+p.CFrame.UpVector*p.Size.Y*.5
+   table.insert(points,{surface-along,surface+along})
   end
  end
  assert(#points>=2 and #points%2==0)
@@ -62,8 +73,8 @@ local function checkRoad(name,x1,z1,x2,z2,dx,dz,tx,tz)
   for j=1,2 do assert(math.abs((a[j]-b[j]).Magnitude-2*plan.halfGauge)<.005) end
  end
  local first,last=points[1],points[#points-1]
- assert(near((first[1]+points[2][1])*.5,rb.Vector3.new(x1,if name=="Apron" then .574 else .29,z1)),name)
- assert(near((last[2]+points[#points][2])*.5,rb.Vector3.new(x2,.29,z2)),name)
+ assert(near((first[1]+points[2][1])*.5,rb.Vector3.new(x1,if name=="Apron" then .679 else .395,z1)),name)
+ assert(near((last[2]+points[#points][2])*.5,rb.Vector3.new(x2,.395,z2)),name)
  assert((first[2]-first[1]).Unit:Dot(rb.Vector3.new(dx,0,dz))>.997,name)
  assert((last[2]-last[1]).Unit:Dot(rb.Vector3.new(tx,0,tz))>.997,name)
 end

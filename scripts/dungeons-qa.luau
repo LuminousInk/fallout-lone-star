@@ -23,16 +23,22 @@ local function clear(pos)
   error("blocked "..tostring(pos).." by "..p:GetFullName())
  end
 end
-local defenders=0
+local defenders,checked=0,{}
 function s.enemy(kind,pos,zone)
  assert(C.enemies[kind])
  clear(pos)
  defenders+=1 guards[zone]+=1
  return setmetatable({},{__newindex=function(_,key,center)
-  if key~="room" then return end
+  if key~="room" or checked[zone] then return end
+  checked[zone]=true
   local dir=if zone==-5 or zone==-7 or zone==-8 then -1 else 1
-  for d=-18,34,2 do
-   clear(center+V(if d<17 then 9 else 0,0,d*dir))
+  for d=18,34,2 do clear(center+V(0,0,d*dir)) end
+  for x=-9,9 do
+   clear(center+V(x,0,18*dir))
+   clear(center+V(x,0,-12*dir))
+  end
+  for side=-1,1,2 do
+   for d=-18,18,2 do clear(center+V(side*9,0,d*dir)) end
   end
  end})
 end
@@ -49,6 +55,9 @@ for i,c in calls do
  s.people[i]={bag=0,meds=0,reserve=0}
  s.runtime[i]={Position=c.part.Position,deployed=true}
 end
+-- A second crew member arrives at the same locker before the first claim.
+s.runtime[10]={Position=calls[1].part.Position,deployed=true}
+s.people[10]={bag=0,meds=0,reserve=0}
 s.tickDungeons()
 for i,c in calls do c.cb(i,{}) end
 assert(awards==0 and defenders==26,tostring(defenders))
@@ -57,10 +66,15 @@ for i,c in calls do
  local p=s.people[i]
  p.bag=80 c.cb(i,{}) assert(awards==i-1)
  p.bag=0 c.cb(i,{}) c.cb(i,{})
+ if i==1 then
+  c.cb(10,{})
+  assert(s.people[10].bag==0 and s.people[10].meds==0 and s.people[10].reserve==0)
+ end
  assert(awards==i and p.bag>0)
 end
-assert(Stock.validate(s.stock,t).raided==511)
+s.stock=Stock.validate(game.HttpService:JSONDecode(game.HttpService:JSONEncode(s.stock)),t)
+assert(s.stock.raided==511)
 table.clear(calls) s.resetDungeons() assert(#calls==0)
 t.day=2 s.stock=Stock.fresh(t,43) s.resetDungeons() assert(#calls==9)
 for _,c in calls do c.part.Parent:Destroy() end
-return "PASS 9 lockers, 26 guard spawns, forced early access, full packs, duplicate, save and next dawn"
+return "PASS 9 lockers, 26 guard spawns, forced early access, full packs, duplicate, competing crew, JSON reload and next dawn"

@@ -1,0 +1,17 @@
+{
+  "startMB": 1983,
+  "seconds": 25,
+  "route": "Fort Worth",
+  "deltaMB": 8,
+  "samples": 106,
+  "frames": 373,
+  "firstCityAt": 4937,
+  "cityLoaded": true,
+  "groundMiss": 0,
+  "p95ms": 69.1,
+  "endMB": 1991,
+  "speed": 88,
+  "peakMB": 2002,
+  "p50ms": 66.7,
+  "ok": true
+}

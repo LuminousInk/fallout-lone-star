@@ -14,7 +14,7 @@ local rooms={
  [7]={-70,138,"COUNTING ROOM","Silver chips",9,0,12,125,{"Brute","Wrecker","Spitter"}},
  [8]={-6,61,"ROAD SERVICE","Clutch plates",12,0,16,12,{"Runner","Scrapper"}},
  [9]={-136,-70,"SLAG MILL","Pressed billets",45,0,30,50,{"Wrecker","Colossus","Brute","Runner"}},
- [10]={0,-100,"BATH HOUSE","Mineral ampoules",10,3,6,75,{"Spitter","Brute","Iron Chief"}},
+ [10]={0,-100,"PUMP HOUSE","Filter cartridges",10,3,6,75,{"Spitter","Brute","Iron Chief"}},
 }
 local function origin(locations,id)
  local l=locations[id] or city
@@ -69,25 +69,39 @@ function D.install(s,catalog,R,Stock,prop)
  end
 end
 function D.build(root,locations,plan,shape,sign,tube,model,drift)
- local downtown=model(root,"Mineral Wells")
- local road=model(downtown,"Resort road")
- local function rubble(f,width,length,i)
-  for side=-1,1,2 do
-   local gap=if i%4==1 and side==1 then 3 else .3
-   shape(road,f*F(side*width*.25,.09+.01*side,0)*A(0,.018*side,0),
-    V(width/2-gap,.18,length+.6-gap),if (i+side)%3==0 then C(126,102,83) else C(147,117,92),M.Cobblestone)
-  end
-  drift(road,f*F(math.sin(i*1.2)*width*.45,.09,length*.1)*A(0,.31,0),V(width*.88,.68,length*.62),sand)
- end
+ local downtown=model(root,"Fort Worth")
+ local road=model(downtown,"Trinity approach")
  for i,s in plan.mineral.parts do
   local mid=V((s.x+s.u)/2,0,(s.z+s.v)/2)
-  rubble(CFrame.lookAt(mid,mid+V(s.dx,0,s.dz)),s.w,s.d,i)
+  local f=CFrame.lookAt(mid,mid+V(s.dx,0,s.dz))
+  local wind=math.sin(s.t/121)+math.cos(s.t/63)*.44
+  local side=if wind>0 then 1 else -1
+  local reach=math.min(1,math.abs(wind))
+  -- Offset fractures on each half of the road so the gaps never form stripes.
+  for bank=-1,1,2 do
+   local split=math.sin(s.t/27+bank)*.19
+   for piece=-1,1,2 do
+    local length=s.d*(.5+piece*split)
+    local chip=(1+math.sin(i*13+piece*17+bank*7))*.5
+    local width=s.w*.5-chip^2*(if bank==side then 7 else 2)
+    local cf=f*F(bank*width*.5,.062+.01*chip,piece*(s.d-length)/2)
+    local course=shape(road,cf*A(0,chip*.089*bank,0),
+     V(width,.12,length+1.25-3*chip^3),if chip>.58 then C(121,98,79) else C(132,107,87),M.Cobblestone)
+    course.CastShadow=false
+   end
+  end
+  local shoulder=f*F(side*s.w*(.95-.27*reach),-.29,0)*A(0,math.sin(i*6.87)*.34,0)
+  drift(road,shoulder,V(s.w*(.77+reach*.95),1.45,s.d*(1.7+.62*math.cos(i))),C(164,122,89))
+  if reach>.72 then
+   drift(road,shoulder*F(-side*9,.04,s.d*.31)*A(0,.57*side,0),
+    V(s.w*.65,1.09,s.d*1.21),C(166,124,90))
+  end
  end
  for _,i in {3,math.floor(#plan.mineral.parts*.48)} do
   local s=plan.mineral.parts[i]
   local g=F(s.x+s.dz*21,0,s.z-s.dx*21)
   for side=-1,1,2 do shape(road,g*F(side*6,4,0),V(.45,8,.45),rust,M.Metal) end
-  sign(road,g*F(0,7,.2),19,4,"MINERAL WELLS >",iron,cream,true)
+  sign(road,g*F(0,7,.2),19,4,"FORT WORTH >",iron,cream,true)
  end
  local palette={C(159,124,90),C(117,121,102),C(98,112,113),rust,C(103,102,86),C(119,74,61),C(96,106,85),iron,C(161,113,81)}
  for id,r in rooms do
@@ -103,18 +117,67 @@ function D.build(root,locations,plan,shape,sign,tube,model,drift)
   local function hall(x,y,z,w,h,d,col,mat)
    block(f*F(x,y,z),w,h,d,col or tint,mat)
   end
-  -- Split skylight, front portal, two passages past the internal baffle.
+  -- Split skylight and front portal. Keep both lanes at x = +/-9 clear.
   hall(0,8,-27,54,16,2)
   for side=-1,1,2 do
    hall(side*26,8,0,2,16,54)
    hall(side*17,8,27,20,16,2)
-   hall(side*17,16,0,20,1,56,iron,M.CorrodedMetal)
-   hall(side*20,5,0,12,10,2)
+   if id==10 and side==1 then
+    hall(17,16,-20,20,1,16,iron,M.CorrodedMetal)
+   else
+    hall(side*17,16,0,20,1,56,iron,M.CorrodedMetal)
+   end
    hall(side*17,2,side*8,6,4,5,rust,M.DiamondPlate)
    hall(side*17,11,28.2,4,4,.4,iron,M.Metal)
   end
   hall(0,14,27,15,4,2)
-  hall(0,5,0,if id%2==0 then 7 else 5,10,3)
+  if id==2 then -- Isolation ward with a T-shaped privacy screen
+   hall(0,4,1,1,8,13)
+   hall(0,4,-6,10,8,1)
+   for side=-1,1,2 do hall(side*19,4,1,12,8,1) end
+  elseif id==3 then -- Staggered sorting racks
+   for side=-1,1,2 do
+    hall(side*2,4,side*6,6,8,3,iron,M.DiamondPlate)
+    hall(side*19,4,-side*2,12,8,3)
+   end
+  elseif id==4 then -- Open hangar with two overhead gantries
+   for z=-4,12,16 do
+    for side=-1,1,2 do hall(side*14,6,z,2,12,2,iron,M.Metal) end
+    hall(0,12,z,30,2,2,rust,M.CorrodedMetal)
+   end
+  elseif id==5 then -- Paired process towers and a crossover pipe
+   for side=-1,1,2 do
+    tube(m,f*F(0,6,side*6),12,8,rust,M.CorrodedMetal,true)
+    tube(m,f*F(0,11,side*6),1,9,iron,M.Metal,false)
+   end
+   hall(0,12,0,2,2,12,iron,M.Metal)
+  elseif id==6 then -- Circular plotting table and flanking consoles
+   tube(m,f*F(0,1.5,0),3,10,iron,M.Metal,true)
+   tube(m,f*F(0,3,0),.4,9,tint,M.Metal,false)
+   for side=-1,1,2 do hall(side*15,3,-side*5,4,6,12) end
+  elseif id==7 then -- Two teller counters with a walk-through center
+   for side=-1,1,2 do
+    hall(side*19,2,0,12,4,3)
+    for x=14,24,2 do hall(side*x,7,0,.5,6,.5,iron,M.Metal) end
+    hall(side*19,10,0,12,1,3,iron,M.Metal)
+   end
+  elseif id==8 then -- Service lift with a drive-through bay
+   for side=-1,1,2 do
+    hall(side*4.5,5,0,1,10,3,rust,M.Metal)
+    hall(side*4.5,9,0,2,1,18,iron,M.DiamondPlate)
+   end
+  elseif id==9 then -- Long casting bed between two short furnace walls
+   hall(0,2,1,8,4,18,iron,M.DiamondPlate)
+   for side=-1,1,2 do
+    hall(side*4,3,1,1,6,18,rust,M.Metal)
+    hall(side*19,5,0,12,10,4,tint,M.Brick)
+   end
+  else -- Pump house with four tiled piers around a crossing
+   for side=-1,1,2 do
+    for z=-6,6,12 do hall(side*4,7,z,2,14,2,cream,M.Marble) end
+    hall(side*4,14,0,2,1,14,tint,M.Brick)
+   end
+  end
   for z=-24,24,12 do hall(0,16,z,15,1,1,rust,M.Metal) end
   sign(m,f*F(0,13.9,28.4),22,3.8,r[3],iron,cream,true)
   -- Keep both passages open while making the hoard readable from the door.
@@ -180,72 +243,10 @@ function D.build(root,locations,plan,shape,sign,tube,model,drift)
   elseif id==9 then
    shelter(-128,-122,6,"WEIGH HOUSE")
   elseif id==10 then
-   for i=-2,2 do
-    for j=-7,7 do
-     rubble(base*F(i*160,0,j*56),26,56,j+i)
-     if i~=-1 then rubble(base*F(j*56,0,i*160)*A(0,math.pi/2,0),24,56,j-i) end
-    end
-   end
-   -- The former resort rises above two stepped wings. The plaza stays open.
-   for i=-2,2 do
-    local h=156-35*math.abs(i)
-    local g=base*F(i*32,0,-121)
-    block(g*F(0,(h+17)/2,0),32,h-17,49,tint,M.Brick)
-    if i~=0 then block(g*F(0,8,-16),31,17,16,tint,M.Brick) end
-    block(g*F(0,h,0),34,3,51,cream)
-    for y=25,h-5,13 do
-     for x=-10,10,10 do block(g*F(x,y,24.6),6,8,.5,iron,M.Metal,false) end
-    end
-   end
-   sign(m,base*F(0,150,-95),54,8,"MINERAL WELLS",iron,cream,true)
-   tank(106,-103,64,20)
-   -- Dry spring gardens flank the avenue. Broken colonnades step down
-   -- towards the two empty mineral baths.
-   for side=-1,1,2 do
-    local garden=base*F(side*80,0,75)
-    tube(m,garden*F(0,.17,0),.3,68,iron,M.Slate,false)
-    for k=0,15 do
-     local a=k*math.pi/8
-     local ring=garden*A(0,a,0)
-     if (k+side)%5~=0 then block(ring*F(0,1,32),12.4,2,2,cream) end
-     if k%2==0 then
-      local h=if (k+side)%3==0 then 6 else 23
-      tube(m,ring*F(0,h/2,45),h,3,tint,M.Limestone,true)
-      if h>10 then block(ring*F(0,h,45),6,2,6,cream) end
-     end
-    end
-    tube(m,garden*F(0,5,0),10,5,rust,M.CorrodedMetal,true)
-    tube(m,garden*F(0,10,0),2,16,cream,M.Limestone,true)
-    for k=1,6 do
-     block(base*F(side*25,6,34*k),.7,12,.7,iron,M.Metal)
-     block(base*F(side*25,12,34*k),2,2,2,cream,M.Metal)
-    end
-   end
-   local names={"ICE","BOTTLING","TELEGRAPH","DRUGS","DEPOT","LAUNDRY","MARKET","BANK"}
-   for i=-2,1 do for j=-2,1 do
-    local x,z=i*160+80,j*160+80
-    if math.abs(x)==80 and math.abs(z)==80 then continue end
-    local h=16+((i*13+j*7)%5)*9
-    local g=base*F(x,0,z)
-    local facade=palette[1+(i*3+j*2)%8]
-    block(g*F(-14,h/2,-24),82,h,55,facade,M.Brick)
-    for k=-2,2 do
-     block(g*F(-14+k*16,h/2,5),2,h,3,facade)
-    end
-    if (i+j)%3==0 then
-     for k=0,4 do
-      block(g*F(34,1.5+k*.38,25-k*9)*A(.12*k,.35*k,.17*k),13,3,9,tint,M.Concrete,false)
-     end
-    else
-     block(g*F(-31,h+5,-23),35,10,27,facade,M.Brick)
-     tube(m,g*F(-31,h+14,-23),9,9,rust,M.CorrodedMetal,false)
-    end
-    block(g*F(-14,h,-24),85,2,58,cream)
-    for y=9,h-4,11 do block(g*F(-14,y,4),73,4,1,iron,M.Metal,false) end
-    shelter(x-14,z+18,6,names[1+(i*4+j)%8])
-    if (i+j)%2==0 then tank(x+40,z-32,26,16) end
-   end end
-   sign(m,base*F(23,6,345),21,5,"MINERAL WELLS",rust,cream,true)
+   -- Reserve the basin until the terrain and route tests settle. The
+   -- damaged pump house is the only playable structure for now.
+   sign(m,base*F(23,6,345),21,5,"FORT WORTH",rust,cream,true)
+   for side=-1,1,2 do block(base*F(23+side*7,3,345),.6,6,.6,rust,M.CorrodedMetal,false) end
   end
  end
 end

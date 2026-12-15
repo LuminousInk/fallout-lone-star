@@ -55,9 +55,9 @@ for _,s in survey.lots do
  index(s[1],s[2],s[1]+1,s[2],43)
 end
 local function clear(id,x,z)
- if x>6200 and z< -6200 then return false end
+ if math.abs(x-6900)<155 and math.abs(z+6900)<155 then return false end
  if x*x+z*z<865^2 or math.max(math.abs(x),math.abs(z))>8180 then return false end
- for _,p in C.locations do if (x-p.x)^2+(z-p.z)^2<125^2 then return false end end
+ for _,p in C.locations do if (x-p.x)^2+(z-p.z)^2<195^2 then return false end end
  for _,p in sites do if (x-p.x)^2+(z-p.z)^2<80^2 then return false end end
  if roads[id] then
   for _,s in roads[id] do
@@ -178,7 +178,7 @@ local function cell(a,b,id)
   local x,z=x0+n(0,span),z0+n(0,span)
   if not clear(id,x,z) then continue end
   local y=0
-  if bounds and x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y then
+  if (x>6272 and x<7936 and z> -7936 and z< -6272) or bounds and x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y then
    local hit=workspace:Raycast(V(x,300,z),V(0,-301,0),terrainOnly)
    if hit and hit.Normal.Y<.86 then continue end
    if hit then y=hit.Position.Y-.18 end
