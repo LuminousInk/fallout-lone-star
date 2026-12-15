@@ -1,0 +1,128 @@
+-- Offline import. Only geometry and paint survive. Never execute a store script.
+local fs = require("@lune/fs")
+local rb = require("@lune/roblox")
+local V = rb.Vector3.new
+local manifest = require("@lune/serde").decode("json", fs.readFile("build/store.json"))
+local all = {}
+local out = rb.Instance.new("Folder")
+out.Name = "Salvage"
+local function take(name, id, index, path)
+	local info = manifest[tostring(id)]
+	assert(info.fiatProduct.isFree and info.fiatProduct.published and info.creator.id == 1)
+	if not all[id] then
+		all[id] = rb.deserializeModel(fs.readFile("build/creator/" .. id .. ".rbxm"))
+	end
+	local m = all[id][index or 1]
+	for _, key in path or {} do
+		m = assert(m:FindFirstChild(key), key)
+	end
+	local model = rb.Instance.new("Model")
+	model.Name = name
+	model:SetAttribute("StoreId", tostring(id))
+	model.Parent = out
+	local lo, hi = V(1e6, 1e6, 1e6), V(-1e6, -1e6, -1e6)
+	local list = m:GetDescendants()
+	table.insert(list, m)
+	for _, p in list do
+		if
+			not (p:IsA("Part") or p:IsA("MeshPart") or p:IsA("WedgePart") or p:IsA("UnionOperation"))
+			or p.Transparency >= 1
+		then
+			continue
+		end
+		if name == "Saloon" then
+			local group = p.Parent
+			while group ~= m and group.Parent ~= m do
+				group = group.Parent
+			end
+			if
+				group.Name == "Chair"
+				or group.Name == "Stool"
+				or group.Name == "Lantern"
+				or group.Name == "Table"
+				or group.Name == "Upright Piano"
+				or group.Name == "Door"
+			then
+				continue
+			end
+		end
+		local item = p:Clone()
+		for _, child in item:GetChildren() do
+			if child:IsA("DataModelMesh") or child:IsA("SurfaceAppearance") or child:IsA("Decal") then
+				child:ClearAllChildren()
+			else
+				child:Destroy()
+			end
+		end
+		item.Anchored = true
+		item.CanCollide = false
+		item.CanQuery = false
+		item.CanTouch = false
+		item.CastShadow = item.Size.Magnitude >= 5
+		item.Parent = model
+		for i = -1, 1, 2 do
+			for j = -1, 1, 2 do
+				for k = -1, 1, 2 do
+					local v = item.CFrame * (V(i, j, k) * item.Size * 0.5)
+					lo = lo:Min(v)
+					hi = hi:Max(v)
+				end
+			end
+		end
+	end
+	local span = hi - lo
+	assert(span.Y > 0 and span.Magnitude < 300, name)
+	local origin = V((hi.X + lo.X) / 2, lo.Y, (hi.Z + lo.Z) / 2)
+	for _, p in model:GetChildren() do
+		p.CFrame = p.CFrame - origin
+	end
+	if name == "Buggy" or name == "Pickup" then
+		for _, p in list do
+			if p:IsA("VehicleSeat") or p:IsA("Seat") then
+				model:SetAttribute(p.Name, p.CFrame.Position - origin)
+				print(name, p.Name, p.CFrame.Position - origin, p.CFrame.LookVector)
+			end
+		end
+	end
+	model.WorldPivot = rb.CFrame.new()
+	model:SetAttribute("Span", span)
+	print(name, #model:GetChildren(), math.round(span.X), math.round(span.Y), math.round(span.Z))
+end
+take("Saloon", 286794498)
+take("Pickup", 6418225759, 2)
+take("Buggy", 6418221666)
+take("Scrapper", 3924229481, 1, { "RobotBlack" })
+take("Sentry", 3924232032, 1, { "RO-01 Red" })
+take("Drum", 23153987)
+take("Fence", 56449052)
+take("Shed", 10840661513, 1, { "Shed", "Furniture_Backyard_Shed" })
+take("Crate", 10981024261, 1, { "Crates and Boxes", "CargoCrate4x4" })
+take("Pump", 10981024261, 1, { "Energy_Condenser" })
+for name, key in
+	{
+		Pole = "Telephone_Pole_01_A",
+		Bench = "MetalBench_01_A",
+		Stop = "Bus_Stop_01_A",
+		Mail = "Mailbox_01_A",
+		Lamp = "StreetLightPole_01_A",
+		Bin = "Garbage_Bin_01",
+	}
+do
+	take(name, 6370681139, 1, { key })
+end
+for name, index in { Taxi = 233, Van = 304, Sedan = 278, Shop = 62, Warning = 16, Sign = 14 } do
+	take(name, 6933556508, index)
+end
+for name, index in { Oak = 10, Snag = 9, Stump = 97, Rock = 95, Shale = 53, Brush = 1, Log = 79 } do
+	take(name, 6933438443, index)
+end
+local data = rb.serializeModel({ out })
+local check = rb.deserializeModel(data)[1]
+for _, p in check:GetDescendants() do
+	assert(not p:IsA("LuaSourceContainer") and not p:IsA("RemoteEvent") and not p:IsA("TouchTransmitter"))
+	if p:IsA("BasePart") then
+		assert(p.Anchored and not p.CanTouch and not p.CanQuery)
+	end
+end
+print("verified", #check:GetChildren(), #data)
+fs.writeFile("kit/Salvage.rbxm", data)

@@ -1,0 +1,224 @@
+--!nonstrict
+local Players = game:GetService("Players")
+local Round = require(script.Parent.Round)
+local V = Vector3.new
+return function(root, g, slots)
+	local state = Round.new()
+	local checkpoint = Round.save(state)
+	local host
+	local walls = {}
+	local function update()
+		for k, v in state do
+			root:SetAttribute(k, v)
+		end
+	end
+	local function prompt(model, label, action, callback, radius)
+		local p = model:FindFirstChildWhichIsA("BasePart")
+		local key = Instance.new("ProximityPrompt")
+		key.ObjectText = label
+		key.ActionText = action
+		key.RequiresLineOfSight = false
+		key.HoldDuration = 0.32
+		key.MaxActivationDistance = radius or 10
+		key.Parent = p
+		key.Triggered:Connect(function(player)
+			local char = player.Character
+			local h = char and char:FindFirstChildOfClass("Humanoid")
+			if
+				key.Enabled
+				and h
+				and h.Health > 0
+				and (char:GetPivot().Position - p.Position).Magnitude <= key.MaxActivationDistance + 2
+			then
+				callback(player, key)
+			end
+		end)
+		return key
+	end
+	local function rebuild()
+		for _, wall in walls do
+			wall:Destroy()
+		end
+		table.clear(walls)
+		for i = 1, state.barricades do
+			walls[i] = g.put(root, "Fence", -20 + 8 * i, 29, 0, 1, "solid")
+		end
+	end
+	for _, site in { slots[1], slots[5] } do
+		for i, offset in { { -7, 10 }, { -13, -6 }, { 18, 18 } } do
+			local box = g.put(root, "Crate", site.x + offset[1], site.z + offset[2], 12 * i, 0.8, "solid")
+			prompt(box, "Salvage", "Collect scrap", function(_, key)
+				key.Enabled = false
+				state.scrap += if site == slots[5] then 4 else 2
+				update()
+				task.delay(30, function()
+					if key.Parent then
+						key.Enabled = true
+					end
+				end)
+			end)
+		end
+	end
+	local station = g.put(root, "Scrapper", 0, 1, 180, 1, "upright")
+	prompt(station, "Workshop", "Build fence · 3 scrap", function()
+		if Round.build(state) then
+			rebuild()
+			update()
+		end
+	end)
+	local console = g.put(root, "Pump", -6, 1, 0, 2.5, "upright")
+	local enemies = {}
+	local running = false
+	local function wave()
+		if running then
+			return
+		end
+		local party = math.min(4, #Players:GetPlayers())
+		if not Round.begin(state, party) then
+			return
+		end
+		update()
+		running = true
+		local count = state.remaining
+		for i = 1, count do
+			local x, z = (i - (count + 1) / 2) * 5, 59 + i * 2
+			local bot = g.put(root, "Sentry", x, z, 0, 1, "upright")
+			enemies[bot] = { x = x, z = z }
+			prompt(bot, "Rogue drone", "Disable", function(_, key)
+				if not enemies[bot] then
+					return
+				end
+				key.Enabled = false
+				enemies[bot] = nil
+				bot:Destroy()
+				if Round.resolve(state, false) then
+					checkpoint = Round.save(state)
+				end
+				update()
+			end, 19)
+		end
+		while state.remaining > 0 do
+			local dt = math.min(0.3, task.wait(0.1))
+			for bot, p in enemies do
+				if state.remaining == 0 then
+					break
+				end
+				p.z -= dt * (2.3 + math.min(2, state.wave * 0.15))
+				local x = p.x * (p.z / 70)
+				if p.z < 4 then
+					enemies[bot] = nil
+					bot:Destroy()
+					if Round.resolve(state, true) then
+						checkpoint = Round.save(state)
+					end
+					update()
+				else
+					local pos = g.required(x, p.z) + V(0, 4.5, 0)
+					bot:PivotTo(CFrame.lookAt(pos, pos + V(-x, 0, -p.z)))
+				end
+			end
+		end
+		for bot in enemies do
+			bot:Destroy()
+		end
+		table.clear(enemies)
+		running = false
+		if state.wave == 0 then
+			rebuild()
+		end
+	end
+	prompt(console, "Defense", "Start wave", wave)
+	local checkpointUI = Instance.new("RemoteEvent")
+	checkpointUI.Name = "DepotCheckpoint"
+	checkpointUI.Parent = game:GetService("ReplicatedStorage")
+	local save = g.put(root, "Mail", 11, 0, 0, 1.5, "upright")
+	local restore = g.put(root, "Mail", 17, 0, 0, 1.5, "upright")
+	local function allowed(player)
+		if player ~= host then
+			checkpointUI:FireClient(player, "Only the host can manage checkpoints")
+			return false
+		end
+		if state.remaining > 0 then
+			checkpointUI:FireClient(player, "Finish the wave first")
+			return false
+		end
+		return true
+	end
+	prompt(save, "Party checkpoint", "Save camp", function(player)
+		if not allowed(player) then
+			return
+		end
+		checkpoint = Round.save(state)
+		checkpointUI:FireClient(player, "Copy this code to keep your camp", checkpoint, false)
+	end)
+	prompt(restore, "Party checkpoint", "Restore camp", function(player)
+		if allowed(player) then
+			checkpointUI:FireClient(player, "Paste a camp code or use the last checkpoint", checkpoint, true)
+		end
+	end)
+	local last = 0
+	checkpointUI.OnServerEvent:Connect(function(player, code)
+		if player ~= host or state.remaining > 0 or type(code) ~= "string" or #code > 40 or os.clock() - last < 0.4 then
+			return
+		end
+		local char = player.Character
+		if not char or (char:GetPivot().Position - restore:GetPivot().Position).Magnitude > 14 then
+			return
+		end
+		last = os.clock()
+		local loaded = Round.load(code)
+		if not loaded then
+			checkpointUI:FireClient(player, "Invalid camp code", code, true)
+			return
+		end
+		state = loaded
+		checkpoint = code
+		rebuild()
+		update()
+		checkpointUI:FireClient(player, "Camp restored")
+	end)
+	update()
+	Players.PlayerRemoving:Connect(function(player)
+		if player == host then
+			host = nil
+			for _, other in Players:GetPlayers() do
+				if other ~= player then
+					host = other
+					break
+				end
+			end
+		end
+	end)
+	return function(player)
+		host = host or player
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "Depot"
+		gui.ResetOnSpawn = false
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(0.86, 0, 0, 38)
+		label.Position = UDim2.fromScale(0.07, 0.02)
+		label.BackgroundColor3 = Color3.fromRGB(34, 31, 24)
+		label.BackgroundTransparency = 0.16
+		label.Font = Enum.Font.GothamMedium
+		label.TextColor3 = Color3.fromRGB(255, 226, 166)
+		label.TextSize = 15
+		label.TextWrapped = true
+		label.Parent = gui
+		local function refresh()
+			label.Text = string.format(
+				"SCRAP %d    •    FENCES %d/4    •    CAMP %d%%    •    WAVE %d    •    DRONES %d",
+				state.scrap,
+				state.barricades,
+				state.hull,
+				state.wave,
+				state.remaining
+			)
+		end
+		refresh()
+		local link = root.AttributeChanged:Connect(refresh)
+		gui.Destroying:Once(function()
+			link:Disconnect()
+		end)
+		gui.Parent = player:WaitForChild("PlayerGui")
+	end
+end

@@ -1,0 +1,152 @@
+--!nonstrict
+local input = Instance.new("RemoteEvent")
+input.Name = "CabInput"
+input.Parent = game:GetService("ReplicatedStorage")
+local cars = {}
+local V, F = Vector3.new, CFrame.new
+input.OnServerEvent:Connect(function(player, gas, turn)
+	local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local car = h and h.SeatPart and cars[h.SeatPart]
+	if
+		not car
+		or typeof(gas) ~= "number"
+		or typeof(turn) ~= "number"
+		or not (math.abs(gas) <= 1 and math.abs(turn) <= 1)
+	then
+		return
+	end
+	if os.clock() - car.time < 0.03 then
+		return
+	end
+	car.time, car.gas, car.turn = os.clock(), gas, turn
+end)
+local function step(car, dt)
+	local cf = car.body:GetPivot()
+	local heading = CFrame.Angles(0, car.yaw, 0)
+	local speed = car.speed + (car.gas * 45 - car.speed) * math.min(1, dt * 4)
+	if math.abs(speed) < 0.03 then
+		car.speed = 0
+		return
+	end
+	local yaw = car.yaw - car.turn * dt * math.clamp(speed / 11, -1, 1) * 1.18
+	local dir = CFrame.Angles(0, yaw, 0).LookVector
+	local nextPos = cf.Position + heading.LookVector * speed * dt
+	local p, n = car.g.sample(nextPos.X, nextPos.Z)
+	if not p or n.Y < 0.83 or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
+		car.speed = 0
+		return
+	end
+	local front = car.g.sample(p.X + dir.X * car.axle, p.Z + dir.Z * car.axle)
+	local rear = car.g.sample(p.X - dir.X * car.axle, p.Z - dir.Z * car.axle)
+	if not front or not rear or math.abs(front.Y - rear.Y) > car.axle then
+		car.speed = 0
+		return
+	end
+	local forward = (front - rear).Unit
+	local right = forward:Cross(n).Unit
+	local target =
+		CFrame.fromMatrix(V(p.X, math.max(p.Y, (front.Y + rear.Y) * 0.5), p.Z), right, right:Cross(forward).Unit)
+	if #workspace:GetPartBoundsInBox(target * F(0, 3.3, 0), car.size, car.query) > 0 then
+		car.speed = 0
+		return
+	end
+	car.body:PivotTo(target)
+	car.yaw, car.speed = yaw, speed
+end
+game:GetService("RunService").Heartbeat:Connect(function(dt)
+	for seat, car in cars do
+		if not seat.Occupant then
+			car.speed = 0
+			car.gas = 0
+			car.turn = 0
+			continue
+		end
+		if os.clock() - car.time > 0.4 then
+			car.gas = 0
+			car.turn = 0
+		end
+		step(car, math.min(0.05, dt))
+	end
+end)
+return function(body, g, scale, yaw)
+	local base = body:GetPivot()
+	local span = body:GetAttribute("Span") * scale
+	local query = OverlapParams.new()
+	query.FilterType = Enum.RaycastFilterType.Exclude
+	query.FilterDescendantsInstances = { body }
+	query.RespectCanCollide = true
+	query.MaxParts = 1
+	for _, p in body:GetChildren() do
+		p.CanCollide = false
+		p.CanQuery = false
+	end
+	local frame = Instance.new("Part")
+	frame.Anchored = true
+	frame.Transparency = 1
+	frame.CanTouch = false
+	frame.CastShadow = false
+	frame.Size = V(span.X * 0.86, 1, span.Z * 0.88)
+	frame.CFrame = base * F(0, 1.4, 0)
+	frame.Parent = body
+	for _, id in { "VehicleSeat", "SeatFR", "SeatRL", "SeatRR" } do
+		local drive = id == "VehicleSeat"
+		local seat = if drive then Instance.new("VehicleSeat") else Instance.new("Seat")
+		seat.Name = if drive then "Cab" else "Passenger"
+		seat.Size = V(1.75, 0.3, 1.8)
+		seat.Transparency = 1
+		seat.Anchored = true
+		seat.CanCollide = false
+		seat.CanTouch = false
+		seat.CanQuery = false
+		seat.CastShadow = false
+		seat.CFrame = base * F(body:GetAttribute(id) * scale)
+		seat.Parent = body
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = if drive then "Drive" else "Ride"
+		prompt.ObjectText = body.Name
+		prompt.RequiresLineOfSight = false
+		prompt.MaxActivationDistance = 7
+		prompt.Parent = seat
+		prompt.Triggered:Connect(function(player)
+			local char = player.Character
+			local h = char and char:FindFirstChildOfClass("Humanoid")
+			if
+				h
+				and h.Health > 0
+				and not h.SeatPart
+				and not seat.Occupant
+				and (char:GetPivot().Position - seat.Position).Magnitude < 9
+			then
+				seat:Sit(h)
+			end
+		end)
+		seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+			prompt.Enabled = not seat.Occupant
+			local ignore = { body }
+			for _, s in body:GetChildren() do
+				if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then
+					table.insert(ignore, s.Occupant.Parent)
+				end
+			end
+			query.FilterDescendantsInstances = ignore
+		end)
+		if drive then
+			seat.HeadsUpDisplay = false
+			cars[seat] = {
+				body = body,
+				g = g,
+				query = query,
+				yaw = math.rad(yaw),
+				size = V(span.X * 0.85, 3.8, span.Z * 0.91),
+				axle = span.Z * 0.31,
+				speed = 0,
+				time = 0,
+				gas = 0,
+				turn = 0,
+			}
+			body.Destroying:Once(function()
+				cars[seat] = nil
+			end)
+		end
+	end
+end

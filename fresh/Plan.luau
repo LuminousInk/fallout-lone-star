@@ -1,18 +1,51 @@
 return function(slots)
- local home,oil=slots[1],slots[5]
- local pads={}
- for i,s in slots do
-  table.insert(pads,{x=s.x,z=s.z,halfW=if i==1 then 118 else 86,halfD=if i==1 then 134 else 74,blendSkirt=84,elevation=0})
- end
- local roads={}
- local function link(a,b)
-  table.insert(roads,{ax=a.x,az=a.z,bx=b.x,bz=b.z,halfWidth=12,shoulder=48,elevationA=0,elevationB=0})
- end
- for _,pair in {{1,2},{2,4},{2,9},{9,6},{6,3},{3,8},{1,8},{8,5},{8,7},{4,7}} do
-  link(slots[pair[1]],slots[pair[2]])
- end
- return {seed=2294,pads=pads,roads=roads,
-  craters={{x=home.x-330,z=home.z+96,radius=106,depth=32}},
-  biomes={{kind="TarBasin",x=oil.x+170,z=oil.z-46,radius=94,depth=9},
-   {kind="KarstSinkhole",x=slots[7].x+180,z=slots[7].z,radius=106,depth=32}}}
+	local oil = slots[5]
+	local pads = {}
+	local roads = {}
+	local function link(a, b)
+		table.insert(
+			roads,
+			{ ax = a.x, az = a.z, bx = b.x, bz = b.z, halfWidth = 10, shoulder = 5, elevationA = 0, elevationB = 0 }
+		)
+	end
+	-- Surveyed crossings keep the carriageway clear of the steepest faces.
+	local bends = { [2] = { x = -3429, z = -171 }, [4] = { x = -3223, z = -4336 }, [8] = { x = 3654, z = 1170 } }
+	for index, pair in
+		{ { 1, 2 }, { 2, 4 }, { 2, 9 }, { 9, 6 }, { 6, 3 }, { 3, 8 }, { 1, 8 }, { 8, 5 }, { 8, 7 }, { 4, 7 } }
+	do
+		local a, b = slots[pair[1]], slots[pair[2]]
+		local corner = bends[index]
+		if not corner then
+			link(a, b)
+			continue
+		end
+		local function approach(p)
+			local dx, dz = p.x - corner.x, p.z - corner.z
+			local scale = math.min(0.25, 138 / math.sqrt(dx * dx + dz * dz))
+			return { x = corner.x + dx * scale, z = corner.z + dz * scale }
+		end
+		local start, finish = approach(a), approach(b)
+		link(a, start)
+		local prev = start
+		for k = 1, 8 do
+			local t = k / 8
+			local u = 1 - t
+			local nextPoint = { x = u * u * start.x + 2 * t * u * corner.x + t * t * finish.x, z = u * u * start.z
+				+ 2 * t * u * corner.z
+				+ t * t * finish.z }
+			link(prev, nextPoint)
+			prev = nextPoint
+		end
+		link(prev, b)
+	end
+	return {
+		seed = 2294,
+		pads = pads,
+		roads = roads,
+		craters = {},
+		biomes = {
+			{ kind = "TarBasin", x = oil.x + 170, z = oil.z - 46, radius = 94, depth = 9 },
+			{ kind = "KarstSinkhole", x = slots[7].x + 180, z = slots[7].z, radius = 106, depth = 32 },
+		},
+	}
 end

@@ -1,0 +1,75 @@
+--!strict
+local Round = {}
+export type State = { scrap: number, wave: number, barricades: number, remaining: number, hull: number }
+function Round.new(): State
+	return { scrap = 0, wave = 0, barricades = 0, remaining = 0, hull = 100 }
+end
+function Round.build(s: State)
+	if s.scrap < 3 or s.barricades >= 4 then
+		return false
+	end
+	s.scrap -= 3
+	s.barricades += 1
+	return true
+end
+function Round.begin(s: State, n: number)
+	if s.remaining > 0 or n < 1 or n > 4 then
+		return false
+	end
+	s.wave += 1
+	s.remaining = math.min(12, 2 + n + math.floor(s.wave / 2))
+	return true
+end
+function Round.resolve(s: State, breach: boolean)
+	if s.remaining <= 0 then
+		return false
+	end
+	s.remaining -= 1
+	if breach then
+		s.hull = math.max(0, s.hull - 18 + 3 * s.barricades)
+	else
+		s.scrap += 1
+	end
+	if s.hull == 0 then
+		s.remaining = 0
+		s.wave = 0
+		s.hull = 100
+		s.barricades = 0
+		return false
+	end
+	return s.remaining == 0
+end
+function Round.save(s: State)
+	return string.format(
+		"STR1-%d-%d-%d-%d",
+		s.scrap,
+		math.max(0, s.wave - (if s.remaining > 0 then 1 else 0)),
+		s.barricades,
+		s.hull
+	)
+end
+function Round.load(code: string): State?
+	local a, b, c, d = string.match(code, "^STR1%-(%d+)%-(%d+)%-(%d+)%-(%d+)$")
+	if not a then
+		return nil
+	end
+	local s = Round.new()
+	s.scrap = tonumber(a) or -1
+	s.wave = tonumber(b) or -1
+	s.barricades = tonumber(c) or -1
+	s.hull = tonumber(d) or -1
+	if
+		s.scrap < 0
+		or s.scrap > 999999
+		or s.wave < 0
+		or s.wave > 99999
+		or s.barricades < 0
+		or s.barricades > 4
+		or s.hull < 1
+		or s.hull > 100
+	then
+		return nil
+	end
+	return s
+end
+return Round

@@ -45,9 +45,6 @@ function TerrainBuilder.ConfigureAtmosphereAndPalette()
 	t:SetMaterialColor(Enum.Material.Pebble, Color3.fromRGB(128, 114, 98))
 	t:SetMaterialColor(Enum.Material.LeafyGrass, Color3.fromRGB(136, 118, 74))
 
-	pcall(function()
-		Lighting.Technology = Enum.Technology.Future
-	end)
 	Lighting.ClockTime = 16.4
 	Lighting.GeographicLatitude = 32.5 -- Strawn / Fort Worth, Texas latitude!
 	Lighting.Brightness = 2.8
@@ -149,11 +146,11 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 	local chunksBuilt = 0
 
 	-- Pre-allocate reusable 3D voxel tables once to eliminate GC churn across chunks!
-	local materials = table.create(CHUNK_VOXELS)
-	local occupancies = table.create(CHUNK_VOXELS)
+	local materials: { { { Enum.Material } } } = {}
+	local occupancies: { { { number } } } = {}
 	for vx = 1, CHUNK_VOXELS do
-		materials[vx] = table.create(sizeY)
-		occupancies[vx] = table.create(sizeY)
+		materials[vx] = {}
+		occupancies[vx] = {}
 	end
 	for cx = cfg.minChunkX, cfg.maxChunkX do
 		for cz = cfg.minChunkZ, cfg.maxChunkZ do
@@ -173,20 +170,22 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 			)
 			local cols = grid.cols
 			local heights = grid.heights
-			local peak = MIN_Y_STUDS+4
-			for _,h in heights do peak=math.max(h,peak) end
-			local rows = math.ceil((peak-MIN_Y_STUDS)/VOXEL_SIZE)
-			for x=1,CHUNK_VOXELS do
-				for y=sizeY+1,rows do
-					materials[x][y]=table.create(CHUNK_VOXELS,Enum.Material.Air)
-					occupancies[x][y]=table.create(CHUNK_VOXELS,0)
+			local peak = MIN_Y_STUDS + 4
+			for _, h in heights do
+				peak = math.max(h, peak)
+			end
+			local rows = math.ceil((peak - MIN_Y_STUDS) / VOXEL_SIZE)
+			for x = 1, CHUNK_VOXELS do
+				for y = sizeY + 1, rows do
+					materials[x][y] = table.create(CHUNK_VOXELS, Enum.Material.Air)
+					occupancies[x][y] = table.create(CHUNK_VOXELS, 0)
 				end
-				for y=rows+1,sizeY do
-					materials[x][y]=nil
-					occupancies[x][y]=nil
+				for y = rows + 1, sizeY do
+					materials[x][y] = nil
+					occupancies[x][y] = nil
 				end
 			end
-			sizeY=rows
+			sizeY = rows
 
 			-- Track active Y bounds in this chunk to skip empty sky voxels
 			for vx = 1, CHUNK_VOXELS do
@@ -249,7 +248,11 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 
 			local region = Region3.new(
 				Vector3.new(startX, MIN_Y_STUDS, startZ),
-				Vector3.new(startX + CHUNK_VOXELS * VOXEL_SIZE, MIN_Y_STUDS+sizeY*VOXEL_SIZE, startZ + CHUNK_VOXELS * VOXEL_SIZE)
+				Vector3.new(
+					startX + CHUNK_VOXELS * VOXEL_SIZE,
+					MIN_Y_STUDS + sizeY * VOXEL_SIZE,
+					startZ + CHUNK_VOXELS * VOXEL_SIZE
+				)
 			):ExpandToGrid(VOXEL_SIZE)
 
 			workspace.Terrain:WriteVoxels(region, VOXEL_SIZE, materials, occupancies)
@@ -294,5 +297,3 @@ function TerrainBuilder.GetGroundY(x: number, z: number, fallbackCfg: WorldTerra
 end
 
 return TerrainBuilder
-
-

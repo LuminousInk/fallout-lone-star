@@ -185,7 +185,12 @@ local function filterChunkFeatures(
 	return localCraters, localRoads, localPads, localBiomes
 end
 
-local function sampleBiomes(wx: number, wz: number, baseH: number, biomes: { BiomeZone }): (number, number, number, number)
+local function sampleBiomes(
+	wx: number,
+	wz: number,
+	baseH: number,
+	biomes: { BiomeZone }
+): (number, number, number, number)
 	local h = baseH
 	local tarMask = 0
 	local riverMask = 0
@@ -243,60 +248,24 @@ local function sampleBiomes(wx: number, wz: number, baseH: number, biomes: { Bio
 	return h, tarMask, riverMask, saltMask
 end
 
-local function sampleRoads(wx: number, wz: number, baseH: number, roads: { RoadSegment }): (number, number, number, number)
-	local h = baseH
-	local roadMask = 0
-	local buriedMask = 0
-	local dirtMask = 0
-	for _, seg in roads do
-		local abx, abz = seg.bx - seg.ax, seg.bz - seg.az
-		local lenSq = abx * abx + abz * abz
-		local t = if lenSq > 0 then math.clamp(((wx - seg.ax) * abx + (wz - seg.az) * abz) / lenSq, 0, 1) else 0
-		local px, pz = seg.ax + abx * t, seg.az + abz * t
-		local dist = math.sqrt((wx - px) ^ 2 + (wz - pz) ^ 2)
-		local totalSpan = seg.halfWidth + seg.shoulder
-		if dist < totalSpan then
-			local targetY = seg.elevationA + (seg.elevationB - seg.elevationA) * t
-			if seg.isBuriedHighway then
-				-- Partially buried drift mounds across sunken I-20 / western canyon cobblestones
-				local drift = math.max(0, math.noise(wx * 0.032, wz * 0.032, 19.4)) * 2.2
-				targetY += drift
+-- A road changes the top material only. Landforms never depend on road or building masks.
+local function roadPaint(x: number, z: number, roads: { RoadSegment }): (number, number, number)
+	for _, r in roads do
+		local dx, dz = r.bx - r.ax, r.bz - r.az
+		local t = math.clamp(((x - r.ax) * dx + (z - r.az) * dz) / math.max(1, dx * dx + dz * dz), 0, 1)
+		local d2 = (x - r.ax - t * dx) ^ 2 + (z - r.az - t * dz) ^ 2
+		if d2 < r.halfWidth ^ 2 then
+			if r.isDirt then
+				return 0, 0, 1
 			end
-			local blend = 1 - smoothstep(seg.halfWidth, totalSpan, dist)
-			h += (targetY - h) * blend
-			if dist <= seg.halfWidth then
-				if seg.isDirt then
-					dirtMask = 1
-				elseif seg.isBuriedHighway then
-					buriedMask = 1
-				else
-					roadMask = 1
-				end
-			end
+			return 1, 0, 0
+		end
+		if d2 < (r.halfWidth + 3 + math.noise(x / 22, z / 23, 2) * 2) ^ 2 then
+			return 0, 0, 1
 		end
 	end
-	return h, roadMask, buriedMask, dirtMask
+	return 0, 0, 0
 end
-
-local function samplePads(wx: number, wz: number, baseH: number, pads: { FoundationPad }): (number, number)
-	local h = baseH
-	local padMask = 0
-	for _, pad in pads do
-		local dx = math.max(math.abs(wx - pad.x) - pad.halfW, 0)
-		local dz = math.max(math.abs(wz - pad.z) - pad.halfD, 0)
-		local outsideDist = math.sqrt(dx * dx + dz * dz)
-		if outsideDist < pad.blendSkirt then
-			local blend = 1 - smoothstep(0, pad.blendSkirt, outsideDist)
-			h += (pad.elevation - h) * blend
-			if outsideDist <= 2.5 then
-				padMask = 1
-			end
-		end
-	end
-	return h, padMask
-end
-
--- 212-Stud Western Impact Crater Stamper (radius = 106) with 2 walkable escape routes & irregular rim!
 local function applyCraters(wx: number, wz: number, baseH: number, craters: { Crater }): (number, number)
 	local h = baseH
 	local scorched = 0
@@ -304,7 +273,8 @@ local function applyCraters(wx: number, wz: number, baseH: number, craters: { Cr
 		local dx, dz = wx - c.x, wz - c.z
 		local angle = math.atan2(dz, dx)
 		-- Radial rim warp breaks circular artificial geometry
-		local rimJitter = 1 + math.noise(math.cos(angle) * 2.4 + c.x * 0.01, math.sin(angle) * 2.4 + c.z * 0.01, 88.2) * 0.09
+		local rimJitter = 1
+			+ math.noise(math.cos(angle) * 2.4 + c.x * 0.01, math.sin(angle) * 2.4 + c.z * 0.01, 88.2) * 0.09
 		local dist = math.sqrt(dx * dx + dz * dz)
 		local rNorm = dist / (c.radius * rimJitter)
 		if rNorm < 1.38 then
@@ -331,8 +301,8 @@ local function applyCraters(wx: number, wz: number, baseH: number, craters: { Cr
 	return h, scorched
 end
 
-local function relief(worldX:number, worldZ:number, seed:number): number
- -- 1. Domain Warping (Strawn flash-flood arroyos & Northern Divide wind erosion)
+local function relief(worldX: number, worldZ: number, seed: number): number
+	-- 1. Domain Warping (Strawn flash-flood arroyos & Northern Divide wind erosion)
 	local warpX = fbm(worldX * 0.00095, worldZ * 0.00095, seed + 101, 3, 2.0, 0.5) * 94
 	local warpZ = fbm(worldX * 0.00095, worldZ * 0.00095, seed + 202, 3, 2.0, 0.5) * 94
 	local wx, wz = worldX + warpX, worldZ + warpZ
@@ -356,11 +326,12 @@ function WastelandNoise.SampleColumn(
 	seed: number,
 	craters: { Crater },
 	roads: { RoadSegment },
-	pads: { FoundationPad },
-	biomes: { BiomeZone }, base: number?
+	_pads: { FoundationPad },
+	biomes: { BiomeZone },
+	base: number?
 ): ColumnSample
-	local h = base or relief(worldX,worldZ,seed)
- -- 4. 3D Pennsylvanian Bedding Plane Warp (breaks uniform pale horizontal bands in craters & canyons!)
+	local h = base or relief(worldX, worldZ, seed)
+	-- 4. 3D Pennsylvanian Bedding Plane Warp (breaks uniform pale horizontal bands in craters & canyons!)
 	local cuestaDip = (worldX * 0.026 - worldZ * 0.018) -- Regional NW dip across Palo Pinto -> Tarrant County
 	local foldWarp = fbm(worldX * 0.0042, worldZ * 0.0042, seed + 777, 3, 2.15, 0.52) * 16.5
 	local faultOffset = math.floor(math.noise(worldX * 0.011, worldZ * 0.011, seed + 333) * 3.8) * 2.8
@@ -370,12 +341,8 @@ function WastelandNoise.SampleColumn(
 	local tarMask, riverMask, saltMask = 0, 0, 0
 	h, tarMask, riverMask, saltMask = sampleBiomes(worldX, worldZ, h, biomes)
 
-	local roadMask, buriedRoadMask, dirtRoadMask = 0, 0, 0
-	h, roadMask, buriedRoadMask, dirtRoadMask = sampleRoads(worldX, worldZ, h, roads)
-
+	local roadMask, buriedRoadMask, dirtRoadMask = roadPaint(worldX, worldZ, roads)
 	local padMask = 0
-	h, padMask = samplePads(worldX, worldZ, h, pads)
-
 	local scorched = 0
 	h, scorched = applyCraters(worldX, worldZ, h, craters)
 
@@ -432,14 +399,14 @@ function WastelandNoise.SampleChunkGrid(
 
 	-- Sample broad landforms every four voxels on a world-aligned lattice.
 	-- Apply roads, crater exits, pad edges and bedding per voxel below.
-	local step=voxelSize*4
-	local x0,z0=math.floor((startX-voxelSize)/step),math.floor((startZ-voxelSize)/step)
-	local nodes={}
-	for i=x0,math.ceil((startX+span)/step) do
-		local row={}
-		nodes[i]=row
-		for j=z0,math.ceil((startZ+span)/step) do
-			row[j]=relief(i*step,j*step,seed)
+	local step = voxelSize * 4
+	local x0, z0 = math.floor((startX - voxelSize) / step), math.floor((startZ - voxelSize) / step)
+	local nodes = {}
+	for i = x0, math.ceil((startX + span) / step) do
+		local row = {}
+		nodes[i] = row
+		for j = z0, math.ceil((startZ + span) / step) do
+			row[j] = relief(i * step, j * step, seed)
 		end
 	end
 	for gx = 0, cols - 1 do
@@ -448,11 +415,11 @@ function WastelandNoise.SampleChunkGrid(
 		for gz = 0, cols - 1 do
 			local wz = startZ + (gz - 0.5) * voxelSize
 			local idx = rowOffset + gz + 1
-			local i,j=math.floor(wx/step),math.floor(wz/step)
-			local tx,tz=wx/step-i,wz/step-j
-			local a,b=nodes[i],nodes[i+1]
-			local h=(a[j]*(1-tz)+a[j+1]*tz)*(1-tx)+(b[j]*(1-tz)+b[j+1]*tz)*tx
-			local s = WastelandNoise.SampleColumn(wx, wz, seed, cCraters, cRoads, cPads, cBiomes,h)
+			local i, j = math.floor(wx / step), math.floor(wz / step)
+			local tx, tz = wx / step - i, wz / step - j
+			local a, b = nodes[i], nodes[i + 1]
+			local h = (a[j] * (1 - tz) + a[j + 1] * tz) * (1 - tx) + (b[j] * (1 - tz) + b[j + 1] * tz) * tx
+			local s = WastelandNoise.SampleColumn(wx, wz, seed, cCraters, cRoads, cPads, cBiomes, h)
 			heights[idx] = s.height
 			scorched[idx] = s.scorched
 			roadMask[idx] = s.roadMask
@@ -504,4 +471,3 @@ function WastelandNoise.PickCliffStrataMaterial(
 end
 
 return WastelandNoise
-

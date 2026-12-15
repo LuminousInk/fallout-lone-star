@@ -1,5 +1,52 @@
-{"name":"Strawn","tree":{"$className":"DataModel",
- "Workspace":{"$className":"Workspace","$properties":{"StreamingEnabled":true,"StreamingMinRadius":128,"StreamingTargetRadius":640,"FallenPartsDestroyHeight":-128}},
- "Lighting":{"$className":"Lighting","$properties":{"LightingStyle":"Realistic"}},
- "ServerScriptService":{"$className":"ServerScriptService","Strawn":{"$path":"fresh"},"world":{"$path":"strawn-world"},"Bible":{"$path":"src/shared/WorldBibleCatalog.luau"}}
-}}
+{
+  "name": "Strawn",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 128,
+        "StreamingTargetRadius": 640,
+        "FallenPartsDestroyHeight": -128
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Cab": {
+          "$path": "cab"
+        }
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "LightingStyle": "Realistic"
+      }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "$path": "kit"
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Strawn": {
+        "$path": "fresh"
+      },
+      "world": {
+        "$className": "Folder",
+        "TerrainBuilder": {
+          "$path": "strawn-world/TerrainBuilder.luau"
+        },
+        "WastelandNoise": {
+          "$path": "strawn-world/WastelandNoise.luau"
+        }
+      },
+      "Bible": {
+        "$path": "src/shared/WorldBibleCatalog.luau"
+      }
+    }
+  }
+}
