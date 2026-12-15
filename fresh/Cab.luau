@@ -26,6 +26,26 @@ local function halt(car, reason)
 		car.body:SetAttribute("Obstacle", reason)
 	end
 end
+-- Only the driving lanes count as elevated road. A short ray from wheel height
+-- allows traffic below the interchange without snapping onto the overpass.
+local tags = game:GetService("CollectionService")
+local surface = RaycastParams.new()
+surface.FilterType = Enum.RaycastFilterType.Include
+local function updateDecks()
+	local include = tags:GetTagged("CountyDeck")
+	table.insert(include, workspace.Terrain)
+	surface.FilterDescendantsInstances = include
+end
+tags:GetInstanceAddedSignal("CountyDeck"):Connect(updateDecks)
+tags:GetInstanceRemovedSignal("CountyDeck"):Connect(updateDecks)
+updateDecks()
+local function road(x, z, y)
+	local hit = workspace:Raycast(V(x, y + 3, z), V(0, -8, 0), surface)
+	if hit then
+		return hit.Position, hit.Normal
+	end
+	return nil
+end
 local function step(car, dt)
 	local cf = car.body:GetPivot()
 	local heading = CFrame.Angles(0, car.yaw, 0)
@@ -37,18 +57,32 @@ local function step(car, dt)
 	local yaw = car.yaw - car.turn * dt * math.clamp(speed / 11, -1, 1) * 1.18
 	local dir = CFrame.Angles(0, yaw, 0).LookVector
 	local nextPos = cf.Position + heading.LookVector * speed * dt
-	local p, n = car.g.sample(nextPos.X, nextPos.Z)
-	if not p or n.Y < 0.83 or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
+	local p = road(nextPos.X, nextPos.Z, cf.Y)
+	if not p or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
 		halt(car, "Slope")
 		return
 	end
-	local front = car.g.sample(p.X + dir.X * car.axle, p.Z + dir.Z * car.axle)
-	local rear = car.g.sample(p.X - dir.X * car.axle, p.Z - dir.Z * car.axle)
+	local front = road(p.X + dir.X * car.axle, p.Z + dir.Z * car.axle, p.Y)
+	local rear = road(p.X - dir.X * car.axle, p.Z - dir.Z * car.axle, p.Y)
 	if not front or not rear or math.abs(front.Y - rear.Y) > car.axle then
 		halt(car, "Axle clearance")
 		return
 	end
 	local forward = (front - rear).Unit
+	-- A single voxel face can tilt sharply at an asphalt seam. Fit the
+	-- suspension to the axle and wheel track while keeping the step limit.
+	local across = dir:Cross(Vector3.yAxis) * (car.size.X * 0.42)
+	local left = road(p.X - across.X, p.Z - across.Z, p.Y)
+	local outer = road(p.X + across.X, p.Z + across.Z, p.Y)
+	if not left or not outer then
+		halt(car, "Wheel clearance")
+		return
+	end
+	local n = (outer - left):Cross(forward).Unit
+	if n.Y < 0.83 then
+		halt(car, "Cross slope")
+		return
+	end
 	local right = forward:Cross(n).Unit
 	local target =
 		CFrame.fromMatrix(V(p.X, math.max(p.Y, (front.Y + rear.Y) * 0.5), p.Z), right, right:Cross(forward).Unit)

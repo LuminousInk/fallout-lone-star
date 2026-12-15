@@ -95,6 +95,31 @@ return function(slots)
 			{ kind = "Ravine", x = slots[7].x + 72, z = slots[7].z, bx = slots[7].x + 1152, radius = 182, depth = 55 },
 		},
 	}
+	-- Drainage-cut earthworks. End gaps and bridges are intentional.
+	local mission = slots[2]
+	local cut = {
+		{ 170, -205 },
+		{ 167, -329 },
+		{ 147, -354 },
+		{ 157, -439 },
+		{ 310, -445 },
+		{ 336, -461 },
+		{ 459, -448 },
+		{ 500, -408 },
+		{ 498, -282 },
+		{ 514, -250 },
+		{ 492, -151 },
+		{ 331, -134 },
+		{ 296, -151 },
+		{ 206, -143 },
+	}
+	for i = 2, #cut do
+		local a, b = cut[i - 1], cut[i]
+		table.insert(
+			plan.biomes,
+			{ kind = "Trench", x = mission.x + a[1], z = mission.z + a[2], bx = mission.x + b[1], bz = mission.z + b[2], radius = 13, depth = 7 }
+		)
+	end
 	-- Survey coordinates are 32-stud squares, numbered west to east and north to south.
 	-- Successive reaches overlap. The solver takes a union so joints do not form peaks.
 	local function range(kind, width, relief, points)

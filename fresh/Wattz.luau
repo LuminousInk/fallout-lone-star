@@ -25,7 +25,7 @@ local function letter(part, text, color)
 end
 return function(root, g, site)
 	local zone = Instance.new("Model")
-	zone.Name = "Wattz Distribution Center"
+	zone.Name = "Wattz Sales Center"
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -306,6 +306,110 @@ return function(root, g, site)
 	junction(-322, 266)
 	junction(170, 266)
 	junction(220, 266)
+	-- Passenger-facing factory shop below the final sorting belt. The
+	-- timber-edged loading walk stops short of the buffer on the spur.
+	local floor = slab(185, 403, 144, 62, 2.2)
+	local function shop(x, y, z)
+		return F(x, floor + y, z)
+	end
+	block("Stock wall", shop(185, 10, 374), 144, 20, 2, plaster, true, stone)
+	for _, x in { 114, 256 } do
+		block("End cap", shop(x, 10, 403), 2, 20, 60, plaster, true, stone)
+	end
+	block("Outlet roof", shop(185, 20, 403), 147, 1, 64, iron, true)
+	block("Porch shade", shop(185, 14, 442) * A(0.08, 0, 0), 148, 1, 22, blue, true)
+	block("Faded trim", shop(185, 13.25, 453), 148, 1.7, 0.6, yellow, false)
+	for _, x in { 115, 162, 209, 255 } do
+		block("Cast column", shop(x, 10, 432), 3, 20, 3, blue, true)
+		block("Porch post", shop(x, 6.8, 451), 1.3, 13.6, 1.3, rust, true, steel)
+	end
+	for i, x in { 138, 185, 232 } do
+		local name = ({ "RADIOS", "FACTORY SECONDS", "REPAIRS" })[i]
+		letter(block("Shopfront", shop(x, 17, 433), 44, 6, 1, blue, false), name, trim)
+		if i ~= 2 then
+			block("Display plinth", shop(x, 1.7, 431), 42, 3.4, 4, plaster, true, stone)
+			for _, dx in { -13, 0, 13 } do
+				block("Window mullion", shop(x + dx, 8.5, 432), 0.7, 10.5, 0.7, iron, false)
+			end
+			local pane = block("Dusty glazing", shop(x - 6.5, 8.5, 432), 12, 10, 0.24, blue, false, Enum.Material.Glass)
+			pane.Transparency = 0.61
+			block("Service desk", shop(x, 2, 404), 26, 4, 6, blue, true)
+			block("Laminate top", shop(x, 4.1, 404), 27, 0.5, 7, trim, true)
+			local parcel = put("Crate", x - 6, 404, 0, 0.81, "solid")
+			parcel:PivotTo(F(site.x + x - 6, floor + 4.35, site.z + 404))
+		end
+	end
+	for _, x in { 147, 225 } do
+		block("Marquee post", shop(x, 26, 426), 2, 13, 2, rust, true, steel)
+	end
+	letter(block("Marquee", shop(186, 32, 426), 108, 14, 2, blue, true), "WATTZ   FACTORY OUTLET", trim)
+	block("Lower pinstripe", shop(186, 25.5, 427), 108, 0.8, 0.4, yellow, false)
+	for _, x in { 137, 233 } do
+		block("Rail platform", shop(x, -0.65, 446), 48, 1.3, 24, plaster, true, stone)
+		for _, dx in { -19, 19 } do
+			pier(x + dx, 455, floor, 2)
+		end
+	end
+	local drop = floor - ground(185, 458) + 0.35
+	block(
+		"Sales entrance",
+		shop(185, -drop / 2, 446) * A(math.atan2(drop, 24), 0, 0) * F(0, -0.5, 0),
+		48,
+		1,
+		math.sqrt(576 + drop * drop) + 0.25,
+		iron,
+		true,
+		Enum.Material.DiamondPlate
+	)
+	put("Lamp", 98, 448, 90, 0.85, "upright")
+	put("Sentry", 270, 436, 153, 0.96)
+	put("Bin", 264, 408, 13, 0.9, "solid")
+	-- Two collapsed assembly sheds. Standing bays carry one end of
+	-- the broken roof. The other rests on the exposed floor as a ramp.
+	local function shell(x, z, n, depth, height, hand)
+		local base = slab(x, z, 32 * n, depth, 0.25)
+		local function bay(u, y, v)
+			return F(x + u * hand, base + y, z + v)
+		end
+		local edge = depth / 2 - 2
+		for i = 0, n do
+			local u = 32 * i - n * 16
+			local postHeight = if i <= 1 then height else (if i == n then height * 0.66 else 4 + 3 * (i % 3))
+			for _, side in { -1, 1 } do
+				block("Stripped pillar", bay(u, postHeight / 2, edge * side), 3, postHeight, 3, rust, true, steel)
+			end
+			if i < 2 then
+				block("Roof bearer", bay(u, height - 1, 0), 3, 3, depth, rust, true, steel)
+			end
+			if i < n then
+				local panelHeight = if i == 0 then height else if i == n - 1 then height * 0.55 else 4 + ((i * 11) % 9)
+				block("Spalled panel", bay(u + 16, panelHeight / 2, -edge), 32, panelHeight, 2, plaster, true, stone)
+			end
+		end
+		local hinge = 32 - n * 16
+		block("Roof remnant", bay(hinge - 16, height, 0), 34, 1.6, depth, iron, true, steel)
+		local run = 32 * (n - 1) - 8
+		local fall = math.sqrt(run * run + height * height)
+		local frame = bay(hinge + run / 2, height / 2, 0) * A(0, 0, -hand * math.atan2(height, run))
+		block("Pancaked roof", frame, fall, 1.4, depth * 0.52, rust, true, steel)
+		for _, side in { -1, 1 } do
+			block("Bent purlin", frame * F(0, 1, side * depth * 0.245), fall, 1.5, 1.3, iron, false)
+		end
+		letter(
+			block("Production code", bay(hinge - 16, height - 3, edge + 1), 32, 6, 1, blue, true),
+			if hand == 1 then "COIL MILL" else "TUBE WORKS",
+			trim
+		)
+		for i = 1, 4 do
+			local u = hinge + run * i / 5
+			local v = depth * 0.38
+			local item =
+				put(if i == 2 then "Drum" else "Talus", x + hand * u, z + v, 0, if i == 2 then 1.1 else 0.44, "solid")
+			item:PivotTo(F(site.x + x + hand * u, base, site.z + z + v) * A(0, i * 1.9, 0))
+		end
+	end
+	shell(356, 52, 6, 128, 38, 1)
+	shell(360, -262, 4, 96, 34, -1)
 	zone.Parent = root
 	return zone
 end

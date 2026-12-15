@@ -39,7 +39,7 @@ local ok,result=pcall(function()
  local function visit(i,x,z,elev,tx,tz,aim)
   local site=data.districts[i]
   char.PrimaryPart.Anchored=true
-  char:PivotTo(CFrame.new(site.x+x,135,site.z+z))
+  char:PivotTo(CFrame.new(site.x+x,310,site.z+z))
   local limit=os.clock()+45
   repeat
    task.wait(.25)

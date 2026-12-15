@@ -2,11 +2,16 @@
 -- To opt into the two-way run, execute workspace:SetAttribute("DriveEastReturn",true)
 -- once in the Studio edit command bar immediately before running this script.
 -- The setting is consumed here. The default remains the regular south buggy.
-local east = workspace:GetAttribute("DriveEastReturn") == true
+-- RefineryTurnOnly stages both players on the last straight in a disposable Studio copy.
+local short = workspace:GetAttribute("RefineryTurnOnly") == true
+if short then
+	workspace:SetAttribute("RefineryTurnOnly", nil)
+end
+local east = short or workspace:GetAttribute("DriveEastReturn") == true
 if east then
 	workspace:SetAttribute("DriveEastReturn", nil)
 end
-local setup = "local east=" .. tostring(east) .. "\n"
+local setup = "local short=" .. tostring(short) .. "\nlocal east=" .. tostring(east) .. "\n"
 local test = game:GetService("StudioTestService")
 local input = game.StarterPlayer.StarterPlayerScripts.Cab.Input
 local original = input.Source
@@ -33,9 +38,12 @@ while task.wait(.06) do
    distance=(Vector3.new(target.x,p.Y,target.z)-p).Magnitude
   end
   if turning then
-   -- Turn toward the clear east shoulder, away from the west pickup.
-   if pivot.LookVector.Z>-.89 then
-    steer:FireServer(.25,-1)
+   -- The refinery approach now runs east. Swing left inside the gap
+   -- between the road and the parked pickup, clear of the southern fence.
+   local back=assert(route.next(data,p,target),"Missing return road at Perdido")
+   local exit=Vector3.new(back.x-p.X,0,back.z-p.Z).Unit
+   if pivot.LookVector:Dot(exit)<.91 then
+    steer:FireServer(.2,-1)
     continue
    end
    turning=false
@@ -63,14 +71,25 @@ local ok,report=pcall(function()
  local root=workspace:WaitForChild("Strawn",40)
  local deadline=os.clock()+95
  repeat task.wait(.25) until os.clock()>deadline or root:GetAttribute("Ready") and #players:GetPlayers()==2 and players:GetPlayers()[2].Character
+ local data=game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage:WaitForChild("CountySurvey",10).Value)
+ local loop,oil=data.districts[8],data.districts[5]
  local buggy=root.roundhouse.Buggy
  if east then
   -- Give the test its own vehicle. Moving the southern buggy would retain
   -- the original server-side yaw and bypass the normal spawn path.
   local modules=game:GetService("ServerScriptService").Strawn
   local ground=require(modules.Ground)
-  buggy=ground.put(root,"Buggy",118,0,-90,.87,"solid")
-  require(modules.Cab)(buggy,ground,.87,-90)
+  if short then
+   for _,p in players:GetPlayers() do p.Character:PivotTo(CFrame.new(oil.x-325,ground.required(oil.x,oil.z).Y+10,oil.z+29)) end
+ local untilTime=os.clock()+40
+ local loaded=false
+ repeat task.wait(.25) for _,child in root:GetChildren() do if child:GetAttribute("District")=="perdido" then loaded=true end end until loaded or os.clock()>untilTime
+ assert(loaded,"Missing refinery")
+   end
+  local x,z,yaw=118,0,-90
+  if short then x,z,yaw=oil.x-310,oil.z+27,-85 end
+  buggy=ground.put(root,"Buggy",x,z,yaw,.87,"solid")
+  require(modules.Cab)(buggy,ground,.87,yaw)
  end
  local crew=players:GetPlayers()
  local seats={buggy.Passenger,buggy.Cab}
@@ -85,8 +104,8 @@ local ok,report=pcall(function()
  local last=buggy:GetPivot().Position
  local timer=os.clock()
  local start=timer
- local reached=false
- local outbound,returning,gate=false,false,false
+ local reached=short
+ local outbound,returning,gate=short,false,false
  local duration=if east then 460 else 240
  local mile=-99
  repeat
@@ -95,11 +114,11 @@ local ok,report=pcall(function()
   if not seats[1].Occupant or not seats[2].Occupant then error("Seat lost "..tostring(p)) end
   if (p-last).Magnitude>4 then timer=os.clock() last=p end
   if p.X>mile then print("DRIVE_PROGRESS",p) mile+=500 end
-  if (p-Vector3.new(1620,p.Y,1440)).Magnitude<45 then reached=true end
+  if (p-Vector3.new(loop.x,p.Y,loop.z)).Magnitude<45 then reached=true end
   if east and math.abs(p.X-405)<45 and math.abs(p.Z)<35 then
    if returning then gate=true else outbound=true end
   end
-  if reached and not returning and (p-Vector3.new(3960,p.Y,1980)).Magnitude<53 then
+  if reached and not returning and (p-Vector3.new(oil.x,p.Y,oil.z)).Magnitude<53 then
    if not east then return "Strawn through I20 to Perdido, crew 2, seconds "..math.floor(os.clock()-start) end
    assert(outbound,"Missed east road on outbound leg")
    print("DRIVE_TURNAROUND",p)
@@ -107,6 +126,7 @@ local ok,report=pcall(function()
    reached=false
    seats[2]:SetAttribute("ReturnRoad",true)
   end
+  if short and returning and p.X<oil.x-310 then return "Perdido final 310 studs and return, crew 2" end
   if returning and p.X<130 and math.abs(p.Z)<25 then
    assert(reached and gate,"Missed I-20 or east gate on return")
    return "Strawn east gate to Perdido and back via I20, crew 2, seconds "..math.floor(os.clock()-start)

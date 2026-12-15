@@ -82,7 +82,7 @@ return function(root, g, site)
 	end
 	make("Shop roof", bay(97, 20, -118), 67, 1.8, 46, iron, true, steel)
 	make("Entablature", bay(97, 18, -97), 64, 5, 3, red, true)
-	legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   â€¢   SERVICE", 70, oil)
+	legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   /   SERVICE", 70, oil)
 	make("Jam", bay(111, 11.7, -98) * A(0, 0, -0.08), 21.6, 8, 1, iron, true, steel)
 	make("Stop strip", bay(111, 7.8, -98) * A(0, 0, -0.08), 21.6, 0.6, 1.2, gold, false)
 	for _, x in { 76, 90 } do
@@ -115,10 +115,49 @@ return function(root, g, site)
 		make("Fascia", wing * F(0, 0.1, 14), 38.5, 2.6, 1.6, red, true)
 		make("Pinstripe", wing * F(0, -0.6, 14.85), 38.5, 0.26, 0.24, gold, false)
 	end
+	-- Ruined streamline marquee, supported by the original service bay lintel.
+	for _, x in { 70, 89, 110, 126 } do
+		make("Letter rack", bay(x, 27, -100), 0.6, 14, 1, iron, false, steel)
+	end
+	for _, h in { 25, 31 } do
+		make("Marquee rail", bay(98, h, -100), 61, 0.7, 1, iron, false, steel)
+	end
+	for i, c in { "R", "E", "D", "R", "O", "C", "K", "E", "T" } do
+		local x = 67 + i * 6 + (if i > 3 then 3 else 0)
+		local cf = bay(x, 29, -99) * A(0, 0, if i == 6 then -0.34 else -0.055)
+		local panel = make("Channel letter", cf, 6.1, 9, 0.6, iron, false, steel)
+		panel.Transparency = 1
+		local face = Instance.new("SurfaceGui")
+		face.Face = Enum.NormalId.Back
+		face.CanvasSize = Vector2.new(128, 188)
+		face.LightInfluence = 0.72
+		face.MaxDistance = 520
+		face.Parent = panel
+		local mark = Instance.new("TextLabel")
+		mark.Size = UDim2.fromScale(1, 1)
+		mark.BackgroundTransparency = 1
+		mark.Font = Enum.Font.GothamBlack
+		mark.TextSize = 161
+		mark.Text = c
+		mark.TextColor3 = if i == 6 then rgb(112, 62, 42) else rgb(199, 59, 31)
+		mark.TextStrokeTransparency = 0.08
+		mark.TextStrokeColor3 = rgb(57, 30, 24)
+		mark.Parent = face
+	end
+	-- Torn outer corner, cantilevered over the abandoned pumps.
+	local torn = F(143, roof + 1.85, -70) * A(0, -0.05, -0.19)
+	make("Sagging soffit", torn, 24, 1.4, 28, slab, true, steel)
+	make("Faded stripe", torn * F(0, 0, 14), 24, 2.7, 1, red, false, steel)
+	for _, x in { -11, -3, 10 } do
+		make("Canopy stringer", torn * F(17, 0, x), 18, 0.9, 1.3, iron, false, steel)
+	end
+	for i = 1, 5 do
+		make("Peeling enamel", bay(64.65, 1.5 + i * 0.73, -105 - i * 4), 0.65, 1.6, 4.3, iron, false, steel)
+	end
 	local post = footing(53, -57, 6, 6, 0.7)
 	local pylon = F(53, post, -57) * A(0, -0.23, 0.045)
 	make("Roadside mast", pylon * F(0, 15, 0), 2, 31, 2, iron, true, steel)
-	legend(make("Fuel sign", pylon * F(0, 28, 2), 22, 10, 2, red, true), "LAST EXIT\nFUEL", 132, ivory)
+	legend(make("Fuel sign", pylon * F(0, 28, 2), 22, 10, 2, red, true), "RED ROCKET\nLAST EXIT", 132, ivory)
 	legend(make("Price sign", pylon * F(0, 18, 1.92), 15, 6.5, 1.8, oil, true), "METHANOL\nSOLD OUT", 106, gold)
 	prop("Bench", 51, -83, 82, 1, "solid")
 	prop("Crate", 57, -90, 18, 1.15, "solid")
@@ -252,7 +291,17 @@ return function(root, g, site)
 		end
 	end
 	make("Rear wall", F(-330, pit + 11, 234), 151, 22, 2, slab, true, stone)
-	make("Cantilever", F(-330, pit + 22, 265), 157, 1.5, 67, iron, true)
+	make("Cantilever", F(-369, pit + 22, 265), 79, 1.5, 67, iron, true, steel)
+	make("Remaining roof", F(-275, pit + 22, 265), 39, 1.5, 67, iron, true, steel)
+	make("Sheared sheet", F(-310, pit + 17, 242) * A(0.52, 0, -0.12), 32, 1.2, 23, slab, true, steel)
+	for _, x in { -330, -293 } do
+		make("Exposed rafter", F(x, pit + 22, 265), 1.7, 2, 67, iron, true, steel)
+	end
+	make("Rear girder", F(-311, pit + 22, 234), 38, 2, 2, iron, true, steel)
+	for i, x in { -401, -363, -326, -289 } do
+		prop("Drum", x, 300, 21 * i, 1)
+		prop("Crate", x + 4, 302, 17 * i, 1.13, "solid")
+	end
 	legend(
 		make("Pit fascia", F(-330, pit + 21, 297), 149, 6, 2, red, true),
 		"01                  02                  03                  04",
@@ -270,11 +319,68 @@ return function(root, g, site)
 	make("Picture", F(308, screen + 47, -366.6), 119, 51, 1, oil, false)
 	legend(make("Drive in", F(308, screen + 47, -365.8), 108, 37, 0.7, oil, false), "LAST EXIT\nDRIVE-IN", 98, gold)
 	for i, v in
-		{ { 262, -340, 7 }, { 288, -332, 1 }, { 327, -341, -9 }, { 358, -318, -17 }, { 261, -307, 10 }, { 316, -302, 3 } }
+		{
+			{ 262, -340, 7 },
+			{ 288, -332, 1 },
+			{ 327, -341, -9 },
+			{ 358, -318, -17 },
+			{ 261, -307, 10 },
+			{ 316, -302, 3 },
+		}
 	do
 		prop(if i % 2 == 0 then "Sedan" else "Van", v[1], v[2], v[3], 0.93, "solid")
 	end
 
+	-- I-20 cloverleaf. The last span is patched over the broken concrete teeth.
+	local deck = Instance.new("Model")
+	deck.Name = "TrackDeck"
+	local high = -math.huge
+	for _, d in { -20, 0, 20 } do
+		for _, x in { -50, 16, 50, 84 } do
+			high = math.max(high, ground(x, 72 + d) + 31)
+		end
+	end
+	local previous = V(96, high, 72)
+	local function link(nextPoint, extra)
+		local mid = (previous + nextPoint) * 0.5
+		local cf = CFrame.lookAt(mid, nextPoint)
+		local length = (nextPoint - previous).Magnitude
+		local roadbed = make("Asphalt", cf * F(0, -0.4, 0), 28, 0.8, length + extra, oil, true, Enum.Material.Asphalt)
+		roadbed.Parent = deck
+		make("Deck edge", cf * F(0, -2, 0), 28, 2.4, length + extra, slab, true, stone)
+		make("Worn stripe", cf * F(0, 0.04, 0), 0.55, 0.08, math.min(12, length * 0.65), gold, false)
+		for _, side in { -1, 1 } do
+			make("Barrier", cf * F(13.4 * side, 1, 0), 1.2, 2.2, length + extra, slab, true, stone)
+		end
+		previous = nextPoint
+	end
+	local function support(pos)
+		local y = ground(pos.X, pos.Z) - 1
+		local h = pos.Y - y - 3
+		if h > 2 then
+			make("Fluted pier", F(pos.X, y + h / 2, pos.Z), 6, h, 6, slab, true, stone)
+			make("Pier collar", F(pos.X, y + h - 2, pos.Z), 11, 4, 11, iron, true, steel)
+		end
+	end
+	link(V(154, high, 72), 0.25)
+	support(previous)
+	local exitHeight = math.min(ground(20, 178), ground(20, 192), ground(20, 206)) - 0.4
+	local entry = math.max(high - 5, exitHeight + 14)
+	for j = 1, 12 do
+		local a = j * math.pi / 12
+		link(V(154 + 60 * math.sin(a), high + (entry - high) * j / 12, 132 - 60 * math.cos(a)), 4.2)
+		if j % 3 == 0 then
+			support(previous)
+		end
+		if j % 2 == 1 then
+			local cf = F(154 + 75 * math.sin(a), previous.Y, 132 - 75 * math.cos(a)) * A(0, -a, 0)
+			make("Curve stake", cf * F(0, 4, 0), 0.6, 10, 0.6, iron, true, steel)
+			legend(make("Advisory", cf * F(0, 6.4, 0), 8, 6, 0.6, oil, true), ">>", 350, gold)
+		end
+	end
+	link(V(20, exitHeight, 192), 0.35)
+	support(V(87, (entry + exitHeight) * 0.5, 192))
+	deck.Parent = root
 	shop.Parent = root
 	return shop
 end

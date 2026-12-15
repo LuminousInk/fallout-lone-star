@@ -218,6 +218,111 @@ return function(root, g, site)
 			end
 		end
 	end
+	-- A dry ditch surrounds the eastern convent. Bridge ends follow the two
+	-- banks independently, leaving the floor of the ditch open underneath.
+	local function crossing(x, z, dx, dz)
+		local function bank(sign)
+			local px, pz = x + dx * 22 * sign, z + dz * 22 * sign
+			return V(px, ground(px, pz) + 0.16, pz)
+		end
+		local a, farBank = bank(-1), bank(1)
+		local frame = CFrame.lookAt((a + farBank) * 0.5, farBank)
+		local span = (farBank - a).Magnitude
+		block("Drawbridge", frame, 15, 0.8, span + 1, oak, true, wood)
+		for _, sign in { -1, 1 } do
+			block("Bridge stringer", frame * F(6 * sign, -0.55, 0), 1.5, 0.8, span, iron, false, steel)
+			block("Crossing rail", frame * F(7 * sign, 2.35, 0), 0.6, 0.7, span, oak, true, wood)
+			for _, offset in { -20, 0, 20 } do
+				block("Handrail upright", frame * F(7 * sign, 1.3, offset), 0.7, 3.5, 0.7, iron, false, steel)
+			end
+		end
+	end
+	crossing(168, -306, 1, 0)
+	crossing(256, -147, 0, 1)
+	-- Convent west gate. The salvaged iron shutters flank the clear span.
+	local lintel = math.max(ground(197, -326), ground(197, -286)) + 18
+	for _, side in { -1, 1 } do
+		local z = -306 + side * 16
+		local y = ground(197, z) - 2
+		block("Gate keep", F(197, (y + lintel) / 2, z), 16, lintel - y, 13, stone, true)
+		block("Iron shutter", F(188.8, lintel - 8, z), 0.8, 14, 10, iron, false, steel)
+		block("Rosary standard", F(188.3, lintel + 7, z), 0.6, 11, 8, tile, false, Enum.Material.Fabric)
+		block("Standard stripe", F(187.9, lintel + 7, z), 0.3, 8, 1, trim, false)
+		block("Standard crossbar", F(187.9, lintel + 8.5, z), 0.3, 1, 5, trim, false)
+	end
+	local gate = F(197, lintel, -306)
+	block("Gate chamber", gate * F(0, 6, 0), 17, 13, 47, base, true)
+	block("Copings", gate * F(0, 13, 0), 19, 1.2, 49, trim, true)
+	for i = -2, 2 do
+		block("Gallery openings", gate * F(-8.7, 6, i * 9), 0.6, 5, 2, iron, false)
+		block("Merlon", gate * F(-7, 15.5, i * 10), 3, 4, 6, stone, true)
+	end
+	cross(gate * F(0, 19, 0) * A(0, half, 0), 1.3)
+	-- The chapter house is stepped down the north bank in three connected
+	-- bays. A continuous open loggia shelters the approach to the cells.
+	for i = -1, 1 do
+		local x = 305 + i * 51
+		local floor = support("Chapter house", x, -373, 51, 39, 0.28, base)
+		local h = if i == 0 then 40 else 31
+		block("Chapter rear", floor * F(0, h / 2, -18), 51, h, 3, stone, true)
+		block("Cell floor", floor * F(0, 14, 0), 51, 2, 38, base, true)
+		block("Upper facade", floor * F(0, (h + 14) / 2, 15), 51, h - 14, 3, stone, true)
+		block("Balcony ledge", floor * F(0, 15.5, 17), 51, 1.6, 5, trim, true)
+		for _, k in { -1, 1 } do
+			block("Vault return", floor * F(24 * k, h / 2, -5), 3, h, 27, stone, true)
+			block(
+				"Tile eaves",
+				floor * F(0, h + 3, 10 * k) * A(k * 0.29, 0, 0),
+				51,
+				1.2,
+				22,
+				tile,
+				true,
+				Enum.Material.Brick
+			)
+		end
+		for j = -1, 1 do
+			block("Loggia pier", floor * F(18 * j, 7, 16), 2.6, 14, 3, trim, true)
+			local cf = floor * F(j * 15, 23, 16.6)
+			block("Convent shutter", cf, 6, 10, 0.7, oak, false, wood)
+			block("Carved lintel", cf * F(0, 5.4, 0), 8, 1.6, 1.4, trim, false)
+		end
+		if i == 0 then
+			cross(floor * F(0, 35, 17), 1.25)
+		end
+	end
+	-- The southeast curtain breaks at the causeway. The collapsed section
+	-- of the eastern curtain leaves a second way out near the cemetery.
+	for _, wall in
+		{
+			{ 194, -253, 5, 61, 11 },
+			{ 194, -188, 5, 68, 12 },
+			{ 220, -165, 49, 5, 8 },
+			{ 275, -165, 15, 5, 10 },
+			{ 407, -174, 102, 5, 10 },
+			{ 466, -206, 5, 63, 11 },
+			{ 466, -272, 5, 64, 6 },
+			{ 466, -349, 5, 55, 14 },
+			{ 414, -394, 48, 5, 9 },
+		}
+	do
+		support("Curtain wall", wall[1], wall[2], wall[3], wall[4], wall[5], stone)
+	end
+	local watch = support("Eastern keep", 452, -388, 24, 24, 29, base)
+	block("Machicolation", watch * F(0, 1, 0), 28, 2, 28, trim, true)
+	for _, x in { -10, 10 } do
+		for _, z in { -10, 10 } do
+			block("Lookout pier", watch * F(x, 8, z), 3, 13, 3, stone, true)
+		end
+	end
+	block("Lookout roof", watch * F(0, 15, 0), 26, 2, 26, tile, true, Enum.Material.Brick)
+	cross(watch * F(0, 22, 0), 1.2)
+	put("Crate", 210, -341, 17, 1.15, "solid")
+	put("Drum", 216, -339, 21, 1)
+	put("Bench", 231, -185, 178, 1, "solid")
+	put("Snag", 423, -368, 62, 1.3)
+	put("Brush", 424, -370, 15, 1.9)
+	put("Lamp", 212, -279, 15, 1, "upright")
 	-- Two raised cloister walks rise toward the belfry. Leave the center open
 	-- to the hospice and north gallery. Every threshold has its own short stair.
 	for _, z in { -319, -251 } do

@@ -49,6 +49,7 @@ export type RoadSegment = {
 export type BiomeZone = {
 	kind: "Divide"
 		| "Arroyo"
+		| "Trench"
 		| "Trinity"
 		| "Dune"
 		| "Playa"
@@ -206,6 +207,7 @@ local function sampleBiomes(
 	local tarMask = 0
 	local riverMask = 0
 	local saltMask = 0
+	local trench = 0
 	local rise, aeolian, dry, wet, pan = 0, 0, 0, 0, 0
 	for _, b in biomes do
 		if
@@ -213,6 +215,7 @@ local function sampleBiomes(
 			and b.bz
 			and (
 				b.kind == "Divide"
+				or b.kind == "Trench"
 				or b.kind == "Arroyo"
 				or b.kind == "Trinity"
 				or b.kind == "Dune"
@@ -224,6 +227,10 @@ local function sampleBiomes(
 			local t = math.clamp((x * dx + z * dz) / (dx * dx + dz * dz), 0, 1)
 			local u, v = x - t * dx, z - t * dz
 			local rad = b.radius
+			if b.kind == "Trench" then
+				trench = math.max(trench, b.depth * (1 - smoothstep(5, rad, math.sqrt(u * u + v * v))))
+				continue
+			end
 			if u * u + v * v < (rad * 1.31) ^ 2 then
 				local warp = math.noise(wx / 441, wz / 390, 53.16)
 				local chip = math.noise(wx / 114 + warp * 0.6, wz / 121, 74.63)
@@ -377,7 +384,7 @@ local function sampleBiomes(
 			riverMask = 2
 		end
 	end
-	return math.clamp(h, -60, 220), tarMask, riverMask, saltMask
+	return math.clamp(h - trench, -60, 220), tarMask, riverMask, saltMask
 end
 
 -- A road changes the top material only. Landforms never depend on road or building masks.

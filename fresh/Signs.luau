@@ -65,13 +65,18 @@ local function shoulder(roads, x, z, side)
 	end
 	return center, right
 end
-function Signs.install(root, ground, slots, cfg)
+function Signs.install(root, ground, slots, cfg, tile)
 	local zone = Instance.new("Folder")
 	zone.Name = "Road signs"
 	local home, loop, oil = slots[1], slots[8], slots[5]
 	local function sign(site, x, z, side, heading, detail, back, sub)
 		local c, r = shoulder(cfg.roads, site.x + x, site.z + z, side)
 		local near, far = c - r * 5, c + r * 5
+		if tile then
+			for _, pos in { near, far } do
+				tile(math.floor(pos.X / 128), math.floor(pos.Z / 128))
+			end
+		end
 		local a, b = ground.required(near.X, near.Z).Y, ground.required(far.X, far.Z).Y
 		local h = math.max(a, b) + 11
 		local cf = CFrame.fromMatrix(c + Vector3.yAxis * h, -r, Vector3.yAxis)
@@ -97,7 +102,10 @@ function Signs.install(root, ground, slots, cfg)
 	sign(loop, -142, -92, 1, "←  PERDIDO", "MARKET  →", "STRAWN   ↑", "SOUTH GATE")
 	sign(loop, 107, -14, 1, "PERDIDO   ↑", "MAIL STOP", "STRAWN   →", "←  MARKET")
 	sign(loop, 1085, -143, -1.22, "MAIL STOP", "PERDIDO  ↑", "MAIL STOP", "I-20  ↑")
-	sign(oil, -32, -84, 1, "PERDIDO   ↑", "REFINERY", "I-20   ↑", "TO STRAWN")
+	-- Approach each curve from its straight. Reverse faces confirm the exit.
+	sign(loop, 1294, -172, 1, "PERDIDO   ↖", "SLOW  /  BEND", "MAIL STOP   ↑", "I-20   ↑")
+	sign(oil, -674, 59, -1, "PERDIDO   ↑", "PIPE CROSSING", "↖   I-20", "SLOW  /  BEND")
+	sign(oil, -142, 12, 1, "PERDIDO   ↑", "REFINERY", "I-20   ↑", "TO STRAWN")
 	zone.Parent = root
 	return zone
 end

@@ -14,7 +14,7 @@ local ribbed = Enum.Material.DiamondPlate
 
 return function(root, g, site)
 	local model = Instance.new("Model")
-	model.Name = "Webb Ã¢â‚¬Â¢ Hangar 3"
+	model.Name = "Webb Airfield / Hangar 3"
 	local function h(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -68,22 +68,22 @@ return function(root, g, site)
 		)
 	end
 	local asphalt = Color3.fromRGB(76, 75, 69)
-	for j = 0, 22 do
-		local x = -499 + j * 24
-		if j ~= 9 and j ~= 17 then
-			local pad = pavement(x, -130, 24.02, 46, if j % 6 == 3 then iron else asphalt)
-			if j % 2 == 0 and j > 1 and j < 21 then
-				box("Center stripe", pad.CFrame * F(0, 0.29, 0), 14, 0.1, 1.3, chalk, false, concrete)
-			end
-			if j == 0 or j == 22 then
-				for k = -3, 3 do
-					box("Threshold bars", pad.CFrame * F(0, 0.3, k * 5), 17, 0.13, 2.8, chalk, false, concrete)
+	-- The 64-stud asphalt bed is a material mask on smooth terrain.
+	-- Project each surviving narrow marking onto its own patch of crossfall.
+	for j = 0, 58 do
+		local x = -1363 + j * 24
+		if j == 0 or j == 58 then
+			for k = -4, 4 do
+				if k ~= 0 then
+					pavement(x, -130 + k * 6, 17, 2.9, chalk, -0.20)
 				end
 			end
+		elseif j % 2 == 0 and j ~= 12 and j ~= 38 then
+			pavement(x, -130, 14, 1.4, chalk, -0.20)
 		end
 		if j % 3 == 0 then
-			for _, s in { -1, 1 } do
-				local z = -130 + s * 25
+			for _, side in { -1, 1 } do
+				local z = -130 + side * 34
 				box("Edge light", F(site.x + x, h(x, z) + 0.35, site.z + z), 1.4, 1.15, 1.4, stripe, false)
 			end
 		end
@@ -261,6 +261,79 @@ return function(root, g, site)
 	local function place(key, dx, dz, yaw, scale, mode)
 		return g.put(model, key, site.x + dx, site.z + dz, yaw, scale, mode)
 	end
+	-- Two abandoned airframes. The buried keel follows the surveyed pitch
+	-- and roll. The severed tail rests independently on the far bank.
+	local function wreck(x, z, yaw, broken)
+		local function frame(px, pz, angle, sink)
+			local orientation = A(0, angle, 0)
+			local function bed(a, b)
+				local offset = orientation * V(a, 0, b)
+				return h(px + offset.X, pz + offset.Z)
+			end
+			local sx = (bed(20, 0) - bed(-20, 0)) / 40
+			local sz = (bed(0, 15) - bed(0, -15)) / 30
+			local center = V(site.x + px, bed(0, 0) + sink, site.z + pz)
+			return CFrame.fromMatrix(center, orientation * V(1, sx, 0).Unit, orientation * V(-sx, 1, -sz).Unit)
+		end
+		local fuselage = frame(x, z, yaw, 4.4)
+		local skin = if broken then rust else olive
+		local alloy = Enum.Material.CorrodedMetal
+		local function drum(label, cf, length, dia, paint, solid)
+			box(label, cf, length, dia, dia, paint, solid, alloy, true)
+		end
+		drum("Buckled pressure hull", fuselage, 54, 14, skin, true)
+		drum("Forward bulkhead", fuselage * F(-31, 0, 0), 10, 12, ash, true)
+		local cap = box("Nose fairing", fuselage * F(-36, 0, 0), 10, 11, 11, skin, true, alloy)
+		cap.Shape = Enum.PartType.Ball
+		box("Flight deck", fuselage * F(-27, 5, 0), 13, 5.5, 9, iron, true)
+		box("Canopy crown", fuselage * F(-26, 8, 0), 11, 0.65, 9, ash, false)
+		box("Blind windscreen", fuselage * F(-34, 5, 0) * A(0, 0, 0.66), 6.5, 0.7, 8, iron, false)
+		for _, u in { -29, -24 } do
+			box("Windscreen frame", fuselage * F(u, 6, 0), 0.6, 4, 9.2, ash, false)
+		end
+		for _, u in { 18, 24 } do
+			drum("Identification band", fuselage * F(u, 0, 0), 2, 14.15, chalk, false)
+		end
+		for _, side in { -1, 1 } do
+			local roll = if broken and side > 0 then -0.18 else -0.028 * side
+			local wing = fuselage * F(-5, 2, side * 6) * A(roll, side * 0.13, 0)
+			box("Wing root", wing * F(0, 0, side * 14), 19, 2.5, 30, skin, true, alloy)
+			box("Outer spar", wing * F(1, -0.3, side * 39), 13, 1.8, 23, ash, true, alloy)
+			if not broken or side < 0 then
+				box("Wingtip", wing * F(2, -0.5, side * 53), 10, 1.4, 7, rescue, true, alloy)
+				box("Seized flap", wing * F(9, -1.1, side * 38) * A(0, 0, -0.42), 4, 0.7, 19, iron, false)
+			end
+			for _, v in { 10, 28 } do
+				local pod = wing * F(-6, -1.4, side * v)
+				drum("Engine nacelle", pod, 19, 7, ash, true)
+				drum("Cowling", pod * F(-8, 0, 0), 5, 7.6, iron, true)
+				drum("Radial hub", pod * F(-11, 0, 0), 2, 3, rust, false)
+				if not broken or v == 10 then
+					box("Bent propeller", pod * F(-12, 0, 0) * A(side * v * 0.11, 0, 0), 0.7, 12, 1, iron, false)
+				end
+			end
+		end
+		local aft = fuselage * F(36, 1, 0) * A(0, 0, 0.1)
+		if broken then
+			drum("Torn ring", fuselage * F(27, 0, 0), 0.6, 12, iron, false)
+			aft = frame(x - 40, z - 19, yaw - 0.48, 2.7)
+		end
+		drum("Tail cone", aft, 22, 10, skin, true)
+		drum("Empennage", aft * F(14, 1, 0), 14, 7, ash, true)
+		box("Tailplane", aft * F(14, 2, 0), 10, 1.6, 39, skin, true, alloy)
+		for _, side in { -1, 1 } do
+			local fin = aft * F(15, 7, side * 16) * A(0, 0, -0.22)
+			box("Twin fin", fin, 10, 15, 1.5, skin, true, alloy)
+			box("Fin flash", fin * F(0, 4.5, 0), 10.2, 2, 1.7, rescue, false)
+		end
+	end
+	wreck(-800, -223, 0.19, false)
+	wreck(-1130, -25, pi - 0.23, true)
+	place("Van", -875, -218, 48, 0.93, "solid")
+	place("Drum", -865, -211, 17, 1)
+	place("Crate", -869, -209, 24, 1.3, "solid")
+	place("Snag", -1174, 7, 68, 1.2)
+	place("Brush", -1167, 4, 51, 1.7)
 	local van = place("Van", 84, 78, 14, 1.05, "solid")
 	place("Pump", 50, 88, -4, 2.7, "upright")
 	place("Drum", 56, 89, 0, 1)

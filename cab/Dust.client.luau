@@ -45,26 +45,34 @@ local function drift(camera: Camera, gust: number)
 	dust:Emit(if m == Enum.Material.Sand or m == Enum.Material.Salt then 2 else 1)
 end
 
+-- Atmosphere overrides the fixed fog range. Use distance fog in gameplay so
+-- distant unloaded terrain and the baked main line disappear into the same dust.
 local sky: Atmosphere? = nil
-local base = 0.36
+local oldStart, oldEnd, oldColor = lighting.FogStart, lighting.FogEnd, lighting.FogColor
+local survey = game:GetService("ReplicatedStorage"):FindFirstChild("Plan") ~= nil
 script.Destroying:Connect(function()
 	anchor:Destroy()
-	if sky and sky.Parent then
-		sky.Density = base
+	lighting.FogStart, lighting.FogEnd, lighting.FogColor = oldStart, oldEnd, oldColor
+	if sky then
+		sky.Parent = lighting
 	end
 end)
 while anchor.Parent do
 	local camera = workspace.CurrentCamera
-	local atmosphere = lighting:FindFirstChildOfClass("Atmosphere")
-	if camera and atmosphere then
-		if sky ~= atmosphere then
-			sky = atmosphere
-			base = atmosphere.Density
-		end
+	if camera then
 		local t = workspace:GetServerTimeNow()
 		local gust = 0.5 + 0.31 * math.sin(t / 12) + 0.19 * math.sin(t / 4.7)
 		local fade = math.clamp((700 - camera.CFrame.Y) / 530, 0, 1)
-		atmosphere.Density = base + (0.045 + 0.076 * gust) * fade
+		if not survey then
+			local atmosphere = lighting:FindFirstChildOfClass("Atmosphere")
+			if atmosphere then
+				sky = atmosphere
+				atmosphere.Parent = nil
+			end
+			lighting.FogColor = Color3.fromRGB(216, 184, 143):Lerp(Color3.fromRGB(205, 164, 114), gust)
+			lighting.FogStart = 42
+			lighting.FogEnd = 700 - 170 * gust
+		end
 		if fade > 0 then
 			drift(camera, gust)
 		end

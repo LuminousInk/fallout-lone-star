@@ -32,6 +32,20 @@ local layouts =
 	{ [2] = "Mission", [3] = "Wattz", [4] = "Webb", [5] = "Ordo", [6] = "Phantom", [7] = "Sinkhole", [8] = "Comanches" }
 local surveys = {}
 local highways = table.clone(cfg.roads)
+local runway = slots[4]
+table.insert(
+	cfg.roads,
+	{
+		ax = runway.x - 1345,
+		az = runway.z - 130,
+		bx = runway.x + 23,
+		bz = runway.z - 130,
+		halfWidth = 32,
+		shoulder = 3,
+		elevationA = 0,
+		elevationB = 0,
+	}
+)
 local occupied = {}
 for index, name in layouts do
 	local site = slots[index]
@@ -66,6 +80,10 @@ local function reserved(x, z, radius)
 	end
 	-- Keep the arrival pad and actual stage footprints clear. A second result
 	-- identifies the shoulder where only low, non-colliding clusters can grow.
+	local field = slots[4]
+	if x >= field.x - 1440 - radius and x <= field.x - 480 + radius and math.abs(z - field.z + 130) < 165 + radius then
+		return true
+	end
 	for index, areas in occupied do
 		local site = slots[index]
 		local dx, dz = x - site.x, z - site.z
@@ -83,6 +101,9 @@ local function reserved(x, z, radius)
 		end
 		-- Bounds include access aprons, overhead structures and all quest stops.
 		if index == 2 then -- Mission courtyard and nave on the west bank
+			if dx >= 136 - r and dx <= 540 + r and dz >= -477 - r and dz <= -108 + r then
+				return true
+			end
 			if dx >= -154 - r and dx <= -23 + r and dz >= -42 - r and dz <= 147 + r then
 				return true
 			end
@@ -99,7 +120,7 @@ local function reserved(x, z, radius)
 			end
 		elseif index == 5 then -- Refinery pipe bridge, tanks and tar basin
 			if
-				(math.abs(dx) <= 131 + r and dz >= -100 - r and dz <= 145 + r)
+				(dx >= -200 - r and dx <= 153 + r and dz >= -216 - r and dz <= 145 + r)
 				or (dx - 170) ^ 2 + (dz + 46) ^ 2 <= (94 + r) ^ 2
 			then
 				return true
@@ -116,7 +137,7 @@ local function reserved(x, z, radius)
 			then
 				return true
 			end
-		elseif index == 8 and math.abs(dx) <= 225 + r and math.abs(dz) <= 156 + r then
+		elseif index == 8 and math.abs(dx) <= 240 + r and math.abs(dz) <= 215 + r then
 			return true
 		end
 		if dx * dx + dz * dz <= (221 + r) ^ 2 then
@@ -128,19 +149,29 @@ local function reserved(x, z, radius)
 end
 local built = {}
 local budget = os.clock()
-local function tile(x, z)
+local function tile(x, z, distant)
 	if x < -64 or x >= 64 or z < -64 or z >= 64 then
-		return
+		return false
 	end
 	local key = (x + 64) * 128 + z
-	if built[key] then
-		return
+	-- A far tile holds only terrain. Dress it once when a crew approaches.
+	if built[key] == 2 or (distant and built[key]) then
+		return false
 	end
-
-	local c = table.clone(cfg)
-	c.minChunkX, c.maxChunkX, c.minChunkZ, c.maxChunkZ = x, x, z, z
-	terrain.BuildRegion(c)
-	built[key] = true
+	if not built[key] then
+		local c = table.clone(cfg)
+		c.minChunkX, c.maxChunkX, c.minChunkZ, c.maxChunkZ = x, x, z, z
+		terrain.BuildRegion(c)
+		built[key] = 1
+	end
+	if distant then
+		if os.clock() - budget >= 0.01 then
+			task.wait()
+			budget = os.clock()
+		end
+		return true
+	end
+	built[key] = 2
 	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
 		ground.dress(root, x, z, mainline, cfg.roads, reserved)
 	end
@@ -148,6 +179,7 @@ local function tile(x, z)
 		task.wait()
 		budget = os.clock()
 	end
+	return true
 end
 local function around(x, z, r)
 	local a, b = math.floor(x / 128), math.floor(z / 128)
@@ -159,11 +191,51 @@ local function around(x, z, r)
 		end
 	end
 end
+-- Fill the skyline a few chunks per pass. Interleave all four edges so one
+-- side never waits on a complete perimeter. Near terrain always runs first.
+local function skyline(x, z, limit)
+	local a, b = math.floor(x / 128), math.floor(z / 128)
+	for r = 6, 8 do
+		for j = -r, r - 1 do
+			if tile(a + j, b - r, true) then
+				limit -= 1
+			end
+			if tile(a + r, b + j, true) then
+				limit -= 1
+			end
+			if tile(a - j, b + r, true) then
+				limit -= 1
+			end
+			if tile(a - r, b - j, true) then
+				limit -= 1
+			end
+			if limit <= 0 then
+				return true
+			end
+		end
+	end
+	return false
+end
+local function driveable(model)
+	for _, p in model:GetChildren() do
+		if p.Name == "Asphalt" and p:IsA("BasePart") then
+			p:AddTag("CountyDeck")
+		end
+	end
+end
 local placed = {}
 local function buildNear(x, z)
 	for index, source in compounds do
 		local site = slots[index]
-		if not placed[index] and math.abs(x - site.x) < 825 and math.abs(z - site.z) < 780 then
+		local onStrip = index == 4 and x > site.x - 1770 and x < site.x - 500 and math.abs(z - site.z + 130) < 501
+		if not placed[index] and (onStrip or math.abs(x - site.x) < 825) and math.abs(z - site.z) < 780 then
+			if index == 4 then
+				for cx = math.floor((site.x - 1450) / 128), math.floor((site.x - 570) / 128) do
+					for cz = math.floor((site.z - 310) / 128), math.floor((site.z + 60) / 128) do
+						tile(cx, cz)
+					end
+				end
+			end
 			local east = if index == 7 then 1360 else 570
 			local north = if index == 7 then 556 else 510
 			for cx = math.floor((site.x - 570) / 128), math.floor((site.x + east) / 128) do
@@ -173,6 +245,12 @@ local function buildNear(x, z)
 			end
 			local landmark = require(source)(root, ground, site, surveys[index])
 			kit(landmark, ground, site, surveys[index], task.wait)
+			if index == 8 then
+				driveable(root.TrackDeck)
+			end
+			if index == 5 then
+				require(script.Parent.OrdoSentries)(landmark, ground, site)
+			end
 			landmark:SetAttribute("District", site.key)
 			placed[index] = true
 			task.wait()
@@ -186,11 +264,11 @@ for _, site in { home, oil, market } do
 		around(site.x, site.z, r)
 	end
 end
-require(script.Parent.Flyover).build(root, ground, market)
+driveable(require(script.Parent.Flyover).build(root, ground, market))
 require(script.Parent.CrackingUnit).build(root, ground, oil)
 local signPlan = table.clone(cfg)
 signPlan.roads = highways
-require(script.Parent.Signs).install(root, ground, slots, signPlan)
+require(script.Parent.Signs).install(root, ground, slots, signPlan, tile)
 for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 	local site, items = entry[1], entry[2]
 	local zone = Instance.new("Folder")
@@ -312,5 +390,13 @@ while true do
 			end
 		end
 	end
-	task.wait(0.4)
+	local crew = Players:GetPlayers()
+	local pending = false
+	for _, player in crew do
+		if player.Character then
+			local pos = player.Character:GetPivot().Position
+			pending = skyline(pos.X, pos.Z, math.ceil(12 / #crew)) or pending
+		end
+	end
+	task.wait(if pending then 0.08 else 0.4)
 end

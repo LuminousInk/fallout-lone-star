@@ -10,7 +10,7 @@ local green = Color3.fromRGB(83, 109, 99)
 
 return function(root, g, site)
 	local model = Instance.new("Model")
-	model.Name = "Ordo Machina â€¢ Tank Farm"
+	model.Name = "Ordo Machina - Poseidon Works"
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -224,6 +224,170 @@ return function(root, g, site)
 		drum(F(at(-418, y, z)), "Riser rack", 0, manifold - y, 4, iron, true)
 	end
 
+	-- The Chapter took over the cracked turbine blocks around the accumulator.
+	local summit = ground(-139, -151) + 105
+	local function block(label, x, z, w, d, h, c)
+		local y = ground(x, z)
+		local floor = F(at(x, y, z))
+		part(label, floor * F(0, h / 2 - 4, 0), V(w, h + 8, d), c, true, false, Enum.Material.Concrete)
+		part("Parapet", floor * F(0, h + 0.6, 0), V(w + 2, 1.5, d + 2), iron, true)
+		for j = -1, 1 do
+			part(
+				"Slatted condenser",
+				floor * F(j * w * 0.29, h * 0.61, d / 2 + 0.3),
+				V(w * 0.21, h * 0.43, 0.9),
+				iron,
+				false
+			)
+			part("Portico", floor * F(j * w * 0.29, h * 0.83, d / 2 + 1.5), V(w * 0.23, 1.3, 4), oxide, false)
+		end
+		return floor * F(0, h, 0)
+	end
+	local base = block("Turbine A", -145, -148, 68, 58, 37, ash)
+	block("Spent cells", -161, -93, 45, 46, 24, green)
+	block("Machine choir", -88, -209, 67, 41, 44, oxide)
+	block("Scrubber bank", 133, -145, 51, 43, 34, ash)
+	-- Steel cage and interlaced braces beneath the elevated pressure vessel.
+	for _, side in { -1, 1 } do
+		for _, rear in { -1, 1 } do
+			local x, z = -145 + side * 19, -148 + rear * 18
+			pipe(at(x, base.Y, z), at(x, summit, z), 3, iron)
+			pipe(at(x, base.Y, z), at(-145 - side * 19, summit, z), 1.25, iron)
+			pipe(at(x, base.Y, z), at(x, summit, -148 - rear * 18), 1.25, iron)
+		end
+	end
+	local vessel = F(at(-145, summit, -148))
+	drum(vessel, "Poseidon accumulator", 0, 36, 56, green, true)
+	for _, y in { 0, 9, 29, 36 } do
+		drum(vessel, "Pressure band", y, 2, if y == 0 then 67 else 59, if y == 29 then oxide else iron, true)
+	end
+	drum(vessel, "Service crown", 38, 7, 34, ash, true)
+	drum(vessel, "Cap", 45, 2, 37, oxide, true)
+	local marquee = part("Enamel letters", vessel * F(0, 19, 28), V(76, 15, 2), iron, false)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local plate = Instance.new("SurfaceGui")
+		plate.Face = face
+		plate.CanvasSize = Vector2.new(1200, 230)
+		plate.LightInfluence = 0.87
+		plate.Parent = marquee
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundTransparency = 1
+		text.Text = "POSEIDON  ENERGY"
+		text.TextColor3 = Color3.fromRGB(229, 143, 83)
+		text.Font = Enum.Font.Highway
+		text.TextScaled = true
+		text.Parent = plate
+	end
+	for i, v in
+		{
+			{ -174, -215, 182, 16 },
+			{ -136, -237, 149, 13 },
+			{ -203, -146, 113, 11 },
+			{ 114, -194, 156, 12 },
+			{
+				149,
+				-187,
+				87,
+				9,
+			},
+		}
+	do
+		local x, z, h, d = unpack(v)
+		local foot = F(at(x, ground(x, z), z))
+		drum(foot, "Kiln", -4, 22, d + 9, iron, true)
+		drum(foot, "Firebrick", 18, h * 0.55, d + 3, if i % 2 == 0 then ash else oxide, true, Enum.Material.Brick)
+		drum(foot, "Flue", h * 0.55 + 18, h * 0.45 - 18, d, ash, true)
+		for _, y in { h - 24, h - 10 } do
+			drum(foot, "Faded stripe", y, 7, d + 0.2, oxide, false)
+		end
+		drum(foot, "Split lip", h, 2, d + 2, iron, true)
+		drum(foot, "Soot", h + 2, 0.1, d - 2, Color3.fromRGB(23, 21, 19), false)
+	end
+	-- Swept elbow bundles rise across the courtyard into two different cooling banks.
+	for j = 0, 4 do
+		local y = base.Y + 20 + 6 * j
+		local z = -168 + 8 * j
+		local x = 113 + 9 * j
+		local color = ({ oxide, iron, green, brass, ash })[j + 1]
+		local points = {
+			at(-145, summit + 6, z),
+			at(-145, y + 10, z),
+			at(-135, y, z),
+			at(x - 12, y, z),
+			at(x - 4, y - 3, z),
+			at(x, y - 11, z),
+			at(x, ground(x, z) + 3, z),
+		}
+		for k = 2, #points do
+			pipe(points[k - 1], points[k], if j == 1 then 6 else 4, color)
+		end
+	end
+	for _, x in { -98, 7, 95 } do
+		for _, z in { -174, -129 } do
+			local foot = ground(x, z)
+			part("Gantry leg", F(at(x, (foot + base.Y + 46) / 2, z)), V(2.6, base.Y + 48 - foot, 2.6), iron, true)
+		end
+		part("Header", F(at(x, base.Y + 16, -152)), V(4, 4, 55), iron, true)
+		part("Roof beam", F(at(x, base.Y + 46, -152)), V(3, 3, 52), iron, true)
+		for _, z in { -160, -144 } do
+			pipe(at(x, base.Y + 16, z), at(x, base.Y + 46, z), 1.4, iron)
+		end
+	end
+	for _, x in { -98, 95 } do
+		part("Ordo pennant", F(at(x, base.Y + 5, -126)), V(12, 31, 0.5), oxide, false, false, Enum.Material.Fabric)
+		part("Tarnished cog", F(at(x, base.Y + 8, -125)) * A(0, pi / 2, 0), V(0.5, 9, 9), brass, false, true)
+		part("Oculus", F(at(x, base.Y + 8, -124.6)) * A(0, pi / 2, 0), V(0.5, 5, 5), iron, false, true)
+	end
+	-- Recovery lines crowd the low corner of the plant. The aisle to the
+	-- override stays open below the overhead return pipes.
+	local condenser = block("Reclaimer", -105, -69, 31, 44, 27, iron)
+	for j = 0, 3 do
+		local x = -170 + j * 12
+		local y = summit - 18 - j * 9
+		local z = -56 + j * 6
+		local paint = ({ green, oxide, porcelain, iron })[j + 1]
+		local joints = {
+			at(x, y, -135),
+			at(x, y, -90),
+			at(x, y - 4, -79),
+			at(x, y - 12, -74),
+			at(x, condenser.Y - 9, -74),
+			at(x, condenser.Y - 16, -66),
+			at(x, condenser.Y - 16, z),
+			at(x, ground(x, z), z),
+		}
+		for k = 2, #joints do
+			pipe(joints[k - 1], joints[k], 5.5, paint)
+		end
+		drum(F(at(x, ground(x, z), z)), "Bell flange", -1, 4, 9, iron, true)
+		drum(F(at(x, y - 16, -74)), "Compression collar", 0, 2, 7, brass, false)
+	end
+	for j = 0, 2 do
+		local y = summit + 13 + j * 6
+		local x = -164 + j * 15
+		local a = at(x, y, -135)
+		local b = at(x, y, -113)
+		local c = at(x, y - 6, -107)
+		pipe(a, b, 3, oxide)
+		pipe(b, c, 3, oxide)
+		pipe(c, at(x, base.Y, -107), 3, oxide)
+	end
+	local vault = F(at(-30, ground(-30, -162), -162))
+	drum(vault, "Induction plinth", -4, 9, 32, iron, true)
+	drum(vault, "Scarred pressure cell", 5, 32, 23, oxide, true)
+	for _, y in { 7, 19, 34 } do
+		drum(vault, "Containment hoop", y, 2, 25, ash, false)
+	end
+	drum(vault, "Transfer throat", 37, 6, 13, iron, true)
+	pipe(vault.Position + V(0, 43, 0), at(-30, base.Y + 26, -162), 6, green)
+	for i = 0, 4 do
+		local theta = math.pi * (i - 2) / 6
+		local torch = vault * A(0, theta, 0) * F(0, 0, 14)
+		drum(torch, "Cell shroud", 2, 18, 3, iron, true)
+		drum(torch, "Plasma glass", 20, 7, 2, Color3.fromRGB(74, 191, 142), false, Enum.Material.Neon)
+		drum(torch, "Cell cap", 27, 3, 3, brass, false)
+	end
 	model.Parent = root
 	local function put(name, dx, dz, yaw, scale, mode)
 		return g.put(model, name, site.x + dx, site.z + dz, yaw, scale, mode)
