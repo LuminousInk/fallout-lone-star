@@ -38,7 +38,7 @@ function P.draw(x)
  local t=math.clamp((-x-5750)/900,0,1)
  return -5268+119*math.sin(t*6.5)-58*math.sin(t*10.2)
 end
-local function quarry(x,z,fold,fine,grain,broad,crest,gap)
+local function quarry(x,z,fold,fine,grain,broad,crest,gap,border)
  local dx,dz=x+5600,z+5200
  local radius=sqrt(dx*dx*.81+dz*dz*1.14)
  local bed=abs(z-P.draw(x))
@@ -49,7 +49,7 @@ local function quarry(x,z,fold,fine,grain,broad,crest,gap)
  local spur=ease((-dx+dz*.38+135)/520)
  local bench=step*(.39+spur*.58)+talus+crest*.55
  local slope=max(0,bench+fold*11+broad*12+fine*3+grain)
- local h=slope*cut*ease((radius-220)/56)*ease(gap/79)*ease(rim(x,z)/154)
+ local h=slope*cut*ease((radius-220)/56)*ease(gap/79)*ease(border/154)
  local band=(h+fold*12+fine*5+grain*2)%31
  local surface=if bed<23 and dx<0 then 2 elseif h<6 then 1
   elseif band<5 then 4 elseif band<9 and fine<.18 then 5 elseif band>26 and fold>.12 then 7 else 6
@@ -61,7 +61,7 @@ function P.arroyo(z)
  local t=clamp((z+3000)/1870,0,1)
  return -4470+260*t+90*math.sin(11*t)+53*math.sin(23*t)
 end
-local function breaks(x,z,gap,crest,broad,fold,fine,grain)
+local function breaks(x,z,gap,crest,broad,fold,fine,grain,border)
  local dx=x-P.arroyo(z)
  local channel=abs(dx)
  local terrace=ease((channel-16-fold*10)/72)
@@ -71,7 +71,7 @@ local function breaks(x,z,gap,crest,broad,fold,fine,grain)
  local chalk=bluff*(1-.84*ramp)*ease((-z-1220)/370)
  local pasture=16+19*broad+10*fold+2*fine
  local rise=max(0,pasture+crest*.74+chalk*56+grain)
- local h=rise*ease(rim(x,z)/115)*ease(gap/76)*terrace
+ local h=rise*ease(border/115)*ease(gap/76)*terrace
  local ledge=(h+fold*8+fine*4)%21
  local m=if h<4 then 1 elseif chalk>.28 and ledge<11 then 4
   elseif channel<70 then 7 elseif h<18 then 3 elseif ledge<4 then 5 else 6
@@ -82,7 +82,7 @@ end
 function P.swale(z)
  return -5420+94*math.sin(z/170)+37*math.sin(z/71)
 end
-local function pasture(x,z,gap,crest,broad,fold,fine,grain)
+local function pasture(x,z,gap,crest,broad,fold,fine,grain,border)
  local creek=abs(x-P.swale(z))
  local waterway=ease((creek-14)/85)
  local terrace=ease((abs(z-2400+fold*157)-335)/115)
@@ -99,7 +99,7 @@ local function pasture(x,z,gap,crest,broad,fold,fine,grain)
  local margin=apron*(1-ease((abs(z-2400)-170)/105))
  local fringe=margin*max(0,12+32*fold+16*fine+grain*5)
  gap=max(0,gap-fringe)
- local h=(rise+terrace*(22+hummock*21)+lee)*waterway*ease(rim(x,z)/141)*ease(gap/(65+fold*23))
+ local h=(rise+terrace*(22+hummock*21)+lee)*waterway*ease(border/141)*ease(gap/(65+fold*23))
  if lee>18 and h>21 then
   local band=(h+fold*7+fine*3)%21
   return h,if band<4 then 4 elseif band<8 then 7 else 6
@@ -114,14 +114,16 @@ local function westRelief(x,z,h,m,gap,broad,fold,fine,grain)
  local b=west.bounds
  local edge=min(x-b[1],z-b[2],b[3]-x,b[4]-z)
  if edge<=0 then return h,m end
- local mask=ease(edge/98)*ease(gap/70)
+ local mask=ease((edge+fold*54+fine*20)/164)*ease(edge/64)*ease(gap/70)
  local u=x+53*fold+12*fine
  local v=z+63*broad+9*fine
  local noise=math.noise
  local fan=noise(u/117,v/135,6.1)+.47*noise(u/53,v/61,7.2)+.21*noise(u/22,v/27,9.5)
- local spine=1-abs(noise(u/96,v/152,1.7))
+ local run=abs(noise(u/96,v/152,1.7))
+ local spine=1-run
  spine=spine*spine
- local rib=spine+.5*min(1,2*spine)*(1-abs(noise(u/46,v/72,4.8)))^2
+ local fracture=abs(noise(u/46,v/72,4.8))
+ local rib=spine+.5*min(1,2*spine)*(1-fracture)^2
  local rise=0
  for _,p in west.ribs do
   local dx,dz=u-p.x,v-p.z
@@ -129,21 +131,29 @@ local function westRelief(x,z,h,m,gap,broad,fold,fine,grain)
   if r<1.43 then
    -- Stepped caprock above a broad apron of fallen scree.
    local body=.37*ease((1.43-r)/.86)+.47*ease((.97-r)/.23)+.16*ease((.64-r)/.13)
-   rise=max(rise,body*(p.top+fan*18+20*(rib-1)))
+   -- Deep, branching cuts end in gentler fans below the caprock.
+   local fork=fracture
+   local gully=(1-ease(run/.13))*(.62+.38*(1-ease(fork/.23)))
+   local face=ease((r-.36)/.31)*(1-ease((r-1.18)/.25))
+   local detritus=ease((r-.94)/.24)*(1-ease((r-1.18)/.22))
+   local shelf=body*(p.top+fan*18+20*(rib-1)-gully*face*46)
+   rise=max(rise,shelf+detritus*(6+fan*6+fine*4))
   end
  end
  local relief=max(h+fan*12+(rib-.96)*9,rise)
  local bed=relief+fold*6+broad*11
  local f=bed%17
  local ledge=17*ease((f-5)/7)-f
- local target=relief+ledge*.74+fine*2+grain
+ local target=relief+ledge*(.46+.26*ease((run-.05)/.22))+fine*2+grain
  local c=west.crater
  local dx,dz=x-c.x,z-c.z
  local r=sqrt(dx*dx+dz*dz)/c.radius+fine*.055+fold*.08
  local ash=false
  if r<1.65 then
   local breach=ease((dx-20)/65)*(1-ease(abs(dz+16)/51))
-  local lip=c.lip+fan*17+grain*4-35*breach
+  -- Wind-scoured notches split the rim. Leave both authored ramps below.
+  local notch=ease((r-.53)/.42)*(1-ease(abs(fan+.24*fold)/.16))
+  local lip=c.lip+fan*17+grain*3-35*breach-notch*16
   local bowl=c.floor+(lip-c.floor)*min(1,r*r)+fine*3
   target=bowl+(target-bowl)*ease((r-1)/.65)
   ash=r<.68+grain*.14
@@ -162,24 +172,25 @@ local function westRelief(x,z,h,m,gap,broad,fold,fine,grain)
   end
  end
  h=max(0,h+(target-h)*mask)
- if mask>.12 then
+ local exposed=mask>.38+fine*.34+grain*.12
+ if exposed then
   if ash then m=8
   elseif r<1.13 then m=if r<.87 then 7 else 6
   elseif rise>37 then m=if f<4+fine*2 then 4 else 6
   else m=if fan+grain*.45>.17 then 1 elseif rib>1.18 then 2 else 3 end
  end
- return h,m
+ return h,m,exposed
 end
-local function ranch(x,z,gap,crest,broad,fold,fine,grain)
+local function ranch(x,z,gap,crest,broad,fold,fine,grain,border)
  local t=ease((z+512)/1792)
- local h1,m1=breaks(x,z,gap,crest,broad,fold,fine,grain)
- local h2,m2=pasture(x,z,gap,crest,broad,fold,fine,grain)
+ local h1,m1=breaks(x,z,gap,crest,broad,fold,fine,grain,border)
+ local h2,m2=pasture(x,z,gap,crest,broad,fold,fine,grain,border)
  local axis=x+5100+z*.23+math.sin(z/166)*93+fold*60
  local bluff=ease((axis+315)/230)*(1-ease((axis-18)/71))
  local cleft=ease((abs(z-302+fold*67+fine*18)-28)/142)
  local height=bluff*cleft*(64+fine*8+broad*21)
- local h=h1+(h2-h1)*t+height*(4*t*(1-t))*ease(rim(x,z)/136)*ease(gap/80)
- local m=if t<.5 then m1 else m2
+ local h=h1+(h2-h1)*t+height*(4*t*(1-t))*ease(border/136)*ease(gap/80)
+ local m=if t<.5+fold*.25+broad*.35 then m1 else m2
  if height>25 and h>18 then
   local bed=(h+fold*11+fine*3)%19
   m=if bed<4 then 4 elseif bed<8 then 7 else 6
@@ -253,7 +264,8 @@ function P.prepare(plan)
  end
  local empty={}
  return function(cx,cz)
-  if rim(cx,cz)<=-64 then return function() return 0,0 end end
+  local margin=rim(cx,cz)
+  if margin<=-64 then return function() return 0,0 end end
   local corridors=buckets[math.floor(cx/128)*256+math.floor(cz/128)] or empty
   local ford=(cx-crossing.x)^2+(cz-crossing.z)^2<690^2
   local hills={}
@@ -261,6 +273,9 @@ function P.prepare(plan)
    if (p.x-cx)^2+(p.z-cz)^2<(p.r*1.7+120)^2 then table.insert(hills,p) end
   end
   return function(x,z)
+   -- Each rectangle distance changes by at most 64 within a tile.
+   local border=if margin>=218 then 154 else rim(x,z)
+   if border<=0 then return 0,0 end
    local gap,beach=80,80
    for _,a in corridors do
     local dx,dz=x-a.x,z-a.z
@@ -283,14 +298,18 @@ function P.prepare(plan)
     local v=(dx*p.s+dz*p.c)/p.r
     local radius=sqrt(u*u*.65+v*v*1.39)+fold*.22+fine*.085+grain*.028
     if radius>=1.26 then continue end
-    local shelf=ease((.68-radius)/.26)
+    local shelf=ease((.67-radius+fold*.16)/.33)
     local fan=ease((1.26-radius)/1.13)
-    crest=max(crest,p.h*(fan*.62+shelf*.38))
+    -- Keep the original outer radius. Incise the shoulder and cant the crown.
+    local chute=1-ease(abs(fold+.19*fine)/.095)
+    local scour=chute*ease((radius-.18)/.36)*.23
+    local tilt=.94+.06*clamp(u*1.6+2*broad,-1,1)
+    crest=max(crest,p.h*(fan*.62+shelf*.38)*tilt*(1-scour))
    end
-   if z>=1280 then return pasture(x,z,gap,crest,broad,fold,fine,grain) end
-   if z> -512 then return ranch(x,z,gap,crest,broad,fold,fine,grain) end
+   if z>=1280 then return pasture(x,z,gap,crest,broad,fold,fine,grain,border) end
+   if z> -512 then return ranch(x,z,gap,crest,broad,fold,fine,grain,border) end
    if z>=-3072 then
-    local h,m=breaks(x,z,gap,crest,broad,fold,fine,grain)
+    local h,m=breaks(x,z,gap,crest,broad,fold,fine,grain,border)
     if ford and beach<80 then
      -- Scalloped chalk bluffs above the flood line. Drop to a gravel
      -- shelf at the bend, keeping the grade mask for all three exits.
@@ -300,13 +319,13 @@ function P.prepare(plan)
      local lip=ease((toe-1)/21)*(1-ease((toe-26)/49))
      local height=lip*(10+scour*14+fine*4+grain)*ease(gap/23)
       *ease((555-dist)/155)*ease((80-beach)/18)
-      *ease((abs(x-P.arroyo(z))-12)/46)*ease(rim(x,z)/90)
+      *ease((abs(x-P.arroyo(z))-12)/46)*ease(border/90)
      h+=height
      if height>2 then m=if h<7 then 2 elseif (h+fold*6+fine*2)%11<4 then 4 else 6 end
     end
     return h,m
    end
-   if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
+   if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap,border) end
    -- Only the northern belt uses this tributary and prairie base.
    local bed=abs(x+1740+132*math.sin(z/188)+fold*30+fine*6)
    local drain=ease((bed-9)/56)
@@ -322,18 +341,18 @@ function P.prepare(plan)
    local relief=((1-transition)*(base+crest)*drain+transition*prairie*(.13+.87*saddle))*(1-.28*runoff)
    local layer=relief%16
    local high=relief+(ease((layer-5)/6)*16-layer)*.32+grain*.94+fine*1.6
-   local h=max(0,high)*ease(rim(x,z)/135)*ease(gap/(63+fold*34+fine*15))
+   local h=max(0,high)*ease(border/135)*ease(gap/(63+fold*34+fine*15))
    local band=(h+fold*4+fine)%23
    local surface=if (transition>.5 and valley<36+fine*12) or bed<38+fine*9 then 2 elseif h<5 or (crest<7 and fold>.04) then 1
     elseif crest<13 then 3 elseif band<4 then 4 elseif band<11 then 5 else 6
    if x< -2688 then
     -- Blend the mined terraces into Phantom limestone across the full
     -- divide. The two headlands are separated by a natural saddle.
-    local west,stone=quarry(x,z,fold,fine,grain,broad,crest,gap)
+    local west,stone=quarry(x,z,fold,fine,grain,broad,crest,gap,border)
     local t=ease((x+4608)/1920)
     local shoulder=abs(z+5700+math.sin(x/176)*70+fold*41)
     local spur=(1-ease(shoulder/270))*ease((abs(x+3620)-65)/270)
-    h=west*(1-t)+h*t+4*t*(1-t)*spur*65*ease(gap/78)*ease(rim(x,z)/144)
+    h=west*(1-t)+h*t+4*t*(1-t)*spur*65*ease(gap/78)*ease(border/144)
     if t<.5 then surface=stone end
     if h>25 and spur>.4 then surface=if (h+fold*13+fine*6)%23<5 then 4 else 6 end
    end
@@ -355,7 +374,9 @@ function P.bed(x,z,y)
  local u=x+53*fold+12*fine
  local v=z+63*noise(x/252,z/290,5.31)+9*fine
  local drainage=abs(noise(u/96,v/152,1.7))
- local thickness=ease((drainage-.055)/.24)*(.93+.39*fold)
+ -- The same inclined bed lenses out along the strike, including on dry faces.
+ local lens=ease((noise(u/153,v/89,9.7)+.16)/.31)
+ local thickness=ease((drainage-.055)/.24)*(.93+.39*fold)*(.18+.82*lens)
  if abs(seam-9-.68*fold-.21*fine)<thickness then return 2 end
  return 6
 end
@@ -371,21 +392,24 @@ local function write(terrain,bounds,tile,name)
  local empty=table.freeze(table.create(32,0))
  local rock=table.freeze(table.create(32,M.Sandstone))
  local sand=table.freeze(table.create(32,M.Sand))
- local heights,colors,low,high={},{},{},{}
+ local heights,colors,low,high,stone={},{},{},{},{}
  local detailed=0
- for i=1,32 do heights[i]=table.create(32) colors[i]=table.create(32) end
+ for i=1,32 do heights[i]=table.create(32) colors[i]=table.create(32) stone[i]=table.create(32) end
  for x=bounds.west,bounds.east-128,128 do
   if x%1024==0 then task.wait() end
   for z=bounds.north,bounds.south-128,128 do
    if bounds==P and rim(x+64,z+64)<=0 then continue end
    local began=os.clock()
    local sample=tile(x+64,z+64)
+   local b=west.bounds
+   local layered=x>=b[1] and x<b[3] and z>=b[2] and z<b[4]
    local top=0
    for i=1,32 do
     local row,col=heights[i],colors[i]
     local lo,hi=math.huge,0
     for k=1,32 do
-     local h,s=sample(x+4*i-2,z+4*k-2)
+     local h,s,exposed=sample(x+4*i-2,z+4*k-2)
+     if layered then stone[i][k]=exposed end
      -- A continuous buried layer prevents a vertical voxel lip where
      -- sand meets the lower, drivable stone course.
      row[k]=h/4-.56 col[k]=palette[s] or M.Sand
@@ -394,8 +418,6 @@ local function write(terrain,bounds,tile,name)
     end
     low[i]=lo/4-.56 high[i]=hi/4-.56 top=max(top,hi)
    end
-   local b=west.bounds
-   local layered=x>=b[1] and x<b[3] and z>=b[2] and z<b[4]
    if layered then
     detailed+=1
     -- Reuse voxel heights for slope. One-sided derivatives at the
@@ -403,7 +425,7 @@ local function write(terrain,bounds,tile,name)
     for i=1,32 do
      local l,r=max(1,i-2),min(32,i+2)
      for k=1,32 do
-      if heights[i][k]<1 or colors[i][k]==M.Basalt then continue end
+      if not stone[i][k] or heights[i][k]<1 or colors[i][k]==M.Basalt then continue end
       local a,d=max(1,k-2),min(32,k+2)
       local sx=(heights[r][k]-heights[l][k])/(r-l)
       local sz=(heights[i][d]-heights[i][a])/(d-a)
@@ -440,7 +462,7 @@ local function write(terrain,bounds,tile,name)
        fill[k]=min(1,d)
        if d<1.9 then
         local surface=col[k]
-        if layered and (surface==M.Sandstone or surface==M.Limestone) then
+        if layered and stone[i][k] and (surface==M.Sandstone or surface==M.Limestone) then
          -- Dip these beds northeast in world space. Continue each seam
          -- through the exposed face instead of painting a column solid.
          surface=palette[P.bed(x+i*4-2,z+k*4-2,y)]

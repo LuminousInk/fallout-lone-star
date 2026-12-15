@@ -15,7 +15,7 @@ return function(index,district,detail,emit)
  -- The dip slope and the broken scarp face in opposite directions.
  emit(skew,0,0,width,depth,0,ledge,1,false)
  for s=-1,1,2 do
-  local toe=.54+.26*(if s>0 then a else c)
+  local toe=.42+.37*(if s>0 then a else c)
   local top=if plain then ledge else ledge*(if s==side then .92 else .47+.28*b)
   emit(skew,-s*toe*.5,if s==1 then 0 else math.pi,width+.12,toe,0,top,.91+.06*s,true)
   local endX=.74+.11*(if s>0 then c else b)
@@ -25,17 +25,22 @@ return function(index,district,detail,emit)
   emit(start-s*length*.5,0,s*half,depth+.05,length,0,rise,1.02,true)
  end
  -- Long inclined crowns on the low hills, flat residual shelves on mesas.
- local slope=plain or (not bluff and b<.58) or (bluff and a<.23)
- emit(skew,0,side*half,depth*.91,width*.93,ledge-.025,1,.96,slope)
+ local slope=plain or (not bluff and b<.92) or (bluff and a<.72)
+ -- Cant the crown along the strike. The far mesh uses this same high point.
+ local cant=(c-.5)*.51
+ local reach=width*(.63+.23*a)
+ local offset=side*(width-reach)*.36
+ emit(skew+offset,depth*(b-.5)*.12,side*half+cant,depth*(.62+.21*b),reach,ledge-.042,1,.96,slope)
  if not detail then return end
  if not plain then
-  emit(skew,0,0,width+.04,depth+.03,ledge-.072,ledge+.008,1.14,false)
+  emit(skew,0,cant*.49,width+.035,depth+.02,ledge-.078,ledge+.011,1.065,false)
  end
  for s=-1,1,2 do
   local spur=if s==1 then b else c
   local yaw=(if s==1 then 0 else math.pi)-(.48+spur*.55)
   -- Anchor the high edge in the core even when the bedding reverses.
-  emit(skew-.32*math.sin(yaw),-.32*math.cos(yaw),yaw,.26,.64,0,
+  local length=.46+.32*spur
+  emit(skew-length*.5*math.sin(yaw),-length*.5*math.cos(yaw),yaw,.17+.14*c,length,0,
    ledge*(.46+.44*spur),.87+spur*.2,true)
  end
 end

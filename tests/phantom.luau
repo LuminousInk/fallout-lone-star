@@ -14,9 +14,13 @@ for x=P.west,P.east-128,128 do
    assert(sample(x+128,z+i)==east(x+128,z+i),"east seam")
    assert(sample(x+i,z+128)==south(x+i,z+128),"south seam")
    for j=2,126,4 do
-    local h,m=sample(x+i,z+j)
+    local h,m,exposed=sample(x+i,z+j)
+    if exposed then
+     local u,v=x+i,z+j
+     assert(math.min(u-bounds[1],v-bounds[2],bounds[3]-u,bounds[4]-v)>8,"rock bed painted up to tile boundary")
+    end
     if h>2 then
-     if x>=bounds[1] and x<bounds[3] and z>=bounds[2] and z<bounds[4] and (m==4 or m==6) then
+     if exposed and (m==4 or m==6) then
       local u,v,y=x+i,z+j,math.ceil(h/4-.56)
       local phase=(y+u/236-v/184)%19
       local bed=P.bed(u,v,y)

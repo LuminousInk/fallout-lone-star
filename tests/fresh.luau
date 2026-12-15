@@ -13,7 +13,7 @@ local old=require("../src/shared/Catalog")
 assert(#slots==9 and #old.locations==9 and reserved.id=="FortWorth")
 for i,s in slots do assert(old.locations[i].key==s.key) end
 local c=require("../fresh/Plan")(slots)
-local source="src/server/world/"
+local source="strawn-world/"
 local noise=load(source.."WastelandNoise")
 local function grid(n,x,z)
  return n.SampleChunkGrid(x*128,z*128,32,4,c.seed,c.craters,c.roads,c.pads,c.biomes)

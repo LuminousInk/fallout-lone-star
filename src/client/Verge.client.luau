@@ -178,28 +178,45 @@ local function cell(a,b,id)
  local moisture=math.noise(x0/570,z0/570,4.75)
  local density=math.clamp(math.floor(10+moisture*9),5,15)
  local west=x0< -3750 and x0> -5600 and z0> -1700 and z0<1500
- if west then density+=12 end
+ if west then density+=8 end
  for _=1,density do
   local x,z=x0+n(0,span),z0+n(0,span)
   if not clear(id,x,z) then continue end
-  local y=0
+  local y,normal=0,V(0,1,0)
   if (x>6272 and x<7936 and z> -7936 and z< -6272) or bounds and (x>bounds.Min.X and x<bounds.Max.X and z>bounds.Min.Y and z<bounds.Max.Y)
    or (ranch and x>ranch.Min.X and x<ranch.Max.X and z>ranch.Min.Y and z<ranch.Max.Y)
    or (field and x>field.Min.X and x<field.Max.X and z>field.Min.Y and z<field.Max.Y) then
-   local hit=workspace:Raycast(V(x,300,z),V(0,-301,0),terrainOnly)
-   if hit and (hit.Normal.Y<.86 or hit.Material==M.Basalt) then continue end
-   if hit then y=math.max(0,hit.Position.Y)-.18 end
+   local hit=workspace:Raycast(V(x,328,z),V(0,-340,0),terrainOnly)
+   if hit and (hit.Normal.Y<.47 or hit.Material==M.Basalt) then continue end
+   if hit then y=math.max(0,hit.Position.Y)-.18 normal=hit.Normal end
   end
-  local base=F(x,y,z)*A(0,n(0,6.28),0)
+  -- Lay shattered sandstone across the contour, with a smaller flake
+  -- downhill. Keep plants upright and keep hard debris out of the road.
+  local anchor=V(x,y,z)
+  local cross=V(normal.Z,0,-normal.X)
+  if normal.Y<.86 then
+   if math.noise(x/26,z/31,8.23)<-.06 then continue end
+   local cf=CFrame.fromMatrix(anchor,cross.Unit,normal)
+   local size=n(.9,3.7)
+   local tint=rgb(103,79,63):Lerp(rgb(174,137,101),n(.1,.9))
+   draw(cf*A(.09,n(-.4,.4),.07),size*1.8,size*.64,size,tint,M.Sandstone,"blade")
+   draw(cf*F(size*.42,0,-size*.46)*A(.1,.57,-.1),size,size*.35,size*.73,tint:Lerp(grey,.43),M.Rock)
+   continue
+  end
+  local base=F(anchor)*A(0,n(0,6.28),0)
+  if normal.Y<.999 then
+   local up=normal:Lerp(V(0,1,0),.62).Unit
+   base=CFrame.fromMatrix(anchor,cross.Unit,up)*A(0,n(0,6.28),0)
+  end
   local r=n(.66,1.62)
   local k=n(0,1)
   if west then
    local thicket=math.noise(x/48,z/53,5.3)
    if thicket>.08 then
     r*=1.4
-    for j=1,4 do
+    for j=1,3 do
      local tuft=base*A(0,j*1.7,0)*F(r*1.5,.42*r,0)*A(.1,j,.24)
-     draw(tuft,r*1.6,r*1.1,r,olive:Lerp(straw,n(.16,.79)),M.Grass,"round")
+     draw(tuft,r*1.33,r*.83,r*.81,olive:Lerp(straw,n(.22,.83)),M.Grass,"round")
     end
    elseif thicket<-.22 then k=.95 r*=1.7 end
   end

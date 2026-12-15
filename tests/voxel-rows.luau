@@ -37,10 +37,10 @@ function terrain:WriteVoxels(region,step,materials,fill)
  for i=1,32 do
   assert(#fill[i]==b.y/4+2 and #materials[i]==#fill[i])
   for k=1,32 do
-   local h,s=sample(a.x+i*4-2,a.z+k*4-2)
+   local h,s,exposed=sample(a.x+i*4-2,a.z+k*4-2)
    local v=h/4-.56
    local rock=palette[s] or M.Sand
-   if west and v>=1 and rock~=M.Basalt then
+   if west and exposed and v>=1 and rock~=M.Basalt then
     local left,right=math.max(1,i-2),math.min(32,i+2)
     local top,bottom=math.max(1,k-2),math.min(32,k+2)
     local dx=(height(right,k)-height(left,k))/(4*(right-left))
@@ -53,7 +53,7 @@ function terrain:WriteVoxels(region,step,materials,fill)
     local d=v-j+3
     local wanted=if j==1 then 1 elseif j==2 then math.clamp(1+v,.44,1) else math.clamp(d,0,1)
     local surface=if j<=2 then M.Sand elseif d>0 and d<1.9 then rock else M.Sandstone
-    if west and j>2 and d>0 and d<1.9 and (rock==M.Sandstone or rock==M.Limestone) then
+    if west and exposed and j>2 and d>0 and d<1.9 and (rock==M.Sandstone or rock==M.Limestone) then
      surface=palette[P.bed(a.x+i*4-2,a.z+k*4-2,j-2)]
     end
     if west and wanted>0 and wanted<1 then

@@ -117,11 +117,11 @@ local function ambience()
 	l.GlobalShadows=true
 	l.ShadowSoftness=.25
 	l.GeographicLatitude=32
-	l.Ambient=C(58,50,44)
-	l.OutdoorAmbient=C(142,127,110)
+	l.Ambient=C(65,61,59)
+	l.OutdoorAmbient=C(136,132,123)
 	l.Brightness=2.8
-	l.ColorShift_Top=C(255,227,189)
-	l.ColorShift_Bottom=C(90,57,35)
+	l.ColorShift_Top=C(255,232,205)
+	l.ColorShift_Bottom=C(76,65,58)
 	l.EnvironmentDiffuseScale=.85
 	l.EnvironmentSpecularScale=.75
 	l.ExposureCompensation=-.055
@@ -132,11 +132,11 @@ local function ambience()
 		for key,value in pairs(props) do layer[key]=value end
 		layer.Parent=root
 	end
-	effect("Atmosphere",l,{Density=.36,Offset=.18,Color=C(196,164,128),Decay=C(142,110,82),Glare=.45,Haze=2.2})
+	effect("Atmosphere",l,{Density=.315,Offset=.12,Color=C(211,194,164),Decay=C(156,120,87),Glare=.38,Haze=1.87})
 	effect("SunRaysEffect",l,{Intensity=.059,Spread=.67})
-	effect("BloomEffect",l,{Intensity=.26,Threshold=1.48,Size=19})
-	effect("ColorCorrectionEffect",l,{Contrast=.085,Saturation=-.22,TintColor=C(255,242,224)})
-	effect("Clouds",workspace.Terrain,{Cover=.62,Density=.45,Color=C(205,182,155)})
+	effect("BloomEffect",l,{Intensity=.16,Threshold=1.76,Size=21})
+	effect("ColorCorrectionEffect",l,{Contrast=.065,Saturation=-.16,TintColor=C(255,247,233)})
+	effect("Clouds",workspace.Terrain,{Cover=.48,Density=.39,Color=C(231,217,195)})
 	workspace.GlobalWind=V(14,0,3)
 end
 
@@ -299,8 +299,8 @@ local function mapFloor(root,plan)
 	t:SetMaterialColor(M.Sandstone,C(138,104,82))
 	t:SetMaterialColor(M.Ground,C(122,108,92))
 	t:SetMaterialColor(M.Rock,C(122,86,70))
-	t:SetMaterialColor(M.Slate,C(116,103,90))
-	t:SetMaterialColor(M.Mud,C(131,94,66))
+	t:SetMaterialColor(M.Slate,C(120,107,95))
+	t:SetMaterialColor(M.Mud,C(117,89,69))
 	t:FillBlock(F(0,-14,0),V(2048,28,2048),M.Sandstone)
 	for x0=-256,192,64 do
 		for z0=-256,192,64 do
