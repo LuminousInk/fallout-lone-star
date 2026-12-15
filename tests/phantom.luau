@@ -54,3 +54,22 @@ for d=0,pass.d,4 do
 end
 assert(elevated>80,"lost saddle flanks")
 print("North divide",math.round(pass.d),"stud cut",elevated,"enclosed sections")
+-- The exposed north wall above the mission gives way to a low saddle.
+local highest=0
+for z=-3000,-1130,4 do
+ local x=P.arroyo(z)
+ for k=-5,5,5 do assert(ground(x+k,z)<.01,"arroyo obstructed") end
+ highest=math.max(highest,ground(x+145,z))
+end
+assert(highest>44,"missing mission bluff")
+for x=-75,45,5 do
+ for z=-115,40,5 do
+  assert(ground(plan.mission.x+x,plan.mission.z+z)==0,"mission pad")
+ end
+end
+for _,ford in plan.fords do
+ for x=-12,12,4 do
+  for z=-12,12,4 do assert(ground(ford.x+x,ford.z+z)==0,"ford") end
+ end
+end
+print("San Saba",highest,"bluff height, mission pad and three ford checks passed")

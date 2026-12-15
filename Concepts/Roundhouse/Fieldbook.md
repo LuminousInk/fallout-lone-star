@@ -2,6 +2,14 @@
 
 [Five travelers and their backgrounds](CastReview/Travelers.md) · [Earlier Tripo previews](CastReview/README.md) · [Development checklist](../../docs/REMAINING.md)
 
+## San Saba bluff
+
+The mission sits east of the limestone rim. Its bell tower comes into view above the buried cobbles before the fork towards Webb and Rust-Maw. A dry channel winds along the other side of the bluff. These are private Studio captures.
+
+![Driver view at the mission junction](MissionRoad.png)
+
+![Mission from above the west bluff](MissionWest.png)
+
 ## North divide
 
 Between Rust-Maw and Fort Phantom the mining benches run into a pair of sandstone shoulders. The dashed path on the county survey follows the dry cut north of the main road. Both views are from the private Studio build.

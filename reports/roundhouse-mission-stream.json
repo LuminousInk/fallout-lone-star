@@ -1,0 +1,21 @@
+{
+  "terrainPeakMB": 7.722953796386719,
+  "deltaMB": 38,
+  "terrainEndMB": 7.722953796386719,
+  "firstCityAt": 3557,
+  "peakMB": 2240,
+  "groundMiss": 0,
+  "speed": 88,
+  "startMB": 2202,
+  "seconds": 25,
+  "route": "Mission San Saba",
+  "samples": 105,
+  "terrainStartMB": 0,
+  "tagsEnabled": true,
+  "p95ms": 70.5,
+  "endMB": 2240,
+  "cityLoaded": true,
+  "frames": 373,
+  "p50ms": 66.7,
+  "ok": true
+}

@@ -15,6 +15,8 @@ Follow the [terrain plan](TERRAIN-PLAN.md) before further buildings. Fort Worth 
 - [ ] Reduce terrain generation cost before the next rollout. Check material blends from driver height. Budget for streaming on a real low-end device.
 - [x] Shape the western mine and reserve the dry cut through Rust-Maw. Test mill access and the haul-road stream.
 - [x] Connect Rust-Maw to Fort Phantom across the divide and check both the dry footpath and the haul road.
+- [x] Shape the San Saba limestone bluff and dry channel. Check the mission footprint, all three ford centers and the outer yard road grades.
+- [ ] Carry native relief from the mission towards Webb while protecting the field and wash. Review generation costs before another large patch.
 - [ ] Complete west, south, east and central terrain passes and walk both proposed city approaches.
 - [ ] After terrain approval in QA, build a skeletal skyline and gutted industrial blocks. Leave every building broken open.
 

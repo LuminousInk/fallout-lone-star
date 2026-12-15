@@ -262,7 +262,35 @@ local function escarpment()
  end
 end
 
-local function mapFloor()
+local function mapFloor(root,plan)
+ -- Preserve the central yard and pit. Flatten the sand immediately under
+ -- the outgoing road courses so terrain noise cannot cover individual stones.
+ local grade={}
+ for _,road in plan.roads do
+  if road.from~=1 then continue end
+  for _,s in road.parts do
+   if s.t>1600 then break end
+   local start=math.max(0,235-s.t)
+   if start>=s.d then continue end
+   local a=V(s.x+start*s.dx,0,s.z+start*s.dz)
+   local b=V(s.u,0,s.v)
+   if math.max(math.abs(a.X),math.abs(a.Z))>1060 then break end
+   local bed=shape(root["County surface"],CFrame.lookAt((a+b)*.5,b)*F(0,-.5,0),
+    V(s.w+8,1,s.d-start+3),C(163,121,88),M.Sand,true)
+   bed.Name="Approach bed" bed.CastShadow=false
+   for i=math.floor((math.min(a.X,b.X)-21)/4),math.ceil((math.max(a.X,b.X)+21)/4) do
+    for j=math.floor((math.min(a.Z,b.Z)-21)/4),math.ceil((math.max(a.Z,b.Z)+21)/4) do
+     local x,z=i*4+2-a.X,j*4+2-a.Z
+     local t=math.clamp(x*s.dx+z*s.dz,0,s.d-start)
+     local gap=math.sqrt((x-t*s.dx)^2+(z-t*s.dz)^2)
+     if gap<19 then
+      local key=i*2048+j
+      grade[key]=math.min(grade[key] or .5,.34+.16*math.clamp((gap-14)/5,0,1))
+     end
+    end
+   end
+  end
+ end
 	-- Sample the geological layers in 256-stud tiles to avoid a large allocation.
 	-- A half-occupied top cell keeps the smooth terrain surface at Y~0.016.
 	-- A full top cell would bury road markings and raise stations two studs.
@@ -278,11 +306,12 @@ local function mapFloor()
 		for z0=-256,192,64 do
 			local region=Region3.new(V(x0*4,-8,z0*4),V((x0+64)*4,0,(z0+64)*4))
 			local mats,dens={},{}
-			local skin=table.create(64,.5)
+			-- The roadway skin varies by column.
 			for x=1,64 do
-				local a,b={},{}
+				local a,b,skin={},{},{}
 				for z=1,64 do
 					local u,v=x+x0,z+z0
+					skin[z]=grade[(u-1)*2048+v-1] or .5
 					local e=math.noise(u/12,v/14,74.91)+.51*math.noise(u/3.1,v/4.8,913.27)
 					local dist=u*u+v*v
 					if math.abs(v-3)<1.4 then e=-.49 end
@@ -2274,11 +2303,12 @@ function World.build(previewOnly)
 	local root=model(workspace,"Frontier")
 	ambience()
 	countyFloor(root)
- if not editPreview then mapFloor() end
+ local plan=require(script.Parent.County).plan(locations)
+ if not editPreview then mapFloor(root,plan) end
 	local station=Yard.build(root,R.wrecks,editPreview,R.feeder,TrackPlan)
 	plains(root)
 	railroad(root)
-	local plan=require(script.Parent.County).plan(locations)
+
 	countyRoads(root,plan)
 	oilLeases(root)
 	local builders={mission,distribution,field,refinery,relay,sink,interchange,rustmaw}

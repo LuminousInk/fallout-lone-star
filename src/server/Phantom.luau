@@ -2,14 +2,15 @@
 --!nonstrict
 -- Fort Phantom test catchment. Distances are studs. The existing floor
 -- supports the roads, so feather the heightfield to zero at every approach.
-local P={west=-6656,east=6272,north=-6784,south=-3072}
+local P={west=-6656,east=6272,north=-6784,south=-512}
 local min,max,abs,sqrt,clamp=math.min,math.max,math.abs,math.sqrt,math.clamp
 local function rim(x,z)
  -- Union of the Fort Phantom belt and the narrower Trinity approach.
- local west=min(x+2688,-128-x,z-P.north,P.south-z)
+ local west=min(x+2688,-128-x,z-P.north,-3072-z)
  local north=min(x+2688,P.east-x,z-P.north,-4096-z)
  local quarry=min(x-P.west,-2304-x,z+6272,-4224-z)
- return max(west,north,quarry)
+ local mission=min(x+4992,-2688-x,z+3072,P.south-z)
+ return max(west,north,quarry,mission)
 end
 function P.contains(p)
  return rim(p.x,p.z)>p.r*.6
@@ -47,9 +48,33 @@ local function quarry(x,z,fold,fine,grain,broad,crest,gap)
   elseif band<5 then 4 elseif band<9 and fine<.18 then 5 elseif band>26 and fold>.12 then 7 else 6
  return h,surface
 end
+-- A runoff channel curls around the western side of the mission bluff.
+-- Keep the gravel bed low enough to reach the main wash near the first ford.
+function P.arroyo(z)
+ local t=clamp((z+3000)/1870,0,1)
+ return -4470+260*t+90*math.sin(11*t)+53*math.sin(23*t)
+end
+local function breaks(x,z,gap,crest,broad,fold,fine,grain)
+ local dx=x-P.arroyo(z)
+ local channel=abs(dx)
+ local terrace=ease((channel-16-fold*10)/72)
+ local shoulder=dx+fold*49+fine*11
+ local bluff=ease((shoulder-86)/32)*(1-ease((shoulder-206)/95))
+ local ramp=1-ease(abs(z+1820+fold*31)/164)
+ local chalk=bluff*(1-.84*ramp)*ease((-z-1220)/370)
+ local pasture=16+19*broad+10*fold+2*fine
+ local rise=max(0,pasture+crest*.74+chalk*56+grain)
+ local h=rise*ease(rim(x,z)/115)*ease(gap/76)*terrace
+ local ledge=(h+fold*8+fine*4)%21
+ local m=if h<4 then 1 elseif chalk>.28 and ledge<11 then 4
+  elseif channel<70 then 7 elseif h<18 then 3 elseif ledge<4 then 5 else 6
+ return h,m
+end
 function P.prepare(plan)
  local lines,peaks={},{}
  -- Leave the new radar court level. Taper into the gullies beyond its fence.
+ local mission=plan.mission
+ line(lines,mission.x,mission.z-82,mission.x,mission.z+10,103)
  local site=plan.fort
  line(lines,site.x-105,site.z-97,site.x+90,site.z-97,66)
  line(lines,site.x,site.z-80,site.x,site.z+8,80)
@@ -103,6 +128,7 @@ function P.prepare(plan)
  end
  local empty={}
  return function(cx,cz)
+  if rim(cx,cz)<=-64 then return function() return 0,0 end end
   local corridors=buckets[math.floor(cx/128)*256+math.floor(cz/128)] or empty
   local hills={}
   for _,p in peaks do
@@ -136,6 +162,7 @@ function P.prepare(plan)
     local fan=ease((1.26-radius)/1.13)
     crest=max(crest,p.h*(fan*.62+shelf*.38))
    end
+   if z>=-3072 then return breaks(x,z,gap,crest,broad,fold,fine,grain) end
    if x<=-4608 then return quarry(x,z,fold,fine,grain,broad,crest,gap) end
    local runoff=1-ease(abs(noise(x/125+fold*.23,z/172,11.4))/.12)
    -- The divide drops east into branching prairie gullies. Keep a

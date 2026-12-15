@@ -2,6 +2,12 @@
 
 ## Monday, December 14 · Pacific
 
+### 17:38 · San Saba limestone bluff
+
+[Private Studio views](Concepts/Roundhouse/Fieldbook.md#san-saba-bluff). Native terrain now includes 108 ridges. The new patch wraps a dry tributary around a limestone bluff and leaves a saddle west of the mission. The first survey exposed 132 original yard approaches above the 0.14-stud grade tolerance in absolute value. Recessed the sand below the outer road courses and supported them on level beds following the authored paths. After moving the bed start back from 400 to 235 studs along each route, all 3,432 outer yard probes passed at the original tolerance. The 34,894 other ground probes, all three ford checks, 800 mission pad points, nine dungeon rooms, dock checks and 76 drives passed. The offline dense comparison matched 2,131,968 cells across 85 tiles.
+
+The [25-second mission approach](reports/roundhouse-mission-stream.json) loaded the ward and missed no ground across 105 samples. Peak voxel memory was 7.72 MB. Whole Studio client peak was 2,240 MB, median frame time 66.7 ms and p95 70.5 ms. The final native terrain write took 11.01 seconds. Bound generation cost before continuing towards Webb. The low-end mobile test is still outstanding.
+
 ### 17:05 · North divide
 
 [Studio views](Concepts/Roundhouse/Fieldbook.md#north-divide). The Rust-Maw benches and Phantom hills now overlap, with a smooth transition across the former gap. The independent terrain review identified a seam risk where the two height functions met. The northern route now has a 2,033-stud dry cut that rejoins the original road. Both maps use the same distance sampler as the terrain. Native coverage reached 97 ridges. The alternate path passed 2,034 ground checks and a five-stud-wide clearance test. All 20,423 terrain samples and 76 driving tests passed. The dense voxel comparison matched 2,082,816 cells. Native generation took 9.55 seconds on the final run.

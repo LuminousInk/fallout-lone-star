@@ -6,6 +6,7 @@ local test=game:GetService("StudioTestService")
 local id="_ResortStreaming"
 local mine=false -- Set true for the Rust-Maw haul road.
 local divide=false -- Set true for the mine to radar pass.
+local mission=false -- Approach San Saba from the yard.
 local objects={}
 local function add(class,parent,code)
  local inst=Instance.new(class)
@@ -13,6 +14,7 @@ local function add(class,parent,code)
  inst.Name=id
  inst:SetAttribute("Mine",mine)
  inst:SetAttribute("Divide",divide)
+ inst:SetAttribute("Mission",mission)
  if code then inst.Source=code end
  inst.Parent=parent
 end
@@ -33,7 +35,8 @@ event.OnServerEvent:Connect(function(player,result)
  local west=event:GetAttribute("Mine")
 local pass=event:GetAttribute("Divide")
 local roads=H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations)
-local road=if pass then roads[10] elseif west then roads[8] else H.mineral()
+local mission=event:GetAttribute("Mission")
+local road=if mission then roads[1] elseif pass then roads[10] elseif west then roads[8] else H.mineral()
  local duration,speed=if pass then 42 else 25,88
  local start=road.d-duration*speed
  local function position(t)
@@ -68,9 +71,10 @@ local H=require(game.ReplicatedStorage.Shared.Highways)
 local west=event:GetAttribute("Mine")
 local pass=event:GetAttribute("Divide")
 local roads=H.routes(require(game.ReplicatedStorage.Shared.Catalog).locations)
-local road=if pass then roads[10] elseif west then roads[8] else H.mineral()
+local mission=event:GetAttribute("Mission")
+local road=if mission then roads[1] elseif pass then roads[10] elseif west then roads[8] else H.mineral()
 event.OnClientEvent:Connect(function(now,start,duration,speed)
- local r={ok=false,route=if pass then "Fort Phantom" elseif west then "Rust-Maw" else "Fort Worth",seconds=duration,speed=speed,samples=0,groundMiss=0,peakMB=0}
+ local r={ok=false,route=if mission then "Mission San Saba" elseif pass then "Fort Phantom" elseif west then "Rust-Maw" else "Fort Worth",seconds=duration,speed=speed,samples=0,groundMiss=0,peakMB=0}
  local frames={}
  local params=RaycastParams.new()
  params.FilterType=Enum.RaycastFilterType.Include
@@ -118,7 +122,7 @@ event.OnClientEvent:Connect(function(now,start,duration,speed)
     r.firstMissAt=r.firstMissAt or math.round(distance)
    end
    local city=world and world:FindFirstChild(r.route)
-   local bath=city and city:FindFirstChild(if pass then "RADAR PLOT" elseif west then "SLAG MILL" else "PUMP HOUSE")
+   local bath=city and city:FindFirstChild(if mission then "QUARANTINE" elseif pass then "RADAR PLOT" elseif west then "SLAG MILL" else "PUMP HOUSE")
    r.cityLoaded=bath~=nil and bath:FindFirstChildWhichIsA("BasePart",true)~=nil
    if r.cityLoaded and not r.firstCityAt then r.firstCityAt=math.round(distance) end
   end
