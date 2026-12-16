@@ -46,13 +46,16 @@ return function(root, g, site)
 		p.Parent = model
 		return p
 	end
-	local function slab(name, x, z, w, d)
+	local function slab(name, x, z, w, d, minimumFloor)
 		local low, high = math.huge, -math.huge
 		for i = -3, 3 do
 			for j = -2, 2 do
 				local y = h(x + i * w / 6, z + j * d / 4)
 				low, high = math.min(low, y), math.max(high, y)
 			end
+		end
+		if minimumFloor then
+			high = math.max(high, minimumFloor - 0.25)
 		end
 		local floor = F(site.x + x, high + 0.25, site.z + z)
 		local depth = high - low + 1.5
@@ -436,7 +439,7 @@ return function(root, g, site)
 	-- Reclaim the old east-facing control tower for the incoming convoy.
 	local callsign = box(
 		"Tower callsign",
-		tower * F(8.85, 48, 0) * A(0, -pi / 2, 0),
+		tower * F(8.85, 58, 0) * A(0, -pi / 2, 0),
 		15,
 		18,
 		0.38,
@@ -490,7 +493,8 @@ return function(root, g, site)
 	end
 	-- The 312th patched a field infirmary out of canvas and flight-line stock.
 	-- The liner is open toward the service lane so a stretcher can turn in.
-	local aid = slab("Aid pad", 177, 80, 38, 29)
+	-- Extend the foundation downhill to keep the eight-stud crossing walkable.
+	local aid = slab("Aid pad", 177, 80, 38, 29, depot.Y - 2.4)
 	local fabric = Enum.Material.Fabric
 	local worn = Enum.Material.CorrodedMetal
 	for _, x in { -17, 17 } do
@@ -842,6 +846,50 @@ return function(root, g, site)
 	do
 		local prop = place(v[1], v[2] - 82, v[3] + 61, v[4], v[5], "solid")
 		prop:PivotTo(base * F(v[2], 0, v[3]) * A(0, math.rad(v[4]), 0))
+	end
+	-- South checkpoint. Across is measured from the painted county road.
+	-- Both arms are stranded upright so freight can pass in either lane.
+	local gateYaw = math.atan2(197, 370)
+	local function gatePoint(across, along)
+		return 116 + across * math.cos(gateYaw) + along * math.sin(gateYaw),
+			218 - across * math.sin(gateYaw) + along * math.cos(gateYaw)
+	end
+	local function gateBase(across, along)
+		local x, z = gatePoint(across, along)
+		return F(site.x + x, h(x, z), site.z + z) * A(0, gateYaw, 0)
+	end
+	local bx, bz = gatePoint(-36, 0)
+	local hut = slab("Inspection footing", bx, bz, 20, 20) * A(0, gateYaw, 0)
+	box("Duty booth", hut * F(0, 2.5, 0), 13, 5, 13, olive, true)
+	box("Tinted glazing", hut * F(0, 7, 0), 12.6, 4, 12.6, Color3.fromRGB(43, 57, 57), true, Enum.Material.Glass)
+	for _, x in { -6.3, 6.3 } do
+		for _, z in { -6.3, 6.3 } do
+			box("Window mullion", hut * F(x, 7, z), 0.52, 4.2, 0.52, iron, false)
+		end
+	end
+	box("Inspection roof", hut * F(0, 9.4, 0), 16, 0.8, 16, iron, true, ribbed)
+	box("Faded trim", hut * F(0, 9.9, 0), 16, 0.35, 16, stripe, false)
+	local sign = box("Gate house sign", hut * F(0, 11.8, 6.8), 15, 4, 0.6, olive, true)
+	stencil(sign, Enum.NormalId.Back, "WEBB   /   SOUTH GATE")
+	stencil(box("Permit board", hut * F(0, 2.7, 6.6), 11, 3.4, 0.3, rescue, false), Enum.NormalId.Back, "CREW ONLY")
+	taskLight(hut * F(0, 8.8, 7.2), Color3.fromRGB(244, 196, 120))
+	for _, side in { -1, 1 } do
+		local post = gateBase(19 * side, 6)
+		box("Gate housing", post * F(0, 1.65, 0), 2.6, 5.5, 2.6, olive, true)
+		local arm = post * F(0, 3.6, 0) * A(0, 0, side * 0.18)
+		box("Raised arm", arm * F(0, 7, 0), 0.7, 14, 0.65, chalk, false)
+		for i = 1, 13, 4 do
+			box("Gate stripe", arm * F(0, i, 0), 0.75, 1.9, 0.7, rescue, false)
+		end
+		for _, d in { 17, 30 } do
+			local block = gateBase(19 * side, d)
+			box("Gate barrier", block * F(0, 0.85, 0), 2.3, 3.6, 11.5, ash, true, concrete)
+			box("Reflector", block * F(0, 2.4, 0), 2.4, 0.34, 11.6, stripe, false)
+		end
+	end
+	for _, p in { { "Van", 41, 0, 17 }, { "Crate", 25, 14, 12 }, { "Drum", 29, 17, -4 }, { "Husk", -32, 29, 38 } } do
+		local x, z = gatePoint(p[2], p[3])
+		place(p[1], x, z, p[4] + math.deg(gateYaw), 1, "solid")
 	end
 	return model, van
 end
