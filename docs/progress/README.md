@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 9:32 AM Pacific - Strawn watch
+
+Solo Studio on `eefd376`. Restored a four-alliance checkpoint and set the local loss timestamp to preview the aftermath. Read all four posts, including Wet Line between the mailboxes and from the road. The taller caption clears the mailbox roof. A player who loses sight of the guard before the reply can hear the exchange again after the cooldown.
+
+| South road | Wire Law at the crossing |
+|---|---|
+| ![Wet Line beside the truck](20261216-0931-wet-line.jpg) | ![Wire Law by the signal](20261216-0932-wire-law.jpg) |
+
 ## December 16, 2026 - 9:25 AM Pacific - Last Exit convoy
 
 Solo Studio on `fd3b1ef`. A local save supplied a four-driver trip. The player pickup was staged on the approach, then drove 719 studs in 17 seconds under scripted steering. The camera followed the caravan for the wheel and side views. The front passenger tracked the escort. Moving the camera out of range and back restored all four riders. A second checkpoint with two drivers left Imani and Teodoro in the front seats.
