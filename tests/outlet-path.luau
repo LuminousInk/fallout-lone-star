@@ -80,104 +80,141 @@ for _, p in model:GetDescendants() do
 		table.insert(walls, item)
 	end
 end
-local function path(label, x, first, last, transverse)
-	local worst = 0
-	local localWalls = {}
-	for _, item in walls do
-		local c = item.cf.Position
-		local a, b = c.X - site.x, c.Z - site.z
-		if transverse then
-			a, b = b, a
-		end
-		local radius = item.size.Magnitude * 0.5 + 5
-		if math.abs(a - x) <= radius and b >= first - radius and b <= last + radius then
-			table.insert(localWalls, item)
+-- Seat the baked spur against the same terrain as the storefront. Lune
+-- stores Position independently of CFrame, unlike the engine.
+local rail = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]["Rail network"]["Wattz Spur"]
+for _, part in rail:GetChildren() do
+	if part:IsA("BasePart") then
+		part.Position = part.CFrame.Position
+	end
+end
+local fit = load("fresh/RailBed.luau")(rail, { sample = sample })
+for _, point in spur.points do
+	local cx, cz = math.floor(point[1] / 128), math.floor(point[2] / 128)
+	for i = cx - 1, cx + 1 do
+		for j = cz - 1, cz + 1 do
+			fit(i, j)
 		end
 	end
-	local blocked = {}
-	local width = if transverse then 2 else 4
-	for offset = -width, width, 1 do
-		local prev
-		for z = first, last do
-			local pos = if transverse
-				then sample(site.x + z, site.z + x + offset)
-				else sample(site.x + x + offset, site.z + z)
-			local y = pos.Y
-			for _, p in walk do
-				local n = p.cf.UpVector
-				local point = pos + V(0, ((p.cf.Position - pos):Dot(n) + p.size.Y / 2) / n.Y, 0)
-				local delta = p.cf:PointToObjectSpace(point)
-				if math.abs(delta.X) <= p.size.X / 2 and math.abs(delta.Z) <= p.size.Z / 2 then
-					y = math.max(y, point.Y)
+end
+for _, p in rail:GetChildren() do
+	if p:IsA("BasePart") and p.CanCollide then
+		local item = { name = p.Name, size = p.Size, cf = p.CFrame }
+		table.insert(if p.Name == "Ballast" then walk else walls, item)
+	end
+end
+
+-- Project the corridor onto its own axes so the same clearance and rise
+-- checks work on the diagonal streets, the ramps and the indoor aisles.
+local function path(label, points, width, marked, crossing)
+	local worst, lip = 0, 0
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		local origin = V(site.x + a[1], 0, site.z + a[2])
+		local line = V(b[1] - a[1], 0, b[2] - a[2])
+		local side = line.Unit:Cross(rb.Vector3.yAxis)
+		local steps = math.ceil(line.Magnitude)
+		local function nearby(parts)
+			local found = {}
+			for _, item in parts do
+				local d = item.cf.Position - origin
+				local along = d:Dot(line.Unit)
+				local radius = item.size.Magnitude / 2
+				if
+					math.abs(d:Dot(side)) <= radius + width
+					and along >= -radius
+					and along <= line.Magnitude + radius
+				then
+					table.insert(found, item)
 				end
 			end
-			if prev then
-				worst = math.max(worst, math.abs(y - prev))
-			end
-			prev = y
-			for _, p in localWalls do
-				if (p.cf.Position - pos).Magnitude > p.size.Magnitude / 2 + 15 then
-					continue
+			return found
+		end
+		local obstacles, surfaces = nearby(walls), nearby(walk)
+		for offset = -width, width do
+			local prev, onBed
+			for step = 0, steps do
+				local v = origin + line * (step / steps) + side * offset
+				local pos = sample(v.X, v.Z)
+				if marked and offset == 0 then
+					local c = noise.SampleColumn(v.X, v.Z, cfg.seed, cfg.craters, cfg.roads, {}, cfg.biomes)
+					assert(c.dirtRoadMask == 1 or c.roadMask == 1, label .. " missing surface path at " .. tostring(v))
+					assert(math.abs(c.height - pos.Y) < 0.001, "street changed the terrain")
 				end
-				for dy = 1, 6 do
-					local d = p.cf:PointToObjectSpace(V(pos.X, y + dy, pos.Z))
-					if
-						math.abs(d.X) < p.size.X / 2
-						and math.abs(d.Z) < p.size.Z / 2
-						and math.abs(d.Y) < p.size.Y / 2
-					then
-						if not blocked[p.name] then
-							print(label, p.name, z, offset)
+				local y, ballast = pos.Y, false
+				for _, p in surfaces do
+					local n = p.cf.UpVector
+					local point = pos + V(0, ((p.cf.Position - pos):Dot(n) + p.size.Y / 2) / n.Y, 0)
+					local delta = p.cf:PointToObjectSpace(point)
+					if math.abs(delta.X) <= p.size.X / 2 and math.abs(delta.Z) <= p.size.Z / 2 then
+						ballast = ballast or p.name == "Ballast"
+						y = math.max(y, point.Y)
+					end
+				end
+				assert(not ballast or crossing, label .. " strays onto the freight bed")
+				if prev then
+					if onBed ~= ballast then
+						lip = math.max(lip, math.abs(y - prev))
+					else
+						worst = math.max(worst, math.abs(y - prev) * steps / line.Magnitude)
+					end
+				end
+				prev, onBed = y, ballast
+				for _, p in obstacles do
+					if (p.cf.Position - pos).Magnitude > p.size.Magnitude / 2 + 15 then
+						continue
+					end
+					for dy = 1, 6 do
+						local d = p.cf:PointToObjectSpace(V(pos.X, y + dy, pos.Z))
+						if
+							math.abs(d.X) < p.size.X / 2
+							and math.abs(d.Z) < p.size.Z / 2
+							and math.abs(d.Y) < p.size.Y / 2
+						then
+							error(label .. " blocked by " .. p.name .. " at " .. tostring(pos))
 						end
-						blocked[p.name] = true
 					end
 				end
 			end
 		end
 	end
-	assert(next(blocked) == nil, label .. " path obstructed")
-	assert(worst < 0.35, label .. " step or slope")
-	print("PASS", label, "maximum rise per stud", worst)
+	assert(worst < 0.35, label .. " step or slope " .. worst)
+	assert(not crossing or lip > 0, label .. " did not exercise the rail crossing")
+	assert(lip < 0.65, label .. " high ballast edge " .. lip)
+	print("PASS", label, "maximum rise per stud", worst, if crossing then "crossing step " .. lip else "")
 end
-path("Dock 01", 53, -37, 14)
+
 local dock = spur.points[#spur.points]
 assert(dock[1] >= site.x + 185 and dock[2] == site.z + 472, "spur no longer aligned with outlet")
-path("Outlet", 185, 352, dock[2] - site.z - 10)
-path("Rail to crosswalk", 352, 53, 185, true)
-path("Through to Dock 01", 53, 14, 352)
-path("Back Order", -26, 53, 135, true)
-path("Dock 03 from picking racks", 124, -51, -26)
+path("East housing to freight market", { { 604, 307 }, { 606, 519 }, { 361, 552 }, { 186, 540 } }, 3, true)
+path(
+	"Company housing via the bus stop",
+	{ { -715, 607 }, { -394, 608 }, { -176, 622 }, { 24, 540 }, { 186, 540 } },
+	3,
+	true
+)
+path("Reclamation row to company street", { { -573, 178 }, { -598, 328 }, { -558, 421 }, { -558, 608 } }, 3, true, true)
+path(
+	"Market to outlet past the buffer",
+	{ { 186, 540 }, { 185, 499 }, { 218, 485 }, { 218, 462 }, { 185, 462 } },
+	3,
+	true
+)
+path("County road through gatehouse row", { { -195, 690 }, { -79, 281 }, { 53, 281 } }, 4, true, true)
+path("Outlet", { { 185, 462 }, { 185, 352 } }, 4)
+path("Rail to crosswalk", { { 185, 352 }, { 53, 352 } }, 2, true)
+path("Through to Dock 01", { { 53, 352 }, { 53, 14 } }, 4, true)
+path("Dock 01", { { 53, 14 }, { 53, -37 } }, 4)
+path("Back Order", { { 53, -26 }, { 135, -26 } }, 2)
+path("Dock 03 from picking racks", { { 124, -51 }, { 124, -26 } }, 4)
 
-path("Outlet cross aisle", 416, 135, 237, true)
-path("Radio counter", 141, 409, 418)
-path("Repair counter", 233, 409, 418)
-path("Stock room", 185, 390, 418)
-path("Reclamation aisle", 392, 126, 239, true)
-path("Radio clerk", 154, 413, 416)
-path("Repair clerk", 216, 413, 416)
-
--- Players entering through the platform face north at the outlet gate.
--- A service trail should turn left here and pass west of the transfer pier.
-local function onTrail(x, z)
-	for _, road in cfg.roads do
-		if not road.isDirt then
-			continue
-		end
-		local line = V(road.bx - road.ax, 0, road.bz - road.az)
-		local relative = V(site.x + x - road.ax, 0, site.z + z - road.az)
-		local t = math.clamp(relative:Dot(line) / line:Dot(line), 0, 1)
-		if (relative - line * t).Magnitude <= road.halfWidth then
-			return true
-		end
-	end
-	return false
-end
-for x = 53, 185, 2 do
-	assert(onTrail(x, 352), "missing route at x=" .. x)
-end
-for z = 14, 352, 2 do
-	assert(onTrail(53, z), "missing route at z=" .. z)
-end
+path("Outlet cross aisle", { { 135, 416 }, { 237, 416 } }, 2)
+path("Radio counter", { { 141, 409 }, { 141, 418 } }, 4)
+path("Repair counter", { { 233, 409 }, { 233, 418 } }, 4)
+path("Stock room", { { 185, 390 }, { 185, 418 } }, 4)
+path("Reclamation aisle", { { 126, 392 }, { 239, 392 } }, 2)
+path("Radio clerk", { { 154, 413 }, { 154, 416 } }, 4)
+path("Repair clerk", { { 216, 413 }, { 216, 416 } }, 4)
 -- Keep the two dock labels consistent with the current shared order.
 local labels = {}
 for _, panel in model:GetChildren() do
@@ -190,9 +227,12 @@ local gate = model["Rolling gate"]
 assert(gate.Enamel.Face == rb.Enum.NormalId.Back and gate.Enamel.TextLabel.Text:find("<<"), "inbound direction missing")
 local function sight(eye, goal, key, target)
 	local length = (goal - eye).Magnitude
+	local direction = (goal - eye).Unit
 	local steps = math.ceil(length * 4)
 	for _, w in walls do
-		if w == target or (w.cf.Position - eye).Magnitude > w.size.Magnitude / 2 + length then
+		local delta = w.cf.Position - eye
+		local nearest = direction * math.clamp(delta:Dot(direction), 0, length)
+		if w == target or (delta - nearest).Magnitude > w.size.Magnitude / 2 then
 			continue
 		end
 		for i = 0, steps do
@@ -204,6 +244,21 @@ local function sight(eye, goal, key, target)
 		end
 	end
 end
+-- The market turn frames the outlet. Drivers turning off the county road
+-- see the depot roof through the gap between the gatehouse flats.
+for _, stop in { { -458, 608, "Bus" }, { 186, 540, "Marquee" }, { -79, 281, "Roof sign" } } do
+	local eye = sample(site.x + stop[1], site.z + stop[2]) + V(0, 5, 0)
+	local target
+	for _, item in walls do
+		if item.name == stop[3] then
+			target = item
+			break
+		end
+	end
+	assert(target, "missing landmark " .. stop[3])
+	sight(eye, target.cf.Position, target.name, target)
+end
+print("PASS company bus, outlet marquee and dispatch roof visible from their approaches")
 -- Sightlines from the center of the cross aisle to both physical pickups.
 for _, stop in { { 69, "Mail" }, { 135, "Crate" } } do
 	local x, key = stop[1], stop[2]

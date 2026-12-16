@@ -94,6 +94,7 @@ return function(slots, tile, defer, assemble, stops)
 		-- Serve one fresh tile per district per turn. Cached cells cost no budget.
 		local budget = 8
 		local deadline = os.clock() + 0.008
+		local ready, closest = nil, math.huge
 		while remaining > 0 and budget > 0 and os.clock() < deadline do
 			local index = cursor
 			cursor = if cursor == last then 2 else cursor + 1
@@ -110,13 +111,26 @@ return function(slots, tile, defer, assemble, stops)
 			else
 				active[index] = nil
 				remaining -= 1
-				if not busy then
-					busy = true
-					jobs[index] = false
-					defer(finish, index)
+				-- Pick from all completed footprints this pass. Don't let a row
+				-- of distant streets block a ready district or the other entrance.
+				local distance = -1
+				if index > 8 then
+					local site = sites[index]
+					distance = math.huge
+					for _, p in centers do
+						distance = math.min(distance, (p.X - site.x) ^ 2 + (p.Z - site.z) ^ 2)
+					end
+				end
+				if distance < closest then
+					ready, closest = index, distance
 				end
 			end
 		end
-		return remaining > 0 or busy
+		if ready and not busy then
+			busy = true
+			jobs[ready] = false
+			defer(finish, ready)
+		end
+		return remaining > 0 or busy or ready ~= nil
 	end
 end

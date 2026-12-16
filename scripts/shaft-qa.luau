@@ -89,6 +89,27 @@ local ok,result=pcall(function()
   if x==744 then shot("Intake",V(818,28,61),V(887,6,0)) end
  end
  task.wait(3)
+ -- Use the northern aisle around the intake ledger. Keep the second
+ -- player on the street while the first returns to the old saloon ramps.
+ local east=crew[2].Character
+ local function walkTo(dest)
+  east.Humanoid:MoveTo(dest)
+  waitFor(function()
+   local p=east:GetPivot().Position
+   return ((p-dest)*V(1,0,1)).Magnitude<2 and p.Y>dest.Y and east.Humanoid.Health>0
+  end,7,"Intake crossing toward "..tostring(dest))
+ end
+ shot("Service crossing",V(992,14,43),V(920,5,0))
+ for _,pt in {{873,0},{873,-24},{914,-24},{914,0},{965,0},{1044,0}} do
+  walkTo(origin+V(pt[1],0,pt[2]))
+ end
+ local landing=ground(1140,0)
+ shot("East flats",V(1085,9,-14),landing-origin+V(42,12,8))
+ walkTo((origin+V(1044,0,0)):Lerp(landing,0.5))
+ for _,pt in {{1140,0},{1167,4},{1200,19},{1223,4},{1275,4}} do
+  walkTo(ground(pt[1],pt[2]))
+ end
+ print("SHAFT_WALK","East flats")
  local walker=crew[1].Character
  walker:PivotTo(CFrame.new(origin+V(341,4,43)))
  walker.PrimaryPart:SetNetworkOwner(nil)
@@ -101,7 +122,7 @@ local ok,result=pcall(function()
   local pos=walker:GetPivot().Position-origin
   assert(os.clock()<limit and pos.Y>dest.Y,"Ramp blocked at "..tostring(pos).." toward "..tostring(dest))
  end
- return "Both players crossed west bank to intake. One climbed both ramps."
+ return "Both players crossed west bank to intake. One continued to East Bank and one climbed both ramps."
 end)
 game:GetService("StudioTestService"):EndTest(game:GetService("HttpService"):JSONEncode({ok=ok,result=tostring(result)}))
 ]==]

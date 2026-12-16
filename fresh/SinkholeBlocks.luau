@@ -4,6 +4,7 @@ return function(b)
 	b.hall("custom", 430, 0, 268, 134, 96, 0)
 	b.hall("custom", 693, 0, 278, 18, 6, 0)
 	b.hall("custom", 890, 0, 126, 126, 42, 0)
+	b.hall("custom", 1046.5, 0, 187, 13, 6, 0)
 	for _, x in { 178, 337, 525, 715, 887 } do
 		for _, s in { -1, 1 } do
 			b.hall("custom", x, s * 183, 29, 27, 130, 0)
@@ -122,10 +123,25 @@ return function(b)
 	put("Litter", 487, 499, -32, 1.30, "scatter")
 
 	-- The east end faces the old intake across a washed-out boulevard.
-	row(1153, -128, 90, -37, { 1.08, 0.89, 1.13, 0.91, 0, 0, 1.15, 0 })
+	row(1153, -128, 90, -37, { 1.08, 0.89, 1.13, 0, 0, 0, 1.15, 0 })
+	-- A recessed corner keeps the bridge handrail clear of the footing.
+	put("Tenement", 1160, -19, 91, 0.91, "building")
 	row(1238, -96, -86, 40, { 1.27, 1.47, 1.08, 1.01, 1.33, 1.09, 0.91 })
-	path(1196, -182, 1204, 125, 15)
-	path(1200, 19, 1110, 6, 11)
+	path(1196, -182, 1200, 19, 15)
+	path(1200, 19, 1204, 125, 15)
+	path(1200, 19, 1167, 4, 11)
+	path(1167, 4, 1140, 0, 11)
+	-- On foot, slip between the back walls from the eastern ridge.
+	path(1200, 19, 1223, 4, 7)
+	path(1223, 4, 1275, 4, 7)
+	path(1275, 4, 1374, -12, 9)
+	path(1374, -12, 1462, 8, 9)
+	path(1462, 8, 1520, 0, 8)
+	-- The old water kiosk still marks the landing in the green haze.
+	put("HeaderTank", 1153, 19, 4, 1.39, "building")
+	put("Cistern", 1142, 18, 11, 1.04, "building")
+	put("Hydrant", 1162, 17, 33, 1.12, "solid")
+	put("Drum", 1166, 21, -12, 0.97, "solid")
 	put("StreetSignal", 1187, 35, 93, 1.28, "upright")
 	put("Oxide", 1216, 33, 79, 1.09, "solid")
 	put("Shop", 1155, 43, 85, 0.92, "building")

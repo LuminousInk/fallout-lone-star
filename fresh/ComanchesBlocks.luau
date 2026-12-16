@@ -138,6 +138,8 @@ return function(b)
 	})
 	b.path(-338, -441, -266, -496, 12)
 	b.path(-266, -496, -155, -370, 14)
+	-- A footpath from the bus exchange meets the trial road at the Strawn fork.
+	b.path(-155, -370, -243, -316, 8)
 	b.prop("Bus", -197, -386, 41, 0.96, "solid")
 	b.prop("Stop", -149, -401, -140, 0.87, "solid")
 	b.prop("Litter", -129, -388, -27, 1.09, "scatter")

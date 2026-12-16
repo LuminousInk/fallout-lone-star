@@ -36,31 +36,43 @@ local ok,result=pcall(function()
  local params=RaycastParams.new()
  params.FilterType=Enum.RaycastFilterType.Include
  params.FilterDescendantsInstances={workspace.Terrain}
- local function visit(i,x,z,elev,tx,tz,aim)
+ local function visit(i,x,z,elev,tx,tz,aim,label,bx,bz)
   local site=data.districts[i]
+  local block
+  if label then
+   block=site.key.." street "..math.floor((site.x+bx)/192).."/"..math.floor((site.z+bz)/192)
+  end
   char.PrimaryPart.Anchored=true
   char:PivotTo(CFrame.new(site.x+x,310,site.z+z))
   local limit=os.clock()+45
   repeat
    task.wait(.25)
    for _,m in root:GetChildren() do
-    if m:GetAttribute("District")==site.key then
+    if m:GetAttribute("District")==site.key and (not block or root:FindFirstChild(block)) then
      local function at(a,b,h)
       return assert(workspace:Raycast(Vector3.new(site.x+a,350,site.z+b),Vector3.new(0,-500,0),params)).Position+Vector3.new(0,h,0)
      end
      local from=at(x,z,elev)
      pl:RequestStreamAroundAsync(from,5)
      local to=at(tx,tz,aim)
-     pl:SetAttribute("Location",site.key)
+     pl:SetAttribute("Location",label or site.key)
      pl:SetAttribute("View",CFrame.lookAt(from,to))
-     print("STREET_SHOT",site.key,from)
+     print("STREET_SHOT",label or site.key,from)
      task.wait(13)
      return
     end
    end
   until os.clock()>limit
-  error("Missing "..site.key)
+  error("Missing "..(block or site.key))
  end
+ -- The first frames cover the new streets. Each shot waits for the block
+ -- containing its landmark as well as the district itself.
+ visit(8,-159,-375,7,-249,-477,14,"Gate Street",-197,-386)
+ visit(3,-557,608,7,-403,608,13,"Company bus",-458,641)
+ visit(3,248,545,7,371,542,13,"Freight market",358,497)
+ visit(5,-658,127,7,-546,110,12,"Lease 17 shift change",-548,101)
+ visit(7,1200,19,7,1052,0,43,"East flats",1153,19)
+ visit(7,617,-279,192,430,0,64,"Shaft 92 storm",144,-435)
  visit(8,73,-18,6,96,-100,12)
  visit(2,-49,113,6,-95,21,12)
  visit(4,-81,-29,6,-82,57,17)
@@ -70,7 +82,7 @@ local ok,result=pcall(function()
  visit(7,42,0,7,169,0,11)
  visit(7,61,82,46,161,0,5)
  visit(7,114,-41,16,177,0,3)
- return "7 districts, 9 camera positions"
+ return "7 districts, 15 camera positions"
 end)
 game:GetService("StudioTestService"):EndTest(game:GetService("HttpService"):JSONEncode({ok=ok,result=tostring(result)}))
 ]==]

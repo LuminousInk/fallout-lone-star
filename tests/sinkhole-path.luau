@@ -225,6 +225,58 @@ walk({
 walk({ V(393, 17, 30), V(394.5, 17, 30), V(394.5, 17, -3), V(432, 17, -3) })
 walk({ V(416, 0, 0), V(416, 0, -7) })
 walk({ V(866, 0, 0), V(873, 0, 0), V(873, 0, -24), V(906, 0, -24), V(906, 0, 24), V(873, 0, 24), V(873, 0, 0) })
+-- A crew coming from the east flats can cross the fault on foot without
+-- jumping the intake fence, swimming the canal or dropping from the deck.
+local shore = sample(site.x + 1140, site.z).Y - 0.22
+assert(math.abs(shore - deck) < 0.35 * 96, "steep service crossing")
+walk({ V(906, 0, -24), V(914, 0, -24), V(914, 0, 0), V(1044, 0, 0), V(1140, shore - deck, 0) })
+for _, z in { -3, 3 } do
+	walk({ V(920, 0, z), V(1044, 0, z), V(1140, shore - deck, z) })
+end
+-- Follow the actual painted lines, including the narrow back alley.
+local reached = {}
+local function trace(x, z)
+	local id = x .. "/" .. z
+	if reached[id] then
+		return
+	end
+	reached[id] = true
+	for _, road in cfg.roads do
+		if not road.isDirt then
+			continue
+		end
+		local ax, az, bx, bz = road.ax - site.x, road.az - site.z, road.bx - site.x, road.bz - site.z
+		if bx == x and bz == z then
+			ax, az, bx, bz = bx, bz, ax, az
+		end
+		if ax ~= x or az ~= z or reached[bx .. "/" .. bz] then
+			continue
+		end
+		local steps = math.ceil(math.sqrt((bx - x) ^ 2 + (bz - z) ^ 2))
+		local previous
+		for j = 0, steps do
+			local u, v = x + (bx - x) * j / steps, z + (bz - z) * j / steps
+			local h = sample(site.x + u, site.z + v).Y
+			assert(h > waterline and (not previous or math.abs(h - previous) < 0.55), "broken east street")
+			check(u, v, h)
+			previous = h
+		end
+		trace(bx, bz)
+	end
+end
+trace(1140, 0)
+assert(reached["1520/0"] and reached["1196/-182"] and reached["1204/125"], "missing street link to bridge")
+local toll = model["East bank sign"]
+assert(toll.CFrame.LookVector.X < -0.99, "reversed east bank sign")
+local inbound
+for _, gui in toll:GetChildren() do
+	if gui:IsA("SurfaceGui") and gui.Face == rb.Enum.NormalId.Back then
+		inbound = gui.TextLabel.Text
+	end
+end
+assert(inbound and inbound:find("VALET"), "no direction from east street")
+print("PASS east flats, dry landing, service crossing, intake guard opening and valet directions")
+
 print("PASS both upper ramps, bar, hatch and water circuit")
 local exits = 0
 for _, ladder in model:GetChildren() do

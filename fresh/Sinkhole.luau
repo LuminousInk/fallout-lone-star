@@ -375,14 +375,35 @@ return function(root, g, site)
 	for i = 0, 11 do
 		local a = pi * i / 6
 		local x, z = 890 + math.cos(a) * 54, math.sin(a) * 54
-		if i ~= 6 then
+		if i ~= 6 and i ~= 0 then
 			part("Pylon", at(x, 10, z), 2.4, 20, 2.4, jade, steel, true)
 		end
-		if i ~= 5 and i ~= 6 then
+		if i ~= 5 and i ~= 6 and i ~= 0 and i ~= 11 then
 			local p = at(890, 3, 0) * A(0, -a - pi / 12, 0) * F(54, 0, 0)
 			part("Guard", p, 1, 1, 30, rust, steel, true)
 		end
 	end
+	-- The service crossing survives between the intake and East Bank.
+	-- Land on the existing street grade beyond the submerged shelf.
+	local shore = y(1140, 0) - 0.22
+	for _, side in { -1, 1 } do
+		local a = at(890 + math.cos(pi / 6) * 54, 3, side * 27).Position
+		local b = at(944, 3, side * 6).Position
+		part("Guard", CFrame.lookAt((a + b) / 2, b), 1, 1, (a - b).Magnitude + 0.35, rust, steel, true)
+		part("Toll post", at(944, 10, side * 6), 1.3, 20, 1.3, jade, steel, true)
+		guard(944, 1044, side * 6, 0, brass)
+		part("Crossing beam", at(998, -2.3, side * 5.2), 94, 2, 1, rust, metal, true)
+	end
+	local toll = part("East bank sign", at(944, 12, 0) * A(0, pi / 2, 0), 22, 4, 0.75, wine, steel, true)
+	lettering(toll, Enum.NormalId.Back, "VALET   /   VIA SALOON", cream)
+	lettering(toll, Enum.NormalId.Front, "EAST BANK   /   FLATS", cream)
+	part("Service crossing", at(998, -0.81, 0), 93, 1.5, 13, ink, metal, true)
+	for _, x in { 991, 1044, 1092 } do
+		local h = deck + (shore - deck) * math.max(0, (x - 1044) / 96)
+		pier(x, 0, h - 1.4, 5, 6)
+		part("Bearing", F(x, h - 1.6, 0), 6, 1.35, 12, rust, metal, true)
+	end
+	ramp(1044, 1140, 0, 0, shore - deck, 13)
 	drum("Intake canopy", at(890, 21, 0), 114, 2, jade, steel, true)
 	drum("Intake crown", at(890, 22.5, 0), 86, 1, ink, metal)
 	drum("Beacon plinth", at(890, 25, 0), 14, 4, rust, metal)
@@ -441,6 +462,11 @@ return function(root, g, site)
 		local cf = CFrame.lookAt((a + b) / 2, b) * A(0, pi / 2, 0)
 		part("Runoff main", cf, (b - a).Magnitude + 1.25, 1.75, 1.75, jade, metal, true, true)
 	end
+	-- The return line rides under the south girder and disappears
+	-- into the bank below the kiosk. Keep it below both walking surfaces.
+	local elbow = at(1044, -4, 5.2).Position
+	header(at(890, -4, 5.2).Position, elbow)
+	header(elbow, F(1140, shore - 4, 5.2).Position)
 	drum("Shaft 91 riser", at(890, 10.3, -5), 2.4, 7.8, jade, metal, true)
 	header(at(890, 14, -5).Position, at(890, 14, -38).Position)
 	header(at(882, 14, -38).Position, at(898, 14, -38).Position)

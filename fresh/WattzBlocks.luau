@@ -139,6 +139,8 @@ return function(b)
 	-- Two uneven rows face a service alley, split by the crossing at -558.
 	path(-715, 607, -394, 608, 13)
 	path(-394, 608, -176, 622, 13)
+	-- Continue across the county road from the bus stop to the market.
+	path(-176, 622, 24, 540, 13)
 	path(-558, 685, -558, 421, 17)
 	homes({
 		{ -694, 573, 4, 1.37 },
@@ -207,6 +209,7 @@ return function(b)
 
 	-- Gatehouse row hugs the county approach below the elevated belt.
 	-- Break the row at the belt itself to leave the support piers exposed.
+	path(-79, 281, 53, 281, 11)
 	homes({
 		{ 9, 167, -72, 0.99 },
 		{ 1, 204, -76, 1.29 },
@@ -223,7 +226,12 @@ return function(b)
 	-- After the spur ends, the outlet gives way to a night market. A clear
 	-- walk from the platform faces the gap between two banks of flats.
 	-- The shop glass is on local -Z, so the two fronts face across the lane.
-	path(185, 458, 186, 540, 12)
+	-- Bend around the buffer. The ballast stands proud of the market pavement.
+	path(185, 458, 185, 462, 8)
+	path(185, 462, 218, 462, 8)
+	path(218, 462, 218, 485, 10)
+	path(218, 485, 185, 499, 10)
+	path(185, 499, 186, 540, 12)
 	path(24, 540, 186, 540, 13)
 	path(186, 540, 361, 552, 16)
 	path(361, 552, 606, 519, 15)

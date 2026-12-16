@@ -63,8 +63,23 @@ rb.implementMethod("Model", "GetPropertyChangedSignal", function(_, key)
 		end,
 	}
 end)
-local model = load("fresh/Comanches.luau")(root, g, site, entries)
-load("fresh/DistrictKit.luau")(model, g, site, entries)
+-- Include the independently streamed housing in both road and foot checks.
+local city = load("fresh/CityBlocks.luau")(bank)
+local core = city.split(site, entries)
+local cells = {}
+city.register(cells, root, g)
+for _, cell in cells do
+	cell.run()
+end
+local homes = 0
+for _, item in walls do
+	if item.name == "Tenement" then
+		homes += 1
+	end
+end
+assert(homes == 60, "missing Comanche housing")
+local model = load("fresh/Comanches.luau")(root, g, site, core)
+load("fresh/DistrictKit.luau")(model, g, site, core)
 local function checkClocks(text, district)
 	local count = 0
 	for _, panel in (district or model):GetChildren() do
@@ -459,6 +474,71 @@ read("<<  RACE START", -243, 15)
 visible(model["Trial rules"], -243, -52)
 visible(model["Trial rules"], -243, 8)
 visible(model["Tin Crown"], -264, 318)
+-- Follow a marked street to a garage or the start of the pickup trace.
+-- Check the center against the paint and the full six-stud walk against the kit.
+local function walk(name, points)
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local dist = math.sqrt(dx * dx + dz * dz)
+		local steps = math.ceil(dist)
+		for side = -3, 3, 1.5 do
+			local last
+			for j = 0, steps do
+				local x = site.x + a[1] + dx * j / steps - side * dz / dist
+				local z = site.z + a[2] + dz * j / steps + side * dx / dist
+				local ground = sample(x, z).Y
+				local slab = paving(x, z, -math.huge)
+				local y = math.max(ground, slab)
+				if side == 0 and slab == -math.huge then
+					local paint = noise.SampleColumn(x, z, cfg.seed, cfg.craters, cfg.roads, {}, cfg.biomes)
+					assert(math.abs(paint.height - ground) < 0.001, name .. " changes terrain")
+					assert(paint.roadMask + paint.dirtRoadMask > 0, name .. " loses the trail at " .. x .. ", " .. z)
+				end
+				assert(
+					not last or math.abs(y - last) <= 0.75 * dist / steps,
+					name .. " too steep at " .. x .. ", " .. z
+				)
+				clearance(V(x, y, z), 7.5)
+				last = y
+			end
+		end
+	end
+end
+walk("Gate Street", { { -338, -441 }, { -266, -496 }, { -155, -370 }, { -243, -316 }, { -243, -13 } })
+walk("Tire shops", { { -568, -145 }, { -572, -9 }, { -459, -13 }, { -243, -13 } })
+walk("Shared start lane", { { -243, -13 }, { -243, 34 }, { -238, 53 }, { -224, 67 }, { -205, 72 } })
+walk("East service", {
+	{ 263, 53 },
+	{ 382, 36 },
+	{ 393, -52 },
+	{ 109, -14 },
+	{ 94, -19 },
+	{ 94, -68 },
+	{ 109, -75 },
+	{ 109, -100 },
+	{ 114, -125 },
+})
+walk("Uphill terraces", {
+	{ 281, 448 },
+	{ 264, 397 },
+	{ 238, 353 },
+	{ 240, 335 },
+	{ 219, 316 },
+	{ 195, 325 },
+	{ -61, 323 },
+	{ -84, 312 },
+	{ -275, 317 },
+	{ -312, 316 },
+	{ -312, 276 },
+	{ -338, 276 },
+	{ -338, 259 },
+})
+visible(fork, -195, -345)
+visible(model["Trial rules"], -385, -13)
+read("LAST EXIT  /  START", -205, 72)
+visible(model["Fuel sign"], 393, -52)
+visible(model["Tin Crown"], -275, 317)
 -- Talk is bound to the stock UpperTorso. Trace the aisle to each mechanic.
 assert(#crew == 3, "missing pit crew")
 local torso = bank.Scrapper.UpperTorso.CFrame
@@ -501,4 +581,5 @@ end
 removed()
 assert(not update, "orphan timing listener")
 assert(next(hits) == nil, "obstructions")
+print("PASS Gate Street and tire shops to Last Exit, east and uphill housing to the mechanics")
 print("PASS Strawn to service, three mechanics, six gates, five scrap, Bay 03, Tin Crown and return")

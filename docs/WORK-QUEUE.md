@@ -17,18 +17,20 @@ The two supplied patches are `server_streaming_scheduler_compound_orchestrator.m
 
 ### City and campaign pass
 
-[All 77 headless checks passed](shaft-city-verification.txt) on the second Shaft City build. In-game checks are still pending.
+[All 78 headless checks passed](shaft-city-verification.txt) on the third Shaft City build. In-game checks are still pending.
 
 - [x] **County drive.** Trace Dry Jack to Starlite through both Saddle Junction turns with a moving driver, a second driver approaching Lease 17 and two distant players. Report any missed near tiles, duplicated stops or blocked vehicle turns. Separate the scripted route from actual vehicle physics.
 - [x] **Shared campaign.** Run the full opening, salvage, build, wave, dispatch, governor return, checkpoint and host change in one session. Check what persists on rejoin and document camp code limits.
 - [x] **Faction follow-up.** Keep the seven districts independent. Test arrival during a job, completion by a second player, departure and return. Check the physical signs, directions and rewards agree. Keep the shared integration build separate.
 - [x] **City blocks.** Place the two inspected favela kits and street props at Comanches, Wattz, Shaft 92 and the smaller Perdido shift settlement. Check foundations, highway margins, local streets, streaming and reserved lots.
 - [x] **Shaft 92.** Open a flooded impact bowl beneath the steamer and preserve both rescue ladders. Extend the bridge seats down to rock. Add a local green storm, vents over the water and wind response.
+- [x] **Street approaches.** Connect Gate Street to the Strawn fork and Wattz housing to the market. Follow the path around the rail stop. Check both Lease 17 highway exits and the new eastern foot crossing at Shaft 92. See the four district path tests.
+- [x] **Co-op arrival.** Simulate opposite approaches, departure during assembly and return. Check both safety rings, job order, street visibility and duplicate prevention. See [arrival results and tradeoffs](../fresh-notes.md#shaft-city--december-15) and `tests/city-arrival.luau`.
 
 ### Next in order
 
-- [ ] **Street approaches.** Trace routes from the new residential edges to each district job, including the east side of the impact basin. Compare arriving by road and on foot. Keep the existing housing and job landmarks visible. Check for a missing path before adding more structures.
-- [ ] **Co-op arrival.** Simulate a player entering a district before its housing, another arriving from the opposite side and the crew leaving mid-build. Review how quickly the objective, critical terrain and distant streets appear. Keep the build headless until the current play session is over.
+- [ ] **Street views.** In an isolated local copy after the current play session, capture the six new views from `scripts/street-qa.luau`. Check street visibility from both entrances, the green plume and foliage motion. Update the gallery with real captures.
+- [ ] **East Bank crossing.** Use `scripts/shaft-qa.luau` on that copy. Inspect the approach from the ridge, the tank footing, the ramp landing and the return around the registry with two players.
 - [ ] **Isolated Studio.** Drive and walk the routes. Inspect signs and ladder exits, look for terrain gaps during a storm, check guide faces and hands, exercise real phone and controller input, measure frame times and memory on four separated clients. Keep publishing separate.
 
 ## Factions and Ironhides, December 15

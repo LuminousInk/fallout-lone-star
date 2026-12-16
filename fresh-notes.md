@@ -2,13 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-shaft-city-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-shaft-city-03.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 ## Shaft City | December 15
 
-[77 headless checks passed](docs/shaft-city-verification.txt) · [Work queue](docs/WORK-QUEUE.md#city-and-campaign-pass) · [Kit and weather packages](docs/COUNTY-SALVAGE.md#city-blocks-and-weather--december-15)
+[78 headless checks passed](docs/shaft-city-verification.txt) · [Work queue](docs/WORK-QUEUE.md#city-and-campaign-pass) · [Kit and weather packages](docs/COUNTY-SALVAGE.md#city-blocks-and-weather--december-15)
 
-The city pass places 226 exterior housing stacks and 144 other kit objects in 59 blocks that can load independently. Homes keep their paired wall and pipe meshes, with varied scale, orientation and sun fading. A 25-point terrain survey supports each stack. Streets change the surface material without cutting the hillside. The map stays 16,384 studs across with the same nine FLS2 keys.
+The city pass places 226 exterior housing stacks and 148 other kit objects in 59 blocks that can load independently. Homes keep their paired wall and pipe meshes, with varied scale, orientation and sun fading. A 25-point terrain survey supports each stack. Streets change the surface material without cutting the hillside. The map stays 16,384 studs across with the same nine FLS2 keys.
 
 | Destination | Homes | First places to inspect |
 | --- | ---: | --- |
@@ -21,7 +21,11 @@ Shaft 92's green haze, luminous mist and drifting particles are visual effects. 
 
 The scripted county trip cleared both pickups and all six stops, with 8.1 studs of minimum clearance in the Dry Jack to Starlite sweep. The shared campaign exercised two host changes, a carrier rejoin, one eight-scrap governor reward and manual restore. **Save camp after the governor delivery to keep the scrap in your code.** The automatic checkpoint comes at wave clear. STR1 holds scrap, wave, fences and hull. Power and active jobs belong to the server session.
 
-The latest streets and storm still need Studio captures, real driving, climbing, camera visibility, package motion and four-client profiling. The gallery shows earlier builds.
+**Street approaches.** Follow Gate Street past the bus exchange to the Strawn fork. At Wattz, use the market path around the raised track buffer to the outlet. At Sinkhole, enter the alley from the east ridge at (2240, 5580), follow the street to the water tank and take the service crossing over the flooded shelf. Walk around the intake registry to reach the saloon and the valet. Vehicles stay on the west bank.
+
+**Co-op arrivals.** Nearby ready blocks now load by distance to the crew. A district with its whole terrain footprint ready takes priority. In the two-player simulation, Last Fare appeared on sweep 25 and the last street on 44. Back Order appeared on sweep 30 and the last street on 45. The change moved Sinkhole’s east entrance from sweep 28 to 6 and its west entrance from 7 to 13. Both sides had safe terrain on arrival. These are simulated turns with a fixed scheduling budget. Real load times depend on the device.
+
+For isolated testing, [street-qa](scripts/street-qa.luau) starts with six views of the new neighborhoods. [shaft-qa](scripts/shaft-qa.luau) sends a second player across to East Bank. Both scripts compiled, including their embedded client and server code. The latest streets and storm still need Studio captures, real driving, climbing, camera visibility, package motion and four-client profiling. The gallery shows earlier builds.
 
 ## Crossroads | December 15
 
