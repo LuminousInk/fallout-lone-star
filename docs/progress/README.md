@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 12:31 PM Pacific - County salvage
+
+Solo Studio build `79bcd6e`. The placement survey registered 2,263 candidates before ground and obstacle checks. The server had created 87 salvage models at spawn and 175 in total after scripted travel to San Saba. The yard finish applied to 1,953 parts. The shoulder beyond the locomotive still looks sparse.
+
+![Strawn service lane](20261216-1231-strawn-service.jpg)
+![San Saba recovery site](20261216-1231-saba-steam.jpg)
+
 ## December 16, 2026 - 11:55 AM Pacific - Rail salvage and freight
 
 Solo Studio on `d8d9dbb` with scripted travel and camera positions. The survey accepted 544 candidate positions before surface and obstacle checks. There were 25 new models loaded at Strawn and 75 total after travel east. This was a spot check, not a count of the whole map. The locomotive no longer has a tree through its boiler.
