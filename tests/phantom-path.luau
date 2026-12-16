@@ -522,7 +522,15 @@ local function checkCrew(plan)
 			"missing lookout or siege status"
 		)
 	end
+	local staff = { Courier = true, Lookout = true, ["Radio operator"] = true }
 	for _, asset in crew:GetChildren() do
+		local actor = staff[asset.Name] == true
+		assert(asset:HasTag("DistrictStaff") == actor, "wrong staff tag on " .. asset.Name)
+		if actor then
+			assert(asset:GetAttribute("DistrictRole") == asset.Name, "wrong district role")
+			assert(asset:GetAttribute("DistrictFaction") == 2, "wrong SPECIAL faction")
+			assert(asset.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial district actor")
+		end
 		local at = asset:GetPivot().Position
 		if asset.Name == "Lookout" then
 			local roof = model.Landing.CFrame:PointToObjectSpace(at)

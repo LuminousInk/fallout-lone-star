@@ -629,6 +629,12 @@ return function(root, g, site)
 			local function place(id, role, x, z, yaw, scale)
 				local asset = g.put(detail, id, site.x + x, site.z + z, yaw, scale, "upright")
 				asset.Name = role
+				if id == "Scrapper" then
+					asset.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+					asset:SetAttribute("DistrictRole", asset.Name)
+					asset:SetAttribute("DistrictFaction", 6)
+					asset:AddTag("DistrictStaff")
+				end
 			end
 			if plan == 1 then
 				-- Stage parcels east of the driver's aisle and unload stripe.

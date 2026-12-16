@@ -656,6 +656,12 @@ return function(root, g, site)
 			if tint then
 				prop.UpperTorso.Color = tint
 			end
+			if key == "Scrapper" then
+				prop.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				prop:SetAttribute("DistrictRole", prop.Name)
+				prop:SetAttribute("DistrictFaction", 1)
+				prop:AddTag("DistrictStaff")
+			end
 			return prop
 		end
 		if choice ~= plan then

@@ -653,6 +653,13 @@ local function checkDesk(district, role, news, office)
 	assert(district.glass.Paint.TextLabel.Text:find(news, 1, true), "wrong water headline")
 	assert(district["Water office"].Paint.TextLabel.Text:find(office, 1, true), "wrong water allocation")
 	for _, asset in desk:GetChildren() do
+		local actor = asset:FindFirstChild("UpperTorso") ~= nil
+		assert(asset:HasTag("DistrictStaff") == actor, "wrong desk staff tag")
+		if actor then
+			assert(asset:GetAttribute("DistrictRole") == asset.Name, "wrong desk role")
+			assert(asset:GetAttribute("DistrictFaction") == 7, "wrong SPECIAL faction")
+			assert(asset.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial desk rig")
+		end
 		local at = asset:GetPivot().Position
 		assert(math.abs(at.Y - sample(at.X, at.Z).Y) < 0.01 and at.Y > waterline, "ungrounded " .. asset.Name)
 		for _, part in asset:GetChildren() do

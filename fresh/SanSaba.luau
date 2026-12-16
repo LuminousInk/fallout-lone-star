@@ -623,6 +623,10 @@ return function(root, g, site)
 						end
 					end
 				end
+				model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				model:SetAttribute("DistrictRole", model.Name)
+				model:SetAttribute("DistrictFaction", 3)
+				model:AddTag("DistrictStaff")
 			end
 			-- Scrapper faces local +Z. Lay the patient face up on the near
 			-- blanket, between the folded pillow and the parcel at the foot.

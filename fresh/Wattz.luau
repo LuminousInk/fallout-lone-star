@@ -599,6 +599,12 @@ return function(root, g, site)
 			local m = g.put(shift, key, site.x + x, site.z - 20, yaw, size, "upright")
 			m.Name = name
 			m:PivotTo(F(site.x + x, deck, site.z - 20) * A(0, math.rad(yaw), 0))
+			if key == "Scrapper" then
+				m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				m:SetAttribute("DistrictRole", m.Name)
+				m:SetAttribute("DistrictFaction", 4)
+				m:AddTag("DistrictStaff")
+			end
 			return m
 		end
 		if choice ~= plan then
@@ -618,6 +624,9 @@ return function(root, g, site)
 				end
 				shift.Parent = zone
 			end
+		end
+		if choice == 2 then
+			shift["Dock operator"]:SetAttribute("PriorityOrders", count)
 		end
 		for i = 3, count + 1, -1 do
 			if queue[i] then

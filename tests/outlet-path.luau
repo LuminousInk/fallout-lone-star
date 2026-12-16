@@ -653,6 +653,14 @@ local function checkShift(scene, remaining)
 	local shift = scene["Dock shift"]
 	local height = scene:GetAttribute("DeckY")
 	for _, m in shift:GetChildren() do
+		local staff = m.Name == "Dock operator"
+		assert(m:HasTag("DistrictStaff") == staff, "wrong staff tag on " .. m.Name)
+		if staff then
+			assert(m.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial actor")
+			assert(m:GetAttribute("DistrictRole") == m.Name, "wrong staff role")
+			assert(m:GetAttribute("DistrictFaction") == 4, "wrong SPECIAL faction")
+			assert(m:GetAttribute("PriorityOrders") == remaining, "stale operator count")
+		end
 		local point = m:GetPivot().Position
 		local atScale = m.Name == "Priority " .. tostring(remaining)
 		if atScale then

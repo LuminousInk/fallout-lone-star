@@ -660,6 +660,11 @@ assert(
 local floor = stand(245, -362).Y
 local patient = shift["Ward patient"]
 local medic = shift["Ward medic"]
+for _, actor in { patient, medic } do
+	assert(actor:HasTag("DistrictStaff") and actor:GetAttribute("DistrictRole") == actor.Name, "ward role")
+	assert(actor:GetAttribute("DistrictFaction") == 3, "wrong SPECIAL faction")
+	assert(actor.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial ward rig")
+end
 assert(math.abs(medic:GetPivot().Y - floor) < 0.02, "medic floating")
 assert(
 	patient:GetPivot().ZVector.Y > 0.99

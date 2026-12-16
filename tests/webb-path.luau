@@ -691,6 +691,13 @@ local function checkBay(scene, remaining)
 	assert(#detail:GetChildren() == (if remaining then 2 + remaining else 3), "stale hangar staff")
 	local slab = scene["Alert floor"]
 	for _, m in detail:GetChildren() do
+		local staff = m.Name == "Fleet mechanic" or m.Name == "Recorder examiner" or m.Name == "Evacuee 1" or m.Name == "Evacuee 2"
+		assert(m:HasTag("DistrictStaff") == staff, "wrong staff tag on " .. m.Name)
+		if staff then
+			assert(m.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial actor")
+			assert(m:GetAttribute("DistrictRole") == m.Name, "wrong staff role")
+			assert(m:GetAttribute("DistrictFaction") == 1, "wrong SPECIAL faction")
+		end
 		local p = m:GetPivot()
 		local q = slab.CFrame:PointToObjectSpace(p.Position)
 		assert(math.abs(q.Y - slab.Size.Y / 2) < 0.01, "ungrounded H3 equipment")

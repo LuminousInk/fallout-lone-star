@@ -644,10 +644,18 @@ return function(root, g, site, entries)
 		end
 		deployment = Instance.new("Folder")
 		deployment.Name = "Band 4 crew"
-		local function place(id, name, x, z, yaw, scale)
+		local function place(id, name, x, z, yaw, scale, pose)
 			local asset = g.put(deployment, id, site.x + x, site.z + z, yaw, scale, "upright")
 			asset.Name = name
-			return asset
+			if pose then
+				asset:PivotTo(pose)
+			end
+			if id == "Scrapper" then
+				asset.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				asset:SetAttribute("DistrictRole", asset.Name)
+				asset:SetAttribute("DistrictFaction", 2)
+				asset:AddTag("DistrictStaff")
+			end
 		end
 		if plan == 1 then
 			place("Van", "Caravan van", 475, -188, 73, 0.95)
@@ -658,9 +666,9 @@ return function(root, g, site, entries)
 		else
 			place("Sentry", "Warning patrol", 464, -185, -34, 1.2)
 			place("Scrapper", "Radio operator", 462, -190, 24, 1)
-			local watch = place("Scrapper", "Lookout", 17, -119, 0, 1)
 			-- The south half of the platform faces the gate. Keep the ladder open.
-			watch:PivotTo(tower * F(4, 48.5, 5) * A(0, math.rad(18), 0))
+			local pose = tower * F(4, 48.5, 5) * A(0, math.rad(18), 0)
+			place("Scrapper", "Lookout", 17, -119, 0, 1, pose)
 			parts.Text = "SIEGE WARNING\n+8 SECONDS"
 		end
 		parts.TextSize = 48

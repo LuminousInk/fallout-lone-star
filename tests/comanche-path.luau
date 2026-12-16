@@ -776,7 +776,15 @@ local function checkDeployment(district, role, freightLane)
 	local group = district["Loop crew"]
 	planUpdate()
 	assert(group == district["Loop crew"] and #group:GetChildren() == 5 and group[role], "crew missing or replaced")
+	local staff = { Loader = true, Dispatcher = true, Marshal = true, ["Tire hand"] = true }
 	for _, asset in group:GetChildren() do
+		local actor = staff[asset.Name] == true
+		assert(asset:HasTag("DistrictStaff") == actor, "wrong staff tag on " .. asset.Name)
+		if actor then
+			assert(asset:GetAttribute("DistrictRole") == asset.Name, "wrong district role")
+			assert(asset:GetAttribute("DistrictFaction") == 6, "wrong SPECIAL faction")
+			assert(asset.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial district actor")
+		end
 		local at = asset:GetPivot().Position
 		assert(math.abs(at.Y - sample(at.X, at.Z).Y) < 0.01, "ungrounded " .. asset.Name)
 		for _, part in asset:GetChildren() do

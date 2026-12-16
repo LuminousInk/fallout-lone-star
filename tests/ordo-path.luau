@@ -647,6 +647,13 @@ local function deployment(zone, role, text)
 	)
 	assert(zone["Chapter name"].SurfaceGui.TextLabel.Text:find(text, 1, true), "wrong deployment label")
 	for _, asset in shift:GetChildren() do
+		local staff = asset.Name == "Sorter" or asset.Name == "Loader" or asset.Name == "Tank operator"
+		assert(asset:HasTag("DistrictStaff") == staff, "wrong staff tag on " .. asset.Name)
+		if staff then
+			assert(asset.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial actor")
+			assert(asset:GetAttribute("DistrictRole") == asset.Name, "wrong staff role")
+			assert(asset:GetAttribute("DistrictFaction") == 5, "wrong SPECIAL faction")
+		end
 		local pivot = asset:GetPivot().Position
 		assert(math.abs(pivot.Y - sample(pivot.X, pivot.Z).Y) < 0.01, "ungrounded " .. asset.Name)
 		for _, p in asset:GetChildren() do
