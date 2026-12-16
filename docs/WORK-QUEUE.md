@@ -190,7 +190,7 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Two Studio clients](../scripts/phantom-return-qa.luau) on `abae59a` verified both Phantom crews clear the approach. A restore previously covered the siege HUD indefinitely. After the fix both Strawn and Phantom saw all three countdowns advance. First deployment was at 8.0s.
   - [x] [Webb H3, two clients](../scripts/webb-return-qa.luau) on `0b4e316`. Two waiting evacuees became two arrivals when room opened. The alternative restored the mechanic and refit offer. The saved waiting pair returned after reload.
   - [x] [Dock 03, solo](../scripts/wattz-return-qa.luau) on `0b4e316`. Walked up the ramp to the scale and verified the visible operator, line controls and three priority orders across the two restores.
-  - [ ] Compare the two Wattz choices in a timed run.
+  - [x] [Timed Wattz comparison](../scripts/wattz-timing-qa.luau) in Studio on `86ca79b`. Repaired line took 9.53s on a 10s clock and paid 15 Caps. Priority took 11.32s on a 12s clock and paid 23 Caps, leaving two orders. Both deliveries used saved freight with only the remaining travel time shortened to three seconds.
   - [x] [Solo clinic check](../scripts/clinic-return-qa.luau) on `abae59a`. Two saved post-siege outcomes showed the expected signs, staff and cot. Ward stock brought one injured settler back on victory. The Strawn reserve showed 45 seconds of recovery.
   - [ ] Check clinic voting on a phone.
 
