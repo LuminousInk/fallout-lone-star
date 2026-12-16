@@ -116,9 +116,7 @@ local env = {
 	},
 }
 load(source, { environment = env })()
-assert(not step, "workshop preview outside Studio")
-studio = true
-load(source, { environment = env })()
+assert(step, "no workshop outside Studio")
 local function tickAt(time, distance, expected)
 	now = time
 	root.Position = pivot.Position + F.new(distance, 0, 0).Position
@@ -184,4 +182,16 @@ fail = true
 view(20, 0.25)
 view(20, 0.25)
 assert(freed == 4 and removed == 3, "frame failure or retry cleanup")
-print("PASS workshop Studio guard, greeting range, seat and health, cooldown, streaming race and cleanup")
+now = 63
+view(20, 0.25)
+now = 64
+view(20, 0.25)
+assert(freed == 5 and removed == 4, "failed reload leaked the actor")
+fail = false
+now = 72
+view(20, 0.25)
+now = 73
+view(20, 1)
+remove(model)
+assert(freed == 6 and removed == 5, "recovered actor cleanup")
+print("PASS workshop outside Studio, backoff, greeting range, seat and health, cooldown, streaming race and cleanup")

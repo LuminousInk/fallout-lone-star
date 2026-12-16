@@ -1,14 +1,15 @@
 -- The workshop prompts stay on the server Scrapper. Only its appearance changes.
 local run = game:GetService("RunService")
-if not run:IsStudio() then
-	return
-end
 
 local tags = game:GetService("CollectionService")
 local player = game:GetService("Players").LocalPlayer
 local tag = "WorkshopActor"
 local active
-local retryAt = 0
+local retryAt, backoff = 0, 3
+local function retry(now)
+	retryAt = now + backoff
+	backoff = math.min(60, backoff * 3)
+end
 -- This is one stationary workshop. Camera culling and streaming must not
 -- count as the player leaving it, or reset the greeting cooldown.
 local greetedAt
@@ -125,7 +126,7 @@ local function load(record)
 		record.start = os.clock()
 	end)
 	if not ok and active == record then
-		retryAt = os.clock() + 60
+		retry(os.clock())
 	end
 	if not record.start then
 		if active == record then
@@ -157,9 +158,13 @@ run.Heartbeat:Connect(function(dt)
 	end
 	local wave = greeting(record, now)
 	if record then
-		if record.start and not pcall(animate, record, now, wave, interval) then
-			retryAt = now + 60
-			release(record)
+		if record.start then
+			if not pcall(animate, record, now, wave, interval) then
+				retry(now)
+				release(record)
+			elseif now - record.start >= 3 then
+				backoff = 3
+			end
 		end
 	elseif now >= retryAt then
 		for _, model in tags:GetTagged(tag) do

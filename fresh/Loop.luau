@@ -232,13 +232,13 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
-	if station.AddTag and game:GetService("RunService"):IsStudio() then
+	if station.AddTag then
 		local bank = game:GetService("ServerStorage"):FindFirstChild("WorkshopStock")
 		if bank then
 			bank.Parent = game:GetService("ReplicatedStorage")
+			station.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			station:AddTag("WorkshopActor")
 		end
-		station.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-		station:AddTag("WorkshopActor")
 	end
 	local held = setmetatable({}, { __mode = "k" })
 	workshop = prompt(station, "Workshop", "Build fence", function(player)

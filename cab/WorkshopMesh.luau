@@ -37,7 +37,6 @@ return function(vendor, crewClips, actorHeight)
 		raw = codec:DecompressBuffer(packed, algorithm)
 		assert(buffer.len(raw) == size, "Truncated merchant data")
 	else
-		assert(game:GetService("RunService"):IsStudio(), "Workshop mesh is Studio only")
 		raw = decode(require(game:GetService("ReplicatedStorage"):WaitForChild("WorkshopStock", 10)))
 	end
 	local nv, nf, ms = buffer.readu16(raw, 0), buffer.readu16(raw, 2), buffer.readu16(raw, 4)

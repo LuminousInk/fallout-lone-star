@@ -207,6 +207,10 @@ assert(
 	"released actor"
 )
 fail = "live"
+local worker = build()
+worker:frame(0.4, 0.6)
+worker:destroy()
+assert(mesh.dead and image.dead and template.dead, "worker cleanup outside Studio")
 local merchant = build({ "merchant" })
 merchant:frame(0.2, 0.4)
 merchant:destroy()
@@ -222,7 +226,7 @@ local function rejects(reason)
 		"leak on " .. reason
 	)
 end
-for _, reason in { "live", "oversized", "length", "mesh", "image", "pixels", "part" } do
+for _, reason in { "oversized", "length", "mesh", "image", "pixels", "part" } do
 	rejects(reason)
 end
 buffer.writeu16(raw, 6, 0)
