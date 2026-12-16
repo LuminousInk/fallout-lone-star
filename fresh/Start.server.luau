@@ -56,6 +56,9 @@ end
 for _, scene in require(script.Parent.Saddle) do
 	table.insert(pullouts, scene)
 end
+for _, scene in require(script.Parent.Signs).routeFive(highways) do
+	table.insert(pullouts, scene)
+end
 local wilderness = require(script.Parent.WildernessStops)
 local fieldPins = {}
 for _, stop in wilderness do

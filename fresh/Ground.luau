@@ -207,6 +207,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	for _, p in model:GetChildren() do
 		local solid = mode == "building" and p.Size.Magnitude > 4 or mode == "solid"
 		p.CanCollide = solid
+		p.CanTouch = false
 		p.CanQuery = solid
 		p.CastShadow = mode ~= "scatter" and p.Size.Magnitude >= 5
 		if key == "Tenement" then
@@ -324,7 +325,7 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 	end
 	local left = 8
 	local placed = {}
-	local function scatter(key, x, z, angle, scale)
+	local function scatter(key, x, z, angle, scale, hero)
 		local span = stock[key]:GetAttribute("Span")
 		local r = 0.5 * scale * math.sqrt(span.X ^ 2 + span.Z ^ 2)
 		if left == 0 or not clear(x, z, r, mainline, roads) then
@@ -354,10 +355,49 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 		if key == "Brush" and (n.Y < 0.91 or m == material.Salt) then
 			return false
 		end
-		put(root, key, x, z, angle, scale, "scatter")
+		if hero and (n.Y < 0.94 or m == material.Mud or m == material.Salt) then
+			return false
+		end
+		put(root, key, x, z, angle, scale, if hero then "detail" else "scatter")
 		table.insert(placed, { x = x, z = z, radius = r })
 		left -= 1
 		return true
+	end
+	-- Spend part of the existing tile budget on one roadside windbreak.
+	-- Project onto the road, then pick the verge facing this tile's center.
+	local mx, mz = cx * 128 + 64, cz * 128 + 64
+	for _, road in roads or {} do
+		local dx, dz = road.bx - road.ax, road.bz - road.az
+		local length = math.sqrt(dx * dx + dz * dz)
+		if road.halfWidth < 9 or length < 110 then
+			continue
+		end
+		dx, dz = dx / length, dz / length
+		local u, v = mx - road.ax, mz - road.az
+		local t = u * dx + v * dz + range(-31, 31)
+		if t < 40 or t > length - 40 then
+			continue
+		end
+		local side = if v * dx > u * dz then 1 else -1
+		local offset = side * (road.halfWidth + road.shoulder + range(13, 28))
+		local x, z = road.ax + dx * t - dz * offset, road.az + dz * t + dx * offset
+		if math.max(math.abs(x - mx), math.abs(z - mz)) > 48 then
+			continue
+		end
+		local pick = random:NextInteger(1, 10)
+		local key = ({ "Husk", "Stripped", "Oxide", "Snag", "Oak", "Fall", "Shale", "Shale", "Rock", "Branch" })[pick]
+		local yaw = math.deg(math.atan2(dx, dz)) + range(-32, 32)
+		local scale = if pick >= 7 and pick <= 9 then range(0.17, 0.29) else range(0.85, 1.24)
+		if not scatter(key, x, z, if pick <= 3 then yaw + (if pick == 3 then 90 else 0) else range(0, 360), scale, true) then
+			continue
+		end
+		for j = 1, 5 do
+			local a = j * 2.4 + range(-0.45, 0.45)
+			local d = range(6, 14)
+			local item = if j == 1 then (if pick <= 3 then "Tire" else "Scree") elseif j == 2 then "Gravel" else "Brush"
+			scatter(item, x + math.cos(a) * d, z + math.sin(a) * d, range(0, 360), if j > 2 then range(1.6, 3.3) else range(0.65, 1.1))
+		end
+		break
 	end
 	-- Grow small groups from three separated seeds. Noise joins patches across tiles.
 	for i = 1, 3 do

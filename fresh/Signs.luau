@@ -1,5 +1,4 @@
--- All boards follow the direction of travel toward Perdido. The reverse face
--- points the convoy home. Site offsets choose the road, never the ground Y.
+-- The front faces traffic approaching in road order. Both posts follow the surface.
 local Signs = {}
 local V, F = Vector3.new, CFrame.new
 local cream = Color3.fromRGB(242, 225, 183)
@@ -65,36 +64,72 @@ local function shoulder(roads, x, z, side)
 	end
 	return center, right
 end
+local function build(zone, ground, c, r, tile, heading, detail, back, sub)
+	local near, far = c - r * 5, c + r * 5
+	if tile then
+		for _, pos in { near, far } do
+			tile(math.floor(pos.X / 128), math.floor(pos.Z / 128))
+		end
+	end
+	local a, b = ground.required(near.X, near.Z).Y, ground.required(far.X, far.Z).Y
+	local h = math.max(a, b) + 11
+	local cf = CFrame.fromMatrix(c + Vector3.yAxis * h, -r, Vector3.yAxis)
+	for i, y in { a, b } do
+		local depth = h - y + 4
+		part(
+			zone,
+			"Post",
+			cf * F(if i == 1 then 5 else -5, 2 - depth / 2, 0),
+			V(0.65, depth, 0.65),
+			rust,
+			Enum.Material.CorrodedMetal
+		)
+	end
+	local board = part(zone, "Guide", cf, V(17, 8, 0.6), Color3.fromRGB(39, 80, 71), Enum.Material.Metal)
+	part(zone, "Drip cap", cf * F(0, 4, 0), V(17.6, 0.35, 0.96), rust, Enum.Material.CorrodedMetal)
+	face(board, Enum.NormalId.Front, heading, detail)
+	face(board, Enum.NormalId.Back, back, sub)
+end
+
+-- Stream with Saddle Junction. The north fork runs east to Dry Jack,
+-- while the through road bends southeast. Cover all three approaches.
+function Signs.routeFive(roads)
+	local scenes = {}
+	local function guide(name, x, z, side, heading, detail, back, sub)
+		local c, r = shoulder(roads, x, z, side)
+		table.insert(scenes, {
+			name = name,
+			kind = "scenery",
+			x = c.X,
+			z = c.Z,
+			bounds = { -10, 10, -10, 10 },
+			reserved = function(px, pz, radius)
+				return math.abs(px - c.X) <= 10 + radius and math.abs(pz - c.Z) <= 10 + radius
+			end,
+			build = function(root, ground)
+				local model = Instance.new("Model")
+				model.Name = name
+				model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				build(model, ground, c, r, nil, heading, detail, back, sub)
+				model.Parent = root
+				return model
+			end,
+		})
+	end
+	guide("Phantom bend", -890, -4650, 1, "DRY JACK  ↖", "5  /  WATTZ", "PHANTOM  ↑", "EAST GATE")
+	guide("Dry Jack fork", 14, -4410, 1, "DRY JACK  ↑", "5  /  WATTZ  ↗", "PHANTOM  ↑", "ROUTE  5")
+	guide("Dry Jack exit", 271, -4399, -1, "DRY JACK  ↑", "FUEL  /  ICE", "PHANTOM  ↑", "←  WATTZ")
+	guide("Wash return", 261, -4311, -1, "WATTZ  ↑", "VIA SADDLE", "↖  PHANTOM", "DRY JACK  →")
+	return scenes
+end
+
 function Signs.install(root, ground, slots, cfg, tile)
 	local zone = Instance.new("Folder")
 	zone.Name = "Road signs"
 	local home, loop, oil = slots[1], slots[8], slots[5]
 	local function sign(site, x, z, side, heading, detail, back, sub)
 		local c, r = shoulder(cfg.roads, site.x + x, site.z + z, side)
-		local near, far = c - r * 5, c + r * 5
-		if tile then
-			for _, pos in { near, far } do
-				tile(math.floor(pos.X / 128), math.floor(pos.Z / 128))
-			end
-		end
-		local a, b = ground.required(near.X, near.Z).Y, ground.required(far.X, far.Z).Y
-		local h = math.max(a, b) + 11
-		local cf = CFrame.fromMatrix(c + Vector3.yAxis * h, -r, Vector3.yAxis)
-		for i, y in { a, b } do
-			local depth = h - y + 4
-			part(
-				zone,
-				"Post",
-				cf * F(if i == 1 then 5 else -5, 2 - depth / 2, 0),
-				V(0.65, depth, 0.65),
-				rust,
-				Enum.Material.CorrodedMetal
-			)
-		end
-		local board = part(zone, "Guide", cf, V(17, 8, 0.6), Color3.fromRGB(39, 80, 71), Enum.Material.Metal)
-		part(zone, "Drip cap", cf * F(0, 4, 0), V(17.6, 0.35, 0.96), rust, Enum.Material.CorrodedMetal)
-		face(board, Enum.NormalId.Front, heading, detail)
-		face(board, Enum.NormalId.Back, back, sub)
+		build(zone, ground, c, r, tile, heading, detail, back, sub)
 	end
 	sign(home, 382, 0, 1, "I-20   ↑", "MARKET  /  OIL", "STRAWN   ↑", "EAST GATE")
 	sign(home, 0, 350, 1, "I-20   ↑", "MARKET  /  OIL", "STRAWN   ↑", "SOUTH GATE")
