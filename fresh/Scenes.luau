@@ -56,7 +56,7 @@ return {
 	},
 	oil = {
 		{ "Shed", -136, 54, 162, 1, "building" },
-		{ "Shop", 33, -63, 0, 1.22, "building" },
+		{ "Shop", 33, -63, 180, 1.22, "building" },
 		{ "Van", 32, -12, -17, 0.93, "solid" },
 		{ "Pickup", -46, -37, 24, 0.88, "solid" },
 		{ "Buggy", -82, -28, 116.565, 0.87, "solid" },

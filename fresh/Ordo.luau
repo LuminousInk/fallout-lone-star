@@ -686,7 +686,7 @@ return function(root, g, site)
 			place("Scrapper", "Loader", 29, -36, -100, 1)
 		else
 			chapter.Text = "ORDO MACHINA   /   NO. 6\nBREACH +1   /   +2 WITH REACTOR"
-			place("Cistern", "Reserve tank", 23, -36, -12, 1)
+			place("Drum", "Reserve tank", 23, -36, -12, 1.45)
 			place("OilBarrel", "Fuel", 30, -37, 0, 0.87)
 			place("Scrapper", "Tank operator", 28, -33, -120, 1)
 			place("Sentry", "Reserve guard", 18, -30, -25, 1)

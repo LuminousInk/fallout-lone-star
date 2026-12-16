@@ -54,7 +54,9 @@ After the extra civilian conversion, run the workshop bake, pack and preview scr
 Run `py scripts/fetch-npcs.py` to restore the 18 original GLBs into `build/field-cast`. [Pinned sources and checksums](field-cast.json) and [offline preview](progress/20261216-0234-field-cast.jpg). Quaternius, [CC0 source register](https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md).
 
 - [Modular men](https://quaternius.com/packs/ultimatemodularcharacters.html) and [women](https://quaternius.com/packs/ultimatemodularwomen.html) include ten rigged bodies. Try Farmer for the grower and Punk for Comanche mechanics after retargeting. No embedded actions.
-- [Cyberpunk](https://quaternius.com/packs/cyberpunkgamekit.html) includes a character and three drones. [Mechs](https://quaternius.com/packs/animatedmech.html) includes four industrial walkers. Try George for the refinery and the flying drone for Wattz.
+- [Cyberpunk](https://quaternius.com/packs/cyberpunkgamekit.html) includes a character and three drones. [Mechs](https://quaternius.com/packs/animatedmech.html) includes four industrial walkers. George guards the No. 6 fuel reserve at Perdido. The flying drone works at Strawn after the Wattz pact.
+
+For George, use the pinned source and hash in [field-cast.json](field-cast.json). Put the GLB in `build/field-cast`, run Blender in background mode with `--factory-startup --disable-autoexec -P scripts/bake-reserve.py`, then run the same script with Python and the workshop packaging dependencies. The 9-stud guard uses the original texture, Idle and Hello. Approaching the front within 12 studs triggers one greeting. Leave the 19-stud radius to reset it. The original sentry remains available during loading or on devices without enough mesh memory.
 - Blender 5.3 imported all 18. Idle travel measures maximum vertex displacement in source units between frames 1 and 12. Only idle was sampled. Check clearance, hand orientation, feet and materials before Studio use.
 
 ### Field cast motion
