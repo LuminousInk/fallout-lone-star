@@ -1,5 +1,7 @@
 # Fallout Lone Star
 
+[**Screenshot log folder**](docs/progress/) · [**Progress and workplan**](#progress-and-workplan) · [**Latest Gemini handoffs**](docs/WORK-QUEUE.md#gemini-checklist)
+
 [**Gemini Carbon completion brief**](docs/GEMINI-CARBON.md) · [Headless terrain survey](docs/phase-one-relief.jpg)
 
 [**Browse all locations in Roblox Studio**](docs/locations/README.md) · [Build notes and open work](fresh-notes.md)
@@ -7,6 +9,27 @@
 [![Copper Breaks suspension bridge](docs/locations/Ore-Channel.jpg)](docs/locations/README.md#copper-breaks)
 
 This branch contains the 1–4 player rebuild. Start at the Boneyard in Strawn. Salvage scrap, build fences at the workshop and start a wave at the defense pump. Follow the western tracks to the Copper Breaks trail or head east toward the refinery.
+
+## Progress and workplan
+
+**December 15, 2026** · [Rebuild 338adab](https://github.com/LuminousInk/fallout-lone-star/commit/338adab) · [37 gameplay and world checks](docs/pairs-verification.txt) · [9 Gemini follow-up checks](docs/gemini-verification.txt)
+
+Checked items passed their headless checks. The [screenshot log](docs/progress/) labels the two Rust-Maw previews as offline renders. The [Studio gallery](docs/locations/) covers earlier builds.
+
+- [x] **Terrain streaming** prioritizes occupied vehicles and players, prepares districts in batches and extends the horizon to nine rings.
+- [x] **Foundations and Route 5** include supported landings, folded ramps, roof shadows, conveyor and pipe supports, and a connected route to the relocated Wattz outlet.
+- [x] **Faction jobs** change all seven districts visibly. Camp codes restore completed jobs and unfinished handoffs.
+- [x] **Trade and defense** connect settler shifts, cargo deliveries, route safety and alliance bonuses to Strawn's gate watch.
+- [x] **Save compatibility** keeps the nine original FLS2 slots in order. Road and building placement leave the terrain heightfield unchanged.
+
+### Next in order
+
+- [ ] **1. Profile streaming.** In isolated Studio sessions, send four drivers in different directions. Measure frame times against the 60 FPS target and check for missing road surfaces at speed.
+- [ ] **2. Inspect the route.** Drive Phantom to Wattz and Perdido, check the Comanche turn and walk the Rust-Maw crossings. Inspect supports and signs in daylight and a storm.
+- [ ] **3. Play a full co-op loop.** Test solo, two-player and four-player sieges, the shared Governor handoff, freight payments, a lost wave and a host change. Check touch and controller input.
+- [ ] **4. Resolve findings and record evidence.** Retest fixes, tune payouts and wave difficulty, then add dated Studio screenshots to the log. Publishing remains a separate decision.
+
+[Detailed checklist and test evidence](docs/WORK-QUEUE.md#gemini-checklist)
 
 ## Co-op beta
 

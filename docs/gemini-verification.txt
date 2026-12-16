@@ -1,0 +1,51 @@
+$ lune run tests/moving-crew build/lone-star-pairs-01.rbxl
+PASS moving crew, 1-4 players and seat priority, 11x11 near and 19x19 skyline
+PASS bounded district preparation, shared visits, paused construction, both outlying footprints and one assembler
+PASS warm four-player rings skip 1444 tile probes per sweep, district checks stay live and moving crews promote horizons
+PASS moving-crew (exit 0)
+
+$ lune run tests/roadside-stream build/lone-star-pairs-01.rbxl
+PASS Copper Breaks + four markers, 3 district builds, driver priority, pause, shared quota and one reward 68
+PASS roadside-stream (exit 0)
+
+$ lune run tests/horizon build/lone-star-pairs-01.rbxl
+PASS horizon limits, storm timing, coverage loss and gradual recovery
+PASS horizon (exit 0)
+
+$ lune run tests/voxel-stream build/lone-star-pairs-01.rbxl build/terrain-before-ef5eab5.luau
+PASS 40 writes 1026048 matching cells 15984 water 40960 partial 4800 reused rows versus 64128 fresh
+PASS voxel-stream (exit 0)
+
+$ lune run tests/structure-support build/lone-star-pairs-01.rbxl
+PASS plinths, folded walking routes, collapse supports and debris, roof shadows
+PASS structure-support (exit 0)
+
+$ lune run tests/industrial-support build/lone-star-pairs-01.rbxl
+PASS Wattz bearings, both spur terminals and road shoulders (longest clear span 129.0 studs)
+PASS all five Ordo court lines seated at all three gantries, clear of headers and stays
+PASS industrial-support (exit 0)
+
+$ lune run tests/cracking-unit build/lone-star-pairs-01.rbxl
+Perdido unit 72 parts, supports, landing and governor clearance
+PASS cracking-unit (exit 0)
+
+$ lune run tests/saddle build/lone-star-pairs-01.rbxl
+PASS saddle, housing and well, two sightlines, minimum ground gap 4.2220882177352905
+PASS phone line, Twin Tanks and freight approaches, narrowest shoulder gap 10.143461227416992
+PASS Skyway visible from both approaches, Webb road peak axle grade 0.229 and cross slope 0.301
+PASS Saddle divide from Wattz and Starlite at 140–420 studs, last shift roof targets visible 2 of 3
+PASS freight directions from Route 5, I-20 and Wattz across both lanes
+PASS Twin Tanks skyline, both approaches from 100 to 440 studs
+PASS road 37 rail crowns 0.107 to 0.139 studs above asphalt, highest ballast -0.309
+PASS road 44 rail crowns 0.069 to 0.161 studs above asphalt, highest ballast -0.287
+PASS road 37 rail crowns 0.094 to 0.114 studs above asphalt, highest ballast -0.310
+PASS road 39 rail crowns 0.012 to 0.341 studs above asphalt, highest ballast -0.074
+PASS road 12 rail crowns 0.023 to 0.171 studs above asphalt, highest ballast -0.217
+PASS both crossing warnings, road 12 maximum pickup axle height difference 3.465758604317024
+PASS road 33 rail crowns 0.072 to 0.158 studs above asphalt, highest ballast -0.301
+PASS both crossing warnings, road 33 maximum pickup axle height difference 0.8410492140732186
+PASS saddle (exit 0)
+
+$ lune run tests/route build/lone-star-pairs-01.rbxl
+PASS all county stops both ways, including Rust-Maw and three gates, governor, ranch, split highway and Dry Jack
+PASS route (exit 0)

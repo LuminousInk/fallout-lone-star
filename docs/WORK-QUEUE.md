@@ -6,6 +6,28 @@ Work down the list without waiting for routine input. Start by checking Git, cur
 
 The two supplied patches are `server_streaming_scheduler_compound_orchestrator.md` and `architectural_foundation_plinth_skirt_collapsed_support_patch.md`. Use current slot positions and module names. The original snippets predate the moves of Wattz, Webb and Perdido. The checklist incorporates the five priorities in the accompanying technical director handoff.
 
+### December 15 handoff report
+
+[Current workplan](../README.md#next-in-order) · [Screenshot log folder](progress/) · [9 focused checks](gemini-verification.txt) · [37 build checks](pairs-verification.txt)
+
+Both handoffs are implemented against [build 338adab](https://github.com/LuminousInk/fallout-lone-star/commit/338adab). The two lists below separate the headless evidence from what still needs a live run.
+
+#### Server streaming and compound scheduling
+
+- [x] Prioritize players and occupied vehicles before scenery. [StreamPass](../fresh/StreamPass.luau) covers the occupied tile and its neighbors first. Scenery reaches ring five, with terrain only through ring nine. The [project](../fresh.project.json) requests a 1,152-stud streaming radius.
+- [x] Share preparation across districts, Copper Breaks and roadside stops. [MovingCrew](../fresh/MovingCrew.luau) rotates through sites, checks an 8 ms deadline and stops after eight new tiles per pass. One deferred builder assembles ready sites. The [terrain writer](../fresh/Start.server.luau) yields after four writes or its own 8 ms threshold.
+- [x] Exercise four simulated players, occupied seats, paused work, repeated visits and horizon recovery. Across 40 writes, 1,026,048 cells matched the [previous terrain writer](https://github.com/LuminousInk/fallout-lone-star/blob/ef5eab5/strawn-world/TerrainBuilder.luau).
+- [ ] Measure the slowest tile and district assembly in Studio, especially Sinkhole. A single operation can exceed the time between budget checks. Frame rate and memory with four clients remain unmeasured.
+
+#### Architectural supports and Route 5
+
+- [x] [Ground](../fresh/Ground.luau) gives buildings solid, queryable foundations and desaturates salvage crates. It keeps authored rock textures apart from the known pale fallback atlas and unskinned shale.
+- [x] [DistrictKit](../fresh/DistrictKit.luau) adds retaining pilasters, supports the collapsed landing, places rubble on its deck and folds longer entrances along the wall. The support test also covers roof shadows at the relay and ore camp.
+- [x] The longest tested Wattz conveyor span is 129 studs against the handoff's 160-stud limit. All five Perdido court lines have supports at all three gantries. The local changes include Phantom's ribbed radomes, San Saba's limestone cupola and the Comanche turn with 18 curve sections and a 32-stud deck.
+- [x] [Route 5](../fresh/Plan.luau) crosses Phantom Wash and the saddle, then joins the freight road to the relocated Wattz outlet. The original handoff ended at the old location. The tested section to the junction peaked at 9.45% grade. The county routing test reached all stops in both directions.
+- [x] Starlight Diner, Phantom Wash Bypass and Caliche Wrecker Yard use separate wilderness pins. The build check confirmed nine save keys and 19,652 unchanged height samples.
+- [ ] Check real pickup clearance, foundation contact, roof shadows and loading at road speed in an isolated Studio copy. Capture the results in the screenshot log.
+
 ### Implemented and checked headlessly
 
 - [x] **Combat and jobs.** Exercise the opening, five district jobs, governor and Last Exit. Retain shared rewards, host authority and automatic camp checkpoints. Simulate a damaged camp at waves 5 and 25 and an overrun and retry at 50 with parties of 1, 2 and 4. See `opening-controls`, `horde`, `siege-hud`, `field-jobs` and `governor`.
