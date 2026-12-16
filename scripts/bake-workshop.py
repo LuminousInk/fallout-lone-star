@@ -11,10 +11,6 @@ bpy.ops.import_scene.gltf(filepath=str(stock / "Studio/andre_casual.glb"), disab
 scene = bpy.context.scene
 rig, = [o for o in scene.objects if o.type == "ARMATURE"]
 rig.animation_data.use_nla = False
-action = bpy.data.actions["Idle"]
-rig.animation_data.action = action
-start, end = action.frame_range
-ms = round((end-start) * 100 / scene.render.fps * scene.render.fps_base)
 meshes = [o for o in scene.objects if o.type == "MESH"]
 indices, faces = {}, []
 for i, obj in enumerate(meshes):
@@ -32,26 +28,41 @@ for i, obj in enumerate(meshes):
             face.append(indices.setdefault(key, len(indices)))
         assert len(set(face)) == 3
         faces.append(face)
-poses = []
-for frame in range(10):
-    t = start + frame*(end-start)/10
-    scene.frame_set(math.floor(t), subframe=t%1)
-    graph = bpy.context.evaluated_depsgraph_get()
-    objects = [o.evaluated_get(graph) for o in meshes]
-    pts = np.array([objects[i].matrix_world @ objects[i].data.vertices[j].co for i,j,_,_ in indices])
-    pts = pts[:,[0,2,1]] * [1,1,-1]
-    if frame == 0:
-        feet = pts[pts[:,1] < pts[:,1].min()+.04]
-        center = (feet.min(0)+feet.max(0))/2
-        scale = 10000/np.ptp(pts[:,1])
-        print("idle", start, end, ms, "hand", rig.pose.bones["mixamorig:LeftHand"].head)
-    center[1] = pts[:,1].min()
-    poses.append(np.rint((pts-center)*scale))
-poses = np.array(poses)
-assert np.abs(poses).max() < 32768 and np.ptp(poses, axis=0).max() > 10
-print("vertices", len(indices), "triangles", len(faces), "motion", np.ptp(poses,axis=0).max())
-with (stock/"andre.bin").open("wb") as f:
-    f.write(struct.pack("<HHH", len(indices), len(faces), ms))
-    f.write(np.array(faces, dtype="<u2").tobytes())
-    f.write(np.array([k[2:] for k in indices], dtype="<u2").tobytes())
+def sample(clip, steps, loop):
+    action = bpy.data.actions[clip]
+    rig.animation_data.action = action
+    rig.animation_data.action_slot = action.slots[0]
+    start, end = action.frame_range
+    period = round((end-start)*1000*scene.render.fps_base/(scene.render.fps*steps))
+    frames = []
+    for frame in range(steps if loop else steps + 1):
+        t = start + frame*(end-start)/steps
+        scene.frame_set(math.floor(t), subframe=t%1)
+        graph = bpy.context.evaluated_depsgraph_get()
+        objects = [o.evaluated_get(graph) for o in meshes]
+        pts = np.array([objects[i].matrix_world @ objects[i].data.vertices[j].co for i,j,_,_ in indices])
+        frames.append(pts[:,[0,2,1]] * [1,1,-1])
+    frames = np.array(frames)
+    # Anchor each clip on its first stance, preserving authored weight shifts.
+    feet = frames[0,frames[0,:,1] < frames[0,:,1].min()+.04]
+    center = (feet.min(0)+feet.max(0))/2
+    frames -= center
+    frames[:,:,1] -= frames[:,:,1].min(axis=1,keepdims=True)
+    print(clip, "samples",len(frames),"ms",period,"feet spread",np.round(np.ptp(feet,axis=0),3))
+    return frames, period
+
+
+idle, ms = sample("Idle", 10, True)
+wave, wave_ms = sample("Wave", 28, False)
+scale = 10000/np.ptp(idle[0,:,1])
+poses = np.rint(np.concatenate((idle,wave))*scale)
+assert np.isfinite(poses).all() and np.abs(poses).max() < 32768
+assert np.all(poses[:,:,1].min(axis=1)==0)
+assert np.ptp(poses[:10],axis=0).max() > 10
+assert np.ptp(poses[10:],axis=0).max() > 2500, "No greeting motion"
+print("vertices",len(indices),"triangles",len(faces),"peak reach",np.argmax(poses[10:,:,1].max(axis=1)))
+with (stock/"andre-wave.bin").open("wb") as f:
+    f.write(struct.pack("<5H",len(indices),len(faces),ms,wave_ms,len(wave)))
+    f.write(np.array(faces,dtype="<u2").tobytes())
+    f.write(np.array([k[2:] for k in indices],dtype="<u2").tobytes())
     f.write(poses.astype("<i2").tobytes())

@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:08 AM Pacific - Workshop greeting
+
+Andre turns toward a visitor and plays the premade 2.8-second wave. The next greeting requires a trip beyond 24 studs and a 25-second cooldown. This offline render shows the idle stance, raised hand and face from the Studio trial data. Live actors are unchanged.
+
+![Andre in a denim jacket at rest, greeting a visitor and in close-up](20261216-0208-andre-greeting.png)
+
+[Blender inspection](../../scripts/check-workshop-rig.py) found normalized weights on 4,083 vertices and consistent thumb placement in both clips. Across the bind pose and 22 samples, averaged shading normals disagreed with 28 body triangles, 31 clothing triangles and one triangle at each thumb base. Paired edges showed consistent winding. Check the mouth, shoes and thumbs in Studio lighting before extending the trial.
+
 ## December 16, 2026 - 1:51 AM Pacific - Workshop civilian
 
 Offline front view rendered directly from Andre's packed triangles, UVs and 512 px atlas. The [Studio trial](../NPC-SOURCES.md#rocketbox-civilians) keeps the workshop prompts on the original model. Verify scale, face, hands and motion in Studio.

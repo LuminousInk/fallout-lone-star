@@ -44,4 +44,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ]]
-return {require(script:WaitForChild("Part1", 10)), require(script:WaitForChild("Part2", 10)), require(script:WaitForChild("Part3", 10)), require(script:WaitForChild("Part4", 10)), require(script:WaitForChild("Part5", 10)), require(script:WaitForChild("Part6", 10))}
+return {require(script:WaitForChild("Part1", 10)), require(script:WaitForChild("Part2", 10)), require(script:WaitForChild("Part3", 10)), require(script:WaitForChild("Part4", 10)), require(script:WaitForChild("Part5", 10)), require(script:WaitForChild("Part6", 10)), require(script:WaitForChild("Part7", 10)), require(script:WaitForChild("Part8", 10)), require(script:WaitForChild("Part9", 10)), require(script:WaitForChild("Part10", 10)), require(script:WaitForChild("Part11", 10))}

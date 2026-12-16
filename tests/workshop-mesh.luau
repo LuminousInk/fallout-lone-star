@@ -1,25 +1,28 @@
 -- Synthetic fixture. Only read the decoder source, never the stock module.
 local fs, luau = require("@lune/fs"), require("@lune/luau")
 local env = table.clone(require("@lune/roblox"))
-local raw = buffer.create(208)
+local imageStart = 28 + 18 * (10 + 6)
+local raw = buffer.create(imageStart + 4)
 buffer.writeu16(raw, 0, 3)
 buffer.writeu16(raw, 2, 1)
 buffer.writeu16(raw, 4, 125)
-buffer.writeu16(raw, 8, 1)
-buffer.writeu16(raw, 10, 2)
-buffer.writeu16(raw, 14, 65535)
-buffer.writeu16(raw, 16, 65535)
-buffer.writeu16(raw, 20, 16384)
-buffer.writeu16(raw, 22, 32768)
-for i = 0, 9 do
-	local start = 24 + 18 * i
+buffer.writeu16(raw, 6, 200)
+buffer.writeu16(raw, 8, 6)
+buffer.writeu16(raw, 12, 1)
+buffer.writeu16(raw, 14, 2)
+buffer.writeu16(raw, 18, 65535)
+buffer.writeu16(raw, 20, 65535)
+buffer.writeu16(raw, 24, 16384)
+buffer.writeu16(raw, 26, 32768)
+for i = 0, 15 do
+	local start = 28 + 18 * i
 	buffer.writei16(raw, start, -1000)
 	buffer.writei16(raw, start + 4, 500)
 	buffer.writei16(raw, start + 6, 1000)
 	buffer.writei16(raw, start + 10, 500)
-	buffer.writei16(raw, start + 14, 10000 - i * 100)
+	buffer.writei16(raw, start + 14, if i < 10 then 10000 - i * 100 else 5000 + (i - 10) * 400)
 end
-buffer.writestring(raw, 204, "ZSTD")
+buffer.writestring(raw, imageStart, "ZSTD")
 local fail
 local rgba = buffer.create(512 * 512 * 4)
 buffer.writeu8(rgba, 0, 85)
@@ -29,7 +32,7 @@ local codec = {}
 function codec:Base64Decode(src)
 	-- Split inside the header and inside the compressed texture.
 	local k = assert(table.find(chunks, buffer.tostring(src)), "decode separately")
-	local split = { 0, 5, 206, 208 }
+	local split = { 0, 5, imageStart + 2, imageStart + 4 }
 	local dest = buffer.create(split[k + 1] - split[k])
 	buffer.copy(dest, 0, raw, split[k], buffer.len(dest))
 	return dest
@@ -122,9 +125,11 @@ env.game = {
 			}
 		end
 		if id == "ReplicatedStorage" then
-			return { WaitForChild = function(_, name)
-				return env.script.Parent[name]
-			end }
+			return {
+				WaitForChild = function(_, name)
+					return env.script.Parent[name]
+				end,
+			}
 		end
 		if id == "AssetService" then
 			return assets
@@ -165,6 +170,21 @@ for i = 0, 10 do
 end
 assert(actor:frame(0.0625) and math.abs((b.CFrame * mesh.vertices[3]).Y - 9950 * 0.00055) < 1e-5, "idle blend")
 assert(actor:frame(1.1875) and math.abs((b.CFrame * mesh.vertices[3]).Y - 9550 * 0.00055) < 1e-5, "loop blend")
+assert(actor.greetingSeconds == 1, "wave duration includes a phantom frame")
+local function heightAt(idle, wave, expected)
+	actor:frame(idle, wave)
+	assert(math.abs((b.CFrame * mesh.vertices[3]).Y - expected * 0.00055) < 1e-5, "wave sample " .. tostring(wave))
+	assert(not actor:frame(idle, wave), "duplicate greeting write")
+end
+heightAt(0.0625, 0, 9950)
+heightAt(0.0625, 0.175, (9950 + 5350) / 2)
+heightAt(0.0625, 0.5, 6000)
+heightAt(0.0625, 0.825, (9950 + 6650) / 2)
+heightAt(0.25, 0.95, 9800 + (6900 - 9800) * (19 / 343))
+heightAt(0.25, 1, 9800)
+heightAt(0.25, 1.5, 9800)
+heightAt(0.25, 0.4, 5800)
+heightAt(0.25, nil, 9800)
 a:Destroy()
 b:Destroy()
 actor:destroy()
@@ -185,9 +205,17 @@ end
 for _, reason in { "live", "oversized", "length", "mesh", "image", "pixels", "part" } do
 	rejects(reason)
 end
-buffer.writeu16(raw, 10, 3)
+buffer.writeu16(raw, 6, 0)
+rejects("zero wave duration")
+buffer.writeu16(raw, 6, 200)
+buffer.writeu16(raw, 8, 1)
+rejects("single wave sample")
+buffer.writeu16(raw, 8, 6)
+buffer.writeu16(raw, 14, 3)
 rejects("invalid index")
-buffer.writeu16(raw, 10, 2)
+buffer.writeu16(raw, 14, 2)
 buffer.writeu16(raw, 4, 0)
 rejects("zero frame duration")
-print("PASS synthetic workshop chunks, UV, RGBA, feet, ten idle frames, wrap, cleanup and allocation failures")
+print(
+	"PASS synthetic workshop chunks, UV, RGBA, feet, ten idle frames, wrap, greeting fades, cleanup and allocation failures"
+)

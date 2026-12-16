@@ -5,9 +5,69 @@ if not run:IsStudio() then
 end
 
 local tags = game:GetService("CollectionService")
+local player = game:GetService("Players").LocalPlayer
 local tag = "WorkshopActor"
 local active
 local retryAt = 0
+-- This is one stationary workshop. Camera culling and streaming must not
+-- count as the player leaving it, or reset the greeting cooldown.
+local greetedAt
+local nextGreeting = 0
+
+local function greeting(record, now)
+	if not greetedAt and (not record or not record.start) then
+		return nil
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if greetedAt and root and (root.Position - greetedAt).Magnitude > 24 then
+		greetedAt = nil
+	end
+	if not record or not record.start then
+		return nil
+	end
+	local human = character and character:FindFirstChildOfClass("Humanoid")
+	local duration = record.actor.greetingSeconds
+	if not root or not human or human.Health <= 0 or human.Sit or human.SeatPart or not duration then
+		record.greeting = nil
+		return nil
+	end
+	local position = record.model:GetPivot().Position
+	if not greetedAt and (root.Position - position).Magnitude <= 14 then
+		greetedAt = position
+		if now >= nextGreeting then
+			nextGreeting = now + 25
+			record.greeting = now
+		end
+	end
+	if record.greeting and now - record.greeting < duration then
+		return now - record.greeting
+	end
+	record.greeting = nil
+	return nil
+end
+
+-- The imported mesh looks down local +Z. Keep the original foot anchor
+-- while turning toward a nearby visitor, then ease back toward the yard.
+local function animate(record, now, wave, dt)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local human = character and character:FindFirstChildOfClass("Humanoid")
+	local target = 0
+	if root and human and human.Health > 0 and not human.Sit and not human.SeatPart then
+		local offset = record.basis:PointToObjectSpace(root.Position)
+		if offset.Magnitude <= 18 then
+			target = if offset.X^2 + offset.Z^2 < 1 then record.yaw else math.atan2(offset.X, offset.Z)
+		end
+	end
+	local turn = (target - record.yaw + math.pi) % (2 * math.pi) - math.pi
+	if math.abs(turn) > 0.002 then
+		local limit = math.rad(180) * math.min(dt, 0.15)
+		record.yaw += math.clamp(turn, -limit, limit)
+		record.part:PivotTo(record.basis * CFrame.Angles(0, record.yaw, 0))
+	end
+	record.actor:frame(now - record.start, wave)
+end
 
 local function nearby(model, limit)
 	local camera = workspace.CurrentCamera
@@ -49,7 +109,8 @@ local function load(record)
 			return
 		end
 		record.part = record.actor:clone()
-		record.part:PivotTo(model:GetPivot())
+		record.basis, record.yaw = model:GetPivot(), 0
+		record.part:PivotTo(record.basis)
 		record.actor:frame(0)
 		if active ~= record or not nearby(model, 120) then
 			return
@@ -86,16 +147,21 @@ run.Heartbeat:Connect(function(dt)
 	if elapsed < 0.1 then
 		return
 	end
+	local interval = elapsed
 	elapsed = 0
 	local record = active
+	local now = os.clock()
+	if record and not nearby(record.model, 120) then
+		release(record)
+		return
+	end
+	local wave = greeting(record, now)
 	if record then
-		if not nearby(record.model, 120) then
-			release(record)
-		elseif record.start and not pcall(record.actor.frame, record.actor, os.clock() - record.start) then
-			retryAt = os.clock() + 60
+		if record.start and not pcall(animate, record, now, wave, interval) then
+			retryAt = now + 60
 			release(record)
 		end
-	elseif os.clock() >= retryAt then
+	elseif now >= retryAt then
 		for _, model in tags:GetTagged(tag) do
 			if nearby(model, 90) then
 				active = { model = model, hidden = {} }

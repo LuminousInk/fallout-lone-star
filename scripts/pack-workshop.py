@@ -28,9 +28,10 @@ rgba = atlas.tobytes()
 compressed = zstandard.ZstdCompressor(level=12).compress(rgba)
 assert zstandard.frame_content_size(compressed) == len(rgba)
 assert zstandard.ZstdDecompressor().decompress(compressed) == rgba
-mesh = (stock/"andre.bin").read_bytes()
-nv,nf,ms = struct.unpack_from("<HHH",mesh)
-assert len(mesh) == 6 + nf*6 + nv*64 and ms > 0
+mesh = (stock/"andre-wave.bin").read_bytes()
+nv,nf,ms,wave_ms,count = struct.unpack_from("<5H",mesh)
+assert len(mesh) == 10 + nf*6 + nv*(64+count*6)
+assert ms > 0 and wave_ms > 0 and count > 1
 payload = mesh + compressed
 out = root / "kit/WorkshopStock"
 out.mkdir(exist_ok=True)

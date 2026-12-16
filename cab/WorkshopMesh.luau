@@ -29,10 +29,13 @@ return function()
 	assert(game:GetService("RunService"):IsStudio(), "Workshop mesh is Studio only")
 	local raw = decode(require(game:GetService("ReplicatedStorage"):WaitForChild("WorkshopStock", 10)))
 	local nv, nf, ms = buffer.readu16(raw, 0), buffer.readu16(raw, 2), buffer.readu16(raw, 4)
-	local uvStart = 6 + nf * 6
+	local waveMS, waveCount = buffer.readu16(raw, 6), buffer.readu16(raw, 8)
+	local uvStart = 10 + nf * 6
 	local clipStart = uvStart + nv * 4
 	local stride = nv * 6
-	local imageStart = clipStart + frames * stride
+	local waveStart = clipStart + frames * stride
+	local imageStart = waveStart + waveCount * stride
+	assert(waveMS > 0 and waveCount >= 2, "Invalid workshop wave")
 	assert(
 		nv >= 3 and nv <= 60000 and nf > 0 and nf <= 20000 and ms > 0 and buffer.len(raw) > imageStart,
 		"Invalid workshop mesh"
@@ -40,9 +43,10 @@ return function()
 
 	local mesh, template, image
 	local vertices = table.create(nv)
-	local current = clipStart
-	local lastTime = 0
-	local actor = {}
+	local lastTime, lastGreeting = 0, nil
+	local duration = (waveCount - 1) * waveMS / 1000
+	local fade = math.min(0.35, duration * 0.5)
+	local actor = { greetingSeconds = duration }
 	function actor:destroy()
 		if template then
 			template:Destroy()
@@ -81,13 +85,13 @@ return function()
 		end
 		local uvs = table.create(nv)
 		for i = 1, nv do
-			vertices[i] = mesh:AddVertex(position(current + (i - 1) * 6))
+			vertices[i] = mesh:AddVertex(position(clipStart + (i - 1) * 6))
 			local offset = uvStart + (i - 1) * 4
 			uvs[i] = mesh:AddUV(Vector2.new(buffer.readu16(raw, offset), buffer.readu16(raw, offset + 2)) / 65535)
 			budget(i)
 		end
 		for i = 1, nf do
-			local p = 6 + (i - 1) * 6
+			local p = 10 + (i - 1) * 6
 			local a, b, c = buffer.readu16(raw, p) + 1, buffer.readu16(raw, p + 2) + 1, buffer.readu16(raw, p + 4) + 1
 			assert(a <= nv and b <= nv and c <= nv and a ~= b and a ~= c and b ~= c, "Invalid worker face")
 			local face = mesh:AddTriangle(vertices[a], vertices[b], vertices[c])
@@ -116,23 +120,49 @@ return function()
 		assert(template, "Worker released")
 		return template:Clone()
 	end
-	function actor:frame(elapsed)
+	function actor:frame(elapsed, greetingElapsed)
 		if not mesh then
 			return false
 		end
 		local time = (elapsed * 1000 / ms) % frames
-		if time == lastTime then
+		local greeting = if greetingElapsed
+				and greetingElapsed > 0
+				and greetingElapsed < duration
+			then greetingElapsed
+			else nil
+		if time == lastTime and greeting == lastGreeting then
 			return false
 		end
+		-- Idle keeps its phase underneath the one-shot pose, including its loop seam.
 		local frame = math.floor(time)
 		local offset = clipStart + frame * stride
 		local nextOffset = clipStart + (frame + 1) % frames * stride
+		local fraction = time - frame
+		local weight, waveOffset, waveFraction = 0, 0, 0
+		if greeting then
+			local edge = math.min(1, greeting / fade, (duration - greeting) / fade)
+			weight = edge * edge * (3 - 2 * edge)
+			local sample = greeting * 1000 / waveMS
+			local index = math.min(math.floor(sample), waveCount - 2)
+			waveOffset = waveStart + index * stride
+			waveFraction = sample - index
+			-- Outside the fades only one pair of frames needs decoding.
+			if weight == 1 then
+				offset, nextOffset, fraction = waveOffset, waveOffset + stride, waveFraction
+			end
+		end
+		local blend = weight > 0 and weight < 1
 		for i = 1, nv do
 			local vertex = (i - 1) * 6
-			local a, b = position(offset + vertex), position(nextOffset + vertex)
-			mesh:SetPosition(vertices[i], a:Lerp(b, time - frame))
+			local pos = position(offset + vertex):Lerp(position(nextOffset + vertex), fraction)
+			if blend then
+				local first = waveOffset + vertex
+				local wave = position(first):Lerp(position(first + stride), waveFraction)
+				pos = pos:Lerp(wave, weight)
+			end
+			mesh:SetPosition(vertices[i], pos)
 		end
-		lastTime = time
+		lastTime, lastGreeting = time, greeting
 		return true
 	end
 	return actor
