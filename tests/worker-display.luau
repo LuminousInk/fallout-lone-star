@@ -163,12 +163,22 @@ attrs.WorkerSkin, attrs.ShiftMode = "FactoryDroneData", 1
 tick(8)
 tick(8.1)
 assert(clip == 1 and at.Y > home.Y + 2 and at.Y < home.Y + 3, "hover height")
+attrs.AirStop = F.new(home.X + 6, 0, home.Z + 3)
 attrs.ShiftMode = 2
 tick(8.2)
 assert(clip == 2, "sort")
 attrs.ShiftMode = 3
 tick(8.3)
-tick(10.3)
+assert(at.X == home.X and at.Y > home.Y + 4, "drone crossed before climbing")
+for i = 1, 12 do
+	tick(8.3 + i / 10)
+end
+assert(math.abs(at.X - home.X - 6) < 0.1 and at.Y > home.Y + 6, "drone missed station")
+attrs.AirStop = nil
+for i = 1, 14 do
+	tick(9.5 + i / 10)
+end
+assert(math.abs(at.X - home.X) < 0.1 and at.Y < home.Y + 3, "drone missed dock")
 assert(clip == 3, "packing interrupted by human pickup pause")
 fail = true
 tick(11)

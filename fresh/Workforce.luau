@@ -48,6 +48,14 @@ local aisle = {
 	{ -37.55, 86.1, -57 }, { -35.2, 85.55, -132 }, { -35.2, 77.15, 92 },
 }
 local stops = { Sorting = 1, Processing = 2, Packing = 3 }
+-- Stagger the two flight lanes south of the lamp and the porter aisle.
+local airStops = {}
+for _, station in stations do
+	airStops[station.stage] = {
+		CFrame.new(station.post[1] + 1, 0, station.post[2] + 3) * CFrame.Angles(0, math.rad(155), 0),
+		CFrame.new(station.post[1] - 5, 0, station.post[2] + 5) * CFrame.Angles(0, math.rad(218), 0),
+	}
+end
 local robots = { { -48, 97, 135 }, { -58, 98, 214 } }
 -- Order is SPECIAL, independent of the geographical slot order.
 local supplies = {
@@ -490,6 +498,11 @@ return function(root, g, sites, layout, register)
 			set(post, i <= robotCount and "Sentry" or nil, "Sentry", 1, "upright")
 			if active[post] then
 				local drone = active[post].Sentry
+				local route = working and airStops[stage or "Processing"]
+				local target = if route then route[i] else nil
+				if drone:GetAttribute("AirStop") ~= target then
+					drone:SetAttribute("AirStop", target)
+				end
 				local mode = if not working then 1 elseif stage == "Packing" then 3 else 2
 				if drone:GetAttribute("ShiftMode") ~= mode then
 					drone:SetAttribute("ShiftMode", mode)

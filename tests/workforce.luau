@@ -558,11 +558,15 @@ town.shift = 15
 local drone = camp.Sentry.Sentry
 assert(drone:HasTag("FactoryDrone") and drone:GetAttribute("PostBasis"), "unplaced drone")
 update(town, false, "Sorting")
-assert(drone:GetAttribute("ShiftMode") == 2, "no sorting motion")
+local sortStop = drone:GetAttribute("AirStop")
+assert(sortStop and drone:GetAttribute("ShiftMode") == 2, "no sorting motion")
+update(town, false, "Processing")
+local pressStop = drone:GetAttribute("AirStop")
+assert(pressStop and pressStop ~= sortStop, "skipped the press")
 update(town, false, "Packing")
-assert(drone:GetAttribute("ShiftMode") == 3, "no packing motion")
+assert(drone:GetAttribute("AirStop") ~= pressStop and drone:GetAttribute("ShiftMode") == 3, "no packing motion")
 update(town, false, "Packing", "Need hands")
-assert(drone:GetAttribute("ShiftMode") == 1, "paused drone still working")
+assert(not drone:GetAttribute("AirStop") and drone:GetAttribute("ShiftMode") == 1, "paused drone still working")
 town.shift = priorShift
 update(town)
 local original = enterprise.layout(town)

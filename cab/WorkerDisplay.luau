@@ -35,8 +35,23 @@ end
 local function place(r, record, clock)
 	if r.drone then
 		local t = (clock or 0) + r.seed
-		local lift = 2.6 + math.sin(t * 2.4) * 0.15
-		record.part:PivotTo(r.home * CFrame.new(0, lift, 0) * CFrame.Angles(0, math.sin(t) * 0.3, 0))
+		local dock = r.home * CFrame.new(0, 2.6, 0)
+		local flight = r.model:GetAttribute("AirStop")
+		local cruise = r.home.Y + 7
+		local current = record.flight or dock
+		local target = if flight then flight * CFrame.new(0, cruise, 0) else dock
+		-- Climb before crossing the fence. Descend only over the berth.
+		if flight and current.Y < cruise - 0.05 then
+			target = CFrame.new(current.X, cruise, current.Z) * current.Rotation
+		elseif not flight and (current.Position - dock.Position).Magnitude > 0.1
+			and math.abs(current.X - dock.X) + math.abs(current.Z - dock.Z) > 0.05 then
+			target = r.home * CFrame.new(0, 7, 0)
+		end
+		local dt = math.clamp((clock or 0) - (record.lastFlight or clock or 0), 0, 0.1)
+		local gap = (target.Position - current.Position).Magnitude
+		record.flight = current:Lerp(target, math.min(1, dt * 13 / math.max(0.5, gap)))
+		record.lastFlight = clock
+		record.part:PivotTo(record.flight * CFrame.new(0, math.sin(t * 2.4) * 0.15, 0) * CFrame.Angles(0, math.sin(t) * 0.3, 0))
 		return
 	end
 	record.root = r.root.CFrame
