@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:42 PM Pacific - Prairie relief and new stops
+
+In the same 1,681 terrain samples across the county, 131 had less than six studs of height variation, down from 196. No road or rail grade warnings. On ca17435 the Strawn shelter and counter appeared, along with a Last Exit pickup and cookfire. Only one of the two huts appeared. On 8160d3e the counter refused an empty stock trade. A successful exchange is unverified. Solo Studio travel confirmed one County Grocer, the garage stand and the airliner. These are original scenes. None of the screens show live play.
+
+![County Grocer west of Wattz](20261216-1441-grocer.jpg)
+![Sunline Flight 27 near the power lines](20261216-1442-airliner.jpg)
+![Garage rack and repair hoist](20261216-1442-stand.jpg)
+![Scrap stop east of Last Exit](20261216-1440-heap.jpg)
+
 ## December 16, 2026 - 2:30 PM Pacific - Opposite highway shoulders
 
 Solo Studio on cb6546a. The road survey proposed 416 placements across 32 stops after reserving the main buildings and recovery bays. Scripted visits to eight short and 24 longer stretches found 287 matching model names and positions across 31 stops. The opposite shoulder at Wattz had no matches. All ten tagged short-road buildings still appeared. Two sample views follow.

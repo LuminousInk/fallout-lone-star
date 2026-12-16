@@ -77,3 +77,12 @@ No confirmed Fallout 4 or 76 source among these four listings. No runtime change
 - [Plot System](https://create.roblox.com/store/asset/98083575356220) — local archive inspected without execution. Four plots, 77 catalog entries, eight scripts including an installer and ProfileStore. Review its building preview separately. Keep the saved BuildSites indices and existing persistence.
 - [Skyscraper Ruins](https://create.roblox.com/store/asset/13805682944) — creator claims original work. 77 mesh parts, 89,603 triangles. Possible single skyline landmark, lower priority.
 - [Armor A](https://create.roblox.com/store/asset/8992645181) and [Armor B](https://create.roblox.com/store/asset/8992650306) — each reports 3,828 mesh parts, 698,981 triangles, zero scripts and zero animations. No wearable behavior verified. Counts from Roblox Toolbox metadata, no local model inspection for these or the ruins.
+
+### December 16 - highway requests
+
+All 17 local archives matched their inventory hashes. No duplicate downloads.
+Run `lune run scripts/camp-trade-stock` with the local 287494442 archive to rebuild ignored kit/TradeStock.rbxm. Only 70 basic wood and metal parts are used. The original scripts, decals and meshes are excluded.
+
+- 90406415300286 spans approximately 659 by 499 by 739 studs with 12,120 visible parts and eight scripts. No wholesale insertion.
+- 543732538 is a city listing. No identifiable tiltrotor was found. 1246570062 supplied the earlier kitchen and bench components.
+- 8587855708, 8812190537, 8581118227, 7730892469, 10408941057, 7924004700, 3748881717, 129964071449311, 10011663148, 106738566424528, 8603984443, 9683693178 and 8483872631 were not installed as whole packs. The airliner, power corridors, County Grocer and frame stand use separate original builds.
