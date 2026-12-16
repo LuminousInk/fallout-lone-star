@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:02 PM Pacific - Nine district survey
+
+Scripted solo Studio travel on f9c087a. Of 30 new details, 17 appeared at the intended coordinates. Strawn 1/3, San Saba 3/3, Wattz 2/4, Webb 3/3, Perdido 0/4, Phantom 3/3, Sinkhole 2/3, Last Exit 1/4 and Rust Maw 2/3. Moving the Last Exit repair site past the ramp boundary also recovered the lamp, toolbox and tire stack. The alternate Perdido site lost the last drum, so d979698 restored its previous location after this run. The taxi still needs weathering.
+
+![Sinkhole cab stand](20261216-1402-sinkhole-taxi.jpg)
+![Rust Maw mail stop](20261216-1402-maw-mail.jpg)
+
 ## December 16, 2026 - 1:51 PM Pacific - San Saba roadside
 
 Fresh solo Studio run on f030fa2. All six additions streamed at the wreck, including the replacement cabinet and the relocated streetlamp. No manual prop adjustments. The county survey accepted 3,179 candidates before terrain fitting, up from 3,163. District additions still need individual inspection.
