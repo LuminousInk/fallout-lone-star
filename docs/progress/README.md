@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 8:08 to 8:09 AM Pacific - Controller menu focus
+
+Studio solo on a disposable copy of `ef50da1`. The test forced controller mode and mapped Down and B to keyboard keys. Studio showed focus on the layer switch. Following the selection links reached both current jobs, all 16 county stops and Close. The mailbox started on Close. Back released focus and restored world prompts in both cases. A physical controller is still untested.
+
+| County navigation | Restore prompt |
+| --- | --- |
+| ![Layer switch focused](20261216-0808-route-focus.jpg) | ![Close focused beside Restore](20261216-0809-checkpoint-focus.jpg) |
+
 ## December 16, 2026 - 8:02 to 8:03 AM Pacific - County routes on a small screen
 
 Studio solo on `c78f920`. The map ran inside a resizable test frame over the yard. The landscape list sat beside the map. A mouse click switched to Wilderness, then the portrait layout put the same list below the chart. Selecting Copper Breaks Adit closed both panels and showed a westward route of 1,741 studs. These are crops of the desktop test, not physical phone captures.
