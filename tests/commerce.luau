@@ -173,7 +173,7 @@ end, g.put())
 local function away(n)
 	advance()
 	assert(attributes.away == n, "Wrong absent crew count")
-	assert(pump.ObjectText == (if n == 0 then "Defense" else "Defense  /  " .. n .. " away"), "pump attendance")
+	assert(pump.ObjectText == (if n == 0 then "Defense  /  South first" else "Defense  /  " .. n .. " away"), "pump attendance")
 end
 away(0)
 local b = join()

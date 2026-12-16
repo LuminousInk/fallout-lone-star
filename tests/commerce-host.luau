@@ -293,7 +293,8 @@ do
 	event.FireClient = priorClient
 	assert(opened, "gate watch opened wrong page")
 	assert(pump.ActionText == "Start wave 1  /  3 incoming" and attrs.nextAttackers == 3, "solo threat")
-	assert(attrs.siegeBrief:find("South ×1  /  Scrapper", 1, true), "scout missing")
+	assert(attrs.siegeBrief:find("South ×1  /  Scrapper", 1, true) == 1, "opening report out of order")
+	assert(pump.ObjectText == "Defense  /  South first", "opening bearing missing")
 	local extra = join()
 	advance(1)
 	assert(attrs.nextAttackers == 4 and surveys == 2, "late join ignored")
@@ -314,6 +315,7 @@ end
 checkSalvageHint()
 local legacy = "STR1-25-2-1-90"
 loadCode(host, legacy)
+assert(attrs.siegeBrief:match("^West ") and pump.ObjectText == "Defense  /  West first", "stale bearing on restore")
 assert(attrs.nextWave == 3 and attrs.siegeBrief:match("South [^\n]+cover %+1"), "restored gate not scouted")
 save.use(host)
 assert(host.code == legacy and Round.save(state) == legacy, "legacy camp did not round-trip")
@@ -1653,7 +1655,8 @@ do
 	restoreWatch(e.codec(town, Round).save(Round.new()))
 	request(partner, "watchLane", 1, attrs.watchRevision)
 	assert(attrs.watchLane == 0, "unstaffed order")
-	assert(attrs.siegeBrief:find("West ×", 1, true) and not attrs.siegeBrief:find("Scrapper"), "unstaffed scouts")
+	assert(attrs.siegeBrief:find("West ×", 1, true) == 1 and not attrs.siegeBrief:find("Scrapper"), "unstaffed scouts")
+	assert(not pump.ObjectText:find("first"), "unstaffed bearing leak")
 	restoreWatch(code)
 	local revision = attrs.watchRevision
 	local pivot = other.Character.GetPivot

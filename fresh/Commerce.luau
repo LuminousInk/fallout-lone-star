@@ -418,17 +418,25 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("needed", needed)
 	end
 	local lanes = { "West", "South", "East" }
-	local lastWave, lastParty, lastFences, lastWatch, lastWarning
+	local lastWave, lastParty, lastFences, lastWatch, lastWarning, firstLane
+	local function labelPump(away)
+		if pump then
+			pump.ObjectText = if away > 0 then "Defense  /  " .. away .. " away"
+				elseif firstLane then "Defense  /  " .. firstLane .. " first"
+				else "Defense"
+		end
+	end
 	local function brief()
 		if not scout then
 			return
 		end
 		if state.remaining > 0 then
 			if lastWave then
-				lastWave = nil
+				lastWave, firstLane = nil, nil
 				set("siegeBrief", nil)
 				set("nextWave", nil)
 				set("nextAttackers", nil)
+				labelPump(event:GetAttribute("away") or 0)
 			end
 			return
 		end
@@ -442,8 +450,20 @@ return function(root, g, slots, state, prompt, update, roads)
 		local report = scout(partySize, warning)
 		lastWave, lastParty, lastFences = state.wave, partySize, layout
 		lastWatch, lastWarning = staffed, warning
+		-- Keep watch orders in map order. Only the staffed report is chronological.
+		local order = table.clone(lanes)
+		firstLane = nil
+		if staffed then
+			table.sort(order, function(a, b)
+				local left, right = report.lanes[a].eta, report.lanes[b].eta
+				return if left == right then table.find(lanes, a) < table.find(lanes, b) else left < right
+			end)
+			if report.lanes[order[1]].eta < report.lanes[order[2]].eta then
+				firstLane = order[1]
+			end
+		end
 		local lines = {}
-		for _, side in lanes do
+		for _, side in order do
 			local lane = report.lanes[side]
 			local intel = if staffed then string.format("  /  %s  /  %ds", lane.role, lane.eta) else ""
 			table.insert(lines, string.format("%s ×%d%s  /  cover +%d", side, lane.count, intel, lane.bonus))
@@ -451,6 +471,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("nextWave", report.wave)
 		set("nextAttackers", report.total)
 		set("siegeBrief", table.concat(lines, "\n"))
+		labelPump(event:GetAttribute("away") or 0)
 		pump.ActionText = string.format("Start wave %d  /  %d incoming", report.wave, report.total)
 	end
 	local function refreshPump()
@@ -466,9 +487,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 		end
 		set("away", away)
-		if pump then
-			pump.ObjectText = if away > 0 then "Defense  /  " .. away .. " away" else "Defense"
-		end
+		labelPump(away)
 	end
 	local support, wounds, nextWatch = 0, 0, 0
 	local charges, fueled = 0, false

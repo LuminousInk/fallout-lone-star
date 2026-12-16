@@ -1,6 +1,6 @@
 -- Paste this entire installer into the Edit command bar of an unpublished
 -- disposable place. One Studio client walks from spawn to the pump and
--- holds Start wave 1. Leave movement and tools alone until EndTest.
+-- starts both opening waves without upgrades. Leave movement and tools alone until EndTest.
 local run = game:GetService("RunService")
 assert(game.PlaceId == 0 and run:IsStudio() and not run:IsRunning(), "Local Studio Edit mode only")
 local studio = game:GetService("StudioTestService")
@@ -52,27 +52,8 @@ local ok, result = pcall(function()
 	end)
 	local function alive()
 		assert(char == player.Character and humanoid.Health > 0, "Lost defender")
-		assert(os.clock() - start < 90, "Defense timed out")
+		assert(os.clock() - start < 170, "Defense timed out")
 	end
-	look = pump.Parent.Position
-	walk = look + V(0, 0, 2)
-	repeat
-		alive()
-		assert(os.clock() - start < 12, "Start wave pump out of range from " .. tostring(char:GetPivot().Position))
-		task.wait(0.05)
-	until (char:GetPivot().Position - look).Magnitude < math.min(4.25, pump.MaxActivationDistance - 0.5)
-	walk = nil
-	-- Let the proximity prompt settle after crossing the ledger area.
-	task.wait(1.2)
-	pump:InputHoldBegin()
-	task.wait(pump.HoldDuration + 0.4)
-	pump:InputHoldEnd()
-	local launch = os.clock()
-	repeat
-		task.wait(0.1)
-		assert(os.clock() - launch < 5, "Pump hold failed")
-	until camp:GetAttribute("wave") == 1 and camp:GetAttribute("remaining") == 3
-	humanoid:EquipTool(tool)
 	local hits, down, shots = 0, 0, 0
 	echo.OnClientEvent:Connect(function(message)
 		if message == "Hit" then hits += 1 end
@@ -81,41 +62,72 @@ local ok, result = pcall(function()
 	local rays = RaycastParams.new()
 	rays.FilterType = Enum.RaycastFilterType.Exclude
 	rays.FilterDescendantsInstances = {char}
-	local nextShot = 0
-	-- Cover the south approach from the pump, then cross the turntable
-	-- between the two side attacks. Move only while out of firing position.
-	for index, lane in {"South", "East", "West"} do
-		local station = ({V(0, 0, 89), V(35, 0, 9), V(-34, 0, 2)})[index]
-		walk, look = station, nil
-		-- The watch may finish a target before the player lands the last hit.
-		while camp:GetAttribute("remaining") > 3 - index do
+	local stations = {South=V(0,0,89), East=V(35,0,9), West=V(-34,0,2)}
+	local results = {}
+	for night, lanes in {{"South","East","West"},{"East","East","West","South"}} do
+		local approach = os.clock()
+		local before = shots
+		look = pump.Parent.Position
+		walk = look + V(0, 0, 2)
+		repeat
 			alive()
-			local enemy, torso
-			for _, model in camp:GetChildren() do
-				if model:GetAttribute("Approach") == lane then
-					enemy, torso = model, model:FindFirstChild("UpperTorso")
-					break
-				end
-			end
-			if torso then
-				look = torso.Position
-				local shot = look - head.Position
-				if shot.Magnitude < 80 and shot.Magnitude > 0.1 and os.clock() >= nextShot then
-					local wall = workspace:Raycast(head.Position, shot, rays)
-					if not wall or wall.Instance:IsDescendantOf(enemy) then
-						assert(tool.Parent == char, "Pulse unequipped")
-						echo:FireServer(shot.Unit)
-						shots += 1
-						nextShot = os.clock() + tool:GetAttribute("Interval") + 0.08
+			assert(os.clock() - approach < 15, "Start wave pump out of range from " .. tostring(char:GetPivot().Position))
+			task.wait(0.05)
+		until (char:GetPivot().Position - look).Magnitude < math.min(4.25, pump.MaxActivationDistance - 0.5)
+		walk = nil
+		-- Let the proximity prompt settle after crossing the ledger area.
+		task.wait(1.2)
+		assert(pump.ObjectText == "Defense  /  " .. lanes[1] .. " first", "Missing first approach " .. pump.ObjectText)
+		pump:InputHoldBegin()
+		task.wait(pump.HoldDuration + 0.4)
+		pump:InputHoldEnd()
+		local launch = os.clock()
+		repeat
+			task.wait(0.1)
+			assert(os.clock() - launch < 5, "Pump hold failed")
+		until camp:GetAttribute("wave") == night and camp:GetAttribute("remaining") == #lanes
+		if night == 1 then humanoid:EquipTool(tool) end
+		local nextShot = 0
+		for index, lane in lanes do
+			local station = stations[lane]
+			walk, look = station, nil
+			-- The watch may finish a target before the player lands the last hit.
+			while camp:GetAttribute("remaining") > #lanes - index do
+				alive()
+				local enemy, torso
+				for _, model in camp:GetChildren() do
+					if model:GetAttribute("Approach") == lane then
+						local part = model:FindFirstChild("UpperTorso")
+						if part and (not torso or (part.Position - head.Position).Magnitude < (torso.Position - head.Position).Magnitude) then
+							enemy, torso = model, part
+						end
 					end
 				end
+				if torso then
+					look = torso.Position
+					local shot = look - head.Position
+					if shot.Magnitude < 80 and shot.Magnitude > 0.1 and os.clock() >= nextShot then
+						local wall = workspace:Raycast(head.Position, shot, rays)
+						if not wall or wall.Instance:IsDescendantOf(enemy) then
+							assert(tool.Parent == char, "Pulse unequipped")
+							echo:FireServer(shot.Unit)
+							shots += 1
+							nextShot = os.clock() + tool:GetAttribute("Interval") + 0.08
+						end
+					end
+				end
+				assert((camp:GetAttribute("WaveDamage") or 0) == 0, "night " .. night .. " " .. lane .. " breached at " .. tostring(char:GetPivot().Position) .. " shots " .. shots .. " downs " .. down)
+				task.wait(0.06)
 			end
-			assert((camp:GetAttribute("WaveDamage") or 0) == 0, lane .. " breached at " .. tostring(char:GetPivot().Position) .. " shots " .. shots .. " downs " .. down)
-			task.wait(0.06)
 		end
+		assert(shots > before and hits + down > 0, "No player contribution")
+		if night == 1 then
+			assert(camp:GetAttribute("scrap") == 3 and game.ReplicatedStorage.CampLedger:GetAttribute("xp") == 2, "First victory")
+		end
+		table.insert(results,string.format("night %d %.1fs incl %.1fs to launch, %d shots",night,os.clock()-approach,launch-approach,shots-before))
 	end
-	assert(shots > 0 and hits + down > 0, "No player contribution")
-	report:FireServer(true, string.format("%d shots, %d hits, %d downs in %.1fs", shots, hits, down, os.clock() - start))
+	report:FireServer(true, table.concat(results," / ")..string.format(" / %d hits %d downs",hits,down))
+
 end)
 run:UnbindFromRenderStep("NightGuide")
 camera.CameraType = Enum.CameraType.Custom
@@ -141,13 +153,13 @@ local ok, result = pcall(function()
 	local camp = workspace.Strawn
 	local ledger = game.ReplicatedStorage.CampLedger
 	assert(#game.Players:GetPlayers() == 1, "Not solo")
-	assert(camp:GetAttribute("wave") == 1 and camp:GetAttribute("remaining") == 0, "Unfinished wave")
+	assert(camp:GetAttribute("wave") == 2 and camp:GetAttribute("remaining") == 0, "Unfinished wave")
 	assert(camp:GetAttribute("WaveDamage") == 0 and camp:GetAttribute("hull") == 100, "Damaged camp")
-	assert(camp:GetAttribute("scrap") == 3 and ledger:GetAttribute("xp") == 2, "Missing salvage or victory XP")
+	assert(camp:GetAttribute("scrap") == 7 and ledger:GetAttribute("xp") == 4, "Missing salvage or victory XP")
 	for _, actor in camp:GetChildren() do
 		assert(not actor:GetAttribute("Approach"), "Stale attacker")
 	end
-	return "Solo first night, 100 hull, 3 scrap, 2 XP / " .. detail
+	return "Solo nights 1+2, 100 hull, 7 scrap, 4 XP / " .. detail
 end)
 studio:EndTest(game:GetService("HttpService"):JSONEncode({ok=ok, result=tostring(result)}))
 ]==]
