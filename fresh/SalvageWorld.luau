@@ -215,6 +215,24 @@ return function(root, ground, slots, cfg, rail, blocked)
 	folder.Parent = root
 	local cells, footprints, roadside = {}, {}, {}
 	local accepted = 0
+	local scraps = {}
+	local debris = { "Tire", "Drum", "Crate", "Litter", "StreetBarrel", "Litter", "Valve" }
+	local function scatter(name, x, z, yaw, size)
+		local n = math.floor(math.abs(x * 37 + z * 127))
+		local cf = F.new(x, 0, z) * F.Angles(0, math.rad(yaw), 0)
+		local side = if n % 2 == 0 then 1 else -1
+		local function stash(kind, u, v, angle)
+			local p = cf * V(u * side, 0, v)
+			table.insert(scraps, { kind, p.X, p.Z, yaw + angle })
+		end
+		stash(debris[n % #debris + 1], size.X / 2 + 5, -size.Z * 0.27, n % 163)
+		stash(debris[(n + 3) % #debris + 1], size.X / 2 + 9, size.Z * 0.32, 27 - n % 109)
+		if name == "Passenger" or name == "Bus" or name == "Trailer" or name == "Steam" then
+			stash("Litter", -size.X / 2 - 6, 5, n % 61)
+			stash("Crate", -size.X / 2 - 4, -7, 18)
+			stash("Drum", -size.X / 2 - 9, -10, -25)
+		end
+	end
 	-- Reserve just the oriented footprint. Neighbouring cells can place scrub
 	-- over a cell boundary, so register every candidate in the adjacent cells.
 	local function occupied(x, z, r)
@@ -261,6 +279,9 @@ return function(root, ground, slots, cfg, rail, blocked)
 				footprints[cell] = footprints[cell] or {}
 				table.insert(footprints[cell], bounds)
 			end
+		end
+		if solid[name] then
+			scatter(name, x, z, yaw, size)
 		end
 		accepted += 1
 		return true
@@ -318,6 +339,9 @@ return function(root, ground, slots, cfg, rail, blocked)
 	homes(queue, slots)
 	corridors(queue, cfg.roads, rail)
 	for _, p in pending do
+		add(p[1], p[2], p[3], p[4], true)
+	end
+	for _, p in scraps do
 		add(p[1], p[2], p[3], p[4], true)
 	end
 	folder:SetAttribute("Surveyed", accepted)

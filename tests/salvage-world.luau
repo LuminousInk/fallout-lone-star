@@ -16,6 +16,9 @@ local function lookup(_, key)
 	if key == "RoadStock" then
 		return storage
 	end
+	if key ~= "Flatbed" and key ~= "Chair" and key ~= "Lamp" then
+		return nil
+	end
 	return {
 		GetAttribute = function()
 			return V(6, 6, 10)
