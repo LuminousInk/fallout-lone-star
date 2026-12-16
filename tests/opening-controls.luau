@@ -551,6 +551,11 @@ local services = {
 	ProximityPromptService = { PromptShown = shown, PromptHidden = hidden },
 }
 local ui = table.clone(rb)
+ui.workspace = {
+	FindFirstChild = function(_, name)
+		return if name == "Strawn" then root else nil
+	end,
+}
 ui.game = {
 	GetService = function(_, name)
 		return services[name]
