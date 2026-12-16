@@ -101,6 +101,11 @@ pulse.fire(0.1)
 assert(not close(initial.Head.CFrame, original(initial, "Head")), "missed existing crew")
 remove.fire(initial)
 assert(not pulse.fire, "idle connection")
+local civilians = {
+	Traveler = "VendorStock1", Arrival = "VendorStock2",
+	["Evacuee 1"] = "VendorStock4", ["Evacuee 2"] = "VendorStock3",
+	["Freight porter"] = "SorterStock", Loader = "MechanicStock",
+}
 local roles = {
 	"Ward patient",
 	"Ward medic",
@@ -160,7 +165,9 @@ for _, name in roles do
 		assert(hand.CFrame.Y < base.Y + 3, "operator continued after last order")
 	end
 	assert(moving, "no pose for " .. name)
-	if name == "Ward patient" or name == "Marshal" then
+	if civilians[name] then
+		assert(appearances[m].stock == civilians[name], "missing civilian for " .. name)
+	elseif name == "Ward patient" or name == "Marshal" then
 		assert(not appearances[m], "special animation replaced")
 	elseif name == "Radio operator" then
 		assert(appearances[m].stock == "SignalStock", "wrong appearance for " .. name)

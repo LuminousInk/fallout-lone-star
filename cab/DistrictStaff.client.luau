@@ -7,8 +7,8 @@ local storage = game:GetService("ReplicatedStorage")
 local tag = "DistrictStaff"
 local turn = CFrame.Angles
 local Look = require(script.Parent.DistrictLook)
--- One featured post per district outcome. Keep specialized patient,
--- marshal and cargo motions on their existing rigs.
+-- Reuse the licensed civilian and profession clips. Avoid the local
+-- merchant's outfit. Patients, lookouts and marshals need custom poses.
 local stock = {
 	["Recorder examiner"] = "PilotStock",
 	["Fleet mechanic"] = "MechanicStock",
@@ -22,6 +22,12 @@ local stock = {
 	["Tire hand"] = "MechanicStock",
 	["Shipping clerk"] = "ClerkStock",
 	Attendant = "ChefStock",
+	Traveler = "VendorStock1",
+	Arrival = "VendorStock2",
+	["Evacuee 1"] = "VendorStock4",
+	["Evacuee 2"] = "VendorStock3",
+	["Freight porter"] = "SorterStock",
+	Loader = "MechanicStock",
 }
 local profiles = {
 	["Ward medic"] = "care",
