@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 9:44 AM Pacific - Perdido reserve
+
+Solo Studio on `655d602`. A local checkpoint had the Governor installed and output routed to No. 6. The nine-stud [George model](../NPC-SOURCES.md) stood beside the tank operator and turned to wave when the player approached. Moving the camera from 18 to 158 studs removed the animated copy. Moving back loaded a fresh one. The steel reserve and storefront face the approach.
+
+| On duty | Player arrival |
+|---|---|
+| ![Guard and tank operator](20261216-0944-reserve.jpg) | ![George waves at the arriving player](20261216-0944-greeting.jpg) |
+
 ## December 16, 2026 - 9:36 AM Pacific - Factory flight
 
 Solo Studio on `bd0fb72`. A restored local checkpoint supplied four workers and the Wattz and Tarcoat alliances. A paid order at the desk took goods from zero to eight. Both drones climbed, followed sorting, pressing and packing, and returned to their own berths. Sampled centers stayed at least 6.3 studs apart and 5.6 studs horizontally from the lamp axis.

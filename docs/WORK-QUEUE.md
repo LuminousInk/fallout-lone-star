@@ -20,7 +20,7 @@ This is the single ordered work queue. Start with the lowest open number in each
 - [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Keep a code before closing the server.
 - [x] Add optional online backup to the host mailbox. [Storage tests](../tests/camp-archive.luau) simulate competing writes, wrong owners and lost acknowledgments. [Host tests](../tests/archive-host.luau) cover slow reads, takeover, private selection and local fallback. [Picker tests](../tests/checkpoint-picker.luau) cover replacement confirmation and alternate saves.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [61/61 passed at 09:34 Pacific](candidate-20261216-093444.txt) on `bd0fb72`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [61/61 passed at 09:43 Pacific](candidate-20261216-094305.txt) on `655d602`. Rerun after gameplay changes.
 - [x] [Studio yard pass](progress/README.md) on `eb75535`. Correct buried rail spans, align the turntable and inspect No. 6. Retest return clearance using the voxel surface measured in Studio.
 - [x] [Factory order regression](../tests/ledger-client.luau). Changing a quote before the next screen redraw now refreshes the order instead of spending Scrap. A single batch also carries the accepted staffing limit. [Two Studio clients](../scripts/shift-qa.luau) on `968f920` saw the breach pause a paid batch with 10s remaining. Both saw the driver transfer to the workshop and the batch finish once for one good and three ammo.
 - [x] [Escort GPS regression](../tests/wilderness-map.luau). The 100-stud meeting radius now uses the passenger's position, including when the cab has crossed the boundary first. Verify with separate devices.
@@ -240,7 +240,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] Retarget the farmer's idle and walk in Blender. [Pose previews](progress/README.md).
   - [x] Attach the downloaded flying drone to pact factory posts with idle, production and packing motion. Keep existing sentries on mesh failure.
   - [x] [Studio drone clearance and shift changes](progress/README.md#december-16-2026---936-am-pacific---factory-flight). Two drones followed a paid batch through all three stations and returned to the fence.
-  - [ ] Inspect the driver in motion at Strawn. Retarget remaining human roles and inspect the refinery walker.
+  - [x] [Perdido reserve guard](progress/README.md#december-16-2026---944-am-pacific---perdido-reserve). Verified idle, greeting and reload in Studio.
+  - [ ] Inspect the driver in motion at Strawn and retarget remaining human roles.
   - [x] Pull [30 more premade NPCs](NPC-SOURCES.md#additional-premade-cast) and check them offline in Blender.
   - [x] Route all five wilderness pins to the crate when assembled and show shared Ready or Empty status. A [premade rat](NPC-SOURCES.md#cache-wildlife) forages at stocked crates and flees on approach or collection. Headless checks cover path choice, restocking and stream cleanup.
   - [x] Add four [textured freight merchants](NPC-SOURCES.md#freight-merchants) with supported posts and reactions to sales and restocking. Headless coverage includes all four footprints, streaming and mesh allocation failure.
