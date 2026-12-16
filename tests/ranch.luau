@@ -5,7 +5,10 @@ local luau = require("@lune/luau")
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
 local env = table.clone(rb)
 local bible = luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = env })()
-local cfg = require("../fresh/Plan")(require("../fresh/Slots")(bible))
+local slots = require("../fresh/Slots")(bible)
+local cfg = require("../fresh/Plan")(slots)
+local road = cfg.roads[#cfg.roads]
+local dx, dz = road.bx - road.ax, road.bz - road.az
 local noise = require("../strawn-world/WastelandNoise")
 local stop = luau.load(fs.readFile("fresh/Ranch.luau"), { environment = env })()
 local V, F = rb.Vector3.new, rb.CFrame.new
@@ -15,15 +18,15 @@ end
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z), V(0, 1, 0)
 end
-local origin = F(stop.x, 0, stop.z) * rb.CFrame.Angles(0, -math.atan(3420 / 6120), 0)
+local origin = F(stop.x, 0, stop.z) * rb.CFrame.Angles(0, -math.atan(dz / dx), 0)
 local layout = {}
 local nearest = math.huge
 local function footprint(key, cf, size, solid)
 	local corners = {}
 	for _, pair in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
 		local p = cf * V(size.X * pair[1] / 2, 0, size.Z * pair[2] / 2)
-		assert(math.floor(p.X / 128) == -26 and math.floor(p.Z / 128) == 25, key .. " exceeds streamed tile")
-		local d = math.abs((p.Z - 2160) * 6120 - (p.X + 5400) * 3420) / math.sqrt(6120 ^ 2 + 3420 ^ 2)
+		assert(math.floor(p.X / 128) == -23 and math.floor(p.Z / 128) == 31, key .. " exceeds streamed tile")
+		local d = math.abs((p.Z - road.az) * dx - (p.X - road.ax) * dz) / math.sqrt(dx ^ 2 + dz ^ 2)
 		nearest = math.min(nearest, d)
 		assert(d > 15, key .. " blocks the road shoulder")
 		table.insert(corners, { p.X, p.Z })
@@ -31,8 +34,24 @@ local function footprint(key, cf, size, solid)
 	if solid then
 		for z = 1, 33 do
 			for _, x in { 0, 20, 22, 24 } do
-				local at = cf:PointToObjectSpace(origin * V(x, 0, z))
-				assert(math.abs(at.X) > size.X / 2 + 1.6 or math.abs(at.Z) > size.Z / 2 + 1.6, key .. " blocks access")
+				local delta = origin * V(x, 0, z) - cf.Position
+				local separated = false
+				-- Project the entire tilted part onto the ground, including tall pump legs.
+				for _, axis in { cf.RightVector, cf.UpVector, cf.LookVector } do
+					local normal = V(axis.Z, 0, -axis.X)
+					if normal.Magnitude < 0.001 then
+						continue
+					end
+					local n = normal.Unit
+					local span = math.abs(n:Dot(cf.RightVector)) * size.X
+						+ math.abs(n:Dot(cf.UpVector)) * size.Y
+						+ math.abs(n:Dot(cf.LookVector)) * size.Z
+					if math.abs(delta:Dot(n)) > span / 2 + 1.6 then
+						separated = true
+						break
+					end
+				end
+				assert(separated, key .. " blocks access")
 			end
 		end
 	end
@@ -57,4 +76,5 @@ for _, part in model:GetDescendants() do
 	end
 end
 fs.writeFile("build/ranch-layout.json", require("@lune/serde").encode("json", layout))
+assert(nearest < 110, "ranch no longer beside road")
 print("PASS ranch gate, driveway and shared claim binding. Nearest road center distance", nearest)

@@ -6,7 +6,7 @@
 
 ## Progress since the Phase 1 source snapshot
 
-Use the [active work queue](WORK-QUEUE.md) and the current working branch for implementation. The streaming loop now holds terrain rings fixed across yields and samples local terrain coverage for fog. Two new bends take the western mainlines through lower saddles. Wider banks below Phantom resolved a local road grade warning. The headless corridor tests sampled 44 road segments and 2,219 rail spans including the spurs. No sampled water or terrain slopes above 35% remained. These are terrain tests only. Live views, collisions and driving are still open.
+Use the [active work queue](WORK-QUEUE.md) and the current working branch for implementation. The streaming loop now holds terrain rings fixed across yields and samples local terrain coverage for fog. Two new bends take the western mainlines through lower saddles. Wider banks below Phantom resolved a local road grade warning. The headless corridor tests sampled 52 road segments and 2,219 rail spans including the spurs. No sampled water or terrain slopes above 35% remained. These are terrain tests only. Live views, collisions and driving are still open.
 
 [Dry Jack Fuel & Ice](dry-jack-plan.png) is a new salvage stop and map destination at (448, −4440). Its footprint and reward binding passed headless checks. Inspect both in play. The original results below describe the earlier snapshot.
 
@@ -67,8 +67,8 @@ The [Roblox beta](https://www.roblox.com/games/97625740054613) was last confirme
 |---|---|
 | Strawn (0, 0) | Preserve the large roundhouse, turntable, fusion mesh, two boxcars, two flatbeds, separate tanker shed, solid garage and crane walkway to the water tower. Check the south, east and west approach lanes, double tracks, irregular sidings and lookout access. Keep rails out from behind the shed. |
 | Mission San Saba (−3420, −1800) | Fortified convent with a large courtyard, cloister, trenches and defensible gates. Check accessible entrances from the west bank. |
-| Wattz (2112, −304) | Factory outlet, dispatch warehouses, broken industrial park and collapsed infrastructure. Confirm Dock 01 aligns with the freight spur and two pickups can turn. |
-| Webb (−5400, 2160) | Preserve runway scale and Hangar 3 taxi access. Add ruined bomber silhouettes and apron debris outside the driving line. |
+| Wattz (5504, −352) | Factory outlet, dispatch warehouses, broken industrial park and collapsed infrastructure. Confirm Dock 01 aligns with the freight spur and two pickups can turn. |
+| Webb (−4608, 2960) | Preserve runway scale and Hangar 3 taxi access. Add ruined bomber silhouettes and apron debris outside the driving line. |
 | Perdido (4032, 864) | Dense pipe racks, blocky plant buildings, stacks and a lived-in Ordo Machina core using salvaged Poseidon technology. Preserve Dock 04 sightlines. Verify the shared sentry encounter and governor recovery. |
 | Fort Phantom (−1710, −5400) | Occupied fortifications, shoreline infrastructure and clear paths between the gate, watch positions and interiors. |
 | Devil’s Sinkhole (720, 5580) | Retain a ravine between opposing ridges. Check bridge approaches, Shaft 92, saloon, upper ramps and exits from below. |
@@ -103,7 +103,7 @@ Phase 1 was built locally with Rojo and Lune, without opening Studio. The new pa
 |---|---|
 | field-passes | Mile 47 north saddle 348 studs, Trinity gravel reach 1,088, Sinkhole west/east 328 and 336, north crater exits 416 each. Six paths passed. |
 | relay-rim | Station and rail samples unchanged from the terrain without the relay ridge. Maximum added rise in the sampled area was 157.8 studs. |
-| road-profile and freight | Maximum longitudinal grade 29.73% over 44 road segments. Wattz 90 spans and Perdido 81 spans connected. |
+| road-profile and freight | Maximum longitudinal grade 31.74% over 52 road segments. Wattz 90 spans and Perdido 81 spans connected. |
 | store-slice and ground-fit | 19,652 unchanged elevation comparisons, 1,125 road samples, nine slot keys and 68 placement transforms on a synthetic slope. |
 | boneyard and district-size | Three lane clearance checks, nine stalls, two boxcars, two flatbeds, six derailed cars, twelve containers and seven district footprint checks. |
 | scatter and fresh | Exclusions, deterministic tile budget, rocky terrain, seams, slots and voxel buffers passed. |

@@ -1,6 +1,6 @@
 -- The open south pen once fed a small cattle drive between Webb and the gorge.
-local ranch = { x = -3264, z = 3264, name = "Bell Ranch" }
-local yaw = -math.deg(math.atan(3420 / 6120))
+local ranch = { x = -2880, z = 4032, name = "Bell Ranch" }
+local yaw = -math.deg(math.atan(2020 / 4910))
 local origin = CFrame.new(ranch.x, 0, ranch.z) * CFrame.Angles(0, math.rad(yaw), 0)
 function ranch.reserved(x, z, r)
 	return math.abs(x - ranch.x) < 58 + r and math.abs(z - ranch.z) < 55 + r

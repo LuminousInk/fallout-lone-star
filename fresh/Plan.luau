@@ -39,8 +39,25 @@ return function(slots)
 		if index == 5 then
 			local junction = { x = 2790, z = -3240 }
 			link(a, junction)
-			a = { x = b.x - 10, z = b.z - 710 }
-			link(junction, a)
+			-- The Phantom highway joins the factory road west of the Mile 47 ridge.
+			local pass = { x = 2102, z = -1014 }
+			link(junction, pass)
+			link(pass, { x = 1850, z = 626 })
+			continue
+		elseif index == 6 then
+			-- Cross the Perdido spur diagonally between the relay and refinery.
+			for _, node in { { 5309, 338 }, { 3820, 320 }, { 3620, 535 }, { 1850, 626 } } do
+				local turn = { x = node[1], z = node[2] }
+				link(a, turn)
+				a = turn
+			end
+		end
+		if index == 10 then
+			local bend = { x = -4190, z = 3560 }
+			local gate = { x = a.x + 197, z = a.z + 370 }
+			link(a, gate)
+			link(gate, bend)
+			a = bend
 		end
 		if index == 8 then
 			local turn = { x = 3000, z = 1257 }
@@ -69,6 +86,13 @@ return function(slots)
 			}
 			link(prev, nextPoint)
 			prev = nextPoint
+		end
+		if index == 2 then
+			local gate = { x = b.x + 504, z = b.z - 600 }
+			local saddle = { x = -4050, z = 1480 }
+			link(prev, saddle)
+			link(saddle, gate)
+			prev = gate
 		end
 		link(prev, b)
 	end

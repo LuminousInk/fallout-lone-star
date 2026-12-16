@@ -1,4 +1,4 @@
--- Headless check of the 44 county segments only, excluding district paths and props.
+-- Headless check of the 52 county segments only, excluding district paths and props.
 -- Sample the actual voxel-centre slope used by TerrainBuilder across five tracks.
 local rb = require("@lune/roblox")
 local bible = require("@lune/luau").load(
@@ -31,7 +31,7 @@ end
 local worst = { center = 0, shoulder = 0 }
 local where = {}
 local wet, steep, blocked, sections = 0, 0, 0, 0
-assert(#cfg.roads == 44, "Review road list after county layout change")
+assert(#cfg.roads == 52, "Review road list after county layout change")
 for id, r in cfg.roads do
 	local dx, dz = r.bx - r.ax, r.bz - r.az
 	local length = math.sqrt(dx * dx + dz * dz)

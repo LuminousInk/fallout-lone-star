@@ -22,6 +22,7 @@ Work down the list without waiting for routine input. Start by checking Git, cur
 - [x] H2 Build the broken span over a clear through route. Check both signs, full shoulder widths and lane grades. Actual driving remains in QA.
 - [x] S1 Survey an industrial spur for a salvage yard. Keep rolling stock and quest access clear.
 - [x] S2 Use approved kit meshes for a dismantling line, sorted scrap, scaled debris clusters and one recovery opportunity.
+- [x] Move Wattz east and Webb south. Rebuild the spur, move Bell Ranch, reroute district roads and resample the runway and world map.
 - [ ] S3a Measure the longest road stretches without a recognizable landmark. Choose the most isolated approach.
 - [ ] S3b Give that approach a visible clue to its destination. Reserve the footprint and test shoulder clearance.
 - [ ] S3c Vary condition and paint on recovered vehicles. Preserve original meshes and keep the aisle open.

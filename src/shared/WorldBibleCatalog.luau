@@ -86,8 +86,8 @@ WorldBibleCatalog.Regions = {
 	{
 		id = "WebbAirfield",
 		name = "Webb Airfield",
-		x = -5400,
-		z = 2160,
+		x = -4608,
+		z = 2960,
 		status = "PlayableDistrict",
 		controllingFaction = "Hellfighters312",
 		geography = "Scorched SAC bomber tarmac, buckled alert hangars, crash-rescue foam station, and western impact crater approach.",
@@ -151,8 +151,8 @@ WorldBibleCatalog.Regions = {
 	{
 		id = "WattzDistribution",
 		name = "Wattz Distribution Center",
-		x = 2112,
-		z = -304,
+		x = 5504,
+		z = -352,
 		status = "PlayableDistrict",
 		controllingFaction = "WattzRegion6",
 		geography = "Windowless pre-war electronics megastore & automated conveyor prairie patrolled by pristine Loss Prevention Assaultrons.",

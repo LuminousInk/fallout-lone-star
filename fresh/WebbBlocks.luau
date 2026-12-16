@@ -56,10 +56,10 @@ return function(b)
 	b.wall(492, -265, 492, -174, 8)
 
 	-- Beyond the foam rigs, reserve personnel bunk along the southeast road.
-	b.hall("barracks", 192, 288, 96, 48, 16, 168)
+	b.hall("barracks", 232, 274, 96, 48, 16, 168)
 	b.hall("barracks", 320, 336, 96, 48, 16, 168)
 	b.hall("canopy", 448, 384, 80, 48, 18, 165)
-	b.tower("watch", 135, 211, 17, 44)
+	b.tower("watch", 164, 211, 17, 44)
 	b.path(90, 164, 457, 337, 15)
 	b.path(136, 188, 136, 82, 12)
 	-- Wind-trapped brush and wrecks cluster beside broken service routes.
@@ -92,11 +92,11 @@ return function(b)
 			{ "Crate", 418, -149, -6, 1.35, "solid" },
 			{ "Snag", 217, -43, 50, 1.2, "scatter" },
 			{ "Pole", 280, 0, 23, 1, "scatter" },
-			{ "Bench", 201, 241, 175, 1 },
+			{ "Bench", 225, 236, 175, 1 },
 			{ "Bin", 478, 342, 15, 0.56 },
 			{ "Lamp", 355, 282, 90, 0.85 },
-			{ "Pole", 164, 183, 90, 1, "scatter" },
-			{ "Stump", 112, 258, 0, 1 },
+			{ "Pole", 187, 183, 90, 1, "scatter" },
+			{ "Stump", 90, 258, 0, 1 },
 		}
 	do
 		b.prop(table.unpack(p))

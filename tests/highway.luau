@@ -10,7 +10,14 @@ local cfg = require("../fresh/Plan")(require("../fresh/Slots")(load("src/shared/
 local noise = require("../strawn-world/WastelandNoise")
 local site = load("fresh/Highway.luau")
 local V = rb.Vector3.new
-local road = cfg.roads[43]
+local road
+for _, segment in cfg.roads do
+	if segment.ax == 1620 and segment.az == 1440 and segment.bx == 720 and segment.bz == 5580 then
+		road = segment
+		break
+	end
+end
+assert(road, "missing interchange road")
 local start = V(road.ax, 0, road.az)
 local along = V(road.bx - road.ax, 0, road.bz - road.az).Unit
 local across = V(along.Z, 0, -along.X)

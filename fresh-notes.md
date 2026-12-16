@@ -2,16 +2,22 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is Last-Pull-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is East-West-02.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## East and west relocation
+
+Wattz (5504, -352) now receives freight from the turnout at X 4272. The route from Phantom joins the outlet road west of Mile 47. Webb (-4608, 2960) moved south and inland to preserve the runway without changing the ridge. Bell Ranch followed the rerouted road toward the Sinkhole. Last Pull remains on the mainline.
+
+East-West-02 completed 20 headless checks. All 52 road segments passed the terrain sweep. The rebuilt freight branches connect, the nine save keys retain their original order and the peak sampled slope across the Webb runway was 8.66% (tests/airstrip). Check road crossings, placement and driving in Studio when available.
 
 ## Wilderness additions
 
 The Last Pull build completed 19 headless checks. No Studio drive or live multiplayer session was run. Terrain geometry and the nine save keys are unchanged.
 
 - Copper Breaks (-1430, 760). Both winch paths passed. Minimum sampled cable clearance was 15.56 studs. Run `lune run tests/ore-tram` then `py scripts/ore-profile.py` for the [section drawing](docs/ore-tram-profile.png).
-- Bell Ranch (-3264, 3264). Follow the map pin to the pen. The nearest sampled footprint was 50.5 studs off the road center. Run `lune run tests/ranch`.
+- Bell Ranch (-2880, 4032). Follow the map pin to the pen. The nearest sampled footprint was 34.16 studs off the road center. Run `lune run tests/ranch`.
 - Split Crown (1084, 3904). The old road ends on either side of the through lane. Both signs face incoming traffic. All 52 parts clear the 15-stud half corridor. Run `lune run tests/highway`.
-- Last Pull (1088, 64). Follow the north side of the Wattz spur to a dismantling line. This discovery is marked on the offline survey only. Run `lune run tests/breaker` for the aisle and rail clearance. Ranch and salvage crates each use the existing four-scrap reward with a shared 90-second cooldown.
+- Last Pull (1088, 64). Follow the north side of the mainline to a dismantling line. This discovery is marked on the offline survey only. Run `lune run tests/breaker` for the aisle and rail clearance. Ranch and salvage crates each use the existing four-scrap reward with a shared 90-second cooldown.
 
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
