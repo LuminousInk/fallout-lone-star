@@ -135,6 +135,27 @@ return function(root, g, site, entries)
 		if name == "RELAY" then
 			-- Split roof at the scar. The dropped panel remains attached at its high edge.
 			part("Broken cap", cf * F(-11, wall + 2, 0), V(w - 32, 4, d + 2), umber, concrete, true)
+			-- The old shore station still carries its direction finder on the intact roof.
+			local mast = cf * F(-14, height, -12)
+			for i = 0, 3 do
+				part(
+					"Marine aerial",
+					mast * F(0, 8 + 16 * i, 0),
+					V(2.4, 16, 2.4),
+					if i % 2 == 0 then red else chalk,
+					oxide
+				)
+			end
+			for _, s in { -1, 1 } do
+				girder(mast * V(s * 10, 0, 14), mast * V(0, 42, 0), 0.5, dark)
+				part("Signal yardarm", mast * F(0, 42 + s * 9, 0), V(if s == 1 then 21 else 34, 1, 1), enamel, metal)
+				part("Receiver", mast * F(s * 15, 37, 0), V(0.7, 10, 0.7), chalk, metal)
+			end
+			girder(mast * V(0, 0, -18), mast * V(0, 42, 0), 0.5, dark)
+			for i = 0, 7 do
+				local angle = i * math.pi / 4
+				part("Loop antenna", mast * F(0, 64, 0) * A(0, 0, angle) * F(0, 7, 0), V(6.1, 0.85, 0.85), dark, metal)
+			end
 			local run = 25
 			local rise = wall + 3
 			part(
@@ -365,6 +386,18 @@ return function(root, g, site, entries)
 	put("Shale", -114, -52, 25, 0.32)
 	put("Rock", 117, -65, -39, 0.5)
 	put("Brush", 111, -53, 7, 2.2)
+	-- Face the inbound checkpoint and the maintenance trail coming from the west.
+	local function marker(x, z, yaw, text)
+		local cf = F(site.x + x, ground(x, z), site.z + z) * A(0, math.rad(yaw), 0)
+		part("Radio route post", cf * F(0, 4, 0), V(0.8, 10, 0.8), dark, oxide)
+		plate(cf * F(0, 7, 0.7), 22, text)
+		part("Station band", cf * F(0, 4, 0), V(0.95, 1.2, 0.95), red, metal)
+	end
+	marker(-250, 18, 22, "01   RELAY")
+	marker(-146, 12, -76, "BIG EAR   E")
+	marker(358, 109, 0, "RADIO   02")
+	marker(386, -15, -34, "BIG EAR   N")
+	marker(443, -205, -14, "02   PARTS")
 	post.Parent = root
 	return post
 end

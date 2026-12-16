@@ -348,7 +348,9 @@ return function(root, g, site)
 		) + 1
 		for _, s in { -1, 1 } do
 			for _, u in { -1, 1 } do
-				pier(x + s * (w / 2 - 4), z + u * (d / 2 - 4), floor + height, 2, 2)
+				-- Inset the southeast support clear of the diagonal valet approach.
+				local inset = if x < 0 and s == 1 and u == 1 then 17 else 4
+				pier(x + s * (w / 2 - inset), z + u * (d / 2 - 4), floor + height, 2, 2)
 			end
 		end
 		part("Toll roof", F(x, floor + height, z), w, 2, d, jade, steel, true)
@@ -356,7 +358,7 @@ return function(root, g, site)
 		part("Kiosk", F(x, floor + 5, z), w * 0.35, 13, d * 0.57, wine, steel, true)
 		part("Glass", F(x, floor + 11, z), w * 0.37, 5, d * 0.59, ink, steel, true)
 		local sign = part("Route", F(x, floor + height - 1, z + d / 2), w, 5, 1, ink, steel, true)
-		lettering(sign, Enum.NormalId.Back, if x < 0 then "SYNDICATE   â€¢   VALET" else "SHAFT 92", pink)
+		lettering(sign, Enum.NormalId.Back, if x < 0 then "SYNDICATE  /  VALET" else "SHAFT 92  /  KEYS >", pink)
 	end
 	club.Parent = root
 	return club

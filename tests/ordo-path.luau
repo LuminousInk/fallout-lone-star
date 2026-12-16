@@ -1,4 +1,4 @@
--- Exercise the two entrances and the west loading bay using the actual district and spur.
+-- Walk the refinery and check the elevated returns against the assembled sanctuary.
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -93,3 +93,23 @@ path({ 66, -269 }, { 0, -269 }, 4)
 path({ 0, 0 }, { -65, -6 }, 3)
 path({ -65, -6 }, { -65, -84 }, 3)
 print("PASS governor approach, override approach, shift bell aisle and north works")
+
+local counts = {}
+local highest = -math.huge
+for _, part in model:GetDescendants() do
+	if
+		part:IsA("BasePart")
+		and (part.Name == "Crown return" or part.Name == "Choir feed" or part.Name == "Stack inspection ring")
+	then
+		counts[part.Name] = (counts[part.Name] or 0) + 1
+		local p = part.CFrame.Position
+		local half = math.abs(part.CFrame.RightVector.Y) * part.Size.X / 2 + part.Size.Y / 2
+		assert(p.Y - half - sample(p.X, p.Z).Y > 30, "low pipe")
+		highest = math.max(highest, p.Y)
+	end
+end
+assert(
+	counts["Crown return"] == 14 and counts["Choir feed"] == 5 and counts["Stack inspection ring"] == 2,
+	"missing upper works"
+)
+print("PASS elevated return lines, high point", highest)

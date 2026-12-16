@@ -38,9 +38,9 @@ return function(root, g, site)
 	local function at(x, y, z)
 		return V(site.x + x, y, site.z + z)
 	end
-	local function pipe(a, b, d, color)
-		part(
-			"Transfer line",
+	local function pipe(a, b, d, color, name)
+		return part(
+			name or "Transfer line",
 			CFrame.lookAt((a + b) * 0.5, b) * A(0, pi / 2, 0),
 			V((b - a).Magnitude + d * 0.65, d, d),
 			color,
@@ -303,6 +303,47 @@ return function(root, g, site)
 		end
 		drum(foot, "Split lip", h, 2, d + 2, iron, true)
 		drum(foot, "Soot", h + 2, 0.1, d - 2, Color3.fromRGB(23, 21, 19), false)
+	end
+	-- The red and green condensate returns wrap the rear of the accumulator.
+	-- Their high loops break the skyline without obscuring the old enamel sign.
+	for i, data in { { -174, -215, -153, 59, 27, 7, oxide }, { -136, -237, -138, 51, 16, 5, green } } do
+		local x, z, port, rise, inlet, bore, paint = table.unpack(data)
+		local crest = summit + rise
+		local axis = summit + inlet
+		local points = {
+			at(port, summit + 42, -151),
+			at(port, crest - 6, -151),
+			at(port, crest, -157),
+			at(port, crest, -181),
+			at(port, crest - 7, -188),
+			at(port, axis + 6, -188),
+			at(port, axis, -194),
+			at(x, axis, z),
+		}
+		for k = 2, #points do
+			local line = pipe(points[k - 1], points[k], bore, paint, "Crown return")
+			line.Material = if k == 6 or k == 3 then Enum.Material.CorrodedMetal else Enum.Material.Metal
+		end
+		for _, y in { axis + 7, crest - 8 } do
+			drum(F(at(port, y, -188)), "Clamp", -0.75, 1.5, bore + 1.4, iron, false)
+		end
+		local foot = F(at(x, axis, z))
+		drum(foot, "Stack inspection ring", -5, 1.5, if i == 1 then 25 else 21, iron, true, Enum.Material.DiamondPlate)
+		drum(foot, "Soot band", -3.5, 3, if i == 1 then 16.6 else 13.6, oxide, false, Enum.Material.CorrodedMetal)
+	end
+	-- A lower feed from the machine choir roof terminates in the west flue.
+	local roof = ground(-88, -209) + 44
+	local feedY = summit - 18
+	local conduit = {
+		at(-109, roof, -201),
+		at(-109, feedY - 6, -201),
+		at(-115, feedY, -201),
+		at(-194, feedY, -201),
+		at(-203, feedY, -192),
+		at(-203, feedY, -146),
+	}
+	for i = 2, #conduit do
+		pipe(conduit[i - 1], conduit[i], 5, if i == 3 or i == 5 then oxide else ash, "Choir feed")
 	end
 	-- Swept elbow bundles rise across the courtyard into two different cooling banks.
 	for j = 0, 4 do
