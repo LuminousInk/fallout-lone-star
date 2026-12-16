@@ -408,6 +408,13 @@ function Freight.detour(root, slots, g, prompt)
 			table.insert(lanes, { 15, 0 })
 			table.insert(lanes, { -15, 0 })
 		end
+		if site == 1 then
+			-- The market and flyover can occupy both short turnouts. Walk
+			-- farther up the same shoulder, retaining all wheel and foot checks.
+			table.insert(lanes, { -outer, 48 })
+			table.insert(lanes, { outer, 48 })
+			table.insert(lanes, { -outer - 12, 48 })
+		end
 		-- Recheck the surveyed lane first when the freight returns.
 		local first = if site == currentHub and day == currentDay then preferred else 1
 		for i = 1, #lanes do

@@ -149,7 +149,7 @@ local function offer(seat, now)
 	if not sale then
 		sale = button:Clone()
 		sale.Name = "DeliverFreight"
-		sale.Position = UDim2.new(0.07, 0, 0.02, 168)
+		sale.Position = UDim2.new(0.93, -152, 0.02, 216)
 		sale.Activated:Connect(deliver)
 		sale.Parent = exitGui
 	end
@@ -170,7 +170,7 @@ local function installExit()
 	button = Instance.new("TextButton")
 	button.Name = "ExitVehicle"
 	button.Size = UDim2.fromOffset(152, 46)
-	button.Position = UDim2.new(0.07, 0, 0.02, 116)
+	button.Position = UDim2.new(0.93, -152, 0.02, 164)
 	button.BackgroundColor3 = Color3.fromRGB(37, 34, 29)
 	button.BorderSizePixel = 0
 	button.TextColor3 = Color3.fromRGB(255, 211, 138)

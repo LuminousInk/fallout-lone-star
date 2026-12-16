@@ -84,6 +84,15 @@ stale()
 assert(removed == 2 and not active.Pickup, "old prompt cleared new marker")
 refresh(0, 3)
 assert(removed == 3, "marker retained after storm")
+-- Reproduce the occupied short lanes seen in the loaded Last Exit district.
+local originalSample = g.sample
+g.sample = function(_, z)
+	return {}, { Y = 1 }, { Name = if z < 1430 then "Sand" else "Water" }
+end
+local northX, northZ = refresh(1, 2, repair)
+assert(northX and northZ < 1430 and active.Meter.z < northZ - 45, "no approach north of the flyover")
+refresh(0, 3)
+g.sample = originalSample
 local route = require("../cab/Route")
 for hub = 1, 4 do
 	local x, z, radius = Freight.zone(slots, hub)
