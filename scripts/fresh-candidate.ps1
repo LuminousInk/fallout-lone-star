@@ -20,7 +20,7 @@ try {
         'place-map','boneyard','store-slice','ground-fit','salvage-world','district-size','road-profile',
         'field-passes','relay-rim','combat-rules','wilderness-stops','fresh','crew-spawn',
         'crew-rescue','rescue-site','rescue-client','cab-exit-client',
-        'route','field-gear','pulse-crew','pulse-controls','opening-controls','fence-save','first-travel','solo-economy','solo-orders','solo-after-siege',
+        'route','frame-bay','field-gear','pulse-crew','pulse-controls','opening-controls','fence-save','first-travel','solo-economy','solo-orders','solo-after-siege',
         'treatment','paid-treatment','supply-stock',
         'wilderness-map','district-relief','district-staff','district-look','salvage-choice','horde','horde-lanes',
         'siege-hud','siege-briefing','workforce','watch-radio','watch-caption','commerce','commerce-host','checkpoint-host','checkpoint-picker',

@@ -1458,6 +1458,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	garagePrompt = prompt(garage, "Maintenance garage", "Fit fleet kit", function(player)
 		event:FireClient(player, "", true, 2)
 	end, 9)
+	require(parent.FrameBay)(root, town, state, prompt, update, event)
 	event.OnServerEvent:Connect(request)
 	local leave = Players.PlayerRemoving:Connect(function(p)
 		last[p], voters[p] = nil, nil
