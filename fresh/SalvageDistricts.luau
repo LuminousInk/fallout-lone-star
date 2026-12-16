@@ -290,4 +290,54 @@ return function(place, slots, infill)
 	annex(8, 208, 172, -73, repair)
 	annex(9, 182, 119, 126, depot)
 	annex(9, -197, 102, 28, shelter)
+	-- Working edges. Queue these last so a small detail can never
+	-- displace a vehicle or the furniture at an arrival point.
+	annex(1, -207, 125, 43, {
+		{ "Husk", -30, 2, 19 },
+		{ "Tire", -21, 10, -14 },
+		{ "Drum", -25, -11, 20 },
+	})
+	annex(2, 242, 171, -61, {
+		{ "Van", 32, 1, 5 },
+		{ "Footlocker", 17, -8, 89 },
+		{ "Crates", 22, 14, 10 },
+	})
+	annex(3, -283, -255, -19, {
+		{ "Shelving", -18, -16, 0 },
+		{ "AirUnit", -7, -17, 7 },
+		{ "AirUnit", 4, -16, -4 },
+		{ "Toolbox", -10, -10, 31 },
+	})
+	annex(4, -229, -365, 5, {
+		{ "Generator", -19, -16, 86 },
+		{ "Cargo", -4, -16, -7 },
+		{ "Cargo", 7, -17, 3 },
+	})
+	annex(5, 306, 103, 131, {
+		{ "HeaderTank", -21, -22, 92 },
+		{ "Valve", -9, -22, 7 },
+		{ "Drum", -3, -19, 19 },
+		{ "Drum", 2, -20, -8 },
+	})
+	annex(6, -279, -137, 37, {
+		{ "AirUnit", 28, 14, -9 },
+		{ "Shelving", 29, 0, 90 },
+		{ "Crate", 24, -7, 5 },
+	})
+	annex(7, -233, -155, 51, {
+		{ "Taxi", 31, 1, 28 },
+		{ "NewsRack", 19, -8, 24 },
+		{ "Litter", 22, 10, 62 },
+	})
+	annex(8, 208, 172, -73, {
+		{ "Stripped", -31, 1, -11 },
+		{ "Tires", -23, -10, 9 },
+		{ "Tire", -21, 6, 32 },
+		{ "Tire", -24, 9, 8 },
+	})
+	annex(9, -197, 102, 28, {
+		{ "Mail", 19, -8, 92 },
+		{ "Bench", 25, 4, 82 },
+		{ "Bin", 23, 13, -9 },
+	})
 end
