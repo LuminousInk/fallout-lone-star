@@ -10,6 +10,11 @@ local function at(x, z, target)
 	return route.next(data, rb.Vector3.new(x, 0, z), target)
 end
 local home, loop, oil = slots[1], slots[8], slots[5]
+local parking = route.marketArrival(rb.Vector3.new(loop.x, 0, loop.z), loop, true)
+assert(parking and parking.park and parking.x == 1665 and parking.z == 1472, "Last Exit parking")
+assert(not route.marketArrival(rb.Vector3.new(loop.x, 0, loop.z), loop, false), "walking route lost the taxi")
+assert(not route.marketArrival(rb.Vector3.new(1000, 0, 950), loop, true), "premature parking")
+assert(not at(-22, 190, home).lane, "outbound directions on return")
 local goal = { key = "governor", x = oil.x + 56, z = oil.z - 21 }
 local panel = { key = "return", x = 25, z = -56 }
 local function drive(x, z, target)

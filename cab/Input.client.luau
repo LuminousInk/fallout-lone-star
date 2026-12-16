@@ -56,6 +56,20 @@ prompts.PromptHidden:Connect(function(key)
 		clear()
 	end
 end)
+-- The default VehicleSeat keeps reporting axes while a player uses the map
+-- or a desk. Send neutral input until they return to the road.
+local function reading()
+	local gui = player:FindFirstChild("PlayerGui")
+	if not gui then
+		return false
+	end
+	local county = gui:FindFirstChild("CountyMap")
+	local map = county and county:FindFirstChild("SurveyPanel")
+	local ledger = gui:FindFirstChild("CampLedger")
+	local desk = ledger and ledger:FindFirstChild("Panel")
+	local checkpoint = gui:FindFirstChild("Checkpoints")
+	return (map and map.Visible) or (desk and desk.Visible) or (checkpoint and checkpoint.Enabled)
+end
 local elapsed = 0
 run.Heartbeat:Connect(function(dt)
 	elapsed += dt
@@ -69,7 +83,7 @@ run.Heartbeat:Connect(function(dt)
 	if not seat or not seat:IsA("VehicleSeat") or seat.Name ~= "Cab" then
 		return
 	end
-	if input:GetFocusedTextBox() then
+	if input:GetFocusedTextBox() or reading() then
 		steer:FireServer(0, 0)
 	else
 		steer:FireServer(seat.ThrottleFloat, seat.SteerFloat)

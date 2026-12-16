@@ -506,11 +506,15 @@ local function loadCamp(code)
 end
 -- Drive actual input hooks with the same prompt the server updates.
 local shown, hidden, marker = signal(), signal(), nil
+local drive = {}
+function drive:FireServer(gas, turn)
+	self.gas, self.turn = gas, turn
+end
 local services = {
 	RunService = { Heartbeat = signal() },
 	UserInputService = {},
 	Players = { LocalPlayer = host },
-	ReplicatedStorage = { WaitForChild = noop },
+	ReplicatedStorage = { WaitForChild = function() return drive end },
 	ProximityPromptService = { PromptShown = shown, PromptHidden = hidden },
 }
 local ui = table.clone(rb)
@@ -533,6 +537,31 @@ ui.Instance = {
 	end,
 }
 luau.load(fs.readFile("cab/Input.client.luau"), { environment = ui })()
+do
+	local panel = { Visible = false }
+	local county = { FindFirstChild = function()
+		return panel
+	end }
+	local gui = { FindFirstChild = function(_, name)
+		return if name == "CountyMap" then county else nil
+	end }
+	local old = host.FindFirstChild
+	host.FindFirstChild = function()
+		return gui
+	end
+	services.UserInputService.GetFocusedTextBox = noop
+	host.Character.SeatPart = {
+		Name = "Cab", IsA = function(_, kind) return kind == "VehicleSeat" end,
+		ThrottleFloat = 1, SteerFloat = -1,
+	}
+	for _, visible in { false, true, false } do
+		panel.Visible = visible
+		services.RunService.Heartbeat.fire(0.1)
+		local expected = if visible then 0 else 1
+		assert(drive.gas == expected and drive.turn == -expected, "map intercepted vehicle control incorrectly")
+	end
+	host.Character.SeatPart, host.FindFirstChild = nil, old
+end
 shown.fire(shop)
 assert(not marker, "unrelated prompt showed fence")
 for _, input in { "Touch", "Gamepad", "Keyboard" } do

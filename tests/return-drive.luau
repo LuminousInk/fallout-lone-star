@@ -149,6 +149,14 @@ local origin = V(spawn[2], 0, spawn[3])
 local pickupSize = size
 size = bank.Buggy:GetAttribute("Span") * spawn[5]
 sweep(origin, origin + rb.CFrame.Angles(0, math.rad(spawn[4]), 0).LookVector * 46, true, buggy)
+local departure = origin
+for _, label in { "Clear fence", "Rail crossing", "Container gap" } do
+	local turn = route.next(data, departure, slots[8])
+	assert(turn and turn.lane == label, "missed outbound instruction " .. label)
+	sweep(departure, flat(turn), true, buggy)
+	departure = flat(turn)
+end
+assert(departure.Z > 285 and math.abs(departure.X) < 8, "buggy missed the south opening")
 size = pickupSize
 local arrivals = {}
 local function returnTrip(p)

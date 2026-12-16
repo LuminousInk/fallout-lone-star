@@ -170,18 +170,20 @@ function Pulse.equip(player, enemies, resolve, boost)
 	end
 	local ready = 0
 	local tools = {}
+	local active, issued
 	local function remove()
+		issued = nil
 		for _, tool in tools do
 			tool:Destroy()
 		end
 		table.clear(tools)
 	end
-	local function give(char)
-		local pack = player:WaitForChild("Backpack", 10)
-		if not pack or player.Character ~= char then
+	local function give(char, pack)
+		if not pack or issued == pack or player.Character ~= char then
 			return
 		end
 		remove()
+		issued = pack
 		local function issue(melee)
 			local tool = Instance.new("Tool")
 			table.insert(tools, tool)
@@ -250,10 +252,29 @@ function Pulse.equip(player, enemies, resolve, boost)
 		issue(false)
 		issue(true)
 	end
-	player.CharacterRemoving:Connect(remove)
-	player.CharacterAdded:Connect(give)
+	-- Character and Backpack may arrive in either order. A replacement bag
+	-- needs fresh tools even when the character itself has not changed.
+	local function observe(char)
+		if player.Character == char and active ~= char then
+			remove()
+			active = char
+			give(char, player:FindFirstChildOfClass("Backpack"))
+		end
+	end
+	player.ChildAdded:Connect(function(child)
+		if active and child:IsA("Backpack") and child == player:FindFirstChildOfClass("Backpack") then
+			give(active, child)
+		end
+	end)
+	player.CharacterRemoving:Connect(function(char)
+		if active == char then
+			active = nil
+			remove()
+		end
+	end)
+	player.CharacterAdded:Connect(observe)
 	if player.Character then
-		task.spawn(give, player.Character)
+		observe(player.Character)
 	end
 end
 return Pulse

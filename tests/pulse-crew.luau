@@ -103,9 +103,9 @@ local function defeat(bot)
 	round.resolve(state, false, bot.role)
 end
 local function player(boost)
-	local p = { CharacterAdded = signal(), CharacterRemoving = signal() }
+	local p = { CharacterAdded = signal(), CharacterRemoving = signal(), ChildAdded = signal() }
 	local pack = {}
-	function p:WaitForChild()
+	function p:FindFirstChildOfClass()
 		return pack
 	end
 	pulse.equip(p, enemies, defeat, function()
@@ -258,7 +258,7 @@ a.tool.Parent = nil
 request(a, V(0, 0, 1))
 assert(enemies[near].hp == 2, "unequipped pulse")
 a.tool.Parent = a.Character
-a.CharacterRemoving.fire()
+a.CharacterRemoving.fire(a.Character)
 assert(not a.tool.Parent, "old tool retained after removal")
 request(a, V(0, 0, 1))
 assert(enemies[near].hp == 2, "removed character still active")
@@ -308,7 +308,7 @@ assert(
 	"double payout or lost contact"
 )
 assert(a.sweep.result == "Down" and a.sweep.count == 2 and enemies[third].hp == 2, "sweep finish")
-a.CharacterRemoving.fire()
+a.CharacterRemoving.fire(a.Character)
 assert(not gauntlet.Parent, "glove retained on character removal")
 print("PASS glove sweep, occlusion, stagger, range, effect cap, cooldown, shared rewards and cleanup")
 

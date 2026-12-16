@@ -22,7 +22,9 @@ local pack = rb.Instance.new("Backpack")
 local owner = {
 	CharacterAdded = signal(),
 	CharacterRemoving = signal(),
-	WaitForChild = function()
+	ChildAdded = signal(),
+	FindFirstChildOfClass = function(_, class)
+		assert(class == "Backpack", "unexpected equipment query")
 		return pack
 	end,
 }
@@ -69,9 +71,29 @@ for _ = 1, 2 do
 		end
 		assert(pieces > 1 and pieces <= 7, "gear size")
 	end
-	owner.CharacterRemoving.fire()
+	owner.CharacterRemoving.fire(owner.Character)
 	assert(#pack:GetChildren() == 0, "stale gear")
 end
+
+-- Backpack replication may lag behind the character on a late join, and a
+-- replacement Backpack can arrive after a rescue while the avatar stays.
+pack = nil
+owner.Character = {}
+owner.CharacterAdded.fire(owner.Character)
+owner.ChildAdded.fire(rb.Instance.new("Folder"))
+pack = rb.Instance.new("Backpack")
+owner.ChildAdded.fire(pack)
+assert(#pack:GetChildren() == 2, "late Backpack stranded defender without gear")
+local original = pack
+pack = rb.Instance.new("Backpack")
+owner.ChildAdded.fire(pack)
+assert(#original:GetChildren() == 0 and #pack:GetChildren() == 2, "gear stayed on replaced Backpack")
+local held = pack["Echo Pulse"]
+owner.ChildAdded.fire(pack)
+assert(pack["Echo Pulse"] == held and #pack:GetChildren() == 2, "duplicate notification reset gear")
+owner.CharacterRemoving.fire(owner.Character)
+owner.ChildAdded.fire(pack)
+assert(#pack:GetChildren() == 0, "late Backpack equipped removed character")
 
 local incoming, remove = signal(), signal()
 local scene = rb.Instance.new("Workspace")

@@ -275,6 +275,17 @@ function Route.next(data, p, target)
 			return direct
 		end
 	end
+	-- Leave the gate straight until the rear axle clears the first fence.
+	-- Aim into the gap early. The distant highway node alone gives a
+	-- four-degree bearing that reads as straight into the containers.
+	if math.abs(p.X) <= 29 and p.Z >= 100 and p.Z < 270 and endPoint.x == 0 and endPoint.z >= 320 then
+		if p.Z < 137 and math.abs(p.X) >= 19 then
+			return { x = p.X, z = 146, lane = "Clear fence" }
+		elseif p.Z < 205 then
+			return { x = 0, z = 225, lane = "Rail crossing" }
+		end
+		return { x = 0, z = 295, lane = "Container gap" }
+	end
 	local dx, dz = endPoint.x - x, endPoint.z - z
 	local length = math.sqrt(dx * dx + dz * dz)
 	local lookahead = if miss > 30 ^ 2 then 86 else 320
@@ -287,6 +298,17 @@ end
 -- Reach a shoulder before dismounting, then walk around the turntable.
 local function mark(x, z, title, park)
 	return { x = x, z = z, name = title, park = park }
+end
+-- The job marker can replicate long before the market buildings do.
+-- Stay on the highway to the interchange, then park short of the taxi.
+function Route.marketArrival(p, target, riding)
+	if not riding or not target or target.key ~= "loop" then
+		return nil
+	end
+	if (p.X - target.x) ^ 2 + (p.Z - target.z) ^ 2 <= 100 ^ 2 then
+		return mark(target.x + 45, target.z + 32, "Last Exit parking", true)
+	end
+	return nil
 end
 function Route.arrival(p, riding, trading)
 	local x, z = p.X, p.Z

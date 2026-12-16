@@ -882,8 +882,9 @@ while gui.Parent do
 	end
 	if char and (target or panel.Visible) then
 		local p = char:GetPivot().Position
-		local field = route.job(survey, p, target)
-		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar, target == tradeDesk) else nil
+		local field = if inCar and target and target.key == "loop" then nil else route.job(survey, p, target)
+		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar, target == tradeDesk)
+			else route.marketArrival(p, target, inCar)
 		if panel.Visible then
 			offerRoute(p)
 			trace(p, target, if arrival then Vector3.new(arrival.x, 0, arrival.z) else field)
@@ -907,21 +908,26 @@ while gui.Parent do
 			local turn = if seat and not trackingJob and not arrival then route.next(data, p, target) else nil
 			if turn then
 				dx, dz = turn.x - p.X, turn.z - p.Z
+				if turn.lane then
+					distance = math.round(math.sqrt(dx * dx + dz * dz))
+				end
 			end
 			local dir = directions[math.round(math.atan2(dx, -dz) * 4 / math.pi) % 8 + 1]
 			if seat and (seat:IsA("VehicleSeat") or seat.Name == "Passenger") then
 				local delta = seat.CFrame:VectorToObjectSpace(Vector3.new(dx, 0, dz))
 				local angle = math.deg(math.atan2(delta.X, -delta.Z))
+				local tolerance = if turn and turn.lane then 5 else 12
 				dir = if target == delivery and distance <= delivery.radius
 					then if delivery.storm then "EXIT" else "PARK · DESK"
 					elseif arrival and arrival.park and distance <= 9 then "EXIT"
-					elseif not arrival and distance < 16 then "ARRIVED"
+					elseif not arrival and not (turn and turn.lane) and distance < 16 then "ARRIVED"
 					elseif math.abs(angle) > 145 then "TURN BACK"
-					elseif angle > 12 then "RIGHT"
-					elseif angle < -12 then "LEFT"
+					elseif angle > tolerance then "RIGHT"
+					elseif angle < -tolerance then "LEFT"
 					else "AHEAD"
 			end
-			local title = if arrival
+			local title = if turn and turn.lane then turn.lane
+				elseif arrival
 				then arrival.name
 				elseif target == delivery then (if delivery.storm then "Bypass / " else "Freight · ") .. delivery.name
 				elseif trackingJob then survey:GetAttribute("JobHint_" .. target.key)
