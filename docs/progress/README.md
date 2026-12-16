@@ -2,6 +2,32 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:44 AM Pacific - Roundhouse
+
+Studio solo play on `eb75535`. The original west siding rail top was at 5.38 studs with terrain at 6.71. The rebuilt rail top is 7.29 and the ballast top is 6.99. The terrain stayed in place.
+
+![Transfer bridge with the yard tracks meeting the roundhouse](20261216-0444-yard.jpg)
+
+![Locomotive No. 6 with weathered panels and dark running gear](20261216-0444-engine.jpg)
+
+The new finish uses the existing mesh. Wheel contact and the far sidings still need inspection.
+
+## December 16, 2026 - 4:34–4:39 AM Pacific - First night
+
+Studio solo play on `2d4eec9`. The test used character movement and prompt holds in the yard, Studio transport to and from the market, and client requests for jobs, dispatch, purchase and restore. It did not test driving or menu navigation end to end.
+
+![Wave one approaching the pump from three lanes](20261216-0434-first-wave.jpg)
+
+Three crates paid six scrap. The southwest fence cost three. Letting all three attackers through left 61% hull and one casualty.
+
+![Recovery at the desk with one injured worker](20261216-0435-recovery.jpg)
+
+Reassigning a guard produced one good and three ammo for two scrap. The recovering resident returned to the roster and took the watch.
+
+![Last Exit taxi and first caravan quote under the interchange](20261216-0437-last-exit.jpg)
+
+The taxi relay reopened Last Exit. The dispatch paid nine Caps and a medkit cost six. Saving, spending three scrap on a second fence and restoring recovered the scrap and retained the kit and three Caps. The local code was 103 characters. Online storage was off.
+
 ## December 16, 2026 - 4:19 AM Pacific - Kit at Strawn
 
 ![Kit at rest and waving with her right hand in an offline Blender comparison](20261216-0419-kit-offline.jpg)
