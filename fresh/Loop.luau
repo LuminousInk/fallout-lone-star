@@ -579,7 +579,20 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	end, function(box, location, action, onCycle, id, alternative)
 		local mine = not location or location == "Copper Breaks" or location == "Rust-Maw Mill"
 		local keys = if id and alternative and commerce and commerce.recoverFind then {} else nil
+		local indoor = box:GetAttribute("Indoor")
 		local function collect(amount, player, key)
+			if indoor then
+				local char = player.Character
+				local head = char and char:FindFirstChild("Head")
+				if not head then return false end
+				local delta = key.Parent.Position - head.Position
+				local params = RaycastParams.new()
+				params.FilterType = Enum.RaycastFilterType.Exclude
+				params.FilterDescendantsInstances = { char, box }
+				if delta.Magnitude > 7 or workspace:Raycast(head.Position, delta, params) then
+					return false
+				end
+			end
 			if keys then
 				return commerce.recoverFind(player, id, key == keys[1])
 			end
@@ -595,6 +608,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			if mine and commerce then "Recover ore / 4 scrap" else action or "Recover ore / 4 scrap",
 			claim
 		)
+		if indoor then
+			primary.RequiresLineOfSight = true
+			primary.MaxActivationDistance = 6
+		end
 		if keys then
 			keys[1] = primary
 			local other = prompt(box, location, alternative, claim)

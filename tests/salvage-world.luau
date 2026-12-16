@@ -76,6 +76,7 @@ env.task = {
 }
 env.script = {
 	Parent = {
+		BlockRooms = { furnish = function() end },
 		CountyBlocks = require("../fresh/CountyBlocks"),
 		RecoveryBays = require("../fresh/RecoveryBays"),
 		SalvageRoutes = function() end,

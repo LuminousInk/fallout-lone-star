@@ -1,5 +1,6 @@
 -- One authored survey per server. Only visit a cell after its smooth terrain exists.
 local recoveryBays = require(script.Parent.RecoveryBays)
+local rooms = require(script.Parent.BlockRooms)
 local blocks = require(script.Parent.CountyBlocks)
 local routes = require(script.Parent.SalvageRoutes)
 local districts = require(script.Parent.SalvageDistricts)
@@ -289,12 +290,15 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		return false
 	end
-	local function add(name, x, z, yaw, extra, bay)
-		local source = if blocks.types[name]
+	local function lookup(name)
+		return if blocks.types[name]
 			then buildings and buildings:FindFirstChild(name)
 			elseif campTypes[name] then camps and camps:FindFirstChild(name)
 			elseif legacy[name] then storage.Salvage:FindFirstChild(legacy[name])
 			else bank:FindFirstChild(name)
+	end
+	local function add(name, x, z, yaw, extra, bay)
+		local source = lookup(name)
 		if not source then
 			return false
 		end
@@ -433,6 +437,13 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		table.clear(waiting)
 	end
+	local function register(model)
+		if ready then
+			bindCache(model)
+		else
+			table.insert(waiting, model)
+		end
+	end
 	local deployed = {}
 	local function build(e)
 		if e.bay and deployed[e.bay] then
@@ -544,6 +555,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			hull.CanTouch = false
 			hull.Parent = model
 		end
+		if e.name == "Walkup" or e.name == "Warehouse" then
+			rooms.furnish(model, basis, lookup, register)
+		end
 		model:PivotTo(basis)
 		model.Parent = folder
 		if e.name == "Cookfire" then
@@ -562,11 +576,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			(e.name == "Cookfire" or e.name == "Crates" or e.name == "Toolbox" or e.name == "Cargo")
 			and e.x * e.x + e.z * e.z > 300 * 300
 		then
-			if ready then
-				bindCache(model)
-			else
-				table.insert(waiting, model)
-			end
+			register(model)
 		end
 	end
 	-- A floor can straddle four tiles. Defer its probes until the last
