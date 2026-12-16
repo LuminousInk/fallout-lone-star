@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 8:52 AM Pacific - Workshop grip
+
+Local Studio on `510b0f5`. The client staged sorting, press and packing cues, then paused the walking clip between the press and packing table for these close-ups. The crate rests on both hands in this pose. The hardhat worker still looks more stylized than the nearby residents.
+
+| Side | Front |
+|---|---|
+| ![Side view of the parcel and forearms](20261216-0852-carry-side.jpg) | ![Front view of the worker supporting the load](20261216-0852-carry-front.jpg) |
+
 ## December 16, 2026 - 8:39 AM Pacific - Route 5
 
 Staged solo Studio views. The cab on `95a7fb2` faces the oilfield along Route 5. On `37126a5` the guideposts stop under the lettering. The two road-level views show separate approaches to the fork. Storm visibility remains open.
