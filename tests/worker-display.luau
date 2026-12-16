@@ -72,8 +72,9 @@ local env = {
 			WorkerMesh = build,
 			MedicStock = "medical",
 			CourierStock = "courier",
+			MechanicStock = "mechanic",
 			WorkshopMesh = function(data)
-				assert(data == "medical" or data == "courier", "greeting data")
+				assert(data == "medical" or data == "courier" or data == "mechanic", "greeting data")
 				local mesh = build(if data == "medical" then "female" else "male")
 				mesh.greetingSeconds = 2.4
 				return mesh
@@ -233,6 +234,42 @@ for id = 1, 7 do
 	assert(not r.workerVisible and freed == 5 + id and limb.LocalTransparencyModifier == 0.32, "buyer cleanup")
 end
 print("PASS visiting buyer eligibility, greeting, sponsor removal and fallback")
+fail, attrs.WorkerSkin, attrs.FleetKit = false, "MechanicStock", 0
+tick(26)
+assert(not r.display, "mechanic skin assigned to a buyer")
+r.role = "Mechanic"
+for _, kit in { false, "1", -1, 1.5, 4 } do
+	attrs.FleetKit = kit
+	tick(26)
+	assert(not r.display, "invalid fleet kit")
+end
+attrs.FleetKit = 0
+tick(27)
+tick(27.1)
+assert(r.workerVisible and playTime == 0, "stock garage greeting")
+local built = builds
+for kit = 1, 3 do
+	local now = 27 + 3 * kit
+	tick(now)
+	assert(not playTime, "repeated garage greeting")
+	attrs.FleetKit = kit
+	tick(now + 0.1)
+	assert(playTime == 0 and builds == built, "kit swap failed to gesture in place")
+	tick(now + 0.3)
+	assert(math.abs(playTime - 0.2) < 0.001, "kit gesture restarted")
+end
+playerRoot.Position = (home * F.new(0, 0, 21)).Position
+attrs.FleetKit = 0
+tick(40)
+assert(not playTime, "distant swap triggered gesture")
+attrs.FleetKit = nil
+tick(41)
+assert(not r.workerVisible and limb.LocalTransparencyModifier == 0.32, "missing kit fallback")
+attrs.FleetKit, fail = 1, true
+tick(42)
+tick(42.1)
+assert(not r.display and limb.LocalTransparencyModifier == 0.32, "mechanic device fallback")
+print("PASS garage greeting, nearby kit swaps, kit validation and fallback")
 local post = rb.Instance.new("Model")
 local nodes = { F.new(-37.55, 8, 86.1), F.new(-35.2, 8, 85.55), F.new(-35.2, 8, 77.15) }
 for i, cf in nodes do

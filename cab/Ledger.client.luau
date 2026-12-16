@@ -894,15 +894,19 @@ local function kitButton(index)
 		end
 		return if active == 0 and index == 1 then "engine" else "fitKit", caption
 	end
+	-- Keep the terms shown on this button until the next visible refresh.
+	local shownKit, shownCost, shownAction
+	local function buy()
+		event:FireServer(shownAction, if shownAction == "engine" then nil else index, shownKit, shownCost)
+	end
 	return {
 		function()
-			return (quote())
+			return if shownAction and shownAction == quote() then buy else nil
 		end,
+		nil,
 		function()
-			return if index == 1 and get("engine") == 0 then nil else index
-		end,
-		function()
-			local _, caption = quote()
+			local action, caption = quote()
+			shownAction, shownKit, shownCost = action, get("engine"), kitCost()
 			return caption
 		end,
 	}
@@ -915,8 +919,23 @@ row(2, function()
 	local discount = if get("webbPlan") == 2 then " · Webb parts" else ""
 	return "Fleet · " .. kits[get("engine")] .. " fitted" .. discount .. lock
 end, function()
-	local base =
-		"Base speeds · Engine 51 (+12% caravan speed), Hauler 40 (2 goods for double payout), Suspension 45 (rough ground)."
+	local goods = get("goods")
+	local tip
+	if get("freight") > 0 then
+		tip = "Current payout is locked. Change kits after delivery."
+	elseif get("active") > 0 then
+		tip = "Garage reopens after the siege."
+	elseif goods >= 2 then
+		tip = if get("engine") == 2 then "Hauler fitted" else "Hauler for " .. kitCost() .. " caps"
+		tip ..= " · Load 2 goods per pickup. Water and ore stay single loads."
+	elseif get("engine") == 2 then
+		tip = if goods == 1 then "Refine 1 more good" else "Refine 2 goods"
+		tip ..= " for the pickup or carry water or ore."
+	else
+		tip = "Hauler needs 2 goods. Use Engine for faster caravans."
+	end
+	local base = tip
+		.. "\nBase speeds · Engine 51 (+12% caravan speed), Hauler 40, Suspension 45 (less roll, tighter turns on slopes)."
 	local effect = loopEffects[get("loopPlan")]
 	return if effect then base .. "\n" .. effect else base
 end, {

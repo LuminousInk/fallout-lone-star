@@ -6,13 +6,14 @@ from pathlib import Path
 import struct
 import sys
 from PIL import Image
+from workshop_atlas import PROFESSIONS, layout
 
 root = Path(__file__).resolve().parents[1]
 stock = root / "build/rocketbox1216"
 sys.path.insert(0, str(stock / "packages"))
 import zstandard
 
-roster = ["luca_smart","mia_smart","marcus_formal","olivia_smart","Delivery_Male_01"]
+roster = ["luca_smart","mia_smart","marcus_formal","olivia_smart","Delivery_Male_01","Construction_Male_04"]
 vendor = sys.argv[-1] if "--vendor" in sys.argv else None
 source = stock / "Studio/andre_casual.glb"
 notices = stock
@@ -21,13 +22,14 @@ if vendor:
     source = notices / (vendor+".glb")
     stock = notices.parent / vendor
 medic = vendor == "Medical_Female_02"
-profession = {"Medical_Female_02": "MedicStock", "Delivery_Male_01": "CourierStock"}.get(vendor)
+profession = PROFESSIONS[vendor][1] if vendor in PROFESSIONS else None
 if profession:
     source = stock.parents[1] / "rocketbox-professions/Studio" / (vendor + ".glb")
 data = source.read_bytes()
 size, = struct.unpack_from("<I", data, 12)
 doc = json.loads(data[20:20+size])
 atlas = Image.new("RGBA", (512,512))
+tiles = layout(m["name"] for m in doc["materials"])
 for mat in doc["materials"]:
     index = mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]
     image = doc["images"][doc["textures"][index]["source"]]
@@ -46,11 +48,11 @@ for mat in doc["materials"]:
         dust = np.clip(grit + rng.normal(0,.045,grit.shape),0,.6)[:,:,None]
         value = pixels.mean(2,keepdims=True)
         cloth = pixels*.61 + value*.39
-        cloth *= np.array([[1,.96,.85],[.83,.84,.72],[1,.91,.77],[.88,.96,.86],[.96,.89,.74]])[roster.index(vendor)]
+        cloth *= np.array([[1,.96,.85],[.83,.84,.72],[1,.91,.77],[.88,.96,.86],[.96,.89,.74],[.92,.87,.78]])[roster.index(vendor)]
         tile = Image.fromarray(np.clip(cloth*(1-dust)+dust*[128,96,66],0,255).astype("uint8"))
     kind = mat["name"].split("_")[-1]
-    width = 256 if medic or len(doc["materials"]) == 3 and kind != "body" else 512
-    atlas.paste(tile.resize((width,256), Image.Resampling.LANCZOS), (256*(kind in ("opacity","stetoskop")),256*(kind in ("body","stetoskop"))))
+    x, y, width = tiles[kind]
+    atlas.paste(tile.resize((width,256), Image.Resampling.LANCZOS), (x, y))
 atlas.save(stock/"atlas.png")
 rgba = atlas.tobytes()
 compressed = zstandard.ZstdCompressor(level=12).compress(rgba)

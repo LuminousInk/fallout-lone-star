@@ -802,7 +802,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 	local consign = { waterRun = 2, waterLoad = 2, oreRun = 3, oreLoad = 3 }
-	local function request(player, action, index)
+	local function request(player, action, index, quotedKit, quotedCost)
 		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
 			return
 		end
@@ -846,6 +846,14 @@ return function(root, g, slots, state, prompt, update, roads)
 		then
 			tell("Visit the desk at Strawn  /  E -41  N -74")
 			return
+		end
+		-- Both the bench and the desk share one fleet. An old quote must
+		-- never turn a second installation into an unrequested paid swap.
+		if action == "engine" or action == "fitKit" then
+			if quotedKit ~= town.engine or quotedCost ~= E.kitCost(town) then
+				tell("Fleet changed / Review the new kit and price")
+				return
+			end
 		end
 		if placement then
 			local dest = E.destination(town, action, index)

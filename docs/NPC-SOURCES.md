@@ -84,3 +84,7 @@ Run the profession conversion above and prepare the extra civilian set with `scr
 ### Visiting buyer
 
 Use the visiting medic build steps with `--vendor Delivery_Male_01`. The Luca smart outfit rig supplies Idle and Talk. The delivery character retains its original face and weights with a weathered shirt and trousers. The bake checks all 80 bind positions. Ship both notices in CourierStock. The seven sponsor names and colors come from the camp roster.
+
+### Maintenance garage
+
+Follow the medic pipeline with `--vendor Construction_Male_04`. The mechanic keeps the original helmet and tools on separate regions of the atlas. The body uses a weathered finish. The Luca smart outfit rig supplies the two motion clips. Keep both notices in MechanicStock. Blender and Python share the donor and material layout in `scripts/workshop_atlas.py`.

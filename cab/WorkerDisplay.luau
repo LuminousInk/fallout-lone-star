@@ -74,16 +74,19 @@ local function load(r, record, name)
 end
 
 -- Return to the post's original facing between visits.
-local function attend(r, record, clock)
+local function attend(r, record, clock, kit)
 	local character = game:GetService("Players").LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local offset = root and r.home:PointToObjectSpace(root.Position)
 	local dt = math.min(clock - (record.last or clock), 0.15)
 	record.last = clock
 	record.start = record.start or clock
+	-- Remember distant installs without replaying them on the next visit.
+	local fitted = record.kit ~= nil and record.kit ~= kit
+	record.kit = kit
 	if not offset or offset.Magnitude > 16 then
 		record.visiting = false
-	elseif offset.Magnitude <= 11 and not record.visiting then
+	elseif offset.Magnitude <= 11 and (not record.visiting or fitted) then
 		record.visiting = true
 		record.talk = clock
 	end
@@ -104,11 +107,17 @@ end
 function display.update(r, distance, clock)
 	local record = r.display
 	local name = r.model:GetAttribute("WorkerSkin")
-	local greets = name == "MedicStock" or name == "CourierStock"
+	local greets = name == "MedicStock" or name == "CourierStock" or name == "MechanicStock"
+	local kit
 	if name == "CourierStock" then
 		-- Buyer titles change with the sponsor. Use the stable faction ID.
 		local id = r.model:GetAttribute("BuyerFaction")
 		if type(id) ~= "number" or id % 1 ~= 0 or id < 1 or id > 7 then
+			name = nil
+		end
+	elseif name == "MechanicStock" then
+		kit = r.model:GetAttribute("FleetKit")
+		if r.role ~= "Mechanic" or type(kit) ~= "number" or kit % 1 ~= 0 or kit < 0 or kit > 3 then
 			name = nil
 		end
 	elseif name == "MedicStock" and r.role ~= "Medic" then
@@ -142,7 +151,7 @@ function display.update(r, distance, clock)
 	if record.greets then
 		if
 			clock - (record.last or -1) >= (if distance < 45 then 0.06 else 0.18)
-			and not pcall(attend, r, record, clock)
+			and not pcall(attend, r, record, clock, kit)
 		then
 			retryAt[name] = os.clock() + 60
 			display.release(r)

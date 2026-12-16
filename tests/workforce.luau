@@ -47,6 +47,10 @@ end
 for _, p in require("../fresh/Scenes").home do
 	footprint(table.unpack(p))
 end
+footprint("Bench", -203, -55, 180, 0.87)
+for _, x in { -239, -215, -191 } do
+	reserve("Lift lane", x, -54, 17, 20)
+end
 reserve("Desk", -41, 74, 7, 4)
 reserve("South road", 0, 110, 30, 100)
 reserve("Spawn", -19, 78, 8, 8)
@@ -142,9 +146,9 @@ checkLine()
 local town =
 	{ population = 12, injured = 0, militia = 4, workers = 4, drivers = 4, housing = 12, water = 12, allies = 4527 }
 update(town)
-assert(changes == 35, "full camp count")
+assert(changes == 36, "full camp count")
 update(town)
-assert(changes == 35, "repeated update rebuilt posts")
+assert(changes == 36, "repeated update rebuilt posts")
 -- Check the casualty position with all four alliance stations and a visiting buyer.
 town.drivers, town.injured, town.recovery = 3, 1, 75
 local waiting, visiting = update(town, true, nil, false, 4)
@@ -168,6 +172,19 @@ local function caption(slot)
 	return slot:FindFirstChildWhichIsA("TextLabel", true).Text
 end
 update(town)
+do
+	local mechanic = camp.Mechanic.Scrapper
+	assert(mechanic:HasTag("CampCrew") and mechanic:GetAttribute("PostRole") == "Mechanic", "mechanic role")
+	assert(mechanic:GetAttribute("WorkerSkin") == "MechanicStock" and not mechanic:GetAttribute("WalkFrom"), "mechanic skin or transfer")
+	local placed = changes
+	for i, name in { "Engine", "Hauler", "Suspension", "Stock" } do
+		town.engine = i % 4
+		update(town)
+		assert(mechanic:GetAttribute("FleetKit") == town.engine and caption(camp.Mechanic) == "Mechanic / " .. name, "stale kit")
+		assert(changes == placed and camp.Mechanic.Scrapper == mechanic, "mechanic rebuilt during kit change")
+	end
+	print("PASS grounded garage mechanic, lift access and kit changes")
+end
 local press, worker = camp.Press, camp.Workshop
 local added, removed, updateFrame = {}, {}, nil
 function added:Connect(fn)
@@ -366,7 +383,7 @@ print("PASS permanent stations, shift countdown, stock, completion and restore w
 
 town.turret = 1
 update(town, true)
-assert(#camp:GetChildren() == 33, "full camp missing both guards")
+assert(#camp:GetChildren() == 34, "full camp missing both guards")
 town.goods, town.shift, town.batch = 1, 3, 5
 local colors = {}
 for index, faction in pacts.list do
@@ -387,7 +404,7 @@ for index, faction in pacts.list do
 			and buyer.Scrapper:GetAttribute("WatchName") == nil,
 		"buyer registered as allied watch"
 	)
-	assert(#camp:GetChildren() == 35 and caption(buyer) == title, "expected a single named buyer")
+	assert(#camp:GetChildren() == 36 and caption(buyer) == title, "expected a single named buyer")
 	assert(buyer.Scrapper:HasTag("CampCrew") and not buyer.Scrapper:GetAttribute("WalkFrom"), "visitor consumed worker")
 	local color = tostring(buyer.Scrapper.UpperTorso.Color)
 	assert(not colors[color], "buyer livery repeated")
@@ -398,7 +415,7 @@ for index, faction in pacts.list do
 end
 town.goods, town.shift, town.batch = 0, 0, 0
 local _, departed = update(town, true)
-assert(not departed and #camp:GetChildren() == 33, "buyer outstayed order")
+assert(not departed and #camp:GetChildren() == 34, "buyer outstayed order")
 print("PASS all seven buyers, livery, active camp clearance and departure")
 town.eta = 60
 update(town, true)
@@ -475,7 +492,7 @@ for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do
 	assert(pacts.valid(code), "test coalition unavailable")
 	town.allies = code
 	update(town)
-	assert(#camp:GetChildren() == 29 + pacts.effects(code).robots, "wrong allied delivery count")
+	assert(#camp:GetChildren() == 30 + pacts.effects(code).robots, "wrong allied delivery count")
 	local watched = 0
 	for _, model in camp:GetDescendants() do
 		if model:HasTag("AlliedWatch") then
@@ -532,10 +549,10 @@ for _, item in camp:GetDescendants() do
 	assert(not item:HasTag("AlliedWatch"), "stale watch after wipe")
 end
 print("PASS atomic allied watch identity, buyer exclusion, stable refresh and removal")
-assert(#camp:GetChildren() == 5 and count("Driver") == 0, "injured driver still visible")
+assert(#camp:GetChildren() == 6 and count("Driver") == 0, "injured driver still visible")
 town.injured = 0
 update(town)
-assert(#camp:GetChildren() == 6 and count("Driver") == 1, "recovered driver missing")
+assert(#camp:GetChildren() == 7 and count("Driver") == 1, "recovered driver missing")
 town.drivers, town.injured, town.recovery = 0, 1, 74
 update(town)
 local patient = camp.Recovery.Scrapper

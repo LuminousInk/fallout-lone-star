@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:08 AM Pacific - Garage mechanic
+
+The mechanic stands beside the upgrade bench. His label shows the installed fleet kit and he gestures when it changes nearby. The garage recommends a kit based on available cargo and reports delivery and siege restrictions. A purchase from an outdated quote leaves the shared balance untouched.
+
+![Offline fitting of the mechanic showing overalls, tool belt, hand pose and hard hat](20261216-0308-mechanic.jpg)
+
+Offline render from the exported vertex tracks. Check the bench sightline, controls, vehicle clearance and two-player purchases in Studio.
+
 ## December 16, 2026 - 3:03 AM Pacific - Visiting buyer
 
 The same courier represents whichever faction places today's order. A name and stripe identify the sponsor. The prompt shows cargo and bonus. J or D-pad right opens Trade with the requested cargo selected. Sending goods still needs a separate action.

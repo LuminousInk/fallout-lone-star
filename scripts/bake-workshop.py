@@ -13,20 +13,20 @@ if vendor:
     source = stock.parent / 'rocketbox-extra/Studio' / (vendor+'.glb')
     stock = stock.parent / 'rocketbox-extra' / vendor
     stock.mkdir(exist_ok=True)
-medic = vendor == "Medical_Female_02"
-donors = {"Medical_Female_02": "mia_smart", "Delivery_Male_01": "luca_smart"}
-if vendor in donors:
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from workshop_atlas import PROFESSIONS, layout
+if vendor in PROFESSIONS:
     source = stock.parents[1] / "rocketbox-professions/Studio" / (vendor + ".glb")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(source), disable_bone_shape=True)
 scene = bpy.context.scene
 rig, = [o for o in scene.objects if o.type == "ARMATURE"]
 meshes = [o for o in scene.objects if o.type == "MESH"]
-if vendor in donors:
+if vendor in PROFESSIONS:
     # Same bind positions, different local axes. Keep the profession mesh and
     # its weights, but let the donor armature evaluate its own rotations.
     original = rig
-    donor = stock.parent / "Studio" / (donors[vendor] + ".glb")
+    donor = stock.parent / "Studio" / (PROFESSIONS[vendor][0] + ".glb")
     bpy.ops.import_scene.gltf(filepath=str(donor), disable_bone_shape=True)
     rig, = [o for o in scene.objects if o.type == "ARMATURE" and o != original]
     joints = {b.name: rig.matrix_world @ b.head_local for b in rig.data.bones}
@@ -45,21 +45,19 @@ if vendor in donors:
     print("Matched 80 joints for", vendor)
 rig.animation_data.use_nla = False
 indices, faces = {}, []
-split = any(m.name.endswith('_opacity') for m in bpy.data.materials)
+tiles = layout(m.name for obj in meshes for m in obj.data.materials)
 for i, obj in enumerate(meshes):
     mesh = obj.data
     for tri in mesh.loop_triangles:
         name = mesh.materials[tri.material_index].name
         kind = name.split('_')[-1]
-        assert kind in ('head', 'body', 'opacity', 'stetoskop')
-        hair = kind == 'opacity'
-        width = 256 if medic or split and kind != 'body' else 512
+        x, y, width = tiles[kind]
         face = []
         for loop in tri.loops:
             u, v = mesh.uv_layers.active.data[loop].uv
             # One half of a 512 atlas per material, inset by half a texel.
-            u = (min(1,max(0,u))*(width-1)+.5+256*(hair or kind == 'stetoskop'))/512
-            v = (min(1,max(0,1-v))*255+.5+256*(kind in ("body", "stetoskop")))/512
+            u = (min(1,max(0,u))*(width-1)+.5+x)/512
+            v = (min(1,max(0,1-v))*255+.5+y)/512
             key = (i, mesh.loops[loop].vertex_index, round(65535*u), round(65535*v))
             face.append(indices.setdefault(key, len(indices)))
         assert len(set(face)) == 3

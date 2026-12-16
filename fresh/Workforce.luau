@@ -29,6 +29,9 @@ local roles = {
 local buyerPost = { -47, 74, 90 }
 -- One representative at the desk, with the shared recovery count and timer.
 local recoveryPost = { -42, 80, 165 }
+-- Stand in line with the east maintenance pillar, clear of both lift lanes.
+local mechanicPost = { -203, -51, 180 }
+local kits = { [0] = "Stock", [1] = "Engine", [2] = "Hauler", [3] = "Suspension" }
 local medicPost = { -38, 79, -76 }
 local stations = {
 	{ post = { -41, 88.35, 0 }, name = "Sorting", stage = "Sorting", key = "NewsRack", scale = 0.77 },
@@ -185,6 +188,9 @@ return function(root, g, sites, layout, register)
 			stripe.Parent = labels[post]
 		elseif post == leadDriver then
 			model:SetAttribute("WorkerSkin", "DriverFarmer")
+		elseif post == mechanicPost then
+			model:SetAttribute("WorkerSkin", "MechanicStock")
+			labels[post].Parent.Size = UDim2.fromOffset(176, 20)
 		elseif post == medicPost then
 			model:SetAttribute("WorkerSkin", "MedicStock")
 			labels[post].Parent.Size = UDim2.fromOffset(98, 20)
@@ -236,7 +242,15 @@ return function(root, g, sites, layout, register)
 		end
 	end
 
+	-- Shop staff are permanent and do not occupy a resident assignment.
+	set(mechanicPost, "Mechanic", "Scrapper", 0.96, "upright", rgb(146, 109, 65), "Mechanic / Stock")
+	local mechanic = active[mechanicPost].Scrapper
 	local function update(town, relief, stage, paused, visitor, returningToPost, transferFrom, patching)
+		local kit = town.engine or 0
+		if mechanic:GetAttribute("FleetKit") ~= kit then
+			mechanic:SetAttribute("FleetKit", kit)
+			labels[mechanicPost].Text = "Mechanic / " .. kits[kit]
+		end
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
 		-- Between the two ledger clicks remember where a released worker was.
