@@ -101,6 +101,19 @@ pulse.fire(0.1)
 assert(not close(initial.Head.CFrame, original(initial, "Head")), "missed existing crew")
 remove.fire(initial)
 assert(not pulse.fire, "idle connection")
+local late = actor("Evacuee 2")
+late:SetAttribute("DistrictRole", nil)
+add.fire(late)
+pulse.fire(0.1)
+late:SetAttribute("DistrictRole", "Evacuee 2")
+late.WorldPivot = F.new()
+pulse.fire(0.6)
+assert(not appearances[late], "loaded from a temporary origin")
+late.WorldPivot = base
+pulse.fire(0.6)
+assert(appearances[late] and appearances[late].stock == "VendorStock3", "late civilian never loaded")
+remove.fire(late)
+assert(not pulse.fire, "streamed actor retained a heartbeat")
 local civilians = {
 	Traveler = "VendorStock1", Arrival = "VendorStock2",
 	["Evacuee 1"] = "VendorStock4", ["Evacuee 2"] = "VendorStock3",

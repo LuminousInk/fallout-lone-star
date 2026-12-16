@@ -813,7 +813,15 @@ return function(root, g, site)
 		local rack = base * F(48, 0, z)
 		box("Workbench", rack * F(0, 2, 0), 5, 4, 13, olive, true, weather)
 		box("Bench top", rack * F(0, 4.15, 0), 5.6, 0.3, 14, ash, true, ribbed)
-		box("Light arm", rack * F(-1.5, 12, 0), 15, 0.75, 1.6, iron, false)
+		-- Cantilever the work lights off the rear of the bench. The log
+		-- desk's longer arm also lights the families waiting on the apron.
+		local east = z == -9
+		box("Lamp upright", rack * F(2.4, 8, 0), 0.55, 8.5, 0.65, iron, false)
+		box("Light arm", rack * F(if east then -8 else -1.5, 12, 0), if east then 28 else 15, 0.75, 1.6, iron, false)
+		if east then
+			span("Lamp brace", V(50.4, 8, z), V(40, 12, z), 0.42, 0.5, iron, false)
+			taskLight(rack * F(-16.3, 11.48, 0), Color3.fromRGB(255, 211, 158))
+		end
 		taskLight(rack * F(-2, 11.48, 0) * A(0, pi / 2, 0), Color3.fromRGB(182, 215, 239))
 	end
 	for _, v in

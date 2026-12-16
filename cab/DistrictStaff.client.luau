@@ -62,6 +62,10 @@ local function bind(model)
 		return
 	end
 	local basis = model:GetPivot()
+	local torso = model:FindFirstChild("UpperTorso")
+	if not torso or (torso.CFrame.Position - basis.Position).Magnitude > 10 then
+		return
+	end
 	local joints = {}
 	local function joint(name, fraction)
 		local limb = model:FindFirstChild(name)
@@ -248,6 +252,21 @@ local function step(dt)
 	local visitor = root and human and human.Health > 0 and root.Position
 	local riding = human and human.SeatPart and human.SeatPart:IsA("VehicleSeat")
 	for model, actor in staff do
+		-- Streamed tags may arrive before a role, limb or final world pivot.
+		-- Never animate from an unfinished origin or require a second tag.
+		if actor.pending then
+			if time < actor.pending then
+				continue
+			end
+			actor = bind(model) or { pending = time + 0.5 }
+			staff[model] = actor
+			if actor.pending then
+				continue
+			end
+		elseif not actor.active and (model:GetPivot().Position - actor.basis.Position).Magnitude > 1 then
+			staff[model] = { pending = time }
+			continue
+		end
 		local distance = if camera then (actor.basis.Position - camera.CFrame.Position).Magnitude else math.huge
 		if distance < 140 and model:IsDescendantOf(workspace) then
 			pose(actor, model, time, elapsed, visitor, riding, ledger, distance)
@@ -261,8 +280,8 @@ local function add(model)
 	if staff[model] then
 		return
 	end
-	staff[model] = bind(model)
-	if staff[model] and not pulse then
+	staff[model] = bind(model) or { pending = time }
+	if not pulse then
 		pulse = run.Heartbeat:Connect(step)
 	end
 end
