@@ -2,6 +2,20 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:17 PM Pacific - Short highway bends
+
+Solo Studio, scripted visits to eight highway bends between 690 and 1,210 studs long. The first pass on f598c77 showed three warehouses and three walkups. On a0c47da, five walkups and two warehouses appeared within 170 studs of the surveyed lots. Webb's second bend lost its warehouse. Wattz and the oil road still lacked a main building after switching shoulders. All three need another placement pass. The survey comparison retained all 454 original long-road proposals with an accepting test callback.
+
+### Freight entrance, first and second runs
+
+![First freight pass](20261216-1414-freight-door.jpg)
+![Second freight pass](20261216-1417-freight-door.jpg)
+
+### Brick frontage, first and second runs
+
+![First brick pass](20261216-1414-first-bend.jpg)
+![Second brick pass](20261216-1416-brick-pair.jpg)
+
 ## December 16, 2026 - 2:11 PM Pacific - Sinkhole taxi stand
 
 Solo Studio on ee43c1c. Five of six extra placements streamed at the stand. The stripped shell, two fence sections, safety barrel and salvage toolbox appeared. The proposed second tire was absent. The client reported corroded metal and a brown tint on the taxi, but the original yellow texture still dominates.
