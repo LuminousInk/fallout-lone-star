@@ -2,6 +2,20 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 9:25 AM Pacific - Last Exit convoy
+
+Solo Studio on `fd3b1ef`. A local save supplied a four-driver trip. The player pickup was staged on the approach, then drove 719 studs in 17 seconds under scripted steering. The camera followed the caravan for the wheel and side views. The front passenger tracked the escort. Moving the camera out of range and back restored all four riders. A second checkpoint with two drivers left Imani and Teodoro in the front seats.
+
+| Caravan driver | Player pickup alongside |
+|---|---|
+| ![Hands at the wheel](20261216-0923-wheel.jpg) | ![Weathered trucks, returning crew](20261216-0923-escort.jpg) |
+
+The pickup seats moved down 0.36 studs. The tested avatar cleared the roof by 0.24 studs and the floor by 0.42. On `4ab3165` the first-person camera moved forward for a wider view of the road. The second view recreates the approach from a parked pickup a few studs away.
+
+| Before camera adjustment | After camera adjustment |
+|---|---|
+| ![Dashboard taking up most of the view](20261216-0923-dash.jpg) | ![Clearer sightline to Last Exit](20261216-0925-windshield.jpg) |
+
 ## December 16, 2026 - 9:14 AM Pacific - Four workshop posts
 
 Solo Studio on `9ff4fc4`. A local checkpoint started with six residents and 30 scrap. Three queued batches used 24 scrap for 12 goods and 36 ammo. After moving the camera away for 0.8 seconds and back, all four workers were visible within 0.25 seconds on this client. All three supporting stations showed parcels and none remained after the shift.
