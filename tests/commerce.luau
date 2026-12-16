@@ -256,6 +256,7 @@ local function down()
 end
 ledger.watch({ [bot] = unit }, 1, down)
 assert(unit.hp == 1 and attributes.ammo == 2, "watch and support")
+assert(not attributes.WestWatchAt and not attributes.SouthWatchAt and not attributes.EastWatchAt, "unnamed lane cue")
 ledger.watch({ [bot] = unit }, 1.1, down)
 assert(unit.hp == 1, "watch cooldown")
 ledger.watch({ [bot] = unit }, 10, down)
@@ -389,7 +390,7 @@ for _, order in { 1, 5, 15, 51 } do
 		continue
 	end
 	assert(attributes.goods == 1 and attributes.charges == 3 and attributes.ammo == 0, "duplicate fuel spend")
-	local lane = {}
+	local lane = { name = "East" }
 	local front = { lane = lane, distance = 89, hp = 6, stun = 0 }
 	local close = { lane = lane, distance = 124, hp = 3, stun = 0 }
 	local far = { lane = lane, distance = 149, hp = 3, stun = 0 }
@@ -404,6 +405,7 @@ for _, order in { 1, 5, 15, 51 } do
 		impactCount += 1
 	end)
 	assert(impactCount == 1, "duplicate watch impact")
+	assert(attributes.EastWatchAt == 12345, "nonlethal powered hit missing server-time cue")
 	assert(
 		front.hp == 4 and front.stun == now + 2 and close.stun == front.stun and far.stun == 0 and across.stun == 0,
 		"lane bounds"

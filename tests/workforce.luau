@@ -333,6 +333,13 @@ local function patches(n)
 	end
 	assert(seen == (n or 0), "wrong repair crew count")
 end
+local cueLedger = rb.Instance.new("Folder")
+cueLedger.Name, cueLedger.Parent = "CampLedger", services.ReplicatedStorage
+cueLedger:SetAttribute("active", 3)
+cueLedger:SetAttribute("EastWatchAt", 32.5)
+local guardHome = actors[2].LowerTorso.CFrame
+frame()
+assert(actors[2].LeftUpperArm.LeftUpperArmPost.Transform.UpVector.Z < -0.9, "missing militia signal")
 patches(4)
 env.workspace.CurrentCamera.CFrame = actors[2].UpperTorso.CFrame
 frame()
@@ -340,6 +347,8 @@ assert(not actors[2].LowerTorso:FindFirstChild("ResidentPlate"), "name covered r
 env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
 local brace = actors[2].LeftUpperArm.LeftUpperArmPost
 assert(brace.Transform.UpVector.Z < -0.5, "guard did not brace patch")
+assert(actors[2].LowerTorso.CFrame:FuzzyEq(guardHome, 0.01), "repair interrupted by lane change")
+cueLedger:Destroy()
 patches(2)
 patches()
 frame()
@@ -625,6 +634,39 @@ added.fire(watcher)
 checkWatch(9, 0, false, true)
 checkWatch(nil, 0, false, false)
 checkWatch(20, 0, false, false)
+do
+	local postRoot = watcher.LowerTorso
+	local home = watcher:GetAttribute("PostBasis")
+	local initial = postRoot.CFrame
+	local offset = home:ToObjectSpace(initial)
+	local function checkFacing(expected, listening)
+		for _ = 1, 30 do
+			updateFrame(1 / 30)
+		end
+		local post = postRoot.CFrame * offset:Inverse()
+		assert(post.Position:FuzzyEq(home.Position, 0.001), "watch left its post")
+		assert((-post.LookVector):Dot(expected) > 0.999, "watch faced wrong lane")
+		local arm = watcher.RightUpperArm.RightUpperArmPost.Transform
+		assert((arm.UpVector.Z < -0.6) == listening, "wrong watch signal")
+	end
+	ledger:SetAttribute("active", 5)
+	ledger:SetAttribute("watchLane", 1)
+	checkFacing(-rb.Vector3.xAxis, false)
+	ledger:SetAttribute("SouthWatchAt", 32.2)
+	checkFacing(rb.Vector3.zAxis, true)
+	ledger:SetAttribute("EastWatchAt", 32.6)
+	checkFacing(rb.Vector3.xAxis, true)
+	removed.fire(watcher)
+	assert(postRoot.CFrame:FuzzyEq(initial, 0.001), "stream-out left watch turned")
+	ledger:SetAttribute("EastWatchAt", 29)
+	ledger:SetAttribute("SouthWatchAt", 30)
+	added.fire(watcher)
+	checkFacing(-rb.Vector3.xAxis, false)
+	ledger:SetAttribute("active", 0)
+	checkFacing(-home.LookVector, false)
+	ledger:SetAttribute("watchLane", 0)
+	print("PASS watch priority, emergency override, newest lane, stream cleanup and expiry")
+end
 removed.fire(watcher)
 assert(not updateFrame, "watch callback leak")
 print("PASS watch overrun gesture, combat, streaming, restore and expiry")

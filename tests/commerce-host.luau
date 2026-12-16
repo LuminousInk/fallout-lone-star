@@ -1276,11 +1276,17 @@ do
 	local town = e.new()
 	town.ammo = 12
 	local code = e.codec(town, Round).save(Round.new())
+	local function checkCues(expected)
+		for _, side in { "West", "South", "East" } do
+			assert(attrs[side .. "WatchAt"] == expected[side], side .. " watch cue stale or misdirected")
+		end
+	end
 	local function restoreWatch(watchCode)
 		advance(1)
 		loadCode(partner, watchCode)
 		advance(1)
 		assert(attrs.watchLane == 0 and type(attrs.watchRevision) == "number", "stale watch order")
+		checkCues({})
 	end
 	town.militia = 0
 	restoreWatch(e.codec(town, Round).save(Round.new()))
@@ -1309,7 +1315,9 @@ do
 	update()
 	assert(attrs.watchLane == 2, "opening reset south order")
 	local clock = 0
+	local cues = {}
 	local function check(w, s, east, expected)
+		advance(1)
 		local enemies = {}
 		for side, distance in { West = w, South = s, East = east } do
 			enemies[side] = { hp = 1, distance = distance, lane = { name = side } }
@@ -1322,6 +1330,10 @@ do
 		end)
 		assert(hit == expected, "watch expected " .. tostring(expected) .. " got " .. tostring(hit))
 		assert(attrs.ammo == ammoBefore - (if hit then 1 else 0), "wrong watch cost")
+		if expected then
+			cues[expected] = now
+		end
+		checkCues(cues)
 	end
 	check(91, 154, 113, "South")
 	check(90, 145, 111, "West")
@@ -1347,10 +1359,11 @@ do
 	ledger.won()
 	update()
 	assert(attrs.watchLane == 0, "watch order survived victory")
+	checkCues({})
 	assert(attrs.SouthDamage == hit and attrs.WestStops == 3, "missing post-siege report")
 	restoreWatch(code)
 	assert(attrs.SouthDamage == 0 and attrs.WestStops == 0, "stale lane results after restore")
-	print("PASS shared watch orders, desk range, restore, stale partner, priority, breach override and ammunition")
+	print("PASS shared watch orders, desk range, restore, stale partner, priority, breach override, cues and ammunition")
 end
 
 -- Repairs share the wave clock, even without targets or ammunition.

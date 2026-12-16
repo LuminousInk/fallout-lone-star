@@ -395,7 +395,13 @@ return function(root, g, slots, state, prompt, update, roads)
 			set(key, (event:GetAttribute(key) or 0) + amount)
 		end
 	end
+	local function clearWatchCues()
+		for _, side in lanes do
+			set(side .. "WatchAt", nil)
+		end
+	end
 	local function resetReport()
+		clearWatchCues()
 		for _, side in lanes do
 			set(side .. "Damage", 0)
 			set(side .. "Stops", 0)
@@ -552,6 +558,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		local _, reducedYield = E.previewShift(town, state, bonus, math.max(0, town.workers - 1))
 		set("releaseYield", reducedYield)
 		if state.remaining == 0 and (event:GetAttribute("active") or 0) > 0 then
+			clearWatchCues()
 			orderWatch(0)
 		end
 		set("active", state.remaining)
@@ -940,6 +947,10 @@ return function(root, g, slots, state, prompt, update, roads)
 			set("ammo", town.ammo)
 		end
 		unit.hp = math.max(0, unit.hp - 1 - town.turret - support - (if powered then 1 else 0))
+		-- A time per lane keeps direction and timing in one replicated change.
+		if unit.lane and table.find(lanes, unit.lane.name) then
+			set(unit.lane.name .. "WatchAt", workspace:GetServerTimeNow())
+		end
 		if impact then
 			impact(target, unit.hp == 0, powered)
 		end

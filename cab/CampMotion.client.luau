@@ -54,7 +54,26 @@ local function walk(r, dt)
 	end
 end
 
-local function pose(r, dt, lossAge)
+-- A recent defense overrides the standing order, including emergency
+-- diversions. Use server time so walking into camp cannot replay a call.
+local directions = { -Vector3.xAxis, Vector3.zAxis, Vector3.xAxis }
+local cues = { "WestWatchAt", "SouthWatchAt", "EastWatchAt" }
+local function watchCue(ledger)
+	if not ledger or (ledger:GetAttribute("active") or 0) <= 0 then
+		return nil, 0
+	end
+	local lane, age = ledger:GetAttribute("watchLane"), 1.15
+	local now = workspace:GetServerTimeNow()
+	for i, key in cues do
+		local stamp = ledger:GetAttribute(key)
+		if stamp and now - stamp < age and now >= stamp then
+			lane, age = i, now - stamp
+		end
+	end
+	return directions[lane], math.clamp(math.min(age * 5, (1.15 - age) * 3), 0, 1)
+end
+
+local function pose(r, dt, lossAge, direction, call)
 	local t = clock + r.seed
 	local sway = math.sin(t * 1.25)
 	local scan = math.sin(t * 0.65)
@@ -107,6 +126,29 @@ local function pose(r, dt, lossAge)
 	else
 		scan *= 2.7
 		bendR += 0.28
+	end
+	if (r.faction or r.role == "Militia") and not r.points then
+		local yaw = 0
+		if direction and not r.model:GetAttribute("Patching") then
+			local localDir = r.home:VectorToObjectSpace(direction)
+			yaw = math.atan2(localDir.X, localDir.Z)
+			scan *= 0.16
+			if r.faction then
+				right += call * 0.9
+				bendR += call * 1.75
+			else
+				left += call * 1.33
+			end
+		end
+		if yaw ~= (r.watchYaw or 0) then
+			local prior = r.watchYaw or 0
+			local angle = prior + (yaw - prior) * (1 - math.exp(-9 * dt))
+			if math.abs(angle - yaw) < 0.002 then
+				angle = yaw
+			end
+			r.watchYaw = if angle ~= 0 then angle else nil
+			r.root.CFrame = r.home * turn(0, angle, 0) * r.rest
+		end
 	end
 	local j = r.joints
 	local stride = if r.points then math.sin(r.phase) else 0
@@ -192,6 +234,7 @@ local function update(dt)
 	local ledger = storage:FindFirstChild("CampLedger")
 	local loss = ledger and ledger:GetAttribute("watchLossAt")
 	local lossAge = if loss and (ledger:GetAttribute("active") or 0) == 0 then workspace:GetServerTimeNow() - loss else nil
+	local direction, call = watchCue(ledger)
 	for model, r in crew do
 		if not r.joints then
 			local joints = {}
@@ -240,7 +283,10 @@ local function update(dt)
 			identify(r, camera.CFrame.Position)
 		end
 		if distance <= 180 and not r.workerVisible then
-			pose(r, dt, lossAge)
+			pose(r, dt, lossAge, direction, call)
+		elseif r.watchYaw then
+			r.root.CFrame = r.home * r.rest
+			r.watchYaw = nil
 		end
 	end
 end
@@ -253,7 +299,11 @@ end
 tags:GetInstanceAddedSignal("CampCrew"):Connect(add)
 tags:GetInstanceRemovedSignal("CampCrew"):Connect(function(model)
 	if crew[model] then
-		clearPlate(crew[model])
+		local r = crew[model]
+		if r.watchYaw and r.root.Parent then
+			r.root.CFrame = r.home * r.rest
+		end
+		clearPlate(r)
 		display.release(crew[model])
 	end
 	crew[model] = nil
