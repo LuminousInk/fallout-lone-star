@@ -77,7 +77,9 @@ local function reading()
 	local county = gui:FindFirstChild("CountyMap")
 	local map = county and county:FindFirstChild("SurveyPanel")
 	local checkpoints = gui:FindFirstChild("Checkpoints")
-	return (map and map.Visible) or (checkpoints and checkpoints.Enabled)
+	local ledger = gui:FindFirstChild("CampLedger")
+	local page = ledger and ledger:FindFirstChild("Panel")
+	return (page and page.Visible) or (map and map.Visible) or (checkpoints and checkpoints.Enabled)
 end
 local equipped, watch
 local listeners = {}

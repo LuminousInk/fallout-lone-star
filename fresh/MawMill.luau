@@ -156,6 +156,68 @@ function site.build(root, g, salvage)
 		part("Cutting edge", scoop * F(-4, 3, 0), V(4, 1.5, 13), soot)
 	end
 
+	-- Taper the four faces around the boiler yard. Leave the bottom bay
+	-- open for the tanks and the middle of the crown clear for the ropes.
+	local function node(sx, sz, tier)
+		return V(54 + sx * (21 - 2 * tier), 47 * tier, -28 + sz * (40 - 6 * tier))
+	end
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local foot = node(sx, sz, 0)
+			local bottom = ground(foot.X, foot.Z) - y - 2
+			part("Hoist footing", F(foot.X, (bottom + 5) / 2, foot.Z), V(9, 5 - bottom, 9), iron, true).Material =
+				Enum.Material.Concrete
+			beam("Headframe leg", foot, node(sx, sz, 5), 3.6, soot, true)
+			for tier = 1, 4 do
+				local a = node(sx, sz, tier)
+				local function opposite(level)
+					return if sx == sz then node(-sx, sz, level) else node(sx, -sz, level)
+				end
+				beam("Headframe tie", a, opposite(tier), 2.5, oxide)
+				beam("Headframe brace", a, opposite(tier + 1), 2, iron)
+			end
+		end
+	end
+	for _, side in { -1, 1 } do
+		part("Bearing girder", F(54, 235, -28 + side * 10), V(32, 4, 4), ochre)
+		part("Crown post", F(54 + side * 11, 240, -28), V(4, 13, 24), oxide)
+	end
+	part("Hoist axle", F(54, 245, -28), V(32, 5, 5), soot, false, true)
+	local bed = ground(54, 47) - y - 2
+	part("Winch bed", F(54, (bed + 4) / 2, 47), V(30, 4 - bed, 18), iron, true).Material = Enum.Material.Concrete
+	for _, side in { -1, 1 } do
+		local x = 54 + 6 * side
+		part("Head sheave", F(x, 245, -28), V(4, 22, 22), ochre, false, true)
+		part("Winch drum", F(x, 10, 47), V(10, 12, 12), soot, true, true)
+		for _, offset in { -5, 5 } do
+			part("Drum flange", F(x + offset, 10, 47), V(1.5, 15, 15), oxide, true, true)
+		end
+		beam("Winding rope", V(x, 10, 53), V(x, 249, -18), 1, soot)
+		local h = if side == 1 then 136 else 64
+		beam("Skip rope", V(x, 245, -39), V(x, h, -39), 1, soot)
+		part("Ore skip", F(x, h - 7, -39), V(9, 15, 9), oxide)
+		part("Skip lip", F(x, h, -39), V(10, 2, 10), ochre)
+	end
+
+	-- Unequal stayed jibs reach over the shed and the scrap yard.
+	for _, side in { -1, 1 } do
+		local tier = if side == -1 then 4 else 2
+		local hinge = node(-1, side, tier)
+		local tip = if side == -1 then V(-68, 213, -73) else V(9, 125, 69)
+		local depth = V(0, 9, 0)
+		beam("Jib heel", hinge, hinge + depth, 3, oxide)
+		beam("Crane boom", hinge, tip, 3, ochre)
+		beam("Crane rail", hinge + depth, tip + depth, 2, oxide)
+		for i = 0, 7 do
+			local a, b = hinge:Lerp(tip, i / 8), hinge:Lerp(tip, (i + 1) / 8)
+			beam("Jib diagonal", if i % 2 == 0 then a else a + depth, if i % 2 == 0 then b + depth else b, 1.5, iron)
+		end
+		beam("Jib stay", node(-1, side, tier + 1), tip + depth, 1.2, soot)
+		local block = tip - V(0, if side == -1 then 67 else 49, 0)
+		beam("Crane line", tip + depth, block, 0.9, soot)
+		part("Hook block", F(block), V(5, 7, 5), ochre)
+	end
+
 	local function put(key, x, z, yaw, scale, mode)
 		g.put(model, key, site.x + x, site.z + z, yaw, scale, mode or "solid")
 	end
@@ -168,7 +230,7 @@ function site.build(root, g, salvage)
 	put("Lamp", 54, 6, 165, 0.9)
 	put("Shed", -23, -57, -6, 1.26, "building")
 	local crate = g.put(model, "Cargo", site.x - 41, site.z - 51, 21, 1, "solid")
-	salvage(crate, site.name, "Salvage hoist chain / 4 scrap")
+	salvage(crate, site.name, "Recover ore / 4 scrap")
 	put("Bin", -55, -27, 12, 0.98)
 	put("Bin", -55, -14, 5, 0.92)
 	put("Hulk", -63, 13, 66, 1)

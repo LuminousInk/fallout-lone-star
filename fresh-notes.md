@@ -2,7 +2,21 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-deadweight-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-enterprise-03.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Rust-Maw and camp trade | December 15
+
+[Two offline views](docs/progress/README.md) · [33 headless results](docs/enterprise-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Rust-Maw.** Four turns descend from the rim to the mill. The sampled western rim stands 199.4 studs above the floor. A first pass left the axle below the intended skyline. The hoist now reaches 256 studs above its base. The north landing first cut through the ridge, so the bridge apron ends three studs earlier and the transfer deck sits eleven studs east on a shelf. Final measurements put the deck 33.6 studs above the cut and leave 8.3 studs of pickup clearance in the sweep. The four skips on the new western cable are static.
+
+**Camp.** At Strawn, walk to the ledger at X −41, Z 74. Open it with T, the Desk button or D-pad up. Start with one resident in each job. Add housing and water to recruit. At the workshop, spend two scrap per hand to produce export goods and ammunition. Militia use ammunition during a wave and repair the camp after a win. A breach can put a resident out of work for 75 seconds. The pump shows how many crew members are away.
+
+**Trade.** Unlock a buyer by completing the corresponding job at Last Exit, Wattz, Sinkhole or Dead Letter. Dispatch a staffed caravan at the desk and follow its GPS marker on M. For a larger payout, park a pickup within 44 studs of X −237, Z −40, load from the Trade tab and park at the buyer to sell. Dispatch goods, water in a one-scrap drum if there is spare supply, or ore collected at Copper Breaks or Rust-Maw. The camp has one active shipment. Caps pay for advanced upgrades, treatment kits and siege support.
+
+**Allies and checkpoints.** From day three, with training at ten and the district job cleared, propose a pact at the desk. The crew has 60 seconds to reach a strict majority. Unmodified camp codes stay STR1. STR2 adds the shared roster, freight, orders, upgrades and allies. Only the new build reads STR2. FLS2 region order is unchanged. Codes are portable, range-checked text and can be edited by a trusted host. They are unsuitable for a competitive economy.
+
+The build remains local. The checks used Lune, including simulated players and timers. Studio rendering, real vehicle physics, live host migration and frame rate still need a playtest.
 
 ## Deadweight and the return routes | December 15
 
@@ -14,7 +28,7 @@ The nearest solid part of the site measures 55.1 studs from the road centerline.
 
 **Four district routes.** At San Saba follow the red hem and nine limestone flagstones around the chapel pier. The greatest sampled step was 0.274 studs in either direction. Dock 03 at Wattz now has its own ramp to parking in place of a 7.18-stud drop. Webb's job boards direct the player via the runway to avoid the engine cowling. At the Comanches garages the vehicle controller now samples the floor and approach plates. The Bay 03 crate moved out of the backing turn and two existing signs point toward Strawn.
 
-**Before starting a siege.** The four-player wave 50 simulation recorded its first breach at 29 seconds. In a separate route survey I summed horizontal distances between successive county GPS points from each district center to Strawn. At the pickup's target speed of 45 studs per second, without allowing for acceleration, stops or slower turns, the shortest estimate was 50.3 seconds from the Comanches and the longest was 241.2 from Phantom. San Saba took 85.9 by this estimate, Wattz 164.0, Webb 198.3, Perdido 107.9 and Shaft 92 144.5. Rail dispatch is a separate option at Perdido. Actual driving times still need measurement. The next task is to show the starter how many teammates are still away.
+**Before starting a siege.** The four-player wave 50 simulation recorded its first breach at 29 seconds. In a separate route survey I summed horizontal distances between successive county GPS points from each district center to Strawn. At the pickup's target speed of 45 studs per second, without allowing for acceleration, stops or slower turns, the shortest estimate was 50.3 seconds from the Comanches and the longest was 241.2 from Phantom. San Saba took 85.9 by this estimate, Wattz 164.0, Webb 198.3, Perdido 107.9 and Shaft 92 144.5. Rail dispatch is a separate option at Perdido. Actual driving times still need measurement. The subsequent camp update added an away count to the pump.
 
 The disposable build and the previous Buzzard Cut build retained the same nine save keys and read each other's STR1 codes. Live driving, prompt visibility and multiplayer replication remain open.
 

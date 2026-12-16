@@ -7,11 +7,11 @@ local approach = require(script.Parent.Approach)
 local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
 local V = Vector3.new
-return function(root, g, slots)
+return function(root, g, slots, installCommerce, roads)
 	local state = Round.new()
 	local walls = {}
 	local gates = { { -15, 120, 90 }, { 122, -15, 0 }, { -122, 15, 0 }, { 15, 120, 90 } }
-	local workshop, emergency
+	local workshop, emergency, commerce
 	local function patchCost()
 		if state.hull >= 25 or state.remaining > 0 then
 			return nil
@@ -19,6 +19,9 @@ return function(root, g, slots)
 		return math.ceil((25 - state.hull) / 4)
 	end
 	local function update()
+		if commerce then
+			commerce.sync()
+		end
 		if workshop and emergency then
 			-- An emergency patch can save a badly damaged checkpoint. The market
 			-- remains the only way to repair the camp above a quarter hull.
@@ -66,10 +69,21 @@ return function(root, g, slots)
 		state.scrap = math.min(999999, state.scrap + scrap)
 		update()
 	end
+	if installCommerce then
+		commerce = installCommerce(root, g, slots, state, prompt, update, roads)
+	end
+	local function reward(key)
+		return function(amount)
+			if commerce then
+				commerce.clear(key)
+			end
+			grant(amount)
+		end
+	end
 	require(script.Parent.LastExitRun).install(root, slots[8], grant)
-	require(script.Parent.Governor).install(root, g, slots, prompt, grant)
-	require(script.Parent.Roadside).install(root, g, prompt, grant)
-	require(script.Parent.Market).install(root, g, slots[8], prompt, grant, function(cost, amount)
+	require(script.Parent.Governor).install(root, g, slots, prompt, reward("perdido"))
+	require(script.Parent.Roadside).install(root, g, prompt, reward("exchange"))
+	require(script.Parent.Market).install(root, g, slots[8], prompt, reward("loop"), function(cost, amount)
 		if not Round.repair(state, cost, amount) then
 			return false
 		end
@@ -162,9 +176,13 @@ return function(root, g, slots)
 		function()
 			root:SetAttribute("WaveDamage", 0)
 			root:SetAttribute("Horn", "")
+			if commerce then
+				commerce.restored()
+			end
 			rebuild()
 			update()
-		end
+		end,
+		commerce and commerce.codec
 	)
 	local function callClan(hp)
 		local clan = horde.call(queue, hp, clock)
@@ -172,6 +190,12 @@ return function(root, g, slots)
 			root:SetAttribute("Horn", clan)
 			status()
 		end
+	end
+	local function victory()
+		if commerce then
+			commerce.won()
+		end
+		saveWave()
 	end
 	local function defeated(bot)
 		if not enemies[bot] then
@@ -185,7 +209,7 @@ return function(root, g, slots)
 		bot:Destroy()
 		status()
 		if Round.resolve(state, false, role) then
-			saveWave()
+			victory()
 		end
 		update()
 	end
@@ -199,6 +223,9 @@ return function(root, g, slots)
 			return
 		end
 		local damage = 0
+		if commerce then
+			commerce.start()
+		end
 		root:SetAttribute("WaveDamage", 0)
 		root:SetAttribute("Horn", "")
 		running = true
@@ -216,6 +243,9 @@ return function(root, g, slots)
 			end
 			clock += dt
 			deploy()
+			if commerce then
+				commerce.watch(enemies, clock, defeated)
+			end
 			local players, now = Players:GetPlayers(), os.clock()
 			for bot, p in enemies do
 				if state.remaining == 0 then
@@ -233,11 +263,15 @@ return function(root, g, slots)
 				if p.distance < approach.breach then
 					enemies[bot] = nil
 					bot:Destroy()
-					damage += Round.damage(state, p.role)
+					local hit = Round.damage(state, p.role)
+					if commerce then
+						hit = commerce.breach(hit)
+					end
+					damage += hit
 					root:SetAttribute("WaveDamage", damage)
 					status()
-					if Round.resolve(state, true, p.role) then
-						saveWave()
+					if Round.resolve(state, true, p.role, hit) then
+						victory()
 					end
 					update()
 				else
@@ -267,11 +301,14 @@ return function(root, g, slots)
 		end
 	end
 	defense = prompt(console, "Defense", "Start wave", wave, 6)
+	if commerce then
+		commerce.trackPump(defense)
+	end
 
 	update()
 	return function(player)
 		joinCamp(player)
-		pulse.equip(player, enemies, defeated)
+		pulse.equip(player, enemies, defeated, commerce and commerce.boost)
 		local playerGui = player:WaitForChild("PlayerGui", 10)
 		if not playerGui or player.Parent ~= Players then
 			return
@@ -306,13 +343,20 @@ return function(root, g, slots)
 		end)
 		gui.Parent = playerGui
 	end, function(box, location, action, onCycle)
+		local mine = not location or location == "Copper Breaks" or location == "Rust-Maw Mill"
+		local function collect(amount)
+			if mine and commerce then
+				commerce.mine()
+			end
+			grant(amount)
+		end
 		prompt(
 			box,
 			location or "Copper Breaks",
-			action or "Recover ore / 4 scrap",
-			salvageClaim(box, grant, 4, 90, onCycle)
+			if mine and commerce then "Recover ore / 4 scrap" else action or "Recover ore / 4 scrap",
+			salvageClaim(box, collect, 4, 90, onCycle)
 		)
 	end, function(zone, site, survey)
-		require(script.Parent.FieldJobs)(zone, site, prompt, grant, survey)
+		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey)
 	end
 end

@@ -95,23 +95,44 @@ assert(paid == 4 and timer and not key.Enabled, "duplicate ore award")
 timer()
 assert(key.Enabled, "reward did not reset")
 local buckets = 0
+local footings, drums, hooks = 0, 0, 0
+local landmarks = { mill.Pivot, mill["Stack lip"], mill["Hoist axle"] }
+assert(mill["Hoist axle"].CFrame.Y > rim + 35, "headframe below rim")
 for _, obj in mill:GetDescendants() do
 	if obj:IsA("BasePart") and obj.Name == "Bucket" then
 		buckets += 1
 		assert(obj.CFrame.Y - height(obj.CFrame.Position) > 8, "bucket buried")
 	elseif obj.Name == "Pier" then
 		assert(obj.CFrame.Y - obj.Size.Z * 0.5 < height(obj.CFrame.Position), "floating pier")
+	elseif obj.Name == "Hoist footing" or obj.Name == "Winch bed" then
+		if obj.Name == "Hoist footing" then
+			footings += 1
+		end
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local corner = obj.CFrame * (obj.Size * V(x, -1, z) / 2)
+				assert(corner.Y < height(corner), "floating " .. obj.Name)
+			end
+		end
+	elseif obj.Name == "Winch drum" then
+		drums += 1
+	elseif obj.Name == "Hook block" then
+		hooks += 1
+		assert(obj.CFrame.Y > height(obj.CFrame.Position) + 25, "crane too low")
+	elseif obj.Name == "Crane boom" then
+		table.insert(landmarks, obj)
 	end
 end
+assert(footings == 4 and drums == 2 and hooks == 2 and #landmarks == 5, "incomplete mill hoist")
 assert(buckets == 12 and mill:FindFirstChild("Slag smoke", true), "incomplete excavator or stack")
 local eye = lip + V(0, height(lip) + 5, 0)
-for _, part in { mill.Pivot, mill["Stack lip"] } do
+for _, part in landmarks do
 	for i = 1, 199 do
 		local q = eye:Lerp(part.CFrame.Position, i / 200)
 		assert(q.Y > height(q), "rim hides " .. part.Name)
 	end
 end
-print("PASS Rust-Maw wheel and chimney above the skyline from the entry bench, trestle feet and shared chain salvage")
+print("PASS entry sightlines to wheel, stack, cranes and headframe, grounded hoist and shared chain salvage")
 
 -- Exercise the shipped crest and crossing with the same terrain grid.
 env.game = place
@@ -128,6 +149,11 @@ local crossing = locations[2].build(root, ground, function(box, location)
 end)
 assert(winch and winch:IsDescendantOf(crossing), "no winch at far end")
 local path, obstacles = {}, {}
+for _, p in mill:GetChildren() do
+	if p:IsA("BasePart") and p.CanCollide then
+		table.insert(obstacles, p)
+	end
+end
 local bottom = math.huge
 for i, model in { junction, crossing } do
 	local bounds = locations[i].bounds
@@ -263,6 +289,11 @@ print(
 -- Walk from the north toe past the winch, then across the transfer ramp.
 local deck, ramp, cue = crossing["Loading floor"], crossing.Ramp, crossing["Winch return"]
 local lipY = deck.CFrame.Y + deck.Size.Y / 2
+for x = -14, 14, 2 do
+	for z = -12, 12, 2 do
+		assert(height(deck.CFrame * V(x, 0, z)) < lipY, "rock through loading floor")
+	end
+end
 local function walk(pos)
 	for _, obj in obstacles do
 		local q = obj.CFrame:PointToObjectSpace(pos + V(0, 3, 0)):Abs() - obj.Size * 0.5
@@ -270,7 +301,7 @@ local function walk(pos)
 	end
 end
 local pathToWinch =
-	{ sample(-5440, -5637), sample(-5446, -5643), sample(-5469, -5643), sample(-5473, -5630), sample(-5474, -5625) }
+	{ sample(-5440, -5635), sample(-5446, -5645), sample(-5462, -5645), sample(-5463, -5630), sample(-5463, -5625) }
 for i = 2, #pathToWinch do
 	local a, b = pathToWinch[i - 1], pathToWinch[i]
 	for j = 0, 20 do
@@ -289,7 +320,7 @@ for j = 0, 28 do
 	walk(endA:Lerp(endB, j / 28))
 	walk(endB + V(0, 0, j * 0.8))
 end
-local view = V(-5474, lipY + 5, -5595)
+local view = V(-5463, lipY + 5, -5595)
 assert(
 	cue.Route.Face == rb.Enum.NormalId.Back and (view - cue.CFrame.Position):Dot(cue.CFrame.LookVector) < 0,
 	"return cue reversed"

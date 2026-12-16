@@ -35,13 +35,13 @@ local salvage: { [string]: number } = { Brute = 2, Wrecker = 2, Colossus = 4, Bu
 function Round.damage(s: State, role: string?)
 	return math.min(s.hull, 18 + (pressure[role or ""] or 0) - 3 * s.barricades)
 end
-function Round.resolve(s: State, breach: boolean, role: string?)
+function Round.resolve(s: State, breach: boolean, role: string?, mitigated: number?)
 	if s.remaining <= 0 then
 		return false
 	end
 	s.remaining -= 1
 	if breach then
-		s.hull -= Round.damage(s, role)
+		s.hull -= mitigated or Round.damage(s, role)
 	else
 		s.scrap = math.min(999999, s.scrap + (salvage[role or ""] or 1))
 	end

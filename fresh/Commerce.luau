@@ -1,0 +1,356 @@
+-- One server ledger, shared by every crew member. The client can request
+-- an action but never supplies prices, positions, vote totals or rewards.
+local parent = script.Parent
+local Players = game:GetService("Players")
+local Pacts = require(parent.Pacts)
+local E = require(parent.Enterprise)(Pacts)
+local Freight = require(parent.TruckFreight)
+local Workforce = require(parent.Workforce)
+local Round = require(parent.Round)
+local Route = require(game:GetService("StarterPlayer").StarterPlayerScripts.Cab.Route)
+
+return function(root, g, slots, state, prompt, update, roads)
+	local town = E.new()
+	local api = { codec = E.codec(town, Round) }
+	local event = Instance.new("RemoteEvent")
+	event.Name = "CampLedger"
+	local team = Workforce(root, g)
+	local display = Freight.install(root, slots)
+	local desk = g.put(root, "Mail", -41, 74, 0, 1.6, "upright")
+	local deskPoint = desk:GetPivot().Position
+	local distances, paths = {}, {}
+	local data = { districts = slots, roads = roads }
+	local function set(k, v)
+		if event:GetAttribute(k) ~= v then
+			event:SetAttribute(k, v)
+		end
+	end
+	for i = 1, 4 do
+		local x, z, r = Freight.zone(slots, i)
+		local path, length = Route.itinerary(data, { x = x, z = z, kind = "wilderness" })
+		assert(path and length > 0, "Missing freight road " .. i)
+		paths[i], distances[i] = path, length
+		set("place" .. i, string.format("E %d  N %d   /   %d studs", x, -z, r))
+		set("buyer" .. i, Vector3.new(x, 0, z))
+	end
+	local function position()
+		if town.eta == 0 then
+			set("caravan", nil)
+			return
+		end
+		local path = paths[town.freight]
+		local progress = 1 - math.abs(1 - 2 * town.eta / town.trip)
+		local at = progress * distances[town.freight]
+		for i = 2, #path do
+			local a, b = path[i - 1], path[i]
+			if b.at >= at then
+				local t = (at - a.at) / math.max(0.001, b.at - a.at)
+				set("caravan", Vector3.new(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t))
+				return
+			end
+		end
+	end
+	local pump
+	local choice, expires, voters = 0, 0, {}
+	local last = {}
+	local known = {}
+	local function clearBallot()
+		choice, expires, voters = 0, 0, {}
+	end
+	local function day()
+		return state.wave + (if state.remaining > 0 then 0 else 1)
+	end
+	local function tally(leaving)
+		local n, count = 0, 0
+		for _, player in Players:GetPlayers() do
+			if player ~= leaving then
+				n += 1
+				if voters[player] then
+					count += 1
+				end
+			end
+		end
+		local needed = math.floor(n / 2) + 1
+		if choice ~= 0 and (os.clock() >= expires or count == 0 or day() < 3) then
+			clearBallot()
+			count = 0
+		end
+		if choice ~= 0 and count >= needed and Pacts.can(town.allies, choice) then
+			town.allies = town.allies * 10 + choice
+			event:FireAllClients(Pacts.list[choice].name .. " allied")
+			clearBallot()
+			count = 0
+		end
+		set("ballot", choice)
+		set("votes", count)
+		set("needed", needed)
+	end
+	local function refreshPump()
+		local away = 0
+		for _, p in Players:GetPlayers() do
+			local c = p.Character
+			local h = c and c:FindFirstChildOfClass("Humanoid")
+			if not h or h.Health <= 0 or (c:GetPivot().Position - deskPoint).Magnitude > 300 then
+				away += 1
+			end
+		end
+		set("away", away)
+		if pump then
+			pump.ObjectText = if away > 0 then "Defense  /  " .. away .. " away" else "Defense"
+		end
+	end
+	local fleet = -1
+	local lastPricing
+	function api.sync()
+		local bonus = Pacts.effects(town.allies)
+		town.robots = bonus.robots
+		for name, value in town do
+			set(name, value)
+		end
+		set("scrap", state.scrap)
+		set("active", state.remaining)
+		set("day", day())
+		-- Stock, ETA and injuries update every second. Reprice only when a
+		-- contract, engine or crew assignment actually changes the quote.
+		local key = town.allies * 1000 + town.drivers * 100 + town.militia * 10 + town.engine
+		if lastPricing ~= key then
+			lastPricing = key
+			for i = 1, 4 do
+				for cargo = 1, 3 do
+					local tag = cargo .. "_" .. i
+					local price, seconds = E.quote(town, distances[i], false, cargo)
+					set("auto" .. tag, price)
+					set("manual" .. tag, E.quote(town, distances[i], true, cargo))
+					if cargo == 1 then
+						set("duration" .. i, seconds)
+					end
+				end
+			end
+		end
+		local mask = 0
+		for i = 1, 4 do
+			if E.unlocked(town, i) then
+				mask += 2 ^ (i - 1)
+			end
+		end
+		set("market", mask)
+		team(town)
+		display(town.truck, town.freight)
+		if fleet ~= town.engine then
+			fleet = town.engine
+			for _, index in { 1, 5 } do
+				local zone = root:FindFirstChild(slots[index].key)
+				if zone then
+					for _, vehicle in zone:GetChildren() do
+						if vehicle.Name == "Pickup" or vehicle.Name == "Buggy" then
+							vehicle:SetAttribute("FleetUpgrade", fleet == 1)
+						end
+					end
+				end
+			end
+		end
+		position()
+	end
+	function api.mine()
+		town.ore = math.min(999, town.ore + 1)
+	end
+	function api.clear(key)
+		for i, faction in Pacts.list do
+			if faction.key == key then
+				E.clear(town, i)
+				known[i] = true
+				return
+			end
+		end
+		if key == "exchange" then
+			E.clear(town, 8)
+			known[8] = true
+		end
+	end
+	function api.restored()
+		clearBallot()
+		tally()
+		-- Physical jobs already finished in this server cannot be collected twice.
+		for i in known do
+			E.clear(town, i)
+		end
+	end
+	function api.trackPump(key)
+		pump = key
+		refreshPump()
+	end
+	local support, wounds, nextWatch = 0, 0, 0
+	function api.start()
+		support, wounds, nextWatch = town.support, 0, 0
+		town.support = 0
+	end
+	function api.won()
+		support = 0
+		E.victory(town, state)
+	end
+	function api.breach(raw)
+		local hit = E.damage(town, raw)
+		wounds += 1
+		if wounds % 2 == 0 or hit >= 20 then
+			E.breach(town, math.ceil(wounds / 2))
+		end
+		return hit
+	end
+	function api.boost()
+		if town.pulse == 0 or town.ammo == 0 then
+			return false
+		end
+		town.ammo -= 1
+		set("ammo", town.ammo)
+		return true
+	end
+	function api.watch(enemies, clock, defeated)
+		if clock < nextWatch then
+			return
+		end
+		nextWatch = clock + 1
+		local allies = Pacts.effects(town.allies)
+		local guards = town.militia + town.turret * 2 + support * 2 + allies.escort
+		if guards == 0 or town.ammo == 0 and support == 0 then
+			return
+		end
+		local target, closest = nil, if town.turret == 1 then 220 else 156
+		for bot, unit in enemies do
+			if unit.hp > 0 and unit.distance < closest then
+				target, closest = bot, unit.distance
+			end
+		end
+		if not target then
+			return
+		end
+		nextWatch = clock + math.max(1.2, 5.7 - 0.65 * guards)
+		if town.ammo > 0 then
+			town.ammo -= 1
+			set("ammo", town.ammo)
+		end
+		local unit = enemies[target]
+		unit.hp = math.max(0, unit.hp - 1 - town.turret - support)
+		if unit.hp == 0 then
+			defeated(target)
+		else
+			target:SetAttribute("Vitality", unit.hp)
+		end
+	end
+	local consign = { waterRun = 2, waterLoad = 2, oreRun = 3, oreLoad = 3 }
+	local function request(player, action, index)
+		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
+			return
+		end
+		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < -1 or index > 7) then
+			return
+		end
+		local now = os.clock()
+		if now - (last[player] or -math.huge) < 0.16 then
+			return
+		end
+		last[player] = now
+		local char = player.Character
+		local h = char and char.Parent and char:FindFirstChildOfClass("Humanoid")
+		if not h or h.Health <= 0 then
+			return
+		end
+		local function tell(text)
+			event:FireClient(player, text)
+		end
+		local cargo = consign[action]
+		if cargo then
+			action = if action:sub(-4) == "Load" then "load" else "dispatch"
+		end
+		local driver = action == "load" or action == "sell" or action == "cancel"
+		if
+			not driver
+			and action ~= "vote"
+			and (h.SeatPart or h.Sit or (char:GetPivot().Position - deskPoint).Magnitude > 16)
+		then
+			tell("Visit the desk at Strawn  /  E -41  N -74")
+			return
+		end
+		if action == "propose" or action == "vote" then
+			if not Pacts.list[index] then
+				return
+			end
+			if action == "propose" then
+				if choice ~= 0 then
+					tell("Vote already open")
+					return
+				end
+				local allowed, reason = Pacts.can(town.allies, index)
+				if not allowed then
+					tell(reason)
+					return
+				end
+				if day() < 3 or town.xp < 7 or not bit32.btest(town.cleared, 2 ^ (index - 1)) then
+					tell("Reach day 3, train to 10 and clear the district")
+					return
+				end
+				choice, expires = index, now + 60
+				event:FireAllClients("Vote at T  /  " .. Pacts.list[index].name)
+			elseif index ~= choice or now >= expires then
+				return
+			end
+			voters[player] = true
+			tally()
+		else
+			local car, zone
+			if driver then
+				car, zone = Freight.near(player, root, slots)
+			end
+			local emergency = action == "support" and state.remaining > 0
+			if emergency and support > 0 then
+				tell("Support already active")
+				return
+			end
+			local ok, msg = E.work(town, state, action, index, distances, car, zone, cargo)
+			if emergency and ok then
+				support, town.support = town.support, 0
+				msg = "Support deployed"
+			end
+			if msg then
+				tell(msg)
+			end
+			if not ok then
+				return
+			end
+		end
+		update()
+	end
+	prompt(desk, "Camp ledger", "Work, trade and allies", function(player)
+		event:FireClient(player, "", true)
+	end, 6)
+	event.OnServerEvent:Connect(request)
+	local leave = Players.PlayerRemoving:Connect(function(p)
+		last[p], voters[p] = nil, nil
+		tally(p)
+		api.sync()
+	end)
+	event.Destroying:Once(function()
+		leave:Disconnect()
+	end)
+	tally()
+	api.sync()
+	event.Parent = game:GetService("ReplicatedStorage")
+	task.spawn(function()
+		while event.Parent and root.Parent do
+			task.wait(1)
+			if not event.Parent or not root.Parent then
+				break
+			end
+			refreshPump()
+			local before = town.allies
+			tally()
+			if town.eta > 0 or town.shift > 0 or town.recovery > 0 or town.allies ~= before then
+				local paid = E.step(town)
+				api.sync()
+				if paid then
+					event:FireAllClients("Caravan home  /  +" .. paid .. " caps")
+				end
+			end
+		end
+	end)
+	return api
+end

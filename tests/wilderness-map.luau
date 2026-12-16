@@ -60,6 +60,9 @@ local services = {
 	} },
 	UserInputService = { InputBegan = signal() },
 	ReplicatedStorage = {
+		FindFirstChild = function(self, key)
+			return self[key]
+		end,
 		WaitForChild = function()
 			return {}
 		end,
@@ -197,7 +200,9 @@ local controls = client:sub(
 	assert(client:find("local status = label(gui", 1, true)) - 1
 )
 local createMap = luau.load(
-	init .. controls .. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job}",
+	init
+		.. controls
+		.. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -209,10 +214,31 @@ local function choose(map, button)
 end
 replicate("recover")
 local driver = createMap()
+driver.flip()
+assert(driver.panel.Visible and not driver.marker.Visible, "map unavailable before commerce")
+local ledger = rb.Instance.new("RemoteEvent")
+services.ReplicatedStorage.CampLedger = ledger
+ledger:SetAttribute("caravan", rb.Vector3.new(-320, 0, 640))
+driver.update()
+assert(driver.marker.Visible and driver.marker.Position == rb.UDim2.fromOffset(290, 325), "late caravan")
+driver.flip()
 driver.pins.selected = slots[2]
 assert(choose(driver, "governor").key == "governor", "lost crate")
 replicate("deliver")
 local passenger = createMap()
+passenger.flip()
+assert(passenger.marker.Visible and passenger.marker.Position == driver.marker.Position, "missing caravan on join")
+ledger:SetAttribute("caravan", rb.Vector3.new(640, 0, -320))
+passenger.update()
+assert(
+	passenger.marker.Position == rb.UDim2.fromOffset(320, 295) and driver.pins.selected.key == "return",
+	"caravan movement"
+)
+ledger:SetAttribute("caravan", nil)
+passenger.update()
+driver.flip()
+assert(not driver.marker.Visible and not passenger.marker.Visible, "stale caravan after return")
+print("PASS moving caravan, delayed commerce, late join and return")
 local drop = choose(passenger, "governor")
 local tracked = driver.pins.selected
 assert(

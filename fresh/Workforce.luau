@@ -1,0 +1,121 @@
+--!nonstrict
+-- The depot's existing shed and water supply serve the first three residents.
+-- The new cabins face west onto the shoulder of the south road.
+local Pacts = require(script.Parent.Pacts)
+local rgb = Color3.fromRGB
+-- Scrappers face local +Z. Guards look down the road, drivers toward the buggy.
+local roles = {
+	{
+		field = "militia",
+		name = "Militia",
+		color = rgb(136, 72, 51),
+		posts = { { 20, 92, -25 }, { -53, 98, 13 }, { 21, 113, -33 }, { -75, 96, -54 } },
+	},
+	{
+		field = "workers",
+		name = "Workshop",
+		color = rgb(186, 142, 71),
+		posts = { { -35, 84, -12 }, { -46, 88, 27 }, { -54, 87, 77 }, { -33, 95, 152 } },
+	},
+	{
+		field = "drivers",
+		name = "Driver",
+		color = rgb(75, 129, 136),
+		posts = { { -32, 109, 75 }, { -32, 116, 128 }, { -36, 112, 48 }, { -33, 121, 146 } },
+	},
+}
+local cabins = { { 31, 82, 90 }, { 34, 103, 90 }, { 36, 124, 90 } }
+local tanks = { { -84, 108, -8 }, { -76, 108, -8 }, { -68, 109, -8 } }
+local robots = { { -48, 97, 135 }, { -58, 98, 214 } }
+-- Order is SPECIAL, independent of the geographical slot order.
+local supplies = {
+	{ "Webb rescue", "Cargo", 0.59 },
+	{ "Phantom rangers", "FireDrum", 0.82 },
+	{ "San Saba", "Crate", 0.82 },
+	{ "Wattz", "Meter", 1.25 },
+	{ "Ordo", "OilBarrel", 0.72 },
+	{ "Comanche", "Tire", 0.72 },
+	{ "Sinkhole", "Drum", 0.96 },
+}
+local deliveries = { { -54, 73, 90 }, { -62, 73, 92 }, { -62, 81, 14 }, { -55, 80, 0 } }
+
+local function tag(model, text, height)
+	local board = Instance.new("BillboardGui")
+	board.Size = UDim2.fromOffset(114, 20)
+	board.MaxDistance = 19
+	board.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = rgb(40, 35, 29)
+	label.BackgroundTransparency = 0.22
+	label.Font = Enum.Font.GothamMedium
+	label.TextColor3 = rgb(255, 226, 166)
+	label.TextSize = 13
+	label.Text = text
+	label.Parent = board
+	board.Parent = model:FindFirstChildWhichIsA("BasePart")
+end
+
+return function(root, g)
+	local camp = Instance.new("Folder")
+	camp.Name = "Workforce"
+	camp.Parent = root
+	local active = {}
+	-- Each post owns its contents, including any separate Ground.put footing.
+	local function set(post, name, key, scale, mode, color)
+		local old = active[post]
+		if old then
+			if old.Name == name then
+				return
+			end
+			old:Destroy()
+			active[post] = nil
+		end
+		if not name then
+			return
+		end
+		local slot = Instance.new("Folder")
+		slot.Name = name
+		local model, _, size = g.put(slot, key, post[1], post[2], post[3], scale, mode)
+		if color then
+			for _, limb in { "UpperTorso", "LeftUpperArm", "RightUpperArm" } do
+				model[limb].Color = color
+			end
+		elseif not mode then
+			tag(model, name, size.Y * 0.5 + 1)
+		end
+		slot.Parent = camp
+		active[post] = slot
+	end
+
+	return function(town)
+		local available = math.max(0, town.population - town.injured)
+		for _, role in roles do
+			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
+			available -= count
+			for i, post in role.posts do
+				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
+			end
+		end
+		for i, post in cabins do
+			set(post, town.housing >= 3 * (i + 1) and "Cabin" or nil, "Shed", 0.86, "building")
+		end
+		for i, post in tanks do
+			set(post, town.water >= 3 * (i + 1) and "Water" or nil, "Cistern", 0.89, "scatter")
+		end
+		local robotCount = town.robots or Pacts.effects(town.allies).robots
+		for i, post in robots do
+			set(post, i <= robotCount and "Sentry" or nil, "Sentry", 1, "upright")
+		end
+		-- Appending a pact must leave earlier deliveries in place.
+		local pacts = tostring(town.allies)
+		for i = 1, #deliveries do
+			local supply = supplies[tonumber(pacts:sub(i, i))]
+			if supply then
+				set(deliveries[i], table.unpack(supply))
+			else
+				set(deliveries[i], nil)
+			end
+		end
+	end
+end

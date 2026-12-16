@@ -49,7 +49,7 @@ function Pulse.attack(bot, state, players, now)
 		end
 	end
 end
-function Pulse.equip(player, enemies, resolve)
+function Pulse.equip(player, enemies, resolve, boost)
 	local ready = 0
 	local active
 	local function give(char)
@@ -107,6 +107,9 @@ function Pulse.equip(player, enemies, resolve)
 			if not Pulse.hit(state, now, distance, true, player) then
 				channel:FireClient(player, "Miss")
 				return
+			end
+			if state.hp > 0 and boost and boost() then
+				state.hp = math.max(0, state.hp - 1)
 			end
 			channel:FireClient(player, if state.hp == 0 then "Down" else "Hit", state.hp)
 			local ring = Instance.new("Part")

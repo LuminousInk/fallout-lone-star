@@ -633,6 +633,25 @@ local function mine(x: number, z: number, original: number): (number, number)
 	local lip = radius + fault * 52 + flake * 24
 	h += crown * (53 * smoothstep(506, 543, lip) + 42 * smoothstep(566, 596, lip) + 15 * fault)
 	local blend = smoothstep(492, 705, radius)
+	-- Jointed sandstone fins on the high, exposed west and north ridges.
+	-- The southeast saddle and the four working benches stay passable.
+	local flank = smoothstep(0.08, 0.55, -(x + 5650) / 660 - (z + 5140) / 860)
+	local ridge = flank * smoothstep(502, 555, radius) * (1 - smoothstep(634, 702, radius))
+	if ridge > 0 then
+		local joint = math.noise(x / 92, z / 69, 5.29) + 0.55 * fault
+		local splinter = math.noise(x / 26, z / 28, 10.7)
+		local seam = joint + 0.24 * splinter
+		local fins = 32 * smoothstep(-0.31, -0.16, seam)
+			+ 49 * smoothstep(0.01, 0.14, seam)
+			+ 40 * smoothstep(0.29, 0.43, seam)
+		h += ridge * (fins + 7 * splinter)
+	end
+	-- Broken ledge lips interrupt the concentric cut on the steep faces.
+	local face = smoothstep(0.29, 0.43, math.min(phase, 1 - phase))
+	if face > 0 and radius > 131 and radius < 489 then
+		local bed = math.noise(x / 19, z / 23, 6.2)
+		h += face * smoothstep(131, 163, radius) * (1 - smoothstep(455, 489, radius)) * (8 * bed + 19 * flake + 10 * fault)
+	end
 	return h + (original - h) * blend, track
 end
 

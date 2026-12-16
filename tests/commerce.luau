@@ -1,0 +1,268 @@
+-- Run from the project root with Lune. Exercise the server callback and timer.
+local rb, fs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+local bible = luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
+local slots = require("../fresh/Slots")(bible)
+local roads = require("../fresh/Plan")(slots).roads
+local Route = require("../cab/Route")
+local Round = require("../fresh/Round")
+local Freight = require("../fresh/TruckFreight")
+local Enterprise = require("../fresh/Enterprise")
+local Pacts = require("../fresh/Pacts")
+local E = Enterprise(Pacts)
+
+local function signal()
+	local s = {}
+	function s:Connect(callback)
+		self.fire = callback
+		return {
+			Disconnect = function()
+				self.fire = nil
+			end,
+		}
+	end
+	s.Once = s.Connect
+	return s
+end
+local crew, attributes = {}, {}
+local players = {
+	PlayerRemoving = signal(),
+	GetPlayers = function()
+		return table.clone(crew)
+	end,
+}
+local event = {
+	OnServerEvent = signal(),
+	Destroying = signal(),
+	GetAttribute = function(_, k)
+		return attributes[k]
+	end,
+	SetAttribute = function(_, k, v)
+		attributes[k] = v
+	end,
+	FireClient = function() end,
+	FireAllClients = function() end,
+}
+local services = {
+	Players = players,
+	ReplicatedStorage = {},
+	StarterPlayer = { StarterPlayerScripts = { Cab = { Route = Route } } },
+}
+local function noop() end
+local modules = {
+	Round = Round,
+	Enterprise = Enterprise,
+	Pacts = Pacts,
+	TruckFreight = {
+		zone = Freight.zone,
+		install = function()
+			return noop
+		end,
+		near = noop,
+	},
+	Workforce = function()
+		return noop
+	end,
+}
+local now, timer = 0, nil
+local function resume()
+	local ok, delay = coroutine.resume(timer)
+	assert(ok, tostring(delay))
+	assert(delay == 1, "Expected one-second ledger tick")
+end
+local function advance(seconds)
+	for _ = 1, seconds or 1 do
+		now += 1
+		resume()
+	end
+end
+local env = {
+	script = { Parent = modules },
+	require = function(m)
+		return assert(m, "missing mock module")
+	end,
+	game = {
+		GetService = function(_, name)
+			return assert(services[name], name)
+		end,
+	},
+	Vector3 = rb.Vector3,
+	Instance = {
+		new = function(class)
+			assert(class == "RemoteEvent", "ledger type")
+			return event
+		end,
+	},
+	os = {
+		clock = function()
+			return now
+		end,
+	},
+	task = {
+		spawn = function(fn)
+			timer = coroutine.create(fn)
+			resume()
+		end,
+		wait = coroutine.yield,
+	},
+}
+local Commerce = luau.load(fs.readFile("fresh/Commerce.luau"), { environment = env })()
+local root = { Parent = {}, FindFirstChild = noop }
+local desk = rb.CFrame.new(-41, 10, 74)
+local function join()
+	local h = { Health = 100 }
+	local char = { Parent = root, frame = desk }
+	function char:GetPivot()
+		return self.frame
+	end
+	function char:FindFirstChildOfClass(kind)
+		assert(kind == "Humanoid", "unexpected class")
+		return h
+	end
+	local p = { Parent = players, Character = char }
+	table.insert(crew, p)
+	return p, h
+end
+local a, h = join()
+local g = {
+	put = function()
+		return {
+			GetPivot = function()
+				return desk
+			end,
+		}
+	end,
+}
+local state = Round.new()
+state.scrap = 20
+local ledger
+ledger = Commerce(root, g, slots, state, noop, function()
+	ledger.sync()
+end, roads)
+assert(event.Parent == services.ReplicatedStorage and event.Name == "CampLedger", "ledger registration")
+local pump = {}
+ledger.trackPump(pump)
+local function away(n)
+	advance()
+	assert(attributes.away == n, "Wrong absent crew count")
+	assert(pump.ObjectText == (if n == 0 then "Defense" else "Defense  /  " .. n .. " away"), "pump attendance")
+end
+away(0)
+local b = join()
+local avatar = b.Character
+b.Character = nil
+away(1)
+b.Character = avatar
+avatar.frame = desk + rb.Vector3.new(301, 0, 0)
+h.Health = 0
+away(2)
+avatar.frame = desk
+away(1)
+h.Health = 100
+away(0)
+
+local request = event.OnServerEvent.fire
+local function send(...)
+	advance()
+	request(...)
+end
+for _, bad in { "1", {}, 1.5, 0 / 0, math.huge, -2, 8 } do
+	send(a, "housing", bad)
+end
+send(a, {})
+send(a, "grant", 1)
+send({ Character = a.Character }, "housing")
+h.Sit = true
+send(a, "housing")
+h.Sit = false
+h.Health = 0
+send(a, "housing")
+h.Health = 100
+a.Character.frame = desk + rb.Vector3.new(17, 0, 0)
+send(a, "housing")
+assert(state.scrap == 20 and attributes.housing == 3, "Invalid desk request accepted")
+a.Character.frame = desk
+send(a, "housing")
+request(a, "water")
+assert(state.scrap == 16 and attributes.housing == 6 and attributes.water == 3, "Desk purchase or cooldown failed")
+
+local x, z = Freight.zone(slots, 1)
+local _, distance = Route.itinerary({ districts = slots, roads = roads }, { kind = "wilderness", x = x, z = z })
+local price, duration = E.quote(E.new(), distance, false)
+assert(attributes.auto1_1 == price and attributes.duration1 == duration and price > 0, "route quote")
+send(a, "refine")
+advance(attributes.shift)
+assert(attributes.goods == 1, "refinery shift")
+send(a, "dispatch", 1)
+assert(attributes.freight == 0 and attributes.goods == 1, "Locked route dispatched")
+ledger.clear("loop")
+send(a, "dispatch", 1, 999999)
+assert(attributes.payout == price and attributes.eta == duration and attributes.goods == 0, "caravan bill")
+advance(math.floor(duration / 2))
+assert((attributes.caravan - attributes.buyer1).Magnitude < 30, "Caravan missed buyer")
+advance(attributes.eta - 1)
+assert(attributes.caps == 0 and attributes.eta == 1, "early payout")
+advance(2)
+assert(attributes.caps == price and attributes.freight == 0 and attributes.caravan == nil, "Return settlement failed")
+
+local balance = attributes.caps
+send(a, "oreRun", 1)
+assert(attributes.freight == 0, "dispatched without ore")
+ledger.mine()
+send(a, "oreRun", 1)
+assert(attributes.ore == 0 and attributes.cargo == 3 and attributes.payout == attributes.auto3_1, "ore quote mismatch")
+advance(attributes.eta)
+assert(attributes.caps == balance + attributes.auto3_1, "mine contract did not pay")
+send(a, "waterRun", 1)
+assert(attributes.freight == 0, "camp water exported")
+send(a, "water")
+send(a, "waterRun", 1)
+assert(attributes.cargo == 2 and attributes.payout == attributes.auto2_1, "drum price")
+advance(attributes.eta)
+state.remaining = 3
+ledger.start()
+local funds = attributes.caps
+send(a, "support")
+send(a, "support")
+assert(attributes.caps == funds - 15 and attributes.support == 0, "emergency support double spend")
+local bot = { SetAttribute = noop }
+local unit = { hp = 3, distance = 78 }
+local kills = 0
+local function down()
+	kills += 1
+end
+ledger.watch({ [bot] = unit }, 1, down)
+assert(unit.hp == 1 and attributes.ammo == 2, "watch and support")
+ledger.watch({ [bot] = unit }, 1.1, down)
+assert(unit.hp == 1, "watch cooldown")
+ledger.watch({ [bot] = unit }, 10, down)
+assert(kills == 1 and unit.hp == 0, "watch resolution")
+state.remaining = 0
+send(a, "propose", 6)
+assert(attributes.ballot == 0, "premature ballot")
+for wave = 1, 3 do
+	state.wave = wave
+	ledger.won()
+end
+send(a, "propose", 1)
+assert(attributes.ballot == 0, "Uncleared faction proposed")
+send(a, "propose", 6)
+send(a, "vote", 6)
+assert(attributes.votes == 1 and attributes.needed == 2 and attributes.allies == 0, "Duplicate vote counted")
+advance(59)
+send(b, "vote", 6)
+assert(attributes.ballot == 0 and attributes.votes == 0 and attributes.allies == 0, "Expired ballot accepted")
+send(a, "propose", 6)
+local c = join()
+local d = join()
+avatar.frame = desk + rb.Vector3.new(500, 0, 0)
+send(b, "vote", 6)
+assert(attributes.votes == 2 and attributes.needed == 3 and attributes.allies == 0, "Late joins missing from majority")
+send(c, "vote", 1)
+assert(attributes.votes == 2, "wrong ballot accepted")
+send(c, "vote", 6)
+assert(attributes.allies == 6 and attributes.ballot == 0 and attributes.votes == 0, "failed majority")
+players.PlayerRemoving.fire(d)
+assert(attributes.needed == 2, "departure threshold")
+event.Destroying.fire()
+assert(not players.PlayerRemoving.fire, "leaked departure handler")
+print("Commerce passed: pump attendance, desk validation, caravan payment and majority vote")

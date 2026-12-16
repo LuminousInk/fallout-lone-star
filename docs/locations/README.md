@@ -2,7 +2,7 @@
 
 [Project](../../README.md) · [Development notes](../../fresh-notes.md)
 
-Roblox Studio playtests, December 15, 2026. The new survey covers the Boneyard and all seven faction locations, including both Webb wrecks. Open a picture for the full frame. The gallery combines several builds, so older angles may differ from the current place. Rust-Maw is reserved and has no built location to photograph.
+Roblox Studio playtests, December 15, 2026. The new survey covers the Boneyard and all seven faction locations, including both Webb wrecks. Open a picture for the full frame. The gallery combines several builds, so older angles may differ from the current place. [Rust-Maw has separate offline previews](../progress/README.md) pending a Studio visit.
 
 [The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Mile 47](#mile-47) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
 

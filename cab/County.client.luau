@@ -3,7 +3,8 @@ local route = require(script.Parent.Route)
 local players = game:GetService("Players")
 local input = game:GetService("UserInputService")
 local player = players.LocalPlayer
-local survey = game:GetService("ReplicatedStorage"):WaitForChild("CountySurvey", 90)
+local storage = game:GetService("ReplicatedStorage")
+local survey = storage:WaitForChild("CountySurvey", 90)
 if not survey then
 	warn("Strawn startup timed out waiting for CountySurvey")
 	return
@@ -64,9 +65,32 @@ local priority = label(panel, 12, 9, 272, 34, heading, paper, true)
 priority.AutoButtonColor = false
 priority.Name = "CrewReturn"
 local close = label(panel, 542, 5, 50, 44, "[X]", amber, true)
+local function xy(x, z)
+	return Vector2.new(300 + x / 32, 305 + z / 32)
+end
+local coral = Color3.fromRGB(255, 134, 105)
+local caravan = rect(panel, 0, 0, 10, 10, coral, 7)
+caravan.Name = "Caravan"
+caravan.AnchorPoint = Vector2.new(0.5, 0.5)
+caravan.Visible = false
+local caravanTag = label(caravan, -35, -23, 80, 20, "CARAVAN", coral, false)
+caravanTag.ZIndex = 7
+local function refreshCaravan()
+	-- Commerce can start after the survey. Sample on open and on each visible map tick.
+	local ledger = storage:FindFirstChild("CampLedger")
+	local point = ledger and ledger:GetAttribute("caravan")
+	caravan.Visible = typeof(point) == "Vector3"
+	if caravan.Visible then
+		local pos = xy(point.X, point.Z)
+		caravan.Position = UDim2.fromOffset(pos.X, pos.Y)
+	end
+end
 local function flip()
 	panel.Visible = not panel.Visible
 	toggle.Visible = not panel.Visible
+	if panel.Visible then
+		refreshCaravan()
+	end
 end
 toggle.Activated:Connect(flip)
 close.Activated:Connect(flip)
@@ -75,9 +99,6 @@ input.InputBegan:Connect(function(key, used)
 		flip()
 	end
 end)
-local function xy(x, z)
-	return Vector2.new(300 + x / 32, 305 + z / 32)
-end
 local function line(a, b, width, color, layer, reuse)
 	local mid = (a + b) / 2
 	local d = b - a
@@ -356,6 +377,9 @@ while gui.Parent do
 	end
 	local target = destinations.selected
 	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
+	if panel.Visible then
+		refreshCaravan()
+	end
 	if char and (target or panel.Visible) then
 		local p = char:GetPivot().Position
 		local field = route.job(survey, p, target)

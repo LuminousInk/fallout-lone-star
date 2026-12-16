@@ -1,0 +1,110 @@
+local E = require("../fresh/Enterprise")(require("../fresh/Pacts"))
+local Round = require("../fresh/Round")
+local state, t = Round.new(), E.new()
+local codec = E.codec(t, Round)
+local distances = { 2800, 4100, 5800, 3050 }
+local function doWork(action, index, car, hub, cargo)
+	return E.work(t, state, action, index, distances, car, hub, cargo)
+end
+local function checkpoint()
+	local code = codec.save(state)
+	local saved = codec.load(code)
+	assert(saved, "rejected own checkpoint: " .. code)
+	local restoreTown, restoreState = E.new(), Round.new()
+	local restoreCodec = E.codec(restoreTown, Round)
+	restoreCodec.restore(restoreState, saved)
+	assert(restoreCodec.save(restoreState) == code, "save round trip")
+	return code
+end
+state.scrap = 62
+local first = checkpoint()
+assert(first == Round.save(state) and first:sub(1, 4) == "STR1", "legacy camp code changed")
+for _, action in { "pulse", "turret", "reactor", "engine", "support", "medkits" } do
+	assert(not doWork(action), "advanced purchase with just scrap")
+end
+assert(not doWork("recruit") and doWork("housing") and not doWork("recruit"), "water required")
+assert(doWork("water") and doWork("recruit") and doWork("workers", 1), "expansion")
+assert(t.workers == 2 and E.free(t) == 0 and not doWork("drivers", 1), "overbooked shift")
+assert(doWork("refine") and not doWork("refine") and not doWork("workers", -1), "overlapping shifts")
+local working = checkpoint()
+assert(working:sub(1, 4) == "STR2", "missing crew")
+for _ = 1, 12 do
+	E.step(t)
+end
+assert(t.goods == 2 and t.ammo == 6 and state.scrap == 49, "shift inventory")
+assert(not doWork("dispatch", 1) and t.goods == 2, "uncleared road")
+for i, k in { 6, 4, 7, 8 } do
+	E.clear(t, k)
+	E.clear(t, k)
+	assert(t.xp == i and E.unlocked(t, i), "hub mask or repeated reward")
+	local caravan, seconds = E.quote(t, distances[i], false)
+	local sale = E.quote(t, distances[i], true)
+	assert(sale > caravan and seconds > 0, "manual premium")
+end
+assert(E.quote(t, distances[3], false) > E.quote(t, distances[1], false), "distance premium")
+assert(doWork("dispatch", 2) and t.goods == 1 and not doWork("drivers", -1), "uncrewed caravan")
+local payout = t.payout
+local away = checkpoint()
+assert(not doWork("load", 2, 1, 0) and not doWork("cancel", 2, 1, 0), "freight double booking")
+for _ = 1, t.trip - 1 do
+	assert(not E.step(t), "premature payment")
+end
+assert(E.step(t) == payout and not E.step(t) and t.caps == payout, "return pays once")
+codec.restore(state, codec.load(away))
+assert(t.eta == t.trip and t.caps == 0 and t.goods == 1, "restore staged caravan")
+for _ = 1, t.trip do
+	E.step(t)
+end
+assert(t.caps == payout and doWork("load", 1, 2, 0), "missing truck")
+checkpoint()
+assert(not doWork("sell", nil, 1, 1) and not doWork("sell", nil, 2, 2), "wrong driver or buyer")
+local manual = t.payout
+assert(doWork("sell", nil, 2, 1) and not doWork("sell", nil, 2, 1) and t.caps == payout + manual, "delivery replay")
+assert(doWork("load", 3, 1, 0, 2) and state.scrap == 48 and t.goods == 0, "spare water filling")
+assert(
+	not doWork("cancel", nil, 1, 2) and doWork("cancel", nil, 1, 0) and state.scrap == 49 and t.goods == 0,
+	"water refund"
+)
+assert(not doWork("dispatch", 1, nil, nil, 3), "fabricated ore")
+t.ore = 1
+assert(doWork("load", 4, 2, 0, 3) and t.ore == 0 and t.cargo == 3, "ore handoff")
+checkpoint()
+assert(doWork("cancel", nil, 2, 0) and t.ore == 1 and t.goods == 0, "ore refund")
+t.caps = 153
+for _, action in { "pulse", "turret", "reactor", "engine", "support", "medkits" } do
+	assert(doWork(action), "paid upgrade refused")
+end
+assert(t.caps == 0 and not doWork("pulse"), "duplicate upgrade")
+local before = E.damage(t, 27)
+E.breach(t, 1)
+assert(t.workers == 1 and t.injured == 1 and E.free(t) == 0, "injury scheduling")
+checkpoint()
+assert(doWork("recover") and t.medkits == 0 and t.recovery == 0, "infirmary")
+E.breach(t, 1)
+for _ = 1, 75 do
+	E.step(t)
+end
+assert(E.free(t) == 1, "recovery")
+t.xp = 7
+E.clear(t, 1)
+E.clear(t, 5)
+t.allies = 15
+assert(E.damage(t, 27) < before, "allied defense")
+state.hull = 65
+E.victory(t, state)
+assert(state.hull == 67, "militia did not repair")
+checkpoint()
+for field, invalid in
+	{ cargo = 3, allies = 14, workers = 4, eta = 1, injured = 1, water = 5, caps = 1000000, ore = 1000 }
+do
+	local was = t[field]
+	t[field] = invalid
+	assert(not codec.load(codec.save(state)), "accepted malformed " .. field)
+	t[field] = was
+end
+assert(not codec.load(working .. "-1") and not codec.load(working:sub(1, -3)) and not codec.load(42), "invalid suffix")
+codec.restore(state, codec.load(first))
+assert(checkpoint() == first and t.population == 3 and t.engine == 0 and t.caps == 0, "legacy reset")
+print(
+	"PASS enterprise: crew limits, stock, four buyers, caravan and truck settlement, injuries, upgrades and STR1/STR2"
+)

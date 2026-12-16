@@ -38,6 +38,10 @@ label.BackgroundTransparency = 1
 local code = control("TextBox", 0, 56, 1, "")
 code.ClearTextOnFocus = false
 code.Font = Enum.Font.Code
+code.TextScaled = true
+local fontLimit = Instance.new("UITextSizeConstraint")
+fontLimit.MaxTextSize = 15
+fontLimit.Parent = code
 local close = control("TextButton", 0, 113, 0.5, "Close")
 local restore = control("TextButton", 0.5, 113, 0.5, "Restore")
 local switch = control("TextButton", 0, 106, 1, "")
@@ -50,7 +54,7 @@ local function selectCode(value, retrying)
 	code.Text = value
 	if retryCode then
 		local other = if retrying then recentCode else retryCode
-		local wave = other:match("^STR1%-%d+%-(%d+)%-")
+		local wave = other:match("^STR[12]%-%d+%-(%d+)%-")
 		switch.Text = (if retrying then "Select latest save" else "Select pre-loss save") .. "  /  Wave " .. wave
 	end
 end

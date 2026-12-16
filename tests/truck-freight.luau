@@ -1,0 +1,187 @@
+-- Run from the project root with Lune. Use the mapped kits and actual slot /
+-- scene data, simulating only the Studio transforms, driver and movement event.
+local rb, fs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+local F, V = rb.CFrame, rb.Vector3.new
+local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
+local now = 1
+local env = table.clone(rb)
+env.game = {
+	GetService = function(_, name)
+		assert(name == "ServerStorage", "Unexpected service")
+		return { Salvage = bank }
+	end,
+}
+env.os = {
+	clock = function()
+		return now
+	end,
+}
+local function load(path)
+	return luau.load(fs.readFile(path .. ".luau"), { environment = env })()
+end
+local freight = load("fresh/TruckFreight")
+local slots = require("../fresh/Slots")(load("src/shared/WorldBibleCatalog"))
+local scenes = require("../fresh/Scenes")
+local cfg = require("../fresh/Plan")(slots)
+local noise = require("../strawn-world/WastelandNoise")
+local function height(x, z)
+	return noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, cfg.pads, cfg.biomes).height
+end
+rb.implementMethod("Model", "GetPivot", function(model)
+	return model.WorldPivot
+end)
+rb.implementMethod("Model", "GetScale", function(model)
+	return model:GetAttribute("TestScale")
+end)
+rb.implementMethod("Model", "ScaleTo", function(model, scale)
+	model:SetAttribute("TestScale", scale)
+	for _, part in model:GetChildren() do
+		part.Size *= scale
+		part.CFrame = part.CFrame.Rotation + part.CFrame.Position * scale
+	end
+end)
+rb.implementMethod("Model", "PivotTo", function(model, frame)
+	local delta = frame * model.WorldPivot:Inverse()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CFrame = delta * part.CFrame
+		end
+	end
+	model.WorldPivot = frame
+end)
+local moved = {}
+rb.implementMethod("VehicleSeat", "GetPropertyChangedSignal", function(seat, key)
+	assert(key == "CFrame", "Cab movement signal")
+	return {
+		Connect = function(_, fn)
+			moved[seat.Parent:GetAttribute("FreightCar")] = fn
+		end,
+	}
+end)
+local root = rb.Instance.new("Folder")
+local cars = {}
+for i, entries in { scenes.home, scenes.oil } do
+	local site = slots[if i == 1 then 1 else 5]
+	local yard = rb.Instance.new("Folder")
+	yard.Name, yard.Parent = site.key, root
+	for _, row in entries do
+		if row[1] ~= "Pickup" then
+			continue
+		end
+		local car = bank.Pickup:Clone()
+		car.WorldPivot = F.new()
+		car:ScaleTo(row[5])
+		local x, z = site.x + row[2], site.z + row[3]
+		car:PivotTo(F.new(x, height(x, z), z) * F.Angles(0, math.rad(row[4]), 0))
+		car.Parent = yard
+		local seat = rb.Instance.new("VehicleSeat")
+		seat.Name, seat.Parent = "Cab", car
+		cars[i] = car
+	end
+end
+local h = rb.Instance.new("Humanoid")
+h.Health = 100
+local driver = { Character = {
+	Parent = root,
+	FindFirstChildOfClass = function()
+		return h
+	end,
+} }
+local show = freight.install(root, slots)
+local function near()
+	return freight.near(driver, root, slots)
+end
+local function drive(seat)
+	h.SeatPart = seat
+	seat.Occupant = h
+end
+drive(cars[1].Cab)
+local index, hub = near()
+assert(index == 1 and hub == 0, "Starting pickup should be in Strawn")
+h.Health = 0
+assert(not near(), "Dead driver")
+h.Health = 100
+cars[1].Cab.Occupant = rb.Instance.new("Humanoid")
+assert(not near(), "Wrong occupant")
+drive(rb.Instance.new("Seat"))
+assert(not near(), "Passenger seat")
+drive(rb.Instance.new("VehicleSeat"))
+assert(not near(), "Unregistered seat")
+drive(cars[1].Cab)
+show(1, 2)
+local cargo = cars[1]["Truck freight"]
+show(1, 2)
+assert(cars[1]["Truck freight"] == cargo and #cargo:GetChildren() == 4, "Duplicate cargo")
+assert(cars[1]:GetAttribute("FreightHub") == 2, "Missing destination")
+local function checkBed(car)
+	for _, crate in car["Truck freight"]:GetChildren() do
+		local part = crate:FindFirstChildWhichIsA("BasePart")
+		assert(
+			part.Anchored and not part.CanQuery and not part.CanTouch and not part.CanCollide,
+			"Cargo interferes with driving"
+		)
+		local offset = car.WorldPivot:PointToObjectSpace(part.CFrame.Position) / car:GetScale()
+		local half = part.Size / (2 * car:GetScale())
+		assert(
+			math.abs(offset.X) + half.X < 3.5 and offset.Z - half.Z > 4 and offset.Z + half.Z < 11.4,
+			"Crate extends outside pickup bed"
+		)
+	end
+end
+checkBed(cars[1])
+-- The three outlying docks should remain directly on a painted lane.
+-- Last Exit is a forecourt. Keep the entire radius north of the high deck.
+local plan = require("../fresh/DistrictPlan")
+plan(require("../fresh/WattzBlocks"), slots[3], cfg.roads)
+plan(require("../fresh/SinkholeBlocks"), slots[7], cfg.roads)
+local function onLane(x, z)
+	for _, road in cfg.roads do
+		local a = V(road.ax, 0, road.az)
+		local span = V(road.bx, 0, road.bz) - a
+		local delta = V(x, 0, z) - a
+		local t = math.clamp(delta:Dot(span) / span:Dot(span), 0, 1)
+		if (delta - span * t).Magnitude < 2 then
+			return true
+		end
+	end
+	return false
+end
+local centers = { { 1665, 1472 }, { 5689, 168 }, { 665, 5674 }, { 2752, 1290 } }
+for id, center in centers do
+	local x, z, r = freight.zone(slots, id)
+	assert(x == center[1] and z == center[2], "Incorrect road target")
+	if id == 1 then
+		assert(z + r < slots[8].z + 72 - 21, "Market overlaps elevated deck")
+	else
+		assert(onLane(x, z), "Delivery center off the surveyed road at hub " .. id)
+	end
+	local y = height(x, z)
+	for _, dir in { V(1, 0, 0), V(0, 0, 1) } do
+		local function slope(d)
+			return math.abs(height(x + dir.X * d, z + dir.Z * d) - height(x - dir.X * d, z - dir.Z * d)) / (2 * d)
+		end
+		assert(slope(7) < 0.5 and slope(3.4) < 0.66, "Cab slope at hub " .. id)
+	end
+	cars[1]:PivotTo(F.new(x + r + 1, y, z))
+	assert(not near(), "Outside trade radius")
+	cars[1]:PivotTo(F.new(x, y, z))
+	moved[1]()
+	assert(not near(), "Truck still moving")
+	now += 1
+	local car, destination = near()
+	assert(car == 1 and destination == id, "Incorrect destination")
+	checkBed(cars[1])
+end
+cars[1]:SetAttribute("RunStart", 1)
+assert(not near(), "Active time trial")
+drive(cars[2].Cab)
+assert(not near(), "Perdido is not a hub")
+cars[2]:PivotTo(cars[1].WorldPivot)
+assert(near() == 2, "Perdido truck identity")
+show(2, 4)
+assert(not cars[1]:FindFirstChild("Truck freight") and not cars[1]:GetAttribute("FreightHub"), "Stale Strawn cargo")
+checkBed(cars[2])
+show(0, 0)
+show(0, 0)
+assert(not cars[2]:FindFirstChild("Truck freight") and not cars[2]:GetAttribute("FreightHub"), "Stale Perdido cargo")
+print("Pickup driver checks, four delivery zones, terrain slopes, kit cargo transfer and cleanup passed")

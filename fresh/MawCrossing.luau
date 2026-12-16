@@ -99,10 +99,10 @@ end
 -- The two uprights bite into the cliff. No posts rise from the haul lane.
 local function loadingCamp(root, g)
 	local sheet = game:GetService("ServerStorage").Salvage.Tin.ScrapSheet
-	local toe = g.required(-5474, -5625)
+	local toe = g.required(-5463, -5625)
 	local y = toe.Y + 0.8
 	local function at(x, h, z)
-		return V(-5474 + x, y + h, -5616 + z)
+		return V(toe.X + x, y + h, toe.Z + 11 + z)
 	end
 	local function panel(name, x, h, z, size, color, solid, material, tin)
 		return part(root, name, F(at(x, h, z)), size, color, solid, material, if tin then sheet else nil)
@@ -165,7 +165,11 @@ function site.build(parent, g, salvage)
 	local south = V(x, ground(-4753) + 5.5, -4775)
 	local north = V(x, ground(-5636) + 9.6, -5609)
 	local function tower(p, outer)
-		local toe = V(x, ground(outer) - 0.28, outer)
+		-- The rim has crossfall. Let the outer edge clear the high side,
+		-- keeping the center of the apron within one walking step.
+		local center = ground(outer)
+		local high = math.max(g.required(x - 4, outer).Y, g.required(x + 4, outer).Y)
+		local toe = V(x, math.clamp(high - 0.48, center - 0.28, center + 0.08), outer)
 		bar(root, "Apron", toe - V(0, 0.4, 0), p - V(0, 0.4, 0), 10, 0.8, rust, true, mat.DiamondPlate)
 		for _, s in { -1, 1 } do
 			local foot = p + V(6 * s, 0, 0)
@@ -183,7 +187,7 @@ function site.build(parent, g, salvage)
 		end
 	end
 	tower(south, -4753)
-	tower(north, -5636)
+	tower(north, -5633)
 	-- Chord endpoints share a common station. A shallow deck sag and
 	-- a deeper main cable leave the skyline open between the towers.
 	local function station(t, sag)
@@ -230,13 +234,91 @@ function site.build(parent, g, salvage)
 	put("Litter", -15, -4759, 46, 1.15, "scatter")
 	put("Snag", 42, -4737, 26, 1.1, "scatter")
 	put("Brush", 25, -4748, 33, 3.2, "scatter")
-	put("Lamp", -18, -5635, 130, 1, "upright")
+	put("Lamp", -12, -5640, 130, 1, "upright")
 	put("Bin", -42, -5633, -9, 0.85, "building")
-	put("Drum", -26, -5624, 18, 0.94)
-	local box = put("Cargo", -23, -5631, -27, 0.84)
+	put("Drum", -14, -5624, 18, 0.94)
+	local box = put("Cargo", -29, -5631, -27, 0.84)
 	loadingCamp(root, g)
 	salvage(box, "Chainwalk", "Strip the winch / 4 scrap")
 	root.Parent = parent
 	return root
 end
-return { turn, site }
+-- The bucket line crosses the western cut. A separate streaming footprint
+-- keeps the east walk available without having to prepare the whole pit.
+local line = {
+	name = "Maw ore line",
+	kind = "scenery",
+	x = -5940,
+	z = -5140,
+	bounds = { -88, 90, -550, 482 },
+}
+local ends = { { -6000, -4694, 96 }, { -5878, -5660, 72 } }
+function line.reserved(x, z, r)
+	for _, loc in ends do
+		if (loc[1] - x) ^ 2 + (loc[2] - z) ^ 2 < (26 + r) ^ 2 then
+			return true
+		end
+	end
+	return false
+end
+function line.build(parent, g)
+	local root = Instance.new("Model")
+	root.Name = line.name
+	root.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local function terminal(loc)
+		local x, z = loc[1], loc[2]
+		local foot = {}
+		local lip = -math.huge
+		for i, corner in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
+			local point = g.required(x + corner[1] * 13, z + corner[2] * 12)
+			foot[i] = point - V(0, 2, 0)
+			lip = math.max(lip, point.Y)
+		end
+		local cap = V(x, lip + loc[3], z)
+		local function frame(i, t)
+			local a = foot[i]
+			return a:Lerp(cap + V((a.X - x) * 0.45, 0, (a.Z - z) * 0.45), t)
+		end
+		for i = 1, 4 do
+			local j = i % 4 + 1
+			bar(root, "Ore bent", foot[i], frame(i, 1), 2.8, 2.8, tar, true)
+			for k = 0, 2 do
+				local a, b = k / 3, (k + 1) / 3
+				bar(root, "Girt", frame(i, b), frame(j, b), 1.6, 1.6, rust)
+				bar(root, "Lacing", frame(i, a), frame(j, b), 1.25, 1.25, red)
+			end
+		end
+		part(root, "Loading loft", F(cap), V(29, 3, 26), tar, true)
+		part(root, "Switch house", F(cap + V(-6, 7, 0)), V(13, 12, 20), red, true)
+		part(root, "Operator window", F(cap + V(-6, 9, 0)), V(13.4, 3, 20.3), tar)
+		part(root, "Weather hood", F(cap + V(-6, 14, 0)) * A(0, 0, 0.12), V(17, 1.3, 24), rust)
+		local hub = cap + V(7, 10, 0)
+		for _, side in { -1, 1 } do
+			bar(root, "Sheave cheek", cap + V(7 + side * 2, 0, 0), hub + V(side * 2, 0, 0), 1.5, 2.2, yellow)
+		end
+		local wheel = part(root, "Cable drum", F(hub), V(4, 10, 10), tar)
+		wheel.Shape = Enum.PartType.Cylinder
+		return hub + V(0, 5, 0)
+	end
+	local a, b = terminal(ends[1]), terminal(ends[2])
+	local function point(t)
+		return a:Lerp(b, t) - V(0, 144 * t * (1 - t), 0)
+	end
+	for i = 1, 16 do
+		local p = point(i / 16)
+		bar(root, "Haul rope", point((i - 1) / 16), p, 0.84, 0.84, tar)
+		if i == 3 or i == 7 or i == 12 or i == 13 then
+			local eye = p - V(0, 9, 0)
+			bar(root, "Hanger", p, eye, 0.9, 0.9, tar)
+			local cf = F(eye) * A(0, -0.125, i == 13 and 0.32 or 0.04)
+			for _, side in { -1, 1 } do
+				bar(root, "Bail", eye, cf * V(side * 5, -5, 0), 0.8, 0.8, rust)
+			end
+			part(root, "Ore bucket", cf * F(0, -10, 0), V(11, 10, 14), if i == 7 then yellow else red)
+			part(root, "Bucket lip", cf * F(0, -5, 0), V(12, 1.5, 15), tar)
+		end
+	end
+	root.Parent = parent
+	return root
+end
+return { turn, site, line }

@@ -69,6 +69,7 @@ end
 env.rewardOre = reward
 local wanted = {
 	["Maw junction"] = true,
+	["Maw ore line"] = true,
 	Chainwalk = true,
 	["Rust-Maw Mill"] = true,
 	["Rust-Maw Gate"] = true,
@@ -88,7 +89,7 @@ for _, site in require("./helpers/stop-registry")(env, root, cfg, g, bank) do
 	end
 	table.insert(markers, site)
 end
-assert(#markers == 6, "missing server registration")
+assert(#markers == 7, "missing server registration")
 local waiting
 local run = schedule(slots, tile, function(fn, id)
 	assert(not waiting, "overlapping builders")
@@ -134,6 +135,24 @@ drive({ V(-5650, 0, -5140), V(1640, 0, -3560) })
 for _, site in markers do
 	assert(built[site.name], site.name .. " missing")
 end
+local skips, feet, ropes = 0, 0, 0
+for _, p in built["Maw ore line"]:GetChildren() do
+	if p.Name == "Ore bucket" then
+		skips += 1
+		assert(p.CFrame.Y - 7 > surface(p.CFrame.X, p.CFrame.Z).Y + 18, "bucket clips haul road")
+	elseif p.Name == "Ore bent" then
+		local foot = p.CFrame * V(0, 0, p.Size.Z / 2)
+		assert(foot.Y < surface(foot.X, foot.Z).Y, "tower leg above ground")
+		feet += 1
+	elseif p.Name == "Haul rope" then
+		ropes += 1
+		for j = -4, 4 do
+			local point = p.CFrame * V(0, 0, p.Size.Z * j / 8)
+			assert(point.Y > surface(point.X, point.Z).Y + 14, "cable crosses rock")
+		end
+	end
+end
+assert(skips == 4 and feet == 8 and ropes == 16, "incomplete ore line")
 claims["Rust-Maw Mill"]()
 claims["Buzzard Cut"]()
 assert(paid == 16 and #timers == 4, "reward raced")

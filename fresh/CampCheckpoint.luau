@@ -1,18 +1,20 @@
 -- Checkpoint authority follows join order. Reconnecting players rejoin at the back.
 local Round = require(script.Parent.Round)
-return function(players, state, checkpointUI, prompt, save, restore, refresh)
-	local checkpoint = Round.save(state)
+return function(players, state, checkpointUI, prompt, save, restore, refresh, codec)
+	local codes = codec or Round
+	local maxSize = if codec then 256 else 40
+	local checkpoint = codes.save(state)
 	-- A fresh win or manual save after a loss used to erase the crew's
 	-- only way back. Retain one prior checkpoint for the server session.
 	local retry, retryWave = nil, 0
 	local function protect()
-		local saved = Round.load(checkpoint)
+		local saved = codes.load(checkpoint)
 		if saved and saved.wave > retryWave then
 			retry, retryWave = checkpoint, saved.wave
 		end
 	end
 	local function snapshot()
-		checkpoint = Round.save(state)
+		checkpoint = codes.save(state)
 		if state.wave >= retryWave then
 			retry, retryWave = nil, 0
 		end
@@ -63,12 +65,12 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh)
 		if not allowed(player) then
 			return
 		end
-		local loaded = if #code <= 40 then Round.load(code) else nil
+		local loaded = if #code <= maxSize then codes.load(code) else nil
 		if not loaded then
-			checkpointUI:FireClient(player, "Invalid camp code", if #code <= 40 then code else "", true)
+			checkpointUI:FireClient(player, "Invalid camp code", if #code <= maxSize then code else "", true)
 			return
 		end
-		Round.restore(state, loaded)
+		codes.restore(state, loaded)
 		snapshot()
 		refresh()
 		checkpointUI:FireClient(player, "Camp restored")

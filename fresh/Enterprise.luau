@@ -1,0 +1,380 @@
+-- Pure crew rules. Stock, contracts and upgrades belong to the camp.
+-- Server interactions supply validated vehicle zones and crew membership.
+return function(pacts)
+	local E = {}
+	local costs = { pulse = 24, turret = 36, reactor = 48, engine = 24, medkits = 6, support = 15 }
+	local fields = {
+		"population",
+		"housing",
+		"water",
+		"militia",
+		"workers",
+		"drivers",
+		"injured",
+		"recovery",
+		"goods",
+		"ammo",
+		"caps",
+		"cleared",
+		"xp",
+		"allies",
+		"medkits",
+		"reactor",
+		"turret",
+		"engine",
+		"pulse",
+		"support",
+		"freight",
+		"truck",
+		"eta",
+		"payout",
+		"shift",
+		"batch",
+		"trip",
+		"ore",
+		"cargo",
+	}
+	local limits = {
+		12,
+		12,
+		12,
+		4,
+		4,
+		4,
+		11,
+		75,
+		999,
+		999,
+		999999,
+		255,
+		7,
+		9999,
+		9,
+		1,
+		1,
+		1,
+		1,
+		1,
+		4,
+		2,
+		1800,
+		200,
+		12,
+		18,
+		1800,
+		999,
+		3,
+	}
+	local hubs = { 6, 4, 7, 8 }
+	local function marked(mask, i)
+		return bit32.btest(mask, bit32.lshift(1, i - 1))
+	end
+	function E.new()
+		local t = {}
+		for _, name in fields do
+			t[name] = 0
+		end
+		t.population, t.housing, t.water = 3, 3, 3
+		t.workers, t.militia, t.drivers = 1, 1, 1
+		return t
+	end
+	function E.unlocked(t, hub)
+		return hubs[hub] ~= nil and marked(t.cleared, hubs[hub])
+	end
+	function E.clear(t, index)
+		if not marked(t.cleared, index) then
+			t.cleared = bit32.bor(t.cleared, bit32.lshift(1, index - 1))
+			t.xp = math.min(7, t.xp + 1)
+		end
+	end
+	function E.free(t)
+		return t.population - t.workers - t.militia - t.drivers - t.injured
+	end
+	local function healthy(t)
+		if
+			t.population < 1
+			or t.population > math.min(t.housing, t.water)
+			or t.injured >= t.population
+			or E.free(t) < 0
+			or t.housing % 3 ~= 0
+			or t.water % 3 ~= 0
+			or not pacts.valid(t.allies)
+			or (t.injured == 0) ~= (t.recovery == 0)
+			or (t.shift == 0) ~= (t.batch == 0)
+		then
+			return false
+		end
+		for i = 1, 7 do
+			if pacts.has(t.allies, i) and (not marked(t.cleared, i) or t.xp < 7) then
+				return false
+			end
+		end
+		if t.eta > t.trip or (t.eta == 0 and t.trip ~= 0) then
+			return false
+		end
+		if t.freight == 0 then
+			return t.eta == 0 and t.truck == 0 and t.payout == 0 and t.cargo == 0
+		end
+		return E.unlocked(t, t.freight)
+			and t.payout > 0
+			and t.cargo > 0
+			and (t.truck > 0 and t.eta == 0 or t.truck == 0 and t.eta > 0 and t.drivers > 0)
+	end
+	-- STR1 is still produced for untouched towns. STR2 appends bounded integers.
+	-- Do not serialize votes, references to players, or process clock times.
+	function E.codec(t, round)
+		local function save(s)
+			local core = round.save(s)
+			local default = E.new()
+			local suffix = {}
+			local changed = false
+			for _, name in fields do
+				changed = changed or default[name] ~= t[name]
+				table.insert(suffix, string.format("%d", t[name]))
+			end
+			if not changed then
+				return core
+			end
+			return "STR2" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
+		end
+		local function load(code)
+			if type(code) ~= "string" or #code > 256 then
+				return nil
+			end
+			local legacy = round.load(code)
+			if legacy then
+				legacy.town = E.new()
+				return legacy
+			end
+			local core, suffix = code:match("^STR2%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			if not core then
+				return nil
+			end
+			local state = round.load("STR1-" .. core)
+			local nums = string.split(suffix, "-")
+			if not state or #nums ~= #fields then
+				return nil
+			end
+			local town = {}
+			for i, k in fields do
+				local value = tonumber(nums[i])
+				if not value or value > limits[i] then
+					return nil
+				end
+				town[k] = value
+			end
+			if not healthy(town) then
+				return nil
+			end
+			state.town = town
+			return state
+		end
+		local function restore(state, saved)
+			round.restore(state, saved)
+			for _, k in fields do
+				t[k] = saved.town[k]
+			end
+		end
+		return { save = save, load = load, restore = restore }
+	end
+	-- One sealed load. Water needs spare tank capacity and a scrap drum.
+	-- Ore is recovered at the mine. Neither can be manufactured by a driver.
+	local rate = { 1, 0.65, 1.4 }
+	function E.quote(t, dist, manual, cargo)
+		local bonus = pacts.effects(t.allies)
+		local safety = math.min(4, t.drivers + bonus.escort + math.floor(t.militia / 2))
+		local value = math.floor(
+			(8 + dist / 600) * rate[cargo or 1] * bonus.price * (0.70 + 0.1 * safety) * (if manual then 1.65 else 1)
+		)
+		local travel = math.ceil(dist * 2 / (45 * bonus.speed * (1 + 0.12 * t.engine)))
+		return value, travel
+	end
+	local function close(t)
+		t.freight, t.truck, t.eta, t.payout, t.trip, t.cargo = 0, 0, 0, 0, 0, 0
+	end
+	local function deliver(t)
+		local price = t.payout
+		t.caps = math.min(999999, t.caps + price)
+		close(t)
+		return price
+	end
+	function E.step(t)
+		if t.recovery > 0 then
+			t.recovery -= 1
+			if t.recovery == 0 then
+				t.injured = 0
+			end
+		end
+		if t.shift > 0 then
+			t.shift -= 1
+			if t.shift == 0 then
+				t.goods = math.min(999, t.goods + t.batch)
+				t.ammo = math.min(999, t.ammo + 3 * t.batch)
+				t.batch = 0
+			end
+		end
+		if t.eta > 0 then
+			t.eta -= 1
+			if t.eta == 0 then
+				return deliver(t)
+			end
+		end
+		return nil
+	end
+	function E.work(t, state, action, index, distances, car, zone, cargo)
+		if action == "sell" then
+			if t.freight == 0 or t.truck == 0 or t.truck ~= car or t.freight ~= zone then
+				return false, "Park the loaded pickup at its buyer"
+			end
+			return true, "Delivered  +" .. deliver(t) .. " caps"
+		elseif action == "dispatch" or action == "load" then
+			if t.freight ~= 0 then
+				return false, "One shipment is already out"
+			end
+			if not E.unlocked(t, index) then
+				return false, "Clear the buyer's route first"
+			end
+			cargo = cargo or 1
+			if not rate[cargo] then
+				return false
+			elseif cargo == 1 and t.goods == 0 then
+				return false, "Refine scrap first"
+			elseif cargo == 2 and (t.water <= t.population or state.scrap == 0) then
+				return false, "Need spare water capacity and 1 scrap"
+			elseif cargo == 3 and t.ore == 0 then
+				return false, "Recover ore at Rust-Maw or Copper Breaks"
+			end
+			local manual = action == "load"
+			if manual and (not car or zone ~= 0) then
+				return false, "Park a pickup at Strawn loading"
+			end
+			if not manual and t.drivers == 0 then
+				return false, "Assign a driver first"
+			end
+			local amount, seconds = E.quote(t, distances[index], manual, cargo)
+			t.cargo = cargo
+			if cargo == 1 then
+				t.goods -= 1
+			elseif cargo == 2 then
+				state.scrap -= 1
+			else
+				t.ore -= 1
+			end
+			t.freight, t.truck, t.eta, t.payout =
+				index, if manual then car else 0, if manual then 0 else seconds, amount
+			t.trip = t.eta
+			return true, if manual then "Loaded  /  " .. amount .. " caps on delivery" else "Caravan dispatched"
+		elseif action == "cancel" then
+			if t.freight == 0 then
+				return false, "No shipment"
+			end
+			-- Only cancel a physical delivery back at the loading point.
+			if t.truck == 0 or t.truck ~= car or zone ~= 0 then
+				return false, "Return the loaded truck to Strawn"
+			end
+			if t.cargo == 1 then
+				t.goods = math.min(999, t.goods + 1)
+			elseif t.cargo == 2 then
+				state.scrap = math.min(999999, state.scrap + 1)
+			else
+				t.ore = math.min(999, t.ore + 1)
+			end
+			close(t)
+			return true, "Unloaded at Strawn"
+		elseif action == "workers" or action == "drivers" or action == "militia" then
+			if index ~= 1 and index ~= -1 then
+				return false
+			end
+			if state.remaining > 0 or (action == "workers" and t.shift > 0) or (action == "drivers" and t.eta > 0) then
+				return false, "Shift in progress"
+			end
+			if index == 1 and E.free(t) <= 0 then
+				return false, "Reassign or recruit a settler"
+			end
+			if t[action] + index < 0 or t[action] + index > 4 then
+				return false, "Role limit"
+			end
+			t[action] += index
+		elseif action == "housing" or action == "water" or action == "recruit" then
+			local cost = if action == "housing" then 4 elseif action == "water" then 3 else 2
+			if state.scrap < cost then
+				return false, "Need " .. cost .. " scrap"
+			end
+			if action == "recruit" then
+				if t.population >= math.min(t.housing, t.water) then
+					return false, "Need both water and housing"
+				end
+				t.population += 1
+			elseif t[action] >= 12 then
+				return false, "Capacity reached"
+			else
+				t[action] += 3
+			end
+			state.scrap -= cost
+		elseif action == "refine" then
+			if t.shift > 0 then
+				return false, "Shift already running"
+			end
+			local bonus = pacts.effects(t.allies)
+			local count = math.min(t.workers + bonus.robots, math.floor(state.scrap / 2), 999 - t.goods)
+			if count <= 0 then
+				return false, "Need labor, space and 2 scrap per hand"
+			end
+			state.scrap -= 2 * count
+			t.batch = math.min(999 - t.goods, math.floor(count * bonus.production + 0.5) + t.reactor)
+			t.shift = math.ceil(12 / bonus.production)
+		elseif action == "recover" then
+			if t.medkits == 0 or t.injured == 0 then
+				return false, "Need a kit and an injured settler"
+			end
+			t.medkits -= 1
+			t.injured -= 1
+			if t.injured == 0 then
+				t.recovery = 0
+			end
+		elseif costs[action] then
+			if t[action] >= (if action == "medkits" then 9 else 1) then
+				return false, "Already stocked"
+			end
+			if t.caps < costs[action] then
+				return false, "Sell goods for caps"
+			end
+			t.caps -= costs[action]
+			t[action] += 1
+		else
+			return false
+		end
+		return true
+	end
+	function E.damage(t, amount)
+		local e = pacts.effects(t.allies)
+		return math.max(1, math.ceil((amount - 2 * t.reactor - t.militia) / e.defense))
+	end
+	function E.breach(t, wounds)
+		-- A staffed infirmary absorbs the first wound. Keep the last hand
+		-- available and never strand a caravan without a driver.
+		if wounds <= pacts.effects(t.allies).medics or t.population <= t.injured + 1 then
+			return
+		end
+		if E.free(t) == 0 then
+			if t.workers > 0 then
+				t.workers -= 1
+			elseif t.militia > 0 then
+				t.militia -= 1
+			elseif t.drivers > 1 or t.eta == 0 then
+				t.drivers -= 1
+			else
+				return
+			end
+		end
+		t.injured += 1
+		t.recovery = 75
+	end
+	function E.victory(t, s)
+		local e = pacts.effects(t.allies)
+		t.xp = math.min(7, t.xp + 2)
+		t.population = math.min(t.population + e.arrivals, t.housing, t.water)
+		s.hull = math.min(100, s.hull + t.militia * 2 + e.medics * 3)
+	end
+	return E
+end

@@ -80,6 +80,37 @@ function gate.build(root, g)
 	local board = panel("Gate sign", F(0, deck + 2, 5.7), V(19, 6.5, 0.5), iron, false)
 	face(board, Enum.NormalId.Back, "RUST-MAW", "SALVAGE")
 
+	-- Bent loading lights flank the clear span. Each mast is bolted to the
+	-- outer corner of its box and carries a short goose-neck over the road.
+	local mustard = rgb(192, 137, 56)
+	for _, side in { -1, 1 } do
+		local x = side * 17.6
+		local h = deck + (if side < 0 then 14 else 11)
+		local low = height(x, 7) - 0.6
+		panel("Lamp shoe", F(x, low + 2.2, 7), V(1.7, 4.4, 1.7), iron, true)
+		panel("Lamp riser", F(x, (low + h) / 2, 7), V(0.61, h - low, 0.61), mustard, true)
+		local arm = F(x, h, 7) * A(0, 0, -side * 0.28)
+		panel("Lamp arm", arm * F(-side * 3, 0, 0), V(6.4, 0.6, 0.6), mustard, false)
+		local tip = arm * F(-side * 6, 0, 0) * A(0, 0, side * 0.28)
+		panel("Lamp hood", tip * F(0, -0.62, 0), V(2.7, 1.2, 2.7), iron, false)
+		local lens = panel("Work light", tip * F(0, -1.3, 0), V(2.1, 0.25, 2.1), rgb(249, 190, 95), false)
+		lens.Material = Enum.Material.Neon
+		local lamp = Instance.new("SpotLight")
+		lamp.Face = Enum.NormalId.Bottom
+		lamp.Color = lens.Color
+		lamp.Brightness, lamp.Range, lamp.Angle = 2.4, 47, 66
+		lamp.Shadows = false
+		lamp.Parent = lens
+		-- Mismatched guards with a gap where the outer catwalk broke.
+		local center = side * 33.6
+		for _, dx in { -10, 0, 10 } do
+			panel("Parapet", F(center + dx, deck + 1.7, 5.32), V(0.32, 3.6, 0.32), iron, false)
+		end
+		for _, dy in { 1.55, 3.38 } do
+			panel("Handrail", F(center, deck + dy, 5.32), V(20.45, 0.3, 0.3), if dy < 2 then iron else oxide, false)
+		end
+	end
+
 	-- A single walking surface follows the underside of the old loading
 	-- ramp. The upper lip meets the cutout in the back of the watch box.
 	local top = deck + 1
@@ -129,6 +160,10 @@ function gate.build(root, g)
 	put("Oxide", 37, 14, -23, 1.15)
 	put("OilBarrel", 24, 9, 12, 0.87)
 	put("Drum", 21, 13, -31, 1)
+	put("Litter", -27, 9, 12, 1.18)
+	put("Tire", 27, 17, -19, 0.7)
+	put("Brush", 34, 9, 35, 2.1)
+	put("Crate", -40, -11, -18, 1.12)
 	model.Parent = root
 	return model
 end

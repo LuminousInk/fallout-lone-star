@@ -63,7 +63,8 @@ end
 local function step(car, dt)
 	local cf = car.body:GetPivot()
 	local heading = CFrame.Angles(0, car.yaw, 0)
-	local speed = car.speed + (car.gas * 45 - car.speed) * math.min(1, dt * 4)
+	local maximum = if car.body:GetAttribute("FleetUpgrade") then 51 else 45
+	local speed = car.speed + (car.gas * maximum - car.speed) * math.min(1, dt * 4)
 	if math.abs(speed) < 0.03 then
 		car.speed = 0
 		return

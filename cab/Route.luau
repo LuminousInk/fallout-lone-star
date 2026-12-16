@@ -86,7 +86,29 @@ local function survey(data, target)
 			end
 		end
 	end
-	return edges, math.sqrt(gap)
+	return edges, math.sqrt(gap), hub
+end
+
+-- One county graph for driver directions, travel time and the caravan marker.
+function Route.itinerary(data, target)
+	local _, _, head = survey(data, target)
+	if not head or head.cost == math.huge then
+		return nil
+	end
+	local points, distance = {}, 0
+	local function stop(x, z)
+		local prev = points[#points]
+		if prev then
+			distance += math.sqrt((x - prev.x) ^ 2 + (z - prev.z) ^ 2)
+		end
+		table.insert(points, { x = x, z = z, at = distance })
+	end
+	while head do
+		stop(head.x, head.z)
+		head = head.toward
+	end
+	stop(target.x, target.z)
+	return points, distance
 end
 
 -- Objectives can be outside streaming range even after entering a district.

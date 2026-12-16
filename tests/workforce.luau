@@ -1,0 +1,156 @@
+local rb = require("@lune/roblox")
+local fs = require("@lune/fs")
+local load = require("@lune/luau").load
+local pacts = require("../fresh/Pacts")
+local env = table.clone(rb)
+env.script = { Parent = { Pacts = pacts } }
+env.require = function(mod)
+	return mod
+end
+local install = load(fs.readFile("fresh/Workforce.luau"), { environment = env })()
+local yard = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
+local stock = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
+local terrain = require("../strawn-world/WastelandNoise")
+local root = rb.Instance.new("Folder")
+local fixed = {}
+local function reserve(name, x, z, w, d)
+	table.insert(fixed, { name, x, z, w / 2, d / 2 })
+end
+for _, p in yard:GetDescendants() do
+	if p:IsA("BasePart") and p.CFrame.Y - p.Size.Y / 2 < 16 then
+		local cf, s = p.CFrame, p.Size
+		local function width(axis)
+			local v = cf:VectorToObjectSpace(axis)
+			return math.abs(v.X) * s.X + math.abs(v.Y) * s.Y + math.abs(v.Z) * s.Z
+		end
+		reserve(p:GetFullName(), cf.X, cf.Z, width(rb.Vector3.xAxis), width(rb.Vector3.zAxis))
+		fixed[#fixed][6] = p
+	end
+end
+local function footprint(key, x, z, yaw, scale)
+	local size = stock[key]:GetAttribute("Span") * scale
+	local c, s = math.abs(math.cos(math.rad(yaw))), math.abs(math.sin(math.rad(yaw)))
+	reserve(key, x, z, size.X * c + size.Z * s, size.Z * c + size.X * s)
+	return size
+end
+for _, p in require("../fresh/Scenes").home do
+	footprint(table.unpack(p))
+end
+reserve("Desk", -41, 74, 7, 4)
+reserve("South road", 0, 110, 30, 100)
+reserve("Spawn", -19, 78, 8, 8)
+for _, p in
+	{
+		{ -64, 89 },
+		{ -70, 73 },
+		{ -39, 97 },
+		{ -28, 81 },
+		{ -13, 71 },
+		{ -22, 90 },
+		{ -16, 90 },
+		{ -26, 73 },
+		{ -13, 82 },
+		{ -25, 85 },
+		{ -42, 85 },
+		{ -15, 120 },
+		{ 15, 120 },
+	}
+do
+	reserve("Depot", p[1], p[2], 4, 4)
+end
+
+local changes = 0
+local function put(parent, key, x, z, yaw, scale, mode)
+	changes += 1
+	local model = stock[key]:Clone()
+	model.Parent = parent
+	local size = footprint(key, x, z, yaw, scale)
+	local box = fixed[#fixed]
+	box[7] = parent
+	for i = 1, #fixed - 1 do
+		local a = fixed[i]
+		if a[7] and not a[7].Parent then
+			continue
+		end
+		if math.abs(x - a[2]) >= a[4] + box[4] or math.abs(z - a[3]) >= a[5] + box[5] then
+			continue
+		end
+		if a[6] then
+			local p = a[6]
+			local cf = p.CFrame
+			local v = cf:PointToObjectSpace(rb.Vector3.new(x, cf.Y, z))
+			local function extent(axis)
+				return math.abs(axis.X) * box[4] + math.abs(axis.Z) * box[5]
+			end
+			if
+				math.abs(v.X) >= p.Size.X / 2 + extent(cf.RightVector)
+				or math.abs(v.Z) >= p.Size.Z / 2 + extent(cf.LookVector)
+			then
+				continue
+			end
+		end
+		error(key .. " " .. x .. "," .. z .. " intersects " .. a[1])
+	end
+	local function height(dx, dz)
+		return terrain.SampleColumn(x + dx, z + dz, 2294, {}, {}, {}, {}).height
+	end
+	local h = height(0, 0)
+	for _, dx in { -box[4], box[4] } do
+		for _, dz in { -box[5], box[5] } do
+			assert(
+				math.abs(height(dx, dz) - h) < (if mode == "building" then 1.5 else 0.3),
+				"post exceeds terrain tolerance"
+			)
+		end
+	end
+	return model, nil, size
+end
+local update = install(root, { put = put })
+local town =
+	{ population = 12, injured = 0, militia = 4, workers = 4, drivers = 4, housing = 12, water = 12, allies = 4527 }
+update(town)
+assert(changes == 24, "full camp count")
+update(town)
+assert(changes == 24, "repeated update rebuilt posts")
+
+local camp = root.Workforce
+local function count(name)
+	local n = 0
+	for _, slot in camp:GetChildren() do
+		if slot.Name == name then
+			n += 1
+		end
+	end
+	return n
+end
+assert(count("Militia") == 4 and count("Driver") == 4 and count("Workshop") == 4, "worker role count")
+assert(count("Cabin") == 3 and count("Water") == 3 and count("Sentry") == 2, "expanded housing, water or sentry count")
+for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do
+	assert(pacts.valid(code), "test coalition unavailable")
+	town.allies = code
+	update(town)
+	assert(#camp:GetChildren() == 22 + pacts.effects(code).robots, "wrong allied delivery count")
+end
+town.allies = 4
+update(town)
+local wattz = camp.Wattz
+local before = changes
+town.allies = 47
+update(town)
+assert(changes == before + 1 and wattz == camp.Wattz and camp.Sinkhole.Drum, "water buyout replaced existing prop")
+town.population, town.injured = 3, 1
+town.workers, town.drivers, town.militia = 1, 1, 1
+town.robots, town.allies, town.housing, town.water = 0, 0, 3, 3
+update(town)
+assert(#camp:GetChildren() == 2 and count("Driver") == 0, "injured driver still visible")
+town.injured = 0
+update(town)
+assert(#camp:GetChildren() == 3 and count("Driver") == 1, "recovered driver missing")
+local guard = camp.Militia
+town.workers, town.drivers = 0, 2
+update(town)
+assert(
+	guard == camp.Militia and count("Workshop") == 0 and count("Driver") == 2,
+	"reassignment rebuilt unaffected posts"
+)
+print("Camp assignments, pact deliveries, restore and yard clearance passed")

@@ -32,6 +32,7 @@ local gate = site.build(rb.Instance.new("Folder"), g)
 local lane = rb.CFrame.new(-5100, 0, -4725) * rb.CFrame.Angles(0, math.atan2(550, 415), 0)
 
 local feet, boxes = {}, {}
+local lamps = 0
 local deck = gate["Bridge deck"]
 local highest = -math.huge
 for x = -13, 13 do
@@ -58,13 +59,22 @@ for _, p in gate:GetDescendants() do
 		end
 	end
 	assert(lo > 13 or hi < -13 or bottom > highest + 12, "Pickup lane blocked by " .. p.Name)
-	if p.Name == "Trestle foot" then
+	if p.Name == "Work light" then
+		assert(
+			p.SpotLight.Face == rb.Enum.NormalId.Bottom and bottom - highest < p.SpotLight.Range,
+			"misaligned approach light"
+		)
+		lamps += 1
+	elseif p.Name == "Lamp shoe" then
+		assert(bottom < sample(p.CFrame.X, p.CFrame.Z).Y, "unsupported light")
+	elseif p.Name == "Trestle foot" then
 		assert(bottom < sample(p.CFrame.X, p.CFrame.Z).Y, "Floating support")
 		table.insert(feet, p)
 	elseif p.Name == "Freight box" then
 		table.insert(boxes, p)
 	end
 end
+assert(lamps == 2, "missing span lights")
 assert(#feet == 12 and #boxes == 4, "missing container supports or freight boxes")
 local function onTop(a, b)
 	local offset = b.CFrame:PointToObjectSpace(a.CFrame.Position)
