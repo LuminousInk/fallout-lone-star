@@ -80,7 +80,24 @@ function blocks.survey(roads, place)
 			local yaw = math.deg(math.atan2(z * side, -x * side))
 			for _, p in scene do
 				local u, v = p[2] * side, p[3] * side
-				place(p[1], cx + x * u - z * v, cz + z * u + x * v, yaw + p[4])
+				local px, pz = cx + x * u - z * v, cz + z * u + x * v
+				if p[1] == "Walkup" or p[1] == "Warehouse" then
+					-- Keep the facade on the same side of the highway. Reserve
+					-- one deeper lot in case the first foundation fails.
+					local id = string.format("block/%d/%d/%d", long, n, p[2])
+					local accepted = 0
+					for _, offset in { { 0, 0 }, { -78, 0 }, { 78, 0 }, { 0, 86 }, { -78, 86 }, { 78, 86 } } do
+						local du, dv = offset[1] * side, offset[2] * side
+						if place(p[1], px + x * du - z * dv, pz + z * du + x * dv, yaw + p[4], id) then
+							accepted += 1
+							if accepted == 2 then
+								break
+							end
+						end
+					end
+				else
+					place(p[1], px, pz, yaw + p[4])
+				end
 			end
 			side = -side
 		end

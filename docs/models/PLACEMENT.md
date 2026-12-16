@@ -49,3 +49,17 @@ Run `lune run scripts/camp-stock` with the original Studio exports stored in the
 | [1246570062](jpg/1246570062.jpg) | 31 parts from the cooking station and 11 from the workbench |
 
 The importer removes third-party effects, decals, scripts and linked meshes from this kit. The game supplies the kitchen light and the shared meal cooldown.
+
+## County road buildings
+
+Run `lune run scripts/block-stock` with the original Studio exports in the private folder to generate `kit/BlockStock.rbxm`. Only native parts, wedges and unions are accepted. The importer removes third-party scripts, decals and linked meshes.
+
+| Creator Store preview | Use |
+|---|---|
+| [6194772244](jpg/6194772244.jpg) | Brick walkup |
+| [910808872](jpg/910808872.jpg) | Warehouse |
+| [71104329](jpg/71104329.jpg) | Watch structure |
+| [302914779](jpg/302914779.jpg) | Store shelves |
+| [506878544](jpg/506878544.jpg) | Corrugated lean-to |
+
+The survey leaves the heightfield unchanged. Floors use nine terrain samples to check support. The building is omitted if the floor crosses water or the height range exceeds 3.6 studs.

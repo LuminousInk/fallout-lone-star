@@ -385,8 +385,8 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	homes(queue, slots)
 	corridors(queue, cfg.roads, rail)
 	if buildings then
-		blocks.survey(cfg.roads, function(name, x, z, yaw)
-			return add(name, x, z, yaw, true)
+		blocks.survey(cfg.roads, function(name, x, z, yaw, id)
+			return add(name, x, z, yaw, true, id)
 		end)
 	end
 	for _, p in pending do
@@ -569,8 +569,28 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			end
 		end
 	end
+	-- A floor can straddle four tiles. Defer its probes until the last
+	-- tile arrives, without polling or rescheduling the rest of the batch.
+	local visited = {}
+	local function pendingTile(e)
+		local f = floors[e.name]
+		if not f then
+			return nil
+		end
+		local axis = F.new(e.x, 0, e.z) * F.Angles(0, math.rad(e.yaw), 0)
+		for i = -1, 1, 2 do
+			for j = -1, 1, 2 do
+				local p = axis * V(f[1] + i * f[3] * 0.5, 0, f[2] + j * f[4] * 0.5)
+				local k = math.floor(p.X / 128) * 128 + math.floor(p.Z / 128)
+				if not visited[k] then
+					return k
+				end
+			end
+		end
+	end
 	local function visit(cx, cz)
 		local key = cx * 128 + cz
+		visited[key] = true
 		local entries = cells[key]
 		if not entries then
 			return
@@ -578,6 +598,12 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		cells[key] = nil
 		task.defer(function()
 			for _, entry in entries do
+				local waitFor = pendingTile(entry)
+				if waitFor then
+					cells[waitFor] = cells[waitFor] or {}
+					table.insert(cells[waitFor], entry)
+					continue
+				end
 				build(entry)
 				if entry.size.Magnitude > 14 then
 					task.wait()
