@@ -37,8 +37,13 @@ local g = {
 			return rb.Vector3.new(x, 34, z), rb.Vector3.yAxis, { Name = if wet then "Water" else "Sand" }
 		end
 	end,
-	put = function(_, kind, x, z, _, _, mode)
-		assert(kind == "Bench" and mode == "solid", "counter template")
+	put = function(parent, kind, x, z, _, scale, mode)
+		if parent == poses[#poses] then
+			assert(kind == "StreetBarrel" or kind == "Crate", "counter side stock")
+			parent.sides = (parent.sides or 0) + 1
+			return {}
+		end
+		assert(kind == "Crate" and scale < 0.7 and mode == "solid", "counter template")
 		local item = {
 			x = x,
 			z = z,
@@ -98,6 +103,7 @@ for hub = 1, 4 do
 	local x, z, r = Freight.zone(slots, hub)
 	local bench = poses[hub]
 	assert(not streets.reserved(bench.x, bench.z, 9), "street streams over counter " .. hub)
+	assert(bench.sides == 2, "missing counter stock")
 	local vendor = bench.VendorPost
 	assert(bench.tag == "FreightVendor" and bench.VendorHub == hub and bench.VendorStock == 2, "wrong buyer")
 	assert(vendor.Position.Y == 34 and (pos - vendor.Position):Dot(vendor.LookVector) > 3, "vendor behind counter")

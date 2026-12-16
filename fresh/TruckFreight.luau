@@ -231,7 +231,16 @@ local function counter(root, slots, g, hub, remaining)
 			if #workspace:GetPartBoundsInBox(area, Vector3.new(10, 5, 7)) > 0 then
 				continue
 			end
-			local bench = g.put(root, "Bench", px, pz, yaw, 0.94, "solid")
+			-- Waist-high salvage keeps the buyer visible from the road.
+			local bench = g.put(root, "Crate", px, pz, yaw, 0.62, "solid")
+			for _, sideOffset in { -2.65, 2.65 } do
+				local edge = area * Vector3.new(sideOffset, 0, 0)
+				local support, tilt, surface = g.sample(edge.X, edge.Z)
+				if support and tilt.Y > 0.97 and surface.Name ~= "Water" and math.abs(support.Y - hit.Y) < 0.5 then
+					local barrel = sideOffset < 0
+					g.put(bench, if barrel then "StreetBarrel" else "Crate", edge.X, edge.Z, yaw, if barrel then 0.76 else 0.54, "solid")
+				end
+			end
 			bench.Name = "Freight counter " .. hub
 			local post = vendorPost(g, area, hit)
 			if post then

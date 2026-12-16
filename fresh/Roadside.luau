@@ -16,7 +16,7 @@ local scene = {
 	{ "Fence", 29, -4, -51, 1, "solid" },
 	{ "Snag", 34, 4, 28, 1.4 },
 	{ "Sign", 39, 18, 72, 1.35, "upright" },
-	{ "Pole", -42, 17, 9, 0.86, "upright" },
+	{ "Pole", -52, 17, 9, 0.86, "upright" },
 	{ "Crate", 21, 7, 19, 0.9, "solid" },
 	{ "Crate", 26, 10, -12, 0.72, "solid" },
 	{ "Brush", -35, 8, 49, 2 },
