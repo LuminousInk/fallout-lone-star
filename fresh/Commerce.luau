@@ -32,6 +32,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		paths[i], distances[i] = path, length
 		set("place" .. i, string.format("E %d  N %d   /   %d studs", x, -z, r))
 		set("buyer" .. i, Vector3.new(x, 0, z))
+		set("radius" .. i, r)
 	end
 	local function position()
 		if town.eta == 0 then
@@ -108,6 +109,11 @@ return function(root, g, slots, state, prompt, update, roads)
 			set(name, value)
 		end
 		set("scrap", state.scrap)
+		set("outputBonus", math.round(100 * bonus.production) - 100)
+		set("speedBonus", math.round(100 * bonus.speed) - 100)
+		set("saleBonus", math.round(100 * bonus.price) - 100)
+		set("armorBonus", math.round(100 * bonus.defense) - 100)
+		set("shiftTime", math.ceil(12 / bonus.production))
 		set("active", state.remaining)
 		set("day", day())
 		-- Stock, ETA and injuries update every second. Reprice only when a
@@ -334,6 +340,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	tally()
 	api.sync()
 	event.Parent = game:GetService("ReplicatedStorage")
+	require(parent.Caravan)(root, g, event, paths, Freight.loadBed)
 	task.spawn(function()
 		while event.Parent and root.Parent do
 			task.wait(1)

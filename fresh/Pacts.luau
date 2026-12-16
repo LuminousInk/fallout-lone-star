@@ -65,14 +65,21 @@ function Pacts.can(order, index)
 	return reason == nil, reason
 end
 
+-- Percentage points in SPECIAL order. Add before dividing to keep shift and
+-- breach rounding independent of the order in which the crew signed.
+local defense = { 40, 15, 12, 10, 18, 20, 8 }
 function Pacts.effects(order)
-	local s, p, e, c, i, a, l = table.unpack(decode(order) or {}, 1, 7)
-	-- Add percentage points to base multipliers. Price scales sales proceeds.
+	local signed = decode(order) or {}
+	local s, p, e, c, i, a, l = table.unpack(signed, 1, 7)
+	local armor = 100 + (s and i and 30 or 0)
+	for index in signed do
+		armor += defense[index]
+	end
 	return {
-		production = i and 1.3 or 1,
-		price = 1 + (c and 0.1 or 0) + (l and 0.25 or 0) + (p and l and 0.1 or 0),
-		speed = 1 + (a and 0.15 or 0) + (i and a and 0.1 or 0),
-		defense = 1 + (s and 0.4 or 0) + (p and 0.15 or 0) + (s and i and 0.15 or 0),
+		production = (100 + (s and 10 or 0) + (e and 20 or 0) + (i and 30 or 0)) / 100,
+		price = (100 + (c and 10 or 0) + (l and 25 or 0) + (p and l and 25 or 0)) / 100,
+		speed = (100 + (p and 10 or 0) + (a and 25 or 0) + (i and a and 25 or 0)) / 100,
+		defense = armor / 100,
 		arrivals = (l and 2 or 0) + (e and l and 1 or 0),
 		robots = (c and 1 or 0) + (c and i and 1 or 0),
 		escort = (p and 1 or 0) + (p and l and 1 or 0),

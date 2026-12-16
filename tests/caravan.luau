@@ -1,0 +1,158 @@
+local rb, fs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+local V = rb.Vector3.new
+local source = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1].Pickup
+local function signal()
+	local s = {}
+	function s:Connect(fn)
+		assert(not self.fire, "connection leak")
+		self.fire = fn
+		return {
+			Disconnect = function()
+				self.fire = nil
+			end,
+		}
+	end
+	s.Once = s.Connect
+	return s
+end
+local etaChanged, heartbeat = signal(), signal()
+local root = { Destroying = signal() }
+local attributes = {}
+local ledger = {
+	Destroying = signal(),
+	GetAttribute = function(_, key)
+		return attributes[key]
+	end,
+	GetAttributeChangedSignal = function(_, key)
+		assert(key == "eta", "ETA binding")
+		return etaChanged
+	end,
+}
+local position = V(900, 10, 0)
+local character = {
+	Parent = root,
+	GetPivot = function()
+		return rb.CFrame.new(position)
+	end,
+}
+local truck, pose, deferred
+local function clone()
+	assert(not truck, "clone survived teardown")
+	local body = source:Clone()
+	truck = {
+		GetDescendants = function()
+			return body:GetDescendants()
+		end,
+		ScaleTo = function(_, n)
+			assert(n == 0.82, "incorrect vehicle scale")
+		end,
+		PivotTo = function(_, cf)
+			pose = cf
+		end,
+		Destroy = function()
+			body:Destroy()
+			truck = nil
+		end,
+	}
+	return truck
+end
+local services = {
+	ServerStorage = {
+		Salvage = {
+			Pickup = {
+				Clone = clone,
+				GetAttribute = function(_, key)
+					return source:GetAttribute(key)
+				end,
+			},
+		},
+	},
+	RunService = { Heartbeat = heartbeat },
+	Players = {
+		GetPlayers = function()
+			return { { Character = character } }
+		end,
+	},
+}
+local env = table.clone(rb)
+env.game = {
+	GetService = function(_, key)
+		return services[key]
+	end,
+}
+env.task = {
+	defer = function(fn)
+		deferred = fn
+	end,
+}
+local install = luau.load(fs.readFile("fresh/Caravan.luau"), { environment = env })()
+local ready = false
+local g = {
+	sample = function(x, z)
+		assert(position.X < 800, "distant ground query")
+		if ready then
+			return V(x, 10 + x * 0.1, z), rb.Vector3.yAxis, rb.Enum.Material.Asphalt
+		end
+	end,
+}
+local path = { { x = 0, z = 0, at = 0 }, { x = 50, z = 0, at = 50 }, { x = 50, z = 50, at = 100 } }
+local loads, unloads = 0, 0
+install(root, g, ledger, { path }, function(body)
+	assert(body == truck, "lost freight carrier")
+	loads += 1
+	return {
+		Destroy = function()
+			unloads += 1
+		end,
+	}
+end)
+assert(not truck and not heartbeat.fire, "idle heartbeat")
+local function tick(eta, marker)
+	attributes.eta = eta
+	etaChanged.fire()
+	attributes.freight, attributes.trip, attributes.caravan = 1, 5, marker
+	deferred()
+end
+tick(5, V(0, 0, 0))
+assert(not truck and not heartbeat.fire, "outside visibility")
+position = V(0, 10, 0)
+tick(4, V(40, 0, 0))
+assert(not truck and not heartbeat.fire, "ground missing")
+ready = true
+tick(5, V(0, 0, 0))
+assert(truck.Parent == root and pose.Y == 10, "missing grounded pickup")
+for _, p in truck:GetDescendants() do
+	assert(
+		p:IsA("BasePart") and p.Anchored and not p.CanCollide and not p.CanQuery and not p.CanTouch,
+		"unsecured body"
+	)
+end
+heartbeat.fire(0.5)
+assert(
+	math.abs(pose.X - 20) < 0.001 and math.abs(pose.Y - 12) < 0.001 and pose.LookVector.X > 0.98,
+	"axle interpolation"
+)
+tick(4, V(40, 0, 0))
+heartbeat.fire(0.5)
+assert(pose.X == 50 and pose.Z == 10 and pose.LookVector.Z > 0.99, "corner direction")
+tick(3, V(50, 0, 30))
+heartbeat.fire(0.5)
+assert(pose.Z == 50 and loads == 1 and unloads == 1, "cargo not unloaded at buyer")
+heartbeat.fire(0.5)
+assert(not heartbeat.fire and math.abs(pose.Z - 30) < 0.001 and pose.LookVector.Z < -0.99, "buyer turnaround")
+tick(2, V(50, 0, 30))
+ready = false
+heartbeat.fire(0.25)
+assert(not truck and not heartbeat.fire, "unsafe tile")
+ready = true
+tick(1, V(40, 0, 0))
+assert(pose.LookVector.X < -0.98 and loads == 1, "return trip must be empty")
+tick(0, nil)
+assert(not truck and not heartbeat.fire, "leftover truck")
+tick(3, V(50, 0, 30))
+assert(truck and math.abs(pose.Z - 30) < 0.001, "failed restore")
+etaChanged.fire()
+root.Destroying.fire()
+deferred()
+assert(not truck and not heartbeat.fire and not etaChanged.fire and not ledger.Destroying.fire, "leaked signal")
+print("Caravan visibility, road bends, suspension, turnaround, restore and teardown passed")

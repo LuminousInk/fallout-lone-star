@@ -202,7 +202,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,freight=freight,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -253,3 +253,27 @@ replicate("online")
 assert(not driver.pins.selected and passenger.pins.selected == slots[2], "generator overrode field route")
 assert(driver.governor.Text:find("ONLINE") and passenger.governor.Text == driver.governor.Text, "stale delivery")
 print("PASS two survey clients, late governor handoff, independent siege detour and Mercy Run retained after delivery")
+
+ledger:SetAttribute("freight", 2)
+ledger:SetAttribute("buyer2", rb.Vector3.new(4212, 0, 3950))
+ledger:SetAttribute("radius2", 36)
+ledger:SetAttribute("truck", 1)
+driver.update()
+passenger.update()
+local other = passenger.pins.selected
+local shipment = choose(driver, "freight")
+assert(
+	shipment.x == 4212 and shipment.z == 3950 and shipment.radius == 36 and shipment.name == "Wattz",
+	"wrong buyer route"
+)
+assert(other == passenger.pins.selected, "passenger forced onto freight route")
+ledger:SetAttribute("truck", 0)
+driver.update()
+assert(not driver.freight.Visible and not driver.pins.selected, "delivered route retained")
+ledger:SetAttribute("truck", 2)
+driver.update()
+driver.panel.Visible = true
+ledger:SetAttribute("freight", 0)
+driver.freight.Activated.fire()
+assert(not driver.pins.selected and driver.panel.Visible, "stale freight selected")
+print("PASS opt-in pickup directions, passenger independence, sale and stale route removal")

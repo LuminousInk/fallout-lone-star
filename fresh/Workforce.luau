@@ -24,7 +24,7 @@ local roles = {
 		posts = { { -32, 109, 75 }, { -32, 116, 128 }, { -36, 112, 48 }, { -33, 121, 146 } },
 	},
 }
-local cabins = { { 31, 82, 90 }, { 34, 103, 90 }, { 36, 124, 90 } }
+local cabins = { { 31, 90, 90 }, { 34, 111, 90 }, { 36, 132, 90 } }
 local tanks = { { -84, 108, -8 }, { -76, 108, -8 }, { -68, 109, -8 } }
 local robots = { { -48, 97, 135 }, { -58, 98, 214 } }
 -- Order is SPECIAL, independent of the geographical slot order.

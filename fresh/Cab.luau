@@ -60,6 +60,62 @@ local function road(x, z, y)
 	end
 	return nil
 end
+-- Fit both the intended step and any deflection to the same running surface.
+local function fit(car, cf, nextPos, dir)
+	local p, onDeck = road(nextPos.X, nextPos.Z, cf.Y)
+	if not p or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
+		return nil, "Slope"
+	end
+	local front = road(p.X + dir.X * car.axle, p.Z + dir.Z * car.axle, p.Y)
+	local rear = road(p.X - dir.X * car.axle, p.Z - dir.Z * car.axle, p.Y)
+	if not front or not rear or math.abs(front.Y - rear.Y) > car.axle then
+		return nil, "Axle clearance"
+	end
+	local forward = (front - rear).Unit
+	-- A single voxel face can tilt sharply at an asphalt seam. Fit the
+	-- suspension to the axle and wheel track while keeping the step limit.
+	local across = dir:Cross(Vector3.yAxis) * (car.size.X * 0.42)
+	local left = road(p.X - across.X, p.Z - across.Z, p.Y)
+	local outer = road(p.X + across.X, p.Z + across.Z, p.Y)
+	if not left or not outer then
+		return nil, "Wheel clearance"
+	end
+	local n = (outer - left):Cross(forward).Unit
+	if n.Y < 0.83 then
+		return nil, "Cross slope"
+	end
+	local right = forward:Cross(n).Unit
+	local target =
+		CFrame.fromMatrix(V(p.X, math.max(p.Y, (front.Y + rear.Y) * 0.5), p.Z), right, right:Cross(forward).Unit)
+	return target, nil, p, onDeck
+end
+
+-- A long wall has a usable tangent along its broad face. Reject end caps,
+-- small props and head-on impacts, even when the driver holds the throttle.
+local function glance(hit, cf, delta)
+	local wall, size = hit.CFrame, hit.Size
+	local alongX = size.X > size.Z
+	local axis = if alongX then wall.RightVector else wall.LookVector
+	local span = if alongX then size.X else size.Z
+	if span < 12 or math.abs(axis.Y) > 0.24 or delta.Magnitude < 0.001 then
+		return nil
+	end
+	local tangent = V(axis.X, 0, axis.Z).Unit
+	local normal = V(tangent.Z, 0, -tangent.X)
+	local relative = cf.Position - wall.Position
+	if math.abs(relative:Dot(tangent)) >= span * 0.5 then
+		return nil
+	end
+	if relative:Dot(normal) < 0 then
+		normal = -normal
+	end
+	local into = -delta:Dot(normal)
+	if into <= 0 or into > delta.Magnitude * 0.52 then
+		return nil
+	end
+	return cf.Position + tangent * delta:Dot(tangent) + normal * math.min(0.16, into)
+end
+
 local function step(car, dt)
 	local cf = car.body:GetPivot()
 	local heading = CFrame.Angles(0, car.yaw, 0)
@@ -72,39 +128,25 @@ local function step(car, dt)
 	local yaw = car.yaw - car.turn * dt * math.clamp(speed / 11, -1, 1) * 1.18
 	local dir = CFrame.Angles(0, yaw, 0).LookVector
 	local nextPos = cf.Position + heading.LookVector * speed * dt
-	local p, onDeck = road(nextPos.X, nextPos.Z, cf.Y)
-	if not p or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
-		halt(car, "Slope")
+	local target, reason, p, onDeck = fit(car, cf, nextPos, dir)
+	if not target then
+		halt(car, reason)
 		return
 	end
-	local front = road(p.X + dir.X * car.axle, p.Z + dir.Z * car.axle, p.Y)
-	local rear = road(p.X - dir.X * car.axle, p.Z - dir.Z * car.axle, p.Y)
-	if not front or not rear or math.abs(front.Y - rear.Y) > car.axle then
-		halt(car, "Axle clearance")
-		return
-	end
-	local forward = (front - rear).Unit
-	-- A single voxel face can tilt sharply at an asphalt seam. Fit the
-	-- suspension to the axle and wheel track while keeping the step limit.
-	local across = dir:Cross(Vector3.yAxis) * (car.size.X * 0.42)
-	local left = road(p.X - across.X, p.Z - across.Z, p.Y)
-	local outer = road(p.X + across.X, p.Z + across.Z, p.Y)
-	if not left or not outer then
-		halt(car, "Wheel clearance")
-		return
-	end
-	local n = (outer - left):Cross(forward).Unit
-	if n.Y < 0.83 then
-		halt(car, "Cross slope")
-		return
-	end
-	local right = forward:Cross(n).Unit
-	local target =
-		CFrame.fromMatrix(V(p.X, math.max(p.Y, (front.Y + rear.Y) * 0.5), p.Z), right, right:Cross(forward).Unit)
 	local hit = workspace:GetPartBoundsInBox(target * F(0, 3.3, 0), car.size, car.query)[1]
 	if hit then
-		halt(car, hit.Name)
-		return
+		local slide = glance(hit, cf, nextPos - cf.Position)
+		if slide then
+			-- Do not rotate a corner through the contact. The new footprint
+			-- must be clear of every obstacle, including the original one.
+			yaw = car.yaw
+			target, reason, p, onDeck = fit(car, cf, slide, heading.LookVector)
+		end
+		if not slide or not target or workspace:GetPartBoundsInBox(target * F(0, 3.3, 0), car.size, car.query)[1] then
+			halt(car, hit.Name)
+			return
+		end
+		speed *= 0.85
 	end
 	if car.body:GetAttribute("Obstacle") then
 		car.body:SetAttribute("Obstacle", nil)

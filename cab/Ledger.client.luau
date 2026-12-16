@@ -229,22 +229,19 @@ for _, role in { "Workers", "Militia", "Drivers" } do
 		return string.format("%s    %d / 4", role, get(key))
 	end, nil, { { key, -1, "Release  −" }, { key, 1, "Assign  +" } })
 end
-row(
-	1,
-	function()
-		return string.format("Workshop   /   %d ammo   /   %d goods", get("ammo"), get("goods"))
-	end,
-	"2 scrap per hand   /   12 seconds",
+row(1, function()
+	return string.format("Workshop   /   %d ammo   /   %d goods", get("ammo"), get("goods"))
+end, function()
+	return "2 scrap per hand   /   " .. get("shiftTime") .. " seconds"
+end, {
 	{
-		{
-			"refine",
-			nil,
-			function()
-				return if get("shift") > 0 then "Working · " .. get("shift") .. "s" else "Refine"
-			end,
-		},
-	}
-)
+		"refine",
+		nil,
+		function()
+			return if get("shift") > 0 then "Working · " .. get("shift") .. "s" else "Refine"
+		end,
+	},
+})
 
 local products = { "Goods", "Water", "Ore" }
 local loads = { "load", "waterLoad", "oreLoad" }
@@ -341,13 +338,13 @@ row(2, "Supplies   /   caps", "Support lasts one siege.", {
 })
 
 local factions = {
-	{ "S   312th Hellfighters", "Webb · +40% defense", 4 },
-	{ "P   Texas Republic Rangers", "Phantom · +1 escort, +15% defense", 6 },
-	{ "E   Order of the Lead Rosary", "San Saba · +1 medic", 5 },
-	{ "C   Wattz Region 6", "Wattz · +1 robot, +10% sales", 1 },
-	{ "I   Ordo Machina", "Perdido · +30% production", 3 },
-	{ "A   Asphalt Comanches", "I-20 · +15% speed", 2 },
-	{ "L   Devil's Sinkhole Syndicate", "Sinkhole · +2 arrivals, +25% sales" },
+	{ "S   312th Hellfighters", "Webb · +10% output, +40% defense", 4 },
+	{ "P   Texas Republic Rangers", "Phantom · +10% speed, +1 escort, +15% defense", 6 },
+	{ "E   Order of the Lead Rosary", "San Saba · +20% output, +1 medic, +12% defense", 5 },
+	{ "C   Wattz Region 6", "Wattz · +1 robot, +10% sales, +10% defense", 1 },
+	{ "I   Ordo Machina", "Perdido · +30% output, +18% defense", 3 },
+	{ "A   Asphalt Comanches", "I-20 · +25% speed, +20% defense", 2 },
+	{ "L   Devil's Sinkhole Syndicate", "Sinkhole · +2 arrivals, +25% sales, +8% defense" },
 }
 local function allied(i)
 	return i and string.find(tostring(get("allies")), tostring(i), 1, true) ~= nil
@@ -355,6 +352,16 @@ end
 row(3, function()
 	return string.format("Day %d   /   Training %d of 10", get("day"), math.min(10, 3 + get("xp")))
 end, "Day 3 · 7 XP · clear the district. Sign up to four allies. Vote from anywhere.")
+row(3, function()
+	return string.format(
+		"Output +%d%%   /   Sales +%d%%   /   Speed +%d%%",
+		get("outputBonus"),
+		get("saleBonus"),
+		get("speedBonus")
+	)
+end, function()
+	return string.format("Defense +%d%%   /   %d robot workers", get("armorBonus"), get("robots"))
+end)
 for i, faction in factions do
 	local function state()
 		if allied(i) then

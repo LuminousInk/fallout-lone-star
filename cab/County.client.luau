@@ -75,7 +75,41 @@ caravan.AnchorPoint = Vector2.new(0.5, 0.5)
 caravan.Visible = false
 local caravanTag = label(caravan, -35, -23, 80, 20, "CARAVAN", coral, false)
 caravanTag.ZIndex = 7
+local destinations = {}
+local buyers = { "Last Exit", "Wattz", "Sinkhole", "Dead Letter" }
+local freight = label(panel, 331, 600, 259, 25, "", coral, true)
+freight.Visible = false
+freight.Name = "FreightRoute"
+local delivery
+local function refreshFreight()
+	local ledger = storage:FindFirstChild("CampLedger")
+	local hub = ledger and ledger:GetAttribute("freight")
+	local truck = ledger and ledger:GetAttribute("truck")
+	local buyer = buyers[hub] and ledger:GetAttribute("buyer" .. hub)
+	if delivery and (hub ~= delivery.hub or truck ~= delivery.truck or not buyer) then
+		if destinations.selected == delivery then
+			destinations.selected = nil
+		end
+		delivery = nil
+	end
+	if buyer and truck and truck > 0 and not delivery then
+		delivery = {
+			x = buyer.X,
+			z = buyer.Z,
+			kind = "wilderness",
+			name = buyers[hub],
+			truck = truck,
+			hub = hub,
+			radius = ledger:GetAttribute("radius" .. hub) or 15,
+		}
+	end
+	freight.Visible = delivery ~= nil
+	if delivery then
+		freight.Text = "FREIGHT  /  " .. string.upper(delivery.name)
+	end
+end
 local function refreshCaravan()
+	refreshFreight()
 	-- Commerce can start after the survey. Sample on open and on each visible map tick.
 	local ledger = storage:FindFirstChild("CampLedger")
 	local point = ledger and ledger:GetAttribute("caravan")
@@ -92,6 +126,14 @@ local function flip()
 		refreshCaravan()
 	end
 end
+freight.Activated:Connect(function()
+	local shown = delivery
+	refreshFreight()
+	if delivery and shown == delivery and panel.Visible then
+		destinations.selected = delivery
+		flip()
+	end
+end)
 toggle.Activated:Connect(flip)
 close.Activated:Connect(flip)
 input.InputBegan:Connect(function(key, used)
@@ -194,7 +236,6 @@ local function trace(pos, pin, field)
 		path[i].Visible = false
 	end
 end
-local destinations = {}
 local groups = { county = {}, wilderness = {} }
 local function pin(site, i, live, wild)
 	local pos = xy(site.x, site.z)
@@ -277,7 +318,7 @@ priority.Activated:Connect(function()
 		flip()
 	end
 end)
-local coords = label(panel, 10, 595, 580, 24, "", blue, false)
+local coords = label(panel, 10, 595, 315, 24, "", blue, false)
 local dot = rect(panel, 0, 0, 10, 10, blue, 8)
 dot.AnchorPoint = Vector2.new(0.5, 0.5)
 dot.Rotation = 45
@@ -375,6 +416,9 @@ while gui.Parent do
 				.. (if destinations.selected then "Jump to exit" else "Map to set route")
 		end
 	end
+	if delivery and destinations.selected == delivery and not panel.Visible then
+		refreshFreight()
+	end
 	local target = destinations.selected
 	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
 	if panel.Visible then
@@ -383,9 +427,10 @@ while gui.Parent do
 	if char and (target or panel.Visible) then
 		local p = char:GetPivot().Position
 		local field = route.job(survey, p, target)
+		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar) else nil
 		if panel.Visible then
 			offerRoute(p)
-			trace(p, target, field)
+			trace(p, target, if arrival then Vector3.new(arrival.x, 0, arrival.z) else field)
 		end
 		local pos = xy(p.X, p.Z)
 		dot.Position = UDim2.fromOffset(pos.X, pos.Y)
@@ -393,7 +438,9 @@ while gui.Parent do
 		if target then
 			local dx, dz = target.x - p.X, target.z - p.Z
 			local trackingJob = field ~= nil
-			if trackingJob then
+			if arrival then
+				dx, dz = arrival.x - p.X, arrival.z - p.Z
+			elseif trackingJob then
 				dx, dz = field.X - p.X, field.Z - p.Z
 			elseif target.key == "loop" then
 				dx += 52
@@ -401,7 +448,7 @@ while gui.Parent do
 			end
 			local distance = math.round(math.sqrt(dx * dx + dz * dz))
 			local seat = riding
-			local turn = if seat and not trackingJob then route.next(data, p, target) else nil
+			local turn = if seat and not trackingJob and not arrival then route.next(data, p, target) else nil
 			if turn then
 				dx, dz = turn.x - p.X, turn.z - p.Z
 			end
@@ -409,15 +456,19 @@ while gui.Parent do
 			if seat and (seat:IsA("VehicleSeat") or seat.Name == "Passenger") then
 				local delta = seat.CFrame:VectorToObjectSpace(Vector3.new(dx, 0, dz))
 				local angle = math.deg(math.atan2(delta.X, -delta.Z))
-				dir = if distance < 16
-					then "ARRIVED"
+				dir = if target == delivery and distance <= delivery.radius
+					then "PARK · DESK"
+					elseif arrival and arrival.park and distance <= 9 then "EXIT"
+					elseif not arrival and distance < 16 then "ARRIVED"
 					elseif math.abs(angle) > 145 then "TURN BACK"
 					elseif angle > 12 then "RIGHT"
 					elseif angle < -12 then "LEFT"
 					else "AHEAD"
 			end
-			local title = if trackingJob
-				then survey:GetAttribute("InProgress_" .. target.key) or "Field job"
+			local title = if arrival
+				then arrival.name
+				elseif target == delivery then "Freight · " .. delivery.name
+				elseif trackingJob then survey:GetAttribute("InProgress_" .. target.key) or "Field job"
 				elseif target.key == "roundhouse" then "Boneyard"
 				elseif target.key == "perdido" then "Perdido"
 				elseif target.key == "loop" then "I-20 Market"

@@ -49,6 +49,7 @@ local services = {
 }
 local function noop() end
 local modules = {
+	Caravan = noop,
 	Round = Round,
 	Enterprise = Enterprise,
 	Pacts = Pacts,

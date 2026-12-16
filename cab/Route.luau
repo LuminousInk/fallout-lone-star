@@ -37,21 +37,45 @@ local function survey(data, target)
 		a.links[b], b.links[a] = len, len
 		table.insert(edges, { a = a, b = b, ux = dx / len, uz = dz / len, len = len })
 	end
-	for _, road in data.roads do
-		link(node(road.ax, road.az), node(road.bx, road.bz))
-	end
-	-- The three field roads stop at the yard gates; join only these short
-	-- gaps. Other crossings such as overpasses remain grade-separated.
+	-- A pickup cannot drive across the elevated transfer bridge. Keep the
+	-- district pin centered, but connect through traffic around its south lip.
 	local home = data.districts[1]
-	local hub = node(home.x, home.z)
-	for _, n in nodes do
-		if (n.x - home.x) ^ 2 + (n.z - home.z) ^ 2 <= 70 ^ 2 then
-			link(hub, n)
-			-- Prefer the old east gate on close calls. The southern exit
-			-- crosses both freight tracks and costs one truck length.
-			if n.z > home.z then
-				hub.links[n] += 24
-				n.links[hub] += 24
+	local returning = (target.x - home.x) ^ 2 + (target.z - home.z) ^ 2 < 80 ^ 2
+	local function roadNode(x, z)
+		if not returning then
+			if x == home.x and z == home.z + 66 then
+				z = home.z + 78
+			end
+			if z == home.z and math.abs(x - home.x) == 66 then
+				x = home.x + math.sign(x - home.x) * 108
+			end
+		end
+		return node(x, z)
+	end
+	for _, road in data.roads do
+		link(roadNode(road.ax, road.az), roadNode(road.bx, road.bz))
+	end
+	local hub = node(home.x, home.z + (if returning then 0 else 78))
+	if returning then
+		for _, n in nodes do
+			if (n.x - home.x) ^ 2 + (n.z - home.z) ^ 2 <= 70 ^ 2 then
+				link(hub, n)
+			end
+		end
+	else
+		for _, side in { -1, 1 } do
+			local previous = hub
+			for _, offset in { { 49, 74 }, { 69, 57 }, { 78, 23 }, { 108, 0 } } do
+				local bend = node(home.x + side * offset[1], home.z + offset[2])
+				link(previous, bend)
+				previous = bend
+			end
+		end
+		-- Allow 3.3 seconds for the double rail crossing on the southern exit.
+		for n, weight in hub.links do
+			if n.z > hub.z then
+				hub.links[n] = weight + 150
+				n.links[hub] = weight + 150
 			end
 		end
 	end
@@ -102,6 +126,16 @@ function Route.itinerary(data, target)
 			distance += math.sqrt((x - prev.x) ^ 2 + (z - prev.z) ^ 2)
 		end
 		table.insert(points, { x = x, z = z, at = distance })
+	end
+	-- Meet a dispatched truck at its outbound gate. The central apron is
+	-- occupied by crew at the desk and workshop.
+	if head.toward and head.toward.z > head.z then
+		stop(head.x, head.z + 85)
+		head = head.toward
+	else
+		while head.toward and head.z > data.districts[1].z + 25 do
+			head = head.toward
+		end
 	end
 	while head do
 		stop(head.x, head.z)
@@ -155,14 +189,18 @@ function Route.next(data, p, target)
 		or cached.x ~= target.x
 		or cached.z ~= target.z
 	then
-		local edges, gap = survey(data, target)
-		cached = { roads = data.roads, x = target.x, z = target.z, edges = edges, gap = gap, wild = wild }
+		local edges, gap, hub = survey(data, target)
+		cached = { hub = hub, roads = data.roads, x = target.x, z = target.z, edges = edges, gap = gap, wild = wild }
 	end
 	-- Once inside the road-to-stop distance, stay on the last bearing even
 	-- while passing other segments. Otherwise the GPS sends the driver back.
 	local direct = if wild then target else nil
 	if wild and cached.gap and distance <= (cached.gap + 18) ^ 2 then
 		return target
+	end
+	local home = data.districts[1]
+	if (p.X - home.x) ^ 2 + (p.Z - home.z) ^ 2 < 24 ^ 2 and cached.hub and cached.hub.toward then
+		return cached.hub.toward
 	end
 	local e, s, miss = nearest(cached.edges, p.X, p.Z)
 	if not e or e.a.cost == math.huge then
@@ -184,5 +222,50 @@ function Route.next(data, p, target)
 		return { x = endPoint.x, z = endPoint.z }
 	end
 	return { x = x + dx * lookahead / length, z = z + dz * lookahead / length }
+end
+-- Last-mile guidance after the crew opts into a Boneyard return.
+-- Reach a shoulder before dismounting, then walk around the turntable.
+local function mark(x, z, title, park)
+	return { x = x, z = z, name = title, park = park }
+end
+function Route.arrival(p, riding)
+	local x, z = p.X, p.Z
+	if math.max(math.abs(x), math.abs(z)) > 530 or z < -48 then
+		return nil
+	end
+	if riding then
+		if math.abs(x) > 0.63 * z then
+			if x < -109 then
+				return mark(-105, 0, "West gate")
+			end
+			if x > 136 then
+				return mark(130, 0, "East gate")
+			end
+			if x < 0 then
+				return mark(-65, 20, "West parking", true)
+			end
+			return mark(77, 21, "East parking", true)
+		end
+		if z > 230 then
+			return mark(0, 224, "South gate")
+		end
+		return mark(-18, 164, "South parking", true)
+	end
+	if x < -55 and z < 66 then
+		return mark(-66, 69, "West walk")
+	end
+	if x > 50 and z < 62 then
+		return mark(70, 64, "East walk")
+	end
+	if x > 10 and z < 68 then
+		return mark(50, 70, "East walk")
+	end
+	if z > 148 then
+		return mark(-6, 146, "South walk")
+	end
+	if z > 100 then
+		return mark(-6, 96, "South walk")
+	end
+	return mark(-28, 81, "Workshop")
 end
 return Route

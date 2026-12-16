@@ -2,7 +2,17 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-enterprise-03.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-return-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Returning to Strawn | December 15
+
+[31 headless results](docs/return-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Siege navigation.** On M choose Defend Boneyard. The former bearing aimed through the elevated transfer bridge. Drivers now head to parking off the east, west or south lane. Exit for walking directions to the workshop. The truck route around the south end of the turntable needed more space, so the three crew cabins moved eight studs south. The offline check followed the map from all eight outside districts and swept the local approach, parking and walk against the kit and assembled yard. This checks individual route segments. It does not simulate steering, passengers leaving a seat or other traffic.
+
+**Driving.** Shallow contact with a long wall can redirect a pickup or buggy along it. The replacement step needs ground and a clear footprint. Checks included reverse, a narrow post, a second obstruction and a drop. After loading a truck, choose Freight at the bottom of M for its buyer. The destination clears after unloading or selling. A passenger can keep their own destination.
+
+**Trade.** Dispatched trucks carry cargo from their exit gate to the buyer, then return empty. The server draws a nonblocking vehicle near players when the ground is available. The map marker and timer continue during gaps in coverage. The ally panel now shows combined production, speed, sales and defense bonuses. Simulated host replacement after a lost wave restored both kinds of freight with one payment per delivery. Physical driving, caravan fit around bridges, real multi-client play and frame rate remain open.
 
 ## Rust-Maw and camp trade | December 15
 

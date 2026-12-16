@@ -47,7 +47,7 @@ function Freight.near(player, root, slots)
 	return nil
 end
 
-local function loadBed(body)
+function Freight.loadBed(body)
 	local cargo = Instance.new("Folder")
 	cargo.Name = "Truck freight"
 	local scale = body:GetScale()
@@ -94,7 +94,7 @@ function Freight.install(root, slots)
 		end
 		if body then
 			if not cargo then
-				loaded, cargo = body, loadBed(body)
+				loaded, cargo = body, Freight.loadBed(body)
 			end
 			body:SetAttribute("FreightHub", hub)
 		end

@@ -52,6 +52,17 @@ for _, index in { -1, 0, 8, 2.5, "1" } do
 end
 
 local effects = Pacts.effects
+local economies, defenses = {}, {}
+for index = 1, 7 do
+	local solo = effects(index)
+	local key = string.format("%.2f/%.2f/%.2f", solo.production, solo.price, solo.speed)
+	assert(solo.production * solo.price * solo.speed > 1 and not economies[key], "unique economic benefit")
+	assert(solo.defense > 1 and not defenses[solo.defense], "unique combat benefit")
+	economies[key], defenses[solo.defense] = true, true
+end
+local fortress, trade = effects(1567), effects(4257)
+assert(fortress.defense == 2.16 and fortress.production == 1.4 and fortress.speed == 1.5, "maximum defenses")
+assert(trade.price == 1.6 and trade.robots == 2 and trade.escort == 2, "maximum trade")
 assert(effects(1).defense > 1 and effects(2).escort > 0 and effects(3).medics > 0, "S/P/E perks")
 assert(effects(4).robots > 0 and effects(5).production > 1 and effects(6).speed > 1, "C/I/A perks")
 assert(effects(7).arrivals > 0 and effects(7).price > 1, "Luck perks")

@@ -105,6 +105,77 @@ end
 assert(not codec.load(working .. "-1") and not codec.load(working:sub(1, -3)) and not codec.load(42), "invalid suffix")
 codec.restore(state, codec.load(first))
 assert(checkpoint() == first and t.population == 3 and t.engine == 0 and t.caps == 0, "legacy reset")
+
+-- A released shipment must settle at its saved price and ETA even after
+-- a balance change. The literal fixture also pins STR2 field order.
+local old = "STR2-12-2-0-90-3-3-3-1-1-1-0-0-0-0-0-255-7-27-0-0-0-0-0-0-1-0-1-17-0-0-125-0-1"
+codec.restore(state, assert(codec.load(old), "STR2 dispatch load"))
+assert(checkpoint() == old and E.step(t) == 17 and t.caps == 17, "legacy dispatch repriced")
+
+local function camp(order)
+	t, state = E.new(), Round.new()
+	codec = E.codec(t, Round)
+	for index = 1, 8 do
+		E.clear(t, index)
+	end
+	state.scrap, t.allies = 20, order
+end
+for _, order in { 37, 73, 7 } do
+	camp(order)
+	assert(doWork("housing") and doWork("water"), "growth capacity")
+	state.hull = 60
+	E.victory(t, state)
+	assert(t.population == (if order == 7 then 5 else 6), "growth bonus")
+	assert(state.hull == (if order == 7 then 62 else 65), "medic repair")
+	E.victory(t, state)
+	assert(t.population == 6, "capacity exceeded")
+end
+for _, order in { 45, 54, 4 } do
+	camp(order)
+	assert(doWork("workers", -1) and doWork("refine"), "robot-only shift")
+	checkpoint()
+	for _ = 1, t.shift do
+		E.step(t)
+	end
+	assert(t.goods == (if order == 4 then 1 else 3) and t.ammo == t.goods * 3, "automated shift")
+	assert(state.scrap == (if order == 4 then 18 else 16), "robot labor costs")
+end
+local function ship(order)
+	camp(order)
+	t.goods = 1
+	assert(doWork("dispatch", 1))
+	local duration = t.trip
+	for _ = 1, duration do
+		E.step(t)
+	end
+	assert(t.freight == 0 and t.caps > 0, "missing payment")
+	return t.caps, duration
+end
+local _, soloTime = ship(6)
+for _, order in { 56, 65 } do
+	local _, duration = ship(order)
+	assert(duration == 83 and duration < soloTime, "convoy turnaround")
+end
+for _, order in { 27, 72 } do
+	local payoutPair = ship(order)
+	assert(payoutPair == 19 and payoutPair > ship(7) and payoutPair > ship(2), "safe corridor payout")
+end
+for _, order in { 15, 51 } do
+	camp(order)
+	assert(E.damage(t, 36) == 19, "fortress breach")
+end
+for seats = 1, 4 do
+	camp(1567)
+	assert(Round.begin(state, seats) and state.remaining == 2 + seats, "crew siege size")
+	local hit = E.damage(t, Round.damage(state, "Bullhorn"))
+	Round.resolve(state, true, "Bullhorn", hit)
+	assert(state.hull == 83, "stacked fortress defense")
+end
+camp(4257)
+t.drivers, t.population, t.water, t.housing, t.ore = 4, 6, 6, 6, 1
+assert(doWork("load", 3, 1, 0, 3), "load ore")
+checkpoint()
+assert(doWork("sell", nil, 1, 3) and t.caps == 71, "maximum trade stack")
 print(
 	"PASS enterprise: crew limits, stock, four buyers, caravan and truck settlement, injuries, upgrades and STR1/STR2"
 )

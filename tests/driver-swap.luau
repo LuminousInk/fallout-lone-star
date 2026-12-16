@@ -216,3 +216,63 @@ board.Triggered.fire(b)
 assert(seated == 1 and recalls == 1 and not car.prompt.Enabled, "returning player cannot use pickup")
 print("PASS stale occupant, detached character and queued boarding and recall")
 print("PASS driver swap, passenger, disconnect, rejoin, shared payout and stationary expiry")
+
+-- Exercise the same heartbeat on an infinite flat sample with a right-hand
+-- retaining wall. The query uses the rotated overlap box, including the rear
+-- corners. A narrowing shoulder cannot push the car through a second wall.
+local pose, wall, pinch, gully
+body.GetPivot = function()
+	return pose
+end
+body.PivotTo = function(_, cf)
+	pose = cf
+end
+body.GetAttribute = function(self, name)
+	return self[name]
+end
+modules.Recall.record = function() end
+env.workspace.Raycast = function(self, v)
+	if gully and v.X < 0 and math.abs(v.Z) < 4 then
+		return nil
+	end
+	return { Position = V(v.X, 0, v.Z), Instance = self.Terrain }
+end
+env.workspace.GetPartBoundsInBox = function(_, cf, size)
+	local extent = (math.abs(cf.RightVector.X) * size.X + math.abs(cf.LookVector.X) * size.Z) / 2
+	if cf.X + extent >= wall.CFrame.X - wall.Size.X / 2 then
+		return { wall }
+	end
+	if pinch and cf.X < 0 then
+		return { { Name = "Opposite curb" } }
+	end
+	return {}
+end
+local function contact(yaw, speed, x, length)
+	car.yaw = math.rad(yaw)
+	pose = F.Angles(0, car.yaw, 0)
+	car.speed = speed
+	wall = { Name = "Wall", CFrame = F.new(x, 3, 0), Size = V(1, 8, length) }
+	now += 0.1
+	input.fire(a, math.sign(speed), 0)
+	heartbeat.fire(0.05)
+end
+occupant(ha)
+contact(-18, 45, 8.1, 88)
+assert(pose.X < 0 and pose.Z < -2 and car.speed > 35 and not body.Obstacle, "shallow contact jammed")
+contact(18, -45, 8.1, 88)
+assert(pose.X < 0 and pose.Z > 2 and car.speed < -35, "reverse failed to slide")
+contact(-90, 45, 12, 88)
+assert(car.speed == 0 and pose.Position.Magnitude == 0 and body.Obstacle == "Wall", "head-on impact slid")
+contact(-18, 45, 8.1, 3)
+assert(car.speed == 0 and pose.Position.Magnitude == 0, "post treated as a long wall")
+pinch = true
+contact(-18, 45, 8.1, 88)
+assert(car.speed == 0 and pose.Position.Magnitude == 0, "secondary overlap")
+pinch, gully = false, true
+contact(-18, 45, 8.1, 88)
+assert(car.speed == 0 and pose.Position.Magnitude == 0, "slid off a ledge")
+gully = false
+body.FleetUpgrade = true
+contact(0, 45, 48, 88)
+assert(car.speed > 45 and not body.Obstacle, "upgrade or obstruction reset")
+print("PASS forward and reverse slide, head-on, post, second wall, ledge and fleet upgrade")
