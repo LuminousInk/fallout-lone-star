@@ -36,13 +36,15 @@ env.game = {
 	end,
 }
 local buttons = {}
-local field, panel, label
+local field, panel, label, cap
 local focuses = 0
 env.Instance = {
 	new = function(kind)
 		local obj = { Activated = signal() }
 		if kind == "ScreenGui" then
 			panel = obj
+		elseif kind == "UISizeConstraint" then
+			cap = obj
 		elseif kind == "TextButton" then
 			table.insert(buttons, obj)
 		elseif kind == "TextLabel" then
@@ -122,8 +124,23 @@ do
 	local cloud = { mode = "load", token = 9, wave = 8, code = "STR1-10-8-2-91" }
 	open("Restore", latest, true, backup, cloud)
 	assert(online.Text == "Select online wave 8" and not field.focused and swap.Visible, "online restore controls")
-	assert(swap.Position.Y.Offset + 40 < online.Position.Y.Offset and online.Position.Y.Offset + 40 < restore.Position.Y.Offset, "overlapping buttons")
-	assert(restore.Position.Y.Offset + 40 <= restore.Parent.Size.Y.Offset, "clipped restore")
+	local box = restore.Parent
+	local rows = { field, swap, online, restore }
+	for _, size in { { 280, 640 }, { 568, 240 }, { 320, 190 } } do
+		local width = math.min(cap.MaxSize.X, box.Size.X.Scale * size[1] + box.Size.X.Offset)
+		local height = math.min(cap.MaxSize.Y, box.Size.Y.Scale * size[2] + box.Size.Y.Offset)
+		local canvas = box.CanvasSize.Y.Offset
+		local bottom = label.Position.Y.Offset + label.Size.Y.Offset
+		for _, row in rows do
+			assert(row.Position.Y.Offset >= bottom + 4 and row.Size.Y.Offset >= 44, "short or overlapping row")
+			assert(row.Size.X.Scale * width + row.Size.X.Offset > 110, "narrow control")
+			bottom = row.Position.Y.Offset + row.Size.Y.Offset
+		end
+		assert(bottom <= canvas and height <= size[2] and box.CanvasPosition == env.Vector2.zero, "clipped restore")
+		if height < canvas then
+			assert(box.ScrollingDirection == env.Enum.ScrollingDirection.Y and box.ScrollBarThickness > 0, "short phone")
+		end
+	end
 	online.Activated.fire()
 	assert(field.Text == cloud.code and #submitted == 1, "restore without confirmation")
 	swap.Activated.fire()
@@ -131,6 +148,7 @@ do
 	swap.Activated.fire()
 	assert(field.Text == backup, "pre-loss missing")
 	online.Activated.fire()
+	restore.Activated.fire()
 	restore.Activated.fire()
 	assert(#submitted == 2 and submitted[2] == cloud.code, "online save not restored")
 	open("Restore", latest, true, nil, cloud)
@@ -145,6 +163,19 @@ do
 	assert(not online.Visible and label.Text == "Offline" and #requests == 2, "offline status")
 	print("PASS backup token, overwrite confirmation, status isolation and manual online restore")
 end
+parent.TouchEnabled = true
+open("Restore", latest, true)
+assert(not field.focused and restore.Active, "keyboard obscures phone picker")
+field.Text = "  "
+restore.Activated.fire()
+field.Text = latest
+close.Activated.fire()
+restore.Activated.fire()
+open("Copy", latest, false)
+restore.Activated.fire()
+assert(#submitted == 2 and not field.focused, "blank, closed or hidden restore accepted")
+parent.TouchEnabled = false
+print("PASS phone picker hit targets, scrolling and accidental restore guards")
 
 local e = require("../fresh/Enterprise")(require("../fresh/Pacts"))
 local r = require("../fresh/Round")

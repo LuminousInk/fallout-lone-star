@@ -55,6 +55,96 @@ panel.Position = UDim2.fromScale(0.5, 0.52)
 panel.Visible = false
 local scale = Instance.new("UIScale")
 scale.Parent = panel
+local heading = "LONE STAR   /   COUNTY SURVEY"
+-- On phones the full county survey can shrink below half size. Keep
+-- bearings on the chart and offer the same routes at native tap size.
+local directory = { actions = {}, stops = {} }
+function directory.link(button, callback, site)
+	button.Activated:Connect(callback)
+	local entry = { source = button, activate = callback, site = site }
+	table.insert(if site then directory.stops else directory.actions, entry)
+end
+function directory.create()
+	local frame = rect(gui, 0, 0, 0, 0, ink, 12)
+	frame.Name = "RouteList"
+	frame.Active = true
+	directory.frame = frame
+	local exit = label(frame, 0, 0, 74, 46, "CLOSE", paper, true)
+	exit.ZIndex = 14
+	exit.AnchorPoint = Vector2.new(1, 0)
+	exit.Position = UDim2.fromScale(1, 0)
+	exit.Activated:Connect(function()
+		directory.close()
+	end)
+	local layer = label(frame, 0, 0, 0, 46, "ROUTES", amber, true)
+	layer.Size = UDim2.new(1, -76, 0, 46)
+	layer.ZIndex = 14
+	layer.Activated:Connect(function()
+		if directory.switch then
+			directory.switch()
+		end
+	end)
+	directory.layer = layer
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "Stops"
+	list.Position = UDim2.fromOffset(0, 48)
+	list.Size = UDim2.new(1, 0, 1, -48)
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.ScrollBarThickness = 6
+	list.ScrollBarImageColor3 = amber
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ZIndex = 13
+	list.Parent = frame
+	directory.list = list
+end
+function directory.update()
+	local frame = directory.frame
+	if not frame then
+		return
+	end
+	frame.Visible = directory.compact and panel.Visible
+	if not frame.Visible then
+		return
+	end
+	if directory.switch then
+		directory.layer.Text = directory.layerSource.Text
+	end
+	local y = 0
+	for _, group in { directory.actions, directory.stops } do
+		for _, entry in group do
+			local source = entry.source
+			local active = source.Visible ~= false and source.Text ~= "" and source.Text ~= heading
+			local row = entry.row
+			if active then
+				if not row then
+					row = label(directory.list, 0, 0, 0, 0, "", paper, true)
+					row.Size = UDim2.new(1, -10, 0, 52)
+					row.TextWrapped = true
+					row.TextSize = 15
+					row.ZIndex = 14
+					row.Activated:Connect(function()
+						if frame.Visible and panel.Visible and row.Visible and source.Visible ~= false and row.Text == source.Text then
+							entry.activate()
+						end
+					end)
+					entry.row = row
+				end
+				row.Text = source.Text
+				row.TextColor3 = source.TextColor3
+				row.BackgroundColor3 = if entry.site and directory.current == entry.site
+					then Color3.fromRGB(24, 81, 74) else Color3.fromRGB(49, 55, 50)
+				row.Position = UDim2.fromOffset(2, y)
+				y += 56
+			end
+			if row then
+				row.Visible = active
+			end
+		end
+	end
+	directory.list.CanvasSize = UDim2.fromOffset(0, y)
+end
+panel:GetPropertyChangedSignal("Visible"):Connect(directory.update)
 local pickupRoute, pickupLimit
 local function fit()
 	local size = gui.AbsoluteSize
@@ -62,11 +152,35 @@ local function fit()
 		return
 	end
 	local height = panelHeight
-	local factor = math.min(1.25, size.X * 0.96 / 600, size.Y * 0.86 / height)
+	local width, budget = size.X * 0.96, size.Y * 0.86
+	directory.compact = math.min(width / 600, budget / 628) < 0.88 or input.TouchEnabled == true
+	if directory.compact then
+		if not directory.frame then
+			directory.create()
+		end
+		local frame = directory.frame
+		if size.X >= 480 and size.X > size.Y then
+			local sidebar = math.clamp(math.floor(size.X * 0.46), 242, 350)
+			width = size.X - sidebar - 16
+			frame.Size = UDim2.new(0, sidebar, 1, -12)
+			frame.Position = UDim2.fromOffset(width + 10, 6)
+			panel.Position = UDim2.new(0, width / 2 + 6, 0.5, 0)
+		else
+			budget = math.min(math.floor(size.Y * 0.55), size.Y - 166)
+			budget = math.max(60, budget)
+			panel.Position = UDim2.new(0.5, 0, 0, budget / 2 + 4)
+			frame.Size = UDim2.new(1, -12, 1, -budget - 14)
+			frame.Position = UDim2.fromOffset(6, budget + 8)
+		end
+	else
+		panel.Position = UDim2.fromScale(0.5, 0.52)
+	end
+	directory.update()
+	local factor = math.min(1.25, width / 600, budget / height)
 	if pickupRoute and pickupRoute.Visible then
 		-- Reserve 44 physical pixels for the last row before scaling the map.
 		local base = height - 44
-		factor = math.min(factor, math.max(1, size.Y * 0.86 - 44) / base)
+		factor = math.min(factor, math.max(1, budget - 44) / base)
 		local rowHeight = math.ceil(44 / factor)
 		height = base + rowHeight
 		pickupRoute.Size = UDim2.fromOffset(580, rowHeight)
@@ -77,7 +191,6 @@ local function fit()
 end
 fit()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-local heading = "LONE STAR   /   COUNTY SURVEY"
 local priority = label(panel, 12, 9, 272, 34, heading, paper, true)
 priority.AutoButtonColor = false
 priority.Name = "CrewReturn"
@@ -388,9 +501,11 @@ local function flip()
 	toggle.Visible = not panel.Visible
 	if panel.Visible then
 		refreshCaravan()
+		directory.current = destinations.selected
 	end
+	directory.update()
 end
-pickupRoute.Activated:Connect(function()
+directory.link(pickupRoute, function()
 	local shown = pickupPin
 	refreshCaravan()
 	if shown and shown == pickupPin and panel.Visible then
@@ -398,7 +513,7 @@ pickupRoute.Activated:Connect(function()
 		flip()
 	end
 end)
-escortRoute.Activated:Connect(function()
+directory.link(escortRoute, function()
 	local shown = escortPin
 	refreshCaravan()
 	if shown and shown == escortPin and panel.Visible then
@@ -406,7 +521,7 @@ escortRoute.Activated:Connect(function()
 		flip()
 	end
 end)
-freight.Activated:Connect(function()
+directory.link(freight, function()
 	local shown = delivery
 	refreshFreight()
 	if delivery and shown == delivery and panel.Visible then
@@ -414,6 +529,7 @@ freight.Activated:Connect(function()
 		flip()
 	end
 end)
+directory.close = flip
 toggle.Activated:Connect(flip)
 close.Activated:Connect(flip)
 input.InputBegan:Connect(function(key, used)
@@ -602,12 +718,15 @@ local function pin(site, i, live, fieldPin)
 		table.insert(group, widget)
 	end
 	if live then
-		tag.Activated:Connect(function()
+		directory.link(tag, function()
 			destinations.selected = if destinations.selected == site then nil else site
 			if destinations.selected then
 				flip()
+			else
+				directory.current = nil
+				directory.update()
 			end
-		end)
+		end, site)
 	end
 end
 for i, site in data.districts do
@@ -626,7 +745,8 @@ if data.wilderness and #data.wilderness > 0 then
 		pin(site, i, true, true)
 	end
 	local layer = label(panel, 414, 564, 176, 34, "SHOW WILDERNESS", amber, true)
-	layer.Activated:Connect(function()
+	directory.layerSource = layer
+	directory.switch = function()
 		wild = not wild
 		refreshCaches()
 		layer.Text = if wild then "SHOW COUNTY" else "SHOW WILDERNESS"
@@ -637,7 +757,12 @@ if data.wilderness and #data.wilderness > 0 then
 		for _, widget in groups.wilderness do
 			widget.Visible = wild
 		end
-	end)
+		if directory.list then
+			directory.list.CanvasPosition = Vector2.zero
+		end
+		directory.update()
+	end
+	layer.Activated:Connect(directory.switch)
 end
 -- Reuse the live pin so streaming and shared cooldowns keep updating GPS.
 local findRoute = Instance.new("BindableEvent")
@@ -720,7 +845,7 @@ local function offerRoute(position)
 	priority.AutoButtonColor = target ~= nil
 	priority.TextColor3 = if remaining > 0 then amber elseif target then blue else paper
 end
-priority.Activated:Connect(function()
+directory.link(priority, function()
 	local character = player.Character
 	if not character or not panel.Visible or not offered then
 		return
@@ -787,7 +912,7 @@ local function mission()
 end
 survey:GetAttributeChangedSignal("GovernorStage"):Connect(mission)
 mission()
-job.Activated:Connect(function()
+directory.link(job, function()
 	if goal then
 		destinations.selected = goal
 		flip()
@@ -900,6 +1025,8 @@ while gui.Parent do
 			else route.marketArrival(p, target, inCar)
 		if panel.Visible then
 			offerRoute(p)
+			directory.current = target
+			directory.update()
 			trace(p, target, if arrival then Vector3.new(arrival.x, 0, arrival.z) else field)
 		end
 		local pos = xy(p.X, p.Z)

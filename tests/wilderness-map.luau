@@ -291,7 +291,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,shop=navigate.Event,firstMarket=firstMarketRoute,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,crew=driverNames,legend=legend,freight=freight,pickup=pickup,pickupTag=pickupTag,pickupRoute=pickupRoute,fit=fit,scale=scale,gui=gui,track=refreshPickup,update=refreshCaravan,flip=flip}",
+		.. "return {directory=directory,pins=destinations,shop=navigate.Event,firstMarket=firstMarketRoute,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,crew=driverNames,legend=legend,freight=freight,pickup=pickup,pickupTag=pickupTag,pickupRoute=pickupRoute,fit=fit,scale=scale,gui=gui,track=refreshPickup,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -468,8 +468,43 @@ for _, window in { rb.Vector2.new(320, 680), rb.Vector2.new(720, 320), rb.Vector
 	assert(top >= scout.freight.Position.Y.Offset + scout.freight.Size.Y.Offset, "overlapping buyer GPS")
 	assert(top + height <= scout.panel.Size.Y.Offset and scout.panel.Size.Y.Offset * scale <= window.Y * 0.87, "GPS clipped")
 	assert(height * scale >= 44, "pickup tap target shrank below 44 pixels")
+	local d = scout.directory
+	if window.X < 1000 then
+		assert(d.frame.Visible and d.layer.Size.Y.Offset >= 44, "missing compact route controls")
+		local frame = d.frame
+		if window.X > window.Y then
+			assert(scout.panel.Position.X.Offset + 300 * scale <= frame.Position.X.Offset, "chart overlaps sidebar")
+		else
+			assert(scout.panel.Position.Y.Offset + scout.panel.Size.Y.Offset * scale / 2 <= frame.Position.Y.Offset, "chart overlaps lower routes")
+		end
+		local n = 0
+		for _, entry in d.stops do
+			if entry.row and entry.row.Visible then
+				assert(entry.row.Size.Y.Offset >= 44 and entry.row.Text == entry.source.Text, "stop tap target")
+				n += 1
+			end
+		end
+		assert(n == #slots + 5 and d.list.CanvasSize.Y.Offset >= n * 56, "missing county stops")
+	else
+		assert(not d.frame.Visible, "desktop map obscured")
+	end
 end
 scout.flip()
+do
+	local compact = createMap()
+	compact.gui.AbsoluteSize = rb.Vector2.new(640, 300)
+	compact.fit()
+	compact.flip()
+	local d = compact.directory
+	d.layer.Activated.fire()
+	assert(d.layer.Text == "SHOW COUNTY" and not d.stops[1].row.Visible, "layer failed to switch")
+	local entry = d.stops[#d.stops]
+	assert(entry.row.Visible and entry.site == pins[#pins], "missing wilderness tap target")
+	entry.row.Activated.fire()
+	assert(compact.pins.selected == entry.site and not d.frame.Visible and not compact.panel.Visible, "wrong GPS stop")
+	d.stops[1].row.Activated.fire()
+	assert(compact.pins.selected == entry.site, "hidden route changed GPS")
+end
 ledger:SetAttribute("loadedPoint", rb.Vector3.new(0, 0, -8192))
 scout.flip()
 assert(scout.panel.Visible and scout.pickupRoute.Visible and scout.pickup.Position.Y.Offset == 49, "stale pickup on reopen")

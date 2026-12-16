@@ -280,6 +280,26 @@ list.CanvasPosition = rb.Vector2.new(0, 21)
 update({ ballotSeconds = 48 })
 assert(list.CanvasPosition.Y == 21 and #actions == 3, "timer hijacked scroll or voted")
 find("Vote yes   ·   2 / 3 · 48s")
+do
+	local original = panel.AbsoluteSize
+	panel.AbsoluteSize = rb.Vector2.new(308, 264)
+	input.TouchEnabled = true
+	update({ pactPairs7 = pair, pactImpact7 = impact })
+	find("Trade").Activated.fire()
+	find("Allies").Activated.fire()
+	local ballot = contains("Vote yes")
+	local row = ballot.Parent
+	local viewport = panel.AbsoluteSize.Y + list.Size.Y.Offset
+	local top = row.Position.Y.Offset + ballot.Position.Y.Offset - list.CanvasPosition.Y
+	assert(row.Size.Y.Offset > viewport and top >= 0 and top + ballot.Size.Y.Offset <= viewport, "vote off screen")
+	assert(ballot.Text:find("Sinkhole") and ballot.Size.Y.Offset >= 48, "missing compact vote identity or tap area")
+	list.CanvasPosition = rb.Vector2.new(0, 27)
+	update({ ballotSeconds = 47 })
+	assert(list.CanvasPosition.Y == 27 and #actions == 3, "compact countdown stole scroll or voted")
+	panel.AbsoluteSize = original
+	input.TouchEnabled = false
+	update({ pactPairs7 = "", pactImpact7 = "" })
+end
 update({ ballotSeconds = 0 })
 find("Vote yes   ·   2 / 3").Activated.fire()
 assert(actions[4][1] == "vote" and actions[4][2] == 7, "pact vote")
@@ -1142,11 +1162,21 @@ do
 	event.OnClientEvent.fire("", true)
 	local card = find("First shipment").Parent
 	assert(card.Visible and find("WorkPage").CanvasPosition.Y == 0, "missing first sale at desk")
+	local wide = panel.AbsoluteSize
+	panel.AbsoluteSize = rb.Vector2.new(308, 254)
+	input.TouchEnabled = true
 	find("Review militia").Activated.fire()
 	assert(find("WorkPage").CanvasPosition.Y > 0, "missing reassignment target")
 	update({ injured = 0, recovery = 0 })
 	find("Show workers").Activated.fire()
 	assert(services.GuiService.SelectedObject.Text:find("Assign"), "missing assignment focus")
+	local assignment = services.GuiService.SelectedObject
+	local work = find("WorkPage")
+	local top = assignment.Parent.Position.Y.Offset + assignment.Position.Y.Offset - work.CanvasPosition.Y
+	assert(assignment.Size.Y.Offset >= 48 and top >= 0 and top + assignment.Size.Y.Offset <= panel.AbsoluteSize.Y + work.Size.Y.Offset, "assignment clipped")
+	assert(#actions == before, "jump assigned a worker")
+	panel.AbsoluteSize = wide
+	input.TouchEnabled = false
 	update({ workers = 1, shiftCost = 2, scrap = 3 })
 	find("Show workshop").Activated.fire()
 	assert(services.GuiService.SelectedObject.Text:find("Refine"), "missing controller focus on refine")

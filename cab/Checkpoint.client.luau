@@ -10,18 +10,21 @@ gui.Name = "Checkpoints"
 gui.ResetOnSpawn = false
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
-local box = Instance.new("Frame")
-box.Size = UDim2.new(0.88, 0, 0, 166)
+local box = Instance.new("ScrollingFrame")
+box.Size = UDim2.new(0.96, 0, 1, -8)
+box.ScrollingDirection = Enum.ScrollingDirection.Y
+box.ScrollBarThickness = 4
+box.CanvasSize = UDim2.fromOffset(0, 0)
 box.AnchorPoint = Vector2.new(0.5, 0.5)
 box.Position = UDim2.fromScale(0.5, 0.5)
 box.BackgroundColor3 = Color3.fromRGB(37, 34, 29)
 box.Parent = gui
 local cap = Instance.new("UISizeConstraint")
-cap.MaxSize = Vector2.new(450, 166)
+cap.MaxSize = Vector2.new(450, 236)
 cap.Parent = box
 local function control(kind, x, y, w, text)
 	local c = Instance.new(kind)
-	c.Size = UDim2.new(w, -16, 0, 40)
+	c.Size = UDim2.new(w, -16, 0, 44)
 	c.Position = UDim2.new(x, 8, 0, y)
 	c.Font = Enum.Font.GothamMedium
 	c.TextSize = 15
@@ -33,9 +36,10 @@ local function control(kind, x, y, w, text)
 	c.Parent = box
 	return c
 end
-local label = control("TextLabel", 0, 6, 1, "")
+local label = control("TextLabel", 0, 4, 1, "")
+label.Size = UDim2.new(1, -16, 0, 36)
 label.BackgroundTransparency = 1
-local code = control("TextBox", 0, 50, 1, "")
+local code = control("TextBox", 0, 44, 1, "")
 code.ClearTextOnFocus = false
 code.Font = Enum.Font.Code
 code.TextScaled = true
@@ -44,7 +48,7 @@ fontLimit.MaxTextSize = 15
 fontLimit.Parent = code
 local close = control("TextButton", 0, 113, 0.5, "Close")
 local restore = control("TextButton", 0.5, 113, 0.5, "Restore")
-local switch = control("TextButton", 0, 94, 1, "")
+local switch = control("TextButton", 0, 92, 1, "")
 switch.Name = "ChooseCheckpoint"
 switch.Visible = false
 local online = control("TextButton", 0, 106, 1, "")
@@ -63,7 +67,7 @@ local function selectCode(value, retrying)
 	end
 end
 switch.Activated:Connect(function()
-	if not retryCode then
+	if not gui.Enabled or not switch.Visible or sent or not retryCode then
 		return
 	end
 	local retrying = not backupSelected
@@ -101,9 +105,16 @@ online.Activated:Connect(function()
 end)
 local revision = 0
 close.Activated:Connect(function()
+	code:ReleaseFocus()
 	gui.Enabled = false
 end)
 restore.Activated:Connect(function()
+	if not gui.Enabled or not restore.Visible or sent or not code.Text:find("%S") then
+		return
+	end
+	sent = true
+	code:ReleaseFocus()
+	restore.Active = false
 	event:FireServer(code.Text)
 end)
 event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
@@ -116,8 +127,8 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	cloud, confirming, sent = offer, false, false
 	recentCode, retryCode = value, backup
 	switch.Visible = backup ~= nil
-	-- Five touch rows fit in 228 pixels, including both alternate saves.
-	local buttonY = if backup then 138 else 94
+	-- Keep full touch targets on short screens. Scroll only when necessary.
+	local buttonY = if backup then 140 else 92
 	online.Visible = false
 	if cloud then
 		if cloud.mode == "save" then
@@ -132,10 +143,11 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 		online.Active = true
 		online.AutoButtonColor = true
 		online.Position = UDim2.fromOffset(8, buttonY)
-		buttonY += 44
+		buttonY += 48
 	end
-	box.Size = UDim2.new(0.88, 0, 0, buttonY + 46)
-	cap.MaxSize = Vector2.new(450, buttonY + 46)
+	box.CanvasSize = UDim2.fromOffset(0, buttonY + 48)
+	cap.MaxSize = Vector2.new(450, buttonY + 48)
+	box.CanvasPosition = Vector2.zero
 	close.Position = UDim2.fromOffset(8, buttonY)
 	restore.Position = UDim2.new(0.5, 8, 0, buttonY)
 	gui.Enabled = true
@@ -154,7 +166,8 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	code.Visible = value ~= nil or editable == true
 	selectCode(value or "", false)
 	restore.Visible = editable == true
-	if backup or online.Visible or not value then
+	restore.Active = restore.Visible
+	if backup or online.Visible or not value or game:GetService("UserInputService").TouchEnabled then
 		code:ReleaseFocus()
 	else
 		code:CaptureFocus()

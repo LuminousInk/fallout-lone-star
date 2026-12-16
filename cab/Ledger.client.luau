@@ -159,6 +159,13 @@ local function refresh()
 	end
 	pages[current].CanvasSize = UDim2.fromOffset(0, y)
 end
+-- On short screens a long pact or roster can fill the entire viewport.
+-- Reveal the controls on entry, but leave subsequent scrolling to the player.
+local function focusRow(page, frame)
+	local viewport = math.max(0, panel.AbsoluteSize.Y + page.Size.Y.Offset)
+	local overflow = math.max(0, frame.Size.Y.Offset - viewport)
+	page.CanvasPosition = Vector2.new(0, frame.Position.Y.Offset + overflow)
+end
 local function showPage(index)
 	if index ~= 1 then
 		clearSite()
@@ -174,7 +181,7 @@ local function showPage(index)
 	-- scrolling back to read the district decisions or compare rivals.
 	local focus = index == 3 and (reliefRows[fieldCrew] or pactRows[get("ballot")])
 	if focus then
-		pages[3].CanvasPosition = Vector2.new(0, focus.Position.Y.Offset)
+		focusRow(pages[3], focus)
 	end
 end
 local function clearField()
@@ -377,7 +384,7 @@ local function row(pageIndex, title, detail, buttons, visible)
 			height += detailHeight + 2
 		end
 		if #controls > 0 then
-			local buttonHeight = 40
+			local buttonHeight = if input.TouchEnabled then 48 else 40
 			for _, button in controls do
 				buttonHeight = math.max(buttonHeight, heightOf(button, width / #controls - 10))
 			end
@@ -576,7 +583,7 @@ do
 			cargo = 1
 		end
 		showPage(page)
-		pages[page].CanvasPosition = Vector2.new(0, target.frame.Position.Y.Offset)
+		focusRow(pages[page], target.frame)
 		if input:GetLastInputType().Name:match("^Gamepad") then
 			local assign = (key == "workers" or key == "drivers") and unassigned() > 0
 			selection.SelectedObject = target.controls[if assign then 2 else 1]
@@ -1782,6 +1789,10 @@ for i, faction in factions do
 		elseif get("ballot") == i then
 			local left = get("ballotSeconds")
 			local label = string.format("Vote yes   ·   %d / %d", get("votes"), get("needed"))
+			-- The heading may be above the fold when terms wrap.
+			if panel.AbsoluteSize.Y < 360 then
+				label = faction[1]:sub(5) .. "\n" .. label
+			end
 			return "vote", if left > 0 then label .. " · " .. left .. "s" else label
 		elseif event:GetAttribute("pactBlock" .. i) then
 			return nil, get("pactBlock" .. i)
@@ -1969,7 +1980,7 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 			end
 		elseif page == 1 and sponsor == "cover" then
 			local target = if shortStaffed() then destinations.cover else destinations.press
-			pages[1].CanvasPosition = Vector2.new(0, target.frame.Position.Y.Offset)
+			focusRow(pages[1], target.frame)
 			if input:GetLastInputType().Name:match("^Gamepad") then
 				selection.SelectedObject = tabs[1]
 				if shortStaffed() then
@@ -1989,7 +2000,7 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 			end
 		elseif page == 1 then
 			local focus = if needsSupply() then careRow else treatmentRow
-			pages[1].CanvasPosition = Vector2.new(0, focus.Position.Y.Offset)
+			focusRow(pages[1], focus)
 			if input:GetLastInputType().Name:match("^Gamepad") then
 				selection.SelectedObject = if needsSupply() then careControls[1] else treatmentButtons[1]
 			end
