@@ -16,6 +16,8 @@ Follow the [ordered checklist and owners](docs/WORK-QUEUE.md#next-in-order). The
 
 **Controller menus** · D-pad Down opens the map. Choose a county route or switch to Wilderness. Use A to select and B to close. At a locker, Down withdraws supplies while the prompt is visible. Step away to open the map. D-pad Up opens the desk. In Allies, move down from the tab to reach a pending pact vote.
 
+**District relief** · After completing a job, keep the district selected on the map. On foot near the district, the GPS names the local relief worker when one is on duty. Hold K or D-pad Left beside them to open Allies. Down from the tab selects an available local action. Send one good to raise trust by one, or spend two trust to repair up to 12 hull. Check the displayed freight bonus and repair changes before committing. At San Saba, sending dressings to camp leaves the ward unstaffed.
+
 **Fleet controls** · Use E to drive or F to ride. On a controller use X to drive or B to ride. Use the exit button, keyboard X or D-pad left to step onto clear ground. If both doors are blocked, move the vehicle to open ground. Jump still works.
 
 **Caravan escort** · Open Last Exit, assign a caravan driver and refine one good. Park in the pickup bay at Strawn (E -237, N 40). In Trade, dispatch a caravan from the driver’s seat. Open the map and choose **Escort both stops**. Meet the returning truck within 100 studs at each gold diamond. Turn toward home while waiting at the first point. Each meeting pays the team up to 2 extra Caps, subject to wallet space after the delivery payment.

@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 11:01 AM Pacific - Webb and Phantom
+
+Solo Studio on `cf59ffa`. A staged checkpoint restored the evacuees at Webb and the early warning post at Phantom. Both evacuees and the examiner loaded their detailed models on approach. The new overhead light covers the waiting area. The rest of the hangar is still dark.
+
+| Webb waiting area | Phantom radio operator |
+|---|---|
+| ![Two evacuees by the bench](20261216-1101-webb.jpg) | ![Operator beside the siege warning sign](20261216-1102-phantom.jpg) |
+
 ## December 16, 2026 - 10:29 AM Pacific - Strawn workshop
 
 Solo Studio on `dc4d53f`. Andre faced the approaching player. The site prompt cycled from SW to East while he was visible. At a camera distance of 125 studs the original worker returned. On approach Andre replaced him again. The first trip back from the markets showed the fallback for an extended period. The cause was not captured.
