@@ -98,7 +98,8 @@ return function(root, g, slots, state, prompt, update, roads)
 	local known, bindings = {}, {}
 	local returningToPost = false
 	local transferFrom
-	local patient
+	local patient, visitingBuyer, orderPrompt, orderLabel
+	local cargoNames = { "Goods", "Water", "Ore" }
 	local stalls = Freight.stalls(root, slots, g, prompt, function(player, hub)
 		-- The world prompt checks distance, health and dismount. Share the
 		-- desk throttle so two inputs from one player cannot buy twice.
@@ -482,6 +483,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				end
 			end
 			visitor = if order then order.crew else nil
+			orderLabel = if order then string.format("View %s / +%d caps", cargoNames[order.cargo], order.premium) else nil
 			set("visitor", visitor)
 			set("orderHub", if order then order.hub else nil)
 			set("orderCargo", if order then order.cargo else nil)
@@ -508,8 +510,34 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("savedHull", savedHull)
 		set("repair", repaired)
 		set("arrivals", arrivals)
-		local waiting = team(town, support > 0, stage, paused, visitor, returningToPost, transferFrom)
+		local waiting, buyer = team(town, support > 0, stage, paused, visitor, returningToPost, transferFrom)
 		returningToPost, transferFrom = false, nil
+		if visitingBuyer ~= buyer then
+			visitingBuyer, orderPrompt = buyer, nil
+			if buyer and visitor then
+				local sponsor = visitor
+				orderPrompt = prompt(buyer, Pacts.list[sponsor].name, "View freight order", function(player)
+					-- The world prompt checks proximity to the buyer. Keep the same
+					-- desk boundary as a shipment request and never book on contact.
+					local char = player.Character
+					if
+						visitingBuyer == buyer
+						and visitor == sponsor
+						and buyer.Parent
+						and char
+						and (char:GetPivot().Position - deskPoint).Magnitude <= 16
+					then
+						event:FireClient(player, "", true, 2, sponsor)
+					end
+				end, 5)
+				orderPrompt.KeyboardKeyCode = Enum.KeyCode.J
+				orderPrompt.GamepadKeyCode = Enum.KeyCode.DPadRight
+				orderPrompt.UIOffset = Vector2.new(0, -68)
+			end
+		end
+		if orderPrompt and orderLabel and orderPrompt.ActionText ~= orderLabel then
+			orderPrompt.ActionText = orderLabel
+		end
 		if patient ~= waiting then
 			patient = waiting
 			if waiting then

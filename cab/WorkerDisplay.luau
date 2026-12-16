@@ -44,7 +44,7 @@ local function load(r, record, name)
 		if r.display ~= record then
 			return
 		end
-		if name == "MedicStock" then
+		if record.greets then
 			record.mesh = require(script.Parent.WorkshopMesh)(data)
 		else
 			record.mesh = build(data, if r.drone then 1.8 else nil)
@@ -73,8 +73,7 @@ local function load(r, record, name)
 	end
 end
 
--- Keep the medic attending the patient between visits. The player must
--- leave the treatment area to start another conversation.
+-- Return to the post's original facing between visits.
 local function attend(r, record, clock)
 	local character = game:GetService("Players").LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -105,6 +104,16 @@ end
 function display.update(r, distance, clock)
 	local record = r.display
 	local name = r.model:GetAttribute("WorkerSkin")
+	local greets = name == "MedicStock" or name == "CourierStock"
+	if name == "CourierStock" then
+		-- Buyer titles change with the sponsor. Use the stable faction ID.
+		local id = r.model:GetAttribute("BuyerFaction")
+		if type(id) ~= "number" or id % 1 ~= 0 or id < 1 or id > 7 then
+			name = nil
+		end
+	elseif name == "MedicStock" and r.role ~= "Medic" then
+		name = nil
+	end
 	if distance > 120 or (record and record.name ~= name) then
 		if record then
 			display.release(r)
@@ -117,10 +126,10 @@ function display.update(r, distance, clock)
 				name == "WorkerMale"
 				or name == "WorkerFemale"
 				or name == "DriverFarmer"
-				or (name == "MedicStock" and r.role == "Medic")
+				or greets
 				or (r.drone and name == "FactoryDroneData")
 			then
-				record = { hidden = {}, loading = true, name = name }
+				record = { hidden = {}, loading = true, name = name, greets = greets }
 				r.display = record
 				task.spawn(load, r, record, name)
 			end
@@ -130,7 +139,7 @@ function display.update(r, distance, clock)
 	if record.loading then
 		return
 	end
-	if name == "MedicStock" then
+	if record.greets then
 		if
 			clock - (record.last or -1) >= (if distance < 45 then 0.06 else 0.18)
 			and not pcall(attend, r, record, clock)

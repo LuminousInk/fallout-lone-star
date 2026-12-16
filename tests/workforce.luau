@@ -147,8 +147,8 @@ update(town)
 assert(changes == 35, "repeated update rebuilt posts")
 -- Check the casualty position with all four alliance stations and a visiting buyer.
 town.drivers, town.injured, town.recovery = 3, 1, 75
-update(town, true, nil, false, 4)
-assert(root.Workforce.Recovery.Scrapper, "missing recovery post in busy yard")
+local waiting, visiting = update(town, true, nil, false, 4)
+assert(visiting:GetAttribute("BuyerFaction") == 4 and waiting == root.Workforce.Recovery.Scrapper, "missing recovery post in busy yard")
 local medic = root.Workforce.Medic.Scrapper
 assert(medic:HasTag("CampCrew") and medic:GetAttribute("PostRole") == "Medic", "missing medic rig")
 assert(medic:GetAttribute("WorkerSkin") == "MedicStock" and medic:GetAttribute("Patients") == 1, "missing medic skin or patient")
@@ -347,9 +347,17 @@ assert(#camp:GetChildren() == 33, "full camp missing both guards")
 town.goods, town.shift, town.batch = 1, 3, 5
 local colors = {}
 for index, faction in pacts.list do
-	update(town, true, "Processing", nil, index)
+	local patientModel, courier = update(town, true, "Processing", nil, index)
 	local title = faction.name .. " buyer"
 	local buyer = camp[title]
+	assert(not patientModel and courier == buyer.Scrapper, "wrong visiting buyer")
+	assert(
+		courier:GetAttribute("WorkerSkin") == "CourierStock" and courier:GetAttribute("BuyerFaction") == index,
+		"missing courier mesh or wrong faction"
+	)
+	assert(courier:GetAttribute("PostRole") == title, "wrong buyer role")
+	local stripe = courier:FindFirstChildWhichIsA("TextLabel", true).Livery
+	assert(stripe.BackgroundColor3 == courier.UpperTorso.Color, "courier lost sponsor color")
 	assert(
 		not buyer.Scrapper:HasTag("AlliedWatch")
 			and buyer.Scrapper:GetAttribute("WatchFaction") == nil
@@ -366,8 +374,8 @@ for index, faction in pacts.list do
 	assert(changes == placed and buyer == camp[title], "visitor rebuilt on unchanged order")
 end
 town.goods, town.shift, town.batch = 0, 0, 0
-update(town, true)
-assert(#camp:GetChildren() == 33, "buyer outstayed order")
+local _, departed = update(town, true)
+assert(not departed and #camp:GetChildren() == 33, "buyer outstayed order")
 print("PASS all seven buyers, livery, active camp clearance and departure")
 town.eta = 60
 update(town, true)

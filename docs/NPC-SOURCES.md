@@ -80,3 +80,7 @@ Trial the medic at recovery, the two construction workers and woodworker on repa
 ### Visiting medic
 
 Run the profession conversion above and prepare the extra civilian set with `scripts/pack-civilians.py --extra`. Blender runs `scripts/bake-workshop.py -- --vendor Medical_Female_02`. Then run `scripts/pack-workshop.py` and `scripts/preview-workshop.py` under Python, both with `--vendor Medical_Female_02`. Keep the two notices included in MedicStock. The bake matches all 80 bind positions against mia_smart before using its Idle and Talk actions. The original medical mesh keeps its own weights and four material regions. No facial animation is included.
+
+### Visiting buyer
+
+Use the visiting medic build steps with `--vendor Delivery_Male_01`. The Luca smart outfit rig supplies Idle and Talk. The delivery character retains its original face and weights with a weathered shirt and trousers. The bake checks all 80 bind positions. Ship both notices in CourierStock. The seven sponsor names and colors come from the camp roster.

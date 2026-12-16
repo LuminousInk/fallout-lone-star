@@ -151,6 +151,7 @@ end
 local garage, garageKey
 local workstations = {}
 local transferResets = 0
+local buyerModel, buyerKey, sponsor
 local returnWalks, patientModel, recoveryKey = 0, nil, nil
 modules.Workforce = function(_, _, _, _, registerStation)
 	for i, name in { "Sorting", "Processing", "Packing" } do
@@ -158,17 +159,26 @@ modules.Workforce = function(_, _, _, _, registerStation)
 		registerStation(model, name)
 		workstations[name] = model
 	end
-	return function(town, _, _, _, _, returning)
+	return function(town, _, _, _, visitor, returning)
 		if returning then
 			returnWalks += 1
 		end
 		patientModel = if town.injured > 0 then patientModel or {} else nil
-		return patientModel
+		if sponsor ~= visitor then
+			sponsor = visitor
+			buyerModel = if visitor then { Parent = root } else nil
+		end
+		return patientModel, buyerModel
 	end, function()
 		transferResets += 1
 	end
 end
-local function shop(target, title, _, callback)
+local function shop(target, title, action, callback, radius)
+	if action == "View freight order" then
+		assert(target == buyerModel and radius == 5, "wrong buyer or reach")
+		buyerKey = { use = callback }
+		return buyerKey
+	end
 	if title == "Recovery" then
 		assert(target == patientModel, "wrong patient")
 		recoveryKey = { use = callback }
@@ -404,6 +414,21 @@ assert(
 	"buyer missing"
 )
 assert(attrs.auto1_1 == regular + 3 and attrs.manual1_1 == truckPrice + 3, "stale buyer quotes")
+local firstOrder, previousFire, orderOpens = buyerKey, event.FireClient, 0
+event.FireClient = function(_, player, _, visible, page, orderSponsor)
+	if visible then
+		assert(player == follower and page == 2 and orderSponsor == 6, "buyer missed freight page")
+		orderOpens += 1
+	end
+end
+assert(firstOrder.ActionText == "View Goods / +3 caps", "buyer missing premium")
+firstOrder.use(follower)
+assert(orderOpens == 1 and attrs.freight == 0 and attrs.goods == 0, "buyer booked shipment or failed to open")
+local previousPivot = follower.Character.GetPivot
+follower.Character.GetPivot = station(nil, nil, -58, 74).GetPivot
+firstOrder.use(follower)
+follower.Character.GetPivot = previousPivot
+assert(orderOpens == 1, "buyer accepted remote request")
 request(follower, "dispatch", 1)
 assert(attrs.goods == 0 and attrs.trust6 == 2 and attrs.freight == 0, "aid and shipment spent the same good")
 save.use(follower)
@@ -418,6 +443,12 @@ advance(1)
 loadCode(follower, trusted)
 assert(attrs.trust6 == 2 and state.hull == 90 and attrs.goods == 0, "repair rolled back without standing")
 assert(attrs.visitor == 6 and attrs.manual1_1 == truckPrice + 3, "restored trust missing visitor")
+firstOrder.use(follower)
+assert(orderOpens == 1 and firstOrder ~= buyerKey, "stale buyer opened restored order")
+buyerKey.use(follower)
+assert(orderOpens == 2, "restored buyer failed to open")
+event.FireClient = previousFire
+print("PASS visiting buyer freight access, range, stale prompt and restored order")
 reload(stock)
 assert(attrs.trust6 == 1, "legacy crew inherited another save's standing")
 request(partner, "munitions")

@@ -140,7 +140,7 @@ return function(root, g, sites, layout, register)
 	local lineEpoch = 0
 	local lastInjured, now = 0, 0
 	-- Each post owns its contents, including any separate Ground.put footing.
-	local function set(post, name, key, scale, mode, color, caption, watchIndex)
+	local function set(post, name, key, scale, mode, color, caption, watchIndex, buyerIndex)
 		local old = active[post]
 		if old then
 			if old.Name == name then
@@ -173,7 +173,17 @@ return function(root, g, sites, layout, register)
 				model:SetAttribute("Aisle" .. i, cf)
 			end
 		end
-		if post == leadDriver then
+		if buyerIndex then
+			model:SetAttribute("WorkerSkin", "CourierStock")
+			model:SetAttribute("BuyerFaction", buyerIndex)
+			-- Keep the sponsor color visible when the courier replaces the torso.
+			local stripe = Instance.new("Frame")
+			stripe.Name = "Livery"
+			stripe.Size = UDim2.fromOffset(5, 20)
+			stripe.BackgroundColor3 = color
+			stripe.BorderSizePixel = 0
+			stripe.Parent = labels[post]
+		elseif post == leadDriver then
 			model:SetAttribute("WorkerSkin", "DriverFarmer")
 		elseif post == medicPost then
 			model:SetAttribute("WorkerSkin", "MedicStock")
@@ -373,7 +383,7 @@ return function(root, g, sites, layout, register)
 		local buyer = Pacts.list[visitor]
 		if buyer then
 			local title = buyer.name .. " buyer"
-			set(buyerPost, title, "Scrapper", 0.96, "upright", livery[visitor], title)
+			set(buyerPost, title, "Scrapper", 0.96, "upright", livery[visitor], title, nil, visitor)
 		else
 			set(buyerPost, nil)
 		end
@@ -399,7 +409,7 @@ return function(root, g, sites, layout, register)
 				set(watch[i], nil)
 			end
 		end
-		return active[recoveryPost] and active[recoveryPost].Scrapper
+		return active[recoveryPost] and active[recoveryPost].Scrapper, active[buyerPost] and active[buyerPost].Scrapper
 	end
 	local function resetTransfers()
 		-- A checkpoint replaces assignments in place. Neither the outgoing

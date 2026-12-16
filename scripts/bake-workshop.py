@@ -14,18 +14,19 @@ if vendor:
     stock = stock.parent / 'rocketbox-extra' / vendor
     stock.mkdir(exist_ok=True)
 medic = vendor == "Medical_Female_02"
-if medic:
-    source = stock.parents[1] / "rocketbox-professions/Studio/Medical_Female_02.glb"
+donors = {"Medical_Female_02": "mia_smart", "Delivery_Male_01": "luca_smart"}
+if vendor in donors:
+    source = stock.parents[1] / "rocketbox-professions/Studio" / (vendor + ".glb")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(source), disable_bone_shape=True)
 scene = bpy.context.scene
 rig, = [o for o in scene.objects if o.type == "ARMATURE"]
 meshes = [o for o in scene.objects if o.type == "MESH"]
-if medic:
-    # Same bind positions, different local axes. Keep the medical mesh and
+if vendor in donors:
+    # Same bind positions, different local axes. Keep the profession mesh and
     # its weights, but let the donor armature evaluate its own rotations.
     original = rig
-    donor = stock.parent / "Studio/mia_smart.glb"
+    donor = stock.parent / "Studio" / (donors[vendor] + ".glb")
     bpy.ops.import_scene.gltf(filepath=str(donor), disable_bone_shape=True)
     rig, = [o for o in scene.objects if o.type == "ARMATURE" and o != original]
     joints = {b.name: rig.matrix_world @ b.head_local for b in rig.data.bones}
@@ -41,7 +42,7 @@ if medic:
             group.name = names[group.name]
         modifier, = [m for m in obj.modifiers if m.type == 'ARMATURE']
         modifier.object = rig
-    print("Matched 80 medical joints")
+    print("Matched 80 joints for", vendor)
 rig.animation_data.use_nla = False
 indices, faces = {}, []
 split = any(m.name.endswith('_opacity') for m in bpy.data.materials)

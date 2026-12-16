@@ -947,7 +947,7 @@ row(2, manifest, "Park the loaded pickup for 0.2s at the buyer to sell, or retur
 	{ function() return if pickupLoaded() then "sell" else nil end, nil, "Sell from pickup" },
 	{ function() return if pickupLoaded() then "cancel" else nil end, nil, "Unload at Strawn" },
 }, pickupLoaded)
-row(2, function()
+local cargoRow, cargoButtons = row(2, function()
 	return string.format(
 		"Shipping %s  ·  %d goods  /  %d spare water  /  %d ore",
 		products[cargo],
@@ -1463,11 +1463,16 @@ listen(input.InputBegan, function(key, used)
 	end
 end)
 local revision = 0
-listen(event.OnClientEvent, function(message, open, page)
+listen(event.OnClientEvent, function(message, open, page, sponsor)
 	revision += 1
 	local token = revision
 	notice = if message and message ~= "" then message else nil
 	if open and (not panel.Visible or page == 2 or page == 1) and not syncVisibility() then
+		-- A buyer can suggest a cargo type. Only the player can book a trip.
+		local suggested = page == 2 and sponsor and sponsor == get("visitor") and get("orderCargo")
+		if suggested and products[suggested] then
+			cargo = suggested
+		end
 		if page == 1 then
 			current = 1
 		elseif page == 2 then
@@ -1475,7 +1480,12 @@ listen(event.OnClientEvent, function(message, open, page)
 			pages[2].CanvasPosition = Vector2.new(0, 0)
 		end
 		setOpen(true)
-		if page == 1 then
+		if suggested and products[suggested] then
+			pages[2].CanvasPosition = Vector2.new(0, cargoRow.Position.Y.Offset)
+			if input:GetLastInputType().Name:match("^Gamepad") then
+				selection.SelectedObject = cargoButtons[cargo]
+			end
+		elseif page == 1 then
 			pages[1].CanvasPosition = Vector2.new(0, treatmentRow.Position.Y.Offset)
 			if input:GetLastInputType().Name:match("^Gamepad") then
 				selection.SelectedObject = treatmentButtons[1]

@@ -12,7 +12,7 @@ stock = root / "build/rocketbox1216"
 sys.path.insert(0, str(stock / "packages"))
 import zstandard
 
-roster = ["luca_smart","mia_smart","marcus_formal","olivia_smart"]
+roster = ["luca_smart","mia_smart","marcus_formal","olivia_smart","Delivery_Male_01"]
 vendor = sys.argv[-1] if "--vendor" in sys.argv else None
 source = stock / "Studio/andre_casual.glb"
 notices = stock
@@ -21,8 +21,9 @@ if vendor:
     source = notices / (vendor+".glb")
     stock = notices.parent / vendor
 medic = vendor == "Medical_Female_02"
-if medic:
-    source = stock.parents[1] / "rocketbox-professions/Studio/Medical_Female_02.glb"
+profession = {"Medical_Female_02": "MedicStock", "Delivery_Male_01": "CourierStock"}.get(vendor)
+if profession:
+    source = stock.parents[1] / "rocketbox-professions/Studio" / (vendor + ".glb")
 data = source.read_bytes()
 size, = struct.unpack_from("<I", data, 12)
 doc = json.loads(data[20:20+size])
@@ -45,7 +46,7 @@ for mat in doc["materials"]:
         dust = np.clip(grit + rng.normal(0,.045,grit.shape),0,.6)[:,:,None]
         value = pixels.mean(2,keepdims=True)
         cloth = pixels*.61 + value*.39
-        cloth *= np.array([[1,.96,.85],[.83,.84,.72],[1,.91,.77],[.88,.96,.86]])[roster.index(vendor)]
+        cloth *= np.array([[1,.96,.85],[.83,.84,.72],[1,.91,.77],[.88,.96,.86],[.96,.89,.74]])[roster.index(vendor)]
         tile = Image.fromarray(np.clip(cloth*(1-dust)+dust*[128,96,66],0,255).astype("uint8"))
     kind = mat["name"].split("_")[-1]
     width = 256 if medic or len(doc["materials"]) == 3 and kind != "body" else 512
@@ -64,7 +65,7 @@ out = root / "kit/WorkshopStock"
 if vendor:
     payload = zstandard.ZstdCompressor(level=12).compress(payload)
     assert len(mesh) + len(compressed) <= 2400000
-    out = root / "cab" / ("MedicStock" if medic else "VendorStock"+str(roster.index(vendor)+1))
+    out = root / "cab" / (profession or "VendorStock"+str(roster.index(vendor)+1))
 out.mkdir(exist_ok=True)
 parts = []
 for i in range(0,len(payload),135000):

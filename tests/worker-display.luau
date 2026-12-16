@@ -71,9 +71,10 @@ local env = {
 			Porter = porter,
 			WorkerMesh = build,
 			MedicStock = "medical",
+			CourierStock = "courier",
 			WorkshopMesh = function(data)
-				assert(data == "medical", "medic data")
-				local mesh = build("female")
+				assert(data == "medical" or data == "courier", "greeting data")
+				local mesh = build(if data == "medical" then "female" else "male")
 				mesh.greetingSeconds = 2.4
 				return mesh
 			end,
@@ -209,6 +210,29 @@ fail = true
 tick(22.2)
 assert(not r.workerVisible and freed == 5 and limb.LocalTransparencyModifier == 0.32, "medic fallback")
 print("PASS medic grounded greeting, turn, return visits and fallback")
+fail = false
+r.role, attrs.WorkerSkin = "Visiting faction buyer", "CourierStock"
+for _, id in { false, "1", 0, 1.5, 8 } do
+	attrs.BuyerFaction = id
+	tick(23)
+	assert(not r.display, "accepted invalid sponsor")
+end
+for id = 1, 7 do
+	attrs.BuyerFaction, r.role = id, "Faction " .. id .. " buyer"
+	tick(24)
+	tick(24.1)
+	tick(24.3)
+	assert(r.workerVisible and math.abs(playTime - 0.2) < 0.001, "buyer greeting")
+	assert(at.Position:FuzzyEq(home.Position, 0.001), "buyer moved from post")
+	if id == 7 then
+		fail = true
+	else
+		attrs.BuyerFaction = nil
+	end
+	tick(25)
+	assert(not r.workerVisible and freed == 5 + id and limb.LocalTransparencyModifier == 0.32, "buyer cleanup")
+end
+print("PASS visiting buyer eligibility, greeting, sponsor removal and fallback")
 local post = rb.Instance.new("Model")
 local nodes = { F.new(-37.55, 8, 86.1), F.new(-35.2, 8, 85.55), F.new(-35.2, 8, 77.15) }
 for i, cf in nodes do

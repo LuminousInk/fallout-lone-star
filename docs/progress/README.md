@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:03 AM Pacific - Visiting buyer
+
+The same courier represents whichever faction places today's order. A name and stripe identify the sponsor. The prompt shows cargo and bonus. J or D-pad right opens Trade with the requested cargo selected. Sending goods still needs a separate action.
+
+![Courier in idle and greeting poses with face detail](20261216-0303-courier.jpg)
+
+Offline render from the exported mesh and motion samples. Check the desk prompts and controller scrolling in Studio.
+
 ## December 16, 2026 - 3:00 AM Pacific - Recovery medic
 
 A visiting medic attends Strawn while settlers recover. Approach within 11 studs for a greeting. Step more than 16 studs away to reset it. Treatment still uses the patient's prompt.
