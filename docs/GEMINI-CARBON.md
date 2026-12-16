@@ -1,6 +1,6 @@
 # Gemini review guide · Fallout Lone Star
 
-**Review the 1–4 player Roblox rebuild on `fix/terrain-and-loop`.** The game code for this review is [fe72f63](https://github.com/LuminousInk/fallout-lone-star/tree/fe72f634b97bc3ccc571e6d9614d4721469c3beb), December 16, 2026. The default branch has older game files. Start with [fresh.project.json](../fresh.project.json) and [Start.server.luau](../fresh/Start.server.luau). If either is missing, report the branch or access problem before assessing the game.
+**Review the 1–4 player Roblox rebuild on `fix/terrain-and-loop`.** The [current gameplay snapshot](https://github.com/LuminousInk/fallout-lone-star/tree/1110ce6f7ff70a865e1bfbc4ad80ab2021bb8e0d) is `1110ce6`, December 16, 2026. See the [65 passing checks](candidate-20261216-111104.txt) and [remaining release work](WORK-QUEUE.md). The default branch has older game files. Start with [fresh.project.json](../fresh.project.json) and [Start.server.luau](../fresh/Start.server.luau). If either is missing, report the branch or access problem before assessing the game.
 
 ## Review request
 

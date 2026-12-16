@@ -4,11 +4,11 @@ A Roblox co-op rebuild for 1–4 players. Start at the Boneyard in Strawn, assig
 
 **[Living world board](docs/WORK-QUEUE.md)** · [Screenshot log](docs/progress/) · [Studio gallery](docs/locations/) · [Build locally](#build-locally)
 
-## Next in order
+## Release review · December 16
 
-Follow the [ordered checklist and owners](docs/WORK-QUEUE.md#next-in-order). The first milestone connects a roadside find to a workshop shift, a trade or ammo decision, and the next night at Strawn. Solo play and visible consequences come first.
+The [11:11 AM Pacific build](docs/candidate-20261216-111104.txt) passed 65 automated checks. Earlier Studio runs covered two solo defenses, two-player voting and a four-player siege. Published save recovery, physical controls and sustained performance remain open. The public place may differ from this branch.
 
-[Gemini review brief](docs/GEMINI-CARBON.md) · [Earlier test evidence](docs/WORK-HISTORY.md#gemini-checklist) · [Field notes](fresh-notes.md)
+[Start here for code review](docs/GEMINI-CARBON.md) · [Release checklist](docs/WORK-QUEUE.md) · [Previous runs](docs/checks/) · [Historical notes](docs/WORK-HISTORY.md)
 
 ## Co-op beta
 
