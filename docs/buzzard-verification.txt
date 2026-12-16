@@ -1,0 +1,194 @@
+$ lune run tests/store-slice build/lone-star-buzzard-01.rbxl
+Shed foundation range 4.099282253263188 4.431192272474194
+Shed foundation range 23.818824542130237 24.265681304335466
+Shop foundation range 15.345385176237773 17.239088702510713
+PASS 64 models 708 parts 72 scene placements 19652 unchanged heights 1125 road samples, 1-4 player round logic, 9 slot keys
+PASS store-slice (exit 0)
+
+$ lune run tests/ground-fit build/lone-star-buzzard-01.rbxl
+PASS 72 ground transforms on synthetic slope
+PASS rock texture preservation and shale fallback
+PASS ground-fit (exit 0)
+
+$ lune run tests/district-size build/lone-star-buzzard-01.rbxl
+Mission 33 950 845 759081 129123 44
+Wattz 34 976 855 772063 219746 60
+Webb 29 1005 833 655673 148130 23
+Ordo 34 996 779 683578 114837 15
+Phantom 15 1004 786 709174 88973 38
+Sinkhole 27 1277 638 653708 91677 28
+Comanches 27 1010 824 663194 97114 21
+PASS district-size (exit 0)
+
+$ lune run tests/road-profile build/lone-star-buzzard-01.rbxl
+Route 5 to freight junction, peak grade 0.09454499028223853
+Longitudinal grade on three tracks 0.31739667922246273 60 segments
+PASS road-profile (exit 0)
+
+$ lune run tests/field-passes build/lone-star-buzzard-01.rbxl
+PASS Mile 47 north saddle, 348 studs, maximum grade 0.281
+PASS Trinity gravel reach, 1088 studs, maximum grade 0.106
+PASS Devil's Sinkhole west approach, 328 studs, maximum grade 0.118
+PASS Devil's Sinkhole east approach, 336 studs, maximum grade 0.127
+PASS North crater west exit, 416 studs, maximum grade 0.227
+PASS North crater east exit, 416 studs, maximum grade 0.194
+PASS Copper Breaks west winch, 100 studs, maximum grade 0.126
+PASS Copper Breaks east winch, 108 studs, maximum grade 0.138
+PASS field-passes (exit 0)
+
+$ lune run tests/relay-rim build/lone-star-buzzard-01.rbxl
+PASS Mile 47 station and rails unchanged, northern rise 157.8 studs
+PASS relay-rim (exit 0)
+
+$ lune run tests/combat-rules build/lone-star-buzzard-01.rbxl
+PASS 200 co-op waves, salvage, mid-wave reloads, breach and recovery at 0-4 barricades
+PASS combat-rules (exit 0)
+
+$ lune run tests/wilderness-stops build/lone-star-buzzard-01.rbxl
+PASS Copper Breaks Adit 235.6 studs clear of the nearest road shoulder
+PASS Palo Pinto Ranch 25.6 studs clear of the nearest road shoulder
+PASS Starlight Diner 383.2 studs clear of the nearest road shoulder
+PASS Phantom Wash Bypass 83.7 studs clear of the nearest road shoulder
+PASS Caliche Wrecker Yard 10.1 studs clear of the nearest road shoulder
+PASS wilderness-stops (exit 0)
+
+$ lune run tests/buzzard-cut build/lone-star-buzzard-01.rbxl
+PASS Buzzard Cut, 8 supported piers, 28.0 studs from lower road center, 68.9 above wash, both terrain sightlines, ladder and walk to relay
+PASS buzzard-cut (exit 0)
+
+$ lune run tests/maw-stream build/lone-star-buzzard-01.rbxl
+PASS four approaches, both Chainwalk landings, near terrain before placement, one builder, four shared claims, no re-entry payout until reset
+PASS maw-stream (exit 0)
+
+$ lune run tests/saddle build/lone-star-buzzard-01.rbxl
+PASS saddle, housing and well, two sightlines, minimum ground gap 4.2220882177352905
+PASS phone line, Twin Tanks and freight approaches, narrowest shoulder gap 10.143461227416992
+PASS Skyway visible from both approaches, Webb road peak axle grade 0.229 and cross slope 0.301
+PASS Saddle divide from Wattz and Starlite at 140–420 studs, last shift roof targets visible 2 of 3
+PASS freight directions from Route 5, I-20 and Wattz across both lanes
+PASS Twin Tanks skyline, both approaches from 100 to 440 studs
+PASS road 37 rail crowns 0.107 to 0.139 studs above asphalt, highest ballast -0.309
+PASS road 44 rail crowns 0.069 to 0.161 studs above asphalt, highest ballast -0.287
+PASS road 37 rail crowns 0.094 to 0.114 studs above asphalt, highest ballast -0.310
+PASS road 39 rail crowns 0.012 to 0.341 studs above asphalt, highest ballast -0.074
+PASS road 12 rail crowns 0.023 to 0.171 studs above asphalt, highest ballast -0.217
+PASS both crossing warnings, road 12 maximum pickup axle height difference 3.465758604317024
+PASS road 33 rail crowns 0.072 to 0.158 studs above asphalt, highest ballast -0.301
+PASS both crossing warnings, road 33 maximum pickup axle height difference 0.8410492140732186
+PASS saddle (exit 0)
+
+$ lune run tests/roadside-stream build/lone-star-buzzard-01.rbxl
+PASS Copper Breaks + four markers, 3 district builds, driver priority, pause, shared quota and one reward 68
+PASS roadside-stream (exit 0)
+
+$ lune run tests/moving-crew build/lone-star-buzzard-01.rbxl
+PASS moving crew, 1-4 players and seat priority, 11x11 near and 19x19 skyline
+PASS bounded district preparation, shared visits, paused construction, both outlying footprints and one assembler
+PASS moving-crew (exit 0)
+
+$ lune run tests/maw build/lone-star-buzzard-01.rbxl
+PASS four haul turns, west rim to floor 151.7 studs, peak axle grade 0.309 and cross slope 0.098
+PASS Rust-Maw wheel and chimney above the skyline from the entry bench, trestle feet and shared chain salvage
+PASS Chainwalk deck and both approaches, 33.9 studs under cage, 11.4 pickup margin, both weigh-station directions
+PASS Chainwalk loading camp 37.4 studs above pit shelf, walk from bridge to winch and freight deck, return cue
+PASS maw (exit 0)
+
+$ lune run tests/lime-works build/lone-star-buzzard-01.rbxl
+PASS Red Dog Lime at 3100 of 5309 studs, 49.8 to centerline, both skyline approaches to 500 studs, salvage walk, grade 0.136, bank 0.114
+PASS lime-works (exit 0)
+
+$ lune run tests/route build/lone-star-buzzard-01.rbxl
+PASS all county stops both ways, including Rust-Maw and three gates, governor, ranch, split highway and Dry Jack
+PASS route (exit 0)
+
+$ lune run tests/county-drive build/lone-star-buzzard-01.rbxl
+PASS scripted trip and return, four players, both driver seats, fifteen stops, shared salvage
+Pickup margins in studs, Starlite / Wattz fork / I-20 / Lease 17 / Webb 8.1 16.7 28.7 49.4 17.5
+PASS county-drive (exit 0)
+
+$ lune run tests/mission-path build/lone-star-buzzard-01.rbxl
+<Vector3(-3252, 17.165298, -2106)> max step 0.2588448851484877
+<Vector3(-3164, 18.325104, -1947)> max step 0.1518651579503505
+Webb pickup worst step 0.3073387145996094
+west worst step 0.08943367004394531
+cemetery worst step 0.2129650115966797
+south worst step 0.12211799621582031
+wash court worst step 0.2867596869692228
+south to west gate worst step 0.10009002685546875
+chapter worst step 0.3203010559082031
+font worst step 0.08503341674804688
+ward worst step 0.22658634185791016
+ledger worst step 0
+refectory worst step 0.09049415588378906
+handoff worst step 0.21790790557861328
+restocked ward worst step 0.10562801361083984
+dressings worst step 0.13499069213867188
+pilgrims worst step 0.21715736389160156
+PASS gate and order signs from Strawn, Webb, junction and return
+PASS both Mercy Run prompts in sight and in range from their aisles
+PASS Mercy Run courier left, late visitor delivered, both orderlies and signs updated, one eight-scrap payment
+PASS mission-path (exit 0)
+
+$ lune run tests/phantom-path build/lone-star-buzzard-01.rbxl
+Fort Phantom: two crate approaches, 17 clear segments, five walking lines each
+PASS both highways, watch ladder, shore relay, warrant office, Band 4 desks and tape archive
+PASS Dead Air signal crate visible at eye height, 6.90 studs from prompt
+PASS Dead Air radio parts visible at eye height, 6.50 studs from prompt
+PASS Dead Air handoff, shared GPS, Cole warrant, operators, Big Ear, Austin tape and one 8 scrap award
+PASS phantom-path (exit 0)
+
+$ lune run tests/ordo-path build/lone-star-buzzard-01.rbxl
+PASS west well shoulder, service aisle and grounded spool
+PASS settling tanks, western machine shops, receiving road and southeast ridge trail
+PASS shift bus stop, boiler court and both exits to the Lease 17 highway
+PASS Perdido end-of-track warning, freight clearance and supported pier load
+PASS Lease 17 road approach, choir turn and yellow shift trail
+PASS dispatch sightlines, shift desk and pier hydrant
+PASS Pump Watch reconnect, respawn and simultaneous override during warning
+PASS Machine Choir ramps, through route and operator memorial
+PASS vigil approaches and watch transition
+PASS governor approach, override approach, shift bell aisle and north works
+PASS elevated return lines, high point 184.2659149169922
+PASS shared shipment, reactor online, return during pulse and sign cleanup
+PASS ordo-path (exit 0)
+
+$ lune run tests/sinkhole-path build/lone-star-buzzard-01.rbxl
+Sinkhole: Last Fare corridor clear, max rise 0.15633773803710938 bridge support and clearance OK
+PASS east street turn, service crossing, both registry paths, saloon stairs and valet sightlines
+PASS both upper ramps, bar, hatch and water circuit
+PASS submerged rescue ladders, climb clearance and both returns to the bridge
+PASS saloon crew and water trade, mounted taps and shaft signs
+PASS east coach stop, boulevard lanes and intake turn
+PASS Webb highway lanes and west junction pickup sightlines in both directions
+PASS Last Fare crate and van prompt sightlines, range and handoff
+PASS inbound paths, newsstand, three key boards and luggage receipt
+PASS Pruitt Express dispatch, two supported cases and overhead clearance
+PASS sinkhole-path (exit 0)
+
+$ lune run tests/city-blocks build/lone-star-buzzard-01.rbxl
+Sinkhole 134 height span 8.925464206420815 144
+Comanches 92 height span 5.6644330342958344 99
+Wattz 113 height span 4.090965802189015 113
+Ordo 23 height span 4.205496325587852 27
+PASS 226 tenements 157 other kit placements 60 independently loaded blocks
+PASS city-blocks (exit 0)
+
+$ lune run tests/industrial-support build/lone-star-buzzard-01.rbxl
+PASS Wattz bearings, both spur terminals and road shoulders (longest clear span 129.0 studs)
+PASS all five Ordo court lines seated at all three gantries, clear of headers and stays
+PASS industrial-support (exit 0)
+
+$ lune run tests/camp-compat build/lone-star-buzzard-01.rbxl build/lone-star-limeworks-01.rbxl
+PASS nine ordered region keys in both builds, STR1 both directions, capped wave readable by baseline
+PASS camp-compat (exit 0)
+
+$ lune run tests/fresh build/lone-star-buzzard-01.rbxl
+96 tiles original / fresh seconds 1.1346263000014005 0.6264411000011023
+PASS slots, seams, voxel buffers 18
+PASS fresh (exit 0)
+
+$ lune run tests/wilderness-map build/lone-star-buzzard-01.rbxl
+PASS wilderness layer, five selectable labels and GPS from every road midpoint
+PASS county map siege return, late join, optional resumption and concurrent completion
+PASS two survey clients, late governor handoff, independent siege detour and Mercy Run retained after delivery
+PASS wilderness-map (exit 0)

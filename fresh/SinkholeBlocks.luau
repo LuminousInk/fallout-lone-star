@@ -155,4 +155,10 @@ return function(b)
 	put("Masonry", 1134, 52, 100, 0.51, "solid")
 	put("Bin", 1179, 43, 47, 0.69, "solid")
 	put("Pole", 1184, -67, 112, 0.97, "upright")
+	-- The last coach stopped short of the intake. Leave a walkable strip
+	-- between its flank and the waiting bench against the tenement row.
+	put("Bus", 1182, -137, 1, 0.87, "solid")
+	put("Bench", 1169, -154, -88, 0.98, "solid")
+	put("Bin", 1168, -165, 77, 0.57, "solid")
+	put("Litter", 1174, -171, -26, 0.85, "scatter")
 end

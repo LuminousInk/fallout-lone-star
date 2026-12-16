@@ -73,25 +73,7 @@ env.rewardOre = function(box, name)
 		claim(person, key)
 	end
 end
--- Register stops using the same closure bindings, ranges and footprints as Start.
-env.root, env.cfg, env.ground = root, cfg, ground
-env.streets = require("../fresh/CityBlocks")(bank)
-env.script = { Parent = setmetatable({}, {
-	__index = function(_, name)
-		return name
-	end,
-}) }
-local modules = {}
-env.require = function(name)
-	if not modules[name] then
-		modules[name] = run(fs.readFile("fresh/" .. name .. ".luau"))
-	end
-	return modules[name]
-end
-local startup = fs.readFile("fresh/Start.server.luau")
-local definitions = assert(startup:match("(local copper = require.-)local rewardOre"), "stop definitions")
-local registry = assert(startup:match("(local stops = {}.-)local dispatchers"), "stop registration")
-local all = run(definitions .. registry .. "return stops")
+local all = require("./helpers/stop-registry")(env, root, cfg, ground, bank)
 local selected = {
 	["Dry Jack"] = true,
 	["Saddle Junction"] = true,

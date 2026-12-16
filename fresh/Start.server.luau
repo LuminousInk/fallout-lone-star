@@ -47,6 +47,7 @@ local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineW
 table.insert(pullouts, require(script.Parent.MawGate))
 table.insert(pullouts, require(script.Parent.MawMill))
 table.insert(pullouts, require(script.Parent.LimeWorks))
+table.insert(pullouts, require(script.Parent.BuzzardCut))
 for _, scene in require(script.Parent.MawCrossing) do
 	table.insert(pullouts, scene)
 end
@@ -277,18 +278,10 @@ local function finishMotel(model, g, base, w, d, h, offset)
 end
 -- Build each stop once, after all its ground exists. The queue is kept
 -- separate from the county map and the nine compatibility keys.
+local stream = require(script.Parent.StreamPass)
 local stops = {}
 local function stopAt(site, run, bounds)
-	local distance = if site.kind == "wilderness" then 420 else 700
-	table.insert(stops, {
-		name = site.name,
-		x = site.x,
-		z = site.z,
-		rangeX = distance,
-		rangeZ = distance,
-		bounds = bounds,
-		run = run,
-	})
+	stream.stopAt(stops, site, run, bounds)
 end
 local function salvage(...)
 	return rewardOre(...)
@@ -465,7 +458,6 @@ Players.PlayerAdded:Connect(join)
 for _, player in Players:GetPlayers() do
 	task.spawn(join, player)
 end
-local stream = require(script.Parent.StreamPass)
 while true do
 	local centers = stream.focus(Players:GetPlayers())
 	local pending = stream.step(centers, tile, districts)

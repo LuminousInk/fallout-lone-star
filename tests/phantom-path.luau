@@ -388,6 +388,26 @@ local function blocks(part, eye, ray)
 	end
 	return true
 end
+-- The west feed is decorative, so walking collision alone would miss a low span.
+local spans = 0
+for _, wire in model:GetChildren() do
+	if wire.Name ~= "Relay cable" then
+		continue
+	end
+	spans += 1
+	local ray = wire.CFrame.LookVector * wire.Size.Z
+	local start = wire.CFrame.Position - ray / 2
+	for i = 0, 10 do
+		local p = start + ray * (i / 10)
+		assert(p.Y - sample(p.X, p.Z).Y > 16, "low relay cable")
+	end
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide then
+			assert(not blocks(part, start, ray), "relay cable through " .. part.Name)
+		end
+	end
+end
+assert(spans > 0, "missing overhead feed at west fork")
 local function stop(button, point, x, z, cue)
 	local mesh = button.Parent
 	assert(button.Enabled and button.RequiresLineOfSight, "inactive or unrestricted Dead Air prompt")

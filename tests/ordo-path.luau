@@ -243,6 +243,16 @@ local function roadZ(x)
 	return x * (west.az - site.z) / (west.ax - site.x)
 end
 path({ housing.x - site.x, housing.z - site.z }, { nextX - site.x, nextZ - site.z }, 3, roadSurface)
+-- Walk off the highway to the cut-out, then west along the jack footing.
+path({ -432, roadZ(-432) }, { -432, -30 }, 3, roadSurface)
+path({ -432, -30 }, { -486, -30 }, 3, roadSurface)
+local spool = model["Removed spool"]
+for _, side in { -1, 1 } do
+	local endPoint = spool.CFrame * V(side * spool.Size.X / 2, 0, 0)
+	local clearance = endPoint.Y - sample(endPoint.X, endPoint.Z).Y - spool.Size.Y / 2
+	assert(clearance <= 0 and clearance > -0.35, "loose spool off the ground")
+end
+print("PASS west well shoulder, service aisle and grounded spool")
 -- Walk the actual markings. A separate list of turns once walked around
 -- the terminal while the trail on the ground led straight through it.
 local trails = {}

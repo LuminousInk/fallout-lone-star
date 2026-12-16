@@ -545,6 +545,32 @@ return function(root, g, site)
 	local function put(name, dx, dz, yaw, scale, mode)
 		return g.put(model, name, site.x + dx, site.z + dz, yaw, scale, mode)
 	end
+	-- The last west well was cut out of the return. Its missing spool and
+	-- wheel lie on the highway side of the two exposed flanges.
+	put("Horsehead", -459, -48, 180, 0.9, "building")
+	-- The kit's polished rod is offset (-21.66, -3.99) from its pivot.
+	local well = F(at(-439.5, ground(-439.5, -44.4), -44.4))
+	drum(well, "Well casing", -1, 6, 2.4, iron, true)
+	drum(well, "Packing gland", 4.8, 0.65, 3, brass, false)
+	local outlet = well * V(0, 4, 0)
+	local neck = at(-425, outlet.Y, -44.4)
+	local elbow = at(-425, manifold - 6, -44.4)
+	pipe(outlet, outlet + V(4, 0, 0), 1.8, oxide, "Cut outlet")
+	pipe(neck - V(4, 0, 0), neck, 1.8, oxide, "Cut return")
+	pipe(neck, elbow, 1.8, oxide, "Isolated riser")
+	local riserFoot = ground(-425, -44.4) - 1
+	drum(F(at(-425, riserFoot, -44.4)), "Riser shoe", 0, outlet.Y - riserFoot, 2.3, iron, true)
+	pipe(elbow, at(-421.4, manifold, -44.4), 1.8, iron, "Isolated elbow")
+	for _, x in { -435, -429.5 } do
+		part("Open flange", F(at(x, outlet.Y, -44.4)), V(0.5, 3, 3), ash, false, true)
+		local face = x + (if x == -435 then 0.26 else -0.26)
+		part("Empty bore", F(at(face, outlet.Y, -44.4)), V(0.08, 1.5, 1.5), Color3.fromRGB(25, 22, 19), false, true)
+	end
+	local function rest(x, z)
+		return at(x, ground(x, z) + 0.78, z)
+	end
+	pipe(rest(-434, -38), rest(-430, -36), 1.8, oxide, "Removed spool")
+	put("Valve", -435, -35.8, 37, 1.3, "scatter")
 	-- Odessa's vigil. An old pressure gauge became the chapter's clock.
 	-- Its brass needle still follows the override on the western approach.
 	local function inscription(backing, words, paint)

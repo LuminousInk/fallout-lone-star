@@ -416,6 +416,22 @@ local function approach(x, z, tx, tz)
 		check(u, v, sample(site.x + u, site.z + v).Y)
 	end
 end
+-- The eastern coach leaves room to walk behind it and pass on either lane.
+local coach
+for _, p in model:GetChildren() do
+	if p.Name == "Bus" and p:GetPivot().X > site.x + 1100 then
+		coach = p:GetPivot()
+	end
+end
+assert(coach, "missing east coach")
+local depth = sample(coach.X, coach.Z).Y - coach.Y
+assert(depth > 0 and depth < 1, "east coach floating or buried")
+for _, offset in { -5, 0, 5 } do
+	approach(1196 + offset, -182, 1200 + offset, 19)
+end
+approach(1174, -165, 1174, -135)
+approach(1200, 19, 1167, 4)
+print("PASS east coach stop, boulevard lanes and intake turn")
 local westRoad
 local approaches = 0
 for _, road in cfg.roads do

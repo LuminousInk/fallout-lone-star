@@ -301,6 +301,17 @@ return function(root, g, site)
 	end
 	crossing(168, -306, 1, 0)
 	crossing(256, -147, 0, 1)
+	-- At the fork below the bridge the Sisters hang a strip of ward linen
+	-- under a salvaged lamp. Its post is 4.06 studs behind the kit pivot.
+	local lampFoot = support("Pilgrim lamp footing", 123, -280, 2.4, 2.4, 0.55, base) * A(0, math.rad(30), 0)
+	local lampFrame = lampFoot * F(0, 0, 4.06 * 0.5)
+	local lamp = put("Lamp", lampFrame.X, lampFrame.Z, 30, 0.5, "upright")
+	lamp:PivotTo(F(site.x, 0, site.z) * lampFrame)
+	local bracket = lampFoot * F(0, 13, 1.85)
+	block("Linen rail", bracket, 0.22, 0.22, 4.1, iron, false, steel)
+	local linen = bracket * A(0, 0, 0.1) * F(0, -2.5, 0.25)
+	block("Pilgrim linen", linen, 0.1, 5, 3.1, trim, false, Enum.Material.Fabric)
+	block("Pilgrim hem", linen * F(0, -1.95, 0), 0.13, 0.46, 3.11, tile, false, Enum.Material.Fabric)
 	-- Convent west gate. The salvaged iron shutters flank the clear span.
 	local lintel = math.max(ground(197, -326), ground(197, -286)) + 18
 	for _, side in { -1, 1 } do

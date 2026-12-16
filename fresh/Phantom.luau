@@ -220,6 +220,7 @@ return function(root, g, site, entries)
 		part("Buckled edge", fly * F(9, -3, 0) * A(0.06, 0.62, 0) * F(1.9, 0, 0), V(3.8, 6, 0.32), red, oxide)
 	end
 	local relayStatus, transcript, warrant
+	local relayFeed
 	local function vault(e)
 		local _, _, sx, sz, w, d, h, yaw, name = table.unpack(e)
 		local origin = F(site.x + sx, 0, site.z + sz) * A(0, math.rad(yaw), 0)
@@ -245,6 +246,7 @@ return function(root, g, site, entries)
 			part("Broken cap", cf * F(-11, wall + 2, 0), V(w - 32, 4, d + 2), umber, concrete, true)
 			-- The old shore station still carries its direction finder on the intact roof.
 			local mast = cf * F(-14, height, -12)
+			relayFeed = mast * V(0, 24, 0)
 			for i = 0, 3 do
 				part(
 					"Marine aerial",
@@ -548,7 +550,7 @@ return function(root, g, site, entries)
 	)
 
 	local function put(id, x, z, yaw, scale, mode)
-		g.put(post, id, site.x + x, site.z + z, yaw, scale, mode)
+		return g.put(post, id, site.x + x, site.z + z, yaw, scale, mode)
 	end
 	put("Shop", -34, -84, 0, 1.5, "building")
 	put("Shed", 42, -69, -14, 1.17, "building")
@@ -557,7 +559,28 @@ return function(root, g, site, entries)
 	put("Sentry", -20, -58, 0, 1.1, "upright")
 	put("Lamp", -17, -70, -38, 0.89, "upright")
 	put("Van", 71, -44, 63, 0.97, "solid")
-	put("Pole", -61, -43, 82, 1, "upright")
+	local _, exchange = put("Pole", -61, -43, 82, 1, "upright")
+	if relayFeed then
+		-- The overhead feed turns at the west fork toward the relay mast.
+		local _, bend = put("Pole", -132, -2, 88, 1, "upright")
+		local function span(a, b, sag)
+			local prev = a
+			for i = 1, 6 do
+				local t = i / 6
+				local point = a:Lerp(b, t) - V(0, 4 * sag * t * (1 - t), 0)
+				part(
+					"Relay cable",
+					CFrame.lookAt((prev + point) / 2, point),
+					V(0.35, 0.35, (point - prev).Magnitude + 0.08),
+					dark,
+					metal
+				)
+				prev = point
+			end
+		end
+		span(exchange * V(0, 28, 0), bend * V(0, 28, 0), 6)
+		span(bend * V(0, 28, 0), relayFeed, 9)
+	end
 	put("Sign", 24, -27, 155, 1.5, "upright")
 	put("Crate", 30, -53, 8, 1, "solid")
 	put("Crate", 34, -52, -7, 0.83, "solid")

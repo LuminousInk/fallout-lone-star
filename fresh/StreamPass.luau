@@ -1,6 +1,26 @@
 -- Keep one writer and give each occupied cell its own quota. Cached
 -- tiles cost no quota. Resume on the next sweep using fresh positions.
 local StreamPass = {}
+function StreamPass.stopAt(stops, site, run, bounds)
+	local distance = if site.kind == "wilderness" then 420 else 700
+	-- A long crossing can be visible from either rim well before the
+	-- player reaches the default distance from its center.
+	local rx, rz = distance, distance
+	if site.kind == "scenery" and bounds then
+		rx = math.max(rx, 420 - bounds[1], 420 + bounds[2])
+		rz = math.max(rz, 420 - bounds[3], 420 + bounds[4])
+	end
+	table.insert(stops, {
+		name = site.name,
+		x = site.x,
+		z = site.z,
+		rangeX = rx,
+		rangeZ = rz,
+		bounds = bounds,
+		run = run,
+	})
+end
+
 function StreamPass.focus(players)
 	local centers, seen = {}, {}
 	local function add(p)

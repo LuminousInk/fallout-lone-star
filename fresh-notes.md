@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-limeworks-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-buzzard-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Buzzard Cut and the mine approaches | December 15
+
+[26 headless results](docs/buzzard-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Saddle Junction to Starlite.** Follow the highway east to the break between the mesas at (1672, −3567). The old bridge has fallen into the wash south of the road. The yellow service ladder on the opposite side leads to a stranded van and four scrap under canvas. From the north lip the road is 68.9 studs below. The offline sweep found all eight pier bases seated, the nearest solid geometry 28 studs from the highway centerline and clear terrain sightlines from either approach. The ladder, canopy and crate have room for a walking route. Actual climbing, falling and vehicle physics need a local playtest.
+
+**Rust-Maw.** The first four-arrival simulation missed Chainwalk when players were 360 studs beyond its two landings. The server measured from the middle of the bridge. Long scenery now starts preparing at least 420 studs beyond its footprint on either axis. The tile budget stays at eight per preparation pass. The rerun assembled both landings with near terrain ready. A separate check left the region and came back during cooldown. All four salvage cases paid once each and reopened after the simulated 90 seconds.
+
+**District details.** Look for ward linen under the salvaged lamp at San Saba, a cable down the western fork at Fort Phantom and a disconnected well at Perdido. A derelict coach and passenger bench now sit on the east boulevard in Shaft 92. The offline checks included the aisle and intake turn. The direct diagonal by the convent chapel pier still needs a closer look.
+
+**Verification.** The first integration run passed 25 of 26. The county drive harness missed the stream import after stop registration moved. Both route tests now load the same server registration code. The final run passed all 26 on the same disposable build. The nine region keys and both directions of STR1 save compatibility passed against the Red Dog build. No Studio or Player session ran.
 
 ## Red Dog Lime and the cable camp | December 15
 
@@ -26,7 +38,7 @@ The first layout survey showed the upper haul stripe extending beneath the landi
 
 **Perdido.** The Strawn rail directions remain on both approach signs after a teammate installs the governor. Two simulated map clients agreed on the No. 6 return point. The passenger diverted to the Boneyard, resumed Mercy Run and kept that selection after the governor came online. Separate tests covered governor and field payouts. Actual passenger replication needs Studio.
 
-**Shaft 92.** A stripped pickup under a dead elm marks the western cross street. The first offline sweep of road 60 from the Webb bend to the crater measured 5,309 studs, peak axle grade 0.136 and peak cross slope 0.115. The long stretch after Bell Ranch still needs a landmark.
+**Shaft 92.** A stripped pickup under a dead elm marks the western cross street. The first offline sweep of road 60 from the Webb bend to the crater measured 5,309 studs, peak axle grade 0.136 and peak cross slope 0.115. Red Dog Lime now marks the long stretch after Bell Ranch.
 
 The new place passed the targeted Lune runs, including a comparison against the Maw build for save compatibility. Luau compilation, Selene, source analysis and formatting passed. The live beta is unchanged.
 
