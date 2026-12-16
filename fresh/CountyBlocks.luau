@@ -65,6 +65,13 @@ local salvage = {
 -- Use a single storefront or loading door with a shallow forecourt.
 local corner = {
 	{ "Walkup", 0, 94, 0 },
+	{ "Walkup", -67, 101, 4 },
+	{ "LeanTo", 58, 103, -12 },
+	{ "Fence", 47, 65, -7 },
+	{ "Fence", 59, 64, -2 },
+	{ "Van", -69, 47, 64 },
+	{ "Crates", -53, 59, -5 },
+	{ "AirUnit", -41, 106, 90 },
 	{ "Stop", -34, 62, 0 },
 	{ "Bench", -34, 56, 0 },
 	{ "Mail", -25, 55, 11 },
@@ -78,6 +85,11 @@ local corner = {
 }
 local freightDoor = {
 	{ "Warehouse", 0, 104, 0 },
+	{ "LeanTo", -53, 93, 22 },
+	{ "Lookout", 56, 112, -18 },
+	{ "HeaderTank", 62, 72, -6 },
+	{ "Drum", 52, 63, 12 },
+	{ "Workbench", -53, 69, 14 },
 	{ "Flatbed", -20, 53, 85 },
 	{ "Cargo", 18, 62, -3 },
 	{ "Toolbox", 27, 64, 19 },
@@ -151,7 +163,12 @@ function blocks.survey(roads, place)
 		if len >= 690 and len < 1210 then
 			local cx, cz = (r.ax + r.bx) / 2, (r.az + r.bz) / 2
 			local scene = if cx < -3000 or cz < -3000 or cx > 3000 and cx < 5000 then freightDoor else corner
-			frontage(place, scene, -index, 1, cx, cz, x / len, z / len, if index % 2 == 0 then 1 else -1)
+			local side = if index % 2 == 0 then 1 else -1
+			-- Face the clear shoulder at Wattz and the oil road.
+			if (cx > 5300 and math.abs(cz) < 100) or (cx > 3500 and cx < 3800 and cz > 800) then
+				side = -side
+			end
+			frontage(place, scene, -index, 1, cx, cz, x / len, z / len, side)
 		end
 	end
 end
