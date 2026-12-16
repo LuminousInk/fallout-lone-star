@@ -153,6 +153,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Source ten premade NPCs and check idle deformation offline](progress/README.md). Local files in `build/npc-stock-20261216/Cast`.
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
+  - [x] Download six more [Rocketbox professions](NPC-SOURCES.md#profession-rigs) and three [animated enemy candidates](NPC-SOURCES.md#creature-candidates). Blender checked 42 creature clips. Studio review pending.
+  - [x] Give Sinkhole’s attendant the premade chef mesh with idle and talk. [Offline preview](progress/20261216-0344-attendant.png).
   - [x] Download and convert [12 profession rigs](NPC-SOURCES.md#profession-rigs). Blender reopened all twelve with both hands weighted and 40 embedded textures across the set. Motion and Studio review remain open.
   - [x] [Medic at recovery](progress/20261216-0300-medic.jpg) uses the downloaded medical uniform and animated greeting. Checked patient counts, visit reset, release and fallback headlessly. Verify alongside the recovery prompt in Studio.
   - [x] [Visiting buyer](progress/20261216-0303-courier.jpg) shows the sponsor, cargo and bonus. Open the quote without dispatching. Checked all seven sponsors, invalidated offers, controller focus, local cargo selection and fallback. Studio check pending.

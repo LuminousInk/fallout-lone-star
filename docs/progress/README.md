@@ -2,6 +2,10 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:44 AM Pacific - Sinkhole attendant
+
+[Offline greeting preview](20261216-0344-attendant.png) of the Rocketbox chef. Check the hands, lighting and prompt placement at the counter in Studio.
+
 ## December 16, 2026 - 3:22 AM Pacific - Shift crews
 
 [Radio operator](20261216-0322-signal.jpg) · [Perdido tank operator](20261216-0322-tank.jpg) · [Perdido sorter](20261216-0322-sorter.jpg)

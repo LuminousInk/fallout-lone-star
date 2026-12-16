@@ -1,0 +1,65 @@
+{
+  "Orc": {
+    "source_sha256": "e61a37f8d9b2eee28928bdfad2c55e0798cc0a212e925cc5dcc66b243526c1a3",
+    "bones": 43,
+    "triangles": 7344,
+    "displacement": {
+      "Death": 4.08755,
+      "Duck": 2.70332,
+      "HitReact": 0.63013,
+      "Idle": 0.28469,
+      "Jump": 2.8016,
+      "Jump_Idle": 0.41209,
+      "Jump_Land": 2.80568,
+      "No": 0.66325,
+      "Punch": 2.39007,
+      "Run": 3.09375,
+      "Walk": 2.37259,
+      "Wave": 3.67412,
+      "Weapon": 3.51454,
+      "Yes": 0.66325
+    }
+  },
+  "Orc_Skull": {
+    "source_sha256": "e27e3acf826e9f5cad021c647bd3ce6f1c82d2aaa3530c03ee442df4828a710e",
+    "bones": 43,
+    "triangles": 7363,
+    "displacement": {
+      "Death": 4.20844,
+      "Duck": 2.81444,
+      "HitReact": 0.62449,
+      "Idle": 0.2935,
+      "Jump": 2.88195,
+      "Jump_Idle": 0.40861,
+      "Jump_Land": 2.76813,
+      "No": 0.69081,
+      "Punch": 2.39614,
+      "Run": 3.05296,
+      "Walk": 2.3809,
+      "Wave": 3.73378,
+      "Weapon": 3.54747,
+      "Yes": 0.69081
+    }
+  },
+  "Yeti": {
+    "source_sha256": "ab60f4fbc1c2e1fdc3ed4f63023dc2185240dbd55751df568099557b29af6fd5",
+    "bones": 43,
+    "triangles": 6094,
+    "displacement": {
+      "Death": 3.64832,
+      "Duck": 2.37105,
+      "HitReact": 0.61422,
+      "Idle": 0.18609,
+      "Jump": 2.45954,
+      "Jump_Idle": 0.40095,
+      "Jump_Land": 2.70001,
+      "No": 0.41881,
+      "Punch": 2.34957,
+      "Run": 3.04895,
+      "Walk": 2.36459,
+      "Wave": 3.18986,
+      "Weapon": 3.05548,
+      "Yes": 0.35769
+    }
+  }
+}

@@ -71,11 +71,11 @@ Both Quaternius workshop bakes include Walk_Carry as clip four. Rebuild with Ble
 
 ## Profession rigs
 
-[Microsoft Rocketbox professions](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions) supply twelve premade NPC candidates. Keep the [MIT notice](https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md) with exports.
+[Microsoft Rocketbox professions](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions) supply eighteen premade NPC candidates. Keep the [MIT notice](https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md) with exports.
 
-Run `py scripts/fetch-npcs.py --professions` for the [pinned originals](profession-sources.json). Run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pack-professions.py` with Blender 5.3. The result in `build/rocketbox-professions/Studio` contains textured GLBs, the license and rig checks. Each model has 80 bones. Color maps are embedded at up to 1024 pixels. Normal and specular maps, facial variants and motion clips are excluded.
+Run `py scripts/fetch-npcs.py --professions` for the [pinned originals](profession-sources.json). Run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pack-professions.py` with Blender 5.3. The result in `build/rocketbox-professions/Studio` contains textured GLBs, the license and rig checks. Construction_Male_07 has 81 bones. The other 17 have 80. Check the extra joint before transferring animations. Color maps are embedded at up to 1024 pixels. Normal and specular maps, facial variants and motion clips are excluded.
 
-Trial the medic at recovery, the two construction workers and woodworker on repairs, the courier at dispatch, and the cook and gardener at camp. Reserve the pilot for Webb, the firefighter for Perdido and the two soldiers and guard for patrols. Inspect face shading, hair transparency, palms and foot contact during animation before promotion. The two soldiers exceed 10,000 triangles each and may need mesh splitting on import.
+Trial the medic at recovery, the two construction workers and woodworker on repairs, the courier at dispatch, and the cook and gardener at camp. Reserve the pilot for Webb, the firefighter for Perdido and the two soldiers and guard for patrols. Inspect face shading, hair transparency, palms and foot contact during animation before promotion. The two original soldiers exceed 10,000 triangles each and may need mesh splitting on import.
 
 ### Visiting medic
 
@@ -95,6 +95,12 @@ Follow the visiting medic steps with `--vendor Pilot_Female_01` and `--vendor Co
 
 Use the same steps for `Military_Female_01` (SignalStock, Mia), `Fire_Male_02` (FireStock, Luca) and `Wood_Male_01` (SorterStock, Luca). These three matched all 80 bind joints. The firefighter bake excludes only the transparent shield material because it hid the face in the opaque renderer. Keep both license notices in each stock module. [Offline fittings](progress/README.md#december-16-2026---322-am-pacific---shift-crews).
 
+Sinkhole’s attendant uses Chef_Female_01 with the Mia idle and talk clips. Follow the visiting medic steps with Chef_Female_01 and keep both notices in ChefStock. The existing interaction prompt stays on the original actor.
+
 ### Highway caravan
 
 The pickup and its seated crew reuse the [pickup](https://create.roblox.com/store/asset/6418225759) and [Scrapper](https://create.roblox.com/store/asset/3924229481) in `kit/Salvage.rbxm`. The server supplies one copy of the existing character. Each nearby client poses it at the pickup's original seat coordinates, then scales the group to the truck. The same character wears four coat colors. The lead farmer's separate walking mesh stays at camp. The front passenger can turn toward an escort. No extra character downloads or new geometry are required.
+
+## Creature candidates
+
+[Ultimate Monsters](https://quaternius.com/packs/ultimatemonsters.html) by Quaternius, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Download Orc.gltf, Orc_Skull.gltf and Yeti.gltf from [Big / glTF](https://drive.google.com/drive/folders/1sOXLt5U3ofaujPlQRL11s4ub2UsqN8V8) to `build/monster-cast`. Textures are embedded. Run Blender 5.3 with `-b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pack-monsters.py`. It repacks the files as GLBs in Studio/ without changing the rig or clips. [Checksums and motion checks](monster-rigs.json) record the largest skinned vertex displacement from frame one at quarter intervals, in source units. These are offline candidates only. Review silhouettes and proportions alongside Ironhide before casting.

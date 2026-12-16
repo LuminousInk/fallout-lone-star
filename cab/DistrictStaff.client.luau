@@ -21,7 +21,7 @@ local stock = {
 	Dispatcher = "CourierStock",
 	["Tire hand"] = "MechanicStock",
 	["Shipping clerk"] = "CourierStock",
-	Attendant = "MedicStock",
+	Attendant = "ChefStock",
 }
 local profiles = {
 	["Ward medic"] = "care",

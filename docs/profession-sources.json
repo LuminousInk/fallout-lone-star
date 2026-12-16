@@ -60,6 +60,26 @@
     "sha256": "a2c99065c0abbc80edd4f509101c003cd1c564c9887b5ec60755c0772d4466e1"
   },
   {
+    "file": "Construction_Male_07/Export/Construction_Male_07.fbx",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Construction_Male_07/Export/Construction_Male_07.fbx",
+    "sha256": "2d0745bf8551fbf6bf439c3cc36da36e600cab158b4f500041355b51d3a8e876"
+  },
+  {
+    "file": "Construction_Male_07/Textures/m107_body_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Construction_Male_07/Textures/m107_body_color.tga",
+    "sha256": "8472cafe735a8b3f495dcd1021a92f0468ea720d7cfce86cdd85911ed1fed565"
+  },
+  {
+    "file": "Construction_Male_07/Textures/m107_head_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Construction_Male_07/Textures/m107_head_color.tga",
+    "sha256": "d143f1cfef994f440840564cc4955e5f17a1c7a40d15f9cb0f5a20f358da9075"
+  },
+  {
+    "file": "Construction_Male_07/Textures/m107_helmet_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Construction_Male_07/Textures/m107_helmet_color.tga",
+    "sha256": "5177905cdddefd5fe0729b0b7d3b8bf187b5d7c1d278bbf83c130070148436c0"
+  },
+  {
     "file": "Delivery_Male_01/Export/Delivery_Male_01.fbx",
     "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Delivery_Male_01/Export/Delivery_Male_01.fbx",
     "sha256": "f45d05370f024308d577cb3a10586e775b8d2daf09249bb43fa9b316d7d5c20f"
@@ -73,6 +93,41 @@
     "file": "Delivery_Male_01/Textures/m112_head_color.tga",
     "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Delivery_Male_01/Textures/m112_head_color.tga",
     "sha256": "b71fec9a9ed3afde8002b5f101056f52a93982ee733e2573b8041fd8f28bb1d8"
+  },
+  {
+    "file": "Fire_Female_02/Export/Fire_Female_02.fbx",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Fire_Female_02/Export/Fire_Female_02.fbx",
+    "sha256": "4af749573a87f021123ab501910e673e7fbe5091ef0ce068fe9695da5927ba4b"
+  },
+  {
+    "file": "Fire_Female_02/Textures/m133_body_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Fire_Female_02/Textures/m133_body_color.tga",
+    "sha256": "7544b11439ef7d609a97fb80659a4adba84f6ce05b06d4e61d37e623faa8d304"
+  },
+  {
+    "file": "Fire_Female_02/Textures/m133_flashlight_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Fire_Female_02/Textures/m133_flashlight_color.tga",
+    "sha256": "ce7c852a4b667d85827f2d29833238b4c5b88f42a182aa390c39cdc966dae7b4"
+  },
+  {
+    "file": "Fire_Female_02/Textures/m133_head_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Fire_Female_02/Textures/m133_head_color.tga",
+    "sha256": "434a23e9629ec842ce7cdaf26e1cd3d453de101b130309391df21a165ee4739d"
+  },
+  {
+    "file": "Fire_Female_02/Textures/m133_helmet_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Fire_Female_02/Textures/m133_helmet_color.tga",
+    "sha256": "8ff1b002b77296db48eb5b73417ceaa97cee8960ccb06e4a5a42287526fdb617"
+  },
+  {
+    "file": "Fire_Female_02/Textures/m133_mask_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Fire_Female_02/Textures/m133_mask_color.tga",
+    "sha256": "208cbc79b4b8883702befcad91167b6f037d13eeae63ecbbd76ecb53f88cddec"
+  },
+  {
+    "file": "Fire_Female_02/Textures/m133_opacity_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Fire_Female_02/Textures/m133_opacity_color.tga",
+    "sha256": "0062b5f119f8018eed395057f997813d49843e343453a76e8182356fb101ced9"
   },
   {
     "file": "Fire_Male_02/Export/Fire_Male_02.fbx",
@@ -145,6 +200,26 @@
     "sha256": "d480d0e5da84ee1a2f5824d74078011eac9feaf37621cacf8e77f9631e1c63e7"
   },
   {
+    "file": "Medical_Male_02/Export/Medical_Male_02.fbx",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Medical_Male_02/Export/Medical_Male_02.fbx",
+    "sha256": "2cc76daa16b37898dcd2f9533026313eb8dcd98322a350ebd4108d9a17d516d8"
+  },
+  {
+    "file": "Medical_Male_02/Textures/m154_body_color_blue.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Medical_Male_02/Textures/m154_body_color_blue.tga",
+    "sha256": "6fe8e5b0a9a6ce151ee79752f99b1b43936037892f32bea27bfb4b8821c1c195"
+  },
+  {
+    "file": "Medical_Male_02/Textures/m154_head_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Medical_Male_02/Textures/m154_head_color.tga",
+    "sha256": "f7ac8fc87c1d8fb37840f6729b903f2ef76cbcfde5e02a784167b8eb3006a75a"
+  },
+  {
+    "file": "Medical_Male_02/Textures/m154_opacity_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Medical_Male_02/Textures/m154_opacity_color.tga",
+    "sha256": "7cb2146e511c1bd207f5e7f061c8b66915db1bbc15c3748c6d98469630fd346d"
+  },
+  {
     "file": "Military_Female_01/Export/Military_Female_01.fbx",
     "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Military_Female_01/Export/Military_Female_01.fbx",
     "sha256": "f4601e48c9a6725fecdb092caa37d5dff85bd22df2744d2de21af0c6bf06b563"
@@ -167,6 +242,31 @@
   {
     "file": "Military_Female_01/Textures/sf003_helmet_color_acu.tga",
     "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Military_Female_01/Textures/sf003_helmet_color_acu.tga",
+    "sha256": "ea219a96acc0df18fb493e9a97f095f887f2ee293ac39c9932c5b9aa21461ce5"
+  },
+  {
+    "file": "Military_Female_02/Export/Military_Female_02.fbx",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Military_Female_02/Export/Military_Female_02.fbx",
+    "sha256": "30145abff958e64669e30060a05a563045db21c4fa62ee416d856f7b438f52e8"
+  },
+  {
+    "file": "Military_Female_02/Textures/sf004_body_color_acu.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Military_Female_02/Textures/sf004_body_color_acu.tga",
+    "sha256": "48ca7fafcad34093f9820343efea471fd4aa917a43b98a883c5c75b4b0a2bbe9"
+  },
+  {
+    "file": "Military_Female_02/Textures/sf004_equipment_color_acu.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Military_Female_02/Textures/sf004_equipment_color_acu.tga",
+    "sha256": "745c88ba0b084397b5def5888b70a9ed4fc637b5ab11573485ff0b8ce830911a"
+  },
+  {
+    "file": "Military_Female_02/Textures/sf004_head_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Military_Female_02/Textures/sf004_head_color.tga",
+    "sha256": "8a4f4762f69b67a4f40e80436b66e359d319606874895e0e02e51aba15a9ffd2"
+  },
+  {
+    "file": "Military_Female_02/Textures/sf004_helmet_color_acu.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Military_Female_02/Textures/sf004_helmet_color_acu.tga",
     "sha256": "ea219a96acc0df18fb493e9a97f095f887f2ee293ac39c9932c5b9aa21461ce5"
   },
   {
@@ -220,6 +320,21 @@
     "sha256": "23ae16d91cd2e44102edbb50d3621262aae7e179e64957a1ae81bf80c90eeba4"
   },
   {
+    "file": "Pilot_Male_01/Export/Pilot_Male_01.fbx",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Pilot_Male_01/Export/Pilot_Male_01.fbx",
+    "sha256": "6cb685dd59cef0bfb5b64cd72ff89d3b9ca5c199ac3a156f3088084af48ac3bd"
+  },
+  {
+    "file": "Pilot_Male_01/Textures/m150_body_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Pilot_Male_01/Textures/m150_body_color.tga",
+    "sha256": "7a53f6676b6b38a70f289f8d4c555a7447fcb04c389cb1e354ff97f57d470031"
+  },
+  {
+    "file": "Pilot_Male_01/Textures/m150_head_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Pilot_Male_01/Textures/m150_head_color.tga",
+    "sha256": "2b944425548da498e71ea809ce759f8cb53df0163b762227cacf05eb3085eea2"
+  },
+  {
     "file": "Security_Female_01/Export/Security_Female_01.fbx",
     "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Security_Female_01/Export/Security_Female_01.fbx",
     "sha256": "a2376f6b17680b717f67ddc836125efc5f1a5525208166428d6bf6680c8c3743"
@@ -243,6 +358,26 @@
     "file": "Security_Female_01/Textures/f170_pistol_color.tga",
     "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Security_Female_01/Textures/f170_pistol_color.tga",
     "sha256": "2e0b09d0c0fda8d43a7993de1f25ab42d4c4e028d69f47fa8f08e235d0386f3e"
+  },
+  {
+    "file": "Security_Male_01/Export/Security_Male_01.fbx",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Security_Male_01/Export/Security_Male_01.fbx",
+    "sha256": "e9fe24aef03e3e154166ee14b19059c19f911ba13f4b4ddee3978e169bfd8912"
+  },
+  {
+    "file": "Security_Male_01/Textures/m171_body_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Security_Male_01/Textures/m171_body_color.tga",
+    "sha256": "aeaef5cf2f9a6ee27d7738cc822b4f366d1764c24640a819288263777af3e72d"
+  },
+  {
+    "file": "Security_Male_01/Textures/m171_equipment_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Security_Male_01/Textures/m171_equipment_color.tga",
+    "sha256": "069c323e20382a405b17884ea187997a52e4711df856d9a21c019955848d885e"
+  },
+  {
+    "file": "Security_Male_01/Textures/m171_head_color.tga",
+    "url": "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions/Security_Male_01/Textures/m171_head_color.tga",
+    "sha256": "f1e2485d58b14302d3a7bb9fd0587e8d0d2301458a6ca569c99a89c0426802e0"
   },
   {
     "file": "Wood_Male_01/Export/Wood_Male_01.fbx",

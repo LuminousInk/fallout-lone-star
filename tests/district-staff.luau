@@ -168,6 +168,8 @@ for _, name in roles do
 		assert(appearances[m].stock == "FireStock", "wrong appearance for " .. name)
 	elseif name == "Sorter" then
 		assert(appearances[m].stock == "SorterStock", "wrong appearance for " .. name)
+	elseif name == "Attendant" then
+		assert(appearances[m].stock == "ChefStock", "missing Sinkhole attendant")
 	elseif name == "Recorder examiner" then
 		assert(appearances[m].stock == "PilotStock", "missing pilot")
 	elseif name == "Dock operator" then
