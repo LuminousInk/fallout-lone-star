@@ -55,9 +55,25 @@ panel.Position = UDim2.fromScale(0.5, 0.52)
 panel.Visible = false
 local scale = Instance.new("UIScale")
 scale.Parent = panel
+local pickupRoute, pickupLimit
 local function fit()
 	local size = gui.AbsoluteSize
-	scale.Scale = math.min(1.25, size.X * 0.96 / 600, size.Y * 0.86 / panelHeight)
+	if size.X <= 0 or size.Y <= 0 then
+		return
+	end
+	local height = panelHeight
+	local factor = math.min(1.25, size.X * 0.96 / 600, size.Y * 0.86 / height)
+	if pickupRoute and pickupRoute.Visible then
+		-- Reserve 44 physical pixels for the last row before scaling the map.
+		local base = height - 44
+		factor = math.min(factor, math.max(1, size.Y * 0.86 - 44) / base)
+		local rowHeight = math.ceil(44 / factor)
+		height = base + rowHeight
+		pickupRoute.Size = UDim2.fromOffset(580, rowHeight)
+		pickupLimit.MaxTextSize = math.ceil(16 / factor)
+	end
+	panel.Size = UDim2.fromOffset(600, height)
+	scale.Scale = factor
 end
 fit()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -253,11 +269,11 @@ pickup.AnchorPoint = Vector2.new(0.5, 0.5)
 pickup.Visible = false
 local pickupTag = label(pickup, -30, -22, 73, 20, "PICKUP", coral, false)
 pickupTag.ZIndex = 8
-local pickupRoute = label(panel, 10, 628, 580, 44, "", coral, true)
+pickupRoute = label(panel, 10, 628, 580, 44, "", coral, true)
 pickupRoute.Name = "PickupRoute"
 pickupRoute.Visible = false
 pickupRoute.TextScaled = true
-local pickupLimit = Instance.new("UITextSizeConstraint")
+pickupLimit = Instance.new("UITextSizeConstraint")
 pickupLimit.MaxTextSize = 16
 pickupLimit.Parent = pickupRoute
 local pickupPin
@@ -298,6 +314,7 @@ local function refreshPickup(ledger)
 		end
 		local pos = xy(point.X, point.Z)
 		pickup.Position = UDim2.fromOffset(pos.X, pos.Y)
+		pickupTag.Position = UDim2.fromOffset(-30, if pos.Y < 76 then 12 else -22)
 	end
 	pickupPin.x, pickupPin.z, pickupPin.quote = point.X, point.Z, status
 	pickupRoute.Text = string.format("Pickup %d GPS / E %d N %d\n%s", truck, math.round(point.X), math.round(-point.Z), status)
@@ -312,10 +329,6 @@ local function refreshManifest(ledger)
 	refreshEscort(ledger)
 	refreshPickup(ledger)
 	local height = if escortPin then 694 elseif active then 658 else 628
-	if pickupPin then
-		pickupRoute.Position = UDim2.fromOffset(10, height)
-		height += 48
-	end
 	local drivers = active and ledger:GetAttribute("crewDrivers")
 	driverNames.Visible = type(drivers) == "string" and drivers ~= ""
 	if driverNames.Visible then
@@ -323,9 +336,12 @@ local function refreshManifest(ledger)
 		driverNames.Position = UDim2.fromOffset(10, height)
 		height += 28
 	end
+	if pickupPin then
+		pickupRoute.Position = UDim2.fromOffset(10, height)
+		height += 48
+	end
 	if panelHeight ~= height then
 		panelHeight = height
-		panel.Size = UDim2.fromOffset(600, panelHeight)
 		fit()
 	end
 	if active then

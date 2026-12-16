@@ -108,16 +108,18 @@ return function(players, root, remote, findSite)
 		local holds = {}
 		key.PromptButtonHoldBegan:Connect(function(helper)
 			if canHelp(ticket, helper) then
-				holds[helper] = os.clock()
+				holds[helper] = { char = helper.Character, started = os.clock() }
 			end
 		end)
 		key.PromptButtonHoldEnded:Connect(function(helper)
 			holds[helper] = nil
 		end)
 		key.Triggered:Connect(function(helper)
-			local started = holds[helper]
+			local hold = holds[helper]
 			holds[helper] = nil
-			if not started or os.clock() - started < key.HoldDuration - 0.15 or not canHelp(ticket, helper) then
+			if not hold or hold.char ~= helper.Character
+				or os.clock() - hold.started < key.HoldDuration - 0.15 or not canHelp(ticket, helper)
+			then
 				return
 			end
 			local site = findSite(point, { char, marker })
@@ -138,8 +140,8 @@ return function(players, root, remote, findSite)
 					finish(ticket)
 				else
 					label.Text = "+  " .. player.DisplayName .. "  /  " .. math.ceil(left) .. "s"
-					for helper in holds do
-						if not canHelp(ticket, helper) then
+					for helper, hold in holds do
+						if hold.char ~= helper.Character or not canHelp(ticket, helper) then
 							holds[helper] = nil
 						end
 					end
@@ -164,8 +166,10 @@ return function(players, root, remote, findSite)
 		live = false
 		leave:Disconnect()
 		skip:Disconnect()
+		-- CrewSpawn suspended the normal timer when it handed off this death.
+		-- Release connected casualties to camp even when the world disappears.
 		for _, ticket in pending do
-			finish(ticket, nil, true)
+			finish(ticket)
 		end
 	end)
 	return {

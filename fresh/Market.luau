@@ -97,7 +97,7 @@ function Market.install(root, g, site, prompt, grant, trade, commerce, survey)
 			end
 		end
 	end, 12)
-	repair = prompt(board, "Dark sign", "Fit relay for 2 scrap", function()
+	repair = prompt(board, "Dark sign", "Fit relay / +2 scrap", function()
 		if phase ~= "relay" then
 			return
 		end

@@ -34,6 +34,9 @@ local function crossings(roads)
 end
 return function(network, ground, roads)
 	local crossing = crossings(roads)
+	local turn = network.Parent and network.Parent:FindFirstChild("Turntable")
+	local deck = turn and turn:FindFirstChild("Transfer bridge")
+	local bridge = deck and deck.CFrame
 	local spans, queue = {}, {}
 	for _, p in network:GetDescendants() do
 		local id = p:GetAttribute("TrackSpan")
@@ -94,6 +97,15 @@ return function(network, ground, roads)
 			-- asphalt using the two rail samples, with the crown just proud.
 			local blend = crossing(v)
 			local raised = top + 0.48
+			-- The locomotive lead mates with a rigid bridge at radius 66.
+			-- Ease its first span down to the terrain without moving the deck.
+			if bridge and math.abs(v.X) < 96 and math.abs(v.Z) < 96 then
+				local point = bridge:PointToObjectSpace(v)
+				local distance = math.abs(point.Z)
+				if math.abs(point.X) < 1 and distance >= 65.9 and distance < 92 then
+					raised += (bridge.Y + 0.53 - raised) * math.clamp((92 - distance) / 26, 0, 1)
+				end
+			end
 			local flush = (left + right) / 2 - 0.07
 			return V(v.X, raised + (flush - raised) * blend, v.Z), (right - left) / 6.2 * blend, blend
 		end

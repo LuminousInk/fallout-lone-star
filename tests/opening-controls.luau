@@ -355,6 +355,10 @@ local function campaign()
 	assert(fence.FenceSite == ground(122, -15), "stale survey after build")
 	assert(fence.ObjectText == "Workshop 1/4" and fence.ActionText == "East fence / 2 scrap short", "stale gate")
 	assert(root.scrap == 1 and root.barricades == 1, "shared workshop")
+	assert(openingMarker.Parent == boxes[2].Parent and hint.Text == "Scrap for first shift", "missing spare crate")
+	assert(root.OpeningScrap and wave.Enabled, "first shift blocked the pump")
+	use(host, boxes[2])
+	assert(root.scrap == 3 and not root.OpeningScrap, "first shift still short after third crate")
 	assert(openingMarker.Parent == wave.Parent and hint.Text == "Pump  /  Start wave 1", "missing pump direction")
 	paused = true
 	onFrame = function()
@@ -366,7 +370,7 @@ local function campaign()
 	end
 	use(host, wave)
 	paused, onFrame = false, nil
-	assert(root.scrap == 5 and root.wave == 1 and root.remaining == 0, "first wave payout")
+	assert(root.scrap == 7 and root.wave == 1 and root.remaining == 0, "first wave payout")
 	assert(not openingMarker.Enabled, "opening marker returned after victory")
 	local back = key("Ride to " .. env.home.name)
 	local pickup, panel = key("Governor crate"), key("No. 6 control")
@@ -381,7 +385,7 @@ local function campaign()
 	leave(host)
 	local returning = actor(host.UserId)
 	join(returning)
-	assert(env.hud.Text:find("SCRAP 5") and env.hud.Text:find("FENCES 1/4"), "late camp")
+	assert(env.hud.Text:find("SCRAP 7") and env.hud.Text:find("FENCES 1/4"), "late camp")
 	assert(env.survey.GovernorStage == "deliver" and panel.Enabled, "carrier loss erased objective")
 	use(returning, save)
 	assert(returning.message:find("host"), "returning player displaced host")
@@ -390,15 +394,15 @@ local function campaign()
 	-- A queued click can still reference the old player after the same
 	-- user has returned, or a character that is leaving the world.
 	use(host, panel)
-	assert(panel.Enabled and root.scrap == 5, "departed host powered the depot")
+	assert(panel.Enabled and root.scrap == 7, "departed host powered the depot")
 	local originalParent = partner.Character.Parent
 	partner.Character.Parent = nil
 	use(partner, panel)
-	assert(panel.Enabled and root.scrap == 5, "removed character powered the depot")
+	assert(panel.Enabled and root.scrap == 7, "removed character powered the depot")
 	partner.Character.Parent = originalParent
 	use(partner, panel)
 	use(returning, panel)
-	assert(root.scrap == 13 and env.survey.GovernorStage == "online" and not panel.Enabled, "duplicate payout")
+	assert(root.scrap == 15 and env.survey.GovernorStage == "online" and not panel.Enabled, "duplicate payout")
 	local function feeds()
 		local count = 0
 		for _, part in yard.Locomotive_No_6.Spine:GetChildren() do
@@ -410,10 +414,10 @@ local function campaign()
 	end
 	assert(feeds() == 3, "generator power")
 	use(partner, restore)
-	assert(partner.code == "STR1-5-1-1-100", "last wave checkpoint")
+	assert(partner.code == "STR1-7-1-1-100", "last wave checkpoint")
 	use(partner, save)
 	local powered = partner.code
-	assert(powered == "STR1-13-1-1-100", "save after generator reward")
+	assert(powered == "STR1-15-1-1-100", "save after generator reward")
 	-- A code restores shared supplies and defenses. The current server
 	-- retains its powered yard and does not pay for the same relay again.
 	use(partner, restore)
@@ -423,7 +427,7 @@ local function campaign()
 	assert(root.scrap == 0 and env.survey.GovernorStage == "online" and feeds() == 3, "objective replay")
 	advance(1)
 	remote.OnServerEvent.fire(partner, powered)
-	assert(root.wave == 1 and root.barricades == 1 and root.scrap == 13, "manual checkpoint")
+	assert(root.wave == 1 and root.barricades == 1 and root.scrap == 15, "manual checkpoint")
 	leave(partner)
 	host = returning
 	use(host, restore)
@@ -471,6 +475,7 @@ use(host, save)
 assert(host.message:find("wave"), "midwave save")
 assert(coroutine.resume(siege))
 assert(root.Incoming == 0 and root.WaveDamage == 54 and root.hull == 46, "lost queued attackers")
+assert(root.OpeningScrap and openingMarker.Enabled and hint.Text == "Scrap for first shift", "no salvage after breaches")
 assert(wave.Enabled and root.remaining == 0, "wave reset")
 -- A second wave without interference overruns the camp. Nothing may leak
 -- into the fresh first wave, even if reinforcements are still due.

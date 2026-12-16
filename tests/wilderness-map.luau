@@ -291,7 +291,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,shop=navigate.Event,firstMarket=firstMarketRoute,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,crew=driverNames,legend=legend,freight=freight,pickup=pickup,pickupRoute=pickupRoute,track=refreshPickup,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,shop=navigate.Event,firstMarket=firstMarketRoute,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,crew=driverNames,legend=legend,freight=freight,pickup=pickup,pickupTag=pickupTag,pickupRoute=pickupRoute,fit=fit,scale=scale,gui=gui,track=refreshPickup,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -458,7 +458,22 @@ scout.update()
 assert(passenger.pins.selected == other and driver.pins.selected == shipment, "pickup stole navigation")
 assert(scout.pickup.Visible and scout.pickup.Position == rb.UDim2.fromOffset(310, 285), "pickup position")
 assert(scout.pickupRoute.Text == "Pickup 1 GPS / E 320 N 640\nDriver / Marta", "pickup driver")
-assert(scout.panel.Size.Y.Offset == 676 and scout.pickupRoute.Position.Y.Offset == 628, "pickup row")
+scout.flip()
+assert(scout.panel.Visible and scout.pickupRoute.Visible, "missing pickup on open")
+for _, window in { rb.Vector2.new(320, 680), rb.Vector2.new(720, 320), rb.Vector2.new(1120, 920) } do
+	scout.gui.AbsoluteSize = window
+	scout.fit()
+	local scale = scout.scale.Scale
+	local top, height = scout.pickupRoute.Position.Y.Offset, scout.pickupRoute.Size.Y.Offset
+	assert(top >= scout.freight.Position.Y.Offset + scout.freight.Size.Y.Offset, "overlapping buyer GPS")
+	assert(top + height <= scout.panel.Size.Y.Offset and scout.panel.Size.Y.Offset * scale <= window.Y * 0.87, "GPS clipped")
+	assert(height * scale >= 44, "pickup tap target shrank below 44 pixels")
+end
+scout.flip()
+ledger:SetAttribute("loadedPoint", rb.Vector3.new(0, 0, -8192))
+scout.flip()
+assert(scout.panel.Visible and scout.pickupRoute.Visible and scout.pickup.Position.Y.Offset == 49, "stale pickup on reopen")
+assert(scout.pickup.Position.Y.Offset - 5 + scout.pickupTag.Position.Y.Offset >= 49, "pickup covered map shortcuts")
 local recovery = choose(scout, "pickupRoute")
 assert(not recovery.hub and recovery.buyerHub, "pickup inherited buyer driveway")
 ledger:SetAttribute("loadedPoint", rb.Vector3.new(500, 0, 90))

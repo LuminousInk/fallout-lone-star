@@ -443,36 +443,48 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	hint.TextColor3 = Color3.fromRGB(255, 226, 166)
 	hint.TextSize = 14
 	hint.Parent = marker
-	guideOpening = function()
-		if state.wave > 0 or state.remaining > 0 then
-			local desk = commerce and commerce.tradeGuide()
-			if desk then
-				marker.Parent = desk.Parent
-				hint.Text = "First shipment  /  Desk"
+	local function availableCrate()
+		for _, i in { 3, 1, 2 } do
+			if yardKeys[i].Enabled then
+				return yardKeys[i]
 			end
-			marker.Enabled = desk ~= nil
-			return
 		end
-		local target = defense
-		if state.barricades > 0 then
+		return nil
+	end
+	local workshopScrap = false
+	guideOpening = function()
+		local desk, shortage
+		if commerce then
+			desk, shortage = commerce.tradeGuide()
+		else
+			shortage = state.wave <= 2 and state.scrap < 2
+		end
+		-- Two crates pay for a fence but leave only one scrap. Point to
+		-- the spare before the pump and after a siege with no kill rewards.
+		local crate = if state.remaining == 0 then availableCrate() else nil
+		local target
+		workshopScrap = crate ~= nil and shortage == true and (state.wave > 0 or state.barricades > 0)
+		if workshopScrap then
+			target = crate
+			hint.Text = "Scrap for first shift"
+		elseif state.wave > 0 or state.remaining > 0 then
+			target = desk
+			hint.Text = "First shipment  /  Desk"
+		elseif state.barricades > 0 then
+			target = defense
 			hint.Text = "Pump  /  Start wave 1"
 		elseif state.scrap >= 3 then
 			target = workshop
 			hint.Text = "Build fence  /  3 scrap"
 		else
-			target = nil
-			for _, i in { 3, 1, 2 } do
-				if yardKeys[i].Enabled then
-					target = yardKeys[i]
-					break
-				end
-			end
+			target = crate
 			hint.Text = if state.scrap < 2 then "Salvage two crates" else "Salvage one more crate"
 		end
 		if target then
 			marker.Parent = target.Parent
 		end
 		marker.Enabled = target ~= nil
+		root:SetAttribute("OpeningScrap", workshopScrap)
 	end
 
 	update()
@@ -498,7 +510,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		label.Parent = gui
 		local function refresh()
 			if state.wave == 0 and state.remaining == 0 then
-				local nextStep = if state.barricades > 0 then "Start wave 1 at the pump"
+				local nextStep = if workshopScrap then "Salvage one crate for the first shift"
+					elseif state.barricades > 0 then "Start wave 1 at the pump"
 					elseif state.scrap >= 3 then "Build a fence at the workshop"
 					else "Find scrap in the west yard crates"
 				label.Text = string.format("SCRAP %d  /  FENCES %d/4  /  CAMP %d%%  /  %s",

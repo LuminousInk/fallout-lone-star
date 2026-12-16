@@ -1379,9 +1379,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		event:FireClient(player, "", true)
 	end, 6)
 	function api.tradeGuide()
-		if state.remaining == 0 and state.wave >= 1 and state.wave <= 2
-			and town.caps == 0 and town.sold == 0 and town.freight == 0 then
-			return deskPrompt
+		if state.remaining == 0 and state.wave <= 2
+			and town.caps == 0 and town.sold == 0 and town.freight == 0 and town.eta == 0 then
+			local needsScrap = town.goods == 0 and town.shift == 0 and state.scrap < E.shiftCost(town, 1)
+			return if state.wave > 0 then deskPrompt else nil, needsScrap
 		end
 		return nil
 	end

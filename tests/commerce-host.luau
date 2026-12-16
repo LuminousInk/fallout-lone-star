@@ -302,6 +302,16 @@ do
 	assert(attrs.nextAttackers == 3 and surveys == 3, "departed player or redundant forecast")
 end
 assert(not ledger.tradeGuide(), "first defense displaced")
+local function checkSalvageHint()
+	local before = state.scrap
+	state.scrap = 1
+	local _, short = ledger.tradeGuide()
+	state.scrap = 2
+	local _, enough = ledger.tradeGuide()
+	state.scrap = before
+	assert(short and enough == false, "opening shift cost ignored")
+end
+checkSalvageHint()
 local legacy = "STR1-25-2-1-90"
 loadCode(host, legacy)
 assert(attrs.nextWave == 3 and attrs.siegeBrief:match("South [^\n]+cover %+1"), "restored gate not scouted")
@@ -309,6 +319,7 @@ save.use(host)
 assert(host.code == legacy and Round.save(state) == legacy, "legacy camp did not round-trip")
 assert(ledger.tradeGuide().ActionText == "Work, trade and allies", "no first shipment after wave two")
 
+checkSalvageHint()
 local diner, ranch = { Parent = root }, { Parent = root }
 local primary = { Parent = root, ActionText = "Counter fittings / 4 scrap" }
 ledger.bindFind("brazos_diner", primary, diner)

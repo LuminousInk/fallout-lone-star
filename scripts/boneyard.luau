@@ -195,12 +195,21 @@ local function siding(points)
 		local a, b = points[i - 1], points[i]
 		local n = math.ceil((b - a).Magnitude / 34)
 		for k = 1, n do
+			beginSpan()
 			track(a:Lerp(b, (k - 1) / n), a:Lerp(b, k / n), true)
+			activeSpan = nil
 		end
 	end
 end
 local turn = group("Turntable", root)
-local datum = land(0, 0) + 0.74
+-- The rigid apron must clear the high side of the rim. Studio terrain rays
+-- here run half a four-stud voxel above the sampled column heights.
+local rim = land(0, 0)
+for i = 0, 31 do
+	local p = polar(i * 11.25, 63.3).Position
+	rim = math.max(rim, land(p.X, p.Z))
+end
+local datum = rim + 2 + 0.12
 disk(turn, "Concrete apron", F(0, datum - 1.05, 0), 132, 2, "stone", true)
 disk(turn, "Flooded well", F(0, datum - 0.05, 0), 123, 0.22, "pine", true)
 disk(turn, "Race", F(0, datum + 0.06, 0), 114, 0.24, "iron", true)
@@ -211,7 +220,8 @@ for k = 0, 31 do
 end
 local deck = F(0, datum + 0.5, 0) * yaw(-10)
 part(turn, "Transfer bridge", deck, 14, 0.78, 131, "iron", true)
-track(deck * V(0, 0.53, 65), deck * V(0, 0.53, -65))
+-- Keep both bridge rails rigid. Only the approach spans follow terrain.
+track(deck * V(0, 0.53, 66), deck * V(0, 0.53, -66), false, turn)
 for _, side in { -1, 1 } do
 	part(turn, "Bridge curb", deck * F(side * 6.7, 0.5, 0), 0.56, 0.58, 130, "ochre")
 end
