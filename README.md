@@ -14,7 +14,7 @@ Follow the [ordered checklist and owners](docs/WORK-QUEUE.md#next-in-order). The
 
 [Roblox beta for collaborators](https://www.roblox.com/games/97625740054613)
 
-The [Studio gallery](docs/locations/README.md#co-op-beta) shows the grounded siding, oil leases, derailed cars and Kit. On foot, press T near a guide to talk. Use the mailboxes to copy and restore your camp code. The static Tripo contacts and locomotive have fallback models when mesh access is unavailable.
+The [Studio gallery](docs/locations/README.md#co-op-beta) shows the grounded siding, oil leases, derailed cars and Kit. On foot, press T near a guide to talk. At Strawn, the host can use the mailboxes to copy or restore a camp code. Keep a copy before leaving. In a published server, choose **Back up online** at Save camp to store one personal checkpoint. Replacing it requires a second press. At Restore camp, select the online wave and press **Restore** to apply it to the whole crew. A new host keeps the shared session but sees their own online slot. Wave checkpoints stay on the server until you back them up. Studio uses codes only. The static Tripo contacts and locomotive have fallback models when mesh access is unavailable.
 
 ## Build locally
 

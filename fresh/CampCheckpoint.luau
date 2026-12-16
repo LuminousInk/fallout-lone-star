@@ -1,15 +1,21 @@
 -- Checkpoint authority follows join order. Reconnecting players rejoin at the back.
 local Round = require(script.Parent.Round)
-return function(players, state, checkpointUI, prompt, save, restore, refresh, codec)
+return function(players, state, checkpointUI, prompt, save, restore, refresh, codec, archive)
 	local codes = codec or Round
 	local maxSize = if codec then 256 else 40
 	local checkpoint = codes.save(state)
+	local generation, offer = 0, nil
+	local function invalidate()
+		generation += 1
+		offer = nil
+	end
 	-- A fresh win or manual save after a loss used to erase the crew's
 	-- only way back. Retain one prior checkpoint for the server session.
 	local retry, retryWave = nil, -1
 	-- Take a separate snapshot before deployment. Do not replace the
 	-- host's mailbox code unless the crew wins or explicitly saves.
 	local function capture()
+		invalidate()
 		return codes.save(state)
 	end
 	local function protect(before)
@@ -20,6 +26,7 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 		end
 	end
 	local function snapshot()
+		invalidate()
 		checkpoint = codes.save(state)
 		-- Saving a defeated camp at wave zero isn't a recovery. Keep the
 		-- first siege's backup until restored or a wave has been won.
@@ -39,34 +46,105 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 		end
 		return true
 	end
+	local function nearby(player, box, radius)
+		local char = player.Character
+		local h = char and char:FindFirstChildOfClass("Humanoid")
+		return h and h.Health > 0 and not h.Sit and not h.SeatPart
+			and (char:GetPivot().Position - box:GetPivot().Position).Magnitude <= radius
+	end
+	-- Only the host sees the personal slot. A read may finish after a handoff,
+	-- a new mailbox request or a wave start. Never deliver the stale dialog.
+	local busy = {}
+	local function open(player, loading)
+		invalidate()
+		local token = generation
+		local cloud
+		local message = if loading then "Paste a camp code or use the last checkpoint" else "Copy this code to keep your camp"
+		local backup = if loading and retry ~= checkpoint then retry else nil
+		if busy[player] then
+			message = "Online backup busy. You can still copy a code."
+		elseif archive then
+			-- A slow service must not lock players out of the local clipboard or
+			-- pre-loss slot. Drop late results rather than replacing edited text.
+			busy[player] = token
+			task.delay(3, function()
+				if busy[player] == token and generation == token and crew[1] == player then
+					invalidate()
+					checkpointUI:FireClient(player, "Online backup delayed. Keep your code.", checkpoint, loading, backup)
+				end
+			end)
+			local revision, code = archive.read(player.UserId)
+			busy[player] = nil
+			if token ~= generation or crew[1] ~= player or state.remaining > 0 then
+				return
+			end
+			local saved = if code then codes.load(code) else nil
+			if not revision or (code and not saved) then
+				message = "Online backup unavailable. Keep a copy of your code."
+			elseif not loading or saved then
+				cloud = {
+					mode = if loading then "load" else "save",
+					token = token,
+					wave = saved and saved.wave,
+					code = if loading then code else nil,
+				}
+				if not loading then
+					offer = { token = token, revision = revision, code = checkpoint }
+				end
+			end
+		end
+		checkpointUI:FireClient(player, message, checkpoint, loading, backup, cloud)
+	end
 	prompt(save, "Party checkpoint", "Save camp", function(player)
 		if not allowed(player) then
 			return
 		end
 		snapshot()
-		checkpointUI:FireClient(player, "Copy this code to keep your camp", checkpoint, false)
+		open(player, false)
 	end, 5)
 	prompt(restore, "Party checkpoint", "Restore camp", function(player)
 		if allowed(player) then
-			local backup = if retry ~= checkpoint then retry else nil
-			checkpointUI:FireClient(player, "Paste a camp code or use the last checkpoint", checkpoint, true, backup)
+			open(player, true)
 		end
 	end, 5)
 	local last = -math.huge
-	checkpointUI.OnServerEvent:Connect(function(player, code)
-		if player ~= crew[1] or type(code) ~= "string" or os.clock() - last < 0.4 then
+	checkpointUI.OnServerEvent:Connect(function(player, code, token)
+		if player ~= crew[1] then
 			return
 		end
-		local char = player.Character
-		local h = char and char:FindFirstChildOfClass("Humanoid")
+		if token ~= nil then
+			if code ~= nil or not offer or token ~= offer.token then
+				return
+			end
+			local pending = offer
+			offer = nil
+			last = os.clock()
+			local text = "Return to the save box after the wave."
+			if state.remaining == 0 and nearby(player, save, 7) then
+				busy[player] = token
+				local result = archive.write(player.UserId, pending.revision, pending.code)
+				busy[player] = nil
+				if result == "saved" then
+					text = "Camp backed up online."
+				elseif result == "conflict" then
+					text = "Online save changed. Reopen the mailbox to review it."
+				else
+					text = "Backup unconfirmed. Keep a copy of your code."
+				end
+			end
+			if crew[1] == player and token == generation then
+				checkpointUI:FireClient(player, "Online status", nil, nil, nil, {
+					mode = "status", token = token, text = text,
+				})
+			end
+			return
+		end
+		if type(code) ~= "string" or os.clock() - last < 0.4 then
+			return
+		end
 		last = os.clock()
-		if
-			not h
-			or h.Health <= 0
-			or h.Sit
-			or h.SeatPart
-			or (char:GetPivot().Position - restore:GetPivot().Position).Magnitude > 14
-		then
+		invalidate()
+		if not nearby(player, restore, 14) then
 			checkpointUI:FireClient(player, "Return to the restore box")
 			return
 		end
@@ -98,6 +176,7 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 		if index then
 			table.remove(crew, index)
 			if index == 1 then
+				invalidate()
 				last = -math.huge
 			end
 		end

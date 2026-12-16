@@ -269,6 +269,16 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	checkpointUI.Parent = game:GetService("ReplicatedStorage")
 	local save = g.put(root, "Mail", -22, 90, 0, 1.5, "upright")
 	local restore = g.put(root, "Mail", -16, 90, 0, 1.5, "upright")
+	-- Studio sessions never read or write a player's live backup.
+	local archive
+	if game.GameId and game.GameId > 0 and not game:GetService("RunService"):IsStudio() then
+		local ok, store = pcall(function()
+			return game:GetService("DataStoreService"):GetDataStore("StrawnCampBackup_v1")
+		end)
+		if ok then
+			archive = require(script.Parent.CampArchive)(store)
+		end
+	end
 	local joinCamp, saveWave, keepRetry, captureCamp = require(script.Parent.CampCheckpoint)(
 		Players,
 		state,
@@ -287,7 +297,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			rebuild()
 			update()
 		end,
-		commerce and commerce.codec
+		commerce and commerce.codec,
+		archive
 	)
 	local function callClan(hp)
 		local clan = horde.call(queue, hp, clock)

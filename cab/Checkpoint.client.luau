@@ -33,9 +33,9 @@ local function control(kind, x, y, w, text)
 	c.Parent = box
 	return c
 end
-local label = control("TextLabel", 0, 9, 1, "")
+local label = control("TextLabel", 0, 6, 1, "")
 label.BackgroundTransparency = 1
-local code = control("TextBox", 0, 56, 1, "")
+local code = control("TextBox", 0, 50, 1, "")
 code.ClearTextOnFocus = false
 code.Font = Enum.Font.Code
 code.TextScaled = true
@@ -44,9 +44,13 @@ fontLimit.MaxTextSize = 15
 fontLimit.Parent = code
 local close = control("TextButton", 0, 113, 0.5, "Close")
 local restore = control("TextButton", 0.5, 113, 0.5, "Restore")
-local switch = control("TextButton", 0, 106, 1, "")
+local switch = control("TextButton", 0, 94, 1, "")
 switch.Name = "ChooseCheckpoint"
 switch.Visible = false
+local online = control("TextButton", 0, 106, 1, "")
+online.Name = "OnlineCheckpoint"
+online.Visible = false
+local cloud, confirming, sent
 local recentCode, retryCode
 local backupSelected = false
 local function selectCode(value, retrying)
@@ -66,26 +70,81 @@ switch.Activated:Connect(function()
 	selectCode(if retrying then retryCode else recentCode, retrying)
 	label.Text = if retrying then "Pre-loss camp selected. Restore for the whole crew?" else "Latest camp selected"
 end)
+online.Activated:Connect(function()
+	if not gui.Enabled or not online.Visible or sent then
+		return
+	end
+	if cloud.mode == "load" then
+		if not retryCode and backupSelected then
+			selectCode(recentCode or "", false)
+			online.Text = "Select online wave " .. cloud.wave
+			label.Text = "Latest camp selected"
+		else
+			selectCode(cloud.code, true)
+			if not retryCode then
+				online.Text = "Select latest save"
+			end
+			label.Text = "Online camp selected. Restore for the whole crew?"
+		end
+		return
+	end
+	if cloud.wave ~= nil and not confirming then
+		confirming = true
+		online.Text = "Confirm replacement of wave " .. cloud.wave
+		return
+	end
+	sent = true
+	online.Active = false
+	online.AutoButtonColor = false
+	online.Text = "Backup requested"
+	event:FireServer(nil, cloud.token)
+end)
 close.Activated:Connect(function()
 	gui.Enabled = false
 end)
 restore.Activated:Connect(function()
 	event:FireServer(code.Text)
 end)
-event.OnClientEvent:Connect(function(message, value, editable, backup)
+event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
+	if offer and offer.mode == "status" then
+		if gui.Enabled and cloud and cloud.token == offer.token then
+			label.Text = offer.text
+		end
+		return
+	end
+	cloud, confirming, sent = offer, false, false
 	recentCode, retryCode = value, backup
 	switch.Visible = backup ~= nil
-	local offset = if backup then 48 else 0
-	box.Size = UDim2.new(0.88, 0, 0, 166 + offset)
-	cap.MaxSize = Vector2.new(450, 166 + offset)
-	close.Position = UDim2.fromOffset(8, 113 + offset)
-	restore.Position = UDim2.new(0.5, 8, 0, 113 + offset)
+	-- Five touch rows fit in 228 pixels, including both alternate saves.
+	local buttonY = if backup then 138 else 94
+	online.Visible = false
+	if cloud then
+		if cloud.mode == "save" then
+			online.Text = if cloud.wave ~= nil then "Replace online wave " .. cloud.wave else "Back up online"
+			online.Visible = true
+		elseif cloud.mode == "load" and cloud.code and cloud.wave ~= nil and editable then
+			online.Text = "Select online wave " .. cloud.wave
+			online.Visible = true
+		end
+	end
+	if online.Visible then
+		online.Active = true
+		online.AutoButtonColor = true
+		online.Position = UDim2.fromOffset(8, buttonY)
+		buttonY += 44
+	end
+	box.Size = UDim2.new(0.88, 0, 0, buttonY + 46)
+	cap.MaxSize = Vector2.new(450, buttonY + 46)
+	close.Position = UDim2.fromOffset(8, buttonY)
+	restore.Position = UDim2.new(0.5, 8, 0, buttonY)
 	gui.Enabled = true
 	label.Text = message
-	code.Visible = value ~= nil
+	code.Visible = value ~= nil or editable == true
 	selectCode(value or "", false)
 	restore.Visible = editable == true
-	if value and not backup then
+	if backup or online.Visible or not value then
+		code:ReleaseFocus()
+	else
 		code:CaptureFocus()
 		code.CursorPosition = #value + 1
 		code.SelectionStart = 1

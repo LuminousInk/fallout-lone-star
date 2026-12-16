@@ -8,11 +8,16 @@ local function signal()
 		end,
 	}
 end
-local submitted = {}
+local submitted, requests = {}, {}
 local remote = {
 	OnClientEvent = signal(),
-	FireServer = function(_, code)
-		table.insert(submitted, code)
+	FireServer = function(_, code, token)
+		if token ~= nil then
+			assert(code == nil, "backup leaked editable text")
+			table.insert(requests, token)
+		else
+			table.insert(submitted, code)
+		end
 	end,
 }
 local parent = {
@@ -26,7 +31,7 @@ env.game = {
 	end,
 }
 local buttons = {}
-local field, panel
+local field, panel, label
 local focuses = 0
 env.Instance = {
 	new = function(kind)
@@ -35,9 +40,15 @@ env.Instance = {
 			panel = obj
 		elseif kind == "TextButton" then
 			table.insert(buttons, obj)
+		elseif kind == "TextLabel" then
+			label = obj
 		elseif kind == "TextBox" then
 			field = obj
+			function obj:ReleaseFocus()
+				self.focused = false
+			end
 			function obj:CaptureFocus()
+				self.focused = true
 				focuses += 1
 			end
 		end
@@ -45,7 +56,7 @@ env.Instance = {
 	end,
 }
 require("@lune/luau").load(fs.readFile("cab/Checkpoint.client.luau"), { environment = env })()
-local close, restore, swap = table.unpack(buttons)
+local close, restore, swap, online = table.unpack(buttons)
 local open = remote.OnClientEvent.fire
 local latest, backup = "STR1-3-1-0-90", "STR1-10-49-4-62"
 open("Restore", latest, true, backup)
@@ -69,6 +80,56 @@ assert(not swap.Visible and not restore.Visible and field.Text == latest and foc
 open("Restore", latest, true)
 assert(restore.Visible and not swap.Visible and field.SelectionStart == 1 and focuses == 2, "single checkpoint changed")
 print("PASS choose pre-loss or latest, confirm, dismiss and return to normal copy and restore")
+
+do
+	local function status(token, text)
+		open("Online status", nil, nil, nil, { mode = "status", token = token, text = text })
+	end
+	open("Copy", latest, false, nil, { mode = "save", token = 7 })
+	assert(online.Visible and online.Text == "Back up online" and not field.focused and not restore.Visible, "backup controls")
+	field.Text = "client edits must not become a backup"
+	online.Activated.fire()
+	online.Activated.fire()
+	assert(#requests == 1 and requests[1] == 7 and not online.Active and #submitted == 1, "duplicate upload")
+	status(6, "Old")
+	assert(label.Text == "Copy", "stale backup response")
+	status(7, "Saved")
+	assert(label.Text == "Saved" and field.Text:find("client edits"), "status reset panel")
+	close.Activated.fire()
+	status(7, "Late")
+	assert(not panel.Enabled and label.Text == "Saved", "late result reopened panel")
+	open("Copy", latest, false, nil, { mode = "save", token = 8, wave = 0 })
+	assert(online.Active and online.Text == "Replace online wave 0", "wave zero confirmation")
+	online.Activated.fire()
+	assert(#requests == 1 and online.Text:find("Confirm"), "unconfirmed replacement")
+	online.Activated.fire()
+	assert(#requests == 2 and requests[2] == 8, "missing replacement")
+	local cloud = { mode = "load", token = 9, wave = 8, code = "STR1-10-8-2-91" }
+	open("Restore", latest, true, backup, cloud)
+	assert(online.Text == "Select online wave 8" and not field.focused and swap.Visible, "online restore controls")
+	assert(swap.Position.Y.Offset + 40 < online.Position.Y.Offset and online.Position.Y.Offset + 40 < restore.Position.Y.Offset, "overlapping buttons")
+	assert(restore.Position.Y.Offset + 40 <= restore.Parent.Size.Y.Offset, "clipped restore")
+	online.Activated.fire()
+	assert(field.Text == cloud.code and #submitted == 1, "restore without confirmation")
+	swap.Activated.fire()
+	assert(field.Text == latest, "latest local missing")
+	swap.Activated.fire()
+	assert(field.Text == backup, "pre-loss missing")
+	online.Activated.fire()
+	restore.Activated.fire()
+	assert(#submitted == 2 and submitted[2] == cloud.code, "online save not restored")
+	open("Restore", latest, true, nil, cloud)
+	online.Activated.fire()
+	assert(field.Text == cloud.code and not swap.Visible, "single local switch")
+	online.Activated.fire()
+	assert(field.Text == latest, "no return to local save")
+	open("Restore", latest, true, nil, { mode = "load", token = 10 })
+	assert(not online.Visible and field.focused, "missing online slot blocked paste")
+	open("Offline", latest, true)
+	status(8, "Lost connection")
+	assert(not online.Visible and label.Text == "Offline" and #requests == 2, "offline status")
+	print("PASS backup token, overwrite confirmation, status isolation and manual online restore")
+end
 
 local e = require("../fresh/Enterprise")(require("../fresh/Pacts"))
 local r = require("../fresh/Round")

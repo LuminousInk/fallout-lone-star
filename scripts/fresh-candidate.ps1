@@ -23,6 +23,7 @@ try {
         'treatment','paid-treatment','supply-stock',
         'wilderness-map','salvage-choice','horde','horde-lanes',
         'siege-hud','siege-briefing','workforce','commerce','commerce-host','checkpoint-host','checkpoint-picker',
+        'camp-archive','archive-host',
         'roster-save','pacts','governor','garage','return-drive','caravan','ledger-client'
     )
     $failed = @()
