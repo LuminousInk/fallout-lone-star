@@ -1,0 +1,222 @@
+-- One authored survey per server. Only visit a cell after its smooth terrain exists.
+local routes = require(script.Parent.SalvageRoutes)
+local districts = require(script.Parent.SalvageDistricts)
+local V, F = Vector3.new, CFrame.new
+local rgb = Color3.fromRGB
+
+local scale = {
+	Flatbed = 0.86,
+	Trailer = 0.68,
+	Jeep = 0.94,
+	Billboard = 0.625,
+	Passenger = 0.94,
+	Steam = 0.95,
+	Lamp = 0.74,
+	Barrels = 0.72,
+	Locker = 1.4,
+	Tires = 0.92,
+	Crates = 1.12,
+	Toolbox = 1.25,
+}
+local legacy = {
+	Fence = "Fence",
+	Lamp = "Lamp",
+	Barrels = "OilBarrel",
+	Locker = "Meter",
+}
+local solid = { Flatbed = true, Trailer = true, Jeep = true, Steam = true, Passenger = true }
+local signs = {
+	{ "LAST EXIT", "FUEL  /  SERVICE", rgb(131, 48, 30) },
+	{ "WATTZ", "FACTORY OUTLET", rgb(32, 76, 80) },
+	{ "PERDIDO", "ENERGY WORKS", rgb(64, 64, 42) },
+	{ "STRAWN", "RAIL & FREIGHT", rgb(95, 56, 38) },
+}
+
+local function sign(model, x, z, slots)
+	local index, best = 1, math.huge
+	for i, id in { 8, 3, 5, 1 } do
+		local distance = (slots[id].x - x) ^ 2 + (slots[id].z - z) ^ 2
+		if distance < best then
+			best, index = distance, i
+		end
+	end
+	local text = signs[index]
+	local board
+	for _, item in model:GetChildren() do
+		if not board or item.Size.Magnitude > board.Size.Magnitude then
+			board = item
+		end
+	end
+	if not board then
+		return
+	end
+	board.Color = text[3]
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.CanvasSize = Vector2.new(600, 300)
+		gui.LightInfluence = 0.94
+		gui.MaxDistance = 500
+		gui.Parent = board
+		for i, word in { text[1], text[2] } do
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(0.92, if i == 1 then 0.58 else 0.24)
+			label.Position = UDim2.fromScale(0.04, if i == 1 then 0.05 else 0.67)
+			label.Font = Enum.Font.Antique
+			label.TextScaled = true
+			label.Text = word
+			label.TextColor3 = if i == 1 then rgb(228, 202, 151) else text[3]
+			label.BackgroundColor3 = rgb(206, 173, 112)
+			label.BackgroundTransparency = if i == 1 then 1 else 0.06
+			label.BorderSizePixel = 0
+			label.Parent = gui
+		end
+	end
+end
+
+local function fit(ground, entry)
+	local x, z = entry.x, entry.z
+	local s = entry.size
+	local center, normal, material = ground.sample(x, z)
+	if not center or normal.Y < 0.79 or material == Enum.Material.Water then
+		return nil
+	end
+	local axis = F.Angles(0, math.rad(entry.yaw), 0)
+	local upright = entry.name == "Lamp" or entry.name == "Billboard"
+	local low, high = center.Y, center.Y
+	local dx, dz = 0, 0
+	local offsets = {}
+	for _, i in { -1, 1 } do
+		for _, j in { -1, 1 } do
+			local shift = axis * V(s.X * 0.39 * i, 0, s.Z * 0.4 * j)
+			local p, _, mat = ground.sample(x + shift.X, z + shift.Z)
+			if not p or mat == Enum.Material.Water then
+				return nil
+			end
+			low, high = math.min(low, p.Y), math.max(high, p.Y)
+			dx += i * p.Y
+			dz += j * p.Y
+			table.insert(offsets, p)
+		end
+	end
+	if upright and high - low > 3 then
+		return nil
+	end
+	local up = if upright then V.yAxis else (axis * V(-dx / (1.56 * s.X), 1, -dz / (1.6 * s.Z))).Unit
+	if up.Y < 0.85 then
+		return nil
+	end
+	local right = axis.LookVector:Cross(up).Unit
+	local cf = F.fromMatrix(center, right, up)
+	local sink = math.min(0.26, s.Y * 0.05)
+	if not upright then
+		local deepest, crest = 0, 0
+		for _, pt in offsets do
+			local y = cf:PointToObjectSpace(pt).Y
+			deepest, crest = math.min(y, deepest), math.max(crest, y)
+		end
+		if crest - deepest > math.clamp(s.Y * 0.35, 0.65, 4) then
+			return nil
+		end
+		sink -= deepest * 0.77
+	elseif entry.name == "Lamp" then
+		local foot = cf * V(0, 0, -s.Z * 0.408)
+		local pt = ground.sample(foot.X, foot.Z)
+		if not pt then
+			return nil
+		end
+		sink = center.Y - pt.Y + 0.15
+	end
+	return cf - V(0, sink, 0)
+end
+
+return function(root, ground, slots, cfg, rail, blocked)
+	local storage = game:GetService("ServerStorage")
+	local bank = storage:FindFirstChild("RoadStock")
+	if not bank then
+		return function() end
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "County salvage"
+	folder.Parent = root
+	local cells = {}
+	local accepted = 0
+	local function add(name, x, z, yaw)
+		local source = if legacy[name] then storage.Salvage:FindFirstChild(legacy[name]) else bank:FindFirstChild(name)
+		if not source then
+			return false
+		end
+		local size = source:GetAttribute("Span") * (scale[name] or 1)
+		local radius = 0.5 * math.sqrt(size.X ^ 2 + size.Z ^ 2)
+		if math.abs(z - rail(x)) < 14 + radius or blocked(x, z, radius) then
+			return false
+		end
+		for _, road in cfg.roads do
+			local a, b = road.bx - road.ax, road.bz - road.az
+			local u, v = x - road.ax, z - road.az
+			local t = math.clamp((u * a + v * b) / math.max(1, a * a + b * b), 0, 1)
+			if (u - t * a) ^ 2 + (v - t * b) ^ 2 < (road.halfWidth + radius + 1) ^ 2 then
+				return false
+			end
+		end
+		local key = math.floor(x / 128) * 128 + math.floor(z / 128)
+		cells[key] = cells[key] or {}
+		table.insert(cells[key], { source = source, name = name, x = x, z = z, yaw = yaw, size = size })
+		accepted += 1
+		return true
+	end
+	routes(add, slots)
+	districts(add, slots)
+	folder:SetAttribute("Surveyed", accepted)
+	local params = OverlapParams.new()
+	params.RespectCanCollide = true
+	params.MaxParts = 1
+	local function build(e)
+		local basis = fit(ground, e)
+		if not basis then
+			return
+		end
+		local size = e.size
+		local box = basis * F.new(0, size.Y * 0.53, 0)
+		if #workspace:GetPartBoundsInBox(box, size * 0.84, params) > 0 then
+			return
+		end
+		local model = e.source:Clone()
+		model.Name = e.name
+		model.WorldPivot = F.new()
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		model:ScaleTo(scale[e.name] or 1)
+		if e.name == "Billboard" then
+			sign(model, e.x, e.z, slots)
+		end
+		if solid[e.name] then
+			local hull = Instance.new("Part")
+			hull.Name = "Body"
+			hull.Size = size * V(0.76, 0.54, 0.85)
+			hull.CFrame = F.new(0, size.Y * 0.38, 0)
+			hull.Transparency = 1
+			hull.CastShadow = false
+			hull.Anchored = true
+			hull.CanTouch = false
+			hull.Parent = model
+		end
+		model:PivotTo(basis)
+		model.Parent = folder
+	end
+	return function(cx, cz)
+		local key = cx * 128 + cz
+		local entries = cells[key]
+		if not entries then
+			return
+		end
+		cells[key] = nil
+		task.defer(function()
+			for _, entry in entries do
+				build(entry)
+				if entry.size.Magnitude > 14 then
+					task.wait()
+				end
+			end
+		end)
+	end
+end
