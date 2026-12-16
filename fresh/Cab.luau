@@ -250,7 +250,11 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
 		end
 		if os.clock() >= car.nextPoll then
 			car.nextPoll = os.clock() + 1
-			Recall.poll(car, Players:GetPlayers(), os.clock())
+			local _, notice = Recall.poll(car, Players:GetPlayers(), os.clock())
+			car.bay.Enabled = notice ~= nil
+			if notice then
+				car.status.Text = car.body.Name .. "  /  " .. notice
+			end
 		end
 		if not seat.Occupant then
 			car.speed = 0
@@ -387,7 +391,33 @@ return function(body, g, scale, yaw)
 				car.speed = math.clamp(car.speed, -seat.MaxSpeed, seat.MaxSpeed)
 				prompt.ObjectText = string.format("%s / %s / %.3g studs/s", body.Name, label, seat.MaxSpeed)
 			end
+			-- The vehicle may stream out. Keep the return notice at its home
+			-- so the crew knows to step aside instead of waiting in the bay.
+			local anchor = Instance.new("Part")
+			anchor.Name = body.Name .. " bay"
+			anchor.Transparency = 1
+			anchor.Anchored = true
+			anchor.CanCollide, anchor.CanQuery, anchor.CanTouch, anchor.CastShadow = false, false, false, false
+			anchor.Size = V(0.2, 0.2, 0.2)
+			anchor.CFrame = home.cf * F(0, 5, 0)
+			local bay = Instance.new("BillboardGui")
+			bay.Size = UDim2.fromOffset(232, 30)
+			bay.MaxDistance = 45
+			bay.Enabled = false
+			bay.Parent = anchor
+			local status = Instance.new("TextLabel")
+			status.Size = UDim2.fromScale(1, 1)
+			status.BackgroundColor3 = Color3.fromRGB(37, 34, 29)
+			status.BackgroundTransparency = 0.15
+			status.TextColor3 = Color3.fromRGB(255, 211, 138)
+			status.TextSize = 13
+			status.Font = Enum.Font.GothamMedium
+			status.BorderSizePixel = 0
+			status.Parent = bay
+			anchor.Parent = body.Parent
 			cars[seat] = {
+				bay = bay,
+				status = status,
 				driverSeat = seat,
 				body = body,
 				seats = seats,
@@ -427,6 +457,7 @@ return function(body, g, scale, yaw)
 			end)
 			body.Destroying:Once(function()
 				cars[seat] = nil
+				anchor:Destroy()
 			end)
 		end
 	end

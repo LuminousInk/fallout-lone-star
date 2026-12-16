@@ -82,21 +82,25 @@ function Recall.poll(car, players, now)
 	if not free or away < 2 then
 		car.emptySince = nil
 		car.body:SetAttribute("RecallSeconds", nil)
-		return false
+		return false, if away >= 2 then "In use" else nil
 	end
 	car.emptySince = car.emptySince or now
 	local remaining = 60 - (now - car.emptySince)
 	-- Zero means eligible but waiting for the crew or the home bay to clear.
 	car.body:SetAttribute("RecallSeconds", math.max(0, math.ceil(remaining)))
-	if remaining > 0 or now < car.retry then
-		return false
+	if remaining > 0 then
+		return false, string.format("Return in %ds if clear", math.ceil(remaining))
+	end
+	if now < car.retry then
+		return false, "Keep bay clear"
 	end
 	for _, player in players do
 		if player.Character and (player.Character:GetPivot().Position - center).Magnitude < 65 then
-			return false
+			return false, "Crew near vehicle"
 		end
 	end
 	car.retry = now + 5
-	return reset(car, car.home, players, now)
+	local returned = reset(car, car.home, players, now)
+	return returned, if returned then nil else "Keep bay clear"
 end
 return Recall

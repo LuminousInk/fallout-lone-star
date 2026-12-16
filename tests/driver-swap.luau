@@ -32,6 +32,7 @@ local modules = {
 		end,
 		poll = function(c)
 			car = c
+			return false, "Keep bay clear"
 		end,
 	},
 }
@@ -139,6 +140,7 @@ run.install(root, { x = 0, z = 0 }, function(n)
 end)
 cab(body, {}, 1, 0)
 heartbeat.fire(0.03)
+assert(car.bay.Enabled and car.status.Text == "Truck  /  Keep bay clear", "missing bay notice")
 local driver = car.seats[1]
 local function player(seat)
 	local h = { SeatPart = seat, Health = 100 }
