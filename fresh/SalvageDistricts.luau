@@ -284,7 +284,7 @@ return function(place, slots, infill)
 	annex(3, 306, 229, 124, repair)
 	annex(4, -229, -365, 5, depot)
 	annex(4, -288, 186, 81, repair)
-	annex(5, 364, 152, 131, depot)
+	annex(5, 306, 103, 131, depot)
 	annex(6, -279, -137, 37, repair)
 	annex(7, -310, -201, 51, shelter)
 	annex(8, 337, 116, -73, repair)
@@ -313,7 +313,7 @@ return function(place, slots, infill)
 		{ "Cargo", -4, -16, -7 },
 		{ "Cargo", 7, -17, 3 },
 	})
-	annex(5, 364, 152, 131, {
+	annex(5, 306, 103, 131, {
 		{ "HeaderTank", -21, -22, 92 },
 		{ "Valve", -9, -22, 7 },
 		{ "Drum", -3, -19, 19 },
