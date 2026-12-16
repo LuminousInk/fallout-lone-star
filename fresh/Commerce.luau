@@ -876,16 +876,19 @@ return function(root, g, slots, state, prompt, update, roads)
 				local names = { "Engine", "Hauler", "Suspension" }
 				garagePrompt.ObjectText = "Maintenance / " .. (names[fleet] or "Stock")
 			end
-			for _, index in { 1, 5 } do
-				local zone = root:FindFirstChild(slots[index].key)
+			local kit = if fleet == 2 then "Hauler" elseif fleet == 3 then "Suspension" else fleet == 1
+			for _, zoneName in { slots[1].key, slots[5].key, "County salvage" } do
+				local zone = root:FindFirstChild(zoneName)
 				if zone then
+					if zoneName == "County salvage" then
+						-- Keep later stream arrivals in step with the fleet already on the road.
+						zone:SetAttribute("RaceCircuit", circuit)
+						zone:SetAttribute("FleetUpgrade", kit)
+					end
 					for _, vehicle in zone:GetChildren() do
 						if vehicle.Name == "Pickup" or vehicle.Name == "Buggy" then
 							vehicle:SetAttribute("RaceCircuit", circuit)
-							vehicle:SetAttribute(
-								"FleetUpgrade",
-								if fleet == 2 then "Hauler" elseif fleet == 3 then "Suspension" else fleet == 1
-							)
+							vehicle:SetAttribute("FleetUpgrade", kit)
 						end
 					end
 				end

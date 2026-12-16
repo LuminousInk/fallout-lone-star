@@ -1,4 +1,5 @@
 -- One authored survey per server. Only visit a cell after its smooth terrain exists.
+local recoveryBays = require(script.Parent.RecoveryBays)
 local routes = require(script.Parent.SalvageRoutes)
 local districts = require(script.Parent.SalvageDistricts)
 local streets = require(script.Parent.SalvageStreets)
@@ -10,6 +11,7 @@ local rgb = Color3.fromRGB
 
 local scale = {
 	Buggy = 0.87,
+	Pickup = 0.82,
 	Flatbed = 0.86,
 	Trailer = 0.68,
 	Jeep = 0.94,
@@ -25,6 +27,7 @@ local scale = {
 }
 local legacy = {
 	Buggy = "Buggy",
+	Pickup = "Pickup",
 	Fence = "Fence",
 	Lamp = "Lamp",
 	Barrels = "OilBarrel",
@@ -249,7 +252,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		return false
 	end
-	local function add(name, x, z, yaw, extra)
+	local function add(name, x, z, yaw, extra, bay)
 		local source = if legacy[name] then storage.Salvage:FindFirstChild(legacy[name]) else bank:FindFirstChild(name)
 		if not source then
 			return false
@@ -272,7 +275,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		local key = math.floor(x / 128) * 128 + math.floor(z / 128)
 		cells[key] = cells[key] or {}
-		table.insert(cells[key], { source = source, name = name, x = x, z = z, yaw = yaw, size = size })
+		table.insert(cells[key], { bay = bay, source = source, name = name, x = x, z = z, yaw = yaw, size = size })
 		local angle = math.rad(yaw)
 		local bounds = { x = x, z = z, w = size.X * 0.5, d = size.Z * 0.5, c = math.cos(angle), s = math.sin(angle) }
 		for i = -1, 1 do
@@ -343,6 +346,13 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	for _, p in pending do
 		add(p[1], p[2], p[3], p[4], true)
 	end
+	if cab then
+		recoveryBays(slots, function(name, x, z, yaw, bay)
+			return add(name, x, z, yaw, true, bay)
+		end, function(name, x, z, yaw)
+			return add(name, x, z, yaw, true)
+		end)
+	end
 	for _, p in scraps do
 		add(p[1], p[2], p[3], p[4], true)
 	end
@@ -371,7 +381,11 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		table.clear(waiting)
 	end
+	local deployed = {}
 	local function build(e)
+		if e.bay and deployed[e.bay] then
+			return
+		end
 		local basis = fit(ground, e)
 		if not basis then
 			return
@@ -381,10 +395,18 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		if #workspace:GetPartBoundsInBox(box, size * 0.84, params) > 0 then
 			return
 		end
-		if e.name == "Buggy" then
+		if e.name == "Buggy" or e.name == "Pickup" then
 			if cab and basis.UpVector.Y > 0.97 then
-				local body = ground.put(folder, e.name, e.x, e.z, e.yaw, scale.Buggy, "solid")
-				cab(body, ground, scale.Buggy, e.yaw)
+				if e.bay then
+					deployed[e.bay] = true
+				end
+				local body = ground.put(folder, e.name, e.x, e.z, e.yaw, scale[e.name], "solid")
+				if e.bay then
+					body:SetAttribute("RecoveryDistrict", e.bay)
+				end
+				body:SetAttribute("FleetUpgrade", folder:GetAttribute("FleetUpgrade"))
+				body:SetAttribute("RaceCircuit", folder:GetAttribute("RaceCircuit"))
+				cab(body, ground, scale[e.name], e.yaw)
 			end
 			return
 		end

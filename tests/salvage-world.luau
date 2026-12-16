@@ -18,7 +18,15 @@ local function lookup(_, key)
 	if key == "RoadStock" then
 		return storage
 	end
-	if key ~= "Flatbed" and key ~= "Chair" and key ~= "Lamp" and key ~= "Toolbox" and key ~= "Cargo" then
+	if
+		key ~= "Pickup"
+		and key ~= "Buggy"
+		and key ~= "Flatbed"
+		and key ~= "Chair"
+		and key ~= "Lamp"
+		and key ~= "Toolbox"
+		and key ~= "Cargo"
+	then
 		return nil
 	end
 	return {
@@ -67,6 +75,7 @@ env.task = {
 }
 env.script = {
 	Parent = {
+		RecoveryBays = require("../fresh/RecoveryBays"),
 		SalvageRoutes = function() end,
 		SalvageDistricts = recipe,
 		SalvageStreets = function() end,
@@ -123,3 +132,68 @@ visit(-4, 0)
 connect(bind)
 assert(bound.Cargo)
 print("PASS early and late freight caches bind once")
+
+-- Reject the first parking candidate in each district. Visit the surviving
+-- tiles twice, in reverse order, to catch duplicate vehicle registrations.
+local slots =
+	require("../fresh/Slots")(luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = env })())
+local roads = require("../fresh/Plan")(slots).roads
+local rail = require("../fresh/Mainline")
+local bays = env.script.Parent.RecoveryBays
+local coords, blockedFirst, spawned = {}, {}, {}
+bays(slots, function(_, x, z, _, id)
+	table.insert(coords, { math.floor(x / 128), math.floor(z / 128) })
+	blockedFirst[id] = blockedFirst[id] or x
+	return true
+end, function() end)
+env.Instance.new = function()
+	return {
+		SetAttribute = function() end,
+		GetAttribute = function(_, k)
+			return if k == "FleetUpgrade" then "Hauler" else true
+		end,
+	}
+end
+env.workspace.GetPartBoundsInBox = function()
+	return {}
+end
+local visitBays = factory(
+	{},
+	{
+		sample = function(x, z)
+			return V(x, 3, z), V(0, 1, 0), rb.Enum.Material.Sand
+		end,
+		put = function(_, name)
+			return {
+				Name = name,
+				SetAttribute = function(self, k, v)
+					self[k] = v
+				end,
+			}
+		end,
+	},
+	slots,
+	{ roads = roads },
+	rail,
+	function(x)
+		for _, first in blockedFirst do
+			if first == x then
+				return true
+			end
+		end
+		return false
+	end,
+	function(body)
+		local key = body.RecoveryDistrict
+		assert(key and not spawned[key] and body.FleetUpgrade == "Hauler" and body.RaceCircuit)
+		spawned[key] = true
+	end
+)
+for i = #coords, 1, -1 do
+	visitBays(table.unpack(coords[i]))
+	visitBays(table.unpack(coords[i]))
+end
+for _, i in { 2, 3, 4, 6, 7, 8, 9 } do
+	assert(spawned[slots[i].key], slots[i].key)
+end
+print("PASS seven recovery bays, alternate parking, no duplicates and late fleet tuning")
