@@ -115,6 +115,7 @@ local offsets = {
 		0,
 		-46,
 	},
+	{ 8, 4 },
 }
 -- Reuse the highlighted path while the crew moves. Only redraw on a new
 -- selection or after moving about one map pixel.
@@ -169,6 +170,7 @@ for i, site in data.districts do
 	pin(site, i, i ~= 9)
 end
 pin(data.exchange, 10, true)
+pin(data.dryJack, 11, true)
 label(panel, 10, 568, 580, 25, "GOLD  Select a stop     GREY  Planned     CYAN  You", paper, false)
 local coords = label(panel, 10, 595, 580, 24, "", blue, false)
 local dot = rect(panel, 0, 0, 10, 10, blue, 8)

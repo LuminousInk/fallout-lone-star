@@ -41,6 +41,7 @@ def label(x,z,name,offset):
 for site,name,off in zip(data["slots"],["Boneyard","San Saba","Wattz","Webb","Perdido","Fort Phantom","Sinkhole","I-20 Loop","Rust Maw"],[(12,-48),(10,-36),(-47,-51),(12,12),(18,8),(14,-40),(20,14),(-74,26),(-70,-43)]):
     label(site["x"],site["z"],name,off)
 label(3392,294,"Mile 47",(22,-60))
+label(448,-4440,"Dry Jack",(19,-48))
 label(-1430,760,"Copper Breaks",(-155,6))
 d.text((32,1328),"Pale lines   Roads       /       Dark lines   Rail corridors       /       Gold dots   Destinations",fill=cream,font=font(19))
 d.line((1040,1341,1190,1341),fill=cream,width=4)

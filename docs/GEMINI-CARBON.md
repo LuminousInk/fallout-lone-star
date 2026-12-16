@@ -4,6 +4,12 @@
 
 [Working branch](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop) · [Phase 1 source snapshot](https://github.com/LuminousInk/fallout-lone-star/tree/05a8ccea674dc41916e442735152f6610a017b70) · [Studio gallery](locations/README.md) · [Field notes](../fresh-notes.md)
 
+## Progress since the Phase 1 source snapshot
+
+Use the current working branch for implementation. The streaming loop now holds terrain rings fixed across yields and samples local terrain coverage for fog. Two new bends take the western mainlines through lower saddles. Wider banks below Phantom resolved a local road grade warning. The headless corridor tests sampled 44 road segments and 2,219 rail spans including the spurs. No sampled water or terrain slopes above 35% remained. These are terrain tests only. Live views, collisions and driving are still open.
+
+[Dry Jack Fuel & Ice](dry-jack-plan.png) is a new salvage stop and map destination at (448, −4440). Its footprint and reward binding passed headless checks. Inspect both in play. The original results below describe the earlier snapshot.
+
 ## Request to Gemini Carbon
 
 Read the working branch, including [project rules](../AGENTS.md), [terrain guidance](WASTELAND.md), [world bible](../src/shared/WorldBibleCatalog.luau), [asset credits](DEPOT-SOURCES.md) and [active project](../fresh.project.json). Tell Codex exactly how to finish a playable beta. Return a prioritized engineering and art plan in Markdown. Cite actual paths and symbols at the reviewed commit. State any files you could not access. Treat the older concept builds as history.
@@ -104,7 +110,7 @@ Phase 1 was built locally with Rojo and Lune, without opening Studio. The new pa
 Use [the build instructions](../README.md#build-locally) on a fresh output path. From the repository root with the build directory present, run the following in PowerShell. Use Python with Pillow and NumPy for the optional relief chart.
 
 ```powershell
-foreach ($test in 'store-slice','boneyard','ground-fit','district-size','freight','field-passes','relay-rim','scatter','road-profile','fresh') {
+foreach ($test in 'store-slice','boneyard','ground-fit','district-size','freight','field-passes','relay-rim','scatter','road-profile','fresh','road-corridor','rail-corridor','moving-crew','horizon','dry-jack','route') {
     lune run "tests/$test" build/local-play.rbxl
     if ($LASTEXITCODE -ne 0) { throw "Failed $test" }
 }

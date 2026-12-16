@@ -35,6 +35,7 @@ local highways = table.clone(cfg.roads)
 local copper = require(script.Parent.CopperBreaks)
 copper.paint(cfg.roads)
 local mile = require(script.Parent.Mile47)
+local dryJack = require(script.Parent.DryJack)
 local rewardOre
 local runway = slots[4]
 table.insert(cfg.roads, {
@@ -69,7 +70,7 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
-	if mile.reserved(x, z, radius) or copper.reserved(x, z, radius) then
+	if dryJack.reserved(x, z, radius) or mile.reserved(x, z, radius) or copper.reserved(x, z, radius) then
 		return true
 	end
 	for _, branch in spurs do
@@ -243,6 +244,7 @@ local function finishMotel(model, g, base, w, d, h, offset)
 	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
 end
+local dryBuilt = false
 local stopBuilt = false
 local function buildNear(x, z)
 	if not stopBuilt and math.abs(x - mile.x) < 700 and math.abs(z - mile.z) < 700 then
@@ -253,6 +255,11 @@ local function buildNear(x, z)
 			tile(cx, 1)
 		end
 		require(script.Parent.RelayTalus)(root, ground)
+	end
+	if not dryBuilt and math.abs(x - dryJack.x) < 700 and math.abs(z - dryJack.z) < 700 then
+		dryBuilt = true
+		tile(math.floor(dryJack.x / 128), math.floor(dryJack.z / 128))
+		dryJack.build(root, ground, rewardOre)
 	end
 	copper.visit(root, ground, tile, x, z, rewardOre)
 	for index, source in compounds do
@@ -379,6 +386,7 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	roads = highways,
 	rails = rails,
 	spurs = spurs,
+	dryJack = { name = dryJack.name, x = dryJack.x, z = dryJack.z },
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
 survey.Parent = game:GetService("ReplicatedStorage")
