@@ -419,7 +419,19 @@ local function pin(site, i, live, fieldPin)
 					lead.Visible = wild
 				end
 			end
-			local state = if point then (if survey:GetAttribute(spent) then "Empty" else "Ready") else nil
+			local depleted = survey:GetAttribute(spent)
+			local state = if point then (if depleted then "Empty" else "Ready") else nil
+			-- Share the counter quote row on both the map and the travel guide.
+			if destinations.selected == site and site.find then
+				local detail = site.find
+				if depleted then
+					local deadline = survey:GetAttribute("Restock_" .. site.id)
+					local left = if deadline then math.ceil(deadline - workspace:GetServerTimeNow()) else 0
+					-- Only the server can confirm the cache is ready again.
+					detail ..= if left > 0 then string.format(" / Restock %d:%02d", math.floor(left / 60), left % 60) else " / Empty"
+				end
+				site.quote, site.tint = detail, if depleted then paper else amber
+			end
 			if state ~= site.stock then
 				site.stock = state
 				tag.Text = if state then title .. " / " .. state else title

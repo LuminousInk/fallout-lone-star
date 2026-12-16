@@ -60,7 +60,7 @@ local wilderness = require(script.Parent.WildernessStops)
 local fieldPins = {}
 for _, stop in wilderness do
 	table.insert(pullouts, stop)
-	table.insert(fieldPins, { id = stop.id, name = stop.name, kind = stop.kind, x = stop.x, z = stop.z })
+	table.insert(fieldPins, { id = stop.id, name = stop.name, kind = stop.kind, x = stop.x, z = stop.z, find = stop.find })
 end
 local breaker = require(script.Parent.Breaker)
 -- These are already streamed by their own builders. Publish destinations only.

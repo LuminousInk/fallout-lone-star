@@ -407,20 +407,33 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			link:Disconnect()
 		end)
 		gui.Parent = playerGui
-	end, function(box, location, action, onCycle)
+	end, function(box, location, action, onCycle, id, alternative)
 		local mine = not location or location == "Copper Breaks" or location == "Rust-Maw Mill"
-		local function collect(amount)
+		local keys = if id and alternative and commerce and commerce.recoverFind then {} else nil
+		local function collect(amount, player, key)
+			if keys and key == keys[2] then
+				return commerce.recoverFind(player, id)
+			end
 			if mine and commerce then
 				commerce.mine()
 			end
 			grant(amount)
 		end
-		prompt(
+		local claim = salvageClaim(box, collect, 4, 90, onCycle, keys)
+		local primary = prompt(
 			box,
 			location or "Copper Breaks",
 			if mine and commerce then "Recover ore / 4 scrap" else action or "Recover ore / 4 scrap",
-			salvageClaim(box, collect, 4, 90, onCycle)
+			claim
 		)
+		if keys then
+			keys[1] = primary
+			local other = prompt(box, location, alternative, claim)
+			keys[2] = other
+			other.KeyboardKeyCode = Enum.KeyCode.F
+			other.GamepadKeyCode = Enum.KeyCode.ButtonB
+			other.UIOffset = Vector2.new(0, -86)
+		end
 	end, function(zone, site, survey)
 		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey, commerce)
 	end

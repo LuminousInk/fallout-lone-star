@@ -551,6 +551,16 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.mine()
 		town.ore = math.min(999, town.ore + 1)
 	end
+	function api.recoverFind(player, id)
+		local ok, receipt = E.recoverFind(town, state, id)
+		if ok then
+			update()
+			event:FireAllClients(receipt)
+		else
+			event:FireClient(player, receipt)
+		end
+		return ok
+	end
 	-- Loading may precede assembly. A late district consumes the same state
 	-- as a resident district, without invoking any of the payment callbacks.
 	function api.bindJob(key, apply)

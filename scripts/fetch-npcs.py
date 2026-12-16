@@ -27,6 +27,18 @@ def fetch(folder, name, url, digest):
 
 
 if __name__ == "__main__":
+    import sys
+
+    if "--professions" in sys.argv:
+        files = read("profession-sources.json")
+        for row in files:
+            relative = Path(row["file"])
+            if relative.anchor or ".." in relative.parts:
+                raise ValueError(relative)
+            fetch(stock / "rocketbox-professions" / relative.parent, relative.name, row["url"], row["sha256"])
+        print(f"Verified {len(files)} Rocketbox profession files including MIT notice")
+        sys.exit(0)
+
     folder = stock / "rocketbox-extra"
     for name, url, digest in read("npc-notices.json"):
         fetch(folder / "Studio", name, url, digest)

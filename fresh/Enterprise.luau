@@ -248,6 +248,50 @@ return function(pacts)
 		end
 		return 0
 	end
+
+	function E.recoverFind(t, state, id)
+		if id == "copper_adit" then
+			if t.ore >= 999 then
+				return false, "Ore storage full"
+			end
+			t.ore += 1
+			return true, "+1 ore"
+		elseif id == "palo_pinto_ranch" then
+			if E.locker(t) == 0 then
+				return false, "Build a reserve locker first"
+			elseif t.reserve + 6 > 30 then
+				return false, "Need room for 6 reserve scrap"
+			end
+			t.reserve += 6
+			return true, "+6 reserve scrap"
+		elseif id == "brazos_diner" then
+			if t.injured == 0 or t.recovery <= 0 then
+				return false, "No settlers recovering"
+			end
+			local seconds = math.min(30, t.recovery)
+			t.recovery -= seconds
+			if t.recovery == 0 then
+				t.injured = 0
+			end
+			return true, "Recovery shortened by " .. seconds .. "s"
+		elseif id == "phantom_diversion" then
+			if t.ammo + 6 > 999 then
+				return false, "Need room for 6 ammo"
+			end
+			t.ammo += 6
+			return true, "+6 ammo"
+		elseif id == "caliche_salvage" then
+			if t.engine ~= 2 then
+				return false, "Install the hauler kit first"
+			elseif state.scrap + 7 > 999999 then
+				return false, "Need room for 7 camp scrap"
+			end
+			state.scrap += 7
+			return true, "+7 camp scrap"
+		end
+		return false, "Unknown find"
+	end
+
 	function E.destination(t, action, index)
 		local mask = E.layout(t)
 		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > 221) then

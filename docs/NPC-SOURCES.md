@@ -68,3 +68,11 @@ Run `scripts/bake-workers.py -- --drone` through Blender to regenerate FactoryDr
 ### Workshop loads
 
 Both Quaternius workshop bakes include Walk_Carry as clip four. Rebuild with Blender and `scripts/bake-workers.py` without flags. The script prints grip coordinates at 5.5 studs tall. The first workshop hand uses the male clip and the corresponding ten grip transforms in `cab/Porter.luau`. A scaled copy of the existing packing crate follows the grip. No inventory or prompts travel with it. Drivers, drones and animals still use the three-clip format.
+
+## Profession rigs
+
+[Microsoft Rocketbox professions](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Professions) supply twelve premade NPC candidates. Keep the [MIT notice](https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md) with exports.
+
+Run `py scripts/fetch-npcs.py --professions` for the [pinned originals](profession-sources.json). Run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pack-professions.py` with Blender 5.3. The result in `build/rocketbox-professions/Studio` contains textured GLBs, the license and rig checks. Each model has 80 bones. Color maps are embedded at up to 1024 pixels. Normal and specular maps, facial variants and motion clips are excluded.
+
+Trial the medic at recovery, the two construction workers and woodworker on repairs, the courier at dispatch, and the cook and gardener at camp. Reserve the pilot for Webb, the firefighter for Perdido and the two soldiers and guard for patrols. Inspect face shading, hair transparency, palms and foot contact during animation before promotion. The two soldiers exceed 10,000 triangles each and may need mesh splitting on import.

@@ -37,6 +37,7 @@ These are ownership assignments. During an active run, split independent files a
 
   - [x] Run the [solo rules trace](../tests/solo-economy.luau). The workshop finished in 12 ticks. The caravan took another 104 ticks and paid 9 Caps. A 6-Cap medkit covered an injury. Walking, fighting and menu time still need a playthrough.
 - [x] 13 Exploration · Add approach signs and GPS to Last Pull, Deadweight and Copper Breaks Mill. Keep the adit separate. Eight destinations pass the [map routing test](../tests/wilderness-map.luau).
+  - [x] Five caches offer four scrap or a local benefit. Check shared cooldowns, refusal without spending, receipts and map countdowns. Test simultaneous inputs in Studio next.
 - [x] 14 Integration · After day one, rotate a dust front across buyer roads. Show the affected open market on the county map and apply a 20-second delay to new caravans below safety 2. Let crews drive or provide an escort. Preserve existing shipment terms. Check the dust radius, route, time and saved shipment.
   - [x] The map offers bypass directions unless a truck is loaded. Repaired lanes show a parked pickup unloading. [Four approaches](../tests/dust-detour.luau) and [GPS handoff](../tests/wilderness-map.luau) pass offline. Live traffic and Studio clearance remain open.
   - [x] Mark a bypass on foot at the affected buyer to remove the 20-second penalty for new caravans that day. [Detour test](../tests/dust-detour.luau). Alternate road geometry, traffic and Studio review remain open.
@@ -129,6 +130,7 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Source ten premade NPCs and check idle deformation offline](progress/README.md). Local files in `build/npc-stock-20261216/Cast`.
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
+  - [x] Download and convert [12 profession rigs](NPC-SOURCES.md#profession-rigs). Blender reopened all twelve with both hands weighted and 40 embedded textures across the set. Motion and Studio review remain open.
   - [x] Download [18 field NPCs](NPC-SOURCES.md#field-cast) and check all 18 rigs and eight embedded idles in Blender.
   - [x] Assign the premade farmer to the lead caravan post. Tie his stride to walking distance. Preserve available workers on caravan return and cancel obsolete transfers on checkpoint load.
   - [x] Retarget the farmer's idle and walk in Blender. [Pose previews](progress/README.md).

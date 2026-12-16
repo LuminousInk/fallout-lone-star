@@ -101,7 +101,11 @@ env.Instance = {
 local client = fs.readFile("cab/County.client.luau")
 local camp = rb.Instance.new("Folder")
 local survey = rb.Instance.new("StringValue")
+local serverTime = 120.5
 env.workspace = {
+	GetServerTimeNow = function()
+		return serverTime
+	end,
 	WaitForChild = function()
 		return camp
 	end,
@@ -147,11 +151,13 @@ for _, pin in pins do
 	end
 end
 local salvage = pins[8]
+salvage.find = "4 scrap or 1 ore"
 local crate = rb.Vector3.new(1266, 20, 3395)
 local tag = get(salvage.name)
 assert(selected.selected == salvage and not panel.Visible, "expected active salvage route")
 survey:SetAttribute("Loot_caliche_salvage", crate)
 refreshCaches()
+assert(salvage.quote == salvage.find and salvage.tint, "missing salvage contents")
 assert(salvage.x == crate.X and salvage.z == crate.Z and tag.Text == salvage.name .. " / Ready", "missing live crate")
 assert(route.next(data, rb.Vector3.new(1250, 0, 3395), salvage) == salvage, "wrong final leg")
 survey:SetAttribute("Spent_caliche_salvage", true)
@@ -161,8 +167,20 @@ refreshCaches()
 assert(tag.Text == salvage.name .. " / Empty" and tag.Visible, "crew depletion hidden")
 assert(get("Last Pull").Visible, "unrelated pin changed")
 tag.Activated.fire()
+refreshCaches()
+assert(salvage.quote == salvage.find .. " / Empty", "missing deadline should not imply ready")
+survey:SetAttribute("Restock_caliche_salvage", 185)
+refreshCaches()
+assert(salvage.quote == salvage.find .. " / Restock 1:05", "missing restock timer")
+serverTime = 180
+refreshCaches()
+assert(salvage.quote == salvage.find .. " / Restock 0:05", "frozen restock timer")
+serverTime = 186
+refreshCaches()
+assert(salvage.quote == salvage.find .. " / Empty", "expired timer should wait for server")
 survey:SetAttribute("Spent_caliche_salvage", false)
 refreshCaches()
+assert(salvage.quote == salvage.find, "stale restock countdown")
 assert(tag.Text == salvage.name .. " / Ready" and selected.selected == salvage, "restock lost selection")
 survey:SetAttribute("Loot_caliche_salvage", nil)
 refreshCaches()

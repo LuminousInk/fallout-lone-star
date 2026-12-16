@@ -202,8 +202,8 @@ local function calicheYard(model, g, put, x, z)
 	return put("Crate", 82, 3, -24, 1)
 end
 
-local function stop(id, name, x, z, minX, maxX, minZ, maxZ, action, landmark)
-	local site = { id = id, name = name, x = x, z = z, kind = "wilderness" }
+local function stop(id, name, x, z, minX, maxX, minZ, maxZ, action, alternative, landmark)
+	local site = { id = id, name = name, x = x, z = z, kind = "wilderness", find = "4 scrap or " .. alternative }
 	function site.reserved(px, pz, r)
 		-- Reserve the occupied apron, which may sit to one side of the map pin.
 		return px >= x + minX - r and px <= x + maxX + r and pz >= z + minZ - r and pz <= z + maxZ + r
@@ -222,8 +222,9 @@ local function stop(id, name, x, z, minX, maxX, minZ, maxZ, action, landmark)
 		end
 		-- Use the same part that hosts the prompt. The landmark pin can be
 		-- across the road from the actual salvage.
-		local function onCycle(spent)
+		local function onCycle(spent, deadline)
 			crate:SetAttribute("Spent", spent)
+			survey:SetAttribute("Restock_" .. id, if spent then deadline else nil)
 			survey:SetAttribute("Spent_" .. id, spent)
 		end
 		if mesh then
@@ -232,17 +233,17 @@ local function stop(id, name, x, z, minX, maxX, minZ, maxZ, action, landmark)
 			crate:AddTag("WildernessCache")
 		end
 		model.Parent = root
-		rewardOre(crate, site.name, action .. " / 4 scrap", onCycle)
+		rewardOre(crate, site.name, action .. " / 4 scrap", onCycle, id, alternative)
 		return model
 	end
 	return site
 end
 
 return {
-	stop("copper_adit", "Copper Breaks Adit", -1628, 744, -21, 24, -18, 19, "Recover drill teeth", copperAdit),
+	stop("copper_adit", "Copper Breaks Adit", -1628, 744, -21, 24, -18, 19, "Recover drill teeth", "1 ore", copperAdit),
 	-- West Mail is across the tile edge at z = -896. Leave its shoulder open.
-	stop("palo_pinto_ranch", "Palo Pinto Ranch", -2048, -960, 20, 107, -53, -10, "Recover fence wire", paloPinto),
-	stop("brazos_diner", "Starlight Diner", -4352, 960, 6, 73, -20, 27, "Recover counter fittings", diner),
-	stop("phantom_diversion", "Phantom Wash Bypass", 640, -4224, 25, 85, 33, 74, "Recover gauge fittings", phantomWash),
-	stop("caliche_salvage", "Caliche Wrecker Yard", 1184, 3392, 33, 93, -48, 47, "Recover tow shackles", calicheYard),
+	stop("palo_pinto_ranch", "Palo Pinto Ranch", -2048, -960, 20, 107, -53, -10, "Recover fence wire", "6 reserve scrap", paloPinto),
+	stop("brazos_diner", "Starlight Diner", -4352, 960, 6, 73, -20, 27, "Recover counter fittings", "up to 30s care", diner),
+	stop("phantom_diversion", "Phantom Wash Bypass", 640, -4224, 25, 85, 33, 74, "Recover gauge fittings", "6 ammo", phantomWash),
+	stop("caliche_salvage", "Caliche Wrecker Yard", 1184, 3392, 33, 93, -48, 47, "Recover tow shackles", "7 scrap (hauler)", calicheYard),
 }
