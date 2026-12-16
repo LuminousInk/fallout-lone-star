@@ -606,21 +606,62 @@ return function(root, g, site)
 	-- The market is installed before the district streams in. The freight bay
 	-- stays usable even when the repair crew has no power.
 	local market = root:FindFirstChild("Last Exit Market")
-	local marketSignal
+	local marketSignal, planSignal
 	if market then
 		local cap = F(-site.x, 0, -site.z) * board.CFrame * F(0, 4.25, 0)
 		make("Signal hood", cap, 22.4, 0.5, 1.4, iron, false, steel)
 		local bar = make("Market signal", cap * F(0, -0.55, 0.4), 20, 0.6, 0.3, oil, false)
-		local function power()
-			if market:GetAttribute("Stage") == "open" then
-				bar.Material = Enum.Material.Neon
-				bar.Color = rgb(140, 237, 162)
-				board.Color = rgb(34, 77, 60)
-				board.Paint.LightInfluence = 0
-				board.Paint.Lettering.Text = unloading .. "\nREPAIRS OPEN"
+		local assignment, detail
+		local function deploy(plan)
+			if assignment == plan then
+				return
 			end
+			assignment = plan
+			if detail then
+				detail:Destroy()
+				detail = nil
+			end
+			if plan == 0 then
+				return
+			end
+			detail = Instance.new("Folder")
+			detail.Name = "Loop crew"
+			local function place(id, role, x, z, yaw, scale)
+				local asset = g.put(detail, id, site.x + x, site.z + z, yaw, scale, "upright")
+				asset.Name = role
+			end
+			if plan == 1 then
+				-- Stage parcels east of the driver's aisle and unload stripe.
+				place("Crate", "Outbound freight", 68, 33, -7, 1.1)
+				place("Crate", "Parcel", 72, 36, 12, 0.78)
+				place("Mail", "Dispatch box", 76, 33, -83, 0.9)
+				place("Scrapper", "Loader", 64, 33, 77, 0.96)
+				place("Scrapper", "Dispatcher", 73, 32, 72, 1)
+			else
+				-- Keep the marshal and spare tires north of both launch lanes.
+				place("StreetBarrel", "Timing barrel", -202, 37, 14, 0.95)
+				place("Scrapper", "Marshal", -198, 39, -8, 1)
+				place("Tire", "Front spare", -192, 36, -16, 0.84)
+				place("Tire", "Rear spare", -186, 34, 8, 0.93)
+				place("Scrapper", "Tire hand", -190, 40, 157, 0.96)
+			end
+			detail.Parent = shop
+		end
+		local function power()
+			local open = market:GetAttribute("Stage") == "open"
+			local choice = market:GetAttribute("LoopPlan")
+			local plan = if open and (choice == 1 or choice == 2) then choice else 0
+			deploy(plan)
+			bar.Material = if open then Enum.Material.Neon else metal
+			bar.Color = if plan == 2 then gold elseif open then rgb(140, 237, 162) else oil
+			board.Color = if open then rgb(34, 77, 60) else red
+			board.Paint.LightInfluence = if open then 0 else 0.5
+			local bonus = if plan == 1 then "\nAUTO CARAVANS +20%" elseif plan == 2 then "\nVEHICLES +10%" else ""
+			board.Paint.Lettering.TextSize = if plan == 0 then 60 else 48
+			board.Paint.Lettering.Text = if open then unloading .. "\nREPAIRS OPEN" .. bonus else unloading
 		end
 		marketSignal = market:GetAttributeChangedSignal("Stage"):Connect(power)
+		planSignal = market:GetAttributeChangedSignal("LoopPlan"):Connect(power)
 		power()
 	end
 	-- Follow the diner shoulder south, then pass the open third bay.
@@ -636,6 +677,7 @@ return function(root, g, site)
 		scoreboard:Disconnect()
 		if marketSignal then
 			marketSignal:Disconnect()
+			planSignal:Disconnect()
 		end
 	end)
 	return shop

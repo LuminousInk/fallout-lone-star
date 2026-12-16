@@ -310,11 +310,12 @@ return function(body, g, scale, yaw)
 					then "Tuned"
 					elseif kit == "Hauler" or kit == "Suspension" then kit
 					else "Stock"
-				seat.MaxSpeed = if kit == true then 51 elseif kit == "Hauler" then 40 else 45
+				local kitSpeed = if kit == true then 51 elseif kit == "Hauler" then 40 else 45
+				seat.MaxSpeed = if body:GetAttribute("RaceCircuit") == true then kitSpeed * 11 / 10 else kitSpeed
 				local car = cars[seat]
 				car.suspension = kit == "Suspension"
 				car.speed = math.clamp(car.speed, -seat.MaxSpeed, seat.MaxSpeed)
-				prompt.ObjectText = string.format("%s / %s / %d studs/s", body.Name, label, seat.MaxSpeed)
+				prompt.ObjectText = string.format("%s / %s / %.3g studs/s", body.Name, label, seat.MaxSpeed)
 			end
 			cars[seat] = {
 				driverSeat = seat,
@@ -340,6 +341,7 @@ return function(body, g, scale, yaw)
 				turn = 0,
 			}
 			body:GetAttributeChangedSignal("FleetUpgrade"):Connect(tune)
+			body:GetAttributeChangedSignal("RaceCircuit"):Connect(tune)
 			tune()
 			recovery.Triggered:Connect(function(player)
 				local car = cars[seat]

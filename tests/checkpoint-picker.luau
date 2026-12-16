@@ -137,7 +137,12 @@ assert(e.beginJob(town, 6), "unrelated job in progress")
 assert(e.allocatePerdido(town, 1), "Perdido feed fixture")
 run.wave = 38
 states[12] = codec.save(run)
-local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38 }
+e.clear(town, 6)
+assert(e.beginJob(town, 7), "pending Sinkhole")
+assert(e.allocateLoop(town, 2), "Last Exit race fixture")
+run.wave = 39
+states[13] = codec.save(run)
+local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38, 39 }
 for version, code in states do
 	assert(code:match("^STR(%d+)%-") == tostring(version), "wrong fixture version")
 	local other = if version == 6 then 5 else 6
@@ -165,9 +170,11 @@ assert(
 		and town.wattzOrders == 3
 		and town.reserve == 3
 		and e.jobStage(town, 5) == 3
-		and e.jobStage(town, 6) == 2
+		and e.jobStage(town, 6) == 3
+		and town.loopPlan == 2
+		and e.jobStage(town, 7) == 2
 		and town.rapport ~= 0
 		and town.sold ~= 0,
-	"STR12 lost prior fields"
+	"STR13 lost prior fields"
 )
-print("PASS STR1-STR12 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
+print("PASS STR1-STR13 latest and backup waves, interrupted siege and restored plot, shop, trust and job")

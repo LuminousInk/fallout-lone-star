@@ -149,6 +149,13 @@ return function(root, g, slots, state, prompt, update, roads)
 				"Webb / Fleet kits 14 caps / Swaps 3 caps",
 			},
 		},
+		loopPlan = {
+			id = 6,
+			name = "Last Exit",
+			prefix = "loop",
+			choose = E.allocateLoop,
+			results = { "Last Exit / Caravan speed +20%", "Last Exit / Fleet top speed +10%" },
+		},
 		perdidoPlan = {
 			id = 5,
 			name = "Governor",
@@ -198,6 +205,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.bindDressings(apply)
 		decisions.dressings.apply, decisions.dressings.plan = apply, nil
 		refreshDistrict(decisions.dressings)
+	end
+	function api.bindLoop(apply)
+		decisions.loopPlan.apply, decisions.loopPlan.plan = apply, nil
+		refreshDistrict(decisions.loopPlan)
 	end
 	function api.bindPerdido(apply)
 		decisions.perdidoPlan.apply, decisions.perdidoPlan.plan = apply, nil
@@ -310,7 +321,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	set("ammoPerGood", E.ammoPerGood)
 	-- Pending repeats are session-only. Only the paid shift belongs in a save.
 	local pending, handLimit = 0, 0
-	local fleet = -1
+	local fleet, circuit = -1, false
 	local lastLayout
 	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies, lastRapport, lastSold
 	local hazardHub, clearedHub, visitor = 0, 0, nil
@@ -416,7 +427,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("overdrive", bonus.overdrive)
 		-- Stock, ETA and injuries update every second. Reprice only when a
 		-- buyer, route, contract, engine or crew assignment changes.
-		local key = town.phantomPlan * 100000000
+		local key = town.loopPlan * 1000000000
+			+ town.phantomPlan * 100000000
 			+ town.wattzOrders * 10000000
 			+ town.allies * 1000
 			+ town.drivers * 100
@@ -472,8 +484,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("arrivals", arrivals)
 		team(town, support > 0, stage, paused, visitor)
 		display(town.truck, town.freight, E.units(town, town.truck ~= 0, town.cargo))
-		if fleet ~= town.engine then
-			fleet = town.engine
+		if fleet ~= town.engine or circuit ~= (town.loopPlan == 2) then
+			fleet, circuit = town.engine, town.loopPlan == 2
 			if garagePrompt then
 				local names = { "Engine", "Hauler", "Suspension" }
 				garagePrompt.ObjectText = "Maintenance / " .. (names[fleet] or "Stock")
@@ -483,6 +495,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				if zone then
 					for _, vehicle in zone:GetChildren() do
 						if vehicle.Name == "Pickup" or vehicle.Name == "Buggy" then
+							vehicle:SetAttribute("RaceCircuit", circuit)
 							vehicle:SetAttribute(
 								"FleetUpgrade",
 								if fleet == 2 then "Hauler" elseif fleet == 3 then "Suspension" else fleet == 1

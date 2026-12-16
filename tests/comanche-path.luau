@@ -18,7 +18,11 @@ local function sample(x, z)
 end
 local street, crew = {}, {}
 local walls = {}
-local function put(_, key, x, z, yaw, scale, mode)
+local crewGround = require("./helpers/job-ground")(bank, sample)
+local function put(parent, key, x, z, yaw, scale, mode)
+	if parent and parent.Name == "Loop crew" then
+		return crewGround.put(parent, key, x, z, yaw, scale, mode)
+	end
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
@@ -41,15 +45,23 @@ end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/ComanchesBlocks.luau"), site, cfg.roads)
-local update, removed, marketUpdate
+local update, removed, marketUpdate, planUpdate
 rb.implementMethod("Folder", "GetAttributeChangedSignal", function(folder, key)
-	if folder.Name == "Last Exit Market" and key == "Stage" then
+	if folder.Name == "Last Exit Market" and (key == "Stage" or key == "LoopPlan") then
 		return {
 			Connect = function(_, fn)
-				marketUpdate = fn
+				if key == "Stage" then
+					marketUpdate = fn
+				else
+					planUpdate = fn
+				end
 				return {
 					Disconnect = function()
-						marketUpdate = nil
+						if key == "Stage" then
+							marketUpdate = nil
+						else
+							planUpdate = nil
+						end
 					end,
 				}
 			end,
@@ -617,6 +629,11 @@ for _, p in { junction, turn, bay } do
 	read("LAST EXIT MARKET\nFREIGHT  /  UNLOAD", p.X, p.Z)
 end
 local signal = model["Market signal"]
+local zone = root["Last Exit Market"]
+zone:SetAttribute("LoopPlan", 1)
+planUpdate()
+assert(not model:FindFirstChild("Loop crew"), "freight deployed before market opened")
+zone:SetAttribute("LoopPlan", 0)
 marketPrompts["Stranded taxi"]()
 marketUpdate()
 assert(signal.Material ~= rb.Enum.Material.Neon, "signal lit before relay installation")
@@ -755,9 +772,60 @@ for _, item in street do
 		)
 	end
 end
+local function checkDeployment(district, role, freightLane)
+	local group = district["Loop crew"]
+	planUpdate()
+	assert(group == district["Loop crew"] and #group:GetChildren() == 5 and group[role], "crew missing or replaced")
+	for _, asset in group:GetChildren() do
+		local at = asset:GetPivot().Position
+		assert(math.abs(at.Y - sample(at.X, at.Z).Y) < 0.01, "ungrounded " .. asset.Name)
+		for _, part in asset:GetChildren() do
+			assert(not part.CanCollide and not part.CanTouch and not part.CanQuery, "solid prop")
+			local r = part.Size.Magnitude / 2
+			if freightLane then
+				assert(part.CFrame.X - site.x - r > 57, "driver aisle blocked")
+			else
+				assert(part.CFrame.Z - site.z + r < 52 and part.CFrame.X - site.x - r > -222, "race ramp blocked")
+			end
+			for _, w in sectors[key(part.CFrame.X, part.CFrame.Z)] or {} do
+				local p = w.cf:PointToObjectSpace(part.CFrame.Position)
+				local h = w.size / 2
+				assert(
+					math.abs(p.X) > h.X + r or math.abs(p.Y) > h.Y + r or math.abs(p.Z) > h.Z + r,
+					asset.Name .. " hits " .. w.name
+				)
+			end
+		end
+	end
+	return group
+end
+local before = #model:GetDescendants()
+zone:SetAttribute("LoopPlan", 1)
+planUpdate()
+local loaders = checkDeployment(model, "Loader", true)
+read("LAST EXIT MARKET\nFREIGHT  /  UNLOAD\nREPAIRS OPEN\nAUTO CARAVANS +20%", bay.X, bay.Z)
+zone:SetAttribute("LoopPlan", 2)
+planUpdate()
+local marshals = checkDeployment(model, "Marshal", false)
+assert(not loaders.Parent, "stale loaders")
+read("LAST EXIT MARKET\nFREIGHT  /  UNLOAD\nREPAIRS OPEN\nVEHICLES +10%", bay.X, bay.Z)
+zone:SetAttribute("Stage", "wreck")
+marketUpdate()
+assert(
+	not marshals.Parent and #model:GetDescendants() == before and signal.Material == rb.Enum.Material.Metal,
+	"stale deployment"
+)
+zone:SetAttribute("Stage", "open")
 removed()
-assert(not marketUpdate, "orphan market listener")
+assert(not marketUpdate and not planUpdate, "orphan market listener")
 assert(not update, "orphan timing listener")
+local restored = load("fresh/Comanches.luau")(root, g, site, core)
+checkDeployment(restored, "Tire hand", false)
+zone:SetAttribute("LoopPlan", 0)
+planUpdate()
+assert(not restored:FindFirstChild("Loop crew"), "stale plan")
+removed()
+print("PASS Last Exit freight and racing choices, grounded crews, clearance, reset and late restore")
 assert(next(hits) == nil, "obstructions")
 print("PASS Gate Street and tire shops to Last Exit, east and uphill housing to the mechanics")
 print("PASS Strawn to service, three mechanics, six gates, five scrap, Bay 03, Tin Crown and return")

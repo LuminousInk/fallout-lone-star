@@ -52,7 +52,19 @@ function Market.install(root, g, site, prompt, grant, trade, commerce)
 	-- to the party, never to a player who could disconnect with the relay.
 	local phase = "wreck"
 	local salvage, repair, shop
-	local function stage(nextPhase, hint)
+	local plan, hint
+	local plans = {
+		[0] = "Choose a route at Strawn ledger / Allies",
+		[1] = "Freight lane / Auto caravans +20% speed",
+		[2] = "Race circuit / Player vehicles +10% speed",
+	}
+	local function announce(message)
+		hint = message
+		local choice = if phase == "open" then plans[plan] else nil
+		display.Size = if choice then UDim2.fromOffset(316, 66) else UDim2.fromOffset(260, 55)
+		label.Text = Market.name .. "\n" .. hint .. (if choice then "\n" .. choice else "")
+	end
+	local function stage(nextPhase, message)
 		phase = nextPhase
 		zone:SetAttribute("Stage", phase)
 		salvage.Enabled = phase == "wreck"
@@ -60,7 +72,7 @@ function Market.install(root, g, site, prompt, grant, trade, commerce)
 		shop.Enabled = phase == "open"
 		light.Enabled = shop.Enabled
 		label.TextColor3 = if shop.Enabled then Color3.fromRGB(175, 246, 193) else Color3.fromRGB(255, 207, 132)
-		label.Text = Market.name .. "\n" .. hint
+		announce(message)
 	end
 	-- Restores can arrive after a trade. Reopening the shop would cancel its cooldown.
 	local function apply(progress)
@@ -91,14 +103,12 @@ function Market.install(root, g, site, prompt, grant, trade, commerce)
 		end
 		shop.Enabled = false
 		local success = trade(4, 18)
-		label.Text = Market.name
-			.. "\n"
-			.. (if success then "Repair crew dispatched" else "Check camp damage and scrap")
+		announce(if success then "Repair crew dispatched" else "Check camp damage and scrap")
 		task.delay(2, function()
 			if not zone.Parent then
 				return
 			end
-			label.Text = Market.name .. "\nOpen for camp repairs"
+			announce("Open for camp repairs")
 			shop.Enabled = true
 		end)
 	end)
@@ -108,6 +118,17 @@ function Market.install(root, g, site, prompt, grant, trade, commerce)
 	stage("wreck", "Power out. Salvage the taxi relay")
 	if commerce then
 		commerce.bindJob("loop", apply)
+		if commerce.bindLoop then
+			commerce.bindLoop(function(value)
+				if not zone.Parent or not plans[value] or plan == value then
+					return
+				end
+				plan = value
+				zone:SetAttribute("LoopPlan", plan)
+				-- Relabel only. A restored route cannot unlock a pending repair.
+				announce(hint)
+			end)
+		end
 	end
 end
 return Market

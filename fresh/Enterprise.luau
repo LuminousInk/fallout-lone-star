@@ -83,6 +83,7 @@ return function(pacts)
 			webbPlan = 0,
 			phantomPlan = 0,
 			perdidoPlan = 0,
+			loopPlan = 0,
 			webbWaiting = 0,
 		}
 		for _, name in fields do
@@ -289,6 +290,13 @@ return function(pacts)
 		t.webbWaiting -= count
 		t.population += count
 	end
+	function E.allocateLoop(t, plan)
+		if t.loopPlan ~= 0 or not marked(t.cleared, 6) or (plan ~= 1 and plan ~= 2) then
+			return false
+		end
+		t.loopPlan = plan
+		return true
+	end
 	function E.allocatePerdido(t, plan)
 		if t.perdidoPlan ~= 0 or not marked(t.cleared, 5) or (plan ~= 1 and plan ~= 2) then
 			return false
@@ -351,6 +359,7 @@ return function(pacts)
 			or (t.injured == 0) ~= (t.recovery == 0)
 			or (t.dressingPlan ~= 0 and not marked(t.cleared, 3))
 			or (t.dressingPlan == 1 and t.recovery > 45)
+			or (t.loopPlan ~= 0 and not marked(t.cleared, 6))
 			or (t.perdidoPlan ~= 0 and not marked(t.cleared, 5))
 			or (t.phantomPlan ~= 0 and not marked(t.cleared, 2))
 			or (t.webbPlan ~= 0 and not marked(t.cleared, 1))
@@ -395,7 +404,7 @@ return function(pacts)
 			-- applicable one, retaining older codes byte for byte.
 			-- 1..3 record rescue with zero, one or two waiting. 4 is fleet salvage.
 			local webb = if t.webbPlan == 1 then 1 + t.webbWaiting elseif t.webbPlan == 2 then 4 else 0
-			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb, t.phantomPlan, t.perdidoPlan }
+			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb, t.phantomPlan, t.perdidoPlan, t.loopPlan }
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
 				if value ~= 0 then
@@ -429,12 +438,12 @@ return function(pacts)
 				return nil
 			end
 			local town = E.new()
-			if tonumber(version) > 12 or version == "1" then
+			if tonumber(version) > 13 or version == "1" then
 				return nil
 			end
 			-- STR11 onward appends one channel per decision. Empty earlier
 			-- channels are allowed only if a later decision needs the space.
-			local channels = { "phantomPlan", "perdidoPlan" }
+			local channels = { "phantomPlan", "perdidoPlan", "loopPlan" }
 			for i = tonumber(version) - 10, 1, -1 do
 				local choice = tonumber(table.remove(nums))
 				if not choice or choice > 2 or (choice == 0 and i == tonumber(version) - 10) then
@@ -544,6 +553,7 @@ return function(pacts)
 			t.webbPlan = saved.town.webbPlan or 0
 			t.phantomPlan = saved.town.phantomPlan or 0
 			t.perdidoPlan = saved.town.perdidoPlan or 0
+			t.loopPlan = saved.town.loopPlan or 0
 			t.webbWaiting = saved.town.webbWaiting or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
@@ -634,7 +644,9 @@ return function(pacts)
 		if deal.order and deal.order.cargo == (cargo or 1) then
 			value += deal.order.premium
 		end
-		local travel = math.ceil(dist * 2 / (45 * deal.speed * (if t.engine == 1 then 1.12 else 1)))
+		-- Only the driving leg changes. A departed caravan keeps its saved ETA.
+		local lane = if not manual and t.loopPlan == 1 then 1.2 else 1
+		local travel = math.ceil(dist * 2 / (45 * deal.speed * (if t.engine == 1 then 1.12 else 1) * lane))
 		local premium = if deal.priority and (cargo or 1) == 1 then 8 else 0
 		return value * E.units(t, manual, cargo) + premium, travel + (if manual then 0 else deal.delay or 0)
 	end

@@ -84,7 +84,7 @@ local cab = luau.load(fs.readFile("fresh/Cab.luau"), { environment = env })()
 local function set(self, k, v)
 	self[k] = v
 end
-local tuning = signal()
+local tuning, circuit = signal(), signal()
 local paint = rb.Color3.fromRGB(89, 81, 75)
 local panels = { { Name = "roof", Color = paint }, { Name = "LR_fender", Color = paint }, {
 	Name = "RF_wheel_trim",
@@ -92,6 +92,9 @@ local panels = { { Name = "roof", Color = paint }, { Name = "LR_fender", Color =
 } }
 local body = {
 	GetAttributeChangedSignal = function(_, name)
+		if name == "RaceCircuit" then
+			return circuit
+		end
 		assert(name == "FleetUpgrade", "unexpected tuning attribute")
 		return tuning
 	end,
@@ -358,6 +361,20 @@ tuning.fire()
 assert(not car.suspension and dash(driver):find("STOCK"), "retained spring upgrade")
 print("PASS hauler speed, suspension roll, steering, slope and wall checks")
 assert(dash(car.seats[2]) == "PASSENGER / Map for route", "passenger got engine control")
+body.RaceCircuit = true
+circuit.fire()
+assert(driver.MaxSpeed == 49.5 and dash(driver):find("STOCK MAX 49.5", 1, true), "stock circuit readout")
+for _, pair in { { true, 56.1 }, { "Hauler", 44 }, { "Suspension", 49.5 } } do
+	body.FleetUpgrade = pair[1]
+	tuning.fire()
+	assert(math.abs(driver.MaxSpeed - pair[2]) < 0.001, "circuit kit speed")
+	assert(board.ObjectText:find(tostring(pair[2]), 1, true), "circuit boarding speed")
+	assert(dash(driver):find(tostring(pair[2]), 1, true), "circuit dash")
+end
+car.speed = -49.5
+body.RaceCircuit = false
+circuit.fire()
+assert(driver.MaxSpeed == 45 and car.speed == -45 and car.suspension, "circuit rollback")
 body.RunText = "Finish"
 assert(dash(driver) == "Finish", "engine masked race")
 body.Obstacle = "No ground"

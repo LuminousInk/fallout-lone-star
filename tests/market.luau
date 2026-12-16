@@ -90,13 +90,20 @@ timer()
 timer = nil
 
 for initial = 1, 3 do
-	local apply
+	local apply, selectRoute
 	local starts, paid, trades = 0, 0, 0
 	local commerce = {
 		bindJob = function(key, restore)
 			assert(key == "loop", "Wrong market binding")
 			apply = restore
 			restore(initial)
+		end,
+		bindLoop = function(callback)
+			assert(apply and not selectRoute, "wrong loop registration order")
+			selectRoute = callback
+			if initial ~= 2 then
+				callback(if initial == 3 then 1 else 0)
+			end
 		end,
 		beginJob = function(key)
 			assert(key == "loop", "Wrong relay job")
@@ -110,9 +117,17 @@ for initial = 1, 3 do
 		apply(3)
 	end, function()
 		trades += 1
-		return true
+		return initial ~= 2
 	end, commerce)
 	local wreck, relay, trader = triggers.Taxi, triggers.Sign, triggers.Scrapper
+	local zone = loaded[market.name]
+	local label = zone:FindFirstChild("LastExit", true).TextLabel
+	local function has(text)
+		return label.Text:find(text, 1, true)
+	end
+	if initial < 3 then
+		assert(not has("Allies") and (has("Power out") or has("Fit the relay")), "premature route decision")
+	end
 	assert(
 		wreck.key.Enabled == (initial == 1)
 			and relay.key.Enabled == (initial == 2)
@@ -130,13 +145,34 @@ for initial = 1, 3 do
 	wreck.fire()
 	relay.fire()
 	assert(paid == (if initial == 2 then 2 else 0) and trader.key.Enabled, "Restored relay replayed")
+	if initial == 2 then
+		assert(not zone:GetAttribute("LoopPlan"), "premature restored choice")
+		selectRoute(0)
+	end
+	if initial == 3 then
+		assert(has("Auto caravans +20% speed") and zone:GetAttribute("LoopPlan") == 1, "restored freight lane")
+	else
+		assert(has("Strawn ledger / Allies"), "missing desk hint")
+	end
 	trader.fire()
+	local hint = if initial == 2 then "Check camp damage and scrap" else "Repair crew dispatched"
+	selectRoute(2)
+	assert(has(hint) and has("Player vehicles +10% speed"), "lost repair or route cue")
 	apply(3)
 	apply(2)
 	trader.fire()
 	assert(trades == 1 and not trader.key.Enabled and not relay.key.Enabled, "Restore bypassed cooldown")
 	timer()
 	timer = nil
-	assert(trader.key.Enabled, "Restored trader stayed closed")
+	assert(
+		trader.key.Enabled and has("Open for camp repairs") and has("Player vehicles +10% speed"),
+		"cooldown lost restored route"
+	)
+	for _, plan in { 1, 2, 0, 2, 0 } do
+		selectRoute(plan)
+		local expected = ({ "Strawn ledger / Allies", "Freight lane", "Race circuit" })[plan + 1]
+		assert(zone:GetAttribute("LoopPlan") == plan and has(expected) and has("Open for camp repairs"), "stale route")
+		assert(trades == 1 and paid == (if initial == 2 then 2 else 0), "route award replay")
+	end
 end
 print("PASS Last Exit restored relay, open shop and active trade cooldown")

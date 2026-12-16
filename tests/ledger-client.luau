@@ -704,6 +704,35 @@ find("No. 6 reserve · +1 breach protection · +2 total with reactor · Minimum 
 find("Trade").Activated.fire()
 update({ reactor = 1 })
 find("No. 6 reserve · +2 breach protection with reactor · Minimum 1 damage")
+find("Allies").Activated.fire()
+local lane, circuit = find("Freight lane"), find("Race circuit")
+assert(not lane.Parent.Visible, "lane vote before Last Exit repair")
+update({ cleared = 63, loopPlan = 0, loopVotes = 0, loopVote = 0 })
+find("Last Exit Market · Undecided · 0/2 votes")
+lane.Activated.fire()
+update({ loopVote = 1, loopVotes = 1 })
+find("Last Exit Market · Freight · 1/2 votes")
+update({ loopVote = 0 })
+find("Last Exit Market · Tied 1–1 · 2 needed")
+circuit.Activated.fire()
+assert(
+	actions[47][1] == "loopPlan" and actions[47][2] == 1 and actions[48][1] == "loopPlan" and actions[48][2] == 2,
+	"Last Exit actions"
+)
+update({ loopPlan = 1 })
+find("Freight lane · Automated caravans drive 20% faster. Dust delays stay the same.")
+assert(not circuit.Parent.Visible, "Last Exit decision reopened")
+find("Trade").Activated.fire()
+update({ duration1 = 107, dustHub = 1, delay1 = 20, auto1_1 = 9, manual1_1 = 16 })
+find("Last Exit Market   ·   Caravan 9 caps / 107s  ·  Pickup 16 caps")
+local garage = contains("Base speeds")
+assert(garage.Text:find("Automated caravans") and contains("Dust +20s by caravan"), "freight and dust")
+update({ loopPlan = 2 })
+assert(garage.Text:find("Race circuit") and not garage.Text:find("Automated caravans"), "player speed scope")
+find("Allies").Activated.fire()
+find("Race circuit · +10% top speed for player drivers with any kit or stock vehicle.")
+lane.Activated.fire()
+assert(#actions == 48, "Last Exit revote")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -715,5 +744,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, Phantom, Perdido, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, Phantom, Perdido, Last Exit, controller, checkpoint and teardown"
 )

@@ -513,7 +513,7 @@ while gui.Parent do
 					elseif kit == "Hauler" then "HAULER"
 					elseif kit == "Suspension" then "SUSPENSION"
 					else "STOCK"
-				title = string.format("%s MAX %d", tune, riding.MaxSpeed)
+				title = string.format("%s MAX %.3g", tune, riding.MaxSpeed)
 			end
 			status.Text = title .. " / " .. (if destinations.selected then "Jump to exit" else "Map for route")
 		end

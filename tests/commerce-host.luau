@@ -912,3 +912,58 @@ advance(1)
 loadCode(partner, works)
 assert(allocation == 1 and attrs.shiftCost == 1 and attrs.goods == 3, "restored works")
 print("PASS Governor vote, discounted repeat orders, reserve and restored allocation")
+
+local lane
+ledger.bindLoop(function(value)
+	lane = value
+end)
+local fleet = {}
+for _, index in { 1, 5 } do
+	local function vehicle(name)
+		return { Name = name, SetAttribute = function(self, key, value)
+			self[key] = value
+		end }
+	end
+	local cars = { vehicle("Pickup"), vehicle("Buggy"), vehicle("Wreck") }
+	fleet[slots[index].key] = { GetChildren = function()
+		return cars
+	end }
+end
+root.FindFirstChild = function(_, name)
+	return fleet[name]
+end
+local marketTown = e.new()
+e.clear(marketTown, 6)
+local marketCode = e.codec(marketTown, Round).save(start)
+advance(1)
+loadCode(partner, marketCode)
+local duration = attrs.duration1
+advance(1)
+request(partner, "loopPlan", 1)
+request(other, "loopPlan", 2)
+assert(lane == 0 and attrs.duration1 == duration, "split Last Exit ballot")
+advance(1)
+request(other, "loopPlan", 1)
+assert(lane == 1 and attrs.duration1 < duration, "stale lane quote")
+save.use(partner)
+local roadCode = partner.code
+assert(roadCode:match("^STR13%-"), "freight lane checkpoint")
+advance(1)
+loadCode(partner, marketCode)
+advance(1)
+request(partner, "loopPlan", 2)
+request(other, "loopPlan", 2)
+assert(lane == 2 and attrs.duration1 == duration, "race changed caravan quote")
+local function checkCircuit(enabled)
+	for _, zone in fleet do
+		local cars = zone:GetChildren()
+		assert(cars[1].RaceCircuit == enabled and cars[2].RaceCircuit == enabled, "fleet routing")
+		assert(cars[3].RaceCircuit == nil, "wreck tuned")
+	end
+end
+checkCircuit(true)
+advance(1)
+loadCode(partner, roadCode)
+checkCircuit(false)
+assert(lane == 1 and attrs.duration1 < duration, "lane rollback")
+print("PASS Last Exit votes, immediate quotes, four fleet upgrades and rollback")

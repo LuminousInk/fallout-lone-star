@@ -784,6 +784,10 @@ end, {
 	},
 })
 
+local loopEffects = {
+	"Freight lane · Automated caravans drive 20% faster. Dust delays stay the same.",
+	"Race circuit · +10% top speed for player drivers with any kit or stock vehicle.",
+}
 local kits = { [0] = "Stock", [1] = "Engine", [2] = "Hauler", [3] = "Suspension" }
 local function kitCost()
 	return event:GetAttribute("kitCost") or (if get("engine") == 0 then 24 else 6)
@@ -817,23 +821,23 @@ local function kitButton(index)
 		end,
 	}
 end
-row(
-	2,
-	function()
-		local lock = if get("active") > 0
-			then " · Finish the siege"
-			elseif get("freight") > 0 then " · Finish delivery"
-			else ""
-		local discount = if get("webbPlan") == 2 then " · Webb parts" else ""
-		return "Fleet · " .. kits[get("engine")] .. " fitted" .. discount .. lock
-	end,
-	"Engine 51 · +12% caravan speed. Hauler 40 · load 2 goods for twice the pickup price. Suspension 45 · better on rough ground.",
-	{
-		kitButton(1),
-		kitButton(2),
-		kitButton(3),
-	}
-)
+row(2, function()
+	local lock = if get("active") > 0
+		then " · Finish the siege"
+		elseif get("freight") > 0 then " · Finish delivery"
+		else ""
+	local discount = if get("webbPlan") == 2 then " · Webb parts" else ""
+	return "Fleet · " .. kits[get("engine")] .. " fitted" .. discount .. lock
+end, function()
+	local base =
+		"Base speeds · Engine 51 (+12% caravan speed), Hauler 40 (2 goods for double payout), Suspension 45 (rough ground)."
+	local effect = loopEffects[get("loopPlan")]
+	return if effect then base .. "\n" .. effect else base
+end, {
+	kitButton(1),
+	kitButton(2),
+	kitButton(3),
+})
 
 local products = { "Goods", "Water", "Ore" }
 local loads = { "load", "waterLoad", "oreLoad" }
@@ -1199,6 +1203,16 @@ decision({
 		"No. 6 reserve · +1 breach protection, +2 total with the 48-cap reactor. Minimum 1 damage.",
 	},
 	status = { [2] = reserveStatus },
+})
+decision({
+	index = 6,
+	key = "loop",
+	action = "loopPlan",
+	title = "Last Exit Market",
+	committed = "Route locked",
+	options = { "Freight", "Circuit" },
+	buttons = { "Freight lane", "Race circuit" },
+	effects = loopEffects,
 })
 for i, faction in factions do
 	local function state()
