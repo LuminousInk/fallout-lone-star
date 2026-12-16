@@ -484,6 +484,49 @@ advance(2)
 verify(settled)
 print("PASS one finished good across two players, both action orders, restored stock, shipment and settlement")
 
+-- The first pass pays the team once even with two escorts. The second
+-- point lies on a different part of the same route, on the return leg.
+do
+	reload(dispatched)
+	local function move(player, target, dx)
+		player.Character.GetPivot = station(nil, nil, target.X + dx, target.Z).GetPivot
+	end
+	local initialPivot, second = follower.Character.GetPivot, partner.Character.GetPivot
+	local farPoint = attrs.escortPoint
+	assert(farPoint and attrs.escortSeconds > 1 and attrs.eta - attrs.escortSeconds < attrs.trip / 2, "first return deadline")
+	advance(attrs.escortSeconds - 1)
+	move(follower, farPoint, 100)
+	move(partner, farPoint, -20)
+	assert(attrs.caps == 0 and attrs.escortSeconds == 1, "paid before crossing")
+	advance(1)
+	local back = attrs.escortPoint
+	assert(attrs.caravan == farPoint and attrs.caps == 2 and attrs.payout == price, "escort changed contract")
+	assert(back and (back - farPoint).Magnitude > 200 and attrs.eta - attrs.escortSeconds < attrs.trip / 2, "inbound deadline")
+	follower.Character.GetPivot, partner.Character.GetPivot = initialPivot, second
+	save.use(follower)
+	local midway = follower.code
+	reload(midway)
+	assert(attrs.caps == 2 and attrs.escortPoint == back, "checkpoint replayed first escort")
+	move(follower, back, 100)
+	advance(attrs.escortSeconds)
+	assert(attrs.caps == 4 and not attrs.escortPoint and not attrs.escortSeconds, "return escort")
+	follower.Character.GetPivot = initialPivot
+	advance(attrs.eta)
+	assert(attrs.caps == price + 4 and attrs.freight == 0, "lost base pay")
+	reload(midway)
+	move(follower, back, 101)
+	move(partner, back, 0)
+	local healthy = partner.Character.FindFirstChildOfClass
+	partner.Character.FindFirstChildOfClass = function()
+		return { Health = 0 }
+	end
+	advance(attrs.escortSeconds)
+	assert(attrs.caps == 2 and not attrs.escortPoint, "missed or dead escort paid")
+	partner.Character.FindFirstChildOfClass = healthy
+	follower.Character.GetPivot, partner.Character.GetPivot = initialPivot, second
+	print("PASS escort passes, co-op cap, range, health, restore and original contract")
+end
+
 -- A pending repeat has no inventory effect until its own shift begins.
 reload(stock)
 local limit = attrs.shiftCost / 2
@@ -1200,4 +1243,41 @@ do
 	ledger.watch({}, 10)
 	assert(state.hull == wonHull and attrs.patchSeconds == 0 and patchHands == 0, "late repair after victory")
 	print("PASS automatic militia patch, injury, countdown, loss, victory and checkpoint")
+end
+
+-- Follow the actual marker coordinates with the driving GPS from Strawn.
+do
+	local routes = services.StarterPlayer.StarterPlayerScripts.Cab.Route
+	local data = { roads = roads, districts = slots }
+	local depotX, depotZ = require("../fresh/TruckFreight").zone(slots, 0)
+	for hub, district in { 6, 4, 7, 8 } do
+		local trading = e.new()
+		e.clear(trading, district)
+		trading.goods = 1
+		advance(1)
+		loadCode(partner, e.codec(trading, Round).save(Round.new()))
+		advance(1)
+		request(partner, "dispatch", hub)
+		local tripTicks = attrs.trip
+		for leg = 1, 2 do
+			local point = assert(attrs.escortPoint, "missing pass")
+			local goal = { kind = "wilderness", x = point.X, z = point.Z }
+			local pos = rb.Vector3.new(depotX, 0, depotZ)
+			local length = 0
+			while (point - pos).Magnitude > 100 do
+				local nextTurn = assert(routes.next(data, pos, goal), "GPS dropped escort")
+				local delta = rb.Vector3.new(nextTurn.x, 0, nextTurn.z) - pos
+				local stride = math.min(8, delta.Magnitude)
+				assert(stride > 0.01 and length < 16000, "GPS loop " .. hub .. "/" .. leg)
+				pos += delta.Unit * stride
+				length += stride
+			end
+			local deadline = tripTicks - attrs.eta + attrs.escortSeconds
+			print(string.format("Escort %d/%d ideal drive %.1fs / pass %ds", hub, leg, length / 45, deadline))
+			assert(length / 45 + 15 < deadline, "insufficient time to board stock pickup")
+			advance(attrs.escortSeconds)
+			assert(attrs.caravan == point, "caravan missed escort point")
+		end
+		advance(attrs.eta)
+	end
 end

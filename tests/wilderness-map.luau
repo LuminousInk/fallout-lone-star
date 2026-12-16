@@ -262,7 +262,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,manifest=manifest,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -291,6 +291,26 @@ ledger:SetAttribute("payout", 9)
 driver.update()
 assert(driver.manifest.Visible and driver.manifest.Text == "CARAVAN / Last Exit / Outbound / Home 1:03 / +9 Caps", "outbound contract")
 assert(driver.panel.Size.Y.Offset == 658 and driver.legend.Text:find("New caravan +20s", 1, true), "dust hid active contract")
+ledger:SetAttribute("escortPoint", rb.Vector3.new(320, 0, -640))
+driver.update()
+assert(not driver.escort.Visible, "partial escort")
+ledger:SetAttribute("escortSeconds", 21)
+driver.update()
+assert(driver.escort.Visible and driver.escort.Position == rb.UDim2.fromOffset(310, 285), "escort pin")
+assert(driver.escortRoute.Text:find("100 studs in 21s / +2 Caps", 1, true) and driver.panel.Size.Y.Offset == 694, "escort terms")
+driver.escortRoute.Activated.fire()
+assert(not driver.panel.Visible and driver.pins.selected.name == "Escort", "escort GPS")
+ledger:SetAttribute("escortSeconds", 9)
+driver.flip()
+assert(driver.pins.selected.quote:find("9s"), "escort countdown")
+ledger:SetAttribute("escortPoint", rb.Vector3.new(640, 0, 320))
+driver.escortRoute.Activated.fire()
+assert(driver.panel.Visible and not driver.pins.selected, "switched leg accepted stale GPS click")
+driver.pins.selected = slots[2]
+ledger:SetAttribute("escortPoint", nil)
+ledger:SetAttribute("escortSeconds", nil)
+driver.update()
+assert(driver.pins.selected == slots[2] and driver.panel.Size.Y.Offset == 658 and not driver.escort.Visible, "escort reset")
 ledger:SetAttribute("buyer1", rb.Vector3.new(1665, 0, -200))
 driver.update()
 local bypass = choose(driver, "freight")

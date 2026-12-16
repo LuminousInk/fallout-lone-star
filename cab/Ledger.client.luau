@@ -966,10 +966,17 @@ end, function()
 		return "Send a driver or load a pickup within 44 studs of E -237 N 40."
 	end
 	local eta, trip = get("eta"), get("trip")
-	if eta * 2 > trip then
-		return string.format("Outbound / Buyer in %ds / Paid at Strawn in %ds", eta - math.floor(trip / 2), eta)
+	local leg = if eta * 2 > trip
+		then string.format("Outbound / Buyer in %ds / Paid at Strawn in %ds", eta - math.floor(trip / 2), eta)
+		else string.format("Returning / Paid at Strawn in %ds", eta)
+	local point, seconds = event:GetAttribute("escortPoint"), get("escortSeconds")
+	if point and seconds > 0 and seconds <= eta then
+		return leg .. string.format(
+			"\nEscort [M] / E %d N %d in %ds / +2 Caps shared if anyone is within 100 studs on foot or riding.",
+			math.round(point.X), math.round(-point.Z), seconds
+		)
 	end
-	return string.format("Returning / Paid at Strawn in %ds", eta)
+	return leg
 end, nil, function()
 	return not pickupLoaded()
 end)

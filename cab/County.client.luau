@@ -194,15 +194,54 @@ local manifestLimit = Instance.new("UITextSizeConstraint")
 manifestLimit.MaxTextSize = 16
 manifestLimit.Parent = manifest
 manifest.Visible = false
+local escort = rect(panel, 0, 0, 11, 11, amber, 8)
+escort.Name = "EscortPoint"
+escort.AnchorPoint = Vector2.new(0.5, 0.5)
+escort.Rotation = 45
+escort.Visible = false
+local escortRoute = label(panel, 10, 658, 580, 32, "", amber, true)
+escortRoute.Name = "EscortRoute"
+escortRoute.Visible = false
+escortRoute.TextScaled = true
+local escortLimit = Instance.new("UITextSizeConstraint")
+escortLimit.MaxTextSize = 16
+escortLimit.Parent = escortRoute
+local escortPin
+local function refreshEscort(ledger)
+	local point = ledger and ledger:GetAttribute("escortPoint")
+	local seconds = ledger and ledger:GetAttribute("escortSeconds")
+	local active = typeof(point) == "Vector3" and type(seconds) == "number" and seconds > 0
+		and typeof(ledger:GetAttribute("caravan")) == "Vector3"
+	if escortPin and (not active or point.X ~= escortPin.x or point.Z ~= escortPin.z) then
+		-- Changing legs must not reroute someone without another click.
+		if destinations.selected == escortPin then
+			destinations.selected = nil
+			lastPin = nil
+		end
+		escortPin = nil
+	end
+	escort.Visible, escortRoute.Visible = active, active
+	if active then
+		if not escortPin then
+			escortPin = { name = "Escort", kind = "wilderness", x = point.X, z = point.Z, tint = amber }
+			local pos = xy(point.X, point.Z)
+			escort.Position = UDim2.fromOffset(pos.X, pos.Y)
+		end
+		escortPin.quote = string.format("Within 100 studs in %ds / +2 Caps", seconds)
+		escortRoute.Text = "Gold diamond / Escort GPS / " .. escortPin.quote
+	end
+end
 local function refreshManifest(ledger)
 	local hub = ledger and ledger:GetAttribute("freight")
 	local eta = ledger and ledger:GetAttribute("eta")
 	local trip = ledger and ledger:GetAttribute("trip")
 	local payout = ledger and ledger:GetAttribute("payout")
 	local active = caravan.Visible and buyers[hub] and eta and eta > 0 and trip and trip >= eta and payout and payout > 0
-	if manifest.Visible ~= (not not active) then
-		manifest.Visible = not not active
-		panelHeight = if active then 658 else 628
+	manifest.Visible = not not active
+	refreshEscort(ledger)
+	local height = if escortPin then 694 elseif active then 658 else 628
+	if panelHeight ~= height then
+		panelHeight = height
 		panel.Size = UDim2.fromOffset(600, panelHeight)
 		fit()
 	end
@@ -251,6 +290,14 @@ local function flip()
 		refreshCaravan()
 	end
 end
+escortRoute.Activated:Connect(function()
+	local shown = escortPin
+	refreshCaravan()
+	if shown and shown == escortPin and panel.Visible then
+		destinations.selected = shown
+		flip()
+	end
+end)
 freight.Activated:Connect(function()
 	local shown = delivery
 	refreshFreight()
@@ -653,6 +700,9 @@ while gui.Parent do
 	end
 	if not panel.Visible then
 		refreshCounter()
+		if escortPin and destinations.selected == escortPin then
+			refreshEscort(storage:FindFirstChild("CampLedger"))
+		end
 	else
 		refreshCaravan()
 	end
@@ -732,6 +782,9 @@ while gui.Parent do
 				elseif target == data.exchange then "Exchange"
 				elseif target.stock then target.name .. " / " .. target.stock
 				else target.name or "Waypoint"
+			if target == escortPin and (target.x - p.X) ^ 2 + (target.z - p.Z) ^ 2 <= 100 ^ 2 then
+				dir = "WAIT HERE"
+			end
 			guide.Text = string.format("%s   %s   %d studs   ×", title, dir, distance)
 		end
 	end

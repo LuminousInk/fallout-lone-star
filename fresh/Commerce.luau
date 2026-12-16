@@ -74,20 +74,57 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("buyer" .. i, Vector3.new(x, 0, z))
 		set("radius" .. i, r)
 	end
-	local function position()
-		if town.eta == 0 then
-			set("caravan", nil)
-			return
-		end
+	-- Derive both rendezvous from the original manifest. Advancing ETA
+	-- consumes a pass, so restoring the camp cannot pay it a second time.
+	local function pointAt(eta)
 		local path = paths[town.freight]
-		local progress = 1 - math.abs(1 - 2 * town.eta / town.trip)
+		local progress = 1 - math.abs(1 - 2 * eta / town.trip)
 		local at = progress * distances[town.freight]
 		for i = 2, #path do
 			local a, b = path[i - 1], path[i]
-			if b.at >= at then
-				local t = (at - a.at) / math.max(0.001, b.at - a.at)
-				set("caravan", Vector3.new(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t))
-				return
+			if b.at >= at and b.at > a.at then
+				local t = (at - a.at) / (b.at - a.at)
+				return Vector3.new(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t)
+			end
+		end
+	end
+	local function nextPass()
+		if town.eta <= 0 or town.trip < 12 then
+			return nil
+		end
+		-- A stock pickup starts behind a same-speed caravan. Meet it
+		-- coming home at roughly 75% and 33% of the road from camp.
+		local far = math.floor(town.trip * 3 / 8)
+		local near = math.floor(town.trip / 6)
+		if town.eta > far then
+			return far
+		elseif town.eta > near then
+			return near
+		end
+		return nil
+	end
+	local function position()
+		local pass = nextPass()
+		set("caravan", if town.eta > 0 then pointAt(town.eta) else nil)
+		set("escortPoint", if pass then pointAt(pass) else nil)
+		set("escortSeconds", if pass then town.eta - pass else nil)
+	end
+	local function payEscort()
+		local point = pointAt(town.eta)
+		if not point then
+			return
+		end
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local human = character and character.Parent and character:FindFirstChildOfClass("Humanoid")
+			if human and human.Health > 0 then
+				local p = character:GetPivot().Position
+				if (p.X - point.X) ^ 2 + (p.Z - point.Z) ^ 2 <= 100 ^ 2 then
+					local paid = math.min(2, 999999 - town.caps)
+					town.caps += paid
+					event:FireAllClients("Caravan escort / +" .. paid .. " Caps")
+					return
+				end
 			end
 		end
 	end
@@ -974,7 +1011,9 @@ return function(root, g, slots, state, prompt, update, roads)
 				support, town.support = town.support, 0
 				msg = "Support deployed"
 			end
-			if msg then
+			if ok and action == "dispatch" and nextPass() then
+				event:FireAllClients("Caravan dispatched / M for escort GPS / +2 Caps per meeting")
+			elseif msg then
 				tell(msg)
 			end
 			if not ok then
@@ -1077,7 +1116,11 @@ return function(root, g, slots, state, prompt, update, roads)
 				local goods, ammo = town.goods, town.ammo
 				local finished = town.shift == 1
 				local outbound = 2 * town.eta > town.trip
+				local pass = nextPass()
 				local paid = E.step(town)
+				if pass and town.eta == pass then
+					payEscort()
+				end
 				refreshLine(goods, ammo, finished, returning)
 				if paid then
 					event:FireAllClients("Caravan home  /  +" .. paid .. " caps")
