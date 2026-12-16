@@ -212,6 +212,9 @@ listen(input.LastInputTypeChanged, hint)
 
 for i, name in { "Work", "Trade", "Allies" } do
 	tabs[i] = text(panel, name, name, UDim2.new((i - 1) / 3, 4, 0, 48), UDim2.new(1 / 3, -8, 0, 40), cream, function()
+		if current == i then
+			pages[i].CanvasPosition = Vector2.new(0, 0)
+		end
 		showPage(i)
 	end)
 	local page = box(panel, "ScrollingFrame", name .. "Page", UDim2.fromOffset(4, 94), UDim2.new(1, -8, 1, -138), iron)
@@ -436,6 +439,134 @@ end
 local function unassigned()
 	return math.max(0, get("population") - get("injured") - get("workers") - get("militia") - get("drivers"))
 end
+local hubs = { "Last Exit Market", "Wattz Outlet", "Sinkhole", "Dead Letter Exchange" }
+local destinations = {}
+local function guidedRow(key, ...)
+	local frame, controls = row(...)
+	destinations[key] = { frame = frame, controls = controls }
+end
+
+-- The shortcut navigates to the live controls. It never spends stock,
+-- assigns a resident, or accepts a price on behalf of the crew.
+local function firstShipmentAvailable()
+	return get("day") >= 1
+		and get("day") <= 3
+		and get("active") == 0
+		and event:GetAttribute("caps") == 0
+		and event:GetAttribute("sold") == 0
+		and event:GetAttribute("freight") == 0
+		and event:GetAttribute("market") ~= nil
+		and get("population") > 0
+end
+do
+	local function job(role)
+		if unassigned() > 0 then
+			return role, "Assign a free resident to " .. role .. ".", "Show " .. role
+		end
+		if get("militia") > 0 then
+			return "militia", "Release a guard for " .. role .. ". This reduces defense.", "Review militia"
+		end
+		local other = if role == "workers" then "drivers" else "workers"
+		if get(other) > 0 then
+			return other, "Release a resident from " .. other .. " for " .. role .. ".", "Review " .. other
+		end
+		return "medical", "Wait for recovery or use a medkit.", "Show recovery"
+	end
+	local function nextStep()
+		if get("goods") == 0 then
+			if get("shiftShort") > 0 then
+				return "cover", "Assign a replacement to finish the paid batch.", "Cover shift"
+			elseif get("shift") == 0 then
+				if get("workers") + get("robots") == 0 then
+					return job("workers")
+				elseif get("shiftCost") == 0 then
+					return "press",
+						(event:GetAttribute("shiftBlock") or "Check supplies") .. " · Try the west yard crates.",
+						"Check workshop"
+				end
+				return "press", "Refine scrap into goods. Keep one good for a shipment.", "Show workshop"
+			end
+		end
+		if get("market") == 0 then
+			return "taxi", "Help the stranded taxi and restore the sign to open Last Exit.", "Last Exit GPS"
+		elseif get("goods") == 0 then
+			return "press", "Help at the active station to finish sooner.", "Show shift"
+		elseif get("drivers") == 0 then
+			return job("drivers")
+		end
+		local fastest, seconds = nil, math.huge
+		for i in hubs do
+			local duration = get("duration" .. i)
+			if flag("market", i) and duration > 0 and duration < seconds and get("auto1_" .. i) > 0 then
+				fastest, seconds = i, duration
+			end
+		end
+		if fastest then
+			return fastest,
+				string.format(
+					"%s · Send 1 good for %d Caps on return in %ds.",
+					hubs[fastest],
+					get("auto1_" .. fastest),
+					seconds
+				),
+				"Review caravan"
+		end
+		return nil, "Waiting for freight quotes.", "Checking prices"
+	end
+	local shown
+	local function jump()
+		if not firstShipmentAvailable() then
+			return
+		end
+		local key = nextStep()
+		if key ~= shown then
+			return
+		end
+		if key == "taxi" then
+			local map = playerGui:FindFirstChild("CountyMap")
+			local nav = map and map:FindFirstChild("FirstMarketRoute")
+			if nav then
+				setOpen(false)
+				nav:Fire()
+			end
+			return
+		end
+		local target = destinations[key]
+		if not target then
+			return
+		end
+		local page = if type(key) == "number" then 2 else 1
+		if page == 2 then
+			cargo = 1
+		end
+		showPage(page)
+		pages[page].CanvasPosition = Vector2.new(0, target.frame.Position.Y.Offset)
+		if input:GetLastInputType().Name:match("^Gamepad") then
+			local assign = (key == "workers" or key == "drivers") and unassigned() > 0
+			selection.SelectedObject = target.controls[if assign then 2 else 1]
+		end
+	end
+	local caption
+	row(
+		1,
+		"First shipment",
+		function()
+			local detail
+			shown, detail, caption = nextStep()
+			return detail
+		end,
+		{ {
+			function()
+				return if shown then jump else nil
+			end,
+			nil,
+			function()
+				return caption
+			end,
+		} },
+		firstShipmentAvailable
+	)
+end
 row(1, function()
 	local beds, water = get("housing"), get("water")
 	return string.format(
@@ -633,6 +764,7 @@ end, function()
 end, { { "recover", nil, function()
 	return "Treat " .. (crewLabel("Patient") or "injury") .. " · 1 kit"
 end } })
+destinations.medical = { frame = treatmentRow, controls = treatmentButtons }
 local function watchAssigned(released)
 	return get("militia") + get("turret") + get("escort") + get("onWatch") > (released or 0)
 end
@@ -722,7 +854,8 @@ for _, role in roles do
 	local function locked()
 		return roleLock(key)
 	end
-	row(
+	guidedRow(
+		key,
 		1,
 		function()
 			local away = if key == "drivers" and get("eta") > 0 then "   /   On the road" else ""
@@ -810,7 +943,7 @@ local function quotedHands()
 	-- A normal quote costs 2 per hand. Perdido deducts 1 from the whole shift.
 	return math.ceil(get("shiftCost") / 2)
 end
-row(1, function()
+guidedRow("press", 1, function()
 	return string.format("Workshop   /   %d ammo   /   %d goods", get("ammo"), get("goods"))
 end, function()
 	local running = get("shift") > 0
@@ -900,7 +1033,7 @@ for index, key in { "free", "militia", "drivers" } do
 		end,
 	}
 end
-row(1, function()
+guidedRow("cover", 1, function()
 	local missing = get("shiftShort")
 	return "Workshop short by " .. missing .. (if missing == 1 then " hand" else " hands")
 end, "Move one resident to the workshop. They stay assigned after the paid batch.", cover, shortStaffed)
@@ -1114,7 +1247,7 @@ end, {
 local products = { "Goods", "Water", "Ore" }
 local loads = { "load", "waterLoad", "oreLoad" }
 local trips = { "dispatch", "waterRun", "oreRun" }
-local hubs = { "Last Exit Market", "Wattz Outlet", "Sinkhole", "Dead Letter Exchange" }
+
 local function pickupLoaded()
 	return get("freight") > 0 and get("truck") > 0
 end
@@ -1233,7 +1366,7 @@ local function priorityStatus()
 	)
 end
 for i, name in hubs do
-	row(2, function()
+	guidedRow(i, 2, function()
 		local quote = if flag("market", i)
 			then string.format(
 				"Caravan %d caps / %ds  ·  Pickup %d caps",
@@ -1699,7 +1832,10 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 		if suggested and products[suggested] then
 			cargo = suggested
 		end
-		if fieldCrew then
+		if page == nil and not fieldCrew and firstShipmentAvailable() then
+			current = 1
+			pages[1].CanvasPosition = Vector2.new(0, 0)
+		elseif fieldCrew then
 			current = 3
 		elseif page == 1 then
 			current = 1

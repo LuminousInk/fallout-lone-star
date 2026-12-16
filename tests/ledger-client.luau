@@ -1045,6 +1045,61 @@ do
 	assert(destination == "copper_adit" and not panel.Visible and #actions == count, "wrong salvage navigation")
 	playerGui.CountyMap = nil
 end
+do
+	local before = #actions
+	mode = "Gamepad1"
+	press(rb.Enum.KeyCode.T)
+	update({ day = 2, active = 0, caps = 0, sold = 0, freight = 0, goods = 0, market = 0,
+		population = 3, injured = 1, drivers = 1, workers = 0, robots = 0, militia = 1, shift = 0,
+		shiftCost = 0, shiftShort = 0, eta = 0, cargo = 0, recovery = 75 })
+	press(rb.Enum.KeyCode.ButtonB)
+	event.OnClientEvent.fire("", true)
+	local card = find("First shipment").Parent
+	assert(card.Visible and find("WorkPage").CanvasPosition.Y == 0, "missing first sale at desk")
+	find("Review militia").Activated.fire()
+	assert(find("WorkPage").CanvasPosition.Y > 0, "missing reassignment target")
+	update({ injured = 0, recovery = 0 })
+	find("Show workers").Activated.fire()
+	assert(services.GuiService.SelectedObject.Text:find("Assign"), "missing assignment focus")
+	update({ workers = 1, shiftCost = 2, scrap = 3 })
+	find("Show workshop").Activated.fire()
+	assert(services.GuiService.SelectedObject.Text:find("Refine"), "missing controller focus on refine")
+	update({ shift = 8, shiftShort = 1 })
+	find("Cover shift").Activated.fire()
+	local navigated = 0
+	playerGui.CountyMap = { FindFirstChild = function(_, key)
+		if key == "FirstMarketRoute" then
+			return { Fire = function()
+				navigated += 1
+			end }
+		end
+	end }
+	update({ shiftShort = 0 })
+	local gps = find("Last Exit GPS")
+	attrs.market = 4
+	gps.Activated.fire()
+	assert(navigated == 0 and panel.Visible, "old taxi action ran after unlock")
+	update({ market = 0 })
+	gps.Activated.fire()
+	assert(navigated == 1 and not panel.Visible, "first trip navigation")
+	playerGui.CountyMap = nil
+	press(rb.Enum.KeyCode.T)
+	update({ market = 6, shift = 0, goods = 1, duration2 = 160, duration3 = 114, auto1_2 = 17, auto1_3 = 11 })
+	event.OnClientEvent.fire("", true)
+	find("Sinkhole · Send 1 good for 11 Caps on return in 114s.")
+	find("Review caravan").Activated.fire()
+	assert(find("TradePage").Visible and services.GuiService.SelectedObject.Text == "Send caravan", "wrong freight focus")
+	assert(services.GuiService.SelectedObject.Parent.Position.Y.Offset == find("TradePage").CanvasPosition.Y, "wrong buyer row")
+	press(rb.Enum.KeyCode.ButtonB)
+	event.OnClientEvent.fire("", true)
+	update({ active = 2 })
+	assert(not card.Visible, "guide during siege")
+	update({ active = 0, freight = 3 })
+	assert(not card.Visible, "guide during shipment")
+	update({ freight = 0, caps = 11 })
+	assert(not card.Visible and #actions == before, "guidance spent resources or persisted after sale")
+	print("PASS first shipment, recovery, stale GPS, fastest unlocked buyer and gamepad navigation")
+end
 gui.Destroying.fire()
 gui.Parent = nil
 tick()

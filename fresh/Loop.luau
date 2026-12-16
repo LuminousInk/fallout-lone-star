@@ -404,7 +404,12 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	hint.Parent = marker
 	guideOpening = function()
 		if state.wave > 0 or state.remaining > 0 then
-			marker.Enabled = false
+			local desk = commerce and commerce.tradeGuide()
+			if desk then
+				marker.Parent = desk.Parent
+				hint.Text = "First shipment  /  Desk"
+			end
+			marker.Enabled = desk ~= nil
 			return
 		end
 		local target = defense

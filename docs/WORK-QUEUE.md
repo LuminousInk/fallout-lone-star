@@ -100,7 +100,9 @@ These are ownership assignments. During an active run, split independent files a
   - [x] Keep the agreed Caps and return time visible on the county map and ledger. Notify the crew at unloading. A new dust delay applies only to a future dispatch.
   - [x] Show goods, water and ore in both pickup beds and on the automated caravan. Check [clearance and swaps](../tests/truck-freight.luau), [same-ETA restore](../tests/caravan.luau) and [full stores](../tests/garage.luau).
   - [ ] Inspect the three loads from road level and check the map on a phone during turnaround.
-  - [x] Offer the first trade on the day-one map without overriding siege alerts or active jobs.
+  - [x] Offer first trade on days 1–3 without overriding siege alerts or active jobs. Guide crews from the defense pump to the desk, then to the workshop, staffing, Last Exit taxi or fastest open goods buyer. The [desk shortcut](../tests/ledger-client.luau) only changes navigation. Players approve spending separately.
+  - [x] [Four solo openings](../tests/solo-after-siege.luau) through first defense, freight and medicine cover a clean win, waiting for recovery, transferring a guard and resuming a paused shift. Real movement and combat timing still need Studio.
+  - [ ] Check treatment with R3 beside the desk with X. Verify first-sale scrolling and map return on controller and phone.
   - [x] Track the Last Exit taxi and relay in sequence and resolve the Wattz turn loop. All four buyer routes complete in tests/first-travel. Ideal driving times range from 60 to 165 seconds. Physical clearance still needs playtesting.
   - [x] [Three solo openings](../tests/solo-orders.luau) at two breaches per night. A second gate saved 12 hull by night two. Extra workshop labor saved 12 ticks on shipment two. Water paid 6 Caps after 104 ticks versus 9 after 116 for goods. Preserve these opening tradeoffs until a timed playthrough covers travel and loss recovery.
 

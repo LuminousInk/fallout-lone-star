@@ -743,7 +743,8 @@ return function(root, g, slots, state, prompt, update, roads)
 					end
 				end, 5)
 				treatmentPrompt.KeyboardKeyCode = Enum.KeyCode.H
-				treatmentPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+				-- Leave ButtonX free where the recovery and ledger prompts overlap.
+				treatmentPrompt.GamepadKeyCode = Enum.KeyCode.ButtonR3
 				treatmentPrompt.UIOffset = Vector2.new(0, -68)
 			end
 		end
@@ -1267,9 +1268,16 @@ return function(root, g, slots, state, prompt, update, roads)
 		key.Enabled = false
 		station.key = key
 	end
-	prompt(desk, "Camp ledger", "Work, trade and allies", function(player)
+	local deskPrompt = prompt(desk, "Camp ledger", "Work, trade and allies", function(player)
 		event:FireClient(player, "", true)
 	end, 6)
+	function api.tradeGuide()
+		if state.remaining == 0 and state.wave >= 1 and state.wave <= 2
+			and town.caps == 0 and town.sold == 0 and town.freight == 0 then
+			return deskPrompt
+		end
+		return nil
+	end
 	garagePrompt = prompt(garage, "Maintenance garage", "Fit fleet kit", function(player)
 		event:FireClient(player, "", true, 2)
 	end, 9)

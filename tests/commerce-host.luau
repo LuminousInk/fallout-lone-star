@@ -199,6 +199,9 @@ modules.Workforce = function(_, _, _, layout, registerStation)
 	end
 end
 local function shop(target, title, action, callback, radius)
+	if title == "Camp ledger" then
+		return { Parent = target, ActionText = action }
+	end
 	if title == "Reserve locker" then
 		assert(target == locker and radius == 7, "wrong locker or reach")
 		local key = { use = callback, Enabled = true, ActionText = action }
@@ -263,10 +266,12 @@ end
 local loadCode = checkpoint.OnServerEvent.fire
 local request = event.OnServerEvent.fire
 local host = join()
+assert(not ledger.tradeGuide(), "first defense displaced")
 local legacy = "STR1-25-2-1-90"
 loadCode(host, legacy)
 save.use(host)
 assert(host.code == legacy and Round.save(state) == legacy, "legacy camp did not round-trip")
+assert(ledger.tradeGuide().ActionText == "Work, trade and allies", "no first shipment after wave two")
 
 local diner, ranch = { Parent = root }, { Parent = root }
 local primary = { Parent = root, ActionText = "Counter fittings / 4 scrap" }
@@ -762,6 +767,10 @@ do
 	end
 	assert(diner.ActionText == "30s care" and attrs.find_brazos_diner == "4 scrap or 30s care", "care quote after injury")
 	local first = recoveryKey
+	assert(
+		first.KeyboardKeyCode == rb.Enum.KeyCode.H and first.GamepadKeyCode == rb.Enum.KeyCode.ButtonR3,
+		"recovery must leave the nearby ledger's E and ButtonX free"
+	)
 	first.use(follower)
 	assert(page == 1 and attrs.medkits == 2, "treatment prompt spent kit or missed Work")
 	local pivot = follower.Character.GetPivot

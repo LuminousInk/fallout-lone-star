@@ -574,12 +574,48 @@ findRoute.Parent = gui
 -- Use the existing title space, even on the wilderness layer. Keep the
 -- governor button independent and remember the crew's last interrupted job.
 local camp = workspace:WaitForChild("Strawn")
+-- A deliberate desk request works even after the opening suggestions expire.
+local firstMarketRoute = Instance.new("BindableEvent")
+firstMarketRoute.Name = "FirstMarketRoute"
+firstMarketRoute.Event:Connect(function()
+	local ledger = storage:FindFirstChild("CampLedger")
+	if not ledger or ledger:GetAttribute("market") ~= 0 or ledger:GetAttribute("freight") ~= 0
+		or camp:GetAttribute("remaining") ~= 0 or (ledger:GetAttribute("active") or 0) > 0
+	then
+		return
+	end
+	destinations.selected = data.districts[8]
+	panel.Visible = false
+	toggle.Visible = true
+end)
+firstMarketRoute.Parent = gui
 local offered, interrupted
 -- Keep a distinct selection so normal camp directions still end at the workshop.
 local tradeDesk = table.clone(data.districts[1])
+local function firstTrade(ledger)
+	local day = ledger and ledger:GetAttribute("day")
+	if not day or day < 1 or day > 3 or ledger:GetAttribute("caps") ~= 0
+		or ledger:GetAttribute("freight") ~= 0 or ledger:GetAttribute("sold") ~= 0
+	then
+		return nil
+	end
+	local market = ledger:GetAttribute("market")
+	if market == 0 then
+		return data.districts[8], "OPEN LAST EXIT  /  TAXI"
+	elseif market and bit32.btest(market, 15) then
+		return tradeDesk, "TRADE  /  STRAWN DESK"
+	end
+	return nil
+end
+local function refreshTradeDesk(ledger)
+	if destinations.selected == tradeDesk and firstTrade(ledger) ~= tradeDesk then
+		destinations.selected = nil
+	end
+end
 local function offerRoute(position)
-	local selected = destinations.selected
 	local ledger = storage:FindFirstChild("CampLedger")
+	refreshTradeDesk(ledger)
+	local selected = destinations.selected
 	if
 		selected
 		and selected.key
@@ -592,16 +628,8 @@ local function offerRoute(position)
 	end
 	local remaining = camp:GetAttribute("remaining") or 0
 	local target, caption = route.priority(data.districts, survey, remaining, position, interrupted, ledger)
-	if not target and ledger and ledger:GetAttribute("day") == 1
-		and ledger:GetAttribute("caps") == 0 and ledger:GetAttribute("freight") == 0
-		and ledger:GetAttribute("sold") == 0
-	then
-		local market = ledger:GetAttribute("market")
-		if market == 0 then
-			target, caption = data.districts[8], "OPEN LAST EXIT  /  TAXI"
-		elseif market and bit32.btest(market, 1) then
-			target, caption = tradeDesk, "TRADE  /  STRAWN DESK"
-		end
+	if not target then
+		target, caption = firstTrade(ledger)
 	end
 	offered = target
 	priority.Text = caption or heading
@@ -614,9 +642,9 @@ priority.Activated:Connect(function()
 		return
 	end
 	-- A teammate can finish a job or end a wave between display and input.
-	local shown = offered
+	local shown, caption = offered, priority.Text
 	offerRoute(character:GetPivot().Position)
-	if shown == offered then
+	if shown == offered and caption == priority.Text then
 		destinations.selected = shown
 		flip()
 	end
@@ -751,6 +779,9 @@ while gui.Parent do
 		refreshFreight()
 	end
 	refreshCaches()
+	if destinations.selected == tradeDesk then
+		refreshTradeDesk(storage:FindFirstChild("CampLedger"))
+	end
 	local target = destinations.selected
 	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
 	local priceLine = target and target.quote

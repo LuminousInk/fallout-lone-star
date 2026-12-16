@@ -291,7 +291,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,crew=driverNames,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,shop=navigate.Event,firstMarket=firstMarketRoute,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,crew=driverNames,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -538,11 +538,44 @@ assert(at.x == -41 and at.z == 74 and gps.arrival(rb.Vector3.new(-30, 0, 77), fa
 camp:SetAttribute("remaining", 2)
 assert(choose(restored, "header") == slots[1], "trade displaced siege")
 camp:SetAttribute("remaining", 0)
-for key, value in { freight = 1, caps = 3, day = 2, sold = 1 } do
+for day = 2, 3 do
+	ledger:SetAttribute("day", day)
+	ledger:SetAttribute("market", 0)
+	assert(choose(restored, "header") == slots[8], "lost first trade after siege")
+	for _, mask in { 1, 2, 4, 8, 6 } do
+		ledger:SetAttribute("market", mask)
+		assert(choose(restored, "header") == desk, "missing desk after opening market " .. mask)
+	end
+end
+for key, value in { freight = 1, caps = 3, day = 4, sold = 1 } do
+	assert(choose(restored, "header") == desk, "lost desk before " .. key)
 	local prior = ledger:GetAttribute(key)
 	ledger:SetAttribute(key, value)
 	restored.refresh(home)
-	assert(not restored.header.AutoButtonColor, "first trade still offered after " .. key)
+	assert(not restored.header.AutoButtonColor and not restored.pins.selected, "stale desk after " .. key)
 	ledger:SetAttribute(key, prior)
 end
-print("PASS optional first market, stale taxi, desk, priority and payout")
+restored.panel.Visible = true
+restored.pins.selected = slots[3]
+ledger:SetAttribute("market", 0)
+restored.refresh(home)
+ledger:SetAttribute("Resume_loop", true)
+restored.header.Activated.fire()
+assert(restored.panel.Visible and restored.pins.selected == slots[3], "taxi click accepted a different job at Last Exit")
+ledger:SetAttribute("Resume_loop", nil)
+local shortcut = restored.firstMarket
+assert(shortcut.Name == "FirstMarketRoute" and shortcut.Parent.Name == "CountyMap", "missing desk shortcut")
+ledger:SetAttribute("day", 4)
+for key, value in { market = 4, freight = 2, active = 1 } do
+	ledger:SetAttribute(key, value)
+	shortcut.Event.fire()
+	assert(restored.panel.Visible and restored.pins.selected == slots[3], "stale desk request during " .. key)
+	ledger:SetAttribute(key, 0)
+end
+camp:SetAttribute("remaining", 1)
+shortcut.Event.fire()
+assert(restored.panel.Visible and restored.pins.selected == slots[3], "desk overrode siege")
+camp:SetAttribute("remaining", 0)
+shortcut.Event.fire()
+assert(not restored.panel.Visible and restored.pins.selected == slots[8], "missing explicit taxi directions")
+print("PASS first market through day three, all buyers, stale taxi, job priority, payout and desk shortcut")
