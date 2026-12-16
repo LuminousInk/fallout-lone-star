@@ -1,0 +1,119 @@
+{
+  "model": "Medical_Male_02",
+  "sha256": "8a4c42888cd864272bec15e01b44096f2a0391c9a6c7746cc4a748983b8d6df6",
+  "height_m": 1.83062,
+  "floor_mm": -0.12,
+  "vertices": 4804,
+  "invalid_weight_sums": 0,
+  "strong_weight_threshold": 0.3,
+  "front_surface": {
+    "LEye": {
+      "material": "m154_head",
+      "front_dot": 0.997,
+      "position_mm": [
+        31.89,
+        -111.87,
+        1686.03
+      ],
+      "strong_vertices": 73
+    },
+    "REye": {
+      "material": "m154_head",
+      "front_dot": 0.997,
+      "position_mm": [
+        -31.89,
+        -111.87,
+        1686.03
+      ],
+      "strong_vertices": 73
+    },
+    "MUpperLip": {
+      "material": "m154_head",
+      "front_dot": 0.835,
+      "position_mm": [
+        0.0,
+        -127.58,
+        1619.4
+      ],
+      "strong_vertices": 18
+    },
+    "MBottomLip": {
+      "material": "m154_head",
+      "front_dot": 0.721,
+      "position_mm": [
+        0.0,
+        -126.33,
+        1606.62
+      ],
+      "strong_vertices": 20
+    }
+  },
+  "hands": {
+    "L": {
+      "wrist_mm": [
+        587.64,
+        -80.89,
+        1045.57
+      ],
+      "thumb_mm": [
+        592.34,
+        -157.7,
+        962.98
+      ],
+      "strong_vertices": 184,
+      "forearm_alignment": 0.998,
+      "thumb_toward_index_mm": 25.24,
+      "same_side": true
+    },
+    "R": {
+      "wrist_mm": [
+        -587.64,
+        -80.89,
+        1045.57
+      ],
+      "thumb_mm": [
+        -592.34,
+        -157.7,
+        962.98
+      ],
+      "strong_vertices": 187,
+      "forearm_alignment": 0.998,
+      "thumb_toward_index_mm": 25.24,
+      "same_side": true
+    }
+  },
+  "corner_normals_vs_face": {
+    "m154_body": {
+      "faces": 3814,
+      "partial_opposition": 7,
+      "all_opposed_mm": []
+    },
+    "m154_head": {
+      "faces": 3052,
+      "partial_opposition": 29,
+      "all_opposed_mm": [
+        [
+          -71.92,
+          -19.63,
+          1661.46
+        ],
+        [
+          -72.1,
+          -20.98,
+          1662.64
+        ],
+        [
+          72.54,
+          -20.98,
+          1662.64
+        ]
+      ]
+    },
+    "m154_opacity": {
+      "faces": 648,
+      "partial_opposition": 306,
+      "all_opposed_mm": []
+    }
+  },
+  "scope": "Rest pose only. Opposed shading normals flag inspection points, not proven inverted faces."
+}

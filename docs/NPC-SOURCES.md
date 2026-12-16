@@ -97,6 +97,10 @@ Use the same steps for `Military_Female_01` (SignalStock, Mia), `Fire_Male_02` (
 
 Sinkhole’s attendant uses Chef_Female_01 with the Mia idle and talk clips. Follow the visiting medic steps with Chef_Female_01 and keep both notices in ChefStock. The existing interaction prompt stays on the original actor.
 
+For the Last Exit dispatcher and Sinkhole shipping clerk, follow the visiting buyer steps with Pilot_Male_01 and Gardener_Male_01 respectively. Keep both notices in DispatcherStock and ClerkStock. Both share Luca motion and matched 80 joints.
+
+[Blender rest-pose checks](../scripts/check-rocketbox-body.py) cover the [dispatcher](dispatcher-body.json), [clerk](clerk-body.json) and [medical candidate](rocketbox-body.json). Both hands on all three rigs pass the thumb and forearm checks. Inspect a shading discrepancy on one clerk body triangle around hip height and three medical head triangles near the ears under side lighting. These measurements alone cannot establish visible defects during motion.
+
 ### Highway caravan
 
 The pickup and its seated crew reuse the [pickup](https://create.roblox.com/store/asset/6418225759) and [Scrapper](https://create.roblox.com/store/asset/3924229481) in `kit/Salvage.rbxm`. The server supplies one copy of the existing character. Each nearby client poses it at the pickup's original seat coordinates, then scales the group to the truck. The same character wears four coat colors. The lead farmer's separate walking mesh stays at camp. The front passenger can turn toward an escort. No extra character downloads or new geometry are required.

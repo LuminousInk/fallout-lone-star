@@ -13,7 +13,24 @@ stock = root / "build/rocketbox1216"
 sys.path.insert(0, str(stock / "packages"))
 import zstandard
 
-roster = ["luca_smart","mia_smart","marcus_formal","olivia_smart","Delivery_Male_01","Construction_Male_04","Pilot_Female_01","Construction_Female_01","Military_Female_01","Fire_Male_02","Wood_Male_01","Chef_Female_01"]
+# Preserve insertion order for the original vendor IDs and weathering seeds.
+cloth_tint = {
+    "luca_smart": (1, .96, .85),
+    "mia_smart": (.83, .84, .72),
+    "marcus_formal": (1, .91, .77),
+    "olivia_smart": (.88, .96, .86),
+    "Delivery_Male_01": (.96, .89, .74),
+    "Construction_Male_04": (.92, .87, .78),
+    "Pilot_Female_01": (.87, .92, .89),
+    "Construction_Female_01": (.97, .89, .68),
+    "Military_Female_01": (.87, .91, .76),
+    "Fire_Male_02": (.95, .81, .67),
+    "Wood_Male_01": (.82, .83, .78),
+    "Chef_Female_01": (.95, .88, .75),
+    "Pilot_Male_01": (.89, .86, .78),
+    "Gardener_Male_01": (.96, .84, .68),
+}
+roster = list(cloth_tint)
 vendor = sys.argv[-1] if "--vendor" in sys.argv else None
 source = stock / "Studio/andre_casual.glb"
 notices = stock
@@ -48,7 +65,7 @@ for mat in doc["materials"]:
         dust = np.clip(grit + rng.normal(0,.045,grit.shape),0,.6)[:,:,None]
         value = pixels.mean(2,keepdims=True)
         cloth = pixels*.61 + value*.39
-        cloth *= np.array([[1,.96,.85],[.83,.84,.72],[1,.91,.77],[.88,.96,.86],[.96,.89,.74],[.92,.87,.78],[.87,.92,.89],[.97,.89,.68],[.87,.91,.76],[.95,.81,.67],[.82,.83,.78],[.95,.88,.75]])[roster.index(vendor)]
+        cloth *= cloth_tint[vendor]
         tile = Image.fromarray(np.clip(cloth*(1-dust)+dust*[128,96,66],0,255).astype("uint8"))
     kind = mat["name"].split("_")[-1]
     x, y, width = tiles[kind]

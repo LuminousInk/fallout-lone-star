@@ -170,6 +170,10 @@ for _, name in roles do
 		assert(appearances[m].stock == "SorterStock", "wrong appearance for " .. name)
 	elseif name == "Attendant" then
 		assert(appearances[m].stock == "ChefStock", "missing Sinkhole attendant")
+	elseif name == "Dispatcher" then
+		assert(appearances[m].stock == "DispatcherStock", "missing Comanche dispatcher")
+	elseif name == "Courier" then
+		assert(appearances[m].stock == "CourierStock", "missing courier")
 	elseif name == "Recorder examiner" then
 		assert(appearances[m].stock == "PilotStock", "missing pilot")
 	elseif name == "Dock operator" then
@@ -199,7 +203,7 @@ local function facing()
 	return base:VectorToObjectSpace(clerk.Head.CFrame.LookVector)
 end
 local greeted = facing()
-assert(appearances[clerk].stock == "CourierStock" and appearances[clerk].age < 1, "missed greeting")
+assert(appearances[clerk].stock == "ClerkStock" and appearances[clerk].age < 1, "missed greeting")
 assert(greeted.X > 0.2 and greeted.Y < -0.2, "missing trusted greeting")
 for _ = 1, 20 do
 	pulse.fire(0.1)

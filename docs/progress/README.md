@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:47 AM Pacific - Freight staff
+
+[Last Exit dispatcher](20261216-0347-dispatcher.png) · [Sinkhole shipping clerk](20261216-0347-clerk.png)
+
+Offline greeting previews of two new staff appearances. Both previously reused the courier. Inspect the clerk's left hip in side lighting and check both characters against their counters in Studio.
+
 ## December 16, 2026 - 3:44 AM Pacific - Sinkhole attendant
 
 [Offline greeting preview](20261216-0344-attendant.png) of the Rocketbox chef. Check the hands, lighting and prompt placement at the counter in Studio.

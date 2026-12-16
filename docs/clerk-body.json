@@ -1,0 +1,109 @@
+{
+  "model": "Gardener_Male_01",
+  "sha256": "ab241a0c0f111983311c7e0bfa147035342d3f063ac0fb47510ea82801b9be8f",
+  "height_m": 1.81244,
+  "floor_mm": -0.93,
+  "vertices": 4748,
+  "invalid_weight_sums": 0,
+  "strong_weight_threshold": 0.3,
+  "front_surface": {
+    "LEye": {
+      "material": "m106_head",
+      "front_dot": 0.997,
+      "position_mm": [
+        31.89,
+        -111.87,
+        1686.03
+      ],
+      "strong_vertices": 73
+    },
+    "REye": {
+      "material": "m106_head",
+      "front_dot": 0.997,
+      "position_mm": [
+        -31.89,
+        -111.87,
+        1686.03
+      ],
+      "strong_vertices": 73
+    },
+    "MUpperLip": {
+      "material": "m106_head",
+      "front_dot": 0.725,
+      "position_mm": [
+        0.0,
+        -131.04,
+        1619.4
+      ],
+      "strong_vertices": 16
+    },
+    "MBottomLip": {
+      "material": "m106_head",
+      "front_dot": 0.883,
+      "position_mm": [
+        0.0,
+        -126.99,
+        1606.62
+      ],
+      "strong_vertices": 20
+    }
+  },
+  "hands": {
+    "L": {
+      "wrist_mm": [
+        587.65,
+        -80.89,
+        1045.57
+      ],
+      "thumb_mm": [
+        592.35,
+        -157.7,
+        962.98
+      ],
+      "strong_vertices": 122,
+      "forearm_alignment": 0.998,
+      "thumb_toward_index_mm": 25.24,
+      "same_side": true
+    },
+    "R": {
+      "wrist_mm": [
+        -587.64,
+        -80.89,
+        1045.57
+      ],
+      "thumb_mm": [
+        -592.34,
+        -157.7,
+        962.98
+      ],
+      "strong_vertices": 122,
+      "forearm_alignment": 0.998,
+      "thumb_toward_index_mm": 25.24,
+      "same_side": true
+    }
+  },
+  "corner_normals_vs_face": {
+    "m106_body": {
+      "faces": 4006,
+      "partial_opposition": 30,
+      "all_opposed_mm": [
+        [
+          -179.83,
+          -46.15,
+          919.08
+        ]
+      ]
+    },
+    "m106_head": {
+      "faces": 3084,
+      "partial_opposition": 33,
+      "all_opposed_mm": []
+    },
+    "m106_opacity": {
+      "faces": 380,
+      "partial_opposition": 191,
+      "all_opposed_mm": []
+    }
+  },
+  "scope": "Rest pose only. Opposed shading normals flag inspection points, not proven inverted faces."
+}
