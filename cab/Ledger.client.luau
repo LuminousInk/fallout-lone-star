@@ -107,6 +107,8 @@ local current = 1
 local notice
 local crewActions = { workers = true, militia = true, drivers = true, recover = true, recoverTo = true, buyCare = true, coverShift = true }
 local shownRevision, shownWatchRevision
+local shownFreight
+local freightActions = { dispatch = true, load = true, oreRun = true, waterRun = true, oreLoad = true, waterLoad = true }
 local carePrice = 6
 local function crewLabel(role)
 	local list = event:GetAttribute("crew" .. role)
@@ -141,6 +143,7 @@ local function refresh()
 		shownRevision = event:GetAttribute("crewRevision")
 		shownWatchRevision = event:GetAttribute("watchRevision")
 	end
+	shownFreight = if current == 2 then event:GetAttribute("freightRevision") else nil
 	for _, update in refreshers[current] do
 		update()
 	end
@@ -280,6 +283,12 @@ local function row(pageIndex, title, detail, buttons, visible)
 							nav:Fire(index)
 							setOpen(false)
 						end
+					elseif freightActions[action] then
+						if not panel.Visible or type(shownFreight) ~= "number" or shownFreight ~= event:GetAttribute("freightRevision") then
+							refresh()
+							return
+						end
+						event:FireServer(action, index, shownFreight)
 					elseif action == "watchLane" then
 						if shownWatchRevision == nil or shownWatchRevision ~= event:GetAttribute("watchRevision") then
 							refresh()
@@ -312,7 +321,8 @@ local function row(pageIndex, title, detail, buttons, visible)
 					return
 				end
 				button.Text = resolve(spec[3])
-				local enabled = resolve(spec[1]) ~= nil
+				local action = resolve(spec[1])
+				local enabled = action ~= nil and (not freightActions[action] or type(shownFreight) == "number")
 				button.AutoButtonColor = enabled
 				button.BackgroundColor3 = if enabled then brass else iron
 				button.TextColor3 = if enabled then cream else muted
@@ -1379,6 +1389,23 @@ end, function()
 		return "Reach 2 trust in Allies and clear a trading route. Rival crews suspend orders."
 	end
 	return "Included in matching quotes today. Trust 2 pays +3 caps, trust 3 pays +5. Departed loads keep their price."
+end)
+row(2, function()
+	local i = get("jackpotHub")
+	if not hubs[i] then
+		return "Jackpot   /   No buyer today"
+	end
+	return "Jackpot   /   " .. hubs[i] .. (if get("jackpot" .. i) == true then " +50%" else " pending")
+end, function()
+	local i = get("jackpotHub")
+	local buyer = hubs[get("nextJackpotHub")]
+	local detail = if buyer then "Tomorrow if the same markets stay open · " .. buyer else "No buyer projected tomorrow."
+	if hubs[i] and get("jackpot" .. i) ~= true then
+		return "Reach safety 3 for +50% today. Assign drivers in Work.\n" .. detail
+	end
+	return detail
+end, nil, function()
+	return hubs[get("jackpotHub")] ~= nil or hubs[get("nextJackpotHub")] ~= nil
 end)
 local function afterPurchase(price)
 	local left = get("caps") - price

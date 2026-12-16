@@ -194,6 +194,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			event:FireClient(player, message)
 		end
 	end)
+	local notices = {}
 	local function refreshStalls()
 		for hub, base in E.offers do
 			local offer = E.counterOffer(town, hub)
@@ -202,7 +203,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			set("goodsSponsor" .. hub, offer.sponsor)
 			set("soleSponsor" .. hub, offer.soleSponsor)
 			local active = E.unlocked(town, hub)
-			local point = stalls(hub, if active then offer else nil, if active then E.stock(town, hub) else 0)
+			local point = stalls(hub, if active then offer else nil, if active then E.stock(town, hub) else 0, notices[hub])
 			set("counter" .. hub, point)
 		end
 	end
@@ -496,6 +497,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local pending, handLimit = 0, 0
 	local fleet, circuit = -1, false
 	local lastLayout
+	local freightRevision, lastFreight = 0, nil
 	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies, lastRapport, lastSold
 	local hazardHub, clearedHub, visitor = 0, 0, nil
 	local function repair(hub, when)
@@ -583,14 +585,14 @@ return function(root, g, slots, state, prompt, update, roads)
 				end
 			end
 		end
-		if pricingChanged or lastSold ~= town.sold or lastCleared ~= town.cleared then
+		local stockChanged = pricingChanged or lastSold ~= town.sold or lastCleared ~= town.cleared
+		if stockChanged then
 			lastSold = town.sold
 			set("medStock", E.stock(town, 5))
 			set("watchStock", E.stock(town, 6))
 			for hub in E.offers do
 				set("goodsLeft" .. hub, E.stock(town, hub))
 			end
-			refreshStalls()
 		end
 		local layout = E.layout(town)
 		if layout ~= lastLayout then
@@ -678,8 +680,11 @@ return function(root, g, slots, state, prompt, update, roads)
 			+ town.drivers * 100
 			+ town.militia * 10
 			+ town.engine
-		if lastPricing ~= key or lastCleared ~= town.cleared or lastDay ~= today then
+		local reprice = lastPricing ~= key or lastCleared ~= town.cleared or lastDay ~= today
+		if reprice then
 			lastPricing, lastCleared, lastDay = key, town.cleared, today
+			set("jackpotHub", E.jackpotHub(town, today, bonus))
+			set("nextJackpotHub", E.jackpotHub(town, today + 1, bonus))
 			local dustHub, order = 0, E.order(town, today)
 			for i = 1, 4 do
 				local terms = E.terms(town, i, today, bonus, order or false)
@@ -689,6 +694,14 @@ return function(root, g, slots, state, prompt, update, roads)
 				set("delay" .. i, terms.delay)
 				set("safety" .. i, terms.safety)
 				set("jackpot" .. i, terms.jackpot)
+				local premiums = {}
+				if terms.jackpot then
+					table.insert(premiums, "+50%")
+				end
+				if terms.order then
+					table.insert(premiums, cargoNames[terms.order.cargo] .. " +" .. terms.order.premium)
+				end
+				notices[i] = if #premiums > 0 then "New loads / " .. table.concat(premiums, " / ") else nil
 				for cargo = 1, 3 do
 					local tag = cargo .. "_" .. i
 					local price, seconds = E.quote(town, distances[i], false, cargo, terms)
@@ -709,6 +722,16 @@ return function(root, g, slots, state, prompt, update, roads)
 			set("dustHub", dustHub)
 			hazardHub = if dustHub > 0 and E.terms(town, dustHub, today, bonus).delay > 0 then dustHub else 0
 			refreshMarker(today)
+		end
+		if stockChanged or reprice then
+			refreshStalls()
+		end
+		-- An old click must not book fresh cargo after a return, cancellation
+		-- or restore, even when the new contract would pay the same amount.
+		if reprice or lastFreight ~= town.freight then
+			lastFreight = town.freight
+			freightRevision += 1
+			set("freightRevision", freightRevision)
 		end
 		local mask = 0
 		for i = 1, 4 do
@@ -1078,6 +1101,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		local cargo = consign[action]
 		if cargo then
 			action = if action:sub(-4) == "Load" then "load" else "dispatch"
+		end
+		if (action == "dispatch" or action == "load") and quote ~= freightRevision then
+			tell("Freight changed / Review current prices and travel times")
+			return
 		end
 		local driver = action == "load" or action == "sell" or action == "cancel"
 		if

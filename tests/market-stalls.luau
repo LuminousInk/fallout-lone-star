@@ -102,6 +102,12 @@ for hub = 1, 4 do
 	local px, pz = poses[hub].x - x, poses[hub].z - z
 	assert(math.abs(px * dz - pz * dx) / length > r + 4, "in approach lane")
 	assert(math.abs(px * dx + pz * dz) / length > 24, "overlap with storm marker or unloading")
+	local base = texts[hub].Text
+	local notice = "New loads / +50% / Water +5"
+	refresh(hub, offer, 2, notice)
+	assert(texts[hub].Text == base .. "\n" .. notice and texts[hub].Parent.Size.Y.Offset == 68, "missing premium")
+	refresh(hub, offer, 2)
+	assert(texts[hub].Text == base and texts[hub].Parent.Size.Y.Offset == 50, "expired premium retained")
 	local p = prompts[hub]
 	assert(p.Enabled and p.HoldDuration > 0.7 and p.RequiresLineOfSight, "unsafe hold")
 	assert(p.ActionText == "Buy / 6 Caps" and p.ObjectText == "Medkit / 2 left", "missing live price")

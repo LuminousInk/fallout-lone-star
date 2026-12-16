@@ -24,7 +24,7 @@ try {
         'wilderness-map','salvage-choice','horde','horde-lanes',
         'siege-hud','siege-briefing','workforce','commerce','commerce-host','checkpoint-host','checkpoint-picker',
         'camp-archive','archive-host',
-        'roster-save','pacts','governor','garage','return-drive','caravan','ledger-client','kit-motion','guide-budget'
+        'roster-save','pacts','enterprise','market-stalls','governor','garage','return-drive','caravan','ledger-client','kit-motion','guide-budget'
     )
     $failed = @()
     foreach ($case in $cases) {

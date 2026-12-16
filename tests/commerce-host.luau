@@ -326,8 +326,14 @@ end
 ledger.clear("loop")
 for _, truck in { false, true } do
 	ledger.mine()
+	ledger.sync()
 	advance(1)
-	request(host, if truck then "oreLoad" else "oreRun", 1)
+	if truck then
+		request(host, "oreLoad", 1)
+		assert(attrs.freight == 0 and attrs.ore == 1, "unquoted pickup spent ore")
+		advance(1)
+	end
+	request(host, if truck then "oreLoad" else "oreRun", 1, attrs.freightRevision)
 	advance(3)
 	assert(attrs.freight == 1 and attrs.cargo == 3 and attrs.ore == 0, "ore contract not loaded")
 	local price, balance = attrs.payout, attrs.caps
@@ -484,6 +490,28 @@ local function reload(code)
 	verify(code)
 end
 
+do
+	local beforeRestore = attrs.freightRevision
+	assert(type(beforeRestore) == "number", "initial freight quote missing")
+	reload(stock)
+	assert(attrs.freightRevision ~= beforeRestore, "restore kept an old quote for identical stock")
+	request(follower, "dispatch", 1)
+	request(partner, "load", 1)
+	assert(attrs.goods == 1 and attrs.freight == 0, "unquoted goods spent")
+	advance(1)
+	request(partner, "dispatch", 1, beforeRestore)
+	request(follower, "load", 1, beforeRestore)
+	assert(attrs.goods == 1 and attrs.freight == 0, "pre-restore quote spent new camp stock")
+	advance(1)
+	request(partner, "water")
+	local scrap = state.scrap
+	assert(attrs.water > attrs.population and scrap > 0, "missing surplus water")
+	request(follower, "waterLoad", 1)
+	assert(attrs.freight == 0 and state.scrap == scrap, "unquoted water pickup spent scrap")
+	advance(1)
+	request(follower, "waterLoad", 1, attrs.freightRevision)
+	assert(attrs.cargo == 2 and state.scrap == scrap - 1, "fresh water pickup rejected")
+end
 reload(stock)
 do
 	local deskPivot = partner.Character.GetPivot
@@ -533,7 +561,7 @@ follower.Character.GetPivot = station(nil, nil, -58, 74).GetPivot
 firstOrder.use(follower)
 follower.Character.GetPivot = previousPivot
 assert(orderOpens == 1, "buyer accepted remote request")
-request(follower, "dispatch", 1)
+request(follower, "dispatch", 1, attrs.freightRevision)
 assert(attrs.goods == 0 and attrs.trust6 == 2 and attrs.freight == 0, "aid and shipment spent the same good")
 save.use(follower)
 local trusted = follower.code
@@ -556,17 +584,17 @@ print("PASS visiting buyer freight access, range, stale prompt and restored orde
 reload(stock)
 assert(attrs.trust6 == 1, "legacy crew inherited another save's standing")
 request(partner, "munitions")
-request(follower, "dispatch", 1)
+request(follower, "dispatch", 1, attrs.freightRevision)
 assert(attrs.ammo == 9 and attrs.goods == 0 and attrs.freight == 0 and attrs.caps == 0, "converted good exported")
 save.use(follower)
 local converted = follower.code
 reload(converted)
 request(follower, "munitions")
-request(partner, "dispatch", 1)
+request(partner, "dispatch", 1, attrs.freightRevision)
 verify(converted)
 
 reload(stock)
-request(follower, "dispatch", 1)
+request(follower, "dispatch", 1, attrs.freightRevision)
 request(partner, "munitions")
 local price = attrs.payout
 assert(attrs.ammo == 3 and attrs.goods == 0 and attrs.eta > 0 and price > 0, "dispatched good converted")
@@ -574,13 +602,13 @@ save.use(follower)
 local dispatched = follower.code
 reload(dispatched)
 request(partner, "munitions")
-request(follower, "dispatch", 1)
+request(follower, "dispatch", 1, attrs.freightRevision)
 advance(attrs.eta + 1)
 assert(attrs.caps == price and attrs.goods == 0 and attrs.ammo == 3 and attrs.freight == 0, "incorrect settlement")
 save.use(follower)
 local settled = follower.code
 reload(settled)
-request(follower, "dispatch", 1)
+request(follower, "dispatch", 1, attrs.freightRevision)
 request(partner, "munitions")
 advance(2)
 verify(settled)
@@ -969,6 +997,7 @@ advance(1)
 request(follower, "medkits")
 assert(attrs.medkits == 0 and attrs.caps == 36, "garage granted desk authority")
 local singlePrice = attrs.manual1_1
+local singleQuote = attrs.freightRevision
 advance(1)
 request(follower, "fitKit", 2, 0, 24)
 assert(attrs.find_caliche_salvage == "4 scrap or 7 camp scrap", "missing hauler quote")
@@ -984,7 +1013,10 @@ request(partner, "fitKit", 3, 1, 6)
 assert(attrs.caps == 12 and attrs.engine == 2, "stale same-price kit accepted")
 advance(1)
 follower.car, follower.zone = 1, 0
-request(follower, "load", 1)
+request(follower, "load", 1, singleQuote)
+assert(attrs.goods == 2 and attrs.freight == 0, "old single-crate offer spent two goods")
+advance(1)
+request(follower, "load", 1, attrs.freightRevision)
 assert(attrs.goods == 0 and attrs.payout == singlePrice * 2, "double pickup")
 request(partner, "fitKit", 3, 2, 6)
 assert(attrs.caps == 12 and attrs.engine == 2, "second player changed loaded kit")
@@ -1039,7 +1071,7 @@ assert(attrs.medStock == 0 and attrs.caps == 20 and attrs.medkits == 2, "shared 
 advance(1)
 request(partner, "medkits")
 assert(attrs.caps == 20 and attrs.medkits == 2, "sold out charge")
-request(follower, "dispatch", 1)
+request(follower, "dispatch", 1, attrs.freightRevision)
 advance(attrs.eta)
 assert(attrs.goodsLeft1 == 2 and attrs.medStock == 1 and stalls[1].left == 2, "delivery failed to restock")
 print("PASS last box across two players, remote rejection, STR5 restore and delivery restock")
@@ -1251,6 +1283,7 @@ advance(1)
 loadCode(partner, outletCode)
 assert(outletPlan == 0 and remaining == 0 and attrs.wattzVotes == 0, "initial dock")
 local rate = attrs.auto1_2
+local ordinaryQuote = attrs.freightRevision
 advance(1)
 request(partner, "wattzPlan", 2)
 request(other, "dressings", 1)
@@ -1262,11 +1295,22 @@ assert(
 	plan == 1 and outletPlan == 2 and remaining == 3 and attrs.auto1_2 == rate + 8,
 	"independent votes or stale quote"
 )
+assert(ordinaryQuote ~= attrs.freightRevision, "dock change kept the ordinary quote")
+advance(1)
+request(other, "dispatch", 2, ordinaryQuote)
+assert(attrs.freight == 0 and attrs.goods == 5 and remaining == 3, "old quote consumed a priority order")
 for n = 2, 0, -1 do
 	advance(1)
-	request(other, "dispatch", 2)
+	local offered = attrs.freightRevision
+	request(other, "dispatch", 2, offered)
 	assert(attrs.eta > 0 and attrs.payout == rate + 8, "priority dispatch")
+	local activeQuote = attrs.freightRevision
+	assert(activeQuote ~= offered, "start retained the dispatch quote")
 	advance(attrs.eta)
+	assert(attrs.freightRevision ~= activeQuote, "settlement retained the active quote")
+	local balance = attrs.caps
+	request(partner, "dispatch", 2, offered)
+	assert(attrs.goods == n + 2 and attrs.freight == 0 and attrs.caps == balance, "replayed delivery spent another good")
 	assert(
 		remaining == n and attrs.wattzOrders == n and attrs.auto1_2 == rate + (if n > 0 then 8 else 0),
 		"stale dock or price"
@@ -1667,7 +1711,7 @@ do
 		advance(1)
 		loadCode(partner, e.codec(trading, Round).save(Round.new()))
 		advance(1)
-		request(partner, "dispatch", hub)
+		request(partner, "dispatch", hub, attrs.freightRevision)
 		local tripTicks = attrs.trip
 		for leg = 1, 2 do
 			local point = assert(attrs.escortPoint, "missing pass")

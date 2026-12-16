@@ -23,7 +23,7 @@ local function signal()
 	s.Once = s.Connect
 	return s
 end
-local crew, attributes = {}, {}
+local crew, attributes, boards = {}, {}, {}
 local players = {
 	PlayerRemoving = signal(),
 	GetPlayers = function()
@@ -68,7 +68,9 @@ local modules = {
 	TruckFreight = {
 		zone = Freight.zone,
 		stalls = function()
-			return noop
+			return function(hub, offer, _, notice)
+				boards[hub] = if offer then notice else nil
+			end
 		end,
 		install = function()
 			return noop
@@ -223,10 +225,10 @@ a.Character.frame = desk + rb.Vector3.new(17, 0, 0)
 send(a, "munitions")
 a.Character.frame = desk
 assert(attributes.goods == 1 and attributes.ammo == 3, "remote conversion bypassed desk")
-send(a, "dispatch", 1)
+send(a, "dispatch", 1, attributes.freightRevision)
 assert(attributes.freight == 0 and attributes.goods == 1, "Locked route dispatched")
 ledger.clear("loop")
-send(a, "dispatch", 1, 999999)
+send(a, "dispatch", 1, attributes.freightRevision, 999999)
 assert(attributes.payout == price and attributes.eta == duration and attributes.goods == 0, "caravan bill")
 advance(math.floor(duration / 2))
 assert((attributes.caravan - attributes.buyer1).Magnitude < 30, "Caravan missed buyer")
@@ -236,17 +238,22 @@ advance(2)
 assert(attributes.caps == price and attributes.freight == 0 and attributes.caravan == nil, "Return settlement failed")
 
 local balance = attributes.caps
-send(a, "oreRun", 1)
+send(a, "oreRun", 1, attributes.freightRevision)
 assert(attributes.freight == 0, "dispatched without ore")
 ledger.mine()
+ledger.sync()
 send(a, "oreRun", 1)
+assert(attributes.ore > 0 and attributes.freight == 0, "unquoted ore spent")
+send(a, "oreRun", 1, attributes.freightRevision)
 assert(attributes.ore == 0 and attributes.cargo == 3 and attributes.payout == attributes.auto3_1, "ore quote mismatch")
 advance(attributes.eta)
 assert(attributes.caps == balance + attributes.auto3_1, "mine contract did not pay")
-send(a, "waterRun", 1)
+send(a, "waterRun", 1, attributes.freightRevision)
 assert(attributes.freight == 0, "camp water exported")
 send(a, "water")
 send(a, "waterRun", 1)
+assert(attributes.freight == 0, "unquoted water spent")
+send(a, "waterRun", 1, attributes.freightRevision)
 assert(attributes.cargo == 2 and attributes.payout == attributes.auto2_1, "drum price")
 advance(attributes.eta)
 state.remaining = 3
@@ -373,8 +380,10 @@ assert(
 	attributes.jackpot1 and not attributes.jackpot2 and attributes.safety1 == 3 and attributes.safety2 == 4,
 	"wrong first jackpot or route rating"
 )
+assert(attributes.jackpotHub == 1 and attributes.nextJackpotHub == 2, "wrong buyer outlook")
+assert(boards[1] == "New loads / +50%" and not boards[2], "missing route premium")
 local promised = attributes.auto1_1
-send(a, "dispatch", 1)
+send(a, "dispatch", 1, attributes.freightRevision)
 assert(attributes.payout == promised, "dispatch quote mismatch")
 state.wave = 3
 ledger.sync()
@@ -382,6 +391,8 @@ assert(
 	attributes.jackpot2 and not attributes.jackpot1 and attributes.auto1_1 < promised and attributes.payout == promised,
 	"jackpot did not rotate or repriced active caravan"
 )
+assert(boards[2] == "New loads / +50%" and not boards[1], "stale premium at counter")
+assert(attributes.jackpotHub == 2 and attributes.nextJackpotHub == 3, "stale buyer outlook")
 advance(attributes.eta)
 assert(attributes.caps == promised, "caravan repriced after departure")
 for _, order in { 1, 5, 15, 51 } do

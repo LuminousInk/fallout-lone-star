@@ -806,6 +806,20 @@ return function(pacts)
 		end
 		return table.concat(changes, " / ")
 	end
+	-- The buyer depends only on the open routes and day. Moving a guard
+	-- changes whether the crew qualifies, never which buyer is paying.
+	function E.jackpotHub(t, day, effects)
+		if day < 3 or not (effects or pacts.effects(t.allies)).jackpot then
+			return 0
+		end
+		local buyers = {}
+		for hub = 1, #hubs do
+			if E.unlocked(t, hub) then
+				table.insert(buyers, hub)
+			end
+		end
+		return if #buyers == 0 then 0 else buyers[1 + (day - 3) % #buyers]
+	end
 	-- All three onward routes pass through the Last Exit junction. Clearing the
 	-- crossing protects those loads, without counting the local buyer twice.
 	function E.terms(t, hub, day, effects, visit)
@@ -815,7 +829,7 @@ return function(pacts)
 		local safety = math.min(4, crossing + relay + t.drivers + bonus.escort + math.floor(t.militia / 2))
 		-- Use the saved day so reloading cannot reroll the buyer. The contract
 		-- stores the final quote, even if the crew survives a siege in transit.
-		local jackpot = bonus.jackpot and day >= 3 and safety >= 3 and hub == 1 + (day - 3) % 4 and E.unlocked(t, hub)
+		local jackpot = safety >= 3 and hub ~= 0 and hub == E.jackpotHub(t, day, bonus)
 		-- A dust front crosses one buyer's road each day after the first win.
 		-- Escort strength only affects new quotes. Departed trucks keep their manifest.
 		local order = if visit ~= nil then visit elseif hub then E.order(t, day) else nil

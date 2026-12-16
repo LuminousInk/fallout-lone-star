@@ -219,6 +219,28 @@ assert(
 	E.quote(t, distances[2], false, 1, onward) > E.quote(t, distances[2], false, 1, firstTerms),
 	"junction did not raise price"
 )
+for mask = 0, 15 do
+	local town = E.new()
+	town.allies = 27
+	local buyers = {}
+	for hub, district in { 6, 4, 7, 8 } do
+		if bit32.btest(mask, 2 ^ (hub - 1)) then
+			E.clear(town, district)
+			table.insert(buyers, hub)
+		end
+	end
+	for day = 1, 10 do
+		local chosen = if day < 3 or #buyers == 0 then 0 else buyers[1 + (day - 3) % #buyers]
+		for drivers = 0, 1 do
+			town.drivers = drivers
+			assert(E.jackpotHub(town, day) == chosen, "daily buyer changed with staffing")
+			for hub = 1, 4 do
+				local terms = E.terms(town, hub, day)
+				assert(terms.jackpot == (hub == chosen and terms.safety >= 3), "open buyer or safety mismatch")
+			end
+		end
+	end
+end
 for _, order in { 27, 72, 4257 } do
 	camp(order)
 	for day = 3, 10 do
@@ -258,6 +280,7 @@ assert(
 )
 for _, order in { 0, 2, 4, 7 } do
 	camp(order)
+	assert(E.jackpotHub(t, 3) == 0, "buyer without pair")
 	assert(not E.terms(t, 1, 3).jackpot and E.terms(t, 1, 3).water == 1, "unearned bonus")
 end
 print("PASS trade terms: Last Exit protection, jackpot rotation, sealed delivery and water buyout")

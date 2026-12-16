@@ -204,7 +204,7 @@ end
 
 function Freight.stalls(root, slots, g, prompt, buy)
 	local stands = {}
-	return function(hub, offer, remaining)
+	return function(hub, offer, remaining, notice)
 		local stand = stands[hub]
 		if not offer then
 			if stand then
@@ -245,13 +245,16 @@ function Freight.stalls(root, slots, g, prompt, buy)
 			key.RequiresLineOfSight = true
 			stand.key = key
 		end
-		if stand.remaining == remaining and stand.price == offer.price and stand.label == offer.label then
+		if stand.remaining == remaining and stand.price == offer.price and stand.label == offer.label
+			and stand.notice == notice and stand.sponsor == offer.sponsor then
 			return stand.position
 		end
 		if stand.remaining ~= nil and stand.remaining ~= remaining then
 			stand.bench:SetAttribute("VendorStock", remaining)
 		end
 		stand.remaining, stand.price, stand.label = remaining, offer.price, offer.label
+		stand.notice, stand.sponsor = notice, offer.sponsor
+		stand.text.Parent.Size = UDim2.fromOffset(245, if notice then 68 else 50)
 		stand.key.Enabled = remaining > 0
 		stand.key.ObjectText = string.format("%s / %d left", offer.label, remaining)
 		stand.key.ActionText = string.format(if offer.sponsor then "Trust price / %d Caps" else "Buy / %d Caps", offer.price)
@@ -260,7 +263,7 @@ function Freight.stalls(root, slots, g, prompt, buy)
 			offer.label,
 			offer.price,
 			if remaining > 0 then remaining .. " left" else "Sold out"
-		)
+		) .. (if notice then "\n" .. notice else "")
 		return stand.position
 	end
 end
