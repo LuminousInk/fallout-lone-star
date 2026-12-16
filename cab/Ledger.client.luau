@@ -3,7 +3,8 @@ local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui
 local input = game:GetService("UserInputService")
 local metrics = game:GetService("TextService")
 local selection = game:GetService("GuiService")
-local event = game:GetService("ReplicatedStorage"):WaitForChild("CampLedger", 90)
+local storage = game:GetService("ReplicatedStorage")
+local event = storage:WaitForChild("CampLedger", 90)
 if not event then
 	warn("CampLedger unavailable")
 	return
@@ -984,6 +985,58 @@ end, {
 	},
 })
 
+-- Optional destinations sit below all camp controls. Previewing a find
+-- never changes a running route or claims a shared crate.
+local finds = {
+	{ "copper_adit", "Copper Breaks Adit" },
+	{ "palo_pinto_ranch", "Palo Pinto Ranch" },
+	{ "brazos_diner", "Starlight Diner" },
+	{ "phantom_diversion", "Phantom Wash Bypass" },
+	{ "caliche_salvage", "Caliche Wrecker Yard" },
+}
+local choice = 1
+local function findRoute()
+	local map = playerGui:FindFirstChild("CountyMap")
+	return map and map:FindFirstChild("FindRoute")
+end
+local function findDetail()
+	local id = finds[choice][1]
+	local survey = storage:FindFirstChild("CountySurvey")
+	if survey and survey:GetAttribute("Spent_" .. id) then
+		local deadline = survey:GetAttribute("Restock_" .. id)
+		local left = if deadline then math.ceil(deadline - workspace:GetServerTimeNow()) else 0
+		return if left > 0 then string.format("Empty   /   Restock %d:%02d", math.floor(left / 60), left % 60) else "Empty"
+	end
+	return event:GetAttribute("find_" .. id) or "Checking salvage…"
+end
+local function nextFind()
+	choice = choice % #finds + 1
+end
+local function markFind()
+	local route = findRoute()
+	if route then
+		route:Fire(finds[choice][1])
+		setOpen(false)
+	end
+end
+local shownFind, routeReady
+row(1, function()
+	return string.format("Salvage %d/%d   /   %s", choice, #finds, finds[choice][2])
+end, function()
+	shownFind = findDetail()
+	routeReady = findRoute() ~= nil
+	return shownFind
+end, {
+	{ function()
+		return nextFind
+	end, nil, "Next stop" },
+	{ function()
+		return if findRoute() then markFind else nil
+	end, nil, function()
+		return if routeReady then "Salvage GPS" else "GPS loading"
+	end },
+})
+
 local loopEffects = {
 	"Freight lane · Automated caravans drive 20% faster. Dust delays stay the same.",
 	"Race circuit · +10% top speed for player drivers with any kit or stock vehicle.",
@@ -1689,5 +1742,8 @@ listen(event.AttributeChanged, function()
 end)
 while gui.Parent do
 	syncVisibility()
+	if panel.Visible and current == 1 and (shownFind ~= findDetail() or routeReady ~= (findRoute() ~= nil)) then
+		refresh()
+	end
 	task.wait(0.2)
 end

@@ -96,6 +96,10 @@ first.trigger("guest", first)
 assert(state.scrap == 0 and #pending == 1, "duplicate claim")
 table.remove(pending)()
 assert(spent == false and not deadline and first.Enabled and other.Enabled, "reset")
+state.scrap = 999996
+first.trigger("guest", first)
+assert(state.scrap == 999996 and not spent and #pending == 0 and other.Enabled, "partial scrap consumed the cache")
+state.scrap = 0
 first.trigger("guest", first)
 assert(state.scrap == 4 and town.reserve == 6 and not other.Enabled, "default payout")
 reward(box, "Rust-Maw Mill")

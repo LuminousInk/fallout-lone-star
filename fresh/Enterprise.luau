@@ -250,47 +250,77 @@ return function(pacts)
 		return 0
 	end
 
-	function E.recoverFind(t, state, id)
+	-- Preview and collection share the same capacity and equipment checks.
+	E.findIds = { "copper_adit", "palo_pinto_ranch", "brazos_diner", "phantom_diversion", "caliche_salvage" }
+	local function alternate(t, state, id)
 		if id == "copper_adit" then
 			if t.ore >= 999 then
-				return false, "Ore storage full"
+				return nil, "Ore storage full"
 			end
-			t.ore += 1
-			return true, "+1 ore"
+			return 1, "1 ore"
 		elseif id == "palo_pinto_ranch" then
 			if E.locker(t) == 0 then
-				return false, "Build a reserve locker first"
+				return nil, "Build a reserve locker first"
 			elseif t.reserve + 6 > 30 then
-				return false, "Need room for 6 reserve scrap"
+				return nil, "Need room for 6 reserve scrap"
 			end
-			t.reserve += 6
-			return true, "+6 reserve scrap"
+			return 6, "6 reserve scrap"
 		elseif id == "brazos_diner" then
 			if t.injured == 0 or t.recovery <= 0 then
-				return false, "No settlers recovering"
+				return nil, "No settlers recovering"
 			end
 			local seconds = math.min(30, t.recovery)
-			t.recovery -= seconds
+			return seconds, seconds .. "s care"
+		elseif id == "phantom_diversion" then
+			if t.ammo + 6 > 999 then
+				return nil, "Need room for 6 ammo"
+			end
+			return 6, "6 ammo"
+		elseif id == "caliche_salvage" then
+			if t.engine ~= 2 then
+				return nil, "Install the hauler kit first"
+			elseif state.scrap + 7 > 999999 then
+				return nil, "Need room for 7 camp scrap"
+			end
+			return 7, "7 camp scrap"
+		end
+		return nil, "Unknown find"
+	end
+	function E.findQuote(t, state, id)
+		local amount, label = alternate(t, state, id)
+		if state.scrap > 999995 then
+			return if amount then label .. " / Need room for 4 scrap" else "Need room for 4 scrap / " .. label, label
+		end
+		return (if amount then "4 scrap or " else "4 scrap / ") .. label, label
+	end
+	function E.recoverFind(t, state, id, scrap)
+		if scrap and table.find(E.findIds, id) then
+			if state.scrap > 999995 then
+				return false, "Need room for 4 camp scrap"
+			end
+			state.scrap += 4
+			return true, "+4 camp scrap"
+		end
+		local amount, label = alternate(t, state, id)
+		if not amount then
+			return false, label
+		end
+		if id == "copper_adit" then
+			t.ore += amount
+		elseif id == "palo_pinto_ranch" then
+			t.reserve += amount
+		elseif id == "brazos_diner" then
+			t.recovery -= amount
 			if t.recovery == 0 then
 				t.injured = 0
 			end
-			return true, "Recovery shortened by " .. seconds .. "s"
+			return true, "Recovery shortened by " .. amount .. "s"
 		elseif id == "phantom_diversion" then
-			if t.ammo + 6 > 999 then
-				return false, "Need room for 6 ammo"
-			end
-			t.ammo += 6
-			return true, "+6 ammo"
+			t.ammo += amount
 		elseif id == "caliche_salvage" then
-			if t.engine ~= 2 then
-				return false, "Install the hauler kit first"
-			elseif state.scrap + 7 > 999999 then
-				return false, "Need room for 7 camp scrap"
-			end
-			state.scrap += 7
-			return true, "+7 camp scrap"
+			state.scrap += amount
 		end
-		return false, "Unknown find"
+		return true, "+" .. label
 	end
 
 	function E.destination(t, action, index)

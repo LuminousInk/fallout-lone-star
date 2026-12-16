@@ -96,6 +96,9 @@ local services = {
 		end,
 	} },
 	ReplicatedStorage = {
+		FindFirstChild = function(self, key)
+			return self[key]
+		end,
 		WaitForChild = function()
 			return event
 		end,
@@ -118,6 +121,10 @@ env.task = {
 	end,
 	wait = coroutine.yield,
 }
+local clock = 80
+env.workspace = { GetServerTimeNow = function()
+	return clock
+end }
 local client = coroutine.create(luau.load(fs.readFile("cab/Ledger.client.luau"), { environment = env }))
 local function tick()
 	local ok, err = coroutine.resume(client)
@@ -998,6 +1005,45 @@ do
 	find("Nearest").Activated.fire()
 	local reset = actions[before + 4]
 	assert(reset and reset[1] == "watchLane" and reset[2] == 0 and reset[3] == 19, "wrong priority reset")
+end
+do
+	local count = #actions
+	find("GPS loading").Activated.fire()
+	assert(panel.Visible and contains("Checking salvage"), "unavailable route closed desk")
+	local destination
+	playerGui.CountyMap = {
+		FindFirstChild = function(_, key)
+			if key == "FindRoute" then
+				return { Fire = function(_, id)
+					destination = id
+				end }
+			end
+			return nil
+		end,
+	}
+	local survey = { Spent_brazos_diner = true, Restock_brazos_diner = 145 }
+	function survey:GetAttribute(name)
+		return self[name]
+	end
+	services.ReplicatedStorage.CountySurvey = survey
+	update({ find_copper_adit = "4 scrap or 1 ore", find_brazos_diner = "4 scrap or 16s care" })
+	find("4 scrap or 1 ore")
+	for _, site in { "Palo Pinto Ranch", "Starlight Diner", "Phantom Wash Bypass", "Caliche Wrecker Yard", "Copper Breaks Adit" } do
+		find("Next stop").Activated.fire()
+		assert(contains(site) and not destination and panel.Visible, "preview changed GPS")
+		if site == "Starlight Diner" then
+			find("Empty   /   Restock 1:05")
+			clock = 146
+			tick()
+			find("Empty")
+			survey.Spent_brazos_diner = false
+			tick()
+			find("4 scrap or 16s care")
+		end
+	end
+	find("Salvage GPS").Activated.fire()
+	assert(destination == "copper_adit" and not panel.Visible and #actions == count, "wrong salvage navigation")
+	playerGui.CountyMap = nil
 end
 gui.Destroying.fire()
 gui.Parent = nil

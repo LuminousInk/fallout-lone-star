@@ -481,7 +481,8 @@ local function pin(site, i, live, fieldPin)
 			local state = if point then (if depleted then "Empty" else "Ready") else nil
 			-- Share the counter quote row on both the map and the travel guide.
 			if destinations.selected == site and site.find then
-				local detail = site.find
+				local ledger = storage:FindFirstChild("CampLedger")
+				local detail = (ledger and ledger:GetAttribute("find_" .. site.id)) or site.find
 				if depleted then
 					local deadline = survey:GetAttribute("Restock_" .. site.id)
 					local left = if deadline then math.ceil(deadline - workspace:GetServerTimeNow()) else 0
@@ -541,6 +542,22 @@ if data.wilderness and #data.wilderness > 0 then
 		end
 	end)
 end
+-- Reuse the live pin so streaming and shared cooldowns keep updating GPS.
+local findRoute = Instance.new("BindableEvent")
+findRoute.Name = "FindRoute"
+findRoute.Event:Connect(function(id)
+	for site in caches do
+		if site.find and site.id == id then
+			destinations.selected = site
+			panel.Visible = false
+			toggle.Visible = true
+			refreshCaches()
+			return
+		end
+	end
+end)
+findRoute.Parent = gui
+
 -- Use the existing title space, even on the wilderness layer. Keep the
 -- governor button independent and remember the crew's last interrupted job.
 local camp = workspace:WaitForChild("Strawn")

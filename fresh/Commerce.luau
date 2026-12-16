@@ -430,6 +430,30 @@ return function(root, g, slots, state, prompt, update, roads)
 			set("stormMarker", if x and z then Vector3.new(x, hazardHub, z) else nil)
 		end
 	end
+	local finds = {}
+	local function refreshFind(id)
+		local quote, alternate = E.findQuote(town, state, id)
+		set("find_" .. id, quote)
+		local pair = finds[id]
+		if not pair then
+			return
+		end
+		if not pair.primary.Parent or not pair.other.Parent then
+			finds[id] = nil
+			return
+		end
+		local title = if state.scrap > 999995 then "Need room for 4 scrap" else pair.title
+		if pair.primary.ActionText ~= title then
+			pair.primary.ActionText = title
+		end
+		if pair.other.ActionText ~= alternate then
+			pair.other.ActionText = alternate
+		end
+	end
+	function api.bindFind(id, primary, other)
+		finds[id] = { primary = primary, other = other, title = primary.ActionText }
+		refreshFind(id)
+	end
 	local crewRevision = 0
 	local refreshCrew = true
 	local function crewChanged()
@@ -488,6 +512,9 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 		end
 		set("scrap", state.scrap)
+		for _, id in E.findIds do
+			refreshFind(id)
+		end
 		set("outputBonus", math.round(100 * bonus.production) - 100)
 		set("speedBonus", math.round(100 * bonus.speed) - 100)
 		set("saleBonus", math.round(100 * bonus.price) - 100)
@@ -695,8 +722,8 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.mine()
 		town.ore = math.min(999, town.ore + 1)
 	end
-	function api.recoverFind(player, id)
-		local ok, receipt = E.recoverFind(town, state, id)
+	function api.recoverFind(player, id, scrap)
+		local ok, receipt = E.recoverFind(town, state, id, scrap)
 		if ok then
 			update()
 			event:FireAllClients(receipt)

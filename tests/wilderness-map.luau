@@ -120,8 +120,8 @@ services.Players.LocalPlayer.Character = {
 	end,
 }
 local init = client:sub(1, assert(client:find("local coords =", 1, true)) - 1)
-local selected, refresh, panel, header, refreshCaches =
-	luau.load(init .. "return destinations, offerRoute, panel, priority, refreshCaches", { environment = env })()
+local selected, refresh, panel, header, refreshCaches, findRoute =
+	luau.load(init .. "return destinations, offerRoute, panel, priority, refreshCaches, findRoute", { environment = env })()
 local function get(title)
 	for _, widget in buttons do
 		if widget.Text == title then
@@ -200,6 +200,35 @@ print("PASS precise crate GPS, shared depletion, restock and stream fallback")
 layer.Activated.fire()
 assert(get("Boneyard").Visible and not get(pins[1].name).Visible, "Restore county labels")
 print("PASS wilderness layer, eight selectable labels and GPS from every road midpoint")
+
+do
+	local market = rb.Instance.new("RemoteEvent")
+	services.ReplicatedStorage.CampLedger = market
+	assert(findRoute.Name == "FindRoute" and findRoute.Parent, "missing Work route")
+	selected.selected = slots[1]
+	panel.Visible = true
+	findRoute.Event.fire("mill_road")
+	assert(panel.Visible and selected.selected == slots[1], "non-cache replaced route")
+	survey:SetAttribute("Loot_caliche_salvage", crate)
+	market:SetAttribute("find_caliche_salvage", "4 scrap / Hauler required")
+	findRoute.Event.fire("caliche_salvage")
+	assert(selected.selected == salvage and not panel.Visible, "Work route ignored")
+	assert(salvage.x == crate.X and salvage.z == crate.Z, "Work route missed crate")
+	assert(salvage.quote == "4 scrap / Hauler required", "missing blocked quote")
+	market:SetAttribute("find_caliche_salvage", "4 or 7 scrap")
+	survey:SetAttribute("Spent_caliche_salvage", true)
+	survey:SetAttribute("Restock_caliche_salvage", serverTime + 14)
+	refreshCaches()
+	assert(salvage.quote == "4 or 7 scrap / Restock 0:14", "stale kit or missing countdown")
+	survey:SetAttribute("Spent_caliche_salvage", false)
+	survey:SetAttribute("Loot_caliche_salvage", nil)
+	refreshCaches()
+	assert(salvage.quote == "4 or 7 scrap" and salvage.x == 1184, "restock or stream fallback failed")
+	services.ReplicatedStorage.CampLedger = nil
+	refreshCaches()
+	assert(salvage.quote == salvage.find, "ledger removal left stale quote")
+	print("PASS Work route, live equipment check, depleted cache and ready quote")
+end
 
 -- A late joiner has no previous local selection. The district models don't
 -- have to be present. Use the real survey button on both map layers.

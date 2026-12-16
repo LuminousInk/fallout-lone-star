@@ -244,6 +244,13 @@ loadCode(host, legacy)
 save.use(host)
 assert(host.code == legacy and Round.save(state) == legacy, "legacy camp did not round-trip")
 
+local diner, ranch = { Parent = root }, { Parent = root }
+local primary = { Parent = root, ActionText = "Counter fittings / 4 scrap" }
+ledger.bindFind("brazos_diner", primary, diner)
+ledger.bindFind("palo_pinto_ranch", { Parent = root, ActionText = "Fence wire" }, ranch)
+assert(diner.ActionText == "No settlers recovering" and attrs.find_brazos_diner == "4 scrap / " .. diner.ActionText, "idle care quote")
+assert(ranch.ActionText == "Build a reserve locker first", "ranch without locker")
+assert(attrs.find_copper_adit == "4 scrap or 1 ore" and attrs.find_phantom_diversion == "4 scrap or 6 ammo", "missing alternate quote")
 local function verify(code)
 	assert(code:match("^STR2%-") and #code > 40 and code == ledger.codec.save(state), "incomplete checkpoint")
 	local saved = assert(ledger.codec.load(code), "invalid snapshot")
@@ -729,6 +736,7 @@ do
 	event.FireClient = function(_, _, _, visible, index)
 		page = visible and index
 	end
+	assert(diner.ActionText == "30s care" and attrs.find_brazos_diner == "4 scrap or 30s care", "care quote after injury")
 	local first = recoveryKey
 	first.use(follower)
 	assert(page == 1 and attrs.medkits == 2, "treatment prompt spent kit or missed Work")
@@ -743,6 +751,7 @@ do
 	request(follower, "recoverTo", 1, attrs.crewRevision)
 	request(partner, "recoverTo", 2, attrs.crewRevision)
 	assert(attrs.injured == 0 and attrs.medkits == 1 and attrs.recovery == 0, "double treatment")
+	assert(diner.ActionText == "No settlers recovering", "obsolete care prompt")
 	assert(attrs.workers == 1 and attrs.militia == 1 and returnWalks == 1, "extra worker or walk")
 	advance(1)
 	local beforeRestore = transferResets
@@ -812,6 +821,7 @@ assert(attrs.medkits == 0 and attrs.caps == 36, "garage granted desk authority")
 local singlePrice = attrs.manual1_1
 advance(1)
 request(follower, "fitKit", 2, 0, 24)
+assert(attrs.find_caliche_salvage == "4 scrap or 7 camp scrap", "missing hauler quote")
 assert(attrs.engine == 2 and attrs.caps == 12 and garageKey.ObjectText == "Maintenance / Hauler", "garage purchase")
 assert(attrs.manual1_1 == singlePrice * 2, "cached price")
 request(partner, "fitKit", 3, 0, 24)
@@ -923,6 +933,7 @@ advance(1)
 request(follower, "deposit")
 request(partner, "deposit")
 assert(state.scrap == 5 and attrs.reserve == 10, "shared reserve")
+assert(ranch.ActionText == "6 reserve scrap" and attrs.find_palo_pinto_ranch == "4 scrap or 6 reserve scrap", "locker quote")
 advance(1)
 request(follower, "moveSite", 13 * 16 + 12)
 assert(attrs.locker == 12 and attrs.reserve == 10 and not attrs.occupied13 and attrs.occupied12, "locker move")

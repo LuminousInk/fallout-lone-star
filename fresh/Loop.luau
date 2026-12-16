@@ -417,8 +417,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		local mine = not location or location == "Copper Breaks" or location == "Rust-Maw Mill"
 		local keys = if id and alternative and commerce and commerce.recoverFind then {} else nil
 		local function collect(amount, player, key)
-			if keys and key == keys[2] then
-				return commerce.recoverFind(player, id)
+			if keys then
+				return commerce.recoverFind(player, id, key == keys[1])
 			end
 			if mine and commerce then
 				commerce.mine()
@@ -439,6 +439,9 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			other.KeyboardKeyCode = Enum.KeyCode.F
 			other.GamepadKeyCode = Enum.KeyCode.ButtonB
 			other.UIOffset = Vector2.new(0, -86)
+			if commerce.bindFind then
+				commerce.bindFind(id, primary, other)
+			end
 		end
 	end, function(zone, site, survey)
 		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey, commerce)

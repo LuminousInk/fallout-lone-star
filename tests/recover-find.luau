@@ -26,6 +26,8 @@ check("brazos_diner", false)
 t.injured, t.recovery = 2, 42
 check("brazos_diner", true)
 assert(t.recovery == 12 and t.injured == 2, "active recovery")
+local quote, prompt = E.findQuote(t, state, "brazos_diner")
+assert(quote == "4 scrap or 12s care" and prompt == "12s care", "overstated care")
 check("brazos_diner", true)
 assert(t.recovery == 0 and t.injured == 0, "completed recovery")
 
@@ -49,4 +51,12 @@ state.scrap = 999992
 check("caliche_salvage", true)
 assert(state.scrap == 999999, "scrap cap")
 check("unknown", false)
+for _, id in E.findIds do
+	state.scrap = 999996
+	local full = E.findQuote(t, state, id)
+	assert(full:find("Need room for 4 scrap", 1, true), "unavailable primary " .. id)
+	assert(not E.recoverFind(t, state, id, true) and state.scrap == 999996, "partial payout " .. id)
+	state.scrap = 999995
+	assert(E.recoverFind(t, state, id, true) and state.scrap == 999999, "exact payout " .. id)
+end
 print("PASS recover-find / five payouts, capacity and prerequisites")
