@@ -116,7 +116,7 @@ end
 function Porter.place(p, part, frame)
 	part:PivotTo(p.cf)
 	if p.box then
-		p.box.CFrame = p.cf * grips[frame]
+		p.box.CFrame = p.cf * (p.grip or grips[frame])
 		p.box.Parent = part
 	end
 end

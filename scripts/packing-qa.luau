@@ -46,7 +46,7 @@ local monitor = game:GetService("RunService").PostSimulation:Connect(function()
 	local part = box.Parent
 	local pivot = part:GetPivot()
 	local grip = pivot:PointToObjectSpace(box.Position)
-	if math.abs(grip.X) > 0.23 or grip.Y < 2.35 or grip.Y > 2.81 or math.abs(grip.Z - 1.5) > 0.1 then
+	if (grip - Vector3.new(0, 3.414, 1.138)).Magnitude > 0.02 then
 		channel:FireServer("error", "Parcel outside baked carry grips " .. tostring(grip))
 		return
 	end

@@ -40,11 +40,15 @@ end
 
 local function load(r, record, name)
 	local ok = pcall(function()
-		local data = require(script.Parent[name])
+		local textured = name == "WorkerMale" and r.model:GetAttribute("Aisle1") ~= nil
+		local data = require(script.Parent[if textured then "PorterStock" else name])
 		if r.display ~= record then
 			return
 		end
-		if record.greets then
+		if textured then
+			record.mesh = require(script.Parent.WorkshopMesh)(data, true)
+			record.textured = true
+		elseif record.greets then
 			record.mesh = require(script.Parent.WorkshopMesh)(data)
 		else
 			record.mesh = build(data, if r.drone then 1.8 else nil)
@@ -173,6 +177,9 @@ function display.update(r, distance, clock)
 		end
 		if stop and not record.porter and (r.root.CFrame.Position - (r.home * r.rest).Position).Magnitude < 0.1 then
 			record.porter = Porter.new(r.model, r.home, clock)
+			if record.porter and record.textured then
+				record.porter.grip = CFrame.new(0, 3.414, 1.138)
+			end
 			record.epoch = epoch
 		end
 		if record.porter then
@@ -195,6 +202,10 @@ function display.update(r, distance, clock)
 	end
 	if record.porter and (clip == 4 or clip == 2) then
 		elapsed = record.porter.distance / 7
+	end
+	if record.textured and (clip == 2 or clip == 4) then
+		-- Source walk travels 1.213 m in 1.2 s at 2.995 studs per metre.
+		elapsed = (if record.porter then record.porter.distance else r.walked or 0) * 1.2 / 3.633
 	end
 	if clip == 3 and not r.drone then
 		-- Pause between loads, staggering the press crew.

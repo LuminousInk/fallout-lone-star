@@ -25,7 +25,7 @@ local function pixels(raw, offset)
 	return data
 end
 
-return function(vendor)
+return function(vendor, porter)
 	local raw
 	if vendor then
 		local packed = decode(vendor)
@@ -45,6 +45,9 @@ return function(vendor)
 	local stride = nv * 6
 	local waveStart = clipStart + frames * stride
 	local imageStart = waveStart + waveCount * stride
+	if porter then
+		assert(waveCount == 3 * frames, "Expected walk, work and carry")
+	end
 	assert(waveMS > 0 and waveCount >= 2, "Invalid workshop wave")
 	assert(
 		nv >= 3 and nv <= 60000 and nf > 0 and nf <= 20000 and ms > 0 and buffer.len(raw) > imageStart,
@@ -53,7 +56,7 @@ return function(vendor)
 
 	local mesh, template, image
 	local vertices = table.create(nv)
-	local lastTime, lastGreeting = 0, nil
+	local lastTime, lastGreeting, lastClip = 0, nil, 1
 	local duration = (waveCount - 1) * waveMS / 1000
 	local fade = math.min(0.35, duration * 0.5)
 	local actor = { greetingSeconds = duration }
@@ -134,19 +137,28 @@ return function(vendor)
 		if not mesh then
 			return false
 		end
-		local time = (elapsed * 1000 / ms) % frames
+		local clip = 1
+		if porter then
+			clip, elapsed, greetingElapsed = elapsed, greetingElapsed, nil
+			-- Bound vertex updates on the textured rig. Feet still move every tick.
+			elapsed = math.floor(elapsed * 24) / 24
+		end
+		local period = if clip == 1 then ms else waveMS
+		local time = (elapsed * 1000 / period) % frames
 		local greeting = if greetingElapsed
 				and greetingElapsed > 0
 				and greetingElapsed < duration
 			then greetingElapsed
 			else nil
-		if time == lastTime and greeting == lastGreeting then
+		if clip == lastClip and time == lastTime and greeting == lastGreeting then
 			return false
 		end
 		-- Idle keeps its phase underneath the one-shot pose, including its loop seam.
 		local frame = math.floor(time)
-		local offset = clipStart + frame * stride
-		local nextOffset = clipStart + (frame + 1) % frames * stride
+		lastClip = clip
+		local base = clipStart + (clip - 1) * frames * stride
+		local offset = base + frame * stride
+		local nextOffset = base + (frame + 1) % frames * stride
 		local fraction = time - frame
 		local weight, waveOffset, waveFraction = 0, 0, 0
 		if greeting then

@@ -29,6 +29,7 @@ cloth_tint = {
     "Chef_Female_01": (.95, .88, .75),
     "Pilot_Male_01": (.89, .86, .78),
     "Gardener_Male_01": (.96, .84, .68),
+    "Construction_Male_07": (.84, .78, .71),
 }
 roster = list(cloth_tint)
 vendor = sys.argv[-1] if "--vendor" in sys.argv else None

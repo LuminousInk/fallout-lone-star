@@ -1,5 +1,6 @@
 """UV rectangles shared by the Blender sampler and the texture packer."""
 PROFESSIONS = {
+    "Construction_Male_07": ("luca_smart", "PorterStock"),
     "Pilot_Male_01": ("luca_smart", "DispatcherStock"),
     "Gardener_Male_01": ("luca_smart", "ClerkStock"),
     "Chef_Female_01": ("mia_smart", "ChefStock"),

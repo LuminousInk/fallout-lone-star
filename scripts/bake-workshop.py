@@ -32,6 +32,10 @@ if vendor in PROFESSIONS:
     joints = {b.name: rig.matrix_world @ b.head_local for b in rig.data.bones}
     names = {}
     for bone in original.data.bones:
+        if bone.name == "neutral_bone":
+            assert not any(obj.vertex_groups[g.group].name == bone.name and g.weight > 0
+                           for obj in meshes for v in obj.data.vertices for g in v.groups)
+            continue
         pos = original.matrix_world @ bone.head_local
         distance, name = min(((pos - head).length, k) for k, head in joints.items())
         assert distance < .0001 and name not in names.values(), bone.name
@@ -39,7 +43,7 @@ if vendor in PROFESSIONS:
     assert len(names) == len(joints) == 80
     for obj in meshes:
         for group in obj.vertex_groups:
-            group.name = names[group.name]
+            group.name = names.get(group.name, group.name)
         modifier, = [m for m in obj.modifiers if m.type == 'ARMATURE']
         modifier.object = rig
     print("Matched 80 joints for", vendor)
@@ -65,7 +69,12 @@ for i, obj in enumerate(meshes):
             face.append(indices.setdefault(key, len(indices)))
         assert len(set(face)) == 3
         faces.append(face)
-def sample(clip, steps, loop):
+
+porter = vendor == "Construction_Male_07"
+if porter:
+    from porter_pose import pose
+
+def sample(clip, steps, loop, role=None):
     action = bpy.data.actions[clip]
     rig.animation_data.action = action
     rig.animation_data.action_slot = action.slots[0]
@@ -77,14 +86,20 @@ def sample(clip, steps, loop):
     for frame in range(steps if loop else steps + 1):
         t = start + frame*(end-start)/steps
         scene.frame_set(math.floor(t), subframe=t%1)
+        if role:
+            pose(rig, role, frame / steps)
         graph = bpy.context.evaluated_depsgraph_get()
         objects = [o.evaluated_get(graph) for o in meshes]
         pts = np.array([objects[i].matrix_world @ objects[i].data.vertices[j].co for i,j,_,_ in indices])
+        if porter and clip == "Walk":
+            pts[:,1] -= 1.213 * (1 - frame / steps)
         frames.append(pts[:,[0,2,1]] * [1,1,-1])
     frames = np.array(frames)
     # Anchor each clip on its first stance, preserving authored weight shifts.
     feet = frames[0,frames[0,:,1] < frames[0,:,1].min()+.04]
     center = (feet.min(0)+feet.max(0))/2
+    if porter:
+        center[:] = 0
     frames -= center
     frames[:,:,1] -= frames[:,:,1].min(axis=1,keepdims=True)
     print(clip, "samples",len(frames),"ms",period,"feet spread",np.round(np.ptp(feet,axis=0),3))
@@ -92,7 +107,14 @@ def sample(clip, steps, loop):
 
 
 idle, ms = sample("Idle", 10, True)
-wave, wave_ms = sample("Talk", 12, False) if vendor else sample("Wave", 28, False)
+if porter:
+    walk, wave_ms = sample("Walk", 10, True)
+    sort, _ = sample("Idle", 10, True, "sort")
+    carry, _ = sample("Walk", 10, True, "carry")
+    wave = np.concatenate((walk, sort, carry))
+    print("crate center", np.round(np.array([0,1.14,.38])*5.5/np.ptp(idle[0,:,1]), 3))
+else:
+    wave, wave_ms = sample("Talk", 12, False) if vendor else sample("Wave", 28, False)
 scale = 10000/np.ptp(idle[0,:,1])
 poses = np.rint(np.concatenate((idle,wave))*scale)
 assert np.isfinite(poses).all() and np.abs(poses).max() < 32768
