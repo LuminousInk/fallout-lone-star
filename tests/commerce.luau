@@ -279,15 +279,29 @@ assert(unit.hp == 1, "watch cooldown")
 ledger.watch({ [bot] = unit }, 10, down)
 assert(kills == 1 and unit.hp == 0 and attributes.stops == 1, "watch resolution")
 state.remaining = 0
+local previousClient, previousCrew = event.FireClient, event.FireAllClients
+local requirement, ballotNotice
+event.FireClient = function(_, recipient, message)
+	if recipient == a then
+		requirement = message
+	end
+end
 send(a, "propose", 6)
 assert(attributes.ballot == 0, "premature ballot")
+event.FireClient = previousClient
+assert(requirement == "Reach day 3, earn 7 XP and clear the district", "wrong pact requirement")
 for wave = 1, 3 do
 	state.wave = wave
 	ledger.won()
 end
 send(a, "propose", 1)
 assert(attributes.ballot == 0, "Uncleared faction proposed")
+event.FireAllClients = function(_, message)
+	ballotNotice = message
+end
 send(a, "propose", 6)
+event.FireAllClients = previousCrew
+assert(ballotNotice:find("Desk / Allies within 60s", 1, true), "missing cross-device voting directions")
 assert(attributes.ballotSeconds == 60, "missing vote timer")
 send(a, "vote", 6)
 assert(attributes.ballotSeconds == 59, "duplicate vote extended ballot")

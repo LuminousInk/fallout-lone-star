@@ -1320,11 +1320,11 @@ return function(root, g, slots, state, prompt, update, roads)
 					return
 				end
 				if day() < 3 or town.xp < 7 or not bit32.btest(town.cleared, 2 ^ (index - 1)) then
-					tell("Reach day 3, train to 10 and clear the district")
+					tell("Reach day 3, earn 7 XP and clear the district")
 					return
 				end
 				choice, expires, proposer = index, now + 60, player
-				event:FireAllClients("Vote at T  /  " .. Pacts.list[index].name)
+				event:FireAllClients("Vote in Desk / Allies within 60s  /  " .. Pacts.list[index].name)
 			elseif index ~= choice or now >= expires then
 				return
 			end
