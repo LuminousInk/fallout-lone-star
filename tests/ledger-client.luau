@@ -1229,6 +1229,15 @@ do
 	assert(services.GuiService.SelectedObject.Text:find("Refine"), "missing controller focus on refine")
 	update({ shift = 8, shiftShort = 1 })
 	find("Cover shift").Activated.fire()
+	assert(services.GuiService.SelectedObject.AutoButtonColor and services.GuiService.SelectedObject.Text:find("Militia"),
+		"shortcut focused an unavailable free hand")
+	update({ population = 4 })
+	find("Cover shift").Activated.fire()
+	assert(services.GuiService.SelectedObject.Text:lower():find("free hand") and #actions == before, "shortcut lost free worker")
+	update({ population = 3, militia = 0, injured = 1 })
+	find("Cover shift").Activated.fire()
+	assert(services.GuiService.SelectedObject.Text:find("Drivers") and #actions == before, "shortcut lost driver")
+	update({ militia = 1, injured = 0 })
 	local navigated = 0
 	playerGui.CountyMap = { FindFirstChild = function(_, key)
 		if key == "FirstMarketRoute" then

@@ -516,6 +516,16 @@ local function unassigned()
 end
 local hubs = { "Last Exit Market", "Wattz Outlet", "Sinkhole", "Dead Letter Exchange" }
 local destinations = {}
+local function focusCover(controls)
+	-- A breach often leaves the first source (unassigned residents) empty.
+	for _, button in controls do
+		if button.AutoButtonColor then
+			selection.SelectedObject = button
+			return
+		end
+	end
+	selection.SelectedObject = tabs[1]
+end
 local function guidedRow(key, ...)
 	local frame, controls = row(...)
 	destinations[key] = { frame = frame, controls = controls }
@@ -640,6 +650,10 @@ do
 		showPage(page)
 		focusRow(pages[page], target.frame)
 		if input:GetLastInputType().Name:match("^Gamepad") then
+			if key == "cover" then
+				focusCover(target.controls)
+				return
+			end
 			local assign = (key == "workers" or key == "drivers") and unassigned() > 0
 			selection.SelectedObject = target.controls[if assign then 2 else 1]
 		end
@@ -2052,15 +2066,7 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 			local target = if shortStaffed() then destinations.cover else destinations.press
 			focusRow(pages[1], target.frame)
 			if input:GetLastInputType().Name:match("^Gamepad") then
-				selection.SelectedObject = tabs[1]
-				if shortStaffed() then
-					for i, source in cover do
-						if source[1]() then
-							selection.SelectedObject = target.controls[i]
-							break
-						end
-					end
-				end
+				focusCover(if shortStaffed() then target.controls else {})
 			end
 		elseif page == 1 and sponsor == "watch" then
 			local focus = if scoutRow.Visible then scoutRow else watchRow
