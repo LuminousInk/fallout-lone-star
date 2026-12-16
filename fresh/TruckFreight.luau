@@ -265,38 +265,76 @@ function Freight.stalls(root, slots, g, prompt, buy)
 	end
 end
 
--- Reuse the parked pickup, with cargo being unloaded beside its tailgate.
--- Parent the whole stop to the marker so day rollover also removes freight.
-local function unload(g, marker, x, z, nx, nz)
-	local tx, tz = x + nx * 10, z + nz * 10
-	local cx, cz = tx - nz * 12, tz + nx * 12
-	if not dry(g, tx, tz) or not dry(g, cx, cz) then
-		return false
-	end
-	for _, sign in { -1, 1 } do
-		if not dry(g, tx + sign * nz * 7, tz - sign * nx * 7) or not dry(g, tx + sign * nx * 4, tz + sign * nz * 4) then
-			return false
+-- Check the foot route and parallel pickup track without touching the heightfield.
+local function track(g, x, z, nx, nz, direction, length)
+	local dx, dz = direction * nz, -direction * nx
+	local sx, sz = x - dx * length, z - dz * length
+	local path = {}
+	for d = length, 0, -6 do
+		local px, pz = x - d * dx, z - d * dz
+		local tx, tz = px + nx * 10, pz + nz * 10
+		if not dry(g, px, pz) or not dry(g, tx, tz) then
+			return
+		end
+		if g.clearBypass then
+			local basis = g.clearBypass(tx, tz, dx, dz, px, pz)
+			if not basis then
+				return
+			end
+			table.insert(path, basis)
 		end
 	end
-	local yaw = math.deg(math.atan2(-nz, nx))
+	return { x = sx, z = sz, dx = dx, dz = dz, path = path, direction = direction, length = length }
+end
+
+local function unload(g, marker, x, z, nx, nz, route)
+	local tx, tz = x + nx * 10, z + nz * 10
+	-- Keep the crate beside the rear quarter, out of the driving line.
+	local cx, cz = tx - route.dx * 9 - nx * 7, tz - route.dz * 9 - nz * 7
+	if not dry(g, cx, cz) then
+		return false
+	end
+	local yaw = math.deg(math.atan2(-route.dx, -route.dz))
 	local truck = g.put(marker, "Pickup", tx, tz, yaw, 0.78, "scatter")
 	truck.Name = "Returning freight"
+	local path = route.path
+	if #path > 1 then
+		truck.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		local final = path[#path]
+		truck:PivotTo(final)
+		local floor = final:ToObjectSpace(truck.FloorPanel.CFrame)
+		truck:SetAttribute("BypassFloor", floor)
+		truck:SetAttribute("CaravanFrame", floor)
+		truck:SetAttribute("CaravanScale", 0.78)
+		truck:SetAttribute("CrewNames", "Freight driver")
+		truck:AddTag("StaffedCaravan")
+		for i, cf in path do
+			truck:SetAttribute("BypassPath" .. i, cf)
+		end
+		truck:SetAttribute("BypassCount", #path)
+		truck:SetAttribute("BypassSeconds", (#path - 1) * 0.48)
+		truck:SetAttribute("BypassStartAt", workspace:GetServerTimeNow())
+		truck:AddTag("BypassTraffic")
+	end
 	g.put(marker, "Crate", cx, cz, yaw + 12, 0.88, "scatter")
 	return true
 end
 
 function Freight.detour(root, slots, g, prompt)
 	local marker, currentHub, currentDay, repaired, unloaded, preferred
-	local markerX, markerZ
-	return function(hub, day, repair, clearedHub)
+	local markerX, markerZ, step, route
+	return function(hub, day, repair, clearedHub, advance)
 		local open = hub == 0 and (clearedHub or 0) > 0
 		local site = if open then clearedHub else hub
 		if marker and (site ~= currentHub or day ~= currentDay or repaired ~= open) then
 			marker:Destroy()
-			marker, unloaded, markerX, markerZ = nil, false, nil, nil
+			marker, unloaded, markerX, markerZ, step = nil, false, nil, nil, nil
+			if site ~= currentHub or day ~= currentDay or not open then
+				route = nil
+			end
 		end
 		if site == 0 or (marker and (not open or unloaded)) then
-			return markerX, markerZ
+			return markerX, markerZ, step
 		end
 		local x, z, radius = Freight.zone(slots, site)
 		local axis = shoulders[site]
@@ -305,29 +343,59 @@ function Freight.detour(root, slots, g, prompt)
 			local nx, nz = side * axis[1], side * axis[2]
 			local px, pz = x + nx * (radius - 3), z + nz * (radius - 3)
 			if marker then
-				unloaded = unload(g, marker, px, pz, nx, nz)
+				unloaded = unload(g, marker, px, pz, nx, nz, route)
 				return
 			end
 			if not dry(g, px, pz) then
+				route = nil
+				continue
+			end
+			-- Recheck before parking. Other streamed compounds may have arrived.
+			if open and route then
+				route = track(g, px, pz, nx, nz, route.direction, route.length)
+			end
+			for _, length in { 60, 48 } do
+				route = route or track(g, px, pz, nx, nz, 1, length) or track(g, px, pz, nx, nz, -1, length)
+				if route then
+					break
+				end
+			end
+			if not route then
 				continue
 			end
 			local box = g.put(root, "Mail", px, pz, side * 24, 1.6, "upright")
 			currentHub, currentDay, marker, repaired, preferred = site, day, box, open, side
 			if open then
 				box.Name = "Freight lane open"
-				unloaded = unload(g, box, px, pz, nx, nz)
+				unloaded = unload(g, box, px, pz, nx, nz, route)
 				return
 			end
 			box.Name = "Dust detour"
-			local key = prompt(box, "Storm marker", "Mark bypass / save 20s today", function()
-				if marker == box then
+			local meter = g.put(box, "Meter", route.x, route.z, side * 90, 1.5, "upright")
+			meter.Name = "Bypass signal"
+			local key, finish
+			key = prompt(box, "Storm marker", "Mark bypass / 1 of 2", function()
+				if marker ~= box or step ~= 1 then
+					return
+				end
+				step, markerX, markerZ = 2, route.x, route.z
+				key.Enabled, finish.Enabled = false, true
+				if advance then
+					advance(day)
+				end
+			end, 12)
+			finish = prompt(meter, "Bypass signal", "Repair / save 20s today", function()
+				if marker == box and step == 2 then
+					step = nil
+					finish.Enabled = false
 					repair(hub, day)
 				end
-			end, 14)
-			key.HoldDuration = 1.8
-			key.RequiresLineOfSight = true
-			markerX, markerZ = px, pz
-			return px, pz
+			end, 10)
+			key.HoldDuration, finish.HoldDuration = 0.6, 1.8
+			key.RequiresLineOfSight, finish.RequiresLineOfSight = true, true
+			finish.Enabled = false
+			step, markerX, markerZ = 1, px, pz
+			return px, pz, step
 		end
 	end
 end

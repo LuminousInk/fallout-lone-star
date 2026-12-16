@@ -421,12 +421,17 @@ return function(root, g, slots, state, prompt, update, roads)
 		-- A crew on site can mark a safe lane until the next weather change.
 		-- Do not rewrite a manifest that has already left camp.
 		town.detourDay = when
+		event:FireAllClients("Freight lane open / New caravans save 20s today")
 		lastPricing = nil
 		api.sync()
 	end
 	local function refreshMarker(today)
 		if detour then
-			local x, z = detour(hazardHub, today, repair, clearedHub)
+			local x, z, step = detour(hazardHub, today, repair, clearedHub, refreshMarker)
+			if step == 2 and event:GetAttribute("stormStep") ~= 2 then
+				event:FireAllClients("Bypass marked / Repair the signal on the shoulder")
+			end
+			set("stormStep", step)
 			set("stormMarker", if x and z then Vector3.new(x, hazardHub, z) else nil)
 		end
 	end
@@ -759,6 +764,9 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.restored()
+		if detour then
+			detour(0, 0, repair, 0)
+		end
 		orderWatch(0)
 		refreshCrew = true
 		returningToPost, transferFrom = false, nil

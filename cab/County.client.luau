@@ -158,13 +158,17 @@ local function refreshFreight()
 			buyer = marker
 		end
 	end
-	if delivery and (hub ~= delivery.hub or truck ~= delivery.truck or not buyer) then
+	local day = storm and ledger:GetAttribute("day")
+	if delivery and (hub ~= delivery.hub or truck ~= delivery.truck or not buyer or delivery.day ~= day) then
 		if destinations.selected == delivery then
 			destinations.selected = nil
 		end
 		delivery = nil
 	end
-	if buyer and delivery and storm then
+	if buyer and delivery and storm and (delivery.x ~= buyer.X or delivery.z ~= buyer.Z) then
+		-- Move the same pin for everyone following the shared repair.
+		-- Invalidate the drawn road even if the local player stood still.
+		lastPin = nil
 		delivery.x, delivery.z = buyer.X, buyer.Z
 	end
 	if buyer and (storm or (truck and truck > 0)) and not delivery then
@@ -176,12 +180,20 @@ local function refreshFreight()
 			truck = truck,
 			hub = hub,
 			storm = storm,
+			day = day,
 			radius = if storm then 12 else ledger:GetAttribute("radius" .. hub) or 15,
 		}
 	end
 	freight.Visible = delivery ~= nil
 	if delivery then
-		freight.Text = (if storm then "BYPASS  /  " else "FREIGHT  /  ") .. string.upper(delivery.name)
+		local prefix = "FREIGHT  /  "
+		if storm then
+			local signal = ledger:GetAttribute("stormStep") == 2
+			prefix = if signal then "SIGNAL  /  " else "BYPASS  /  "
+			delivery.quote = if signal then "Repair the signal on foot / Save 20s today" else "Mark the bypass at the mailbox on foot"
+			delivery.tint = amber
+		end
+		freight.Text = prefix .. string.upper(delivery.name)
 	end
 end
 local legend = label(panel, 10, 564, 400, 30, "GOLD  Select stop    CYAN  Your route", paper, false)
@@ -272,9 +284,10 @@ local function refreshCaravan()
 	local hub = ledger and ledger:GetAttribute("dustHub")
 	if not wild and buyers[hub] then
 		local delay = ledger:GetAttribute("delay" .. hub) or 0
+		local taskText = if ledger:GetAttribute("stormStep") == 2 then "Fix signal" else "Mark bypass"
 		legend.Text = "DUST / "
 			.. buyers[hub]
-			.. (if delay > 0 then " / New caravan +" .. delay .. "s / Fix marker" else " / Escorted")
+			.. (if delay > 0 then " / New caravan +" .. delay .. "s / " .. taskText else " / Escorted")
 	else
 		legend.Text = if wild then "GOLD  Select    Final leg off road" else "GOLD  Select stop    CYAN  Your route"
 	end

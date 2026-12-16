@@ -464,4 +464,37 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 		end
 	end
 end
-return { put = put, sample = sample, required = required, dress = dress, bed = bed }
+-- Check a short shoulder section against the streamed terrain and solid props.
+local function clearBypass(x, z, dx, dz, walkX, walkZ)
+	local center, normal = sample(x, z)
+	local walk = sample(walkX, walkZ)
+	if not center or not walk or normal.Y < 0.9 then
+		return nil
+	end
+	local right = V(dx, 0, dz):Cross(normal).Unit
+	local cf = CFrame.fromMatrix(center, right, normal)
+	for _, side in { -3.1, 3.1 } do
+		for _, axle in { -6.4, 6.4 } do
+			local p = cf * V(side, 0, axle)
+			local contact, _, surface = sample(p.X, p.Z)
+			if not contact or surface == Enum.Material.Water or math.abs(contact.Y - p.Y) > 0.85 then
+				return nil
+			end
+		end
+	end
+	if workspace.GetPartBoundsInBox then
+		local function blocked(frame, size)
+			for _, part in workspace:GetPartBoundsInBox(frame, size) do
+				if part.Anchored and part.CanCollide then
+					return true
+				end
+			end
+			return false
+		end
+		if blocked(cf * F(0, 4, 0), V(8.5, 6.5, 21)) or blocked(F(walk + V(0, 3, 0)), V(4, 5, 6)) then
+			return nil
+		end
+	end
+	return cf
+end
+return { put = put, sample = sample, required = required, dress = dress, bed = bed, clearBypass = clearBypass }

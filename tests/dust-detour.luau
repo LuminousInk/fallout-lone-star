@@ -28,15 +28,19 @@ local g = {
 				table.clear(active)
 			end
 		else
-			assert(parent == active.Mail and mode == "scatter", "freight blocking lane or leaking")
+			assert(parent == active.Mail and (mode == "scatter" or kind == "Meter" and mode == "upright"), "freight blocking lane or leaking")
 		end
 		active[kind] = item
 		return item
 	end,
 }
-local press
-local function prompt(_, _, _, callback)
-	press = callback
+local press, finish
+local function prompt(model, _, _, callback)
+	if model == active.Mail then
+		press = callback
+	else
+		finish = callback
+	end
 	return {}
 end
 local refresh = Freight.detour({}, slots, g, prompt)
@@ -57,8 +61,14 @@ assert(active.Mail.x < 1665 and created == 1, "duplicate marker")
 assert(E.work(t, state, "dispatch", 1, { 2800 }), "dispatch blocked")
 local before = codec.save(state)
 local original = t.trip
+finish()
+assert(not t.detourDay, "signal skipped the survey")
 press()
 press()
+local x2, z2, step = refresh(1, 2, repair)
+assert(step == 2 and x2 == active.Meter.x and z2 == active.Meter.z and not t.detourDay, "missing second stage")
+finish()
+finish()
 assert(removed == 1 and t.trip == original and t.eta == original, "delivered early")
 local terms = E.terms(t, 1, 2)
 local _, trip = E.quote(t, 2800, false, 1, terms)
