@@ -156,6 +156,23 @@ show(1, 2)
 assert(cars[1]["Truck freight"] == cargo and #cargo:GetChildren() == 4, "Duplicate cargo")
 assert(cars[1]:GetAttribute("FreightHub") == 2, "Missing destination")
 local function checkBed(car)
+	local bed = car["Truck freight"]
+	local ties = bed:FindFirstChild("Tie downs", true)
+	if bed:FindFirstChild("Crate") then
+		assert(ties and #ties:GetChildren() == 6, "missing cargo restraints")
+		local layers = #bed:GetChildren() / 4
+		local top = 5.12 + bank.Crate:GetAttribute("Span").Y * 0.86 * layers
+		for _, band in ties:GetChildren() do
+			assert(band.Anchored and not band.CanCollide and not band.CanQuery and not band.CanTouch and not band.CastShadow, "ties interfere with driving")
+			local localY = car.WorldPivot:PointToObjectSpace(band.CFrame.Position).Y / car:GetScale()
+			local side = band.Size.Y > band.Size.X
+			local half = if side then band.Size.Y / (2 * car:GetScale()) else 0
+			assert(math.abs(localY + half - top) < .003, "tie separated from goods")
+			assert(not side or math.abs(localY - half - 5.12) < .003, "tie did not reach bed")
+		end
+	else
+		assert(not ties, "crate ties survived product swap")
+	end
 	for _, crate in car["Truck freight"]:GetChildren() do
 		local part = crate:FindFirstChildWhichIsA("BasePart")
 		assert(

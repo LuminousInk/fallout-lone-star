@@ -109,11 +109,37 @@ function Freight.loadBed(body, count, kind)
 		local source = if water then stock.StreetBarrel else stock.Crate
 		local size = if water then 0.92 else 0.86
 		local height = source:GetAttribute("Span").Y * size
-		local paint = if water then Color3.fromRGB(100, 177, 195) else nil
+		local paint = if water then Color3.fromRGB(100, 177, 195) else Color3.fromRGB(189, 143, 104)
 		for layer = 0, (if not water and count == 2 then 1 else 0) do
 			for _, x in { -1.65, 1.65 } do
 				for _, z in { 6, 9.3 } do
 					load(source, size, x, 5.12 + layer * height, z, paint)
+				end
+			end
+		end
+		if not water then
+			-- Two webbing runs cinch the rows to the bed. Keep them with the
+			-- cargo so a swap, sale or recall removes the entire load.
+			local straps = Instance.new("Folder")
+			straps.Name = "Tie downs"
+			straps.Parent = cargo.Crate
+			local rise = height * (if count == 2 then 2 else 1)
+			local edge = 1.65 + source:GetAttribute("Span").X * size / 2
+			local function web(offset, span)
+				local band = Instance.new("Part")
+				band.Name = "Webbing"
+				band.Anchored = true
+				band.CanCollide, band.CanQuery, band.CanTouch, band.CastShadow = false, false, false, false
+				band.Material = Enum.Material.Fabric
+				band.Color = Color3.fromRGB(174, 107, 44)
+				band.Size = span * scale
+				band.CFrame = bed * CFrame.new(offset * scale)
+				band.Parent = straps
+			end
+			for _, z in { 6, 9.3 } do
+				web(Vector3.new(0, 5.12 + rise, z), Vector3.new(2 * edge + 0.1, 0.1, 0.28))
+				for _, x in { -edge, edge } do
+					web(Vector3.new(x, 5.12 + rise / 2, z), Vector3.new(0.1, rise, 0.28))
 				end
 			end
 		end
