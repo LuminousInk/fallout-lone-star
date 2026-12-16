@@ -66,6 +66,7 @@ end
 local function visual()
 	return noop
 end
+local truckPoint, truckDriver, secondsLeft = rb.Vector3.new(26, 7, 12), "Ana", nil
 local bed, destination, product
 local buyLocal, stalls = nil, {}
 local blockedSite
@@ -100,6 +101,10 @@ local modules = {
 			return function(car, hub, _, kind)
 				bed, destination, product = car, hub, kind
 			end
+		end,
+		locate = function(_, _, truck)
+			assert(truck == bed and truck > 0, "tracking wrong pickup")
+			return truckPoint, truckDriver, secondsLeft
 		end,
 		near = function(p)
 			return p.car, p.zone
@@ -370,13 +375,28 @@ for _, truck in { false, true } do
 	assert(state.wave == 0, "former host restored a checkpoint")
 	host = nextHost
 	verify(reset)
+	local priorManifest
 	local function settle()
 		if truck then
 			assert(bed == 2 and destination == 1 and product == 3 and attrs.truck == 2 and attrs.eta == 0, "truck reset on restore")
 			host.zone = 1
-			request(host, "sell")
+			local manifest = attrs.manifestRevision
+			assert(attrs.loadedPoint == truckPoint and manifest ~= priorManifest, "stale tracking after restore")
+			request(host, "sell", nil, priorManifest)
 			advance(1)
-			request(host, "sell")
+			assert(attrs.truck == 2 and attrs.caps == balance, "stale or unquoted sale")
+			truckDriver, secondsLeft = nil, 57
+			advance(1)
+			assert(not attrs.loadedDriver and attrs.recallSeconds == 57, "driver departure")
+			truckPoint, truckDriver, secondsLeft = rb.Vector3.new(405, 3, -270), "Bea", nil
+			advance(1)
+			assert(attrs.loadedPoint == truckPoint and attrs.loadedDriver == "Bea" and not attrs.recallSeconds, "driver handoff")
+			assert(attrs.manifestRevision == manifest, "moving vehicle invalidated the load")
+			request(host, "sell", nil, manifest)
+			advance(1)
+			request(host, "sell", nil, manifest)
+			assert(not attrs.loadedPoint and not attrs.loadedDriver and not attrs.recallSeconds, "truck marker after sale")
+			priorManifest = manifest
 			assert(bed == 0 and destination == 0, "cargo left after payment")
 		else
 			assert(eta > 1 and position and attrs.caravan == position and attrs.eta == eta, "caravan not resumed")
@@ -1022,6 +1042,10 @@ request(partner, "fitKit", 3, 2, 6)
 assert(attrs.caps == 12 and attrs.engine == 2, "second player changed loaded kit")
 advance(1)
 request(follower, "cancel")
+assert(attrs.goods == 0 and attrs.freight == 1, "unquoted unload")
+advance(1)
+request(follower, "cancel", nil, attrs.manifestRevision)
+assert(not attrs.loadedPoint and not attrs.loadedDriver, "truck marker after cancellation")
 assert(attrs.goods == 2 and attrs.freight == 0, "unload lost inventory")
 advance(1)
 request(follower, "fitKit", 3, 2, 6)

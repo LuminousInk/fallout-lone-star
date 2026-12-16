@@ -5,8 +5,15 @@ local F, V = rb.CFrame, rb.Vector3.new
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
 local now = 1
 local env = table.clone(rb)
+local players = {}
+function players:GetPlayerFromCharacter(character)
+	return players[character]
+end
 env.game = {
 	GetService = function(_, name)
+		if name == "Players" then
+			return players
+		end
 		assert(name == "ServerStorage", "Unexpected service")
 		return { Salvage = bank }
 	end,
@@ -96,6 +103,41 @@ local function drive(seat)
 	seat.Occupant = h
 end
 drive(cars[1].Cab)
+do
+	local function locate(index)
+		return freight.locate(root, slots, index)
+	end
+	assert(not locate(0) and not locate(3) and not locate("1") and not locate(nil), "invalid pickup")
+	assert(not freight.locate(root, {}, 1), "missing yard")
+	local car, seat = cars[1], cars[1].Cab
+	local yard = car.Parent
+	car.Parent = nil
+	assert(not locate(1), "removed pickup")
+	car.Parent = yard
+	local character = rb.Instance.new("Model")
+	character.Parent, h.Parent = root, character
+	players[character] = { DisplayName = "First" }
+	local position, name, seconds = locate(1)
+	assert(position == car.WorldPivot.Position and name == "First" and not seconds, "first driver")
+	h.Health = 0
+	assert(select(2, locate(1)) == nil, "dead driver")
+	h.Health = 100
+	local second = rb.Instance.new("Model")
+	second.Parent = root
+	local replacement = rb.Instance.new("Humanoid")
+	replacement.Health, replacement.Parent, replacement.SeatPart = 100, second, seat
+	seat.Occupant = replacement
+	players[second] = { DisplayName = "Next" }
+	assert(select(2, locate(1)) == "Next", "driver handoff")
+	players[second] = nil
+	car:SetAttribute("RecallSeconds", 8)
+	position, name, seconds = locate(1)
+	assert(position == car.WorldPivot.Position and not name and seconds == 8, "driver left")
+	car:SetAttribute("RecallSeconds", "bad")
+	assert(select(3, locate(1)) == nil, "invalid recall time")
+	car:SetAttribute("RecallSeconds", nil)
+	drive(seat)
+end
 local index, hub = near()
 assert(index == 1 and hub == 0, "Starting pickup should be in Strawn")
 h.Health = 0
@@ -214,6 +256,7 @@ for id, center in centers do
 	assert(not near(), "Outside trade radius")
 	cars[1]:PivotTo(F.new(x, y, z))
 	moved[1]()
+	assert(freight.locate(root, slots, 1) == cars[1].WorldPivot.Position, "tracking while moving")
 	assert(not near(), "Truck still moving")
 	now += 1
 	local car, destination = near()
@@ -227,6 +270,8 @@ assert(not near(), "Perdido is not a hub")
 cars[2]:PivotTo(cars[1].WorldPivot)
 assert(near() == 2, "Perdido truck identity")
 show(2, 4)
+assert(select(2, freight.locate(root, slots, 2)) == "First", "Perdido driver")
+assert(select(2, freight.locate(root, slots, 1)) == nil, "old driver seat")
 assert(not cars[1]:FindFirstChild("Truck freight") and not cars[1]:GetAttribute("FreightHub"), "Stale Strawn cargo")
 checkBed(cars[2])
 doubleLoad(2, 4)

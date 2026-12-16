@@ -211,6 +211,23 @@ do
 	assert(#actions == 2, "escort display issued a request")
 	update({ eta = 0, trip = 0, truck = 2 })
 	assert(sell.Parent.Visible and not outbound.Parent.Visible, "manual manifest")
+	sell.Activated.fire()
+	assert(#actions == 2, "unknown load sent")
+	update({ manifestRevision = 33, loadedPoint = rb.Vector3.new(-38.3, 6, 10.8), recallSeconds = 32 })
+	assert(contains("Driver needed / Recall in 32s if clear\nPickup GPS [M] / E -38 N -11"), "stranded truck")
+	attrs.manifestRevision = 34
+	event.AttributeChanged.fire("manifestRevision")
+	unload.Activated.fire()
+	assert(#actions == 2, "stale unload")
+	update({ loadedDriver = "Bea", freightRevision = 9 })
+	assert(contains("Driver / Bea"), "replacement driver")
+	for _, button in { sell, unload } do
+		button.Activated.fire()
+		local sent = table.remove(actions)
+		assert(sent[1] == (if button == sell then "sell" else "cancel") and sent[3] == 34, "wrong load identity")
+	end
+	attrs.loadedDriver, attrs.recallSeconds, attrs.loadedPoint = nil, nil, nil
+	attrs.freightRevision = 8
 	update({ freight = 0, truck = 0, cargo = 0, payout = 0, eta = 114 })
 	assert(not sell.Parent.Visible and outbound.Parent.Visible, "stale manual controls")
 end

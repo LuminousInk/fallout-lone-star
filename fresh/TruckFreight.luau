@@ -21,8 +21,31 @@ end
 
 local function pickup(root, slots, index)
 	local slot = trucks[index]
-	local yard = slot and root:FindFirstChild(slots[slot].key)
+	local site = slot and slots and slots[slot]
+	local yard = site and site.key and root and root:FindFirstChild(site.key)
 	return yard and yard:FindFirstChild("Pickup")
+end
+
+-- A moving truck can be tracked even though it cannot trade until parked.
+function Freight.locate(root, slots, carIndex)
+	local body = pickup(root, slots, carIndex)
+	if not body or not body:IsA("Model") or body:GetAttribute("FreightCar") ~= carIndex then
+		return nil
+	end
+	local seat = body:FindFirstChild("Cab")
+	if not seat or not seat:IsA("VehicleSeat") then
+		return nil
+	end
+	local driver
+	local h = seat.Occupant
+	if h and h.Health > 0 and h.SeatPart == seat and h.Parent and h.Parent.Parent then
+		local player = game:GetService("Players"):GetPlayerFromCharacter(h.Parent)
+		if player then
+			driver = player.DisplayName
+		end
+	end
+	local seconds = body:GetAttribute("RecallSeconds")
+	return body:GetPivot().Position, driver, if type(seconds) == "number" then seconds else nil
 end
 
 function Freight.near(player, root, slots)

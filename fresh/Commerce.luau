@@ -104,7 +104,25 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 		return nil
 	end
+	-- The contract stays with the vehicle, not the driver. Send the physical
+	-- location even when the owner left or the pickup streamed off a client.
+	local manifestRevision, lastTruck, lastBuyer = 0, nil, nil
+	local function trackPickup()
+		local point, driver, remaining
+		if town.truck > 0 then
+			point, driver, remaining = Freight.locate(root, slots, town.truck)
+		end
+		set("loadedPoint", point)
+		set("loadedDriver", driver)
+		set("recallSeconds", remaining)
+	end
 	local function position()
+		if lastTruck ~= town.truck or lastBuyer ~= town.freight then
+			lastTruck, lastBuyer = town.truck, town.freight
+			manifestRevision += 1
+			trackPickup()
+			set("manifestRevision", manifestRevision)
+		end
 		local pass = nextPass()
 		set("caravan", if town.eta > 0 then pointAt(town.eta) else nil)
 		set("escortPoint", if pass then pointAt(pass) else nil)
@@ -875,6 +893,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.restored()
+		lastTruck = nil
 		if detour then
 			detour(0, 0, repair, 0)
 		end
@@ -1106,7 +1125,12 @@ return function(root, g, slots, state, prompt, update, roads)
 			tell("Freight changed / Review current prices and travel times")
 			return
 		end
-		local driver = action == "load" or action == "sell" or action == "cancel"
+		local settle = action == "sell" or action == "cancel"
+		if settle and quote ~= manifestRevision then
+			tell("Shipment changed / Check the loaded pickup")
+			return
+		end
+		local driver = action == "load" or settle
 		if
 			not driver
 			and action ~= "vote"
@@ -1387,6 +1411,9 @@ return function(root, g, slots, state, prompt, update, roads)
 				break
 			end
 			refreshPump()
+			if town.truck > 0 then
+				trackPickup()
+			end
 			refreshStalls()
 			if detour and (hazardHub > 0 or clearedHub > 0) then
 				refreshMarker(day())

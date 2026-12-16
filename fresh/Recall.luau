@@ -46,6 +46,7 @@ local function reset(car, target, players, now)
 	car.cancel(car)
 	car.body:PivotTo(target.cf)
 	car.body:SetAttribute("Obstacle", nil)
+	car.body:SetAttribute("RecallSeconds", nil)
 	car.yaw, car.speed, car.gas, car.turn, car.time = target.yaw, 0, 0, 0, now
 	car.previous, car.last = nil, target
 	car.emptySince = nil
@@ -80,10 +81,14 @@ function Recall.poll(car, players, now)
 		and (car.previous ~= nil or (center - car.last.cf.Position).Magnitude >= 10)
 	if not free or away < 2 then
 		car.emptySince = nil
+		car.body:SetAttribute("RecallSeconds", nil)
 		return false
 	end
 	car.emptySince = car.emptySince or now
-	if now - car.emptySince < 60 or now < car.retry then
+	local remaining = 60 - (now - car.emptySince)
+	-- Zero means eligible but waiting for the crew or the home bay to clear.
+	car.body:SetAttribute("RecallSeconds", math.max(0, math.ceil(remaining)))
+	if remaining > 0 or now < car.retry then
 		return false
 	end
 	for _, player in players do

@@ -247,6 +247,61 @@ local function refreshEscort(ledger)
 		escortRoute.Text = "Gold diamond / Escort GPS / " .. escortPin.quote
 	end
 end
+local pickup = rect(panel, 0, 0, 13, 10, coral, 8)
+pickup.Name = "LoadedPickup"
+pickup.AnchorPoint = Vector2.new(0.5, 0.5)
+pickup.Visible = false
+local pickupTag = label(pickup, -30, -22, 73, 20, "PICKUP", coral, false)
+pickupTag.ZIndex = 8
+local pickupRoute = label(panel, 10, 628, 580, 44, "", coral, true)
+pickupRoute.Name = "PickupRoute"
+pickupRoute.Visible = false
+pickupRoute.TextScaled = true
+local pickupLimit = Instance.new("UITextSizeConstraint")
+pickupLimit.MaxTextSize = 16
+pickupLimit.Parent = pickupRoute
+local pickupPin
+local function refreshPickup(ledger)
+	local hub = ledger and ledger:GetAttribute("freight")
+	local truck = ledger and ledger:GetAttribute("truck")
+	local revision = ledger and ledger:GetAttribute("manifestRevision")
+	local point = ledger and ledger:GetAttribute("loadedPoint")
+	local active = buyers[hub] ~= nil and (truck or 0) > 0 and typeof(point) == "Vector3" and type(revision) == "number"
+	if pickupPin and (not active or pickupPin.truck ~= truck or pickupPin.buyerHub ~= hub or pickupPin.revision ~= revision) then
+		if destinations.selected == pickupPin then
+			destinations.selected = nil
+		end
+		pickupPin = nil
+	end
+	pickup.Visible, pickupRoute.Visible = active, active
+	if not active then
+		return
+	end
+	if not pickupPin then
+		pickupPin = {
+			name = "Pickup " .. truck, kind = "wilderness", tint = coral,
+			buyerHub = hub, truck = truck, revision = revision,
+		}
+	end
+	local driver = ledger:GetAttribute("loadedDriver")
+	local seconds = ledger:GetAttribute("recallSeconds")
+	local status = if driver and driver ~= "" then "Driver / " .. driver
+		elseif seconds == nil then "No driver / Recall inactive"
+		elseif seconds > 0 then "Vacant / Recall in " .. seconds .. "s"
+		else "Vacant / Waiting for clearance"
+	if pickupPin.x == point.X and pickupPin.z == point.Z and pickupPin.quote == status then
+		return
+	end
+	if pickupPin.x ~= point.X or pickupPin.z ~= point.Z then
+		if lastPin == pickupPin then
+			lastPin = nil
+		end
+		local pos = xy(point.X, point.Z)
+		pickup.Position = UDim2.fromOffset(pos.X, pos.Y)
+	end
+	pickupPin.x, pickupPin.z, pickupPin.quote = point.X, point.Z, status
+	pickupRoute.Text = string.format("Pickup %d GPS / E %d N %d\n%s", truck, math.round(point.X), math.round(-point.Z), status)
+end
 local function refreshManifest(ledger)
 	local hub = ledger and ledger:GetAttribute("freight")
 	local eta = ledger and ledger:GetAttribute("eta")
@@ -255,7 +310,12 @@ local function refreshManifest(ledger)
 	local active = caravan.Visible and buyers[hub] and eta and eta > 0 and trip and trip >= eta and payout and payout > 0
 	manifest.Visible = not not active
 	refreshEscort(ledger)
+	refreshPickup(ledger)
 	local height = if escortPin then 694 elseif active then 658 else 628
+	if pickupPin then
+		pickupRoute.Position = UDim2.fromOffset(10, height)
+		height += 48
+	end
 	local drivers = active and ledger:GetAttribute("crewDrivers")
 	driverNames.Visible = type(drivers) == "string" and drivers ~= ""
 	if driverNames.Visible then
@@ -314,6 +374,14 @@ local function flip()
 		refreshCaravan()
 	end
 end
+pickupRoute.Activated:Connect(function()
+	local shown = pickupPin
+	refreshCaravan()
+	if shown and shown == pickupPin and panel.Visible then
+		destinations.selected = shown
+		flip()
+	end
+end)
 escortRoute.Activated:Connect(function()
 	local shown = escortPin
 	refreshCaravan()
@@ -771,6 +839,9 @@ while gui.Parent do
 		refreshCounter()
 		if escortPin and destinations.selected == escortPin then
 			refreshEscort(storage:FindFirstChild("CampLedger"))
+		end
+		if pickupPin and destinations.selected == pickupPin then
+			refreshPickup(storage:FindFirstChild("CampLedger"))
 		end
 	else
 		refreshCaravan()

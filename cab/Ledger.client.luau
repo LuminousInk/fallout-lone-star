@@ -107,7 +107,7 @@ local current = 1
 local notice
 local crewActions = { workers = true, militia = true, drivers = true, recover = true, recoverTo = true, buyCare = true, coverShift = true }
 local shownRevision, shownWatchRevision
-local shownFreight
+local shownFreight, shownManifest
 local freightActions = { dispatch = true, load = true, oreRun = true, waterRun = true, oreLoad = true, waterLoad = true }
 local carePrice = 6
 local function crewLabel(role)
@@ -143,6 +143,7 @@ local function refresh()
 		shownRevision = event:GetAttribute("crewRevision")
 		shownWatchRevision = event:GetAttribute("watchRevision")
 	end
+	shownManifest = if current == 2 then event:GetAttribute("manifestRevision") else nil
 	shownFreight = if current == 2 then event:GetAttribute("freightRevision") else nil
 	for _, update in refreshers[current] do
 		update()
@@ -283,6 +284,12 @@ local function row(pageIndex, title, detail, buttons, visible)
 							nav:Fire(index)
 							setOpen(false)
 						end
+					elseif action == "sell" or action == "cancel" then
+						if not panel.Visible or type(shownManifest) ~= "number" or shownManifest ~= event:GetAttribute("manifestRevision") then
+							refresh()
+							return
+						end
+						event:FireServer(action, index, shownManifest)
 					elseif freightActions[action] then
 						if not panel.Visible or type(shownFreight) ~= "number" or shownFreight ~= event:GetAttribute("freightRevision") then
 							refresh()
@@ -323,6 +330,9 @@ local function row(pageIndex, title, detail, buttons, visible)
 				button.Text = resolve(spec[3])
 				local action = resolve(spec[1])
 				local enabled = action ~= nil and (not freightActions[action] or type(shownFreight) == "number")
+				if action == "sell" or action == "cancel" then
+					enabled = type(shownManifest) == "number"
+				end
 				button.AutoButtonColor = enabled
 				button.BackgroundColor3 = if enabled then brass else iron
 				button.TextColor3 = if enabled then cream else muted
@@ -1350,7 +1360,19 @@ end, function()
 end, nil, function()
 	return not pickupLoaded()
 end)
-row(2, manifest, "Park the loaded pickup for 0.2s at the buyer to sell, or return it to Strawn to unload.", {
+row(2, manifest, function()
+	local point = event:GetAttribute("loadedPoint")
+	local driver = event:GetAttribute("loadedDriver")
+	local seconds = event:GetAttribute("recallSeconds")
+	local status = if driver then "Driver / " .. driver else "Driver needed"
+	if not driver and seconds then
+		status ..= if seconds > 0 then " / Recall in " .. seconds .. "s if clear" else " / Waiting for clearance"
+	end
+	if point then
+		status ..= string.format("\nPickup GPS [M] / E %d N %d", math.round(point.X), math.round(-point.Z))
+	end
+	return status .. "\nPark the loaded pickup for 0.2s at the buyer to sell, or return it to Strawn to unload."
+end, {
 	{ function() return if pickupLoaded() then "sell" else nil end, nil, "Sell from pickup" },
 	{ function() return if pickupLoaded() then "cancel" else nil end, nil, "Unload at Strawn" },
 }, pickupLoaded)
