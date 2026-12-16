@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 7:05 to 7:06 AM Pacific - Secured freight
+
+Studio solo on `7d8a38b`. The Hauler now has two bands across the crates. The loaded pickup was positioned at the buyer for a control check. G delivered 30 Caps. Chat intercepted a mouse click at the original button location, prompting a layout change.
+
+[Truck at Strawn](20261216-0705-secured.jpg) | [Initial sale control at Last Exit](20261216-0706-cab-sale.jpg)
+
 ## December 16, 2026 - 6:56 to 6:58 AM Pacific - Hauler freight
 
 Studio solo on `5afdc63`. A checkpoint supplied the Hauler kit, materials and route. The driver swapped goods for water and ore at Strawn, reloaded two goods, then followed the route to Last Exit with scripted steering. The pickup parked after 2,685 studs in 96.6 seconds. One sale credited 30 Caps. A second request paid nothing. These views predate the tie-downs.
