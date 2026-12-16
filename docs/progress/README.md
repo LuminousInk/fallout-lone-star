@@ -8,6 +8,12 @@ Studio solo on `0b4e316`. A checkpoint provided two goods and a Hauler. After lo
 
 [Loaded](20261216-0709-ready-to-sell.jpg) | [Unloaded](20261216-0710-unloaded.jpg)
 
+## December 16, 2026 - 7:13 to 7:15 AM Pacific - Water contract
+
+Studio solo on `0b4e316`. Restored Wattz followed by Sinkhole and the water contract. Loaded the pickup at Strawn and positioned it at Sinkhole for a buyer check. The ledger quoted 41 Caps. One keyboard attempt left the order open. After reboarding, clicking Sell paid 41. The clerk and porter appeared under a dark canopy, prompting a lighting change.
+
+[Valet freight bay](20261216-0713-water-buyer.jpg) | [Shipping clerk and porter](20261216-0715-contract.jpg)
+
 ## December 16, 2026 - 7:05 to 7:06 AM Pacific - Secured freight
 
 Studio solo on `7d8a38b`. The Hauler now has two bands across the crates. The loaded pickup was positioned at the buyer for a control check. G delivered 30 Caps. Chat intercepted a mouse click at the original button location, prompting a layout change.
