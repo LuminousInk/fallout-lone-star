@@ -60,7 +60,7 @@ env.RaycastParams = {
 }
 env.Instance = {
 	new = function(kind)
-		assert(kind == "Part")
+		assert(kind == "Part", "Expected a footing part")
 		foot = {}
 		return foot
 	end,
@@ -72,22 +72,26 @@ for _, scene in scenes do
 	for _, item in scene do
 		local name, x, z, yaw, scale, kind = unpack(item)
 		local o, cf, size = g.put({}, name, x, z, yaw, scale, kind)
-		assert(o.cf == cf and (o.scale or 1) == scale)
+		assert(o.cf == cf and (o.scale or 1) == scale, "Model transform or scale mismatch")
 		if kind == "building" then
-			assert(foot.CanCollide == nil and foot.CanTouch == false)
-			assert(math.abs(foot.CFrame.Y + foot.Size.Y * 0.5 - cf.Y) < 0.001)
+			assert(foot.CanCollide == nil and foot.CanTouch == false, "Unexpected footing collision flags")
+			assert(math.abs(foot.CFrame.Y + foot.Size.Y * 0.5 - cf.Y) < 0.001, "Footing top misaligned")
 			for i = -1, 1 do
 				for j = -1, 1 do
 					local v = cf * V(i * size.X * 0.49, 0, j * size.Z * 0.49)
 					local y = h(v.X, v.Z)
-					assert(y <= cf.Y and y > cf.Y - foot.Size.Y)
+					assert(y <= cf.Y and y > cf.Y - foot.Size.Y, "Footing misses terrain")
 				end
 			end
 		elseif kind ~= "upright" then
-			local target = if name == "Pole" or name == "Snag" then V(0, 1, 0):Lerp(normal, 0.12).Unit else normal
-			assert(cf.UpVector:Dot(target) > 0.999)
+			local target = if name == "Pole"
+					or name == "Snag"
+					or name == "Oak"
+				then V(0, 1, 0):Lerp(normal, 0.12).Unit
+				else normal
+			assert(cf.UpVector:Dot(target) > 0.999, name .. " slope alignment")
 			if name == "Brush" then
-				assert(o.tag == "WindShake")
+				assert(o.tag == "WindShake", "Missing wind tag")
 			end
 		end
 		n += 1

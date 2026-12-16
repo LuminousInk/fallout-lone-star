@@ -89,6 +89,17 @@ local function finishStone(p, key, pos, surface)
 		:Lerp(rgb(49, 41, 37), math.clamp(0.2 + layer * 0.34, 0, 0.49))
 	p.CastShadow = p.Size.Magnitude > 12
 end
+-- Broad drainage bands continue across chunk edges. Local soil adds a smaller
+-- moisture bias so plants thin out progressively across the sand line.
+local function moisture(x, z, surface)
+	local soil = if surface == Enum.Material.LeafyGrass
+		then 0.16
+		elseif surface == Enum.Material.Mud then 0.12
+		elseif surface == Enum.Material.Sand then -0.08
+		else 0
+	return math.noise((x + z * 0.35) / 338, z / 196, 17.26) * 0.56 + soil
+end
+
 local function put(parent, key, x, z, yaw, scale, mode)
 	local source = stock[key]
 	local size = source:GetAttribute("Span") * scale
@@ -122,7 +133,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		foot.Parent = parent
 	elseif mode ~= "upright" then
 		local sink = math.min(0.22, size.Y * 0.045)
-		if key == "Pole" or key == "Snag" then
+		if key == "Pole" or key == "Snag" or key == "Oak" then
 			normal = V(0, 1, 0):Lerp(normal, 0.12).Unit
 			sink = 0.4
 		elseif key == "Shale" or key == "Outcrop" or key == "Talus" then
@@ -148,7 +159,8 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		elseif stone[key] then
 			finishStone(p, key, pos, surface)
 		elseif key == "Brush" then
-			p.Color = Color3.fromRGB(182, 144, 88)
+			local damp = math.clamp(0.4 + moisture(x, z, surface) + math.noise(x / 17, z / 17, 4.8) * 0.22, 0, 1)
+			p.Color = rgb(190, 144, 88):Lerp(rgb(115, 117, 74), damp)
 		elseif key == "Crate" then
 			local finish = p:FindFirstChildOfClass("SurfaceAppearance")
 			if finish then
@@ -248,7 +260,10 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 		if (key == "Talus" or key == "Outcrop") and (n.Y > 0.912 or n.Y < 0.715) then
 			return false
 		end
-		if (key == "Brush" or key == "Snag" or key == "Oak") and (n.Y < 0.91 or m == material.Salt) then
+		if (key == "Snag" or key == "Oak") and (n.Y < 0.953 or m == material.Salt) then
+			return false
+		end
+		if key == "Brush" and (n.Y < 0.91 or m == material.Salt) then
 			return false
 		end
 		put(root, key, x, z, angle, scale, "scatter")
@@ -274,7 +289,8 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 			end
 			edge = district
 		end
-		local patch = math.noise(x / 89, z / 107, 7.19) * 0.76 + math.noise(x / 34, z / 41, 9.23) * 0.24
+		local damp = moisture(x, z, m)
+		local patch = math.noise(x / 89, z / 107, 7.19) * 0.76 + math.noise(x / 34, z / 41, 9.23) * 0.24 + damp
 		local angle = range(0, 360)
 		if edge then
 			-- Small colonies only. Keep the central approaches legible and avoid
@@ -298,6 +314,18 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 			-- Exposed salt crust stays barren. Silt catches driftwood on the wash margins.
 			if m == material.Mud and n.Y > 0.96 and patch > 0.12 then
 				scatter(if i == 1 then "Log" else "Branch", x, z, angle, range(0.65, 1.14))
+				-- Twin strands of washed-up twigs and sedge against a drift log.
+				local a = math.rad(angle)
+				for j = 1, 2 do
+					local d = j * 4 + range(1, 3)
+					scatter(
+						if j == 1 then "Brush" else "Branch",
+						x + d * math.cos(a),
+						z + d * math.sin(a),
+						angle + range(-14, 14),
+						range(0.7, 1.35)
+					)
+				end
 			else
 				scatter("Gravel", x, z, angle, range(0.5, 1.25))
 			end
@@ -334,17 +362,26 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 					if j == 1 then range(0.14, 0.29) else range(0.62, 1.32)
 				)
 			end
-		elseif patch > -0.05 or m == material.LeafyGrass then
-			local woodThreshold = if m == material.Sand then 0.3 elseif m == material.LeafyGrass then -0.08 else 0.16
+			-- Sparse plants rooted in pockets of fine soil at the foot of caprock.
+			if n.Y > 0.82 and patch > 0.03 then
+				for j = 1, 3 do
+					local a = slope + range(-1.3, 1.3)
+					local d = range(6, 12)
+					scatter("Brush", x + d * math.cos(a), z + d * math.sin(a), angle + j * 71, range(0.82, 1.52))
+				end
+			end
+		elseif patch > -0.1 or m == material.LeafyGrass then
+			local woodThreshold = if m == material.Sand then 0.21 elseif m == material.LeafyGrass then -0.03 else 0.12
 			if i == 1 and patch > woodThreshold then
 				local wood = { "Snag", "Stump", "Oak", "Log", "Fall" }
 				scatter(wood[math.floor(range(1, 5.999))], x, z, angle, range(0.66, 1.13))
 			else
 				scatter("Brush", x, z, angle, range(1.45, 2.45))
 			end
-			for j = 1, 2 do
+			local stems = if patch > 0.24 then 4 elseif patch > 0.04 then 3 else 1
+			for j = 1, stems do
 				local a = math.rad(angle) + j * 2.4 + range(-0.7, 0.7)
-				local d = range(3, 8)
+				local d = range(4, 11)
 				scatter(
 					if j == 2 and patch > 0.21 then "Branch" else "Brush",
 					x + math.cos(a) * d,

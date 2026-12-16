@@ -115,18 +115,15 @@ return function(slots)
 	}
 	for i = 2, #cut do
 		local a, b = cut[i - 1], cut[i]
-		table.insert(
-			plan.biomes,
-			{
-				kind = "Trench",
-				x = mission.x + a[1],
-				z = mission.z + a[2],
-				bx = mission.x + b[1],
-				bz = mission.z + b[2],
-				radius = 13,
-				depth = 7,
-			}
-		)
+		table.insert(plan.biomes, {
+			kind = "Trench",
+			x = mission.x + a[1],
+			z = mission.z + a[2],
+			bx = mission.x + b[1],
+			bz = mission.z + b[2],
+			radius = 13,
+			depth = 7,
+		})
 	end
 	-- Survey coordinates are 32-stud squares, numbered west to east and north to south.
 	-- Successive reaches overlap. The solver takes a union so joints do not form peaks.
@@ -136,11 +133,11 @@ return function(slots)
 		{
 			{ 3038, 55, 3266, 124, 121, 86 },
 			{ 3205, 80, 3288, 108, 61, 45 },
-			{ 3309, 149, 3351, 167, 74, 42 },
-			{ 3429, 67, 3563, 119, 126, 103 },
-			{ 3466, 27, 3510, 86, 65, 53 },
+			{ 3297, 149, 3322, 167, 65, 42 },
+			{ 3501, 54, 3563, 119, 107, 103 },
+			{ 3495, 27, 3530, 86, 65, 53 },
 			{ 3596, 142, 3684, 88, 84, 50 },
-			{ 3139, -153, 3354, -94, 143, 112 },
+			{ 3139, -153, 3279, -94, 120, 112 },
 		}
 	do
 		table.insert(plan.biomes, {
@@ -244,6 +241,57 @@ return function(slots)
 	range("Playa", 28, 15, { 421, 137, 440, 184 })
 	range("Playa", 23, 18, { 400, 362, 414, 390 })
 	range("Playa", 24, 13, { 67, 436, 92, 463 })
+	-- Tributaries taper into the older dry channels. The narrow inner beds
+	-- and broad flood benches share the same meander but different banks.
+	local function creek(width, depth, nodes)
+		wash(width, depth, nodes)
+		wash(width * 0.42, depth + 5, nodes)
+	end
+	-- Exposed west bank and a hanging valley between the Palo Pinto spurs.
+	creek(6, 14, { 10, 154, 23, 159, 32, 168, 51, 164, 67, 172 })
+	wash(3, 10, { 21, 180, 32, 168 })
+	ridge(6, 49, { 13, 174, 23, 170, 27, 164 })
+	ridge(5, 38, { 38, 173, 47, 172, 52, 176 })
+	-- A broken belt of outcrops and two low saddles below Phantom.
+	creek(6, 14, { 117, 82, 136, 89, 147, 105, 165, 124 })
+	wash(4, 11, { 127, 110, 147, 105 })
+	ridge(6, 52, { 121, 94, 130, 99, 136, 98 })
+	ridge(5, 47, { 149, 88, 154, 96, 163, 101 })
+	-- Wind-scoured red beds on the approaches to the central prairie.
+	creek(5, 12, { 238, 137, 248, 155, 241, 177, 226, 192 })
+	ridge(6, 47, { 236, 167, 229, 181 })
+	ridge(4, 32, { 249, 187, 242, 194, 244, 203 })
+	-- Southern badlands. Spurs blend with the volcanic rim at the far end.
+	creek(7, 16, { 69, 479, 83, 461, 104, 458, 112, 442 })
+	wash(4, 11, { 108, 488, 101, 472, 104, 458 })
+	ridge(6, 55, { 76, 478, 88, 468, 93, 469 })
+	ridge(7, 60, { 114, 470, 118, 477, 139, 485 })
+	-- Salt-crust fans break up the eastern flats south of the Trinity.
+	creek(7, 16, { 497, 371, 475, 354, 479, 328, 460, 312, 465, 292, 468, 280 })
+	wash(4, 10, { 435, 319, 450, 319, 460, 312 })
+	ridge(7, 68, { 447, 328, 463, 330, 466, 341 })
+	ridge(5, 39, { 489, 319, 491, 336, 488, 343 })
+	range("Dune", 10, 12, { 415, 314, 427, 344, 424, 365 })
+	-- Isolated caprock backs the low plains between the main divides.
+	for _, f in
+		{
+			{ -2450, -2540, -2190, -2420, 137, 68 },
+			{ -2030, -2310, -1990, -2220, 87, 47 },
+			{ 1030, -2210, 1270, -2080, 128, 55 },
+			{ 1290, -1900, 1360, -1760, 83, 58 },
+			{ -3870, 3240, -3660, 3360, 134, 66 },
+			{ -3560, 3500, -3445, 3470, 96, 42 },
+			{ 3970, 2970, 4120, 2850, 114, 76 },
+			{ 4290, 2750, 4340, 2650, 84, 44 },
+			{ 6400, 1120, 6550, 1020, 112, 65 },
+			{ 6620, 970, 6700, 860, 72, 47 },
+		}
+	do
+		table.insert(
+			plan.biomes,
+			{ kind = "Cuesta", x = f[1], z = f[2], bx = f[3], bz = f[4], radius = f[5], depth = f[6] }
+		)
+	end
 	-- Impact field with offset breaches in the rims.
 	for _, c in
 		{
