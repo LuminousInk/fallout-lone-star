@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 1:51 PM Pacific - San Saba roadside
+
+Fresh solo Studio run on f030fa2. All six additions streamed at the wreck, including the replacement cabinet and the relocated streetlamp. No manual prop adjustments. The county survey accepted 3,179 candidates before terrain fitting, up from 3,163. District additions still need individual inspection.
+
+![Scrap station from the road](20261216-1351-saba-road.jpg)
+![Cabinet after automatic terrain fitting](20261216-1350-saba-auto.jpg)
+
 ## December 16, 2026 - 1:42 PM Pacific - San Saba scrap sorting
 
 Solo Studio on 8820413. Five of six new props appeared by the wreck. The lamp was absent and the open bench looked suspended over the ridge. The second shot shows a manual Studio trial of the solid cabinet at the same pivot. Source 1524e7f selects that cabinet, pending a fresh automatic terrain fit.
