@@ -29,6 +29,23 @@ local function plate(m, b, name, size, cf, color, material)
 	p.Material = material or Enum.Material.Metal
 	return mount(m, b, p, cf)
 end
+local function illuminate(station, rail)
+	local fixture = plate(
+		station,
+		nil,
+		"Service light",
+		V(3.6, 0.18, 0.66),
+		rail.CFrame * F(0, -0.61, 0),
+		rgb(245, 213, 156),
+		Enum.Material.Neon
+	)
+	local light = Instance.new("PointLight")
+	light.Color = rgb(255, 219, 175)
+	light.Range = 17
+	light.Brightness = 2.5
+	light.Shadows = false
+	light.Parent = fixture
+end
 local function fitting(m, b, key, cf, scale)
 	local source = game.ServerStorage.Salvage:FindFirstChild(key)
 	if not source then
@@ -147,6 +164,7 @@ return function(root, town, state, prompt, update, event)
 		else
 			fitting(station, nil, "Pump", base * F(0, -0.5, 0), 1.4)
 		end
+		illuminate(station, rail)
 		station.Parent = root
 		local key = prompt(station, "Maintenance / " .. kind, item[2], function(player)
 			local char = player.Character
