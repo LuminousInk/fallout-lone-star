@@ -424,6 +424,20 @@ local ok, result = pcall(function()
 			return get("ballot") == faction and get("votes") == 1
 		end)
 		assert(get("allies") == before and get("needed") == 2, "Single vote signed pact")
+		local phase = "ballot" .. order
+		for _, p in crew do
+			replies[p] = nil
+			channel:FireClient(p, "inspect", phase, {
+				fields = { ballot = faction, votes = 1, needed = 2, allies = before },
+				skipPosts = true,
+			})
+		end
+		waitFor(12, function()
+			for _, p in crew do
+				if not replies[p] or replies[p].kind ~= phase then return false end
+			end
+			return true
+		end, "Pending ballot replication / " .. phase)
 		request(second, "vote", faction, function()
 			return get("ballot") == 0 and get("allies") == order
 		end)
