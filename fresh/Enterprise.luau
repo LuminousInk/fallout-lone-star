@@ -130,7 +130,7 @@ return function(pacts)
 	-- Called by the physical counter only. The ledger remote cannot select
 	-- a district, supply a price or purchase from another player's position.
 	function E.buyLocal(t, hub)
-		local offer = E.offers[hub]
+		local offer = E.counterOffer(t, hub)
 		if not offer or not E.unlocked(t, hub) then
 			return false, "Clear this route first"
 		end
@@ -577,6 +577,36 @@ return function(pacts)
 	-- Preferred buyer and commodity for each SPECIAL crew. A visitor can
 	-- redirect freight to another open market but never through a rival.
 	local preferred = { 4, 4, 3, 2, 2, 1, 3 }
+	-- Each crew can vouch for customers at its regular market. One cap
+	-- per purchase, even when two friendly crews share the same counter.
+	function E.trustMarket(i)
+		return preferred[i]
+	end
+	function E.counterOffer(t, hub)
+		local base = E.offers[hub]
+		if not base or not E.unlocked(t, hub) then
+			return base
+		end
+		local buyer = pacts.list[hubs[hub]]
+		if buyer and pacts.standing(t.allies, buyer.key) == "rival" then
+			return base
+		end
+		local offer
+		for i, market in preferred do
+			local crew = pacts.list[i]
+			if market == hub and E.trust(t, i) == 3 and pacts.standing(t.allies, crew.key) ~= "rival" then
+				if offer then
+					offer.soleSponsor = nil
+					break
+				end
+				offer = table.clone(base)
+				offer.sponsor = crew.name
+				offer.soleSponsor = i
+				offer.price -= 1
+			end
+		end
+		return offer or base
+	end
 	local demand = { 1, 1, 2, 3, 3, 1, 2 }
 	function E.order(t, day)
 		if not t.rapport or t.rapport == 0 then

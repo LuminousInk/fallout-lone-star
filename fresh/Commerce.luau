@@ -113,7 +113,12 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end)
 	local function refreshStalls()
-		for hub, offer in E.offers do
+		for hub, base in E.offers do
+			local offer = E.counterOffer(town, hub)
+			set("goodsPrice" .. hub, offer.price)
+			set("goodsDiscount" .. hub, base.price - offer.price)
+			set("goodsSponsor" .. hub, offer.sponsor)
+			set("soleSponsor" .. hub, offer.soleSponsor)
 			local active = E.unlocked(town, hub)
 			local point = stalls(hub, if active then offer else nil, if active then E.stock(town, hub) else 0)
 			set("counter" .. hub, point)
@@ -121,12 +126,12 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	for hub, offer in E.offers do
 		set("goodsLabel" .. hub, offer.label)
-		set("goodsPrice" .. hub, offer.price)
 	end
 	local jobIds = { exchange = 8 }
 	for i, faction in Pacts.list do
 		jobIds[faction.key] = i
 		set("crewName" .. i, faction.stat .. "   " .. faction.name)
+		set("trustMarket" .. i, E.trustMarket(i))
 	end
 	local function clearBallot()
 		proposer = nil
@@ -362,6 +367,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		for name, value in town do
 			set(name, value)
 		end
+		local pricingChanged = lastAllies ~= town.allies or lastRapport ~= town.rapport
 		if lastAllies ~= town.allies then
 			lastAllies = town.allies
 			for i in Pacts.list do
@@ -380,7 +386,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				end
 			end
 		end
-		if lastSold ~= town.sold or lastCleared ~= town.cleared then
+		if pricingChanged or lastSold ~= town.sold or lastCleared ~= town.cleared then
 			lastSold = town.sold
 			set("medStock", E.stock(town, 5))
 			set("watchStock", E.stock(town, 6))

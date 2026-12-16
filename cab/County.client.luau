@@ -76,6 +76,7 @@ caravan.Visible = false
 local caravanTag = label(caravan, -35, -23, 80, 20, "CARAVAN", coral, false)
 caravanTag.ZIndex = 7
 local destinations = {}
+local lastPin, lastPos, lastJob
 local buyers = { "Last Exit", "Wattz", "Sinkhole", "Dead Letter" }
 local freight = label(panel, 331, 600, 259, 25, "", coral, true)
 freight.Visible = false
@@ -91,12 +92,34 @@ local function counterPoint(hub)
 	end
 	return ledger:GetAttribute("counter" .. hub) or ledger:GetAttribute("buyer" .. hub)
 end
+local function quote(hub)
+	local ledger = storage:FindFirstChild("CampLedger")
+	if not ledger then
+		return nil
+	end
+	local item = ledger:GetAttribute("goodsLabel" .. hub)
+	local price = ledger:GetAttribute("goodsPrice" .. hub)
+	local left = ledger:GetAttribute("goodsLeft" .. hub)
+	if not item or not price or not left then
+		return nil
+	end
+	if left == 0 then
+		return item .. " / SOLD OUT", coral
+	end
+	local saving = ledger:GetAttribute("goodsDiscount" .. hub) or 0
+	local deal = if saving > 0 then " (-" .. saving .. ")" else ""
+	return string.format("%s / %d Caps%s / %d left", item, price, deal, left), amber
+end
 local function refreshCounter()
 	local pin = destinations.selected
 	if pin and pin.counter then
 		local pos = counterPoint(pin.hub)
 		if pos then
-			pin.x, pin.z = pos.X, pos.Z
+			if pin.x ~= pos.X or pin.z ~= pos.Z then
+				lastPin = nil
+				pin.x, pin.z = pos.X, pos.Z
+			end
+			pin.quote, pin.tint = quote(pin.hub)
 		else
 			destinations.selected = nil
 		end
@@ -260,7 +283,6 @@ local offsets = {
 -- Reuse the highlighted path while the crew moves. Only redraw on a new
 -- selection or after moving about one map pixel.
 local path = {}
-local lastPin, lastPos, lastJob
 local jobDot = rect(panel, 0, 0, 8, 8, blue, 8)
 jobDot.Visible = false
 local function trace(pos, pin, field)
@@ -449,6 +471,9 @@ priority.Activated:Connect(function()
 	end
 end)
 local coords = label(panel, 10, 595, 315, 24, "", blue, false)
+local mapQuote = label(panel, 10, 610, 315, 17, "", amber, false)
+mapQuote.TextSize = 14
+mapQuote.Visible = false
 local dot = rect(panel, 0, 0, 10, 10, blue, 8)
 dot.AnchorPoint = Vector2.new(0.5, 0.5)
 dot.Rotation = 45
@@ -456,6 +481,13 @@ local guide = label(gui, 0, 0, 268, 32, "", paper, true)
 guide.Position = UDim2.new(0.07, 0, 0.02, 42)
 guide.Visible = false
 guide.TextScaled = true
+local roadQuote = label(guide, 0, 34, 0, 22, "", amber, false)
+roadQuote.Size = UDim2.new(1, 0, 0, 22)
+roadQuote.TextScaled = true
+roadQuote.Visible = false
+local quoteLimit = Instance.new("UITextSizeConstraint")
+quoteLimit.MaxTextSize = 14
+quoteLimit.Parent = roadQuote
 local limit = Instance.new("UITextSizeConstraint")
 limit.MaxTextSize = 16
 limit.Parent = guide
@@ -558,6 +590,8 @@ while gui.Parent do
 	end
 	if not panel.Visible then
 		refreshCounter()
+	else
+		refreshCaravan()
 	end
 	if delivery and destinations.selected == delivery and not panel.Visible then
 		refreshFreight()
@@ -565,8 +599,14 @@ while gui.Parent do
 	refreshCaches()
 	local target = destinations.selected
 	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
-	if panel.Visible then
-		refreshCaravan()
+	local priceLine = target and target.quote
+	roadQuote.Visible = priceLine ~= nil
+	mapQuote.Visible = priceLine ~= nil
+	coords.Size = UDim2.fromOffset(315, if priceLine then 15 else 24)
+	coords.TextSize = if priceLine then 13 else 16
+	if priceLine then
+		roadQuote.Text, mapQuote.Text = priceLine, priceLine
+		roadQuote.TextColor3, mapQuote.TextColor3 = target.tint, target.tint
 	end
 	if char and (target or panel.Visible) then
 		local p = char:GetPivot().Position

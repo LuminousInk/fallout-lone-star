@@ -933,12 +933,15 @@ local function counter(i)
 		return ""
 	end
 	local stock = if left == 0 then "Sold out" else left .. "/2 · " .. afterPurchase(price)
-	return string.format(
-		"\n%s · %d caps · %s\nHold at local counter to buy. Deliver here to restock.",
-		label,
-		price,
-		stock
-	)
+	local discount = get("goodsDiscount" .. i)
+	local instructions = "Hold at local counter to buy. Deliver here to restock."
+	if discount > 0 then
+		local sponsor = event:GetAttribute("goodsSponsor" .. i)
+		local reason = if sponsor and sponsor ~= "" then sponsor .. " trust" else "Trust"
+		local saving = discount .. (if discount == 1 then " cap" else " caps")
+		instructions = reason .. " discount included · " .. saving .. " off. Hold to buy. Deliver here to restock."
+	end
+	return string.format("\n%s · %d caps · %s\n%s", label, price, stock, instructions)
 end
 
 local function priorityStatus()
@@ -1312,7 +1315,19 @@ for i, faction in factions do
 		function()
 			return (event:GetAttribute("crewName" .. i) or faction[1]) .. " / Trust " .. get("trust" .. i) .. "/3"
 		end,
-		nil,
+		function()
+			local hub = get("trustMarket" .. i)
+			local name = hubs[hub]
+			if not name or event:GetAttribute("feud" .. i) then
+				return ""
+			end
+			if get("soleSponsor" .. hub) == i then
+				return name .. " / Calling for repairs ends the 1-cap discount."
+			elseif get("goodsDiscount" .. hub) > 0 then
+				return name .. " / Another crew can keep the discount after repairs."
+			end
+			return name .. " / Save 1 cap per purchase at trust 3 on a friendly, open route."
+		end,
 		{
 			{
 				function()

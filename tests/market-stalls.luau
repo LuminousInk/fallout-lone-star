@@ -62,6 +62,9 @@ local g = {
 }
 local function prompt(_, _, _, callback)
 	local p = { press = callback }
+	p.PromptButtonHoldBegan = { Connect = function(_, fn)
+		p.begin = fn
+	end }
 	table.insert(prompts, p)
 	return p
 end
@@ -116,6 +119,12 @@ for hub = 1, 4 do
 	refresh(hub, { label = "Medkit", price = 4 }, 1)
 	assert(bench.VendorStock == 1, "vendor not restocked")
 	assert(p.Enabled and p.ActionText == "Buy / 4 Caps", "stale discount")
+	refresh(hub, { label = "Medkit", price = 3, sponsor = "Wet Line" }, 1)
+	assert(p.ActionText == "Trust price / 3 Caps", "unmarked discount")
+	p.begin(a)
+	refresh(hub, offer, 1)
+	p.press(a)
+	assert(#calls == 2 * hub, "charged more after discount expired during hold")
 end
 refresh(3, nil, 0)
 prompts[3].press({})

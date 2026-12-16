@@ -197,7 +197,13 @@ function Freight.stalls(root, slots, g, prompt, buy)
 			local last = setmetatable({}, { __mode = "k" })
 			stand = { bench = bench, text = stockBoard(bench), position = position }
 			stands[hub] = stand
+			local held = setmetatable({}, { __mode = "k" })
 			local key = prompt(bench, "Freight counter", "Buy", function(player)
+				local quoted = held[player]
+				held[player] = nil
+				if quoted and stand.price > quoted then
+					return
+				end
 				if stands[hub] ~= stand or stand.remaining <= 0 then
 					return
 				end
@@ -208,6 +214,9 @@ function Freight.stalls(root, slots, g, prompt, buy)
 				last[player] = now
 				buy(player, hub)
 			end, 10)
+			key.PromptButtonHoldBegan:Connect(function(player)
+				held[player] = stand.price
+			end)
 			key.HoldDuration = 0.9
 			key.RequiresLineOfSight = true
 			stand.key = key
@@ -221,7 +230,7 @@ function Freight.stalls(root, slots, g, prompt, buy)
 		stand.remaining, stand.price, stand.label = remaining, offer.price, offer.label
 		stand.key.Enabled = remaining > 0
 		stand.key.ObjectText = string.format("%s / %d left", offer.label, remaining)
-		stand.key.ActionText = string.format("Buy / %d Caps", offer.price)
+		stand.key.ActionText = string.format(if offer.sponsor then "Trust price / %d Caps" else "Buy / %d Caps", offer.price)
 		stand.text.Text = string.format(
 			"%s  /  %d Caps\n%s  /  Deliver to restock",
 			offer.label,

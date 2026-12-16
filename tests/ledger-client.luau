@@ -38,6 +38,14 @@ local function create(kind)
 	table.insert(nodes, item)
 	return item
 end
+local function contains(fragment)
+	for _, node in nodes do
+		if node.Text and string.find(node.Text, fragment, 1, true) then
+			return node
+		end
+	end
+	return nil
+end
 local function find(key)
 	for _, item in nodes do
 		if item.Name == key or item.Text == key then
@@ -345,7 +353,11 @@ find("1 good for +1 trust").Activated.fire()
 find("2 trust for +4 hull").Activated.fire()
 assert(actions[15][1] == "sendAid" and actions[15][2] == 1, "send to Webb")
 assert(actions[16][1] == "callAid" and actions[16][2] == 1, "request from Webb")
-update({ feud1 = true })
+update({ trust1 = 3, trustMarket1 = 4, soleSponsor4 = 1, goodsDiscount4 = 1 })
+assert(contains("Dead Letter Exchange / Calling for repairs ends"), "missing repair price warning")
+update({ soleSponsor4 = 0 })
+assert(contains("Another crew can keep the discount"), "wrong shared sponsor warning")
+update({ trust1 = 2, goodsDiscount4 = 0, feud1 = true })
 find("Rival pact").Activated.fire()
 assert(#actions == 16, "rival aid was enabled")
 playerGui.Checkpoints = {
@@ -401,14 +413,6 @@ assert(actions[20][1] == "fitKit" and actions[20][2] == 3, "suspension swap")
 update({ engine = 3 })
 find("Engine · 6 caps").Activated.fire()
 assert(actions[21][1] == "fitKit" and actions[21][2] == 1, "speed swap")
-local function contains(fragment)
-	for _, node in nodes do
-		if node.Text and string.find(node.Text, fragment, 1, true) then
-			return node
-		end
-	end
-	return nil
-end
 update({
 	medStock = 0,
 	watchStock = 0,
@@ -435,7 +439,14 @@ assert(
 	"comparison"
 )
 assert(not contains("Local parts"), "locked counter advertised")
+update({ goodsPrice1 = 8, goodsDiscount1 = 1, goodsSponsor1 = "Comanches", goodsDiscount2 = 2 })
+assert(contains("Comanches trust discount included · 1 cap off"), "missing discount source")
+assert(contains("Travel pack · 8 caps · 2/2 · 16 caps left"), "charged discount twice in preview")
+assert(not contains("2 caps off"), "locked counter discount advertised")
+update({ goodsPrice1 = 9, goodsDiscount1 = 0 })
+assert(not contains("trust discount") and contains("9 caps · 2/2 · 15 caps left"), "stale discount")
 update({ market = 3, medStock = 1 })
+assert(contains("Trust discount included · 2 caps off"), "missing discount without sponsor")
 assert(contains("Local parts · 8 caps · Sold out") and contains("Deliver here to restock"), "regional restock")
 assert(contains("Medkit · 18 caps left") and not contains("Support · 9 caps left"), "medkit only")
 find("Medkit · 6 caps").Activated.fire()
