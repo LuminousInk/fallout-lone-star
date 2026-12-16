@@ -98,3 +98,40 @@ swap.Activated.fire()
 restore.Activated.fire()
 assert(submitted[#submitted] == shop, "counter state dropped")
 print("PASS STR5 counter backup with unfinished job")
+
+-- Verify each version as both latest and pre-loss, including an active siege.
+local states = { latest, buyer, midway }
+local trusted = e.new()
+e.clear(trusted, 4)
+trusted.goods = 1
+run.wave = 24
+assert(e.relations(trusted, run, 4, true), "trust fixture")
+states[4] = e.codec(trusted, r).save(run)
+states[5] = shop
+town.goods = 1
+run.scrap = 10
+assert(e.relations(town, run, 4, true), "reputation fixture")
+assert(e.work(town, run, "housing", 5), "custom plot")
+run.wave, run.remaining = 32, 3
+states[6] = codec.save(run)
+local waves = { 1, 7, 26, 24, 27, 31 }
+for version, code in states do
+	assert(code:sub(1, 4) == "STR" .. version, "wrong fixture version")
+	local other = if version == 6 then 5 else 6
+	open("Restore", code, true, states[other])
+	assert(swap.Text:find("Wave " .. waves[other] .. "$"), "backup preview " .. version)
+	swap.Activated.fire()
+	assert(
+		field.Text == states[other] and swap.Text:find("Wave " .. waves[version] .. "$"),
+		"latest preview " .. version
+	)
+	swap.Activated.fire()
+	restore.Activated.fire()
+	assert(submitted[#submitted] == code, "picker changed code " .. version)
+	local saved = codec.load(code)
+	assert(saved and saved.wave == waves[version], "wave preview disagrees with codec")
+	codec.restore(run, saved)
+	assert(codec.save(run) == code, "mixed-version restore drift")
+end
+assert(e.layout(town) == 16 and town.activeJobs ~= 0 and town.rapport ~= 0 and town.sold ~= 0, "STR6 lost prior fields")
+print("PASS STR1-STR6 latest and backup waves, interrupted siege and restored plot, shop, trust and job")

@@ -17,6 +17,7 @@ local function signal()
 	return s
 end
 local nodes = {}
+local previewIndex, previewMoving
 local function create(kind)
 	local item = {
 		kind = kind,
@@ -27,6 +28,12 @@ local function create(kind)
 	}
 	function item:IsDescendantOf(parent)
 		return self.Parent == parent
+	end
+	if kind == "BindableEvent" then
+		function item:Fire(index, moving)
+			assert(self.Name == "PreviewSite" and self.Parent.Name == "CampLedger", "wrong preview binding")
+			previewIndex, previewMoving = index, moving
+		end
 	end
 	table.insert(nodes, item)
 	return item
@@ -434,6 +441,55 @@ playerGui.CountyMap = {
 }
 find("Shop GPS").Activated.fire()
 assert(selected == 1 and not panel.Visible and #actions == 23, "local shop navigation")
+playerGui.CountyMap = nil
+press(rb.Enum.KeyCode.T)
+find("Work").Activated.fire()
+local cf, size = rb.CFrame.new(10, 3, -4), rb.Vector3.new(9, 8, 7)
+update({
+	plot1 = cf,
+	size1 = size,
+	plot3 = cf,
+	size3 = size,
+	plot6 = cf,
+	size6 = size,
+	water = 3,
+	housing = 3,
+	scrap = 3,
+	active = 0,
+})
+find("Cabin sites · 4").Activated.fire()
+assert(previewIndex == 1 and #actions == 23, "preview billed")
+find("Need 1 more scrap").Activated.fire()
+find("Next site").Activated.fire()
+find("Unsupported").Activated.fire()
+assert(previewIndex == 2 and #actions == 23, "unsupported site booked")
+find("Next site").Activated.fire()
+update({ scrap = 4 })
+find("Build · 4 scrap").Activated.fire()
+assert(not previewIndex and actions[24][1] == "housing" and actions[24][2] == 3, "cabin build")
+find("Tank sites · 3").Activated.fire()
+find("Build · 3 scrap").Activated.fire()
+assert(not previewIndex and actions[25][1] == "water" and actions[25][2] == 6, "tank build")
+update({ occupied1 = true, occupied3 = true, scrap = 0, housing = 12 })
+find("Cabin sites · 4").Activated.fire()
+find("Move from here").Activated.fire()
+find("Next site").Activated.fire()
+find("Occupied").Activated.fire()
+assert(#actions == 25 and previewIndex == 3 and previewMoving, "occupied move")
+update({ occupied3 = false, active = 2 })
+find("Finish siege").Activated.fire()
+update({ active = 0 })
+find("Move here · Free").Activated.fire()
+assert(not previewIndex and actions[26][1] == "moveSite" and actions[26][2] == 19, "move encoding")
+find("Tank sites · 3").Activated.fire()
+find("Previous").Activated.fire()
+assert(previewIndex == 10, "tank wrapped into cabins")
+find("Trade").Activated.fire()
+assert(not previewIndex, "stale tab preview")
+find("Work").Activated.fire()
+find("Tank sites · 3").Activated.fire()
+press(rb.Enum.KeyCode.ButtonB)
+assert(not previewIndex and #actions == 26, "close preview")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -445,5 +501,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, treatment, trade, stock, garage, buyout, voting, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, treatment, trade, stock, garage, plots, buyout, voting, controller, checkpoint and teardown"
 )

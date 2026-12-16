@@ -20,12 +20,23 @@ gui.Name = "CampLedger"
 gui.DisplayOrder = 5
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+local preview = Instance.new("BindableEvent")
+preview.Name = "PreviewSite"
+preview.Parent = gui
 gui.Parent = playerGui
+local site, moving
+local function clearSite()
+	if site then
+		site, moving = nil, nil
+		preview:Fire(nil)
+	end
+end
 local connections = {}
 local function listen(signal, handler)
 	table.insert(connections, signal:Connect(handler))
 end
 gui.Destroying:Once(function()
+	clearSite()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
@@ -116,11 +127,17 @@ local function refresh()
 	end
 	local y = 0
 	for _, layout in layouts[current] do
-		y += layout(y, math.max(64, panel.AbsoluteSize.X - 16)) + 5
+		local height = layout(y, math.max(64, panel.AbsoluteSize.X - 16))
+		if height > 0 then
+			y += height + 5
+		end
 	end
 	pages[current].CanvasSize = UDim2.fromOffset(0, y)
 end
 local function showPage(index)
+	if index ~= 1 then
+		clearSite()
+	end
 	current = index
 	for i, tab in tabs do
 		tab.BackgroundColor3 = if i == current then gold else steel
@@ -130,6 +147,9 @@ local function showPage(index)
 	refresh()
 end
 local function setOpen(open)
+	if not open then
+		clearSite()
+	end
 	panel.Visible = open
 	if open then
 		showPage(current)
@@ -177,7 +197,7 @@ end
 
 -- Rows are built once. Attribute changes never replace a button or reset scroll.
 local cargo = 1
-local function row(pageIndex, title, detail, buttons)
+local function row(pageIndex, title, detail, buttons, visible)
 	local page = pages[pageIndex]
 	local frame = box(page, "Frame", "Entry", UDim2.new(), UDim2.new(), steel)
 	local controls = {}
@@ -191,6 +211,12 @@ local function row(pageIndex, title, detail, buttons)
 		return if type(value) == "function" then value() else value
 	end
 	table.insert(refreshers[pageIndex], function()
+		if visible then
+			frame.Visible = visible()
+			if not frame.Visible then
+				return
+			end
+		end
 		label.Text = resolve(title)
 		if sub then
 			sub.Text = resolve(detail)
@@ -207,7 +233,10 @@ local function row(pageIndex, title, detail, buttons)
 				cream,
 				function()
 					local action, index = resolve(spec[1]), resolve(spec[2])
-					if action == "selectCargo" then
+					if type(action) == "function" then
+						action(index)
+						refresh()
+					elseif action == "selectCargo" then
 						cargo = index
 						refresh()
 					elseif action == "counterGps" then
@@ -219,11 +248,18 @@ local function row(pageIndex, title, detail, buttons)
 						end
 					elseif action then
 						event:FireServer(action, index)
+						if action == "moveSite" or action == "water" or action == "housing" then
+							clearSite()
+							refresh()
+						end
 					end
 				end
 			)
 			table.insert(controls, button)
 			table.insert(refreshers[pageIndex], function()
+				if visible and not frame.Visible then
+					return
+				end
 				button.Text = resolve(spec[3])
 				local enabled = resolve(spec[1]) ~= nil
 				button.AutoButtonColor = enabled
@@ -246,6 +282,9 @@ local function row(pageIndex, title, detail, buttons)
 		return height
 	end
 	table.insert(layouts[pageIndex], function(y, width)
+		if visible and not frame.Visible then
+			return 0
+		end
 		local titleHeight = math.max(36, heightOf(label, width - 20))
 		label.Size = UDim2.new(1, -20, 0, titleHeight)
 		local height = titleHeight + 4
@@ -272,6 +311,54 @@ local function row(pageIndex, title, detail, buttons)
 	end)
 end
 
+local function selectSite(index)
+	site = index
+	preview:Fire(index, moving ~= nil)
+end
+local function browse(first)
+	moving = nil
+	selectSite(first)
+end
+local function stepSite(delta)
+	local first = if site <= 5 then 1 else 6
+	selectSite(first + (site - first + delta) % 5)
+end
+local function sourceSite()
+	moving = site
+	stepSite(1)
+end
+local function siteAction()
+	if not site then
+		return nil, "Select a site"
+	end
+	if get("active") > 0 then
+		return nil, "Finish siege"
+	end
+	if not event:GetAttribute("plot" .. site) or not event:GetAttribute("size" .. site) then
+		return nil, "Unsupported"
+	end
+	if moving then
+		if not event:GetAttribute("occupied" .. moving) then
+			return nil, "Source changed"
+		end
+		if event:GetAttribute("occupied" .. site) then
+			return nil, "Occupied"
+		end
+		return "moveSite", "Move here · Free"
+	end
+	if event:GetAttribute("occupied" .. site) then
+		return sourceSite, "Move from here"
+	end
+	local action = if site <= 5 then "housing" else "water"
+	if get(action) >= 12 then
+		return nil, "Capacity full"
+	end
+	local cost = if site <= 5 then 4 else 3
+	if get("scrap") < cost then
+		return nil, "Need " .. (cost - get("scrap")) .. " more scrap"
+	end
+	return action, "Build · " .. cost .. " scrap"
+end
 local function unassigned()
 	return math.max(0, get("population") - get("injured") - get("workers") - get("militia") - get("drivers"))
 end
@@ -287,8 +374,20 @@ row(1, function()
 end, function()
 	return string.format("%d unassigned  ·  %d injured  ·  Costs in scrap", unassigned(), get("injured"))
 end, {
-	{ "housing", nil, "+3 beds · 4" },
-	{ "water", nil, "+3 water · 3" },
+	{
+		function()
+			return browse
+		end,
+		1,
+		"Cabin sites · 4",
+	},
+	{
+		function()
+			return browse
+		end,
+		6,
+		"Tank sites · 3",
+	},
 	{
 		function()
 			return if get("population") < math.min(get("housing"), get("water")) then "recruit" else nil
@@ -307,6 +406,59 @@ end, {
 		end,
 	},
 })
+row(1, function()
+	local kind = if site <= 5 then "Cabin" else "Tank"
+	local from = if moving then " · Moving from " .. moving else (if site <= 5 then " · +3 beds" else " · +3 water")
+	return kind .. " site " .. site .. from
+end, function()
+	local plot, size = event:GetAttribute("plot" .. site), event:GetAttribute("size" .. site)
+	if not plot or not size then
+		return "No grounded footprint. Try another site."
+	end
+	return string.format(
+		"E %d N %d · %.1f × %.1f studs · Keep access clear",
+		math.round(plot.Position.X),
+		math.round(-plot.Position.Z),
+		size.X,
+		size.Z
+	)
+end, {
+	{
+		function()
+			return stepSite
+		end,
+		-1,
+		"Previous",
+	},
+	{
+		function()
+			return stepSite
+		end,
+		1,
+		"Next site",
+	},
+	{
+		function()
+			return (siteAction())
+		end,
+		function()
+			return if moving then moving * 16 + site else site
+		end,
+		function()
+			local _, caption = siteAction()
+			return caption
+		end,
+	},
+	{
+		function()
+			return clearSite
+		end,
+		nil,
+		"Cancel site",
+	},
+}, function()
+	return site ~= nil
+end)
 row(1, function()
 	return string.format("%d medkits   /   %d robots", get("medkits"), get("robots"))
 end, function()
@@ -919,6 +1071,9 @@ local function syncVisibility()
 	return busy
 end
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not panel.Visible then
+		clearSite()
+	end
 	toggle.Visible = not panel.Visible
 end)
 listen(input.InputBegan, function(key, used)

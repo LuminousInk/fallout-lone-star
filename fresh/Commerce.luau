@@ -6,6 +6,7 @@ local Pacts = require(parent.Pacts)
 local E = require(parent.Enterprise)(Pacts)
 local Freight = require(parent.TruckFreight)
 local Workforce = require(parent.Workforce)
+local sites = require(parent.BuildSites)
 local Round = require(parent.Round)
 local Route = require(game:GetService("StarterPlayer").StarterPlayerScripts.Cab.Route)
 
@@ -14,7 +15,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local api = { codec = E.codec(town, Round) }
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
-	local team = Workforce(root, g)
+	local team = Workforce(root, g, sites, E.layout)
 	local display, detour = Freight.install(root, slots, g, prompt)
 	local desk = g.put(root, "Mail", -41, 74, 0, 1.6, "upright")
 	local deskPoint = desk:GetPivot().Position
@@ -28,6 +29,38 @@ return function(root, g, slots, state, prompt, update, roads)
 		if event:GetAttribute(k) ~= v then
 			event:SetAttribute(k, v)
 		end
+	end
+	local function surveyPlot(i)
+		local basis, size = sites.sample(g, i)
+		set("plot" .. i, basis)
+		set("size" .. i, size)
+		return basis, size
+	end
+	for i = 1, 10 do
+		surveyPlot(i)
+	end
+	local function ready(i)
+		local basis, size = surveyPlot(i)
+		if not basis then
+			return false, "Unsupported site " .. i
+		end
+		if not sites.clear(basis, size, i) then
+			return false, "Clear site " .. i .. " and its entrance"
+		end
+		return true
+	end
+	function api.codec.canRestore(saved)
+		-- A checkpoint must not enclose a player or a parked truck.
+		local added = bit32.band(E.layout(saved.town), bit32.bnot(E.layout(town)))
+		for i = 1, 10 do
+			if bit32.btest(added, 2 ^ (i - 1)) then
+				local ok, why = ready(i)
+				if not ok then
+					return false, why
+				end
+			end
+		end
+		return true
 	end
 	for i = 1, 4 do
 		local x, z, r = Freight.zone(slots, i)
@@ -163,6 +196,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	-- Pending repeats are session-only. Only the paid shift belongs in a save.
 	local pending, handLimit = 0, 0
 	local fleet = -1
+	local lastLayout
 	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies, lastRapport, lastSold
 	local hazardHub, clearedHub, visitor = 0, 0, nil
 	local function repair(hub, when)
@@ -213,6 +247,13 @@ return function(root, g, slots, state, prompt, update, roads)
 				set("goodsLeft" .. hub, E.stock(town, hub))
 			end
 			refreshStalls()
+		end
+		local layout = E.layout(town)
+		if layout ~= lastLayout then
+			lastLayout = layout
+			for i = 1, 10 do
+				set("occupied" .. i, bit32.btest(layout, 2 ^ (i - 1)))
+			end
 		end
 		set("scrap", state.scrap)
 		set("outputBonus", math.round(100 * bonus.production) - 100)
@@ -475,7 +516,9 @@ return function(root, g, slots, state, prompt, update, roads)
 		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
 			return
 		end
-		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < -1 or index > 7) then
+		local placement = action == "housing" or action == "water" or action == "moveSite"
+		local limit = if action == "moveSite" then 170 elseif placement then 10 else 7
+		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < -1 or index > limit) then
 			return
 		end
 		local now = os.clock()
@@ -513,6 +556,18 @@ return function(root, g, slots, state, prompt, update, roads)
 		then
 			tell("Visit the desk at Strawn  /  E -41  N -74")
 			return
+		end
+		if placement then
+			local dest = E.destination(town, action, index)
+			if not dest then
+				tell("Choose an available site")
+				return
+			end
+			local ok, why = ready(dest)
+			if not ok then
+				tell(why)
+				return
+			end
 		end
 		if action == "queue2" or action == "queue3" then
 			if not index or index < 1 then

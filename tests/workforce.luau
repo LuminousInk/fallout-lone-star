@@ -116,7 +116,8 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	end
 	return model, rb.CFrame.new(x, h, z), size
 end
-local update = install(root, { put = put })
+local sites = load(fs.readFile("fresh/BuildSites.luau"), { environment = env })()
+local update = install(root, { put = put }, sites, require("../fresh/Enterprise")(pacts).layout)
 local town =
 	{ population = 12, injured = 0, militia = 4, workers = 4, drivers = 4, housing = 12, water = 12, allies = 4527 }
 update(town)
@@ -274,6 +275,17 @@ local function count(name)
 end
 assert(count("Militia") == 4 and count("Driver") == 4 and count("Workshop") == 4, "worker role count")
 assert(count("Cabin") == 3 and count("Water") == 3 and count("Sentry") == 2, "expanded housing, water or sentry count")
+local defaultCabin = camp.Cabin
+local beforeMove = changes
+town.plots = bit32.bor(28, bit32.lshift(28, 5))
+update(town)
+assert(
+	not defaultCabin.Parent and changes == beforeMove + 4 and count("Cabin") == 3 and count("Water") == 3,
+	"alternate sites"
+)
+town.plots = 0
+update(town)
+assert(changes == beforeMove + 8 and count("Cabin") == 3 and count("Water") == 3, "original plots")
 local posts = { "Webb rescue", "Phantom rangers", "San Saba", "Wattz", "Ordo", "Comanche", "Sinkhole" }
 local fixtures = { "OilBarrel", "StreetSignal", "Crate", "NewsRack", "Valve", "Tire", "Cistern" }
 for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do

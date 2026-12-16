@@ -70,6 +70,13 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			checkpointUI:FireClient(player, "Invalid camp code", if #code <= maxSize then code else "", true)
 			return
 		end
+		if codes.canRestore then
+			local ok, reason = codes.canRestore(loaded)
+			if not ok then
+				checkpointUI:FireClient(player, reason, code, true)
+				return
+			end
+		end
 		codes.restore(state, loaded)
 		-- Include any server-local jobs reconciled by the world restore.
 		refresh()

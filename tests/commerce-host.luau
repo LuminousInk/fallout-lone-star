@@ -68,7 +68,16 @@ local function visual()
 end
 local bed, destination
 local buyLocal, stalls = nil, {}
+local blockedSite
 local modules = {
+	BuildSites = {
+		sample = function(_, i)
+			return rb.CFrame.new(i, 0, 0), rb.Vector3.new(6, 8, 7)
+		end,
+		clear = function(_, _, i)
+			return i ~= blockedSite
+		end,
+	},
 	Round = Round,
 	Enterprise = require("../fresh/Enterprise"),
 	Pacts = require("../fresh/Pacts"),
@@ -545,3 +554,34 @@ request(follower, "dispatch", 1)
 advance(attrs.eta)
 assert(attrs.goodsLeft1 == 2 and attrs.medStock == 1 and stalls[1].left == 2, "delivery failed to restock")
 print("PASS last box across two players, remote rejection, STR5 restore and delivery restock")
+
+advance(1)
+loadCode(follower, legacy)
+assert(attrs.plot4 and attrs.size4 and not attrs.occupied4, "missing site survey")
+blockedSite = 4
+request(follower, "housing", 4)
+assert(state.scrap == 25 and attrs.housing == 3, "blocked site charged")
+blockedSite = nil
+advance(1)
+request(follower, "housing", 4)
+request(partner, "housing", 4)
+assert(state.scrap == 21 and attrs.housing == 6 and attrs.occupied4, "double charge on same lot")
+advance(1)
+request(partner, "water", 10)
+assert(state.scrap == 18 and attrs.occupied10 and attrs.water == 6, "upper site index")
+save.use(follower)
+local built = follower.code
+assert(built:match("^STR6%-"), "site checkpoint")
+advance(1)
+request(follower, "moveSite", 4 * 16 + 5)
+request(partner, "moveSite", 4 * 16 + 3)
+assert(not attrs.occupied4 and attrs.occupied5 and not attrs.occupied3 and state.scrap == 18, "racing moves")
+blockedSite = 4
+advance(1)
+loadCode(follower, built)
+assert(attrs.occupied5 and not attrs.occupied4 and follower.message:find("Clear site"), "unsafe restore")
+blockedSite = nil
+advance(1)
+loadCode(follower, built)
+assert(attrs.occupied4 and attrs.occupied10 and not attrs.occupied5 and state.scrap == 18, "layout restore")
+print("PASS site survey, clearance, competing players, relocation and protected restore")

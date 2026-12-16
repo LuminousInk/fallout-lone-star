@@ -28,8 +28,6 @@ local roles = {
 local buyerPost = { -47, 74, 90 }
 local production = { -38, 83, -12 }
 local output = { -34, 80, -12 }
-local cabins = { { 31, 90, 90 }, { 34, 111, 90 }, { 36, 132, 90 } }
-local tanks = { { -84, 108, -8 }, { -76, 108, -8 }, { -68, 109, -8 } }
 local robots = { { -48, 97, 135 }, { -58, 98, 214 } }
 -- Order is SPECIAL, independent of the geographical slot order.
 local supplies = {
@@ -114,7 +112,7 @@ local function rig(model, basis, role, seed)
 	model:AddTag("CampCrew")
 end
 
-return function(root, g)
+return function(root, g, sites, layout)
 	local camp = Instance.new("Folder")
 	camp.Name = "Workforce"
 	camp.Parent = root
@@ -219,11 +217,14 @@ return function(root, g)
 			nil,
 			goods > 0 and string.format("%d goods", goods) or nil
 		)
-		for i, post in cabins do
-			set(post, town.housing >= 3 * (i + 1) and "Cabin" or nil, "Shed", 0.86, "building")
-		end
-		for i, post in tanks do
-			set(post, town.water >= 3 * (i + 1) and "Water" or nil, "Cistern", 0.89, "scatter")
+		local mask = layout(town)
+		for i = 1, 10 do
+			local occupied = bit32.btest(mask, 2 ^ (i - 1))
+			if i <= 5 then
+				set(sites[i], occupied and "Cabin" or nil, "Shed", 0.86, "building")
+			else
+				set(sites[i], occupied and "Water" or nil, "Cistern", 0.89, "scatter")
+			end
 		end
 		local robotCount = town.robots or Pacts.effects(town.allies).robots
 		for i, post in robots do

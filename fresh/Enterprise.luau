@@ -70,7 +70,7 @@ return function(pacts)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
 	function E.new()
-		local t = { activeJobs = 0, rapport = 0, sold = 0 }
+		local t = { activeJobs = 0, rapport = 0, sold = 0, plots = 0 }
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -190,6 +190,59 @@ return function(pacts)
 		t.activeJobs = bit32.bor(t.activeJobs, bit32.lshift(1, index - 1))
 		return true
 	end
+	-- Five choices per kind. Zero means the legacy consecutive sites,
+	-- so old camps keep their exact code until someone chooses another layout.
+	local function initial(t)
+		return (2 ^ (t.housing / 3 - 1) - 1) + 32 * (2 ^ (t.water / 3 - 1) - 1)
+	end
+	function E.layout(t)
+		return if (t.plots or 0) == 0 then initial(t) else t.plots
+	end
+	local function setLayout(t, mask)
+		t.plots = if mask == initial(t) then 0 else mask
+	end
+	local function validLayout(t)
+		if t.plots == 0 then
+			return true
+		end
+		local beds, water = 3, 3
+		for i = 1, 10 do
+			if marked(t.plots, i) then
+				if i <= 5 then
+					beds += 3
+				else
+					water += 3
+				end
+			end
+		end
+		return beds == t.housing and water == t.water and t.plots ~= initial(t)
+	end
+	function E.destination(t, action, index)
+		local mask = E.layout(t)
+		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > 170) then
+			return nil
+		end
+		if action == "moveSite" then
+			if not index then
+				return nil
+			end
+			local from, to = math.floor(index / 16), index % 16
+			if from < 1 or from > 10 or to < 1 or to > 10 or (from <= 5) ~= (to <= 5) then
+				return nil
+			end
+			if marked(mask, from) and not marked(mask, to) then
+				return to, from
+			end
+		elseif action == "housing" or action == "water" then
+			local first = if action == "housing" then 1 else 6
+			for i = first, first + 4 do
+				if (not index or i == index) and not marked(mask, i) then
+					return i
+				end
+			end
+		end
+		return nil
+	end
 	local function healthy(t)
 		if
 			t.population < 1
@@ -233,6 +286,13 @@ return function(pacts)
 				changed = changed or default[name] ~= t[name]
 				table.insert(suffix, string.format("%d", t[name]))
 			end
+			if t.plots ~= 0 then
+				table.insert(suffix, tostring(t.activeJobs))
+				table.insert(suffix, tostring(t.rapport))
+				table.insert(suffix, tostring(t.sold))
+				table.insert(suffix, tostring(t.plots))
+				return "STR6" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
+			end
 			if t.sold ~= 0 then
 				table.insert(suffix, tostring(t.activeJobs))
 				table.insert(suffix, tostring(t.rapport))
@@ -262,7 +322,7 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local version, core, suffix = code:match("^STR([2345])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([23456])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
@@ -271,15 +331,22 @@ return function(pacts)
 			if not state or #nums ~= #fields + (tonumber(version) - 2) then
 				return nil
 			end
-			local town = { activeJobs = 0, rapport = 0, sold = 0 }
-			if version == "5" then
+			local town = { activeJobs = 0, rapport = 0, sold = 0, plots = 0 }
+			if version == "6" then
+				local plots = tonumber(table.remove(nums))
+				if not plots or plots < 1 or plots >= 1024 then
+					return nil
+				end
+				town.plots = plots
+			end
+			if version == "5" or version == "6" then
 				local sold = tonumber(table.remove(nums))
-				if not sold or sold < 1 or sold >= 2048 then
+				if not sold or (sold == 0 and version == "5") or sold >= 2048 then
 					return nil
 				end
 				town.sold = sold
 			end
-			if version == "4" or version == "5" then
+			if tonumber(version) >= 4 then
 				local mask, bits = tonumber(nums[#nums - 1]), tonumber(nums[#nums])
 				if not mask or mask > 127 or not bits or (bits == 0 and version == "4") or bits >= 16384 then
 					return nil
@@ -310,7 +377,7 @@ return function(pacts)
 					return nil
 				end
 			end
-			if bit32.btest(town.activeJobs, town.cleared) or not healthy(town) then
+			if bit32.btest(town.activeJobs, town.cleared) or not healthy(town) or not validLayout(town) then
 				return nil
 			end
 			state.town = town
@@ -319,6 +386,7 @@ return function(pacts)
 		local function restore(state, saved)
 			round.restore(state, saved)
 			t.detourDay = nil
+			t.plots = saved.town.plots or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
 			t.activeJobs = saved.town.activeJobs
@@ -584,6 +652,16 @@ return function(pacts)
 				return false, "Role limit"
 			end
 			t[action] += index
+		elseif action == "moveSite" then
+			if state.remaining > 0 then
+				return false, "Finish the siege first"
+			end
+			local to, from = E.destination(t, action, index)
+			if not to then
+				return false, "Choose an occupied site and an empty site of the same type"
+			end
+			setLayout(t, E.layout(t) - 2 ^ (from - 1) + 2 ^ (to - 1))
+			return true, "Moved to site " .. to
 		elseif action == "housing" or action == "water" or action == "recruit" then
 			local cost = if action == "housing" then 4 elseif action == "water" then 3 else 2
 			if state.scrap < cost then
@@ -597,7 +675,16 @@ return function(pacts)
 			elseif t[action] >= 12 then
 				return false, "Capacity reached"
 			else
+				if state.remaining > 0 then
+					return false, "Finish the siege first"
+				end
+				local to = E.destination(t, action, index)
+				if not to then
+					return false, "Choose an empty site"
+				end
+				local mask = E.layout(t) + 2 ^ (to - 1)
 				t[action] += 3
+				setLayout(t, mask)
 			end
 			state.scrap -= cost
 		elseif action == "munitions" then

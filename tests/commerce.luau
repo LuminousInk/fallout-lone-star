@@ -48,7 +48,16 @@ local services = {
 	StarterPlayer = { StarterPlayerScripts = { Cab = { Route = Route } } },
 }
 local function noop() end
+local blockedSite
 local modules = {
+	BuildSites = {
+		sample = function(_, i)
+			return rb.CFrame.new(i, 0, 0), rb.Vector3.new(6, 8, 7)
+		end,
+		clear = function(_, _, i)
+			return i ~= blockedSite
+		end,
+	},
 	Caravan = noop,
 	Round = Round,
 	Enterprise = Enterprise,

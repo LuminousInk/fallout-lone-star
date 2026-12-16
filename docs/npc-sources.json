@@ -1,0 +1,215 @@
+{
+  "albedo.png": {
+    "url": "https://raw.githubusercontent.com/godotengine/tps-demo/master/player/textures/player_robot_albedo.png",
+    "sha256": "1a3e77bc611c7378557a90300204107d8d7c624c765e54022699e6f1a2359b2d"
+  },
+  "Casual2_Female.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Casual2_Female.glb",
+    "sha256": "6e64cd752bb33c573fa7530718eb91296e6b18e9198222162c797b853b143e1c",
+    "triangles": 6832,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 1.89771,
+      "Idle": 0.09768
+    }
+  },
+  "Casual2_Male.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Casual2_Male.glb",
+    "sha256": "a917c4e2f4b8dddcbd939346e224213c4df3f1a837aa04c129951666b9915f9b",
+    "triangles": 3296,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 1.8965,
+      "Idle": 0.09768
+    }
+  },
+  "Casual3_Male.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Casual3_Male.glb",
+    "sha256": "93a235ac11957ad085b3bf7cd2f049d06d4a92cb6443fb468a538a810221ead2",
+    "triangles": 5000,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 1.8965,
+      "Idle": 0.09768
+    }
+  },
+  "Casual_Bald.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Casual_Bald.glb",
+    "sha256": "ff38d3bac89769fbe1a15a8321b41d89c510174061c6c9ebda12ec92e566b7ee",
+    "triangles": 2392,
+    "actions": 16,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 1.83771,
+      "Idle": 0.09768
+    }
+  },
+  "Casual_Female.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Casual_Female.glb",
+    "sha256": "a0b909564ac37e27bdbf8589e44fa40cca2d890f6f1ea4babce6fa6ea8fddf72",
+    "triangles": 6704,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 1.89771,
+      "Idle": 0.09768
+    }
+  },
+  "Casual_Male.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Casual_Male.glb",
+    "sha256": "c23137c46a8734a8dcd2058acf9acd9796eab0f025c719aaeb82c5e26f0df18c",
+    "triangles": 6572,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 2.03659,
+      "Idle": 0.09984
+    }
+  },
+  "Doctor_Female_Young.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Doctor_Female_Young.glb",
+    "sha256": "b06dd35e4d4318514964dc121ac1795df9b53677ce1dbc8f0496f26f029938fc",
+    "triangles": 8610,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 1.8982,
+      "Idle": 0.09768
+    }
+  },
+  "Doctor_Male_Young.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Doctor_Male_Young.glb",
+    "sha256": "c28604399ab58d470d3735f25e9271cbe31312eeb040612b38b8836768539d69",
+    "triangles": 6578,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 2.03659,
+      "Idle": 0.09984
+    }
+  },
+  "emissive.png": {
+    "url": "https://raw.githubusercontent.com/godotengine/tps-demo/master/player/textures/player_robot_emissive.png",
+    "sha256": "b002d15617b5dcde87f85e766221012252a25b50f27504b70798a80921c1bf25"
+  },
+  "Fox.glb": {
+    "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Fox/glTF-Binary/Fox.glb",
+    "sha256": "d97044e701822bac5a62696459b27d7b375aada5de8574ed4362edbba94771f7",
+    "triangles": 656,
+    "actions": 3,
+    "movement": {
+      "Walk": 32.21247,
+      "Survey": 53.15957
+    }
+  },
+  "normal.png": {
+    "url": "https://raw.githubusercontent.com/godotengine/tps-demo/master/player/textures/player_robot_normal.png",
+    "sha256": "aafc4ad4f93caa0f0cfc607bda0c5eee2389c89696c176cb14f48df963927465"
+  },
+  "OldClassy_Female.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/OldClassy_Female.glb",
+    "sha256": "0c4bdaff4af87bbbbc43f439fcdca4d6b94ab36613e4ce4760f1b3959157d53b",
+    "triangles": 7088,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 2.57623,
+      "Idle": 0.10895
+    }
+  },
+  "OldClassy_Male.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/OldClassy_Male.glb",
+    "sha256": "3b523495c85523e43fb4cd059a5ef530b062f90546a55d9f4b158573158d497f",
+    "triangles": 5512,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 2.57623,
+      "Idle": 0.10895
+    }
+  },
+  "orm.png": {
+    "url": "https://raw.githubusercontent.com/godotengine/tps-demo/master/player/textures/player_robot_orm.png",
+    "sha256": "16be14ffcf728fa4168d110c3eb7438bc28de7f15dc22757020bfccdef086a08"
+  },
+  "RobotExpressive.glb": {
+    "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb",
+    "sha256": "047f5e5fb3bb6d378bd1df16ca6137f2a596c99b3a1b5690b4020c05aaf6f319",
+    "triangles": 3314,
+    "actions": 14,
+    "movement": {
+      "Idle": 0.11202,
+      "Walking": 1.18882
+    }
+  },
+  "Salvager.glb": {
+    "url": "https://raw.githubusercontent.com/godotengine/tps-demo/master/player/model/player.glb",
+    "sha256": "16b783ec2e19245d034326d401796b9bd2635de75f4e38917854316abeee4f9c",
+    "triangles": 19596,
+    "actions": 56,
+    "movement": {
+      "Idle-cycle": 0.07038
+    }
+  },
+  "Suit_Female.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Suit_Female.glb",
+    "sha256": "b9a78202de6127389f6c146f8c935c2070d344406162a13a1e249533b3bc72a1",
+    "triangles": 6890,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 1.89771,
+      "Idle": 0.09768
+    }
+  },
+  "Suit_Male.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Suit_Male.glb",
+    "sha256": "13cbde8d96cf962afb35171dd803c633a76ceabb2da49e1deb83abeec002c84f",
+    "triangles": 6598,
+    "actions": 16,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 2.03659,
+      "Idle": 0.09984
+    }
+  },
+  "Worker_Female.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Worker_Female.glb",
+    "sha256": "e6a4c66e1174edffa64ba311ab84b2c627f54b30a1cce07b2032a1153f3f54e8",
+    "triangles": 5936,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 2.1642,
+      "Idle": 0.10057
+    }
+  },
+  "Worker_Male.glb": {
+    "url": "https://raw.githubusercontent.com/Yametech12/ghostname-3d-assets/3ba341c4346e7833da316f4f8b127d349ca89041/models/Worker_Male.glb",
+    "sha256": "15caab5b6ed3fab8fc3a1277b643765ae8887529a832b071b904d84e67af099a",
+    "triangles": 2604,
+    "actions": 17,
+    "movement": {
+      "Walk": 1.17458,
+      "Walk_Carry": 0.89878,
+      "PickUp": 2.05356,
+      "Idle": 0.09848
+    }
+  }
+}
