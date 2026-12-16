@@ -61,6 +61,68 @@ local salvage = {
 	{ "Workbench", -29, 94, 7 },
 	{ "Lamp", -8, 60, 60 },
 }
+-- Short bends near the airfield, distribution center and refinery.
+-- Use a single storefront or loading door with a shallow forecourt.
+local corner = {
+	{ "Walkup", 0, 94, 0 },
+	{ "Stop", -34, 62, 0 },
+	{ "Bench", -34, 56, 0 },
+	{ "Mail", -25, 55, 11 },
+	{ "NewsRack", -20, 54, -7 },
+	{ "Lamp", 27, 57, 90 },
+	{ "Husk", 19, 40, 79 },
+	{ "Hydrant", -10, 46, 6 },
+	{ "Masonry", 44, 81, 26 },
+	{ "Bin", 34, 98, -5 },
+	{ "Litter", 8, 51, 10 },
+}
+local freightDoor = {
+	{ "Warehouse", 0, 104, 0 },
+	{ "Flatbed", -20, 53, 85 },
+	{ "Cargo", 18, 62, -3 },
+	{ "Toolbox", 27, 64, 19 },
+	{ "Fence", 40, 77, 84 },
+	{ "Fence", 41, 88, 91 },
+	{ "Lamp", -40, 55, 79 },
+	{ "Barrels", -37, 85, 18 },
+	{ "Generator", 32, 100, 16 },
+	{ "Tires", -31, 70, 18 },
+	{ "Tire", -25, 67, -4 },
+}
+local function frontage(place, scene, route, n, cx, cz, x, z, side)
+	local yaw = math.deg(math.atan2(z * side, -x * side))
+	local alternatives = {}
+	for _, p in scene do
+		local u, v = p[2] * side, p[3] * side
+		local px, pz = cx + x * u - z * v, cz + z * u + x * v
+		if p[1] == "Walkup" or p[1] == "Warehouse" then
+			-- Keep the facade on the same side of the highway. Reserve
+			-- one deeper lot in case the first foundation fails.
+			local id = string.format("block/%d/%d/%d", route, n, p[2])
+			local placed = place(p[1], px, pz, yaw + p[4], id)
+			table.insert(
+				alternatives,
+				{ name = p[1], x = px, z = pz, heading = yaw + p[4], id = id, needed = if placed then 1 else 2 }
+			)
+		else
+			place(p[1], px, pz, yaw + p[4])
+		end
+	end
+	-- Shelves, outbuildings and the street get first choice before
+	-- reserving fallback lots. The second row leaves the curb intact.
+	for _, lot in alternatives do
+		for _, offset in { { -78, 0 }, { 78, 0 }, { 0, 86 }, { -78, 86 }, { 78, 86 }, { -145, 0 }, { 145, 0 } } do
+			local du, dv = offset[1] * side, offset[2] * side
+			if place(lot.name, lot.x + x * du - z * dv, lot.z + z * du + x * dv, lot.heading, lot.id) then
+				lot.needed -= 1
+				if lot.needed == 0 then
+					break
+				end
+			end
+		end
+	end
+end
+
 function blocks.survey(roads, place)
 	local long = 0
 	for _, r in roads do
@@ -77,38 +139,19 @@ function blocks.survey(roads, place)
 			local d = len * (n - 0.5) / count
 			local cx, cz = r.ax + x * d, r.az + z * d
 			local scene = if cz > 3600 or cx > 4600 then row elseif (long + n) % 3 == 0 then salvage else works
-			local yaw = math.deg(math.atan2(z * side, -x * side))
-			local alternatives = {}
-			for _, p in scene do
-				local u, v = p[2] * side, p[3] * side
-				local px, pz = cx + x * u - z * v, cz + z * u + x * v
-				if p[1] == "Walkup" or p[1] == "Warehouse" then
-					-- Keep the facade on the same side of the highway. Reserve
-					-- one deeper lot in case the first foundation fails.
-					local id = string.format("block/%d/%d/%d", long, n, p[2])
-					local placed = place(p[1], px, pz, yaw + p[4], id)
-					table.insert(
-						alternatives,
-						{ name = p[1], x = px, z = pz, heading = yaw + p[4], id = id, needed = if placed then 1 else 2 }
-					)
-				else
-					place(p[1], px, pz, yaw + p[4])
-				end
-			end
-			-- Shelves, outbuildings and the street get first choice before
-			-- reserving fallback lots. The second row leaves the curb intact.
-			for _, lot in alternatives do
-				for _, offset in { { -78, 0 }, { 78, 0 }, { 0, 86 }, { -78, 86 }, { 78, 86 }, { -145, 0 }, { 145, 0 } } do
-					local du, dv = offset[1] * side, offset[2] * side
-					if place(lot.name, lot.x + x * du - z * dv, lot.z + z * du + x * dv, lot.heading, lot.id) then
-						lot.needed -= 1
-						if lot.needed == 0 then
-							break
-						end
-					end
-				end
-			end
+			frontage(place, scene, long, n, cx, cz, x, z, side)
 			side = -side
+		end
+	end
+	-- Reserve the established long-road lots first. Negative route keys
+	-- keep the short-road fallback groups independent.
+	for index, r in roads do
+		local x, z = r.bx - r.ax, r.bz - r.az
+		local len = math.sqrt(x * x + z * z)
+		if len >= 690 and len < 1210 then
+			local cx, cz = (r.ax + r.bx) / 2, (r.az + r.bz) / 2
+			local scene = if cx < -3000 or cz < -3000 or cx > 3000 and cx < 5000 then freightDoor else corner
+			frontage(place, scene, -index, 1, cx, cz, x / len, z / len, if index % 2 == 0 then 1 else -1)
 		end
 	end
 end
