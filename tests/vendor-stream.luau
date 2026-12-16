@@ -30,12 +30,16 @@ local services = {
 	},
 }
 local freed, removed, talking = 0, 0, nil
+local builds = 0
 local function build(data)
-	assert(data == "Mia", "wrong counter")
+	builds += 1
+	assert(data == (if attrs.VendorHub == 2 then "Mia" else "Luca"), "wrong counter")
 	if mode == "late" then
 		streamed = false
 	elseif mode == "denied" then
 		error("no mesh budget")
+	elseif mode == "restock" then
+		attrs.VendorStock = 4
 	end
 	return {
 		clone = function()
@@ -59,6 +63,7 @@ end
 local cleanup
 env.script = {
 	Parent = {
+		VendorStock1 = "Luca",
 		VendorStock2 = "Mia",
 		WorkshopMesh = build,
 		VendorPose = luau.load(fs.readFile("cab/VendorPose.luau"), { environment = env })(),
@@ -93,9 +98,20 @@ step(0.5)
 step(0.5)
 assert(freed == 1 and removed == 0, "late load retained")
 mode, streamed = "denied", true
-step(60)
+step(0.5)
 mode = "ready"
 step(0.5)
+assert(builds == 2, "retried a failed build too soon")
+attrs.VendorHub = 1
+step(0.06)
+assert(not talking and builds == 3, "failed hub blocked another merchant")
+streamed = false
+step(0.5)
+attrs.VendorHub, attrs.VendorStock, mode, streamed = 2, 0, "restock", true
+now += 2
+step(0.06)
+assert(talking == 0, "lost restock while building merchant")
+now += 2.5
 step(0.06)
 assert(not talking, "false sale")
 attrs.VendorStock = 3
@@ -103,9 +119,9 @@ step(0.06)
 assert(talking == 0, "missed trade")
 streamed = false
 step(0.5)
-assert(freed == 2 and removed == 1, "stream-out leak")
+assert(freed == 3 and removed == 2, "stream-out leak")
 streamed = true
 step(0.06)
 cleanup()
-assert(freed == 3 and removed == 2, "shutdown leak")
-print("PASS late load, mesh budget fallback, buyer selection, stock change, stream-out and shutdown")
+assert(freed == 4 and removed == 3, "shutdown leak")
+print("PASS late load, per-hub mesh retries, restock during loading, sale, stream-out and shutdown")

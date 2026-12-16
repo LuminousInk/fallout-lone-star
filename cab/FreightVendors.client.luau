@@ -5,6 +5,8 @@ local build = require(script.Parent.WorkshopMesh)
 local pose = require(script.Parent.VendorPose)
 local active
 local closed = false
+local retryAt, failures = {}, {}
+local loadingHub
 
 local function release()
 	local r = active
@@ -31,13 +33,18 @@ local function load(position)
 	-- The four stops are miles apart. Only one mesh needs to be resident.
 	for _, stand in tags:GetTagged("FreightVendor") do
 		local hub = stand:GetAttribute("VendorHub")
-		if hub and nearby(stand, position, 90) then
+		if hub and os.clock() >= (retryAt[hub] or 0) and nearby(stand, position, 90) then
+			loadingHub = hub
+			-- Building the editable mesh yields. Preserve any sale or restock
+			-- that occurs before the merchant first appears.
+			local stock = stand:GetAttribute("VendorStock")
 			local mesh = build(require(script.Parent["VendorStock" .. hub]))
+			loadingHub = nil
 			if closed or not stand:IsDescendantOf(workspace) then
 				mesh:destroy()
 				return
 			end
-			active = { stand = stand, mesh = mesh, start = os.clock() }
+			active = { stand = stand, hub = hub, mesh = mesh, stock = stock, start = os.clock() }
 			active.part = mesh:clone()
 			active.part.Name = "Freight merchant"
 			return
@@ -68,6 +75,7 @@ local function update()
 	r.part:PivotTo(cf)
 	if not r.part.Parent then
 		r.part.Parent = workspace
+		retryAt[r.hub], failures[r.hub] = nil, nil
 	end
 end
 
@@ -75,11 +83,17 @@ while not closed and script.Parent do
 	task.wait(if active then 0.06 else 0.5)
 	local ok, reason = pcall(update)
 	if not ok then
+		local hub = loadingHub or (active and active.hub)
+		loadingHub = nil
 		release()
+		if hub then
+			-- One busy device or missing asset must not hide all four merchants.
+			failures[hub] = math.min(6, (failures[hub] or 0) + 1)
+			retryAt[hub] = os.clock() + math.min(60, 2 ^ failures[hub])
+		end
 		if game:GetService("RunService"):IsStudio() then
 			warn("Freight merchant unavailable", reason)
 		end
-		task.wait(60)
 	end
 end
 release()
