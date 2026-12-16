@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 1:17 PM Pacific - Indoor salvage
+
+Solo Studio on `444b9d1`. The test avatar walked in from both porches. The walkup toolbox paid four scrap when the camera faced it. With an obstructed camera the prompt did not trigger. The preceding build also paid four scrap at the warehouse. Automated checks cover six room layouts and reject out-of-range and obstructed claims. Other buildings and concurrent players still need a walkthrough.
+
+![Warehouse work light and salvage](20261216-1317-warehouse.jpg)
+![Walkup front room beneath collapsed floor](20261216-1317-walkup.jpg)
+
 ## December 16, 2026 - 1:05 PM Pacific - County road blocks
 
 Scripted solo Studio travel through 24 roadside clusters. The first tour on `9df42fc` found one walkup and two warehouses. After waiting for all terrain corners and adding alternate lots, the tour on `68585d2` found eight walkups and ten warehouses. The screenshots below are from that second run. [Model and import notes](../models/PLACEMENT.md).
