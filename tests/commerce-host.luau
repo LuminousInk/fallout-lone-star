@@ -159,7 +159,8 @@ local workstations = {}
 local transferResets = 0
 local buyerModel, buyerKey, sponsor, patchHands
 local returnWalks, patientModel, recoveryKey = 0, nil, nil
-modules.Workforce = function(_, _, _, _, registerStation)
+local locker
+modules.Workforce = function(_, _, _, layout, registerStation)
 	for i, name in { "Sorting", "Processing", "Packing" } do
 		local model = station(nil, nil, -38, 90 - i * 3)
 		registerStation(model, name)
@@ -175,12 +176,35 @@ modules.Workforce = function(_, _, _, _, registerStation)
 			sponsor = visitor
 			buyerModel = if visitor then { Parent = root } else nil
 		end
-		return patientModel, buyerModel
+		local site
+		for i = 11, 13 do
+			if bit32.btest(layout(town), 2 ^ (i - 1)) then
+				site = i
+			end
+		end
+		if (locker and locker.site) ~= site then
+			if locker then
+				locker.Parent = nil
+			end
+			locker = nil
+			if site then
+				local x, z = table.unpack(require("../fresh/BuildSites")[site])
+				locker = station(nil, nil, x, z)
+				locker.Parent, locker.site, locker.keys = root, site, {}
+			end
+		end
+		return patientModel, buyerModel, locker
 	end, function()
 		transferResets += 1
 	end
 end
 local function shop(target, title, action, callback, radius)
+	if title == "Reserve locker" then
+		assert(target == locker and radius == 7, "wrong locker or reach")
+		local key = { use = callback, Enabled = true, ActionText = action }
+		table.insert(locker.keys, key)
+		return key
+	end
 	if action == "View freight order" then
 		assert(target == buyerModel and radius == 5, "wrong buyer or reach")
 		buyerKey = { use = callback }
@@ -925,38 +949,107 @@ loadCode(follower, built)
 assert(attrs.occupied4 and attrs.occupied10 and not attrs.occupied5 and state.scrap == 18, "layout restore")
 print("PASS site survey, clearance, competing players, relocation and protected restore")
 
-advance(1)
-request(follower, "locker", 13)
-request(partner, "locker", 11)
-assert(attrs.locker == 13 and attrs.occupied13 and not attrs.occupied11 and state.scrap == 15, "one locker per camp")
-advance(1)
-request(follower, "deposit")
-request(partner, "deposit")
-assert(state.scrap == 5 and attrs.reserve == 10, "shared reserve")
-assert(ranch.ActionText == "6 reserve scrap" and attrs.find_palo_pinto_ranch == "4 scrap or 6 reserve scrap", "locker quote")
-advance(1)
-request(follower, "moveSite", 13 * 16 + 12)
-assert(attrs.locker == 12 and attrs.reserve == 10 and not attrs.occupied13 and attrs.occupied12, "locker move")
-advance(1)
-save.use(follower)
-local stocked = follower.code
-assert(stocked:match("^STR7%-"), "locker checkpoint version")
-advance(1)
-loadCode(follower, built)
-assert(attrs.locker == 0 and attrs.reserve == 0 and state.scrap == 18, "old checkpoint kept reserve")
-advance(1)
-loadCode(follower, stocked)
-assert(attrs.locker == 12 and attrs.reserve == 10 and state.scrap == 5, "locker restore")
-state.remaining = 1
-advance(1)
-request(follower, "withdraw")
-request(partner, "moveSite", 12 * 16 + 11)
-assert(attrs.locker == 12 and attrs.reserve == 5 and state.scrap == 10, "siege reserve")
-advance(1)
-request(follower, "withdraw")
-request(partner, "withdraw")
-assert(state.scrap == 15 and attrs.reserve == 0, "double withdrawal")
-print("PASS shared reserve, competing purchases, siege withdrawal, relocation and rollback")
+local stocked
+do
+	local function lockerKeys(site)
+		assert(locker and locker.site == site and #locker.keys == 2, "missing or duplicate locker prompts")
+		local deposit, withdraw = table.unpack(locker.keys)
+		if withdraw.ActionText == "Deposit 5 scrap" then
+			deposit, withdraw = withdraw, deposit
+		end
+		assert(deposit.KeyboardKeyCode ~= withdraw.KeyboardKeyCode, "shared locker key")
+		assert(deposit.GamepadKeyCode ~= withdraw.GamepadKeyCode, "shared locker button")
+		assert(deposit.Enabled and deposit.ActionText == "Deposit 5 scrap", "deposit quote")
+		return deposit, withdraw
+	end
+	advance(1)
+	request(follower, "locker", 13)
+	request(partner, "locker", 11)
+	assert(attrs.locker == 13 and attrs.occupied13 and not attrs.occupied11 and state.scrap == 15, "one locker per camp")
+	local first = locker
+	local store, take = lockerKeys(13)
+	assert(not take.Enabled, "empty locker offered withdrawal")
+	advance(1)
+	request(follower, "deposit")
+	request(partner, "deposit")
+	assert(state.scrap == 5 and attrs.reserve == 10, "shared reserve")
+	assert(take.Enabled and take.ActionText == "Withdraw 5 scrap", "desk deposits did not refresh locker")
+	assert(ranch.ActionText == "6 reserve scrap" and attrs.find_palo_pinto_ranch == "4 scrap or 6 reserve scrap", "locker quote")
+	advance(1)
+	request(follower, "moveSite", 13 * 16 + 12)
+	assert(attrs.locker == 12 and attrs.reserve == 10 and not attrs.occupied13 and attrs.occupied12, "locker move")
+	local moved = locker
+	local movedStore = lockerKeys(12)
+	local char = follower.Character
+	local pivot, humanoid = char.GetPivot, char.FindFirstChildOfClass
+	advance(1)
+	char.GetPivot = first.GetPivot
+	store.use(follower)
+	assert(state.scrap == 5 and attrs.reserve == 10, "old site still accepted scrap")
+	char.GetPivot = pivot
+	advance(1)
+	save.use(follower)
+	stocked = follower.code
+	assert(stocked:match("^STR7%-"), "locker checkpoint version")
+	advance(1)
+	loadCode(follower, built)
+	assert(not locker and attrs.locker == 0 and attrs.reserve == 0 and state.scrap == 18, "old checkpoint kept reserve")
+	advance(1)
+	loadCode(follower, stocked)
+	assert(attrs.locker == 12 and attrs.reserve == 10 and state.scrap == 5, "locker restore")
+	assert(locker ~= moved, "restore reused removed locker")
+	local deposit, withdraw = lockerKeys(12)
+	char.GetPivot = locker.GetPivot
+	advance(1)
+	movedStore.use(follower)
+	assert(state.scrap == 5 and attrs.reserve == 10, "stale prompt worked at same restored site")
+	local point = locker:GetPivot().Position
+	char.GetPivot = station(nil, nil, point.X + 9.1, point.Z).GetPivot
+	advance(1)
+	withdraw.use(follower)
+	assert(state.scrap == 5 and attrs.reserve == 10, "remote withdrawal")
+	char.GetPivot = station(nil, nil, point.X + 8.9, point.Z).GetPivot
+	for _, h in { { Health = 0 }, { Health = 100, Sit = true }, { Health = 100, SeatPart = {} } } do
+		char.FindFirstChildOfClass = function()
+			return h
+		end
+		advance(1)
+		deposit.use(follower)
+		assert(state.scrap == 5 and attrs.reserve == 10, "dead or seated deposit")
+	end
+	char.FindFirstChildOfClass = humanoid
+	state.remaining = 1
+	advance(1)
+	deposit.use(follower)
+	withdraw.use(follower)
+	assert(state.scrap == 0 and attrs.reserve == 15 and not deposit.Enabled, "siege deposit or shared cooldown")
+	advance(1)
+	withdraw.use(follower)
+	withdraw.use(follower)
+	assert(state.scrap == 5 and attrs.reserve == 10 and deposit.Enabled, "duplicate withdrawal or stale deposit prompt")
+	advance(1)
+	withdraw.use(follower)
+	request(partner, "moveSite", 12 * 16 + 11)
+	assert(attrs.locker == 12 and attrs.reserve == 5 and state.scrap == 10, "siege reserve")
+	advance(1)
+	withdraw.use(follower)
+	request(partner, "withdraw")
+	assert(state.scrap == 15 and attrs.reserve == 0 and not withdraw.Enabled, "double withdrawal")
+	local beforePartial = state.scrap
+	state.scrap = 3
+	update()
+	assert(deposit.ActionText == "Deposit 3 scrap", "partial deposit quote")
+	advance(1)
+	deposit.use(follower)
+	assert(state.scrap == 0 and attrs.reserve == 3 and withdraw.ActionText == "Withdraw 3 scrap", "partial reserve")
+	advance(1)
+	withdraw.use(follower)
+	assert(state.scrap == 3 and attrs.reserve == 0, "partial withdrawal")
+	state.scrap = beforePartial
+	update()
+	char.GetPivot = pivot
+	print("PASS shared reserve, physical locker range, siege transfers, relocation and rollback")
+end
 
 state.remaining = 0
 local plan

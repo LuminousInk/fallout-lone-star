@@ -137,6 +137,45 @@ return function(root, g, slots, state, prompt, update, roads)
 	local returningToPost = false
 	local transferFrom
 	local patient, visitingBuyer, orderPrompt, orderLabel
+	local request
+	local locker, deposit, withdraw
+	local function atLocker(char)
+		return locker and locker.Parent and (char:GetPivot().Position - locker:GetPivot().Position).Magnitude <= 9
+	end
+	local function lockerAction(crate, action)
+		return function(player)
+			if locker == crate and player.Character and atLocker(player.Character) then
+				request(player, action)
+			end
+		end
+	end
+	local function lockerLabel(key, verb, storing)
+		local amount = E.transferAmount(town, state, storing)
+		local text = verb .. " " .. amount .. " scrap"
+		if key.ActionText ~= text then
+			key.ActionText = text
+			key.Enabled = amount > 0
+		end
+	end
+	local function syncLocker(crate)
+		if locker ~= crate then
+			locker, deposit, withdraw = crate, nil, nil
+			if crate then
+				deposit = prompt(crate, "Reserve locker", "Deposit", lockerAction(crate, "deposit"), 7)
+				deposit.KeyboardKeyCode = Enum.KeyCode.U
+				deposit.GamepadKeyCode = Enum.KeyCode.ButtonL3
+				deposit.UIOffset = Vector2.new(0, -78)
+				withdraw = prompt(crate, "Reserve locker", "Withdraw", lockerAction(crate, "withdraw"), 7)
+				withdraw.KeyboardKeyCode = Enum.KeyCode.Y
+				withdraw.GamepadKeyCode = Enum.KeyCode.DPadDown
+				withdraw.UIOffset = Vector2.new(0, 78)
+			end
+		end
+		if crate then
+			lockerLabel(deposit, "Deposit", true)
+			lockerLabel(withdraw, "Withdraw", false)
+		end
+	end
 	local cargoNames = { "Goods", "Water", "Ore" }
 	local stalls = Freight.stalls(root, slots, g, prompt, function(player, hub)
 		-- The world prompt checks distance, health and dismount. Share the
@@ -655,7 +694,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("patchReady", if patchHull == 0 then 2 * hands else 0)
 		set("patchHull", patchHull)
 		set("patchSeconds", patchSeconds())
-		local waiting, buyer = team(
+		local waiting, buyer, crate = team(
 			town, support > 0, stage, paused, visitor, returningToPost, transferFrom, if patchUntil then hands else 0
 		)
 		returningToPost, transferFrom = false, nil
@@ -667,6 +706,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			crewRevision += 1
 			set("crewRevision", crewRevision)
 		end
+		syncLocker(crate)
 		if visitingBuyer ~= buyer then
 			visitingBuyer, orderPrompt = buyer, nil
 			if buyer and visitor then
@@ -965,7 +1005,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	local consign = { waterRun = 2, waterLoad = 2, oreRun = 3, oreLoad = 3 }
 	local staffing = { workers = true, drivers = true, militia = true, recover = true, recoverTo = true, coverShift = true }
-	local function request(player, action, index, quote, quotedCost)
+	function request(player, action, index, quote, quotedCost)
 		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
 			return
 		end
@@ -1000,6 +1040,10 @@ return function(root, g, slots, state, prompt, update, roads)
 				or h.Sit
 				or (
 					(char:GetPivot().Position - deskPoint).Magnitude > 16
+					and not (
+						(action == "deposit" or action == "withdraw")
+						and atLocker(char)
+					)
 					and not ((action == "sendAid" or action == "callAid") and atReliefPost(player, index))
 					and not (
 						(action == "engine" or action == "fitKit")

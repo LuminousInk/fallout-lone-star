@@ -532,26 +532,28 @@ assert(drone:GetAttribute("ShiftMode") == 1, "paused drone still working")
 town.shift = priorShift
 update(town)
 local original = enterprise.layout(town)
-local previous
+local previous, previousSlot
 for i = 11, 13 do
 	town.plots = bit32.bor(original, 2 ^ (i - 1))
 	town.reserve = 5
-	update(town)
+	local _, _, crate = update(town)
 	local locker = camp.Reserve
 	assert(count("Reserve") == 1 and locker.Crate and caption(locker) == "Reserve 5/30 scrap", "wrong locker")
-	assert(not previous or not previous.Parent, "stale reserve")
+	assert(crate == locker.Crate and crate:IsA("Model"), "wrong reserve target")
+	assert(crate:FindFirstChildWhichIsA("BasePart"), "no physical anchor for locker prompts")
+	assert(not previous or (previous ~= crate and not previous.Parent and not previousSlot.Parent), "stale reserve")
 	local placed = changes
 	town.reserve = 30
-	update(town)
+	assert(select(3, update(town)) == crate, "stock change replaced reserve target")
 	assert(
 		changes == placed and locker == camp.Reserve and caption(locker) == "Reserve 30/30 scrap",
 		"locker rebuilt or stale"
 	)
-	previous = locker
+	previous, previousSlot = crate, locker
 end
 town.reserve, town.plots = 0, 0
-update(town)
-assert(count("Reserve") == 0, "reserve survived restore")
+assert(select(3, update(town)) == nil, "returned missing reserve")
+assert(count("Reserve") == 0 and not previous.Parent, "reserve survived restore")
 print("PASS one grounded reserve at each site, stock refresh, relocation and legacy cleanup")
 local defaultCabin = camp.Cabin
 local beforeMove = changes

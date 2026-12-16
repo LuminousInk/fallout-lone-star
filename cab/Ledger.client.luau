@@ -544,7 +544,7 @@ row(
 			then "Optional locker · Holds 30 scrap"
 			else string.format("Shared locker · Site %d · %d/30 scrap", index, get("reserve"))
 	end,
-	"Anyone can withdraw. Building and workshop orders use loose scrap only.",
+	"Use the desk or locker. Only loose scrap goes to building and workshop orders.",
 	{
 		{
 			function()

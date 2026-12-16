@@ -959,6 +959,12 @@ return function(pacts)
 	end
 
 	local kits = { "Engine", "Hauler", "Suspension" }
+	function E.transferAmount(t, state, storing)
+		return if storing
+			then math.min(5, state.scrap, 30 - t.reserve)
+			else math.min(5, t.reserve, 999999 - state.scrap)
+	end
+
 	function E.work(t, state, action, index, distances, car, zone, cargo)
 		if action == "engine" or action == "fitKit" then
 			local target = if action == "engine" then 1 else index
@@ -1097,9 +1103,7 @@ return function(pacts)
 				return false, "Build a reserve locker first"
 			end
 			local storing = action == "deposit"
-			local amount = if storing
-				then math.min(5, state.scrap, 30 - t.reserve)
-				else math.min(5, t.reserve, 999999 - state.scrap)
+			local amount = E.transferAmount(t, state, storing)
 			if amount <= 0 then
 				if storing then
 					return false, if t.reserve >= 30 then "Locker full" else "No scrap to store"

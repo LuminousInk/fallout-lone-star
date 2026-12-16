@@ -457,7 +457,7 @@ return function(root, g, sites, layout, register)
 			goods > 0 and string.format("%d goods", goods) or nil
 		)
 		local mask = layout(town)
-		local locker = false
+		local locker
 		for i = 1, 13 do
 			local occupied = bit32.btest(mask, 2 ^ (i - 1))
 			if i <= 5 then
@@ -465,7 +465,6 @@ return function(root, g, sites, layout, register)
 			elseif i <= 10 then
 				set(sites[i], occupied and "Water" or nil, "Cistern", 0.89, "scatter")
 			elseif occupied and not locker then
-				locker = true
 				set(
 					sites[i],
 					"Reserve",
@@ -475,6 +474,7 @@ return function(root, g, sites, layout, register)
 					nil,
 					string.format("Reserve %d/30 scrap", town.reserve or 0)
 				)
+				locker = active[sites[i]].Crate
 			else
 				set(sites[i], nil)
 			end
@@ -521,7 +521,9 @@ return function(root, g, sites, layout, register)
 				set(watch[i], nil)
 			end
 		end
-		return active[recoveryPost] and active[recoveryPost].Scrapper, active[buyerPost] and active[buyerPost].Scrapper
+		return active[recoveryPost] and active[recoveryPost].Scrapper,
+			active[buyerPost] and active[buyerPost].Scrapper,
+			locker
 	end
 	local function resetTransfers()
 		-- A checkpoint replaces assignments in place. Neither the outgoing
