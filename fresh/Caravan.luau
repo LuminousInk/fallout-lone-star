@@ -1,22 +1,27 @@
 -- CampLedger owns the trip. Only animate the fraction between two ledger ticks.
 local players = game:GetService("Players")
 local heartbeat = game:GetService("RunService").Heartbeat
-local source = game:GetService("ServerStorage").Salvage.Pickup
+local salvage = game:GetService("ServerStorage").Salvage
+local source = salvage.Pickup
 local scale = 0.82
 local span = source:GetAttribute("Span") * scale
 
-local function cloneTruck()
+local function cloneTruck(names)
 	local body = source:Clone()
 	body.Name = "County caravan"
 	body.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	body.WorldPivot = CFrame.new()
 	body:ScaleTo(scale)
+	body:SetAttribute("CaravanFrame", body.FloorPanel.CFrame)
+	body:SetAttribute("CaravanScale", scale)
+	body:SetAttribute("CrewNames", names)
 	for _, part in body:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = true
 			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
 		end
 	end
+	body:AddTag("StaffedCaravan")
 	return body
 end
 
@@ -76,6 +81,10 @@ local function fit(g, p, dir)
 end
 
 return function(root, g, ledger, paths, loadBed)
+	-- Share one unposed template. Clients seat riders only near the truck.
+	local template = salvage.Scrapper:Clone()
+	template.Name = "CaravanRider"
+	template.Parent = game:GetService("ReplicatedStorage")
 	local truck, motion, cargo, missingSince, product
 	local function stop()
 		if motion then
@@ -118,7 +127,7 @@ return function(root, g, ledger, paths, loadBed)
 				return
 			end
 			missingSince = nil
-			truck = truck or cloneTruck()
+			truck = truck or cloneTruck(ledger:GetAttribute("crewDrivers") or "")
 			truck:PivotTo(pose)
 			local kind = ledger:GetAttribute("cargo") or 1
 			if cargo and (remaining <= 0.5 or product ~= kind) then
@@ -155,6 +164,7 @@ return function(root, g, ledger, paths, loadBed)
 		end
 		table.clear(connections)
 		hide()
+		template:Destroy()
 	end
 	-- Restoring another trip can preserve the ETA. Read the entire manifest
 	-- after Commerce finishes publishing its attributes, once per update.
@@ -174,6 +184,12 @@ return function(root, g, ledger, paths, loadBed)
 	for _, name in { "eta", "trip", "freight", "cargo" } do
 		table.insert(connections, ledger:GetAttributeChangedSignal(name):Connect(changed))
 	end
+	-- Crew-only updates must not restart the interpolation clock.
+	table.insert(connections, ledger:GetAttributeChangedSignal("crewDrivers"):Connect(function()
+		if truck then
+			truck:SetAttribute("CrewNames", ledger:GetAttribute("crewDrivers") or "")
+		end
+	end))
 	table.insert(connections, ledger.Destroying:Once(destroy))
 	table.insert(connections, root.Destroying:Once(destroy))
 	sync()

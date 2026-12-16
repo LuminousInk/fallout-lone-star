@@ -1,6 +1,7 @@
 local rb, fs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
 local V = rb.Vector3.new
-local source = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1].Pickup
+local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
+local source = bank.Pickup
 local function signal()
 	local s = {}
 	function s:Connect(fn)
@@ -16,9 +17,9 @@ local function signal()
 	return s
 end
 local etaChanged, heartbeat = signal(), signal()
-local changes = { eta = etaChanged, cargo = signal(), trip = signal(), freight = signal() }
+local changes = { eta = etaChanged, cargo = signal(), trip = signal(), freight = signal(), crewDrivers = signal() }
 local root = { Destroying = signal() }
-local attributes = {}
+local attributes = { crewDrivers = "Wren, Ellis" }
 local ledger = {
 	Destroying = signal(),
 	GetAttribute = function(_, key)
@@ -40,11 +41,29 @@ local function clone()
 	assert(not truck, "clone survived teardown")
 	local body = source:Clone()
 	truck = {
+		FloorPanel = body.FloorPanel,
+		SetAttribute = function(_, key, value)
+			body:SetAttribute(key, value)
+		end,
+		GetAttribute = function(_, key)
+			return body:GetAttribute(key)
+		end,
+		AddTag = function(self, tag)
+			assert(not self.Parent and tag == "StaffedCaravan", "late rider tag")
+			assert(body:GetAttribute("CrewNames") == attributes.crewDrivers, "unassigned cab")
+			assert(body:GetAttribute("CaravanFrame") == body.FloorPanel.CFrame, "wrong chassis origin")
+			assert(body:GetAttribute("CaravanScale") == 0.82, "wrong rider scale")
+			body:AddTag(tag)
+		end,
+		HasTag = function(_, tag)
+			return body:HasTag(tag)
+		end,
 		GetDescendants = function()
 			return body:GetDescendants()
 		end,
 		ScaleTo = function(_, n)
 			assert(n == 0.82, "incorrect vehicle scale")
+			body.FloorPanel.CFrame = rb.CFrame.new(body.FloorPanel.CFrame.Position * n)
 		end,
 		PivotTo = function(_, cf)
 			pose = cf
@@ -57,8 +76,10 @@ local function clone()
 	return truck
 end
 local services = {
+	ReplicatedStorage = rb.Instance.new("Folder"),
 	ServerStorage = {
 		Salvage = {
+			Scrapper = bank.Scrapper,
 			Pickup = {
 				Clone = clone,
 				GetAttribute = function(_, key)
@@ -116,6 +137,10 @@ install(root, g, ledger, { path, alternate }, function(body, units, kind)
 	}
 end)
 assert(not truck and not heartbeat.fire, "idle heartbeat")
+local replica = services.ReplicatedStorage
+local template = replica.CaravanRider
+assert(template ~= bank.Scrapper and #template:GetChildren() == 15, "missing premade rider")
+assert(template.Head.CFrame == bank.Scrapper.Head.CFrame, "modified rider template")
 local function tick(eta, marker)
 	attributes.eta = eta
 	etaChanged.fire()
@@ -130,6 +155,14 @@ assert(not truck and not heartbeat.fire, "ground missing")
 ready = true
 tick(5, V(0, 0, 0))
 assert(truck.Parent == root and pose.Y == 10, "missing grounded pickup")
+assert(truck:HasTag("StaffedCaravan"), "missing rider tag")
+for _, key in { "VehicleSeat", "SeatFR", "SeatRL", "SeatRR" } do
+	assert(truck:GetAttribute(key) == source:GetAttribute(key), "lost original seat " .. key)
+end
+local previous = heartbeat.fire
+attributes.crewDrivers = "Dalton"
+changes.crewDrivers.fire()
+assert(truck:GetAttribute("CrewNames") == "Dalton" and previous == heartbeat.fire, "same ETA driver change")
 for _, p in truck:GetDescendants() do
 	assert(
 		p:IsA("BasePart") and p.Anchored and not p.CanCollide and not p.CanQuery and not p.CanTouch,
@@ -168,6 +201,7 @@ tick(1, V(40, 0, 0))
 assert(pose.LookVector.X < -0.98 and loads == 1, "return trip must be empty")
 tick(0, nil)
 assert(not truck and not heartbeat.fire, "leftover truck")
+assert(replica.CaravanRider == template and #replica:GetChildren() == 1, "duplicate rider template")
 tick(3, V(50, 0, 30))
 assert(truck and math.abs(pose.Z - 30) < 0.001, "failed restore")
 attributes.cargo, attributes.freight, attributes.caravan = 2, 2, V(0, 0, 120)
@@ -189,6 +223,7 @@ assert(pose.LookVector.Z < -.98 and loads == unloads, "same ETA return left carg
 etaChanged.fire()
 root.Destroying.fire()
 deferred()
+assert(#replica:GetChildren() == 0 and bank.Scrapper.Parent == bank, "rider cleanup")
 assert(not truck and not heartbeat.fire and not etaChanged.fire and not ledger.Destroying.fire, "leaked signal")
 for _, event in changes do
 	assert(not event.fire, "leaked contract listener")

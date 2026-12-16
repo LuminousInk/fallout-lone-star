@@ -94,3 +94,7 @@ Follow the medic pipeline with `--vendor Construction_Male_04`. The mechanic kee
 Follow the visiting medic steps with `--vendor Pilot_Female_01` and `--vendor Construction_Female_01`. Both use the Mia motion donor. Retain the license notices in PilotStock and OperatorStock. The client also reuses the medic, mechanic and courier. The original models carry the interaction prompts. Up close, a greeting pose and turn replace the original limb animation. These are shared two-clip performances. Detailed tool handling remains on the fallback rigs.
 
 Use the same steps for `Military_Female_01` (SignalStock, Mia), `Fire_Male_02` (FireStock, Luca) and `Wood_Male_01` (SorterStock, Luca). These three matched all 80 bind joints. The firefighter bake excludes only the transparent shield material because it hid the face in the opaque renderer. Keep both license notices in each stock module. [Offline fittings](progress/README.md#december-16-2026---322-am-pacific---shift-crews).
+
+### Highway caravan
+
+The pickup and its seated crew reuse the [pickup](https://create.roblox.com/store/asset/6418225759) and [Scrapper](https://create.roblox.com/store/asset/3924229481) in `kit/Salvage.rbxm`. The server supplies one copy of the existing character. Each nearby client poses it at the pickup's original seat coordinates, then scales the group to the truck. The same character wears four coat colors. The lead farmer's separate walking mesh stays at camp. The front passenger can turn toward an escort. No extra character downloads or new geometry are required.
