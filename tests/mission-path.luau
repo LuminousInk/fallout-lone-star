@@ -17,7 +17,7 @@ local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
 local walls, bridges, aprons = {}, {}, {}
 local function put(_, key, x, z, yaw, scale, mode)
 	local size = bank[key]:GetAttribute("Span") * scale
-	local item = { name = key, half = size / 2 }
+	local item = { name = key, half = size / 2, scale = scale }
 	function item:PivotTo(cf)
 		self.cf = cf * rb.CFrame.new(0, self.half.Y, 0)
 	end
@@ -58,14 +58,23 @@ assert(
 	contains("Clinic threshold", "MERCY RUN") and contains("Clinic threshold", "DRESSINGS INSIDE"),
 	"clinic directions"
 )
-assert(contains("Pilgrim route", "LEFT TO WEST BRIDGE") and contains("Gate tally", "STRAWN"), "return directions")
+local function returnSigns()
+	assert(contains("Pilgrim route", "LEFT TO WEST BRIDGE") and contains("Gate tally", "STRAWN"), "return directions")
+	assert(contains("Ward direction", "WARD   /   LEFT"), "west bridge directions")
+end
+returnSigns()
+assert(contains("Mercy fork", "← CLINIC    WEST BRIDGE →"), "chapel fork")
+assert(contains("South gate", "WEST GATE") and contains("South gate", "WASH COURT"), "south bridge directions")
 assert(not mission:FindFirstChild("Clean dressings"), "premature delivery")
 mission:SetAttribute("FieldStep", 2)
 restock()
 assert(mission["Mercy band"].Transparency == 1 and not mission:FindFirstChild("Clean dressings"), "collection state")
+assert(contains("Ward direction", "LEFT INSIDE") and contains("Gate tally", "CRATE ON RIGHT"), "delivery directions")
+assert(contains("Hospice board", "LEAVE DRESSINGS AT WEST GATE"), "ward diverts courier")
 mission:SetAttribute("FieldStep", 3)
 restock()
 assert(contains("Clinic threshold", "WARD SUPPLIED"), "clinic still invites new deliveries")
+returnSigns()
 assert(restock == nil, "ward listener still active")
 local parcels = 0
 local supports = {}
@@ -167,8 +176,38 @@ end
 
 -- Trace both routes through the assembled district, following the walkable
 -- top of each plinth or incline. Walls and props cannot serve as steps.
-local floors =
-	{ ["Cloister terrace"] = true, ["Terrace approach"] = true, ["Chapter house"] = true, ["Chapter approach"] = true }
+local floors = {
+	["Cloister terrace"] = true,
+	["Terrace approach"] = true,
+	["Chapter house"] = true,
+	["Chapter approach"] = true,
+	Drawbridge = true,
+	["Bridge apron"] = true,
+}
+for _, group in { bridges, aprons } do
+	for _, p in group do
+		table.insert(walls, { name = p.Name, cf = p.CFrame, half = p.Size / 2 })
+	end
+end
+local function surface(p, nearby)
+	local y = sample(p.X, p.Z).Y
+	for _, w in nearby do
+		if not floors[w.name] then
+			continue
+		end
+		local up = w.cf.UpVector
+		local h = ((w.cf.Position - p):Dot(up) + w.half.Y) / up.Y
+		local q = w.cf:PointToObjectSpace(p + V(0, h, 0))
+		if math.abs(q.X) <= w.half.X and math.abs(q.Z) <= w.half.Z then
+			y = math.max(y, h)
+		end
+	end
+	return y
+end
+local function stand(x, z)
+	local p = V(site.x + x, 0, site.z + z)
+	return p + V(0, surface(p, walls), 0)
+end
 local function route(label, points)
 	local worst = 0
 	local seen = {}
@@ -188,18 +227,7 @@ local function route(label, points)
 			local last
 			for j = 0, count do
 				local p = origin + v * (j / count) + side * offset
-				local y = sample(p.X, p.Z).Y
-				for _, w in nearby do
-					if not floors[w.name] then
-						continue
-					end
-					local up = w.cf.UpVector
-					local h = ((w.cf.Position - p):Dot(up) + w.half.Y) / up.Y
-					local q = w.cf:PointToObjectSpace(p + V(0, h, 0))
-					if math.abs(q.X) <= w.half.X and math.abs(q.Z) <= w.half.Z then
-						y = math.max(y, h)
-					end
-				end
+				local y = surface(p, nearby)
 				if last and math.abs(y - last) > worst then
 					worst = math.abs(y - last)
 					if worst > 0.6 then
@@ -230,7 +258,10 @@ local function route(label, points)
 	assert(worst < 0.8, label .. " large step")
 end
 route("west", { { 199, -306 }, { 237, -297 }, { 264, -282 }, { 305, -282 } })
+route("cemetery", { { 33, 8 }, { 117, 21 }, { 177, -5 }, { 248, -36 }, { 256, -101 }, { 256, -115 } })
 route("south", { { 256, -195 }, { 237, -224 }, { 237, -278 }, { 264, -282 }, { 305, -282 } })
+route("wash court", { { 237, -278 }, { 262.5, -277 }, { 262.5, -254 } })
+route("south to west gate", { { 237, -278 }, { 237, -297 }, { 214, -302 }, { 199, -306 } })
 route("chapter", { { 305, -282 }, { 305, -340 }, { 314, -346 }, { 314, -365 } })
 route("font", { { 305, -282 }, { 330, -298 }, { 367, -298 }, { 388, -282 } })
 
@@ -238,6 +269,7 @@ route("ward", { { 237, -297 }, { 236, -335 }, { 264, -345 }, { 264, -360 }, { 25
 route("ledger", { { 314, -365 }, { 305, -365 }, { 305, -383 } })
 route("refectory", { { 314, -346 }, { 346, -346 }, { 346, -378 } })
 route("handoff", { { 214, -302 }, { 223, -316 }, { 222, -329 }, { 210, -335 } })
+route("restocked ward", { { 210, -335 }, { 222, -329 }, { 236, -335 } })
 
 route(
 	"dressings",
@@ -266,7 +298,17 @@ for _, part in mission:GetChildren() do
 	end
 end
 assert(beds == 3 and mission:FindFirstChild("Refectory table"), "incomplete mission interior")
-for _, sign in { "Clinic threshold", "Ward direction", "Cellar ledger", "Hospice board", "Refectory board" } do
+for _, sign in
+	{
+		"Clinic threshold",
+		"Mercy fork",
+		"South gate",
+		"Ward direction",
+		"Cellar ledger",
+		"Hospice board",
+		"Refectory board",
+	}
+do
 	local board = mission[sign]
 	assert(not board.CanCollide and not board.CanTouch and not board.CanQuery and not board.CastShadow, sign)
 	assert(#board.SurfaceGui:GetChildren() == 2, sign .. " missing text")
@@ -274,9 +316,40 @@ end
 
 -- Read the actual plaque faces at eye level on the county road and
 -- inside both gates. Test the projected width and intervening solid kit.
+local function sight(name, eye, beam, target)
+	for distance = 2, beam.Magnitude, 2 do
+		local here = eye + beam.Unit * distance
+		assert(here.Y > sample(here.X, here.Z).Y, name .. " hidden by slope")
+	end
+	for _, wall in walls do
+		if target == wall then
+			continue
+		end
+		local start = wall.cf:PointToObjectSpace(eye)
+		local span = wall.cf:VectorToObjectSpace(beam)
+		local near, far = 0, 1
+		for _, k in { "X", "Y", "Z" } do
+			if math.abs(span[k]) < 0.0001 then
+				if math.abs(start[k]) > wall.half[k] then
+					far = -1
+					break
+				end
+			else
+				local a = (-wall.half[k] - start[k]) / span[k]
+				local b = (wall.half[k] - start[k]) / span[k]
+				near = math.max(near, math.min(a, b))
+				far = math.min(far, math.max(a, b))
+			end
+			if near > far then
+				break
+			end
+		end
+		assert(near > far, name .. " obscured by " .. wall.name)
+	end
+end
 local function see(name, x, z)
 	local board = mission[name]
-	local eye = sample(site.x + x, site.z + z) + V(0, 5, 0)
+	local eye = stand(x, z) + V(0, 5, 0)
 	local ray = board.CFrame.Position - eye
 	local cosine = -ray.Unit:Dot(board.CFrame.ZVector)
 	local width = math.deg(math.atan2(board.Size.X * cosine, ray.Magnitude))
@@ -286,33 +359,7 @@ local function see(name, x, z)
 		name .. " beyond draw range"
 	)
 	for _, offset in { V(0, 0, 0), V(-0.4, -0.3, 0), V(0.4, -0.3, 0), V(-0.4, 0.3, 0), V(0.4, 0.3, 0) } do
-		local beam = ray + board.CFrame:VectorToWorldSpace(offset * board.Size)
-		for distance = 2, beam.Magnitude, 2 do
-			local here = eye + beam.Unit * distance
-			assert(here.Y > sample(here.X, here.Z).Y, name .. " hidden by slope")
-		end
-		for _, wall in walls do
-			local start = wall.cf:PointToObjectSpace(eye)
-			local span = wall.cf:VectorToObjectSpace(beam)
-			local near, far = 0, 1
-			for _, k in { "X", "Y", "Z" } do
-				if math.abs(span[k]) < 0.0001 then
-					if math.abs(start[k]) > wall.half[k] then
-						far = -1
-						break
-					end
-				else
-					local a = (-wall.half[k] - start[k]) / span[k]
-					local b = (wall.half[k] - start[k]) / span[k]
-					near = math.max(near, math.min(a, b))
-					far = math.min(far, math.max(a, b))
-				end
-				if near > far then
-					break
-				end
-			end
-			assert(near > far, name .. " obscured by " .. wall.name)
-		end
+		sight(name, eye, ray + board.CFrame:VectorToWorldSpace(offset * board.Size))
 	end
 end
 see("Order tablet", 94, 58)
@@ -323,6 +370,43 @@ see("Clinic threshold", 0, 0)
 see("Clinic threshold", 0, 145)
 see("Ward direction", 136, -306)
 see("Gate tally", 237, -297)
+see("Gate tally", 237, -278)
+see("Mercy fork", 15, -32)
+see("Mercy fork", 76, -61)
+see("South gate", 256, -101)
+see("South gate", 256, -142)
+see("Hospice board", 236, -335)
+see("Hospice board", 264, -345)
+see("Refectory board", 346, -346)
 see("Pilgrim route", -84, 70)
 see("Pilgrim route", -60, 69)
 print("PASS gate and order signs from Strawn, Webb, junction and return")
+
+-- DistrictTalk uses UpperTorso, while FieldJobs attaches to the crate mesh.
+local function reach(key, x, z, atX, atZ)
+	local feet = stand(x, z)
+	local eye = feet + V(0, 5, 0)
+	for _, model in walls do
+		local pos = model.cf.Position
+		if model.name ~= key or math.abs(pos.X - site.x - atX) > 0.1 or math.abs(pos.Z - site.z - atZ) > 0.1 then
+			continue
+		end
+		local talk = key == "Scrapper"
+		local mesh = if talk then bank.Scrapper.UpperTorso else bank.Crate:FindFirstChildWhichIsA("BasePart")
+		local anchor = model.cf * (mesh.CFrame.Position * model.scale - V(0, model.half.Y, 0))
+		local approach = feet + V(0, 3, 0) - anchor
+		assert(approach.Magnitude < (if talk then 7 else 12), key .. " out of prompt range")
+		if talk then
+			local front = model.cf:VectorToWorldSpace(mesh.CFrame.LookVector)
+			assert(front:Dot(approach.Unit) > 0.65, "orderly facing away")
+		end
+		sight(key, eye, anchor - eye, model)
+		return
+	end
+	error("Missing " .. key)
+end
+reach("Crate", -116, 59, -116, 66)
+reach("Crate", 210, -335, 210, -341)
+reach("Scrapper", 262.5, -254, 266.5, -254.7)
+reach("Scrapper", 259, -363, 263, -367)
+print("PASS both Mercy Run chests and both orderlies reachable from their aisles")

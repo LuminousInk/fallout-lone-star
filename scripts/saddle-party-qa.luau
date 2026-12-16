@@ -29,7 +29,7 @@ bridge.OnClientEvent:Connect(function(site)
   task.wait(.4)
   assert(not key.Enabled and root:GetAttribute("scrap")==4)
  elseif site=="Saddle Junction" then
-  assert(zone:FindFirstChild("Saddle turn") and zone:FindFirstChild("Hulk"))
+  assert(zone:FindFirstChild("Saddle turn") and zone:FindFirstChild("Stripped"))
  else
   assert(zone:FindFirstChild("Bus") and zone:FindFirstChild("Couch") and zone:FindFirstChildWhichIsA("Fire",true))
  end

@@ -12,7 +12,7 @@ local function key(cx, cz)
 	return cx * 10000 + cz
 end
 for count = 1, 4 do
-	local reads, loaded, landmarks = 0, {}, 0
+	local reads, loaded = 0, {}
 	local function complete(radius)
 		for i = 1, count do
 			local cx, cz = region(starts[i].X, starts[i].Z)
@@ -39,10 +39,6 @@ for count = 1, 4 do
 		loaded[k] = if distant then 1 else 2
 		return true
 	end
-	local function landmark()
-		complete(5)
-		landmarks += 1
-	end
 	for i = 1, count do
 		local start = starts[i]
 		crew[i] = {
@@ -67,14 +63,14 @@ for count = 1, 4 do
 				assert(writes == count * 9, "safety pass incomplete")
 			end
 			return false
-		end, landmark)
+		end)
 		assert(writes <= count * (if step == 1 then 13 else 4) and far <= count * 6, "per-player tile budget exceeded")
 		if not pending then
 			break
 		end
 	end
 	complete(9)
-	assert(landmarks >= count and reads == count, "coverage or repeated reads")
+	assert(reads == count, "coverage or repeated reads")
 	assert(stream.focus(crew)[1].X == 257, "stale moving driver")
 end
 local driver = { Health = 100 }
@@ -111,7 +107,7 @@ stream.step(stable, function(x, _, distant)
 	return x > 20
 end, function()
 	return true
-end, function() end)
+end)
 assert(distantWrites == 6, "stationary player lost horizon")
 print("PASS moving crew, 1-4 players and seat priority, 11x11 near and 19x19 skyline")
 

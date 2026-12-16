@@ -91,7 +91,49 @@ return function(root, g, site)
 	end
 	-- Ride over the lip on the west, then use the same grade across both spans.
 	ramp(35, 97, 0, y(35, 0) - deck - 0.28, 0, 19)
-	local function bridge(a, b, width)
+	-- Passengers coming back from the van can see the boarding gate above the ramp.
+	for _, s in { -1, 1 } do
+		part("Ticket stanchion", at(97, 6, s * 9), 1, 12, 1, brass, metal, true)
+	end
+	local gate = part("Boarding gate", at(97, 13, 0) * A(0, pi / 2, 0), 22, 4.5, 1, wine, steel, true)
+	lettering(gate, Enum.NormalId.Front, "THE NINETY TWO   /   SALOON", cream)
+	lettering(gate, Enum.NormalId.Back, "←  VALET      /      KEYS  →", cream)
+
+	-- A swimmer can climb either span. Turn the opening sideways so a
+	-- player walking straight out from the deck meets a solid guard.
+	local function rescue(x, edge, s, run)
+		local z = edge + s * 3.5
+		part("Rescue landing", at(x, -0.7, z), 9, 1.4, 6.2, ink, metal, true)
+		for _, dir in { -1, 1 } do
+			local length = (run - 9) / 2
+			part("Rail", at(x + dir * (4.5 + length / 2), 3.5, edge), length, 0.7, 0.8, cream, steel, true)
+			part("Post", at(x + dir * 4.5, 1.8, edge), 0.65, 3.6, 0.65, brass, steel)
+		end
+		part("Return rail", at(x - 4.25, 3.5, z), 0.6, 0.7, 7, brass, steel, true)
+		local guardZ = z + 2.7 * s
+		local panel = part("Life station", at(x, 1.9, guardZ), 9, 3.8, 0.6, jade, steel, true)
+		lettering(
+			panel,
+			if s < 0 then Enum.NormalId.Front else Enum.NormalId.Back,
+			if s < 0 then "← LADDER" else "LADDER →",
+			cream
+		)
+		part("Marker", at(x, 3.95, guardZ), 6, 0.3, 0.9, aqua, light)
+		-- The surface ray hits water in the flooded shaft. Extend the foot
+		-- six studs below it and keep the last rung flush with the landing.
+		local span = 2 * math.ceil((deck - y(x + 5.5, z) + 6) / 2)
+		local ladder = Instance.new("TrussPart")
+		ladder.Name = "Rescue ladder"
+		ladder.Size = V(2, span, 2)
+		ladder.CFrame = origin * at(x + 5.5, -span / 2, z)
+		ladder.Color = brass
+		ladder.Material = steel
+		ladder.Anchored = true
+		ladder.CanCollide = true
+		ladder.CanTouch = false
+		ladder.Parent = club
+	end
+	local function bridge(a, b, width, ladderSide)
 		local count = math.ceil((b - a) / 38)
 		local run = (b - a) / count
 		for j = 1, count do
@@ -100,6 +142,11 @@ return function(root, g, site)
 			for _, s in { -1, 1 } do
 				local z = s * (width / 2 - 0.5)
 				part("Stringer", at(x, -2.6, z), run, 3.1, 1, brass, metal, true)
+				if j == 4 and s == ladderSide then
+					part("Post", at(x - run / 2, 1.8, z), 0.65, 3.6, 0.65, ink, steel)
+					rescue(x, z, s, run)
+					continue
+				end
 				part("Rail", at(x, 3.5, z), run, 0.7, 0.8, cream, steel, true)
 				for _, f in { -0.5, 0 } do
 					part("Post", at(x + f * run, 1.8, z), 0.65, 3.6, 0.65, ink, steel)
@@ -108,8 +155,8 @@ return function(root, g, site)
 			end
 		end
 	end
-	bridge(97, 306, 19)
-	bridge(554, 832, 16)
+	bridge(97, 306, 19, -1)
+	bridge(554, 832, 16, 1)
 
 	-- Each paired tower has independent pier lengths and a winch station on the far ridge.
 	local function suspension(x, spread, low, top)
@@ -522,15 +569,21 @@ return function(root, g, site)
 				local stage = club:GetAttribute("FieldStep")
 				if stage == 2 or stage == 3 then
 					for _, label in approachSigns do
-						label.Text = if stage == 2 then "LAST FARE  /  VAN AT VALET" else "SYNDICATE  /  VAULT 39"
+						if stage == 2 then
+							label.Text = if label.Parent.Face == Enum.NormalId.Back
+								then "←  VAN AT VALET"
+								else "VAN AT VALET  →"
+						else
+							label.Text = "SYNDICATE  /  VAULT 39"
+						end
 						label.TextColor3 = if stage == 2 then cream else aqua
 					end
 				end
 				if stage == 2 then
-					marquee.Text = "LAST FARE   /   CHECK THE VAN"
+					marquee.Text = "←   LAST FARE   /   CHECK THE VAN"
 				elseif stage == 3 then
 					link:Disconnect()
-					marquee.Text = "SYNDICATE   /   BAGS CHECKED IN"
+					marquee.Text = "BAGS CHECKED IN   /   SALOON  →"
 					marquee.TextColor3 = aqua
 					for _, board in club:GetChildren() do
 						if board.Name == "Claim board" and board.CFrame.X < site.x then
@@ -546,11 +599,12 @@ return function(root, g, site)
 				dispatch(stage)
 			end)
 		else
-			table.insert(approachSigns, lettering(sign, Enum.NormalId.Back, "SHAFT 92  /  KEYS >", pink))
+			table.insert(approachSigns, lettering(sign, Enum.NormalId.Back, "SHAFT 92  /  KEYS →", pink))
 			local north = part("North fares", F(x, floor + height - 1, z - d / 2), w, 5, 1, ink, steel)
 			local west = part("West fares", F(x - w / 2, floor + height - 1, z), 1, 5, d - 1, ink, steel)
 			for _, pair in { { north, Enum.NormalId.Front }, { west, Enum.NormalId.Left } } do
-				local label = lettering(pair[1], pair[2], "SYNDICATE  /  LAST FARE KEYS", cream)
+				local text = if pair[1] == north then "← KEYS  /  SYNDICATE" else "SYNDICATE  /  KEYS →"
+				local label = lettering(pair[1], pair[2], text, cream)
 				table.insert(approachSigns, label)
 			end
 		end

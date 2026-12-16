@@ -16,7 +16,6 @@ local trail = {
 	{ 70, 0 },
 }
 Copper.trail = trail
-local ready = false
 -- The trail is marked in both directions. Keep the inside of each turn open.
 local stops = {
 	{
@@ -39,7 +38,6 @@ local stops = {
 	{ 368, -107, -0.93, "COPPER BREAKS", "MILL ROAD", { "Snag", -14, -6, 46, 1.6 }, { "Rock", -21, -17, 53, 0.48 } },
 	{ 262, -44, -1.48, "MINE CAMP", "WEST RIM", { "Pole", 9, -6, 89, 1 }, { "Bin", 15, -14, 77, 0.92 } },
 }
-local marked = {}
 function Copper.paint(roads)
 	for i = 2, #trail do
 		local a, b = trail[i - 1], trail[i]
@@ -89,55 +87,20 @@ local function marker(parent, g, x, z, angle, title, detail)
 	signs.face(board, Enum.NormalId.Front, title, detail)
 	signs.face(board, Enum.NormalId.Back, "BONEYARD", "VIA RAIL LINE")
 end
-function Copper.visit(root, g, tile, x, z, reward)
-	for i, stop in stops do
-		local sx, sz = X + stop[1], Z + stop[2]
-		if not marked[i] and (x - sx) ^ 2 + (z - sz) ^ 2 < 440 ^ 2 then
-			for a = math.floor((sx - 40) / 128), math.floor((sx + 40) / 128) do
-				for b = math.floor((sz - 40) / 128), math.floor((sz + 40) / 128) do
-					tile(a, b)
-				end
-			end
-			local zone = Instance.new("Folder")
-			zone.Name = "OreRoad" .. i
-			zone.Parent = root
-			marker(zone, g, sx, sz, stop[3], stop[4], stop[5])
-			for j = 6, #stop do
-				local p = stop[j]
-				g.put(zone, p[1], sx + p[2], sz + p[3], p[4], p[5], "scatter")
-			end
-			for j, key in { "Brush", "Scree", "Brush", "Gravel", "Brush", "Scree" } do
-				g.put(
-					zone,
-					key,
-					sx + math.cos(j * 3.5) * j,
-					sz + math.sin(j * 3.5) * j,
-					j * 53,
-					1 + j * 0.22,
-					"scatter"
-				)
-			end
-			marked[i] = true
-		end
-	end
-	if ready or math.abs(x - X) > 755 or math.abs(z - Z) > 688 then
-		return
-	end
-	for i = math.floor((X - 260) / 128), math.floor((X + 240) / 128) do
-		for j = math.floor((Z - 196) / 128), math.floor((Z + 205) / 128) do
-			tile(i, j)
-		end
-	end
+local function buildCamp(root, g, reward)
 	local camp = Instance.new("Folder")
 	camp.Name = "CopperBreaks"
 	camp.Parent = root
 	require(script.Parent.OreBridge)(camp, g, X - 70, Z, X + 70, Z)
+	task.wait()
 	require(script.Parent.OreCamp)(camp, g, X - 135, Z)
+	task.wait()
 	require(script.Parent.OreTram)(camp, g, X, Z, require(script.Parent.Signs).face)
 	local box = g.put(camp, "Crate", X - 135, Z, 16, 0.93, "solid")
 	reward(box)
 	marker(camp, g, X + 98, Z - 14, -math.pi / 2, "COPPER BREAKS", "FOOT TRAFFIC")
 	g.put(camp, "Van", X + 129, Z + 30, 71, 1, "scatter")
+	task.wait()
 	local rng = Random.new(3817)
 	for i = 1, 22 do
 		local dx = ({ -1, 1 })[i % 2 + 1] * rng:NextNumber(51, 87)
@@ -171,6 +134,51 @@ function Copper.visit(root, g, tile, x, z, reward)
 		end
 	end
 	camp:SetAttribute("Ready", true)
-	ready = true
+end
+
+-- Registration is inert until the single writer finishes this stop's footprint.
+function Copper.register(queue, root, g, reward)
+	for i, stop in stops do
+		local sx, sz = X + stop[1], Z + stop[2]
+		table.insert(queue, {
+			name = "OreRoad" .. i,
+			x = sx,
+			z = sz,
+			radius = 440,
+			bounds = { -40, 40, -40, 40 },
+			run = function()
+				local zone = Instance.new("Folder")
+				zone.Name = "OreRoad" .. i
+				zone.Parent = root
+				marker(zone, g, sx, sz, stop[3], stop[4], stop[5])
+				for j = 6, #stop do
+					local p = stop[j]
+					g.put(zone, p[1], sx + p[2], sz + p[3], p[4], p[5], "scatter")
+				end
+				for j, key in { "Brush", "Scree", "Brush", "Gravel", "Brush", "Scree" } do
+					g.put(
+						zone,
+						key,
+						sx + math.cos(j * 3.5) * j,
+						sz + math.sin(j * 3.5) * j,
+						j * 53,
+						1 + j * 0.22,
+						"scatter"
+					)
+				end
+			end,
+		})
+	end
+	table.insert(queue, {
+		name = "CopperBreaks",
+		x = X,
+		z = Z,
+		rangeX = 755,
+		rangeZ = 688,
+		bounds = { -260, 240, -196, 205 },
+		run = function()
+			buildCamp(root, g, reward)
+		end,
+	})
 end
 return Copper

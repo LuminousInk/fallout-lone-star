@@ -253,71 +253,49 @@ local function finishMotel(model, g, base, w, d, h, offset)
 	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
 end
-local starliteBuilt = false
-local rescueBuilt = false
-local visited = {}
-local breakerBuilt = false
-local highwayBuilt = false
-local ranchBuilt = false
-local dryBuilt = false
-local stopBuilt = false
-local function buildNear(x, z)
-	for _, stop in pullouts do
-		local range = if stop.kind == "wilderness" then 420 else 700
-		if not visited[stop] and math.abs(x - stop.x) < range and math.abs(z - stop.z) < range then
-			visited[stop] = true
-			tile(math.floor(stop.x / 128), math.floor(stop.z / 128))
-			stop.build(root, ground, rewardOre)
-		end
-	end
-	if not stopBuilt and math.abs(x - mile.x) < 700 and math.abs(z - mile.z) < 700 then
-		stopBuilt = true
-		tile(math.floor(mile.x / 128), math.floor(mile.z / 128))
-		mile.build(root, ground, rewardOre)
-		for cx = 25, 27 do
-			tile(cx, 1)
-		end
-		require(script.Parent.RelayTalus)(root, ground)
-	end
-	if not dryBuilt and math.abs(x - dryJack.x) < 700 and math.abs(z - dryJack.z) < 700 then
-		dryBuilt = true
-		tile(math.floor(dryJack.x / 128), math.floor(dryJack.z / 128))
-		dryJack.build(root, ground, rewardOre)
-	end
-	if not starliteBuilt and math.abs(x - starlite.x) < 700 and math.abs(z - starlite.z) < 700 then
-		starliteBuilt = true
-		tile(math.floor(starlite.x / 128), math.floor(starlite.z / 128))
-		starlite.build(root, ground, require(script.Parent.Signs).face)
-	end
-	if not rescueBuilt and math.abs(x - rescue.x) < 700 and math.abs(z - rescue.z) < 700 then
-		rescueBuilt = true
-		tile(math.floor(rescue.x / 128), math.floor(rescue.z / 128))
-		rescue.build(root, ground, require(script.Parent.Signs).face)
-	end
-	if not breakerBuilt and math.abs(x - breaker.x) < 700 and math.abs(z - breaker.z) < 700 then
-		breakerBuilt = true
-		tile(math.floor(breaker.x / 128), math.floor(breaker.z / 128))
-		breaker.build(root, ground, rewardOre, require(script.Parent.Signs).face)
-	end
-	if not highwayBuilt and math.abs(x - highway.x) < 700 and math.abs(z - highway.z) < 700 then
-		highwayBuilt = true
-		tile(math.floor(highway.x / 128), math.floor(highway.z / 128))
-		highway.build(root, ground, require(script.Parent.Signs).face)
-	end
-	if not ranchBuilt and math.abs(x - ranch.x) < 700 and math.abs(z - ranch.z) < 700 then
-		ranchBuilt = true
-		tile(math.floor(ranch.x / 128), math.floor(ranch.z / 128))
-		ranch.build(
-			root,
-			ground,
-			rewardOre,
-			require(script.Parent.RanchHouse),
-			require(script.Parent.WindPump),
-			require(script.Parent.Signs).face
-		)
-	end
-	copper.visit(root, ground, tile, x, z, rewardOre)
+-- Build each stop once, after all its ground exists. The queue is kept
+-- separate from the county map and the nine compatibility keys.
+local stops = {}
+local function stopAt(site, run, bounds)
+	local distance = if site.kind == "wilderness" then 420 else 700
+	table.insert(stops, {
+		name = site.name,
+		x = site.x,
+		z = site.z,
+		rangeX = distance,
+		rangeZ = distance,
+		bounds = bounds,
+		run = run,
+	})
 end
+local function salvage(...)
+	return rewardOre(...)
+end
+for _, stop in pullouts do
+	stopAt(stop, function()
+		stop.build(root, ground, salvage)
+	end)
+end
+stopAt(mile, function()
+	mile.build(root, ground, salvage)
+	require(script.Parent.RelayTalus)(root, ground)
+end, { -192, 168, -119, 0 })
+stopAt(dryJack, function()
+	dryJack.build(root, ground, salvage)
+end)
+local face = require(script.Parent.Signs).face
+for _, site in { starlite, rescue, highway } do
+	stopAt(site, function()
+		site.build(root, ground, face)
+	end)
+end
+stopAt(breaker, function()
+	breaker.build(root, ground, salvage, face)
+end)
+stopAt(ranch, function()
+	ranch.build(root, ground, salvage, require(script.Parent.RanchHouse), require(script.Parent.WindPump), face)
+end)
+copper.register(stops, root, ground, salvage)
 local dispatchers = require(script.Parent.DistrictTalk)
 local function assemble(index)
 	local source, site = compounds[index], slots[index]
@@ -340,7 +318,7 @@ local function assemble(index)
 	dispatchers(root, landmark, site.key)
 	landmark:SetAttribute("District", site.key)
 end
-local districts = require(script.Parent.MovingCrew)(slots, tile, task.defer, assemble)
+local districts = require(script.Parent.MovingCrew)(slots, tile, task.defer, assemble, stops)
 tile(roadside.cx, roadside.cz)
 local home, oil = slots[1], slots[5]
 for _, site in { home, oil, market } do
@@ -467,6 +445,6 @@ end
 local stream = require(script.Parent.StreamPass)
 while true do
 	local centers = stream.focus(Players:GetPlayers())
-	local pending = stream.step(centers, tile, districts, buildNear)
+	local pending = stream.step(centers, tile, districts)
 	task.wait(if pending then 0.03 else 0.2)
 end

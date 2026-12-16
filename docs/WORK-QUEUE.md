@@ -2,6 +2,26 @@
 
 Work down the list without waiting for routine input. Start by checking Git, current files, running builds and the last evidence. Finish the next useful steps in the same session. Split broad tasks into a survey, a grounded placement or gameplay change, integration and a focused check. Record failures and work around blockers. Use the [completion brief](GEMINI-CARBON.md) for district requirements and [field guide](../fresh-notes.md) for evidence. Keep Studio and Player untouched during headless work. No online release or spending.
 
+## Gemini checklist
+
+The two supplied patches are `server_streaming_scheduler_compound_orchestrator.md` and `architectural_foundation_plinth_skirt_collapsed_support_patch.md`. Use current slot positions and module names. The original snippets predate the moves of Wattz, Webb and Perdido. The checklist incorporates the five priorities in the accompanying technical director handoff.
+
+### Implemented and checked headlessly
+
+- [x] **Combat and jobs.** Exercise the opening, five district jobs, governor and Last Exit. Retain shared rewards, host authority and automatic camp checkpoints. Simulate a damaged camp at waves 5 and 25 and an overrun and retry at 50 with parties of 1, 2 and 4. See `opening-controls`, `horde`, `siege-hud`, `field-jobs` and `governor`.
+- [x] **Terrain scheduling.** Cover occupied cells and their first ring first. Feed districts, Copper Breaks, its road markers and county stops through one shared queue. Limit preparation to eight new tiles per pass and check elapsed time between calls. Give nearby terrain and the distant horizon separate passes. See `moving-crew`, `roadside-stream` and `horizon`. The writer checks for a yield after 8 ms. Actual frame time needs a device measurement.
+- [x] **Restore, directions and vehicles.** Restore into the active state, keep the host and shared contract state consistent, test empty vehicle recovery and occupant changes. See `checkpoint-host`, `camp-recovery`, `camp-compat`, `driver-swap`, `recall` and `route`.
+- [x] **Mesh lifetime.** Keep at most two detailed guides. Share each freight template across streamed cars, dispose of it when the last car leaves and keep the proxy on failure. See `guide-budget` and `freight-budget`. The locomotive uses its own template.
+- [x] **Atmosphere, Route 5 and survey.** Preserve authored sky and moving dust. Connect the Phantom road to the freight junction. Keep wilderness pins separate from FLS2, and keep hills unchanged under roads, rails and foundations. See `road-profile`, `saddle`, `wilderness-map`, `store-slice` and `fresh`.
+- [x] **Foundation patch.** Check slope-fitted footings, rock normals, salvage color, retaining supports, broken landings, roof shadows, conveyor piers, pipe clamps, weathered domes and the long pickup route. See `ground-fit`, `structure-support`, `industrial-support`, `cracking-unit`, `comanche-path` and the district tests.
+
+### Next in order
+
+- [ ] **County drive.** Trace Dry Jack to Starlite through both Saddle Junction turns with a moving driver, a second driver approaching Lease 17 and two distant players. Report any missed near tiles, duplicated stops or blocked vehicle turns. Separate the scripted route from actual vehicle physics.
+- [ ] **Shared campaign.** Run the full opening, salvage, build, wave, dispatch, governor return, checkpoint and host change in one session. Check what persists on rejoin and document camp code limits.
+- [ ] **Faction follow-up.** Keep the seven districts independent. Test arrival during a job, completion by a second player, departure and return. Check the physical signs, directions and rewards agree. Keep the shared integration build separate.
+- [ ] **Isolated Studio.** Drive and walk the routes. Inspect signs and ladder exits, look for terrain gaps during a storm, check guide faces and hands, exercise real phone and controller input, measure frame times and memory on four separated clients. Keep publishing separate.
+
 ## Factions and Ironhides, December 15
 
 First-pass assignments are listed below. Use isolated local Studio copies for co-op tests and captures. Keep the live beta separate.
@@ -21,10 +41,10 @@ First-pass assignments are listed below. Use isolated local Studio copies for co
 - [x] H3 Verify actual replicated HUD behavior on late join, changed rank and gate, boss horns, map suppression and death. Give feedback for incoming packs before they deploy.
 - [x] H4 Verify the siege routes with every role, especially the large models at the gate and late ranks on rail crossings. Check collision, movement and ground support in headless geometry.
 - [x] H5a Run the first siege wave with 1, 2 and 4 scripted Studio players. Check the warning displays and movement.
-- [ ] H5b Review pressure and recovery with 1/2/4 players across boss waves. Improve the play experience where evidence supports a change. Keep the nine save keys fixed.
+- [x] H5b Simulate pressure and recovery at waves 5, 25 and 50 for 1/2/4 players. Add a workshop patch below 25% hull. Live balance remains open.
 - [x] F2 Connect each district job to a visible world response. Check shared updates and no duplicate payments.
-- [ ] F3 Have the faction agents inspect their actual player approaches and repair missing faction cues or inaccessible interactions. Keep paths unique and avoid filling unused space with generic clutter.
-- [ ] F4 Integrate all seven with the horde. Record headless results and outstanding Studio checks without summary images. Return to W2 after the focused hour.
+- [x] F3 Have the faction agents inspect their actual player approaches and repair missing faction cues or inaccessible interactions. Keep paths unique and avoid filling unused space with generic clutter.
+- [x] F4 Integrate all seven with the horde. [All 74 headless checks passed](crossroads-verification.txt) on the second Crossroads build. Use the Gemini checklist above for remaining live checks.
 
 ## Terrain and travel
 

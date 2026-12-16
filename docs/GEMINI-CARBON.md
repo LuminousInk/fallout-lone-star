@@ -6,7 +6,7 @@
 
 ## Current handoff
 
-Read the [County Crew notes](../fresh-notes.md#county-crew--technical-handoff) and [active queue](WORK-QUEUE.md) before using the older snapshot below. Echo Pulse replaces the Repel prompt. Five additional districts now have shared jobs. Vehicle recovery, county routes, streamed district scheduling and atmospheric dust changed. These changes have headless evidence only.
+Use the [Gemini checklist](WORK-QUEUE.md#gemini-checklist) for current status and the [field guide](../fresh-notes.md) for build evidence. The older Phase 1 checklist below records its original scope. Echo Pulse, district jobs, vehicle recovery, the terrain queue and emergency camp repairs now have separate checks. Live four-client testing remains open.
 
 ## Progress since the Phase 1 source snapshot
 

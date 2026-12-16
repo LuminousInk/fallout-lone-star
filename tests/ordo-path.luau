@@ -21,11 +21,13 @@ local function put(_, key, x, z, yaw, scale, mode)
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 	end
-	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
+	local frame = F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0)
+	item:PivotTo(frame)
 	if mode == "solid" or mode == "building" then
 		table.insert(walls, item)
 	end
-	return item
+	-- Lease 17 moves its decorative meter onto the pole.
+	return if key == "Meter" then bank[key]:Clone() else item, frame
 end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
@@ -39,6 +41,22 @@ rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	}
 end)
 local model = load("fresh/Ordo.luau")(root, g, site)
+-- Include the real console and both guardians in the clearance checks.
+-- Disable just the events and combat loop in this geometry harness.
+rb.implementProperty("ProximityPrompt", "Triggered", function()
+	return { Connect = function() end }
+end)
+rb.implementProperty("Model", "Destroying", function()
+	return { Once = function() end }
+end)
+env.game = { GetService = function() end }
+env.task = { spawn = function() end }
+env.RaycastParams = {
+	new = function()
+		return {}
+	end,
+}
+load("fresh/OrdoSentries.luau")(model, g, site)
 local entries = require("../fresh/DistrictPlan")(load("fresh/OrdoBlocks.luau"), site, cfg.roads)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
 load("fresh/CrackingUnit.luau").build(root, g, site)
@@ -47,6 +65,18 @@ for _, row in load("fresh/Scenes.luau").oil do
 	put(root, row[1], site.x + row[2], site.z + row[3], row[4], row[5], row[6])
 end
 put(root, "Crate", site.x + 56, site.z - 21, -7, 1, "solid")
+env.script = { Parent = { Signs = load("fresh/Signs.luau") } }
+env.require = function(m)
+	return m
+end
+local housing
+for _, scene in load("fresh/Saddle.luau") do
+	if scene.x == 3264 and scene.z == 832 then
+		housing = scene
+		scene.build(root, g)
+	end
+end
+assert(housing, "missing Lease 17 housing")
 for _, part in root:GetDescendants() do
 	if part:IsA("BasePart") and part.CanCollide then
 		table.insert(walls, { name = part.Name, cf = part.CFrame, size = part.Size })
@@ -93,6 +123,44 @@ local function path(a, b, w, floorAt)
 end
 path({ 0, 12 }, { 0, 0 }, 3)
 path({ 0, 0 }, { 0, -20 }, 3)
+-- Follow the streamed four-stud voxel heights through the curved oilfield road.
+local grids = {}
+local function roadSurface(x, z)
+	local ox, oz = math.floor(x / 128) * 128, math.floor(z / 128) * 128
+	local key = ox * 16384 + oz
+	if not grids[key] then
+		grids[key] = noise.SampleChunkGrid(ox, oz, 32, 4, cfg.seed, cfg.craters, cfg.roads, cfg.pads, cfg.biomes)
+	end
+	local grid = grids[key]
+	local u, v = (x - ox) / 4 + 0.5, (z - oz) / 4 + 0.5
+	local i, j = math.floor(u), math.floor(v)
+	local a, b = u - i, v - j
+	local h, k = grid.heights, i * grid.cols + j + 1
+	local left = h[k] * (1 - b) + h[k + 1] * b
+	local right = h[k + grid.cols] * (1 - b) + h[k + grid.cols + 1] * b
+	return V(x, left * (1 - a) + right * a, z)
+end
+local west
+local nextX, nextZ = site.x, site.z
+for i = #cfg.roads, 1, -1 do
+	local r = cfg.roads[i]
+	if r.bx == nextX and r.bz == nextZ and r.ax < nextX then
+		west = west or r
+		local x = math.max(r.ax, housing.x)
+		local z = if x == r.ax then r.az else r.az + (r.bz - r.az) * (x - r.ax) / (r.bx - r.ax)
+		path({ x - site.x, z - site.z }, { nextX - site.x, nextZ - site.z }, 4, roadSurface)
+		nextX, nextZ = x, z
+		if x == housing.x then
+			break
+		end
+	end
+end
+assert(west and nextX == housing.x, "housing cut off from the approach")
+local function roadZ(x)
+	return x * (west.az - site.z) / (west.ax - site.x)
+end
+path({ housing.x - site.x, housing.z - site.z }, { nextX - site.x, nextZ - site.z }, 3, roadSurface)
+path({ -65, roadZ(-65) }, { -65, -6 }, 3)
 local pier = model["Receiving pier"]
 local fixtures = 0
 for _, wall in walls do
@@ -114,11 +182,13 @@ end
 assert(fixtures == 2, "missing city fixtures")
 local duty = model["Shift directions"].SurfaceGui.TextLabel
 assert(duty.Text:find("OVERRIDE") and duty.Text:find("GOVERNOR"), "missing direction")
-local start = sample(site.x, site.z + 12) + V(0, 5, 0)
-for _, sign in { model["Chapter name"], model["Shift directions"] } do
-	assert((start - sign.CFrame.Position):Dot(-sign.CFrame.LookVector) > 0, "sign facing away")
+local function sightline(start, sign)
+	local delta = start - sign.CFrame.Position
+	assert(delta.Magnitude < sign.SurfaceGui.MaxDistance, sign.Name .. " faded before arrival")
+	assert(delta.Unit:Dot(-sign.CFrame.LookVector) > 0.7, sign.Name .. " facing away")
 	for i = 0, 39 do
 		local eye = start:Lerp(sign.CFrame.Position, i / 40)
+		assert(eye.Y > roadSurface(eye.X, eye.Z).Y, sign.Name .. " hidden by terrain")
 		for _, wall in walls do
 			local d = wall.cf:PointToObjectSpace(eye)
 			local h = wall.size / 2
@@ -129,6 +199,36 @@ for _, sign in { model["Chapter name"], model["Shift directions"] } do
 		end
 	end
 end
+local start = sample(site.x, site.z + 12) + V(0, 5, 0)
+sightline(start, model["Chapter name"])
+sightline(start, model["Shift directions"])
+local lease = model["Lease turn"]
+local words = lease.SurfaceGui.TextLabel
+assert(
+	words.Text:find("← MACHINE CHOIR") and words.Text:find("GOVERNOR ↑") and words.Text:find("OVERRIDE"),
+	"lost turn at Lease 17"
+)
+for _, x in { -150, -104, -76 } do
+	sightline(roadSurface(site.x + x, site.z + roadZ(x)) + V(0, 5, 0), lease)
+end
+for _, side in { -1, 1 } do
+	local corner = lease.CFrame * V(side * lease.Size.X / 2, 0, 0)
+	assert(site.z + roadZ(corner.X - site.x) - corner.Z > west.halfWidth + west.shoulder, "sign in shoulder")
+end
+sightline(sample(site.x - 65, site.z - 26) + V(0, 5, 0), model["Watch fork"])
+local marks = 0
+for _, stripe in model:GetChildren() do
+	if stripe.Name == "Shift trail" then
+		marks += 1
+		assert(not stripe.CanTouch and not stripe.CanQuery and not stripe.CanCollide, "solid shift stripe")
+		for dz = -3, 3 do
+			local p = stripe.CFrame * V(0, 0, dz)
+			assert(math.abs(p.Y - sample(p.X, p.Z).Y) < stripe.Size.Y / 2, "detached shift stripe")
+		end
+	end
+end
+assert(marks == 5, "missing yellow marks to the override")
+print("PASS Lease 17 road approach, choir turn and yellow shift trail")
 print("PASS dispatch sightlines, shift desk and pier hydrant")
 path({ 50, -5 }, { 50, -111 }, 4)
 path({ 50, -111 }, { 64, -164 }, 7)
@@ -140,7 +240,18 @@ path({ 50, 2 }, { 50, -5 }, 4)
 path({ 66, -269 }, { 0, -269 }, 4)
 path({ 0, 0 }, { -65, -6 }, 3)
 path({ -65, -6 }, { -65, -84 }, 3)
-path({ -65, -84 }, { -30, -98 }, 3)
+-- Stop within reach and split to either side of the pump-watch console.
+local console = model["Poseidon Energy - Pump Watch"]["Shift terminal"]
+local hand = sample(site.x - 65, site.z - 84) + V(0, 3, 0)
+assert(
+	(hand - console.CFrame.Position).Magnitude <= console.ProximityPrompt.MaxActivationDistance,
+	"override out of reach"
+)
+path({ -65, -84 }, { -54, -84 }, 3)
+path({ -54, -84 }, { -30, -98 }, 3)
+path({ -65, -84 }, { -70, -84 }, 3)
+path({ -70, -84 }, { -70, -106 }, 3)
+path({ -70, -106 }, { -60, -115 }, 3)
 path({ -30, -98 }, { 50, -111 }, 3)
 path({ -30, -98 }, { -30, -129 }, 3)
 -- Follow the actual ramp surfaces from the receiving road through the choir.
@@ -179,7 +290,7 @@ end
 path({ 0, -269 }, { -88, -269 }, 3)
 path({ -88, -269 }, { -88, -154 }, 4, choirFloor)
 path({ -88, -154 }, { -60, -154 }, 3)
-path({ -60, -154 }, { -60, -86 }, 3)
+path({ -60, -154 }, { -60, -115 }, 3)
 path({ -88, -209 }, { -66, -209 }, 3, choirFloor)
 local timecard = model["Last timecard"].SurfaceGui.TextLabel
 local lamp = model["Overtime lamp"].PointLight
@@ -203,6 +314,7 @@ local status = model["Watch register"].SurfaceGui.TextLabel
 local initial = needle.CFrame
 assert(status.Text:find("ACTIVE"), "watch active")
 onOverride()
+assert(words.Text:find("AT REST") and not words.Text:find("OVERRIDE"), "stale Lease 17 directions")
 assert(timecard.Text:find("CLOCKED OUT") and not lamp.Enabled, "shift failed to close")
 print("PASS Machine Choir ramps, through route and operator memorial")
 assert(duty.Text:find("VIGIL"), "stale arrival notice")

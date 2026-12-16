@@ -4,6 +4,12 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local V, F = rb.Vector3.new, rb.CFrame.new
 local env = table.clone(rb)
+local seconds = 0
+env.os = {
+	clock = function()
+		return seconds
+	end,
+}
 local function noop() end
 local function signal()
 	return {
@@ -141,6 +147,7 @@ local paused = false
 local onFrame
 env.task = {
 	wait = function()
+		seconds += 0.3
 		if not paused then
 			paused = true
 			coroutine.yield()
@@ -223,33 +230,119 @@ assert(
 )
 use(host, restore)
 assert(host.code == "STR1-0-1-0-46", "automatic checkpoint lost")
-remote.OnServerEvent.fire(host, "STR1-0-49-4-100")
-assert(root.wave == 49, "late checkpoint")
-local calls = {}
-local awarded, total, frames = 0, 0, 0
-onFrame = function()
-	frames += 1
-	assert(frames < 600, "stalled wave")
-	if root.Horn ~= "" then
-		calls[root.Horn] = true
+-- Exercise actual timing, cleanup, prompts and saves. Ground clearance is
+-- covered by horde-lanes, so skip the noise lookup on each simulated tick.
+env.ground.required = function(x, z)
+	return V(x, 0, z)
+end
+local shop = key("Emergency repair")
+local fence = key("Workshop")
+assert(
+	shop.KeyboardKeyCode == rb.Enum.KeyCode.F and shop.GamepadKeyCode == rb.Enum.KeyCode.ButtonB and not shop.Enabled,
+	"workshop conflict"
+)
+
+local function loadCamp(code)
+	seconds += 1
+	use(host, restore)
+	remote.OnServerEvent.fire(host, code)
+	assert(host.message == "Camp restored" and root.WaveDamage == 0 and root.Horn == "", "stale wave after restore")
+end
+loadCamp("STR1-0-49-4-24")
+assert(shop.Enabled and shop.ActionText:find("1 scrap"), "overpriced patch")
+use(host, shop)
+assert(root.hull == 24 and root.scrap == 0, "free repair")
+loadCamp("STR1-9-49-1-24")
+assert(fence.Enabled and shop.Enabled and shop.UIOffset.Y < 0, "repair hides fence")
+use(host, shop)
+use(guest, shop)
+assert(root.hull == 25 and root.barricades == 1 and root.scrap == 8, "crew bought fence on duplicate repair")
+for _, party in { 1, 2, 4 } do
+	while #crew > party do
+		players.PlayerRemoving.fire(table.remove(crew))
 	end
-	for bot, stats in currentEnemies do
-		if bot.Role == "Bullhorn" and stats.hp > 4 then
-			stats.hp -= 4
-		else
-			local before = root.scrap
-			resolve(bot)
-			resolve(bot)
-			total += 1
-			awarded += root.scrap - before
+	while #crew < party do
+		join(actor())
+	end
+	-- Let a Colossus through once while the crew clears the rest. The
+	-- checkpoint must retain the resulting damage, after the last enemy leaves.
+	for _, stage in { 5, 25 } do
+		loadCamp("STR1-0-" .. (stage - 1) .. "-4-30")
+		local frames = 0
+		onFrame = function()
+			frames += 1
+			assert(frames < 600, "stalled colossus")
+			for bot in currentEnemies do
+				if bot.Role ~= "Colossus" then
+					resolve(bot)
+				end
+			end
+		end
+		use(host, wave)
+		assert(root.wave == stage and root.hull == 14 and root.WaveDamage == 16 and shop.Enabled, "colossus breach")
+		use(host, restore)
+		assert(host.code == "STR1-" .. root.scrap .. "-" .. stage .. "-4-14", "damaged checkpoint")
+		loadCamp(host.code)
+		use(host, shop)
+		assert(root.hull == 25 and not shop.Enabled, "colossus recovery")
+	end
+	print("PASS waves 5 and 25", party, "players, Colossus breach, checkpoint and workshop recovery")
+	local start = "STR1-7-49-4-1"
+	loadCamp(start)
+	local peak, elapsed = 0, 0
+	onFrame = function()
+		elapsed += 0.3
+		assert(elapsed < 90 and not shop.Enabled, "stalled wave or mid-wave patch")
+		peak = math.max(peak, root.EastActive + root.SouthActive + root.WestActive)
+	end
+	use(host, wave)
+	assert(root.wave == 0 and root.hull == 100 and root.barricades == 0 and root.WaveDamage == 1, "breach")
+	assert(wave.Enabled and root.remaining == 0 and root.Incoming == 0 and not next(currentEnemies), "leaked boss")
+	use(host, restore)
+	assert(host.code == start, "failed boss replaced checkpoint")
+	loadCamp(host.code)
+	assert(shop.Enabled and shop.ActionText:find("6 scrap"), "missing workshop patch")
+	use(host, shop)
+	use(host, shop)
+	assert(root.hull == 25 and root.scrap == 1 and not shop.Enabled, "workshop recovery or duplicate charge")
+	local calls = {}
+	local awarded, total, frames = 0, 0, 0
+	onFrame = function()
+		frames += 1
+		assert(frames < 600, "stalled wave")
+		if root.Horn ~= "" then
+			calls[root.Horn] = true
+		end
+		for bot, stats in currentEnemies do
+			if bot.Role == "Bullhorn" and stats.hp > 4 then
+				stats.hp -= 4
+			else
+				local before = root.scrap
+				resolve(bot)
+				resolve(bot)
+				total += 1
+				awarded += root.scrap - before
+			end
 		end
 	end
+	use(host, wave)
+	assert(calls["Tank Rats"] and calls.Stampede and calls["Dog Boys"], "missing boss horn")
+	assert(total == 12 and root.wave == 50 and root.remaining == 0 and root.hull == 25, "boss completion")
+	assert(
+		root.scrap == 1 + awarded and awarded > 12 and next(currentEnemies) == nil and wave.Enabled,
+		"cleanup and rewards"
+	)
+	use(host, restore)
+	assert(host.code == "STR1-" .. (1 + awarded) .. "-50-4-25", "boss checkpoint")
+	print(
+		"PASS wave 50",
+		party,
+		"players, peak attackers before breach",
+		peak,
+		"first breach seconds",
+		math.round(elapsed),
+		"salvage",
+		awarded
+	)
 end
-use(host, wave)
-assert(calls["Tank Rats"] and calls.Stampede and calls["Dog Boys"], "missing boss horn")
-assert(total == 12 and root.wave == 50 and root.remaining == 0 and root.hull == 100, "boss completion")
-assert(root.scrap == awarded and awarded > 12 and next(currentEnemies) == nil and wave.Enabled, "cleanup and rewards")
-use(host, restore)
-assert(host.code == "STR1-" .. awarded .. "-50-4-100", "boss checkpoint")
-print("PASS production wave 50, clan dispatch, solo loss, duplicate callbacks and auto checkpoint", awarded)
-print("PASS opening controls, seated guards, dispatch, late siege join and wave unlock")
+print("PASS opening controls, seated guards, dispatch, late join, overrun, patch, victory and checkpoint")

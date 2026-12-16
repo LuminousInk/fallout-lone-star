@@ -46,28 +46,25 @@ return function(b)
 	put("Brush", -251, 132, 37, 1.9)
 	put("Brush", -254, 147, -34, 1.6)
 	put("Brush", -249, 145, 69, 2.45)
-	-- The sisters carry dressings around the well and through the east gate.
-	lane(
-		4,
+	-- The sisters carry dressings around the well toward the west bridge.
+	lane(4, {
+		{ -116, 59 },
+		{ -114, 56 },
+		{ -98, 60 },
+		{ -88, 69 },
+		{ -64, 68 },
+		{ -48, 80 },
+		{ -24, 80 },
+		{ -13, 47 },
 		{
-			{ -116, 59 },
-			{ -114, 56 },
-			{ -98, 60 },
-			{ -88, 69 },
-			{ -64, 68 },
-			{ -48, 80 },
-			{ -24, 80 },
-			{ -13, 47 },
-			{
-				15,
-				-32,
-			},
-			{
-				42,
-				-65,
-			},
-		}
-	)
+			15,
+			-32,
+		},
+		{
+			42,
+			-65,
+		},
+	})
 	-- The Webb road used to pass beside both piers without joining the clinic.
 	lane(5, { { 0, 80 }, { -24, 80 } })
 	-- The east cloister rises in three stages. Each door faces the enclosed garden.
@@ -109,7 +106,8 @@ return function(b)
 	-- Cemetery gate and adobe canyon road, directly above Strawn traffic.
 	hall("arcade", 324, -92, 107, 40, 16, 8)
 	hall("chapel", 425, -63, 52, 67, 20, -65)
-	tower("bell", 215, -32, 16, 34)
+	-- Leave the dirt path to the south causeway clear of the bell footing.
+	tower("bell", 215, -45, 16, 34)
 	lane(9, {
 		{ 33, 8 },
 		{ 117, 21 },

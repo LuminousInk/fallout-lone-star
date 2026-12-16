@@ -613,6 +613,22 @@ return function(root, g, site)
 		porcelain
 	)
 	put("NewsRack", -6, -23, 8, 1, "solid")
+	-- The time office faces dispatch. Drivers from Lease 17 must turn before
+	-- they reach it. Reuse the chapter's yellow maintenance route to the watch.
+	local function shiftBoard(name, x, z, yaw, width, height, words)
+		local post = F(at(x, ground(x, z) - 1, z)) * A(0, yaw, 0)
+		part(name .. " mast", post * F(0, 6, 0), V(0.85, 12, 0.85), iron, false, false, Enum.Material.CorrodedMetal)
+		local enamel = part(name, post * F(0, 11, 0.62), V(width, height, 0.5), brass, false)
+		return inscription(enamel, words, iron)
+	end
+	local lease =
+		shiftBoard("Lease turn", -56, -21, -1.23, 17, 9, "← SHIFT OVERRIDE\n← MACHINE CHOIR\n   GOVERNOR ↑")
+	shiftBoard("Watch fork", -62, -93, 0, 24, 4, "← CHOIR 09    VALVE 9 →")
+	for z = -16, -76, -15 do
+		local a, b = ground(-65, z - 3), ground(-65, z + 3)
+		local frame = F(at(-65, (a + b) / 2, z)) * A(math.atan2(a - b, 6), 0, 0)
+		part("Shift trail", frame, V(1.15, 0.34, 6), brass, false, false, Enum.Material.Concrete)
+	end
 	local altar = F(at(-30, ground(-30, -140), -140))
 	drum(altar, "Valve 9 footing", -1, 2, 10, ash, true, Enum.Material.Concrete)
 	drum(altar, "Valve 9 riser", 1, 11, 4.1, green, true, Enum.Material.CorrodedMetal)
@@ -644,6 +660,7 @@ return function(root, g, site)
 		state.Text = "09   /   WATCH AT REST"
 		state.TextColor3 = porcelain
 		duty.Text = "<  VIGIL         GOVERNOR  >"
+		lease.Text = "← WATCH AT REST\n← MACHINE CHOIR\n   GOVERNOR ↑"
 	end)
 
 	-- The surviving checklist hangs open on an old drum lid facing the nave.

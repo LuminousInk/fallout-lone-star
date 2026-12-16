@@ -54,7 +54,7 @@ env.script = { Parent = { Talk = talk, FreightSign = load("fresh/FreightSign") }
 env.task = { wait = function() end }
 local dispatch = load("fresh/DistrictTalk")
 local cues = {
-	mission = { "west crossing", "courtyard", "Three beds" },
+	mission = { "clinic past the well", "inside the west gate", "Three beds" },
 	wattz = { "mail slot", "receiving", "Repairs" },
 	webb = { "flight log", "broken bomber", "Hangar 3" },
 	phantom = { "signal crate", "listening post", "Austin" },

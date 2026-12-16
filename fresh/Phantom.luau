@@ -569,7 +569,8 @@ return function(root, g, site, entries)
 	put("Shale", -114, -52, 25, 0.32)
 	put("Rock", 117, -65, -39, 0.5)
 	put("Brush", 111, -53, 7, 2.2)
-	-- Face the inbound checkpoint and the maintenance trail coming from the west.
+	-- The route comes in from two highways. At each fork, crews returning
+	-- from a crate need the same bearing as a player arriving late.
 	local function marker(x, z, yaw, text)
 		local cf = F(site.x + x, ground(x, z), site.z + z) * A(0, math.rad(yaw), 0)
 		part("Radio route post", cf * F(0, 4, 0), V(0.8, 10, 0.8), dark, oxide)
@@ -577,19 +578,34 @@ return function(root, g, site, entries)
 		part("Station band", cf * F(0, 4, 0), V(0.95, 1.2, 0.95), red, metal)
 		return label
 	end
+	local function fork(x, z, yaw)
+		local front = marker(x, z, yaw, "")
+		local back = front.Parent:Clone()
+		back.Face = Enum.NormalId.Front
+		back.Parent = front.Parent.Parent
+		return { front, back.TextLabel }
+	end
 	marker(-22, 150, 180, "RANGERS")
 	marker(-76, 331, 180, "COLE HALL")
 	marker(-362, -135, 14, "BAND 4")
 	local relay = marker(-250, 18, 22, "01   RELAY")
-	marker(-146, 12, -76, "BIG EAR   E")
-	marker(358, 109, 0, "RADIO   02")
-	marker(386, -15, -34, "BIG EAR   N")
+	local westFork = fork(-146, 49, -56)
+	marker(345, 117, 28, "TEXAS RANGERS")
+	local eastFork = fork(386, -15, -34)
 	local parts = marker(443, -205, -14, "02   PARTS")
 	-- All players see the repair, even if only one approaches the second crate.
 	local restored = Color3.fromRGB(156, 226, 175)
 	local function updateRelay()
 		local stage = post:GetAttribute("FieldStep")
 		local powered = stage == 3
+		for _, label in westFork do
+			label.Text = if powered then "ARCHIVE   E" elseif stage == 2 then "02 BIG EAR   E" else "01 RELAY   W"
+			label.TextColor3 = if powered then restored else chalk
+		end
+		for _, label in eastFork do
+			label.Text = if powered then "ARCHIVE   W" elseif stage == 2 then "02 BIG EAR   N" else "01 RELAY   W"
+			label.TextColor3 = if powered then restored else chalk
+		end
 		if aimArray then
 			aimArray(stage)
 		end

@@ -1,11 +1,13 @@
--- Build each wagon once per client. A streamed car keeps its server collision parts.
+-- Stream a single local template for each wagon style currently in view.
 local tags = game:GetService("CollectionService")
 local asset = game:GetService("AssetService")
 local encoding = game:GetService("EncodingService")
 local bank = script.Parent:WaitForChild("Wagons")
 local templates = {}
 local skins = {}
-local function prepare(source, mesh)
+local function prepare(source, record)
+	local mesh = assert(asset:CreateEditableMesh(), "No available mesh memory")
+	record.mesh = mesh
 	local bytes = encoding:Base64Decode(buffer.fromstring(require(source)))
 	local count, faces = buffer.readu16(bytes, 0), buffer.readu16(bytes, 2)
 	assert(buffer.len(bytes) == 4 + 6 * count + 9 * faces and faces < 20000, "Invalid freight data")
@@ -53,58 +55,127 @@ local function prepare(source, mesh)
 	if fixed then
 		mesh:Destroy()
 		mesh = fixed
+		record.mesh = fixed
 	end
 	local part = asset:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	record.part = part
 	part.Name = source.Name
 	part.Color = Color3.new(1, 1, 1)
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
-	return { part = part, mesh = mesh, offset = CFrame.new(0, -2.65, 0) }
 end
-local function display(model)
-	if skins[model] or not model:IsDescendantOf(workspace) then
-		return
+local function release(record)
+	if record.part then
+		record.part:Destroy()
 	end
-	local template = templates[model:GetAttribute("Wagon")]
+	if record.mesh then
+		record.mesh:Destroy()
+	end
+end
+
+local function display(model, template)
 	local base = model:FindFirstChild("Underframe")
-	if not template or not base then
+	if skins[model] or not base or not model:IsDescendantOf(workspace) then
 		return
 	end
 	local skin = template.part:Clone()
-	skin.CFrame = base.CFrame * template.offset
+	skin.CFrame = base.CFrame * CFrame.new(0, -2.65, 0)
 	skin.Parent = workspace
-	skins[model] = skin
+	local hidden = {}
+	skins[model] = { part = skin, hidden = hidden }
 	for _, child in model:GetChildren() do
 		if child:IsA("BasePart") then
+			hidden[child] = child.LocalTransparencyModifier
 			child.LocalTransparencyModifier = 1
 		end
 	end
 end
-tags:GetInstanceAddedSignal("StrawnWagon"):Connect(display)
-tags:GetInstanceRemovedSignal("StrawnWagon"):Connect(function(model)
+
+-- Atomic wagon models can leave while the asset service is yielding. Keep
+-- only the demand in the event handlers and let one worker allocate meshes.
+local demand, pending, styles = {}, {}, {}
+local busy = false
+local function drain()
+	while next(pending) do
+		local name = next(pending)
+		pending[name] = nil
+		local source = bank:FindFirstChild(name)
+		if not source or not demand[name] then
+			continue
+		end
+		local record = {}
+		local ok, message = pcall(prepare, source, record)
+		pending[name] = nil
+		if not ok or not demand[name] then
+			release(record)
+			if not ok then
+				warn("Keeping freight proxy", name, message)
+			end
+			continue
+		end
+		templates[name] = record
+		for model in demand[name] do
+			display(model, record)
+		end
+	end
+	busy = false
+end
+local function add(model)
+	local name = model:GetAttribute("Wagon")
+	if type(name) ~= "string" or not model:IsDescendantOf(workspace) then
+		return
+	end
+	if not demand[name] then
+		demand[name] = {}
+		pending[name] = true
+		if not busy then
+			busy = true
+			task.defer(drain)
+		end
+	end
+	styles[model] = name
+	demand[name][model] = true
+	if templates[name] then
+		display(model, templates[name])
+	end
+end
+local function remove(model)
 	local skin = skins[model]
 	if skin then
-		skin:Destroy()
+		for child, old in skin.hidden do
+			child.LocalTransparencyModifier = old
+		end
+		skin.part:Destroy()
 		skins[model] = nil
 	end
-end)
-for _, source in bank:GetChildren() do
-	local mesh
-	local ok, result = pcall(function()
-		mesh = assert(asset:CreateEditableMesh(), "No available mesh memory")
-		return prepare(source, mesh)
-	end)
-	if ok then
-		templates[source.Name] = result
-		for _, model in tags:GetTagged("StrawnWagon") do
-			display(model)
-		end
-	else
-		if mesh then
-			mesh:Destroy()
-		end
-		warn("Keeping freight proxy", source.Name, result)
+	local name = styles[model]
+	styles[model] = nil
+	local group = demand[name]
+	if not group then
+		return
 	end
+	group[model] = nil
+	if not next(group) then
+		demand[name], pending[name] = nil, nil
+		if templates[name] then
+			release(templates[name])
+			templates[name] = nil
+		end
+	end
+end
+local added = tags:GetInstanceAddedSignal("StrawnWagon"):Connect(add)
+local removed = tags:GetInstanceRemovedSignal("StrawnWagon"):Connect(remove)
+script.Destroying:Once(function()
+	added:Disconnect()
+	removed:Disconnect()
+	for _, group in demand do
+		for model in group do
+			remove(model)
+		end
+	end
+end)
+for _, model in tags:GetTagged("StrawnWagon") do
+	add(model)
 end

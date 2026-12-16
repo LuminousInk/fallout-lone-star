@@ -69,6 +69,8 @@ local function advice(root, id, line)
 		end
 	elseif id == 1 and (root:GetAttribute("remaining") or 0) > 0 then
 		return "The wave is underway. Watch the south, east and west approaches."
+	elseif id == 3 and (root:GetAttribute("hull") or 100) < 25 and (root:GetAttribute("remaining") or 0) == 0 then
+		return "The workshop can patch the hull to 25%. For a full repair, take scrap to the market at the interchange."
 	elseif id == 3 and (root:GetAttribute("barricades") or 0) >= 4 then
 		return "All four fences are up. Keep your scrap for camp repairs."
 	elseif id == 4 and (root:GetAttribute("remaining") or 0) > 0 then

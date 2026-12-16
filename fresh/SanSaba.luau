@@ -167,6 +167,17 @@ return function(root, g, site)
 	block("Clinic lintel", arch, 22, 6, 3, oak, true, wood)
 	local clinic = plaque("Clinic threshold", arch * F(0, 0, 1.68), 21, 5.8, "MERCY RUN", "DRESSINGS INSIDE")
 	plaque("Pilgrim route", arch * A(0, math.pi, 0) * F(0, 0, 1.68), 21, 5.8, "MERCY WARD", "LEFT TO WEST BRIDGE")
+	-- The wider north path goes to the ruined chapel. Mark the narrow
+	-- stretcher trail where it breaks east, on the inside of its shoulder.
+	local marker = support("Procession marker", 58, -69.4, 1.15, 1.15, 8, base)
+	plaque(
+		"Mercy fork",
+		marker * F(0, -2.2, 0) * A(0, math.atan2(-4, 34), 0) * F(0, 0, 0.79),
+		15,
+		4.4,
+		"MERCY RUN",
+		"← CLINIC    WEST BRIDGE →"
+	)
 	local w = support("Well plinth", -71, 83, 12, 12, 0.2, base)
 	disk("Court well", w * F(0, 1.8, 0), 4.8, 3.6, trim, true)
 	disk("Cistern", w * F(0, 3.61, 0), 3.8, 0.1, rgb(44, 72, 65), false, Enum.Material.Glass)
@@ -306,9 +317,11 @@ return function(root, g, site)
 		block("Merlon", gate * F(-7, 15.5, i * 10), 3, 4, 6, stone, true)
 	end
 	cross(gate * F(0, 19, 0) * A(0, half, 0), 1.3)
-	plaque("Ward direction", gate * F(-8.8, 10.45, 0) * A(0, -half, 0), 18, 3.8, "WEST GATE", "WARD   /   LEFT")
+	local ward =
+		plaque("Ward direction", gate * F(-8.66, 10.45, 0) * A(0, -half, 0), 18, 3.8, "WEST GATE", "WARD   /   LEFT")
 	-- The order has kept a tally on the inner gate since the eleventh siege.
-	plaque("Gate tally", gate * F(8.75, 6, 0) * A(0, half, 0), 28, 7, "ELEVEN SIEGES", "STRAWN   /   LEFT AFTER BRIDGE")
+	local homeward = "CLINIC & STRAWN   /   LEFT AFTER BRIDGE"
+	local tally = plaque("Gate tally", gate * F(8.66, 6, 0) * A(0, half, 0), 28, 7, "ELEVEN SIEGES", homeward)
 	local function furnish(floor, key, dx, dz, yaw, scale)
 		local pivot = floor * F(dx, 0, dz)
 		local m = put(key, pivot.X, pivot.Z, yaw, scale, "solid")
@@ -353,6 +366,8 @@ return function(root, g, site)
 			block("Convent shutter", cf, 6, 10, 0.7, oak, false, wood)
 			block("Carved lintel", cf * F(0, 5.4, 0), 8, 1.6, 1.4, trim, false)
 		end
+		-- Hang the shutters flush against the front of the central pier.
+		local board = floor * F(0, 10.95, 17.66)
 		if i == 0 then
 			cross(floor * F(0, 35, 17), 1.25)
 			plaque(
@@ -371,8 +386,7 @@ return function(root, g, site)
 		elseif i == -1 then
 			-- The ward is still in use. Folded linen on the occupied side,
 			-- a torn divider at the foot of the last bed and stock at the door.
-			wardStatus =
-				plaque("Hospice board", floor * F(0, 11.1, 16.8), 26, 4, "MERCY WARD", "DRESSINGS    /    WEST GATE")
+			wardStatus = plaque("Hospice board", board, 26, 4, "MERCY WARD", "CLINIC VIA WEST GATE")
 			for index, z in { -11, -2, 7 } do
 				local bed = floor * F(-14, 0, z)
 				-- The foot of each bed receives one sterile parcel.
@@ -397,7 +411,7 @@ return function(root, g, site)
 			furnish(floor, "Scrapper", 9, 6, -37, 0.86)
 		else
 			-- Refectory benches face in. Leave the west aisle open to the stores.
-			plaque("Refectory board", floor * F(0, 11.1, 16.8), 26, 4, "COMMON TABLE", "AFTER THE DUSK BELL")
+			plaque("Refectory board", board, 26, 4, "COMMON TABLE", "AFTER THE DUSK BELL")
 			block("Refectory table", floor * F(6, 1.65, -2), 6, 3.3, 22, oak, true, wood)
 			for _, k in { -1, 1 } do
 				for _, z in { -7, 3 } do
@@ -410,11 +424,12 @@ return function(root, g, site)
 	end
 	-- The southeast curtain breaks at the causeway. The collapsed section
 	-- of the eastern curtain leaves a second way out near the cemetery.
+	local south = support("Curtain wall", 220, -165, 49, 5, 8, stone)
+	plaque("South gate", south * F(11, -3, 2.66), 22, 5, "WASH COURT", "WEST GATE   /   BEAR LEFT")
 	for _, wall in
 		{
 			{ 194, -253, 5, 61, 11 },
 			{ 194, -188, 5, 68, 12 },
-			{ 220, -165, 49, 5, 8 },
 			{ 275, -165, 15, 5, 10 },
 			{ 407, -174, 102, 5, 10 },
 			{ 466, -206, 5, 63, 11 },
@@ -472,7 +487,7 @@ return function(root, g, site)
 			block("Chapter approach", ramp * F(0, -0.28, 0), 12, 0.58, (foot - lip).Magnitude + 0.25, stone, true)
 		else
 			furnish(walk, "StreetBarrel", -42, -4, 13, 0.85)
-			furnish(walk, "Scrapper", -45.5, -3.7, 127, 0.89)
+			furnish(walk, "Scrapper", -48.5, -3.7, -127, 0.89)
 			local wash = line(walk, -52.5)
 			wash(-6.2, 4.7, 3.1, 0.18, trim)
 			wash(-1.9, 2.2, 1.95, 0.29, tile)
@@ -527,10 +542,16 @@ return function(root, g, site)
 		end
 		if stage == 2 then
 			clinic.Text = "DELIVERY IN TRANSIT"
-			wardStatus.Text = "DRESSINGS IN TRANSIT"
+			-- A courier coming in over the bridge and one coming from the
+			-- wash court see opposite sides of the same gate.
+			ward.Text = "CRATE   /   LEFT INSIDE"
+			tally.Text = "DRESSINGS   /   CRATE ON RIGHT"
+			wardStatus.Text = "LEAVE DRESSINGS AT WEST GATE"
 		elseif stage == 3 then
 			link:Disconnect()
 			clinic.Text = "WARD SUPPLIED"
+			ward.Text = "WARD   /   LEFT"
+			tally.Text = homeward
 			wardStatus.Text = "CLEAN DRESSINGS    /    ALL BEDS"
 			wardStatus.TextColor3 = rgb(174, 222, 178)
 			-- One change of linen per cot. The red hem matches the parcel seals.

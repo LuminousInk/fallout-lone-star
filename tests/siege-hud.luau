@@ -16,11 +16,12 @@ local function signal()
 end
 local depot = { Destroying = signal() }
 local panel = { Visible = false }
-local gui = { CountyMap = {
-	FindFirstChildOfClass = function()
-		return panel
-	end,
-}, Checkpoints = { Enabled = false } }
+local gui =
+	{ CountyMap = {
+		FindFirstChildOfClass = function()
+			return panel
+		end,
+	}, Checkpoints = { Enabled = false } }
 function gui:WaitForChild()
 	return depot
 end
@@ -150,9 +151,16 @@ camp.hull = 82
 step(0.25)
 assert(bar.Text:find("BREACH"), "breach")
 camp.remaining = 0
+camp.hull = 7
+step(0.25)
+assert(bar.Text:find("Workshop patch") and not marker.Enabled, "recovery hint")
+camp.remaining = 1
+step(0.25)
+camp.remaining = 0
+camp.hull = 100
 camp.wave = 0
 step(0.25)
-assert(bar.Text:find("OVERRUN") and not marker.Enabled, "loss")
+assert(bar.Text:find("OVERRUN") and bar.Text:find("restore") and not marker.Enabled, "loss")
 step(5)
 assert(coroutine.status(thread) == "dead" and not bar.Visible, "idle refresh")
 depot.Destroying.fire()

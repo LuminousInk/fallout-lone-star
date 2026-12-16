@@ -5,10 +5,10 @@ local rgb = Color3.fromRGB
 local plaster, blue, trim = rgb(188, 173, 139), rgb(39, 84, 91), rgb(230, 215, 177)
 local iron, rust, yellow = rgb(50, 57, 57), rgb(128, 71, 45), rgb(230, 157, 46)
 local metal, steel, stone = Enum.Material.Metal, Enum.Material.CorrodedMetal, Enum.Material.Concrete
-local function letter(part, text, color)
+local function letter(part, text, color, side)
 	local face = Instance.new("SurfaceGui")
-	face.Name = "Enamel"
-	face.Face = Enum.NormalId.Back
+	face.Name = if side then "Reverse" else "Enamel"
+	face.Face = side or Enum.NormalId.Back
 	face.CanvasSize = Vector2.new(960, 180)
 	face.LightInfluence = 0.48
 	face.MaxDistance = 560
@@ -156,7 +156,8 @@ return function(root, g, site)
 		lamp.Parent = diffuser
 	end
 	strip(53, 17, -16, 0.07, 30)
-	strip(121, 17, -16, 0.07, 28)
+	-- Wash the crate and cross aisle instead of the empty edge of the apron.
+	strip(128, 17.5, -23, 0.07, 28)
 	for _, x in { 45, 74, 101 } do
 		for _, dx in { -4, 4 } do
 			block("Rod", at(x + dx, 24.6, -71), 0.22, 9.8, 0.22, iron, false)
@@ -175,15 +176,18 @@ return function(root, g, site)
 	for _, x in { 41, 64 } do
 		block("Sill paint", at(x, 0.035, -34), 0.56, 0.06, 35, yellow, false)
 	end
-	-- Salvaged counter signs face the incoming service road below the canopy.
-	for _, station in { { 69, "INVOICES" }, { 132, "PICKUP" } } do
-		local x, text = station[1], station[2]
-		local panel = block("Counter sign", at(x, 11, -17), 14, 3.5, 0.45, blue, false, metal)
-		letter(panel, text, trim)
+	-- Angle the live order sign across the open bay. The east jamb hides
+	-- the scale itself until the player has passed the last picking rack.
+	local function suspended(name, frame, text, color)
+		local panel = block(name, frame, 14, 3.5, 0.45, blue, false)
 		for _, side in { -1, 1 } do
-			block("Hanger", at(x + side * 5, 15, -17), 0.23, 5.5, 0.23, iron, false, steel)
+			block("Hanger", frame * F(side * 5, 4, 0), 0.23, 4.8, 0.23, iron, false, steel)
 		end
+		return letter(panel, text, color)
 	end
+	suspended("Counter sign", at(69, 11.6, -17), "INVOICES", trim)
+	local aisle = suspended("Pickup repeater", at(126, 11.6, -24) * A(0, math.rad(-135), 0), "061   /   HOLD", yellow)
+	aisle.Parent.LightInfluence = 0
 	-- The central shutter is jammed shut. Its counter still runs.
 	orderBoard(at(87, 9, -29.85), 19, 3.6)
 	-- Use the sampled dock datum for the abandoned returns station.
@@ -209,7 +213,9 @@ return function(root, g, site)
 		block("Scale curb", scaleFrame * F(side * 3.6, 1, 0), 0.78, 0.4, 6.5, yellow, false)
 	end
 	local reader = block("Freight reader", scaleFrame * F(0, 12, 0), 10, 2.5, 1.6, iron, false)
+	letter(reader, "PICKUP", trim, Enum.NormalId.Front)
 	local readout = letter(reader, "061   /   HOLD", yellow)
+	readout.Parent.LightInfluence = 0
 	local scan = block("Scan strip", scaleFrame * F(0, 10.65, 0), 6, 0.2, 1, yellow, false, Enum.Material.Neon)
 	local clamp = block("Freight clamp", scaleFrame * F(0, 6.35, 0), 6.5, 0.65, 1.6, yellow, false)
 	local shipment = put("Crate", 135, -20, -3, 1.17, "solid")
@@ -487,8 +493,12 @@ return function(root, g, site)
 	end
 	for i, x in { 138, 185, 232 } do
 		local name = ({ "RADIOS", "FACTORY SECONDS", "REPAIRS" })[i]
-		letter(block("Shopfront", shop(x, 17, 433), 44, 6, 1, blue, false), name, trim)
-		if i ~= 2 then
+		local panel = block("Shopfront", shop(x, 17, 433), 44, 6, 1, blue, false)
+		letter(panel, name, trim)
+		if i == 2 then
+			-- Coming back through receiving, east is on the shopper's left.
+			letter(panel, "<<   REPAIRS       RADIOS   >>", yellow, Enum.NormalId.Front)
+		else
 			block("Display plinth", shop(x, 1.7, 431), 42, 3.4, 4, plaster, true, stone)
 			for _, dx in { -13, 0, 13 } do
 				block("Window mullion", shop(x + dx, 8.5, 432), 0.7, 10.5, 0.7, iron, false)
@@ -505,8 +515,10 @@ return function(root, g, site)
 		local prop = put(key, x, z, yaw, scale, "solid")
 		prop:PivotTo(F(site.x, 0, site.z) * shop(x, y, z) * A(0, math.rad(yaw), 0))
 	end
-	stock("Scrapper", 143, 0, 398, 168, 1.02)
-	stock("Scrapper", 238, 0, 398, 196, 1.08)
+	-- Meet customers at the inside ends, within Talk range even before
+	-- the shutter opens. Keep the entrance and the cross aisle clear.
+	stock("Scrapper", 154, 0, 407.5, 199, 1.02)
+	stock("Scrapper", 216, 0, 407.5, 161, 1.08)
 	stock("Crate", 132, 4.35, 404, 0, 0.81)
 	stock("Mail", 147, 4.35, 404, -9, 0.59)
 	stock("Pump", 238, 4.35, 404, 92, 1.6)
@@ -541,6 +553,7 @@ return function(root, g, site)
 	-- into its header without moving the desk or blocking the cross aisle.
 	local header = block("Repair header", shop(232, 12.1, 406.15), 23, 3.4, 2.3, iron, true)
 	local terms = letter(header, "WAITING FOR PARTS", yellow)
+	terms.Parent.LightInfluence = 0.12
 	local shutter = block("Repair shutter", shop(232, 7.4, 407), 23, 6.2, 0.55, rust, true, steel)
 	local orderChanged
 	orderChanged = zone:GetAttributeChangedSignal("FieldStep"):Connect(function()
@@ -570,6 +583,8 @@ return function(root, g, site)
 			terms.Text = "REPAIRS   /   OPEN"
 			repairLight.Enabled = true
 		end
+		aisle.Text = readout.Text
+		aisle.TextColor3 = readout.TextColor3
 	end)
 	-- The technicians sleep behind reclamation. Half a shipment props up
 	-- their shelter while the prewar showroom still advertises new stock.

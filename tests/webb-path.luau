@@ -211,6 +211,98 @@ for x = 136, 181 do
 end
 print("PASS 312th triage, ramp seams, pickup lane and Bell Ranch shoulder")
 
+-- Leave the flight line at the north taxiway and enter the middle pen.
+local threshold = model["Shelter threshold"]
+local top = threshold.CFrame * F(0, threshold.Size.Y / 2, 0)
+local half = (threshold.Size.Z - 0.08) / 2
+local head, foot = top * V(0, 0, -half), top * V(0, 0, half)
+local shelter
+for _, p in model:GetChildren() do
+	if p.Name == "Dispersal pad" and p.CFrame.X == site.x - 419 then
+		shelter = p.CFrame.Y + p.Size.Y / 2
+	end
+end
+assert((head - V(site.x - 419, shelter, site.z - 330)).Magnitude < 0.02, "detached relief ramp")
+assert(math.abs(head.Y - foot.Y) / (foot.Z - head.Z) < 0.35, "steep relief ramp")
+for offset = -5, 5 do
+	assert(foot.Y < ground(foot.X + offset, foot.Z).Y, "exposed relief threshold")
+end
+for z = -353, -130 do
+	local mid = -402 - 17 * math.clamp((-z - 216) / 94, 0, 1)
+	for offset = -4, 4, 2 do
+		local x = mid + offset
+		local y = ground(site.x + x, site.z + z).Y
+		if z <= -310 then
+			y = math.max(y, foot.Y + (shelter - foot.Y) * math.clamp((-z - 310) / 20, 0, 1))
+		end
+		clearance(x, z, y + 3.2, 6)
+	end
+end
+for x = -424, -419 do
+	clearance(x, -350, shelter + 3.2, 6)
+end
+
+-- Follow the actual pitched apron through Hangar 3 and walk across to
+-- the mechanic. A terrain-only probe would pass under the floor here.
+local hangar = model["Alert floor"]
+local hangarY = hangar.CFrame.Y + hangar.Size.Y / 2
+for z = -62, 37 do
+	local y = ground(site.x - 82, site.z + z).Y
+	for _, w in walls do
+		if (w.name == "Apron" or w.name == "Alert floor") and w.cf.X == site.x - 82 then
+			local up = w.cf.UpVector
+			local deck = w.cf.Position + up * w.size.Y / 2
+			if math.abs(site.z + z - deck.Z) <= w.size.Z / 2 then
+				y = math.max(y, deck.Y - (site.z + z - deck.Z) * up.Z / up.Y)
+			end
+		end
+	end
+	for x = -89, -75, 2 do
+		clearance(x, z, y + 5.4, 10.5)
+	end
+end
+for x = -82, -48 do
+	for z = 35, 39 do
+		clearance(x, z, hangarY + 3.2, 6)
+	end
+end
+
+-- Talk attaches to the original UpperTorso, which faces +Z in this kit.
+-- These spots are on the aisle side of the attendant, within Talk's 7 studs.
+local torso = bank.Scrapper.UpperTorso.CFrame
+local crew = 0
+for _, w in walls do
+	if w.name ~= "Scrapper" then
+		continue
+	end
+	local x, z, y = -424, -350, shelter
+	if w.cf.X > site.x then
+		x, z, y = 181, 80, clinic
+	elseif w.cf.Z > site.z then
+		x, z, y = -48, 37, hangarY
+	end
+	clearance(x, z, y + 3.2, 6)
+	local scale = w.size.Y / bank.Scrapper:GetAttribute("Span").Y
+	local target = w.cf * (torso.Position * scale - V(0, w.size.Y / 2, 0))
+	local toward = V(site.x + x, y + 3, site.z + z) - target
+	assert(toward.Magnitude <= 7, "out of talk range")
+	assert(w.cf:VectorToWorldSpace(torso.LookVector):Dot(toward.Unit) > 0.7, "crew faces away from aisle")
+	crew += 1
+end
+assert(crew == 3, "missing Webb duty crew")
+print("PASS Highway 180 shelter access, ramp and three duty crew approaches")
+
+local function face(panel, side)
+	for _, gui in panel:GetChildren() do
+		if gui:IsA("SurfaceGui") and gui.Face == side then
+			return gui.TextLabel
+		end
+	end
+	error("missing " .. panel.Name .. " face")
+end
+local banner, fork = model["Shelter colors"], model["Relief turn"]
+local orders, turn = face(banner, rb.Enum.NormalId.Front), face(fork, rb.Enum.NormalId.Front)
+assert(orders.Text:find("FLIGHT LOG"), "shelter lacks log clue")
 local recorder = model["W19 recorder"]
 local function checkTray(x, z)
 	local at = recorder.CFrame
@@ -222,6 +314,8 @@ checkTray(-856, -207)
 for stage = 1, 3 do
 	model:SetAttribute("FieldStep", stage)
 	notify()
+	local destination = if stage == 2 then "W 19 WEST" else "H3 EAST"
+	assert(orders.Text:find(destination) and turn.Text:find(destination), "conflicting shelter directions")
 	if stage == 2 then
 		for _, p in model:GetChildren() do
 			if p.Name == "Ground crew" and p.CFrame.X - site.x > -100 then
@@ -242,19 +336,10 @@ print("PASS W 19 transfer and clinic notification")
 local function eye(x, z)
 	return ground(site.x + x, site.z + z) + V(0, 5, 0)
 end
-local function view(source, panel, face)
-	local target = panel.CFrame.Position
-	local direction = if face == rb.Enum.NormalId.Back then -panel.CFrame.LookVector else panel.CFrame.LookVector
+local function ray(source, target, skip)
 	local delta = target - source
-	local angle = direction:Dot(-delta.Unit)
-	if angle < 0.38 then
-		return false, "edge-on " .. angle
-	end
-	if delta.Magnitude > panel.SurfaceGui.MaxDistance then
-		return false, "too far"
-	end
 	for _, w in walls do
-		if w.name == panel.Name then
+		if w.cf == skip then
 			continue
 		end
 		local o = w.cf:PointToObjectSpace(source)
@@ -285,10 +370,38 @@ local function view(source, panel, face)
 	end
 	return true, "clear"
 end
-local function checkRead(x, z, panel)
-	local visible, why = view(eye(x, z), panel, panel.SurfaceGui.Face)
+local function checkRead(x, z, panel, side, deck)
+	local src = if deck then V(site.x + x, deck + 5, site.z + z) else eye(x, z)
+	local pose = panel.CFrame
+	local gui = face(panel, side or panel.SurfaceGui.Face).Parent
+	local normal = if gui.Face == rb.Enum.NormalId.Back then -pose.LookVector else pose.LookVector
+	assert(normal:Dot((src - pose.Position).Unit) >= 0.38, panel.Name .. " edge-on")
+	assert((src - pose.Position).Magnitude <= gui.MaxDistance, panel.Name .. " too far")
+	local visible, why = ray(src, pose.Position, pose)
 	assert(visible, panel.Name .. " hidden at " .. x .. ", " .. z .. " by " .. why)
 end
+-- Ground Crew uses a 12-stud, line-of-sight prompt on each cargo crate.
+for _, stop in { { -43, -43 }, { -865, -202 } } do
+	local x, z = stop[1], stop[2]
+	local found = false
+	for _, w in walls do
+		if w.name == "Crate" and w.cf.X == site.x + x and w.cf.Z == site.z + z then
+			local src = eye(x, z + 6)
+			assert((src - V(0, 2, 0) - w.cf.Position).Magnitude <= 12, "out of Ground Crew range")
+			assert(ray(src, w.cf.Position, w.cf))
+			found = true
+		end
+	end
+	assert(found, "missing Ground Crew crate")
+end
+assert(face(banner, rb.Enum.NormalId.Back).Text:find("180"), "shelter name missing")
+assert(face(fork, rb.Enum.NormalId.Back).Text:find("180"), "taxiway unmarked")
+checkRead(-256, -130, fork, rb.Enum.NormalId.Back)
+checkRead(-402, -216, banner, rb.Enum.NormalId.Back)
+checkRead(-419, -355, model["Evacuee roll"], rb.Enum.NormalId.Back, shelter)
+checkRead(-424, -350, banner, rb.Enum.NormalId.Front, shelter)
+checkRead(-416, -290, fork, rb.Enum.NormalId.Front)
+print("PASS Highway 180 direction boards, relief roll and flight line return")
 -- Both inbound roads must identify Webb before the crew reaches the fork.
 assert(model["Return lane"].SurfaceGui.TextLabel.Text:find("312"), "south approach lacks callsign")
 for _, point in { { 157, 296 }, { 112, 210 }, { 75, 140 } } do

@@ -40,7 +40,14 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	end
 	return item
 end
-local g = { required = sample, put = put }
+-- Ground.required hits the ravine water surface before its bed.
+local waterline = -28
+local g = {
+	required = function(x, z)
+		return V(x, math.max(waterline, sample(x, z).Y), z)
+	end,
+	put = put,
+}
 local changed
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	assert(key == "FieldStep", "unexpected desk signal")
@@ -87,10 +94,10 @@ for _, p in model:GetDescendants() do
 	end
 end
 
-local function check(x, z, h)
+local function check(x, z, h, target)
 	local pos = V(site.x + x, h + 3.5, site.z + z)
 	for _, w in walls do
-		if math.abs(w.cf.X - pos.X) > w.size.Magnitude / 2 + 2 then
+		if w == target or math.abs(w.cf.X - pos.X) > w.size.Magnitude / 2 + 2 then
 			continue
 		end
 		local q = w.cf:PointToObjectSpace(pos)
@@ -120,6 +127,25 @@ for i = 2, #points do
 	end
 end
 assert(max < 0.55, "Steep approach at the valet")
+-- Each target is a single stock mesh. Trace to the actual prompt parent from
+-- the end of the approach, allowing only that mesh through the sight line.
+for _, stop in { { "Crate", 98, -53, 94, -47 }, { "Van", -122, 118, -122, 110 } } do
+	local name, tx, tz, x, z = table.unpack(stop)
+	local eye = sample(site.x + x, site.z + z) + V(0, 4.5, 0)
+	local found
+	for _, item in props do
+		if item.name == name and math.abs(item.cf.X - site.x - tx) < 1 and math.abs(item.cf.Z - site.z - tz) < 1 then
+			assert((eye - item.cf.Position).Magnitude < 12, "outside prompt range")
+			for i = 0, 10 do
+				local p = eye:Lerp(item.cf.Position, i / 10)
+				assert(p.Y > sample(p.X, p.Z).Y, "buried objective")
+				check(p.X - site.x, p.Z - site.z, p.Y - 3.5, item)
+			end
+			found = true
+		end
+	end
+	assert(found, "missing Last Fare target " .. name)
+end
 local deck = model:GetAttribute("DeckY")
 local start = sample(site.x + 35, site.z).Y - 0.28
 for x = 35, 866 do
@@ -184,6 +210,24 @@ walk({ V(393, 17, 30), V(394.5, 17, 30), V(394.5, 17, -3), V(432, 17, -3) })
 walk({ V(416, 0, 0), V(416, 0, -7) })
 walk({ V(866, 0, 0), V(873, 0, 0), V(873, 0, -24), V(906, 0, -24), V(906, 0, 24), V(873, 0, 24), V(873, 0, 0) })
 print("PASS both upper ramps, bar, hatch and water circuit")
+local exits = 0
+for _, ladder in model:GetChildren() do
+	if ladder.Name ~= "Rescue ladder" then
+		continue
+	end
+	local cf = ladder.CFrame
+	local x, z = cf.X - site.x, cf.Z - site.z
+	assert(ladder:IsA("TrussPart") and ladder.CanCollide and ladder.Anchored, "unusable rescue ladder")
+	assert(math.abs(cf.Y + ladder.Size.Y / 2 - deck) < 0.01, "raised ladder lip")
+	assert(cf.Y - ladder.Size.Y / 2 <= waterline - 6 and sample(cf.X + 3, cf.Z).Y < waterline - 6, "dry exit")
+	for h = waterline - 4, deck do
+		check(x + 3.1, z, h)
+	end
+	walk({ V(x, 0, z), V(x - 5.5, 0, z), V(x - 5.5, 0, 0) })
+	exits += 1
+end
+assert(exits == 2, "missing rescue landing")
+print("PASS submerged rescue ladders, climb clearance and both returns to the bridge")
 
 local clerks, spouts = 0, 0
 for _, item in props do
@@ -264,10 +308,20 @@ local function approach(x, z, tx, tz)
 		check(u, v, sample(site.x + u, site.z + v).Y)
 	end
 end
-approach(27, -124, 27, -15)
-approach(-124, -51, 0, 0)
+local approaches = 0
+for _, road in cfg.roads do
+	if not road.isDirt and road.bx == site.x and road.bz == site.z then
+		local entry = V(road.ax - site.x, 0, road.az - site.z).Unit * 160
+		approach(entry.X, entry.Z, 0, 0)
+		approaches += 1
+	end
+end
+assert(approaches == 2, "missing inbound roads")
 approach(0, 0, 27, -15)
 approach(-85, 106, -85, 97)
+approach(9, 24, 35, 0)
+local gate = model["Boarding gate"]
+assert(gate.CFrame.LookVector.X < -0.99 and gate.CFrame.Y - gate.Size.Y / 2 > deck + 9, "boarding gate clearance")
 local tram = model["Pruitt Express"]
 local tray = tram["Baggage tray"]
 local startTray = tray.CFrame
@@ -287,7 +341,10 @@ stage(3)
 for _, sign in signs do
 	assert(sign.Text:find("VAULT 39"), "completed job still advertised")
 end
-assert(marquee.Text:find("CHECKED IN") and claim.Text:find("RECEIVED"), "missing claim receipt")
+assert(
+	marquee.Text:find("CHECKED IN") and marquee.Text:find("SALOON") and claim.Text:find("RECEIVED"),
+	"missing claim receipt or saloon direction"
+)
 assert(keys.Text == "LAST  FERRY" and not changed, "wrong kiosk or leaked listener")
 print("PASS inbound paths, newsstand, three key boards and luggage receipt")
 local delivery = tram.Traveler.CFrame.Position

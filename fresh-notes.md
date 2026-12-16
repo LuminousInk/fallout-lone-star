@@ -2,7 +2,29 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-lease17.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-crossroads-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Crossroads | December 15
+
+[Gemini checklist](docs/WORK-QUEUE.md#gemini-checklist) · [74 headless checks](docs/crossroads-verification.txt)
+
+The workshop now offers an emergency repair between waves below 25% hull. Pay one scrap per four missing points, rounded up, to return to 25%. Use F or gamepad B. Fences keep their own button. Kit explains where to get a full repair. After a loss, the host can use Restore camp at the mailboxes. STR1 and the nine FLS2 keys are unchanged.
+
+With scripted crews of 1, 2 and 4, one Colossus at waves 5 and 25 left 14% hull from a starting 30% behind four fences. The damaged checkpoint restored and the workshop repaired it. At wave 50 an undefended camp at 1% fell after roughly 38, 35 and 29 simulated seconds respectively. Each crew recovered its checkpoint and cleared the retry using scripted defeat callbacks. This checks progression and cleanup. Real encounters and control feel need multiplayer play.
+
+Copper Breaks, the four ore markers and other roadside stops use the same terrain queue as the districts. The client now builds freight templates on demand and releases them when a style streams out. A failed allocation keeps the collision model visible. Measure device memory and streaming delays in Studio.
+
+| District | What changed |
+| --- | --- |
+| San Saba | Moved the cemetery bell off the path, uncovered ward signs and corrected clinic and delivery directions. |
+| Wattz | Moved two clerks into talking range and linked Dock 03 indicators to order status. |
+| Webb | Cleared the Hangar 3 aisle, faced the attendant toward arrivals and marked the shelter and return. |
+| Perdido | Routed the yellow line around the terminal from Lease 17 and marked the override fork. |
+| Fort Phantom | Both forks point to the current Dead Air objective and lead back to the archive after completion. |
+| Devil’s Sinkhole | Added two bridge rescue ladders and marked the van and steamer boarding route. |
+| Comanches | Cleared the pickup turn, marked Bay 04 and made the crown follow the displayed time. |
+
+The first build missed the last race edit. The source comparison caught it. The second build passed all suites including the packaged source comparison. The refinery inspection test now checks the actual startup ring around Perdido instead of its previous map coordinates. The live beta and older QA places are unchanged. Check the new routes in both directions, real swimming and climbing, storm visibility and four separated clients before release.
 
 ## Lease 17 | December 15
 

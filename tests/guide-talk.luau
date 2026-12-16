@@ -99,6 +99,8 @@ root:SetAttribute("GovernorStage", "deliver")
 assert(talk(b, "Archivist Vale"):find("Strawn"), "return direction")
 root:SetAttribute("GovernorStage", "online")
 assert(talk(b, "Archivist Vale"):find("running"), "online advice")
+root:SetAttribute("hull", 18)
+assert(talk(a, "Kit"):find("workshop") and talk(a, "Kit"):find("interchange"), "missing patch directions")
 root:SetAttribute("remaining", 2)
 root:SetAttribute("barricades", 4)
 assert(

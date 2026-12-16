@@ -4,8 +4,8 @@ local talk = require(script.Parent.Talk)
 local lines = {
 	mission = {
 		"Dusk Bell orderly",
-		"The Sisters need dressings. Look beside the west crossing for a supply crate.",
-		"Take the dressings through the courtyard to the convent.",
+		"Cross the west bridge, then head south to the clinic past the well. We need dressings.",
+		"Leave the dressings in the chest under the oak, just inside the west gate.",
 		"Three beds made up. Sister says the next one is mine if I keep working doubles.",
 	},
 	wattz = {

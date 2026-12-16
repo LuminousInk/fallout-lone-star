@@ -1,12 +1,24 @@
 -- Only the terrain loop calls tile. A single deferred builder consumes a completed
 -- footprint, so its own waits never suspend the next crew coverage pass.
 local function nearby(index, site, centers)
+	if index > 8 then
+		for _, p in centers do
+			local x, z = p.X - site.x, p.Z - site.z
+			if site.radius then
+				if x * x + z * z < site.radius ^ 2 then
+					return true
+				end
+			elseif math.abs(x) < site.rangeX and math.abs(z) < site.rangeZ then
+				return true
+			end
+		end
+		return false
+	end
 	for _, p in centers do
 		local x, z = p.X - site.x, p.Z - site.z
 		if
-			math.abs(z) < 780 and (
-				math.abs(x) < 825 or (index == 4 and x > -1770 and x < -500 and math.abs(z + 130) < 501)
-			)
+			math.abs(z) < 780
+			and (math.abs(x) < 825 or (index == 4 and x > -1770 and x < -500 and math.abs(z + 130) < 501))
 		then
 			return true
 		end
@@ -23,6 +35,11 @@ local function footprint(index, site)
 			end
 		end
 	end
+	if index > 8 then
+		local limits = site.bounds or { 0, 0, 0, 0 }
+		rect(limits[1], limits[2], limits[3], limits[4])
+		return chunks
+	end
 	rect(-570, if index == 7 then 1360 else 570, if index == 7 then -556 else -510, 510)
 	if index == 4 then
 		-- The shared column on the eastern boundary belongs to the first rectangle.
@@ -31,26 +48,38 @@ local function footprint(index, site)
 	return chunks
 end
 
-return function(slots, tile, defer, assemble)
+-- Roadside jobs share the same writer, time slice and single assembler.
+-- These work indices are private to the scheduler. Slots[9] stays Rust Maw.
+return function(slots, tile, defer, assemble, stops)
+	local sites = {}
+	for i = 2, 8 do
+		sites[i] = slots[i]
+	end
+	local last = 8
+	for _, stop in stops or {} do
+		last += 1
+		sites[last] = stop
+	end
 	local jobs = {}
 	local cursor = 2
 	local busy = false
 	local function finish(index)
-		local ok, message = pcall(assemble, index)
+		local site = sites[index]
+		local ok, message = pcall(if index > 8 then site.run else assemble, index)
 		busy = false
 		if not ok then
 			-- Never duplicate a partially parented district or stop terrain service.
-			warn("District build failed", slots[index].key, message)
+			warn("Location build failed", site.key or site.name or index, message)
 		end
 	end
 	return function(centers)
 		local active = {}
 		local remaining = 0
-		for index = 2, 8 do
+		for index = 2, last do
 			local job = jobs[index]
-			if job ~= false and nearby(index, slots[index], centers) then
+			if job ~= false and nearby(index, sites[index], centers) then
 				if not job then
-					job = { chunks = footprint(index, slots[index]), next = 1 }
+					job = { chunks = footprint(index, sites[index]), next = 1 }
 					jobs[index] = job
 				end
 				active[index] = job
@@ -62,7 +91,7 @@ return function(slots, tile, defer, assemble)
 		local deadline = os.clock() + 0.008
 		while remaining > 0 and budget > 0 and os.clock() < deadline do
 			local index = cursor
-			cursor = if cursor == 8 then 2 else cursor + 1
+			cursor = if cursor == last then 2 else cursor + 1
 			local job = active[index]
 			if not job then
 				continue

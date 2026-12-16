@@ -16,11 +16,14 @@ local V, F = rb.Vector3.new, rb.CFrame.new
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
-local walls = {}
+local walls, clerks = {}, {}
 local function put(_, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
+		if key == "Scrapper" then
+			clerks[self] = cf * (bank.Scrapper.UpperTorso.CFrame.Position * scale)
+		end
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
 	if mode == "solid" or mode == "building" then
@@ -28,10 +31,13 @@ local function put(_, key, x, z, yaw, scale, mode)
 	end
 	return item
 end
--- Initial layout only. The shared field job test drives the live signal.
-rb.implementMethod("Model", "GetAttributeChangedSignal", function()
+local orderChanged
+rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	return {
-		Connect = function()
+		Connect = function(_, update)
+			if key == "FieldStep" then
+				orderChanged = update
+			end
 			return { Disconnect = function() end }
 		end,
 	}
@@ -123,12 +129,15 @@ path("Outlet", 185, 352, dock[2] - site.z - 10)
 path("Rail to crosswalk", 352, 53, 185, true)
 path("Through to Dock 01", 53, 14, 352)
 path("Back Order", -26, 53, 135, true)
+path("Dock 03 from picking racks", 124, -51, -26)
 
 path("Outlet cross aisle", 416, 135, 237, true)
 path("Radio counter", 141, 409, 418)
 path("Repair counter", 233, 409, 418)
 path("Stock room", 185, 390, 418)
 path("Reclamation aisle", 392, 126, 239, true)
+path("Radio clerk", 154, 413, 416)
+path("Repair clerk", 216, 413, 416)
 
 -- Players entering through the platform face north at the outlet gate.
 -- A service trail should turn left here and pass west of the transfer pier.
@@ -162,6 +171,22 @@ end
 assert(labels[53]:find("INVOICES") and labels[121]:find("PICKUP"), "bay numbers contradict order")
 local gate = model["Rolling gate"]
 assert(gate.Enamel.Face == rb.Enum.NormalId.Back and gate.Enamel.TextLabel.Text:find("<<"), "inbound direction missing")
+local function sight(eye, goal, key, target)
+	local length = (goal - eye).Magnitude
+	local steps = math.ceil(length * 4)
+	for _, w in walls do
+		if w == target or (w.cf.Position - eye).Magnitude > w.size.Magnitude / 2 + length then
+			continue
+		end
+		for i = 0, steps do
+			local p = w.cf:PointToObjectSpace(eye:Lerp(goal, i / steps))
+			assert(
+				math.abs(p.X) > w.size.X / 2 or math.abs(p.Y) > w.size.Y / 2 or math.abs(p.Z) > w.size.Z / 2,
+				w.name .. " hides " .. key
+			)
+		end
+	end
+end
 -- Sightlines from the center of the cross aisle to both physical pickups.
 for _, stop in { { 69, "Mail" }, { 135, "Crate" } } do
 	local x, key = stop[1], stop[2]
@@ -178,20 +203,43 @@ for _, stop in { { 69, "Mail" }, { 135, "Crate" } } do
 		end
 	end
 	assert(target and (target.cf.Position - eye).Magnitude < 12, "missing or distant " .. key)
-	for _, w in walls do
-		if w == target or (w.cf.Position - eye).Magnitude > w.size.Magnitude / 2 + 12 then
-			continue
-		end
-		for i = 0, 20 do
-			local p = w.cf:PointToObjectSpace(eye:Lerp(target.cf.Position, i / 20))
-			assert(
-				math.abs(p.X) > w.size.X / 2 or math.abs(p.Y) > w.size.Y / 2 or math.abs(p.Z) > w.size.Z / 2,
-				w.name .. " hides " .. key
-			)
-		end
-	end
+	sight(eye, target.cf.Position, key, target)
 end
 print("PASS inbound gate, continuous dirt alignment, dock numbers and both pickup sightlines")
+-- The east column hides the reader from inside. Both ends of the hanging
+-- display must be readable from the picking aisle and the invoice route.
+local panel = model["Pickup repeater"]
+assert(panel.Enamel.Face == rb.Enum.NormalId.Back and panel.Enamel.LightInfluence == 0, "unlit or reversed pickup sign")
+for _, point in { { 124, -50 }, { 121, -39 }, { 70, -26 }, { 104, -26 } } do
+	local eye = V(site.x + point[1], model:GetAttribute("DeckY") + 5, site.z + point[2])
+	assert((eye - panel.CFrame.Position).Unit:Dot(-panel.CFrame.LookVector) > 0.45, "unreadable angle")
+	for _, side in { -0.45, 0, 0.45 } do
+		sight(eye, panel.CFrame * V(panel.Size.X * side, 0, panel.Size.Z / 2), "pickup status")
+	end
+end
+local floor = model["Rail platform"].CFrame.Y + model["Rail platform"].Size.Y / 2
+local direction
+for _, signpost in model:GetChildren() do
+	if signpost.Name == "Shopfront" and signpost:FindFirstChild("Reverse") then
+		direction = signpost
+		break
+	end
+end
+assert(direction and direction.Reverse.Face == rb.Enum.NormalId.Front, "missing return sign")
+assert(direction.Reverse.TextLabel.Text:find("<<   REPAIRS"), "return sign sends players away from Repairs")
+sight(V(site.x + 185, floor + 5, site.z + 382), direction.CFrame.Position, "return sign")
+for _, x in { 154, 216 } do
+	local customer = V(site.x + x, floor + 3, site.z + 413)
+	local reached = false
+	for clerk, anchor in clerks do
+		if (customer - anchor).Magnitude < 7 then
+			sight(customer + V(0, 2, 0), anchor, "clerk", clerk)
+			reached = true
+		end
+	end
+	assert(reached, "clerk outside Talk range from customer aisle")
+end
+print("PASS Dock 03 status from both approaches, Repairs directions and both clerks within Talk range")
 -- Use the sanitized City Props footprint. Require full roof / platform contact.
 local appliances = { AirUnit = "Roof", NewsRack = "Rail platform", Hydrant = "ground" }
 local installed = {}
@@ -278,3 +326,10 @@ for _, cx in { 48, 112 } do
 	end
 	print("PASS pickup swivel", cx, "minimum margin", nearest)
 end
+for step, status in { "HOLD", "RELEASED", "AT REPAIRS" } do
+	model:SetAttribute("FieldStep", step)
+	orderChanged()
+	local text = panel.Enamel.TextLabel.Text
+	assert(text:find(status, 1, true) and text == model["Freight reader"].Enamel.TextLabel.Text, "stale pickup sign")
+end
+print("PASS aisle and freight scale agree through dispatch")

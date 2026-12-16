@@ -6,6 +6,9 @@ local function run(path)
 end
 local slots = require("../fresh/Slots")(run("src/shared/WorldBibleCatalog.luau"))
 local site = slots[5]
+-- Start builds ring one around slots[5] before the unit or governor appears.
+local west = (math.floor(site.x / 128) - 1) * 128
+local north = (math.floor(site.z / 128) - 1) * 128
 local cfg = require("../fresh/Plan")(slots)
 local noise = require("../strawn-world/WastelandNoise")
 local function required(x, z)
@@ -16,7 +19,7 @@ local count = 0
 local deck = model["Inspection deck"]
 local ladder = model["Access truss"]
 local top = deck.CFrame.Y + deck.Size.Y / 2
-assert(ladder:IsA("TrussPart") and ladder.CanCollide)
+assert(ladder:IsA("TrussPart") and ladder.CanCollide, "non-climbable ladder")
 assert(math.abs(ladder.CFrame.Y + ladder.Size.Y / 2 - top) < 0.01, "landing mismatch")
 assert(ladder.CFrame.Y - ladder.Size.Y / 2 <= required(ladder.CFrame.X, ladder.CFrame.Z).Y, "floating truss")
 assert(math.abs(ladder.CFrame.Z - 1 - deck.CFrame.Z - deck.Size.Z / 2) < 0.01, "gap at ladder")
@@ -31,7 +34,7 @@ for _, p in model:GetChildren() do
 		else p.Size / 2
 	assert((math.abs(at.X - site.x) + half.X) ^ 2 + (math.abs(at.Z - site.z) + half.Z) ^ 2 < 110 ^ 2, "scatter zone")
 	assert(
-		at.X - half.X > 3840 and at.X + half.X < 4224 and at.Z - half.Z > 1792 and at.Z + half.Z < 2176,
+		at.X - half.X > west and at.X + half.X < west + 384 and at.Z - half.Z > north and at.Z + half.Z < north + 384,
 		"unbuilt tile"
 	)
 	assert(math.abs(at.X - site.x - 56) >= half.X + 4 or math.abs(at.Z - site.z + 21) >= half.Z + 4, "crate overlap")
@@ -47,5 +50,5 @@ for _, p in model:GetChildren() do
 		assert(at.Z + half.Z < ladder.CFrame.Z - 5, "blocked landing")
 	end
 end
-assert(count < 90)
+assert(count < 90, "cracking unit budget")
 print("Perdido unit", count, "parts, supports, landing and governor clearance")

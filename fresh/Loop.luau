@@ -11,7 +11,25 @@ return function(root, g, slots)
 	local state = Round.new()
 	local walls = {}
 	local gates = { { -15, 120, 90 }, { 122, -15, 0 }, { -122, 15, 0 }, { 15, 120, 90 } }
+	local workshop, emergency
+	local function patchCost()
+		if state.hull >= 25 or state.remaining > 0 then
+			return nil
+		end
+		return math.ceil((25 - state.hull) / 4)
+	end
 	local function update()
+		if workshop and emergency then
+			-- An emergency patch can save a badly damaged checkpoint. The market
+			-- remains the only way to repair the camp above a quarter hull.
+			local patch = patchCost()
+			workshop.Enabled = state.barricades < #gates
+			emergency.Enabled = patch ~= nil
+			if patch then
+				emergency.ActionText = "Patch to 25% / " .. patch .. " scrap"
+				emergency.UIOffset = Vector2.new(0, if workshop.Enabled then -86 else 0)
+			end
+		end
 		for k, v in state do
 			root:SetAttribute(k, v)
 		end
@@ -81,12 +99,22 @@ return function(root, g, slots)
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
-	prompt(station, "Workshop", "Build fence / 3 scrap", function()
+	workshop = prompt(station, "Workshop", "Build fence / 3 scrap", function()
 		if Round.build(state) then
 			rebuild()
 			update()
 		end
 	end, 6)
+	-- Separate buttons prevent two simultaneous repairs from buying a fence.
+	emergency = prompt(station, "Emergency repair", "Patch hull", function()
+		local cost = patchCost()
+		if cost and Round.repair(state, cost, 25 - state.hull) then
+			update()
+		end
+	end, 6)
+	emergency.KeyboardKeyCode = Enum.KeyCode.F
+	emergency.GamepadKeyCode = Enum.KeyCode.ButtonB
+	emergency.Enabled = false
 	local console = g.put(root, "Pump", -13, 71, 0, 2.5, "upright")
 	local enemies = {}
 	local running = false
@@ -129,6 +157,8 @@ return function(root, g, slots)
 		save,
 		restore,
 		function()
+			root:SetAttribute("WaveDamage", 0)
+			root:SetAttribute("Horn", "")
 			rebuild()
 			update()
 		end

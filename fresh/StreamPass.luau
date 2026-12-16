@@ -44,7 +44,7 @@ local function fill(tile, p, first, last, distant, quota)
 	return false
 end
 
-function StreamPass.step(centers, tile, districts, buildNear)
+function StreamPass.step(centers, tile, districts)
 	for _, p in centers do
 		tile(math.floor(p.X / 128), math.floor(p.Z / 128), false)
 	end
@@ -57,7 +57,6 @@ function StreamPass.step(centers, tile, districts, buildNear)
 		if fill(tile, p, 2, 5, false, 4) then
 			pending = true
 		else
-			buildNear(p.X, p.Z)
 			table.insert(horizons, p)
 		end
 	end

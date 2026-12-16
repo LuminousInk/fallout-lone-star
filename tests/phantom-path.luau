@@ -171,16 +171,73 @@ walk({
 walk({ { -170, 32 }, { -140, -53 }, { -232, -111 }, { -350, -130 }, { -346, -144 }, { -352, -196 } })
 walk({ { -229, 35 }, { -229, 16 }, { -224, -29 } })
 walk({ { 300, -18 }, { 331, -35 }, { 315, -99 } })
+walk({ { 560, 269 }, { 364, 175 }, { 364, 146 } })
+walk({ { -530, 372 }, { -260, 183 }, { -138, 97 }, { -114, 20 }, { -111, 11 } })
+walk({ { 0, 0 }, { 6, -48 }, { 10, -104 }, { 13, -112 } })
 for _, name in { "Signal log", "Briefing board" } do
 	assert(#model[name]["Ranger record"]:GetChildren() == 5, "unreadable record")
 end
 assert(#model["Rangers standard"]:GetChildren() == 2, "missing flag face")
-print("PASS paths to the shore relay, warrant office, Band 4 desks and tape archive")
+print("PASS both highways, watch ladder, shore relay, warrant office, Band 4 desks and tape archive")
+
+-- Read the side that actually faces an incoming player at each decision point.
+local function readSign(x, z, fromX, fromZ)
+	local eye = sample(site.x + fromX, site.z + fromZ) + V(0, 5, 0)
+	for _, board in model:GetChildren() do
+		if board.Name ~= "Unit placard" then
+			continue
+		end
+		local pos = board.CFrame.Position
+		if (pos - V(site.x + x, pos.Y, site.z + z)).Magnitude > 1 then
+			continue
+		end
+		local ray = pos - eye
+		local dot = board.CFrame.LookVector:Dot(ray.Unit)
+		assert(math.abs(dot) > 0.65, "edge-on sign")
+		for i = 0, math.floor(ray.Magnitude), 2 do
+			local at = eye + ray.Unit * i
+			assert(at.Y > sample(at.X, at.Z).Y, "sign hidden by slope")
+			for _, wall in walls do
+				if (wall.cf.Position - at).Magnitude > wall.size.Magnitude / 2 then
+					continue
+				end
+				local d = wall.cf:PointToObjectSpace(at)
+				local h = wall.size / 2
+				assert(
+					math.abs(d.X) >= h.X or math.abs(d.Y) >= h.Y or math.abs(d.Z) >= h.Z,
+					"sign behind " .. wall.name
+				)
+			end
+		end
+		local side = if dot > 0 then rb.Enum.NormalId.Back else rb.Enum.NormalId.Front
+		for _, gui in board:GetChildren() do
+			if gui.Face == side and gui.MaxDistance > ray.Magnitude then
+				return gui.TextLabel
+			end
+		end
+	end
+	error("no readable marker at " .. x .. ", " .. z)
+end
+assert(readSign(345, 117, 415, 199).Text == "TEXAS RANGERS", "Route 5 checkpoint")
+local east = { readSign(386, -15, 376, 24), readSign(386, -15, 402, -90) }
+local west = { readSign(-146, 49, -219, 155), readSign(-146, 49, -111, 11), readSign(-146, 49, -229, 35) }
 
 local function relay(stage, status, expected)
 	if stage then
 		model:SetAttribute("FieldStep", stage)
 		observer()
+	end
+	for _, label in east do
+		assert(
+			label.Text == (if stage == 3 then "ARCHIVE   W" elseif stage == 2 then "02 BIG EAR   N" else "01 RELAY   W"),
+			"east fork"
+		)
+	end
+	for _, label in west do
+		assert(
+			label.Text == (if stage == 3 then "ARCHIVE   E" elseif stage == 2 then "02 BIG EAR   E" else "01 RELAY   W"),
+			"west fork"
+		)
 	end
 	local powered, found, markers = 0, false, 0
 	local receiver = model["Big Ear reflector"].Receiver

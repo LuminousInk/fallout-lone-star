@@ -1,0 +1,423 @@
+$ lune run tests/store-slice build/lone-star-crossroads-02.rbxl
+Shed foundation range 4.099282253263188 4.431192272474194
+Shed foundation range 23.818824542130237 24.265681304335466
+Shop foundation range 15.345385176237773 17.239088702510713
+PASS 64 models 708 parts 72 scene placements 19652 unchanged heights 1125 road samples, 1-4 player round logic, 9 slot keys
+PASS store-slice (exit 0)
+
+$ lune run tests/ground-fit build/lone-star-crossroads-02.rbxl
+PASS 72 ground transforms on synthetic slope
+PASS rock texture preservation and shale fallback
+PASS ground-fit (exit 0)
+
+$ lune run tests/district-size build/lone-star-crossroads-02.rbxl
+Mission 33 950 845 759081 129123 44
+Wattz 34 976 855 772063 219746 60
+Webb 29 1005 833 655673 148130 23
+Ordo 34 996 779 683578 114837 15
+Phantom 15 1004 786 709174 88973 38
+Sinkhole 26 1090 638 595439 89246 28
+Comanches 27 1010 824 663194 97114 21
+PASS district-size (exit 0)
+
+$ lune run tests/road-profile build/lone-star-crossroads-02.rbxl
+Route 5 to freight junction, peak grade 0.09454499028223853
+Longitudinal grade on three tracks 0.31739667922246273 60 segments
+PASS road-profile (exit 0)
+
+$ lune run tests/field-passes build/lone-star-crossroads-02.rbxl
+PASS Mile 47 north saddle, 348 studs, maximum grade 0.281
+PASS Trinity gravel reach, 1088 studs, maximum grade 0.106
+PASS Devil's Sinkhole west approach, 328 studs, maximum grade 0.118
+PASS Devil's Sinkhole east approach, 336 studs, maximum grade 0.127
+PASS North crater west exit, 416 studs, maximum grade 0.227
+PASS North crater east exit, 416 studs, maximum grade 0.194
+PASS Copper Breaks west winch, 100 studs, maximum grade 0.126
+PASS Copper Breaks east winch, 108 studs, maximum grade 0.138
+PASS field-passes (exit 0)
+
+$ lune run tests/relay-rim build/lone-star-crossroads-02.rbxl
+PASS Mile 47 station and rails unchanged, northern rise 157.8 studs
+PASS relay-rim (exit 0)
+
+$ lune run tests/combat-rules build/lone-star-crossroads-02.rbxl
+PASS 200 co-op waves, salvage, mid-wave reloads, breach and recovery at 0-4 barricades
+PASS combat-rules (exit 0)
+
+$ lune run tests/wilderness-stops build/lone-star-crossroads-02.rbxl
+PASS Copper Breaks Adit 235.6 studs clear of the nearest road shoulder
+PASS Palo Pinto Ranch 25.6 studs clear of the nearest road shoulder
+PASS Starlight Diner 383.2 studs clear of the nearest road shoulder
+PASS Phantom Wash Bypass 83.7 studs clear of the nearest road shoulder
+PASS Caliche Wrecker Yard 10.1 studs clear of the nearest road shoulder
+PASS wilderness-stops (exit 0)
+
+$ lune run tests/boneyard build/lone-star-crossroads-02.rbxl
+9 stalls 2 boxcars 2 flatbeds 6 derailed 12 containers
+South 87165 clearance checks
+East 18369 clearance checks
+West 18369 clearance checks
+North ridge peak 159.94629129246917
+2 x 1024 through spans, 2 stub sidings, raised headers and lookout checked
+PASS boneyard (exit 0)
+
+$ lune run tests/freight build/lone-star-crossroads-02.rbxl
+Wattz 90 spans connected to main and mapped
+Perdido 81 spans connected to main and mapped
+PASS freight (exit 0)
+
+$ lune run tests/scatter build/lone-star-crossroads-02.rbxl
+PASS clustered scatter, exclusion zones, road shoulders, deterministic tile budget, rocky slopes
+PASS scatter (exit 0)
+
+$ lune run tests/fresh build/lone-star-crossroads-02.rbxl
+96 tiles original / fresh seconds 1.075853399997868 0.5769388999979128
+PASS slots, seams, voxel buffers 18
+PASS fresh (exit 0)
+
+$ lune run tests/road-corridor build/lone-star-crossroads-02.rbxl
+Peak center slope 0.3306 at segment 47, voxel (3038,1194)
+Peak shoulder slope 0.3268 at segment 47, voxel (3034,1194)
+60 segments, 12230 sections, 0 river flags, 0 steep samples, 0 full-width warnings
+PASS road-corridor (exit 0)
+
+$ lune run tests/rail-corridor build/lone-star-crossroads-02.rbxl
+South main: 1024 spans, peak terrain slope 0.341 at (-4934,202), steep 0, wet 0
+North main: 1024 spans, peak terrain slope 0.335 at (-6454,214), steep 0, wet 0
+Wattz: 90 spans, peak terrain slope 0.176 at (4314,174), steep 0, wet 0
+Perdido: 81 spans, peak terrain slope 0.322 at (3610,438), steep 0, wet 0
+PASS rail-corridor (exit 0)
+
+$ lune run tests/moving-crew build/lone-star-crossroads-02.rbxl
+PASS moving crew, 1-4 players and seat priority, 11x11 near and 19x19 skyline
+PASS bounded district preparation, shared visits, paused construction, both outlying footprints and one assembler
+PASS moving-crew (exit 0)
+
+$ lune run tests/horizon build/lone-star-crossroads-02.rbxl
+PASS horizon limits, storm timing, coverage loss and gradual recovery
+PASS horizon (exit 0)
+
+$ lune run tests/route build/lone-star-crossroads-02.rbxl
+PASS all county stops both ways, including three gates, governor, ranch, split highway and Dry Jack
+PASS route (exit 0)
+
+$ lune run tests/ore-tram build/lone-star-crossroads-02.rbxl
+PASS Copper tram 2 cars, minimum cable clearance 15.556991577148438
+PASS ore-tram (exit 0)
+
+$ lune run tests/ranch build/lone-star-crossroads-02.rbxl
+PASS ranch gate, driveway and shared claim binding. Nearest road center distance 34.161933880313754
+PASS ranch (exit 0)
+
+$ lune run tests/highway build/lone-star-crossroads-02.rbxl
+PASS Split Crown 52 parts, both signs and lanes, minimum distance from center 17.628511758019613
+PASS highway (exit 0)
+
+$ lune run tests/breaker build/lone-star-crossroads-02.rbxl
+PASS Last Pull aisle and recovery. Closest rail sample 89.2922206555804
+PASS breaker (exit 0)
+
+$ lune run tests/airstrip build/lone-star-crossroads-02.rbxl
+Runway peak terrain slope 0.08661376970764775
+PASS airstrip (exit 0)
+
+$ lune run tests/claims build/lone-star-crossroads-02.rbxl
+PASS shared salvage, 30/90-second resets, early reset, detached and moved prompts
+PASS claims (exit 0)
+
+$ lune run tests/paint build/lone-star-crossroads-02.rbxl
+Van 1 22
+Sedan 1 22
+Taxi 1 22
+Pickup 58 24
+Buggy 56 24
+Oxide 1 22
+Stripped 1 22
+Husk 1 21
+PASS paint (exit 0)
+
+$ lune run tests/rescue build/lone-star-crossroads-02.rbxl
+PASS rescue signs, tile and road center distance 23.829833984375
+PASS rescue (exit 0)
+
+$ lune run tests/lookout build/lone-star-crossroads-02.rbxl
+Ladder ground gap -1.4966300119004812 exit lip 0.40000152587890625
+PASS south climb and lookout walk
+PASS lookout (exit 0)
+
+$ lune run tests/yard-view build/lone-star-crossroads-02.rbxl
+South 5 of 9 visible on approach
+East 9 of 9 visible on approach
+West 9 of 9 visible on approach
+PASS yard-view (exit 0)
+
+$ lune run tests/mission-path build/lone-star-crossroads-02.rbxl
+<Vector3(-3252, 17.165298, -2106)> max step 0.2588448851484877
+<Vector3(-3164, 18.325104, -1947)> max step 0.1518651579503505
+west worst step 0.08943367004394531
+cemetery worst step 0.2129650115966797
+south worst step 0.12211799621582031
+wash court worst step 0.2867596869692228
+south to west gate worst step 0.10009002685546875
+chapter worst step 0.3203010559082031
+font worst step 0.08503341674804688
+ward worst step 0.22658634185791016
+ledger worst step 0
+refectory worst step 0.09049415588378906
+handoff worst step 0.21790790557861328
+restocked ward worst step 0.10562801361083984
+dressings worst step 0.13499069213867188
+pilgrims worst step 0.21715736389160156
+PASS gate and order signs from Strawn, Webb, junction and return
+PASS both Mercy Run chests and both orderlies reachable from their aisles
+PASS mission-path (exit 0)
+
+$ lune run tests/outlet-path build/lone-star-crossroads-02.rbxl
+PASS Dock 01 maximum rise per stud 0.14608869422227144
+PASS Outlet maximum rise per stud 0.31169891357421875
+PASS Rail to crosswalk maximum rise per stud 0.08785533905029297
+PASS Through to Dock 01 maximum rise per stud 0.14054179191589355
+PASS Back Order maximum rise per stud 0.00000095367431640625
+PASS Dock 03 from picking racks maximum rise per stud 0.00000095367431640625
+PASS Outlet cross aisle maximum rise per stud 0
+PASS Radio counter maximum rise per stud 0
+PASS Repair counter maximum rise per stud 0
+PASS Stock room maximum rise per stud 0
+PASS Reclamation aisle maximum rise per stud 0
+PASS Radio clerk maximum rise per stud 0
+PASS Repair clerk maximum rise per stud 0
+PASS inbound gate, continuous dirt alignment, dock numbers and both pickup sightlines
+PASS Dock 03 status from both approaches, Repairs directions and both clerks within Talk range
+PASS dispatch roof units, passenger newsrack and apron hydrant
+PASS pickup swivel 48 minimum margin 2.5016895334004445
+PASS pickup swivel 112 minimum margin 5.396777729201226
+PASS aisle and freight scale agree through dispatch
+PASS outlet-path (exit 0)
+
+$ lune run tests/pulse build/lone-star-crossroads-02.rbxl
+PASS pulse range, obstruction flag, contact, shared rewards, four camp observers
+PASS pulse (exit 0)
+
+$ lune run tests/field-jobs build/lone-star-crossroads-02.rbxl
+PASS Wattz shared steps and single payout
+PASS SanSaba shared steps and single payout
+PASS Sinkhole shared steps and single payout
+PASS Phantom shared steps and single payout
+PASS Webb shared steps and single payout
+PASS field-jobs (exit 0)
+
+$ lune run tests/recall build/lone-star-crossroads-02.rbxl
+PASS vehicle recovery, 4 seats, disconnected driver, occupied destination, nearby party, missing ground and obstacles
+PASS recall (exit 0)
+
+$ lune run tests/phantom-bend build/lone-star-crossroads-02.rbxl
+PASS Starlite signs, tile and road center distance 22.035146713256836
+PASS phantom-bend (exit 0)
+
+$ lune run tests/pulse-crew build/lone-star-crossroads-02.rbxl
+PASS two player interception, one breach, blocked casts, contact, death and respawn
+PASS aim, malformed directions, teammate finish, ownership, cooldown, confirmation and cleanup
+PASS pulse-crew (exit 0)
+
+$ lune run tests/guide-budget build/lone-star-crossroads-02.rbxl
+PASS guide cap, eviction, retry, detached proxy, delayed skin, missing and broken sources, teardown
+PASS guide-budget (exit 0)
+
+$ lune run tests/webb-path build/lone-star-crossroads-02.rbxl
+Wreck supports 3 tips 3 minimum wing margin 12.544049823933847
+Closest solid to road centerline 22.01583918377787
+PASS 312th triage, ramp seams, pickup lane and Bell Ranch shoulder
+PASS Highway 180 shelter access, ramp and three duty crew approaches
+PASS W 19 transfer and clinic notification
+PASS Highway 180 direction boards, relief roll and flight line return
+PASS north and south identification, log access and eastbound H3 turn
+PASS inbound San Saba convoy clearance
+PASS webb-path (exit 0)
+
+$ lune run tests/ordo-path build/lone-star-crossroads-02.rbxl
+PASS Lease 17 road approach, choir turn and yellow shift trail
+PASS dispatch sightlines, shift desk and pier hydrant
+PASS Machine Choir ramps, through route and operator memorial
+PASS vigil approaches and watch transition
+PASS governor approach, override approach, shift bell aisle and north works
+PASS elevated return lines, high point 184.2659149169922
+PASS ordo-path (exit 0)
+
+$ lune run tests/phantom-path build/lone-star-crossroads-02.rbxl
+Fort Phantom: two crate approaches, 17 clear segments, five walking lines each
+PASS both highways, watch ladder, shore relay, warrant office, Band 4 desks and tape archive
+PASS Band 4 dials, Big Ear orientation, Austin tape, job signs and reset
+PASS phantom-path (exit 0)
+
+$ lune run tests/sinkhole-path build/lone-star-crossroads-02.rbxl
+Sinkhole: Last Fare corridor clear, max rise 0.15633773803710938 bridge support and clearance OK
+PASS both upper ramps, bar, hatch and water circuit
+PASS submerged rescue ladders, climb clearance and both returns to the bridge
+PASS saloon crew and water trade, mounted taps and shaft signs
+PASS inbound paths, newsstand, three key boards and luggage receipt
+PASS Pruitt Express dispatch, two supported cases and overhead clearance
+PASS sinkhole-path (exit 0)
+
+$ lune run tests/comanche-path build/lone-star-crossroads-02.rbxl
+Bay -312 max step 0.19211000240298048
+Bay -312 max step 0
+Bay 109 max step 0.22609329223632813
+Bay 109 max step 0.2043794483639374
+Bay 109 max step 0.10691070556640625
+PASS Strawn to service, three mechanics, six gates, five scrap, Bay 03, Tin Crown and return
+PASS comanche-path (exit 0)
+
+$ lune run tests/governor build/lone-star-crossroads-02.rbxl
+PASS shared governor recovery, one payout and powered fixtures 3 18 0 9
+PASS governor (exit 0)
+
+$ lune run tests/camp-recovery build/lone-star-crossroads-02.rbxl
+PASS parties 1-4, repairs, loss reset, restart and checkpoint cap
+PASS camp-recovery (exit 0)
+
+$ lune run tests/camp-compat build/lone-star-crossroads-02.rbxl
+PASS nine ordered region keys in both builds, STR1 both directions, capped wave readable by baseline
+PASS camp-compat (exit 0)
+
+$ lune run tests/crew-spawn build/lone-star-crossroads-02.rbxl
+PASS load retry, normal and early death, replacement and disconnect
+PASS crew-spawn (exit 0)
+
+$ lune run tests/checkpoint-host build/lone-star-crossroads-02.rbxl
+PASS host succession, save ownership, reconnect, rate limit, life, distance and wave gates
+PASS checkpoint-host (exit 0)
+
+$ lune run tests/driver-swap build/lone-star-crossroads-02.rbxl
+PASS driver swap, passenger, disconnect, rejoin, shared payout and stationary expiry
+PASS driver-swap (exit 0)
+
+$ lune run tests/last-exit build/lone-star-crossroads-02.rbxl
+Last Exit run, best, cooldown, abort and payout verified
+PASS last-exit (exit 0)
+
+$ lune run tests/dispatch build/lone-star-crossroads-02.rbxl
+PASS dispatch rechecks life, seat, station range, character, disconnect, streaming errors and reentry
+PASS dispatch (exit 0)
+
+$ lune run tests/guide-talk build/lone-star-crossroads-02.rbxl
+PASS all five guides, private replies, prompt range, life and camp updates
+PASS guide-talk (exit 0)
+
+$ lune run tests/west-mail build/lone-star-crossroads-02.rbxl
+PASS West Mail salvage target, tile and shoulder clearance 18.525310516357422
+PASS Bitter Well salvage target, tile and shoulder clearance 21.816890716552734
+PASS west-mail (exit 0)
+
+$ lune run tests/roadside build/lone-star-crossroads-02.rbxl
+PASS 22 props, nearest road center 19.75291336575598 two shared payouts 12
+PASS roadside (exit 0)
+
+$ lune run tests/market build/lone-star-crossroads-02.rbxl
+PASS 17 market props, clearance from road 35.352345169253375 single relay reward and shared trades
+PASS market (exit 0)
+
+$ lune run tests/dry-jack build/lone-star-crossroads-02.rbxl
+PASS Dry Jack 24 kit placements, road shoulder, foundations and shared salvage binding
+PASS dry-jack (exit 0)
+
+$ lune run tests/opening-controls build/lone-star-crossroads-02.rbxl
+PASS waves 5 and 25 1 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 1 players, peak attackers before breach 9 first breach seconds 38 salvage 23
+PASS waves 5 and 25 2 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 2 players, peak attackers before breach 9 first breach seconds 35 salvage 23
+PASS waves 5 and 25 4 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 4 players, peak attackers before breach 9 first breach seconds 29 salvage 23
+PASS opening controls, seated guards, dispatch, late join, overrun, patch, victory and checkpoint
+PASS opening-controls (exit 0)
+
+$ lune run tests/crown-approach build/lone-star-crossroads-02.rbxl
+PASS Crown Transfer, shoulder gap 15.656211853027344 terrain sightline gap 1.8104592327481441 lower board obscured true
+PASS crown-approach (exit 0)
+
+$ lune run tests/horde build/lone-star-crossroads-02.rbxl
+PASS 240 horde rosters, gate forecasts, reinforcements, completion and reload
+PASS horde (exit 0)
+
+$ lune run tests/ironhide-kit build/lone-star-crossroads-02.rbxl
+PASS six Ironhide silhouettes, 14 linked joints each and salvaged trim
+PASS ironhide-kit (exit 0)
+
+$ lune run tests/siege-hud build/lone-star-crossroads-02.rbxl
+PASS late replication, gate leads, queued packs, horn, map, defeat and cleanup
+PASS siege-hud (exit 0)
+
+$ lune run tests/horde-lanes build/lone-star-crossroads-02.rbxl
+Horde paths 12 worst step 0.05986760097621291 foot delta 0.0756078731876415 static margin 1.2922420501708984
+PASS horde-lanes (exit 0)
+
+$ lune run tests/district-talk build/lone-star-crossroads-02.rbxl
+PASS mission 2 speakers
+PASS wattz 2 speakers
+PASS webb 3 speakers
+PASS perdido 2 speakers
+PASS phantom 3 speakers
+PASS sinkhole 3 speakers
+PASS loop 3 speakers
+PASS district-talk (exit 0)
+
+$ lune run tests/wilderness-map build/lone-star-crossroads-02.rbxl
+PASS wilderness layer, five selectable labels and GPS from every road midpoint
+PASS wilderness-map (exit 0)
+
+$ lune run tests/structure-support build/lone-star-crossroads-02.rbxl
+PASS plinths, folded walking routes, collapse supports and debris, roof shadows
+PASS structure-support (exit 0)
+
+$ lune run tests/transmission build/lone-star-crossroads-02.rbxl
+PASS transmission towers, damaged, spans and minimum clearance 43 5 126 33.3980805648106
+PASS transmission (exit 0)
+
+$ lune run tests/place-map build/lone-star-crossroads-02.rbxl
+PASS mapped sources 81 server 30 client, Boneyard present
+PASS place-map (exit 0)
+
+$ lune run tests/industrial-support build/lone-star-crossroads-02.rbxl
+PASS Wattz bearings, both spur terminals and road shoulders (longest clear span 129.0 studs)
+PASS all five Ordo court lines seated at all three gantries, clear of headers and stays
+PASS industrial-support (exit 0)
+
+$ lune run tests/saddle build/lone-star-crossroads-02.rbxl
+PASS saddle, housing and well, two sightlines, minimum ground gap 4.227507412433624
+PASS saddle (exit 0)
+
+$ lune run tests/badlands build/lone-star-crossroads-02.rbxl
+Junction 116 studs of relief
+Bus 110 studs of relief
+Caliche 118 studs of relief
+Perdido south 76 studs of relief
+West bank 123 studs of relief
+PASS exposed ridges, road-independent elevation and no pads
+PASS badlands (exit 0)
+
+$ lune run tests/pulse-controls build/lone-star-crossroads-02.rbxl
+PASS desktop pointer, touch and controller hold, feedback, focus loss, unequip and death cleanup
+PASS pulse-controls (exit 0)
+
+$ lune run tests/roadside-stream build/lone-star-crossroads-02.rbxl
+PASS Copper Breaks + four markers, 3 district builds, driver priority, pause, shared quota and one reward 68
+PASS roadside-stream (exit 0)
+
+$ lune run tests/freight-budget build/lone-star-crossroads-02.rbxl
+PASS freight shares one template per active style and releases after removal, allocation failure and teardown
+PASS freight-budget (exit 0)
+
+$ lune run tests/earthworks build/lone-star-crossroads-02.rbxl
+Convent perimeter and four bridge landings verified
+PASS earthworks (exit 0)
+
+$ lune run tests/signs build/lone-star-crossroads-02.rbxl
+Outbound and return boards grounded on prebuilt shoulders
+PASS signs (exit 0)
+
+$ lune run tests/cracking-unit build/lone-star-crossroads-02.rbxl
+Perdido unit 72 parts, supports, landing and governor clearance
+PASS cracking-unit (exit 0)
+
+$ lune run tests/flyover build/lone-star-crossroads-02.rbxl
+I-20 118 parts, deck slope, grounded piers and market clearance
+PASS flyover (exit 0)

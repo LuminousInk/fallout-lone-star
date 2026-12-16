@@ -132,7 +132,7 @@ return function(root, g, site)
 	end
 	-- Rawls pays his crews in fuel and first claim on the wrecks.
 	apron(111, floor, -96, 18, 9)
-	hand(119, floor, -128, 133)
+	hand(119, floor, -128, -58)
 	legend(
 		make("Rawls ledger", bay(111, 10, -137.5), 24, 9, 0.66, oil, false, steel),
 		"CUTTER RAWLS   /   FUEL BOOK\n03     PAID IN SALVAGE\n04     OWES TWO CANS",
@@ -145,9 +145,10 @@ return function(root, g, site)
 	spares:PivotTo(F(site.x + 104, floor + 4.6, site.z - 133) * A(0, 0.16, 0))
 	lapBoard(bay(82, 10, -137.5))
 	-- Butterfly canopy over two pump islands. The center lane is open.
-	local roof = math.max(ground(67, -70), ground(119, -70)) + 18
+	-- Leave turning room for the rear bumper when backing out to the grid.
+	local roof = math.max(ground(67, -70), ground(122, -70)) + 18
 	for _, s in { -1, 1 } do
-		local x = 93 + s * 26
+		local x = if s < 0 then 67 else 122
 		local island = footing(x, -70, 7, 21, 0.42)
 		make("Canopy column", F(x, (roof + island) / 2, -70), 2.3, roof - island, 2.3, iron, true)
 		make("Column boot", F(x, island + 2, -70), 3, 4, 3, red, true)
@@ -203,9 +204,16 @@ return function(root, g, site)
 		make("Peeling enamel", bay(64.65, 1.5 + i * 0.73, -105 - i * 4), 0.65, 1.6, 4.3, iron, false, steel)
 	end
 	local post = footing(53, -57, 6, 6, 0.7)
-	local pylon = F(53, post, -57) * A(0, -0.23, 0.045)
+	-- Readable from both the Strawn fork and the east side of the interchange.
+	local pylon = F(53, post, -57) * A(0, 0.76, 0.045)
 	make("Roadside mast", pylon * F(0, 15, 0), 2, 31, 2, iron, true, steel)
 	legend(make("Fuel sign", pylon * F(0, 28, 2), 22, 10, 2, red, true), "RED ROCKET\nLAST EXIT", 132, ivory)
+	legend(
+		make("Service turn", pylon * F(0, 28, -2) * A(0, math.pi, 0), 22, 10, 2, red, false, steel),
+		"TIRES  /  SERVICE\nNEXT LEFT",
+		92,
+		ivory
+	)
 	legend(make("Price sign", pylon * F(0, 18, 1.92), 15, 6.5, 1.8, oil, true), "METHANOL\nSOLD OUT", 106, gold)
 	prop("Bench", 51, -83, 82, 1, "solid")
 	prop("Crate", 57, -90, 18, 1.15, "solid")
@@ -218,7 +226,7 @@ return function(root, g, site)
 	prop("Lamp", 144, -71, 90, 0.79, "upright")
 	prop("Snag", 137, -58, -13, 1.4)
 	-- The old pump queue is off the through road. Leave the central pair of lanes open.
-	prop("Stripped", 122, -47, -11, 0.82, "solid")
+	prop("Stripped", 129, -47, -11, 0.82, "solid")
 	prop("Oxide", 38, -76, 74, 0.89, "solid")
 	prop("Pole", 146, -58, 93, 1.04, "scatter")
 	prop("Bin", 43, -92, 69, 0.7, "solid")
@@ -261,7 +269,7 @@ return function(root, g, site)
 			end
 		end
 	end
-	local function gantry(x, name)
+	local function gantry(x, name, fromService)
 		local h = math.max(ground(x, 9), ground(x, -35)) + 23
 		for _, z in { -35, 9 } do
 			local low = ground(x, z) - 1
@@ -281,8 +289,8 @@ return function(root, g, site)
 					red,
 					true
 				),
-				name,
-				98,
+				if s == 1 and fromService then fromService else name,
+				80,
 				ivory
 			)
 		end
@@ -294,7 +302,7 @@ return function(root, g, site)
 		end
 	end
 	gantry(-457, "DRAG STRIP   //   GRID")
-	gantry(-171, "I-20 TRIAL   //   SOUTH")
+	gantry(-171, "SERVICE   /   EAST", "<<  RACE RAMP")
 	-- Banked grandstand, with the remains of a press box hanging above the seats.
 	local stand = footing(-331, 47, 116, 43, 0.1)
 	for j = 0, 5 do
@@ -368,8 +376,8 @@ return function(root, g, site)
 
 	-- Bay 03 stays open. Two service bots work the salvage line on either side.
 	apron(-312, pit, 290, 24, 14)
-	hand(-394, pit, 263, 120)
-	hand(-340, pit, 254, -110)
+	hand(-394, pit, 263, -22)
+	hand(-340, pit, 254, 22)
 	for _, x in { -395, -344, -270 } do
 		local drum = prop("Drum", x, 240, 0, 1, "solid")
 		drum:PivotTo(F(site.x + x, pit, site.z + 240))
@@ -405,7 +413,8 @@ return function(root, g, site)
 			clock.Text = text
 		end
 		-- Score to the same precision as the timing boards. Rawls keeps ties.
-		local crew = seconds and math.round(seconds * 10) < clubTime * 10
+		-- 23.95 can print as 23.9 even when multiplying by ten rounds to 240.
+		local crew = seconds and (tonumber(string.format("%.1f", seconds)) or clubTime) < clubTime
 		champion.Text = string.format(
 			"TIN CROWN\n%s   /   %.1f SEC",
 			if crew then "CREW" else "RAWLS",
@@ -506,7 +515,7 @@ return function(root, g, site)
 	end
 	legend(
 		make("Club colors", fork * F(0, 21, 1), 34, 10, 0.8, red, false, steel),
-		"ASPHALT COMANCHES\nLAST EXIT RUN    >>",
+		"ASPHALT COMANCHES\nSERVICE   /   RUN >>",
 		69,
 		ivory
 	)
@@ -518,7 +527,7 @@ return function(root, g, site)
 			finish.Color = tint
 		end
 	end
-	salvage("StreetSignal", -222, 18, 174, rgb(172, 142, 106))
+	salvage("StreetSignal", -211, 18, 174, rgb(172, 142, 106))
 	salvage("StreetBarrel", -225, 26, 19, rgb(219, 176, 118))
 	salvage("StreetBarrel", -217, 94, 7, rgb(198, 141, 93))
 	salvage("StreetBarrel", -205, 97, -31, rgb(230, 191, 135))
@@ -539,10 +548,10 @@ return function(root, g, site)
 			make("Timing stripe", frame * F(i * 3, 13.55, 1.2), 3, 0.7, 0.35, if i % 2 == 0 then ivory else iron, false)
 		end
 	end
-	local approach = F(-216, ground(-216, 48), 48) * A(0, -quarter + 0.24, 0)
+	local approach = F(-216, ground(-216, 48), 48) * A(0, -quarter - 0.93, 0)
 	make("Trial post", approach * F(0, 6, 0), 1.4, 15, 1.4, iron, true, steel)
 	legend(
-		make("Trial rules", approach * F(0, 11, 0), 26, 10, 0.75, red, true, steel),
+		make("Trial rules", approach * F(0, 11, 1.05), 26, 10, 0.75, red, true, steel),
 		string.format("I-20 RUN   /   5 SCRAP\nTIN CROWN\nBEAT RAWLS   %.1f SEC", clubTime),
 		69,
 		ivory
@@ -553,11 +562,12 @@ return function(root, g, site)
 	local function marker(x, z, yaw, label, paint)
 		local frame = F(x, ground(x, z), z) * A(0, yaw, 0)
 		make("Pit marker post", frame * F(0, 5, 0), 0.85, 12, 0.85, iron, true, steel)
-		local board = make("Directions", frame * F(0, 9, 0.55), 22, 5, 0.45, paint, false)
+		local h = if label:find("\n") then 8 else 5
+		local board = make("Directions", frame * F(0, 9, 0.55), 22, h, 0.45, paint, false)
 		legend(board, label, 86, ivory)
 	end
 	marker(-73, 175, quarter, "<<  PIT ROW", red)
-	marker(-69, 325, math.pi, "BAY 03  >>", red)
+	marker(-69, 325, math.pi, "03  LIFT    >>\n04  CROWN  >>", red)
 	marker(-241, 339, -quarter, "<<  REJOIN", oil)
 	marker(-259, 58, 0, "I-20  >>", oil)
 	marker(-257, 87, math.pi, "<<  RACE START", red)

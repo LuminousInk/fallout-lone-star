@@ -16,7 +16,7 @@ local V, F = rb.Vector3.new, rb.CFrame.new
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
-local street = {}
+local street, crew = {}, {}
 local walls = {}
 local function put(_, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
@@ -24,7 +24,9 @@ local function put(_, key, x, z, yaw, scale, mode)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
-	if key == "StreetSignal" or key == "StreetBarrel" then
+	if key == "Scrapper" then
+		table.insert(crew, item)
+	elseif key == "StreetSignal" or key == "StreetBarrel" then
 		item.mesh = bank[key]:FindFirstChildWhichIsA("BasePart"):Clone()
 		function item:FindFirstChildWhichIsA()
 			return self.mesh
@@ -74,6 +76,8 @@ local function checkClocks(text)
 	assert(count == 2, "missing lap boards")
 end
 checkClocks("OPEN")
+local crown = model["Tin Crown"].Paint.Lettering
+assert(crown.Text:find("RAWLS   /   24.0 SEC", 1, true), "missing club record")
 local bridge = load("fresh/Flyover.luau").build(root, g, site)
 local roads = {}
 for _, part in root:GetDescendants() do
@@ -255,6 +259,13 @@ assert(award == 5, "race reward " .. award)
 assert(type(update) == "function", "scoreboard subscription missing")
 update()
 checkClocks(string.format("%.1f SEC", root:GetAttribute("LastExitBest")))
+-- A displayed tie stays with Rawls. A faster run must update all three boards.
+for _, case in { { 23.98, "RAWLS   /   24.0 SEC" }, { 23.95, "CREW   /   23.9 SEC" }, { 23.93, "CREW   /   23.9 SEC" } } do
+	root:SetAttribute("LastExitBest", case[1])
+	update()
+	assert(crown.Text:find(case[2], 1, true), "wrong Tin Crown holder")
+	checkClocks(string.format("%.1f SEC", case[1]))
+end
 local route = {
 	{ 17, 192 },
 	{ -54, 192 },
@@ -333,26 +344,99 @@ for i = 0, 24 do
 	local a = i * math.pi / 48
 	truck(-205 - 38 * math.cos(a), 34 + 38 * math.sin(a), a)
 end
+-- Strawn drivers staying on the highway can pull into service, back out
+-- and take the straight past the tire mast before turning onto the start lane.
+local radius = 38
+local heading = math.atan(slope)
+local tangent = radius * math.tan((math.pi / 2 - heading) / 2)
+for i = 0, 24 do
+	local a = heading + (math.pi / 2 - heading) * i / 24
+	truck(tangent - radius * math.cos(a), -radius + radius * math.sin(a), a)
+end
+for x = math.ceil(tangent), 109 - radius do
+	truck(x, 0, math.pi / 2)
+end
+for i = 0, 24 do
+	local a = i * math.pi / 48
+	truck(109 - radius + radius * math.sin(a), -radius + radius * math.cos(a), math.pi / 2 + a)
+end
+for i = 0, 24 do
+	local a = i * math.pi / 48
+	truck(109 - radius + radius * math.sin(a), -radius - 13 + radius * math.cos(a), math.pi / 2 + a)
+end
+for x = 71, -205, -2 do
+	truck(x, -13, math.pi / 2)
+end
+for i = 0, 24 do
+	local a = i * math.pi / 48
+	truck(-205 - radius * math.sin(a), 25 - radius * math.cos(a), a - math.pi / 2)
+end
 local fork = model["Club colors"]
 assert(fork.Paint.Lettering.Text:find("ASPHALT COMANCHES", 1, true), "unmarked fork")
-local target = fork.CFrame.Position
-local function visible(z)
-	local eye = sample(site.x + z * slope, site.z + z) + V(0, 6, 0)
-	assert((eye - target).Unit:Dot(-fork.CFrame.LookVector) > 0.8, "back of fork sign")
-	for i = 0, 99 do
-		local p = eye:Lerp(target, i / 100)
+local function visible(board, x, z, minimum)
+	local target = board.CFrame * V(0, 0, board.Size.Z / 2)
+	local eye = sample(site.x + x, site.z + z) + V(0, 6, 0)
+	assert((eye - target).Magnitude < board.Paint.MaxDistance, board.Name .. " out of range")
+	assert((eye - target).Unit:Dot(-board.CFrame.LookVector) > (minimum or 0.65), "unreadable " .. board.Name)
+	for i = 0, 199 do
+		local p = eye:Lerp(target, i / 200)
 		assert(p.Y > sample(p.X, p.Z).Y, "ridge hides sign")
 		for _, w in sectors[key(p.X, p.Z)] or {} do
 			local q = w.cf:PointToObjectSpace(p)
 			assert(
 				math.abs(q.X) > w.size.X / 2 or math.abs(q.Y) > w.size.Y / 2 or math.abs(q.Z) > w.size.Z / 2,
-				w.name .. " hides fork"
+				w.name .. " hides " .. board.Name
 			)
 		end
 	end
 end
 for _, z in { -550, -480, -410 } do
-	visible(z)
+	visible(fork, z * slope, z, 0.8)
+end
+for _, z in { -250, -150, -95 } do
+	visible(model["Service turn"], z * slope, z)
+end
+local function read(text, x, z)
+	for _, p in model:GetChildren() do
+		local panel = p:FindFirstChild("Paint")
+		if panel and panel.Lettering.Text:find(text, 1, true) then
+			visible(p, x, z)
+			return
+		end
+	end
+	error("missing direction " .. text)
+end
+read("<<  RACE RAMP", 75, -13)
+read("<<  RACE RAMP", -95, -13)
+read("04  CROWN  >>", -75, 248)
+read("<<  REJOIN", -312, 318)
+read("I-20  >>", -230, 161)
+read("<<  RACE START", -243, 15)
+visible(model["Trial rules"], -243, -52)
+visible(model["Trial rules"], -243, 8)
+visible(model["Tin Crown"], -264, 318)
+-- Talk is bound to the stock UpperTorso. Trace the aisle to each mechanic.
+assert(#crew == 3, "missing pit crew")
+local torso = bank.Scrapper.UpperTorso.CFrame
+for _, hand in crew do
+	local x, z, entry = -396, 268, 286
+	if hand.cf.X > site.x then
+		x, z, entry = 114, -125, -100
+	elseif hand.cf.X > site.x - 380 then
+		x, z, entry = -338, 259, 286
+	end
+	local floor = hand.cf.Y - hand.size.Y / 2
+	for j = entry, z, -1 do
+		for i = -2, 2 do
+			clearance(V(site.x + x + i, floor, site.z + j), 7.5)
+		end
+	end
+	local scale = hand.size.Y / bank.Scrapper:GetAttribute("Span").Y
+	local anchor = hand.cf * (torso.Position * scale - V(0, hand.size.Y / 2, 0))
+	local facing = hand.cf:VectorToWorldSpace(torso.LookVector)
+	local player = V(site.x + x, floor + 3, site.z + z) - anchor
+	assert(player.Magnitude <= 7, "mechanic out of reach")
+	assert(facing:Dot(player.Unit) > 0.8, "mechanic faces away from service aisle at " .. x)
 end
 assert(#street == 4, "starter hardware")
 for _, item in street do
@@ -373,4 +457,4 @@ end
 removed()
 assert(not update, "orphan timing listener")
 assert(next(hits) == nil, "obstructions")
-print("PASS I-20 through six gates, five scrap, bay 03 and return")
+print("PASS Strawn to service, three mechanics, six gates, five scrap, Bay 03, Tin Crown and return")

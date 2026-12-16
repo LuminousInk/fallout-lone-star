@@ -7,12 +7,13 @@ probe.Source = prelude
 rewardOre=function() end
 local sites=require(script.Parent.Saddle)
 local result={}
+local build=require(script.Parent.MovingCrew)(slots,tile,function(f,i) f(i) end,function() end,stops)
 local function inspect(site)
-	local folderName=if site.x<1500 then "Saddle Junction" else "Last shift bus"
+	local folderName=site.name
 	local cx,cz=math.floor(site.x/128),math.floor(site.z/128)
-	tile(cx,cz)
-	buildNear(site.x,site.z)
-	buildNear(site.x,site.z)
+	local centers={Vector3.new(site.x,0,site.z)}
+	while build(centers) do task.wait() end
+	assert(not build(centers),"stop queue did not settle")
 	local scene=assert(root:FindFirstChild(folderName),folderName)
 	local count=0
 	for _,v in root:GetChildren() do
@@ -41,7 +42,18 @@ local function inspect(site)
 		if not v:IsA("Model") then continue end
 		local foot=v:GetPivot()
 		local y=ground.required(foot.X,foot.Z).Y
-		assert(math.abs(foot.Y-y)<0.7,v.Name.." off surface")
+		if v.Name=="Tenement" or v.Name=="HeaderTank" or v.Name=="Horsehead" then
+			local supported=false
+			for _,pad in scene:GetChildren() do
+				if pad.Name=="Footing" and (pad.Position+Vector3.yAxis*pad.Size.Y/2-foot.Position).Magnitude<0.05 then
+					supported=pad.Position.Y-pad.Size.Y/2<=y and y<=foot.Y
+					break
+				end
+			end
+			assert(supported,v.Name.." missing foundation")
+		else
+			assert(math.abs(foot.Y-y)<0.7,v.Name.." off surface")
+		end
 		if v.Name=="Litter" then
 			assert(v.TrashPile.CFrame.LookVector.Y>0.95,"litter faces underground")
 		end
@@ -59,7 +71,23 @@ if not ok then
 end
 local bank = game.ServerStorage.Salvage
 local failed, total = {}, 0
-for _, name in { "FireDrum", "Bus", "Litter", "Couch", "Cargo", "Wreck", "Hulk" } do
+for _, name in
+	{
+		"FireDrum",
+		"Bus",
+		"Litter",
+		"Couch",
+		"Cargo",
+		"Stripped",
+		"Husk",
+		"Oxide",
+		"Tenement",
+		"HeaderTank",
+		"Cistern",
+		"Meter",
+		"Horsehead",
+	}
+do
 	game:GetService("ContentProvider"):PreloadAsync({ bank[name] }, function(uri, status)
 		total += 1
 		if status ~= Enum.AssetFetchStatus.Success then

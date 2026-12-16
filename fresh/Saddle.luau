@@ -197,6 +197,7 @@ local function scene(x, z, w, d, build, name)
 		x = x,
 		z = z,
 		kind = "scenery",
+		name = name,
 		reserved = function(px, pz, r)
 			return math.abs(px - x) <= w + r and math.abs(pz - z) <= d + r
 		end,

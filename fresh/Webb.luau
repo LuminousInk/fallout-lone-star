@@ -93,9 +93,20 @@ return function(root, g, site)
 		label.Parent = gui
 		return label
 	end
+	local function taskLight(cf, color)
+		local lens = box("Strip light", cf, 11, 0.35, 1.35, color, false, Enum.Material.Neon)
+		local lamp = Instance.new("SurfaceLight")
+		lamp.Face = Enum.NormalId.Bottom
+		lamp.Angle = 123
+		lamp.Range = 33
+		lamp.Brightness = 2.2
+		lamp.Color = color
+		lamp.Parent = lens
+	end
 	-- The 312th reuse four dead runway lamps as reversible search markers.
 	-- Space them within sight of the next station even in blowing dust.
 	local markers = {}
+	local reliefExit
 	for j = 0, 58 do
 		local x = -1363 + j * 24
 		if j == 0 or j == 58 then
@@ -117,6 +128,14 @@ return function(root, g, site)
 					local face = stencil(flag, Enum.NormalId.Front, "27   /   CLOSED")
 					local reverse = stencil(flag, Enum.NormalId.Back, "H3   /   EAST")
 					table.insert(markers, { sign = flag, west = face, east = reverse, turn = j == 21 })
+				elseif j == 39 and side == -1 then
+					-- One diagonal fixture faces both the westbound flight line
+					-- and the crews returning down the relief taxiway.
+					local stem = F(site.x + x, h(x, z - 8), site.z + z - 8) * A(0, pi / 4, 0)
+					box("Relief stake", stem * F(0, 2.5, 0), 0.7, 6.8, 0.65, iron, false)
+					local fork = box("Relief turn", stem * F(0, 5, 0), 14, 4.8, 0.6, rescue, false, ribbed)
+					stencil(fork, Enum.NormalId.Back, "180 SHELTER  >>")
+					reliefExit = stencil(fork, Enum.NormalId.Front, "<<  H3 EAST")
 				elseif j == 51 and side == 1 then
 					-- The log shed hides the windsock sign on the return from W 19.
 					-- Reuse the final south edge fixture before the H3 taxiway.
@@ -167,6 +186,7 @@ return function(root, g, site)
 	cab("Crossbar", -9, 110, 5, 10, 0.6, 0.7, iron)
 
 	-- Hardened alert pens have battered, sloped concrete sides and low crowns.
+	local shelterBoard
 	for i, x in { -483, -419, -355 } do
 		local pen = slab("Dispersal pad", x, -373, 58, 86)
 		for _, s in { -1, 1 } do
@@ -189,7 +209,9 @@ return function(root, g, site)
 			-- The center pen lost its lip. Highway 180 evacuees now sleep under
 			-- the reinforced part of the roof, clear of the old tug lane.
 			local banner = box("Shelter colors", pen * F(0, 19, 32.8), 26, 5, 0.35, rescue, false, Enum.Material.Fabric)
-			stencil(banner, Enum.NormalId.Back, "312   /   MOTOR RELIEF")
+			stencil(banner, Enum.NormalId.Back, "312th   /   HWY 180 SHELTER")
+			shelterBoard = stencil(banner, Enum.NormalId.Front, "FLIGHT LOG   /   H3 EAST")
+			taskLight(pen * F(-4, 20.81, 14), Color3.fromRGB(255, 195, 125))
 			local roll = box("Evacuee roll", pen * F(0, 10, -39.7), 22, 9, 0.5, iron, false)
 			stencil(roll, Enum.NormalId.Back, "HWY 180   /   GRASS FIRE\n11 BROUGHT IN\n11 SENT HOME")
 			local function shelter(key, dx, dz, yaw, scale)
@@ -200,7 +222,7 @@ return function(root, g, site)
 			shelter("Bench", -11, -13, 90, 1.1)
 			shelter("Cargo", 10, -30, 8, 0.85)
 			shelter("Drum", -12, -31, -6, 1)
-			shelter("Scrapper", -10, 20, 145, 1.18)
+			shelter("Scrapper", -10, 20, 55, 1.18)
 			for side = -1, 1, 2 do
 				local bay = pen * F(side * 11, 0, -side * 3)
 				box("Cot box", bay * F(0, 0.85, 0), 4.4, 1.7, 10, olive, true, ribbed)
@@ -600,9 +622,13 @@ return function(root, g, site)
 			end
 		end
 		if step == 2 then
+			shelterBoard.Text = "SEARCH   /   W 19 WEST"
+			reliefExit.Text = "W 19 WEST  >>"
 			boards[1].Text = "W 19   /   WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"
 		elseif step == 3 then
+			shelterBoard.Text = "W 19 TAPE   /   H3 EAST"
+			reliefExit.Text = "<<  H3 EAST"
 			recorder.CFrame = trays[1] * F(0, 0.84, 0)
 			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
 			boards[1].Text = "W 19   /   RECOVERED"
@@ -635,16 +661,6 @@ return function(root, g, site)
 	-- The overhaul rig and test benches share the slab datum with the old freight.
 	-- Stay outside both yellow guides so the open throat remains a drive lane.
 	local weather = Enum.Material.CorrodedMetal
-	local function taskLight(cf, color)
-		local lens = box("Strip light", cf, 11, 0.35, 1.35, color, false, Enum.Material.Neon)
-		local lamp = Instance.new("SurfaceLight")
-		lamp.Face = Enum.NormalId.Bottom
-		lamp.Angle = 123
-		lamp.Range = 33
-		lamp.Brightness = 2.2
-		lamp.Color = color
-		lamp.Parent = lens
-	end
 	local hoist = base * F(-35, 0, -16)
 	for _, s in { -1, 1 } do
 		local x = s * 12
@@ -687,7 +703,7 @@ return function(root, g, site)
 			{ "Pump", 42, 23, 90, 3 },
 			{ "Crate", 41, 11, 7, 1.35 },
 			{ "Scrapper", 39, -22, -101, 1.24 },
-			{ "Drum", 32, -25, 9, 0.86 },
+			{ "Drum", 38, -9, 9, 0.86 },
 			{ "Crate", -45, -29, 17, 0.93 },
 			{ "Bench", -48, 10, 83, 1.07 },
 		}
