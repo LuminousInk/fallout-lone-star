@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 1:25 PM Pacific - Radio salvage searches
+
+Solo Studio on `72ba369`, with scripted travel and prompt input. The warehouse terminal displayed three freight signals. The nearest cache awarded four scrap and its marker disappeared. At the walkup, the toolbox awarded another four scrap from third person without turning the camera. The server still checks for a clear route from the character's head. Multiplayer marker isolation and the full 45-second expiry were not checked.
+
+![Terminal readout and distance markers](20261216-1324-freight-screen.jpg)
+![Walkup tabletop radio](20261216-1325-room-radio.jpg)
+
 ## December 16, 2026 - 1:17 PM Pacific - Indoor salvage
 
 Solo Studio on `444b9d1`. The test avatar walked in from both porches. The walkup toolbox paid four scrap when the camera faced it. With an obstructed camera the prompt did not trigger. The preceding build also paid four scrap at the warehouse. Automated checks cover six room layouts and reject out-of-range and obstructed claims. Other buildings and concurrent players still need a walkthrough.
