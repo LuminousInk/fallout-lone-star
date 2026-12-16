@@ -76,7 +76,7 @@ local function fit(g, p, dir)
 end
 
 return function(root, g, ledger, paths, loadBed)
-	local truck, motion, cargo, missingSince
+	local truck, motion, cargo, missingSince, product
 	local function stop()
 		if motion then
 			motion:Disconnect()
@@ -120,11 +120,14 @@ return function(root, g, ledger, paths, loadBed)
 			missingSince = nil
 			truck = truck or cloneTruck()
 			truck:PivotTo(pose)
-			if remaining > 0.5 and not cargo then
-				cargo = loadBed(truck)
-			elseif remaining <= 0.5 and cargo then
+			local kind = ledger:GetAttribute("cargo") or 1
+			if cargo and (remaining <= 0.5 or product ~= kind) then
 				cargo:Destroy()
 				cargo = nil
+			end
+			if remaining > 0.5 and not cargo then
+				cargo = loadBed(truck, 1, kind)
+				product = kind
 			end
 			if not truck.Parent then
 				truck.Parent = root
@@ -153,15 +156,25 @@ return function(root, g, ledger, paths, loadBed)
 		table.clear(connections)
 		hide()
 	end
-	-- Commerce writes the marker after ETA, in the same synchronous update.
-	connections[1] = ledger:GetAttributeChangedSignal("eta"):Connect(function()
+	-- Restoring another trip can preserve the ETA. Read the entire manifest
+	-- after Commerce finishes publishing its attributes, once per update.
+	local pending = false
+	local function changed()
+		if pending then
+			return
+		end
+		pending = true
 		task.defer(function()
+			pending = false
 			if connections[1] then
 				sync()
 			end
 		end)
-	end)
-	connections[2] = ledger.Destroying:Once(destroy)
-	connections[3] = root.Destroying:Once(destroy)
+	end
+	for _, name in { "eta", "trip", "freight", "cargo" } do
+		table.insert(connections, ledger:GetAttributeChangedSignal(name):Connect(changed))
+	end
+	table.insert(connections, ledger.Destroying:Once(destroy))
+	table.insert(connections, root.Destroying:Once(destroy))
 	sync()
 end

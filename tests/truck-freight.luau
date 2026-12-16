@@ -129,6 +129,22 @@ local function checkBed(car)
 	end
 end
 checkBed(cars[1])
+for _, kind in { 2, 3, 1 } do
+	show(1, 2, 1, kind)
+	local bed = cars[1]["Truck freight"]
+	assert(bed ~= cargo and not cargo.Parent, "same-truck product swap")
+	cargo = bed
+	assert(#bed:GetChildren() == (if kind == 3 then 5 else 4), "wrong load count")
+	assert(bed:FindFirstChild(({"Crate", "StreetBarrel", "Rock"})[kind]), "wrong product")
+	checkBed(cars[1])
+	for _, item in bed:GetChildren() do
+		local part = item:FindFirstChildWhichIsA("BasePart")
+		local floor = cars[1].WorldPivot:PointToObjectSpace(part.CFrame.Position).Y - part.Size.Y/2
+		assert(math.abs(floor / cars[1]:GetScale() - 5.12) < .002, "floating product")
+	end
+	show(1, 2, 1, kind)
+	assert(cars[1]["Truck freight"] == bed, "repeated refresh rebuilt load")
+end
 local function doubleLoad(truckId, destination)
 	local car = cars[truckId]
 	local single = car["Truck freight"]

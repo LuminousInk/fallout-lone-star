@@ -244,7 +244,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,manifest=manifest,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -265,6 +265,14 @@ ledger:SetAttribute("dustHub", 1)
 ledger:SetAttribute("delay1", 20)
 driver.update()
 assert(driver.legend.Text:find("Last Exit / New caravan +20s", 1, true), "missing road delay")
+assert(not driver.manifest.Visible, "partial contract displayed")
+ledger:SetAttribute("freight", 1)
+ledger:SetAttribute("eta", 63)
+ledger:SetAttribute("trip", 125)
+ledger:SetAttribute("payout", 9)
+driver.update()
+assert(driver.manifest.Visible and driver.manifest.Text == "CARAVAN / Last Exit / Outbound / Home 1:03 / +9 Caps", "outbound contract")
+assert(driver.panel.Size.Y.Offset == 658 and driver.legend.Text:find("New caravan +20s", 1, true), "dust hid active contract")
 ledger:SetAttribute("buyer1", rb.Vector3.new(1665, 0, -200))
 driver.update()
 local bypass = choose(driver, "freight")
@@ -288,6 +296,14 @@ replicate("deliver")
 local passenger = createMap()
 passenger.flip()
 assert(passenger.marker.Visible and passenger.marker.Position == driver.marker.Position, "missing caravan on join")
+assert(passenger.manifest.Visible and passenger.manifest.Text == driver.manifest.Text, "late contract")
+ledger:SetAttribute("eta", 62)
+ledger:SetAttribute("buyer1", rb.Vector3.new(672, 0, -320))
+ledger:SetAttribute("caravan", rb.Vector3.new(650, 0, -320))
+passenger.update()
+assert(passenger.manifest.Text == "CARAVAN / Last Exit / Returning / Home 1:02 / +9 Caps", "missed turnaround")
+assert(passenger.marker.Position == rb.UDim2.fromOffset(321, 295), "missed odd trip buyer")
+ledger:SetAttribute("eta", 61)
 ledger:SetAttribute("caravan", rb.Vector3.new(640, 0, -320))
 passenger.update()
 assert(
@@ -298,7 +314,11 @@ ledger:SetAttribute("caravan", nil)
 passenger.update()
 driver.flip()
 assert(not driver.marker.Visible and not passenger.marker.Visible, "stale caravan after return")
-print("PASS moving caravan, delayed commerce, late join and return")
+assert(not driver.manifest.Visible and not passenger.manifest.Visible and driver.panel.Size.Y.Offset == 628, "stale contract")
+for _, key in { "eta", "trip", "payout", "freight" } do
+	ledger:SetAttribute(key, 0)
+end
+print("PASS moving caravan, locked payout, independent storm quotes, late join and return")
 local drop = choose(passenger, "governor")
 local tracked = driver.pins.selected
 assert(

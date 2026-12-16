@@ -524,7 +524,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				treatmentPrompt.UIOffset = Vector2.new(0, -68)
 			end
 		end
-		display(town.truck, town.freight, E.units(town, town.truck ~= 0, town.cargo))
+		display(town.truck, town.freight, E.units(town, town.truck ~= 0, town.cargo), town.cargo)
 		if fleet ~= town.engine or circuit ~= (town.loopPlan == 2) then
 			fleet, circuit = town.engine, town.loopPlan == 2
 			if garagePrompt then
@@ -997,10 +997,13 @@ return function(root, g, slots, state, prompt, update, roads)
 				local returning = town.recovery == 1
 				local goods, ammo = town.goods, town.ammo
 				local finished = town.shift == 1
+				local outbound = 2 * town.eta > town.trip
 				local paid = E.step(town)
 				refreshLine(goods, ammo, finished, returning)
 				if paid then
 					event:FireAllClients("Caravan home  /  +" .. paid .. " caps")
+				elseif outbound and town.eta > 0 and 2 * town.eta <= town.trip then
+					event:FireAllClients(string.format("Caravan unloaded  /  +%d Caps on return in %ds", town.payout, town.eta))
 				end
 			end
 		end

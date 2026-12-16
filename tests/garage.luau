@@ -87,3 +87,19 @@ for hub, i in { 6, 4, 7, 8 } do
 end
 assert(maximum <= 200, "payout exceeded codec")
 print("PASS three fleet kits, four routes, saved loads, refunds and one payment. Peak tested payout", maximum)
+
+t.caps, t.ore = 999999, 1
+assert(not work("load", 1, 2, 0, 3) and t.ore == 1 and t.freight == 0, "cargo lost at cap ceiling")
+t.caps = 10
+assert(work("load", 1, 2, 0, 3))
+t.ore = 999
+assert(not work("cancel", nil, 2, 0) and t.cargo == 3 and t.truck == 2, "full ore store lost cargo")
+t.ore = 998
+assert(work("cancel", nil, 2, 0) and t.ore == 999, "ore not returned after making room")
+t.water, s.scrap = t.population + 1, 20
+assert(work("load", 1, 2, 0, 2))
+s.scrap = 999999
+assert(not work("cancel", nil, 2, 0) and t.cargo == 2 and t.truck == 2, "full scrap store lost drum")
+s.scrap -= 1
+assert(work("cancel", nil, 2, 0) and s.scrap == 999999, "drum not refunded after making room")
+print("PASS full stores retain cargo and reject unpayable shipments")

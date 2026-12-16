@@ -47,7 +47,8 @@ end
 local toggle = label(gui, 0, 0, 106, 34, "MAP  [M]", amber, true)
 toggle.AnchorPoint = Vector2.new(1, 0)
 toggle.Position = UDim2.new(0.93, 0, 0.02, 42)
-local panel = rect(gui, 0, 0, 600, 628, ink, 2)
+local panelHeight = 628
+local panel = rect(gui, 0, 0, 600, panelHeight, ink, 2)
 panel.Name = "SurveyPanel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.52)
@@ -56,7 +57,7 @@ local scale = Instance.new("UIScale")
 scale.Parent = panel
 local function fit()
 	local size = gui.AbsoluteSize
-	scale.Scale = math.min(1.25, size.X * 0.96 / 600, size.Y * 0.86 / 628)
+	scale.Scale = math.min(1.25, size.X * 0.96 / 600, size.Y * 0.86 / panelHeight)
 end
 fit()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -184,6 +185,33 @@ local function refreshFreight()
 	end
 end
 local legend = label(panel, 10, 564, 400, 30, "GOLD  Select stop    CYAN  Your route", paper, false)
+-- Reserve a separate row for the contract already on the road. Today's
+-- dust surcharge applies only to new orders, even on the same highway.
+local manifest = label(panel, 10, 630, 580, 25, "", coral, false)
+manifest.Name = "CaravanManifest"
+manifest.TextScaled = true
+local manifestLimit = Instance.new("UITextSizeConstraint")
+manifestLimit.MaxTextSize = 16
+manifestLimit.Parent = manifest
+manifest.Visible = false
+local function refreshManifest(ledger)
+	local hub = ledger and ledger:GetAttribute("freight")
+	local eta = ledger and ledger:GetAttribute("eta")
+	local trip = ledger and ledger:GetAttribute("trip")
+	local payout = ledger and ledger:GetAttribute("payout")
+	local active = caravan.Visible and buyers[hub] and eta and eta > 0 and trip and trip >= eta and payout and payout > 0
+	if manifest.Visible ~= (not not active) then
+		manifest.Visible = not not active
+		panelHeight = if active then 658 else 628
+		panel.Size = UDim2.fromOffset(600, panelHeight)
+		fit()
+	end
+	if active then
+		local leg = if 2 * eta > trip then "Outbound" else "Returning"
+		manifest.Text = string.format("CARAVAN / %s / %s / Home %d:%02d / +%d Caps",
+			buyers[hub], leg, math.floor(eta / 60), eta % 60, payout)
+	end
+end
 local wild = false
 local function refreshCaravan()
 	refreshCounter()
@@ -201,7 +229,17 @@ local function refreshCaravan()
 		legend.Text = if wild then "GOLD  Select    Final leg off road" else "GOLD  Select stop    CYAN  Your route"
 	end
 	caravan.Visible = typeof(point) == "Vector3"
+	refreshManifest(ledger)
 	if caravan.Visible then
+		-- Odd-length trips unload halfway between two equal ledger pins.
+		-- Show the buyer on the first return tick without moving the real truck.
+		local eta, trip = ledger:GetAttribute("eta"), ledger:GetAttribute("trip")
+		if eta and trip and 2 * eta + 1 == trip then
+			local destination = ledger:GetAttribute("buyer" .. tostring(ledger:GetAttribute("freight")))
+			if typeof(destination) == "Vector3" and (destination - point).Magnitude <= 60 then
+				point = destination
+			end
+		end
 		local pos = xy(point.X, point.Z)
 		caravan.Position = UDim2.fromOffset(pos.X, pos.Y)
 	end

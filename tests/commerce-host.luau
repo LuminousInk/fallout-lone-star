@@ -66,7 +66,7 @@ end
 local function visual()
 	return noop
 end
-local bed, destination
+local bed, destination, product
 local buyLocal, stalls = nil, {}
 local blockedSite
 local modules = {
@@ -92,8 +92,8 @@ local modules = {
 			end
 		end,
 		install = function()
-			return function(car, hub)
-				bed, destination = car, hub
+			return function(car, hub, _, kind)
+				bed, destination, product = car, hub, kind
 			end
 		end,
 		near = function(p)
@@ -278,7 +278,7 @@ for _, truck in { false, true } do
 	verify(reset)
 	local function settle()
 		if truck then
-			assert(bed == 2 and destination == 1 and attrs.truck == 2 and attrs.eta == 0, "truck reset on restore")
+			assert(bed == 2 and destination == 1 and product == 3 and attrs.truck == 2 and attrs.eta == 0, "truck reset on restore")
 			host.zone = 1
 			request(host, "sell")
 			advance(1)
@@ -286,7 +286,17 @@ for _, truck in { false, true } do
 			assert(bed == 0 and destination == 0, "cargo left after payment")
 		else
 			assert(eta > 1 and position and attrs.caravan == position and attrs.eta == eta, "caravan not resumed")
+			local before = event.FireAllClients
+			local unloaded = 0
+			event.FireAllClients = function(_, text)
+				if text:find("Caravan unloaded", 1, true) then
+					unloaded += 1
+					assert(attrs.eta == math.floor(attrs.trip / 2) and attrs.payout == price, "wrong handoff tick")
+				end
+			end
 			advance(eta - 1)
+			event.FireAllClients = before
+			assert(unloaded == 1, "missing or repeated handoff")
 			assert(attrs.caps == balance, "paid before return")
 			advance(2)
 			assert(attrs.caravan == nil, "marker left after return")

@@ -47,27 +47,51 @@ function Freight.near(player, root, slots)
 	return nil
 end
 
-function Freight.loadBed(body, count)
+function Freight.loadBed(body, count, kind)
 	local cargo = Instance.new("Folder")
 	cargo.Name = "Truck freight"
 	local scale = body:GetScale()
-	local source = game:GetService("ServerStorage").Salvage.Crate
-	-- Pickup kit coordinates. The rear glass ends at +3.93, tailgate at +11.4.
-	local height = source:GetAttribute("Span").Y * 0.86
-	for layer = 0, (if count == 2 then 1 else 0) do
-		for _, x in { -1.65, 1.65 } do
-			for _, z in { 6, 9.3 } do
-				local crate = source:Clone()
-				crate.WorldPivot = CFrame.new()
-				crate:ScaleTo(scale * 0.86)
-				for _, part in crate:GetDescendants() do
-					if part:IsA("BasePart") then
-						part.Anchored = true
-						part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	local stock = game:GetService("ServerStorage").Salvage
+	local bed = body:GetPivot()
+	local function load(source, size, x, y, z, tint)
+		local item = source:Clone()
+		item.WorldPivot = CFrame.new()
+		item:ScaleTo(scale * size)
+		for _, part in item:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.Anchored = true
+				part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+				if tint then
+					local surface = part:FindFirstChildWhichIsA("SurfaceAppearance")
+					if surface then
+						surface.Color = tint
+					else
+						part.Color = tint
 					end
 				end
-				crate:PivotTo(body:GetPivot() * CFrame.new(Vector3.new(x, 5.12 + layer * height, z) * scale))
-				crate.Parent = cargo
+			end
+		end
+		item:PivotTo(bed * CFrame.new(Vector3.new(x, y, z) * scale))
+		item.Parent = cargo
+	end
+	-- Bed floor is at 5.12. Only manufactured goods can stack on the hauler.
+	if kind == 3 then
+		load(stock.Gravel, 1, 0, 5.12, 7.65, Color3.fromRGB(104, 86, 73))
+		for i, pos in { { -1.6, 6 }, { 1.6, 6 }, { -1.6, 9.3 }, { 1.6, 9.3 } } do
+			local size = if i == 1 or i == 4 then 0.094 else 0.078
+			load(stock.Rock, size, pos[1], 5.12, pos[2], Color3.fromRGB(149, 91, 58))
+		end
+	else
+		local water = kind == 2
+		local source = if water then stock.StreetBarrel else stock.Crate
+		local size = if water then 0.92 else 0.86
+		local height = source:GetAttribute("Span").Y * size
+		local paint = if water then Color3.fromRGB(100, 177, 195) else nil
+		for layer = 0, (if not water and count == 2 then 1 else 0) do
+			for _, x in { -1.65, 1.65 } do
+				for _, z in { 6, 9.3 } do
+					load(source, size, x, 5.12 + layer * height, z, paint)
+				end
 			end
 		end
 	end
@@ -320,11 +344,12 @@ function Freight.install(root, slots, g, prompt)
 			end)
 		end
 	end
-	local loaded, cargo, layers
-	return function(car, hub, loadCount)
+	local loaded, cargo, layers, product
+	return function(car, hub, loadCount, kind)
+		kind = kind or 1
 		local count = if loadCount == 2 then 2 else 1
 		local body = pickup(root, slots, car)
-		if loaded and (loaded ~= body or count ~= layers) then
+		if loaded and (loaded ~= body or count ~= layers or product ~= kind) then
 			if loaded ~= body then
 				loaded:SetAttribute("FreightHub", nil)
 			end
@@ -333,7 +358,7 @@ function Freight.install(root, slots, g, prompt)
 		end
 		if body then
 			if not cargo then
-				loaded, cargo, layers = body, Freight.loadBed(body, count), count
+				loaded, cargo, layers, product = body, Freight.loadBed(body, count, kind), count, kind
 			end
 			body:SetAttribute("FreightHub", hub)
 		end

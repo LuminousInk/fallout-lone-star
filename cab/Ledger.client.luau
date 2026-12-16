@@ -918,26 +918,35 @@ local products = { "Goods", "Water", "Ore" }
 local loads = { "load", "waterLoad", "oreLoad" }
 local trips = { "dispatch", "waterRun", "oreRun" }
 local hubs = { "Last Exit Market", "Wattz Outlet", "Sinkhole", "Dead Letter Exchange" }
-row(
-	2,
-	function()
-		local hub = hubs[get("freight")]
-		if not hub then
-			return "Freight   /   " .. products[cargo]
-		end
-		return string.format(
-			"%s · %d caps · %s",
-			hub,
-			get("payout"),
-			(products[get("cargo")] or "") .. " · " .. (if get("truck") > 0 then "Pickup" else get("eta") .. "s")
-		)
-	end,
-	"Load within 44 studs of E -237 N 40. Park 0.2s at buyer to sell.",
-	{
-		{ "sell", nil, "Sell from pickup" },
-		{ "cancel", nil, "Unload at Strawn" },
-	}
-)
+local function pickupLoaded()
+	return get("freight") > 0 and get("truck") > 0
+end
+local function manifest()
+	return string.format(
+		"%s / %s / %d caps locked",
+		hubs[get("freight")] or "Freight",
+		products[get("cargo")] or "Cargo",
+		get("payout")
+	)
+end
+row(2, function()
+	return if get("freight") == 0 then "Freight   /   " .. products[cargo] else manifest()
+end, function()
+	if get("freight") == 0 then
+		return "Send a driver or load a pickup within 44 studs of E -237 N 40."
+	end
+	local eta, trip = get("eta"), get("trip")
+	if eta * 2 > trip then
+		return string.format("Outbound / Buyer in %ds / Paid at Strawn in %ds", eta - math.floor(trip / 2), eta)
+	end
+	return string.format("Returning / Paid at Strawn in %ds", eta)
+end, nil, function()
+	return not pickupLoaded()
+end)
+row(2, manifest, "Park the loaded pickup for 0.2s at the buyer to sell, or return it to Strawn to unload.", {
+	{ function() return if pickupLoaded() then "sell" else nil end, nil, "Sell from pickup" },
+	{ function() return if pickupLoaded() then "cancel" else nil end, nil, "Unload at Strawn" },
+}, pickupLoaded)
 row(2, function()
 	return string.format(
 		"Shipping %s  ·  %d goods  /  %d spare water  /  %d ore",
@@ -1057,7 +1066,7 @@ for i, name in hubs do
 	end, {
 		{
 			function()
-				return trips[cargo]
+				return if get("freight") == 0 then trips[cargo] else nil
 			end,
 			i,
 			"Send caravan",
@@ -1071,6 +1080,9 @@ for i, name in hubs do
 		},
 		{
 			function()
+				if get("freight") > 0 then
+					return nil
+				end
 				return if cargo == 1 and get("engine") == 2 and get("goods") < 2 then nil else loads[cargo]
 			end,
 			i,

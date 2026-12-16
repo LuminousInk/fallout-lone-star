@@ -16,6 +16,7 @@ local function signal()
 	return s
 end
 local etaChanged, heartbeat = signal(), signal()
+local changes = { eta = etaChanged, cargo = signal(), trip = signal(), freight = signal() }
 local root = { Destroying = signal() }
 local attributes = {}
 local ledger = {
@@ -24,8 +25,7 @@ local ledger = {
 		return attributes[key]
 	end,
 	GetAttributeChangedSignal = function(_, key)
-		assert(key == "eta", "ETA binding")
-		return etaChanged
+		return assert(changes[key], "manifest binding")
 	end,
 }
 local position = V(900, 10, 0)
@@ -102,8 +102,11 @@ local g = {
 	end,
 }
 local path = { { x = 0, z = 0, at = 0 }, { x = 50, z = 0, at = 50 }, { x = 50, z = 50, at = 100 } }
-local loads, unloads = 0, 0
-install(root, g, ledger, { path }, function(body)
+local loads, unloads, product = 0, 0, nil
+local alternate = { {x=0,z=0,at=0}, {x=0,z=150,at=150} }
+install(root, g, ledger, { path, alternate }, function(body, units, kind)
+	assert(units == 1, "automated trip used hauler capacity")
+	product = kind
 	assert(body == truck, "lost freight carrier")
 	loads += 1
 	return {
@@ -167,8 +170,27 @@ tick(0, nil)
 assert(not truck and not heartbeat.fire, "leftover truck")
 tick(3, V(50, 0, 30))
 assert(truck and math.abs(pose.Z - 30) < 0.001, "failed restore")
+attributes.cargo, attributes.freight, attributes.caravan = 2, 2, V(0, 0, 120)
+changes.freight.fire()
+local queued = deferred
+changes.cargo.fire()
+assert(queued == deferred, "duplicate deferred restore")
+deferred()
+assert(product == 2 and pose.Position.Z == 120 and pose.LookVector.Z > .98, "same ETA route restore")
+attributes.cargo = 3
+changes.cargo.fire()
+deferred()
+assert(product == 3, "ore restore left barrels")
+attributes.trip = 6
+attributes.caravan = V(0,0,150)
+changes.trip.fire()
+deferred()
+assert(pose.LookVector.Z < -.98 and loads == unloads, "same ETA return left cargo")
 etaChanged.fire()
 root.Destroying.fire()
 deferred()
 assert(not truck and not heartbeat.fire and not etaChanged.fire and not ledger.Destroying.fire, "leaked signal")
+for _, event in changes do
+	assert(not event.fire, "leaked contract listener")
+end
 print("Caravan visibility, road bends, suspension, turnaround, restore and teardown passed")

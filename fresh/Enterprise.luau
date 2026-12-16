@@ -692,13 +692,13 @@ return function(pacts)
 		t.freight, t.truck, t.eta, t.payout, t.trip, t.cargo = 0, 0, 0, 0, 0, 0
 	end
 	local function deliver(t)
-		local price = t.payout
+		local price = math.min(t.payout, 999999 - t.caps)
 		if t.wattzTicket then
 			t.wattzOrders -= 1
 		end
 		replenish(t, t.freight)
 		replenish(t, campCounter.medkits)
-		t.caps = math.min(999999, t.caps + price)
+		t.caps += price
 		close(t)
 		return price
 	end
@@ -868,6 +868,9 @@ return function(pacts)
 			end
 			local terms = E.terms(t, index, E.day(state))
 			local amount, seconds = E.quote(t, distances[index], manual, cargo, terms)
+			if t.caps + amount > 999999 then
+				return false, "Spend Caps before shipping"
+			end
 			t.wattzTicket = terms.priority and cargo == 1
 			t.cargo = cargo
 			if cargo == 1 then
@@ -896,9 +899,15 @@ return function(pacts)
 				end
 				t.goods += units
 			elseif t.cargo == 2 then
-				state.scrap = math.min(999999, state.scrap + 1)
+				if state.scrap >= 999999 then
+					return false, "Free room for 1 scrap before unloading"
+				end
+				state.scrap += 1
 			else
-				t.ore = math.min(999, t.ore + 1)
+				if t.ore >= 999 then
+					return false, "Free room for 1 ore before unloading"
+				end
+				t.ore += 1
 			end
 			close(t)
 			return true, "Unloaded at Strawn"
