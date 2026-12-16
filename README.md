@@ -18,6 +18,8 @@ The [Studio gallery](docs/locations/README.md#co-op-beta) shows the grounded sid
 
 ## Build locally
 
+For the current branch, run `./scripts/fresh-candidate.ps1` in PowerShell with Rojo and Lune on PATH. Each run creates a separate `build/candidate-<timestamp>/Lone-Star.rbxl` and a results log with the file hash. The checks cover the packaged place and gameplay simulations. Studio playtesting is separate.
+
 Use Rojo and Lune from the repository root. Create the build directory if needed. Choose an unused output name to preserve earlier copies.
 
 ```sh

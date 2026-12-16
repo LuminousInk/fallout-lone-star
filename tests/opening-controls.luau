@@ -106,6 +106,7 @@ local function actor(userId)
 		UserId = userId or #crew + 1,
 		Parent = players,
 		CharacterAdded = signal(),
+		CharacterRemoving = signal(),
 		LoadCharacterAsync = function(self)
 			char.Position = env.spawnPoint
 			self.Character = char
@@ -235,6 +236,9 @@ env.task = {
 m.SalvageClaim = load(fs.readFile("fresh/SalvageClaim.luau"))
 local spawnCrew = load(fs.readFile("fresh/CrewSpawn.luau"))
 local joinLoop, roadsideReward = load(fs.readFile("fresh/Loop.luau"))(root, env.ground, slots)
+local hint = env.hud
+local openingMarker = hint.Parent
+assert(openingMarker.Name == "First defense" and openingMarker.Enabled and hint.Text == "Salvage two crates", "no opening direction")
 env.survey = { SetAttribute = set }
 load(assert(src:match("(local function syncObjective%(%).-\nsyncObjective%(%))"), "map updates"))
 local function join(player)
@@ -276,6 +280,7 @@ end
 local host = actor()
 join(host)
 assert(host.Character.Position == spawn, "spawn")
+assert(env.hud.Text:find("west yard crates"), "no direction before the first crate comes into view")
 reach(spawn, nil)
 local save, restore, ride, wave = key("Save camp"), key("Restore camp"), key("Rail dispatch"), key("Start wave")
 local fence = key("Workshop 0/4")
@@ -309,6 +314,7 @@ local function campaign()
 		end
 	end
 	assert(#boxes == 3 and boxes[1].ObjectText == "Rail spikes", "home salvage")
+	assert(openingMarker.Parent == boxes[3].Parent and (openingMarker.Parent.Position - spawn).Magnitude < openingMarker.MaxDistance, "first crate out of sight")
 	local receipt
 	for _, tag in receipts do
 		if tag.Name == "Salvage receipt" and tag.Parent == boxes[1].Parent then
@@ -316,19 +322,23 @@ local function campaign()
 		end
 	end
 	assert(receipt and not receipt.Enabled, "unclaimed receipt")
-	use(host, boxes[1])
-	use(partner, boxes[1])
-	assert(root.scrap == 2 and not boxes[1].Enabled, "shared claim")
-	assert(receipt.Enabled, "missing shared receipt")
+	use(host, boxes[3])
+	use(partner, boxes[3])
+	assert(root.scrap == 2 and not boxes[3].Enabled, "shared claim")
+	assert(openingMarker.Parent == boxes[1].Parent and hint.Text == "Salvage one more crate", "guide points to empty crate")
 	assert(fence.ActionText == "SW fence / 1 scrap short", "missing salvage shortfall")
-	use(partner, boxes[2])
+	use(partner, boxes[1])
+	assert(receipt.Enabled, "missing shared receipt")
+	assert(openingMarker.Parent == fence.Parent and hint.Text == "Build fence  /  3 scrap", "missing workshop direction")
 	assert(fence.ActionText == "SW fence / 3 scrap", "incorrect ready price")
 	use(partner, fence)
 	assert(fence.FenceSite == ground(122, -15), "stale survey after build")
 	assert(fence.ObjectText == "Workshop 1/4" and fence.ActionText == "East fence / 2 scrap short", "stale gate")
 	assert(root.scrap == 1 and root.barricades == 1, "shared workshop")
+	assert(openingMarker.Parent == wave.Parent and hint.Text == "Pump  /  Start wave 1", "missing pump direction")
 	paused = true
 	onFrame = function()
+		assert(not openingMarker.Enabled, "opening marker survived siege")
 		assert(seconds < 90, "stalled opening")
 		for bot in currentEnemies do
 			resolve(bot)
@@ -337,6 +347,7 @@ local function campaign()
 	use(host, wave)
 	paused, onFrame = false, nil
 	assert(root.scrap == 5 and root.wave == 1 and root.remaining == 0, "first wave payout")
+	assert(not openingMarker.Enabled, "opening marker returned after victory")
 	local back = key("Ride to " .. env.home.name)
 	local pickup, panel = key("Governor crate"), key("No. 6 control")
 	assert(env.survey.GovernorStage == "recover" and not panel.Enabled, "premature governor")
@@ -360,11 +371,11 @@ local function campaign()
 	-- user has returned, or a character that is leaving the world.
 	use(host, panel)
 	assert(panel.Enabled and root.scrap == 5, "departed host powered the depot")
-	local before = partner.Character.Parent
+	local originalParent = partner.Character.Parent
 	partner.Character.Parent = nil
 	use(partner, panel)
 	assert(panel.Enabled and root.scrap == 5, "removed character powered the depot")
-	partner.Character.Parent = before
+	partner.Character.Parent = originalParent
 	use(partner, panel)
 	use(returning, panel)
 	assert(root.scrap == 13 and env.survey.GovernorStage == "online" and not panel.Enabled, "duplicate payout")
@@ -401,6 +412,7 @@ local function campaign()
 	advance(30)
 	assert(root.scrap == 0 and boxes[1].Enabled and boxes[2].Enabled, "ready for next sortie")
 	assert(not receipt.Enabled, "stale receipt")
+	assert(openingMarker.Enabled and openingMarker.Parent == boxes[3].Parent, "no solo route on restore")
 	local duration = 0
 	for i, stock in { "Pipe clamps", "Valve stems", "Pump housing" } do
 		local p = key(stock)
@@ -562,7 +574,12 @@ for _, party in { 1, 2, 4 } do
 	end
 	print("PASS waves 5 and 25", party, "players, Colossus breach, checkpoint and workshop recovery")
 	local start = "STR1-7-49-4-1"
-	loadCamp(start)
+	-- A guest can start the next wave after the crew builds, without
+	-- asking the host to return to the mailbox and replace a manual save.
+	local manual = "STR1-10-49-3-1"
+	loadCamp(manual)
+	use(host, fence)
+	assert(root.barricades == 4 and root.scrap == 7, "pre-wave fence missing")
 	local peak, elapsed = 0, 0
 	onFrame = function()
 		elapsed += 0.3
@@ -573,7 +590,7 @@ for _, party in { 1, 2, 4 } do
 	assert(root.wave == 0 and root.hull == 100 and root.barricades == 0 and root.WaveDamage == 1, "breach")
 	assert(wave.Enabled and root.remaining == 0 and root.Incoming == 0 and not next(currentEnemies), "leaked boss")
 	use(host, restore)
-	assert(host.code == start and host.backup == nil, "failed boss replaced checkpoint")
+	assert(host.code == manual and host.backup == start, "lost unsaved work between save and pump")
 	-- Another player can start a fresh wave immediately after the loss.
 	-- Even if it clears before the host reaches the depot, retain the retry.
 	local starter = crew[#crew]

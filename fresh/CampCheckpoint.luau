@@ -6,17 +6,25 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 	local checkpoint = codes.save(state)
 	-- A fresh win or manual save after a loss used to erase the crew's
 	-- only way back. Retain one prior checkpoint for the server session.
-	local retry, retryWave = nil, 0
-	local function protect()
-		local saved = codes.load(checkpoint)
+	local retry, retryWave = nil, -1
+	-- Take a separate snapshot before deployment. Do not replace the
+	-- host's mailbox code unless the crew wins or explicitly saves.
+	local function capture()
+		return codes.save(state)
+	end
+	local function protect(before)
+		local code = before or checkpoint
+		local saved = codes.load(code)
 		if saved and saved.wave > retryWave then
-			retry, retryWave = checkpoint, saved.wave
+			retry, retryWave = code, saved.wave
 		end
 	end
 	local function snapshot()
 		checkpoint = codes.save(state)
-		if state.wave >= retryWave then
-			retry, retryWave = nil, 0
+		-- Saving a defeated camp at wave zero isn't a recovery. Keep the
+		-- first siege's backup until restored or a wave has been won.
+		if checkpoint == retry or (state.wave > 0 and state.wave >= retryWave) then
+			retry, retryWave = nil, -1
 		end
 	end
 	local crew = {}
@@ -99,5 +107,5 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			table.insert(crew, player)
 		end
 	end
-	return join, snapshot, protect
+	return join, snapshot, protect, capture
 end

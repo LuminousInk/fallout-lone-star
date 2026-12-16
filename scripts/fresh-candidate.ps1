@@ -1,0 +1,41 @@
+# Build in an unused directory. Leave all prior builds and Studio sessions alone.
+$ErrorActionPreference = 'Stop'
+Push-Location (Join-Path $PSScriptRoot '..')
+try {
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $folder = "build/candidate-$stamp"
+    New-Item -ItemType Directory -Path $folder | Out-Null
+    $raw = "$folder/raw.rbxl"
+    $place = "$folder/Lone-Star.rbxl"
+    $report = "$folder/results.txt"
+    "Headless candidate $stamp" | Set-Content $report
+    git rev-parse HEAD | Add-Content $report
+    git status --short | Add-Content $report
+    rojo build fresh.project.json -o $raw
+    if ($LASTEXITCODE) { throw 'Rojo failed' }
+    lune run scripts/yard-place $raw $place
+    if ($LASTEXITCODE) { throw 'Boneyard camera assembly failed' }
+    (Get-FileHash $place -Algorithm SHA256).Hash | Add-Content $report
+    $cases = @(
+        'place-map','boneyard','store-slice','ground-fit','district-size','road-profile',
+        'field-passes','relay-rim','combat-rules','wilderness-stops','fresh','crew-spawn',
+        'opening-controls','first-travel','solo-economy','solo-orders','horde','horde-lanes',
+        'siege-hud','workforce','commerce-host','checkpoint-host','checkpoint-picker',
+        'roster-save','pacts','governor','garage','return-drive','caravan','ledger-client'
+    )
+    $failed = @()
+    foreach ($case in $cases) {
+        $lines = @(lune run "tests/$case" $place 2>&1)
+        if ($LASTEXITCODE) {
+            $failed += $case
+            "FAIL $case" | Tee-Object -FilePath $report -Append
+            $lines | Select-Object -First 6 | Tee-Object -FilePath $report -Append
+        } else {
+            "PASS $case" | Add-Content $report
+        }
+    }
+    "$($cases.Count - $failed.Count)/$($cases.Count) passed | $place" | Tee-Object -FilePath $report -Append
+    if ($failed.Count) { throw "Failed tests $failed" }
+} finally {
+    Pop-Location
+}

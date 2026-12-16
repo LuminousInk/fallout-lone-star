@@ -153,3 +153,35 @@ party.PlayerRemoving.fire(successor)
 mailbox.use(guest)
 assert(guest.code == latest, "restored roster changed on second handover")
 print("PASS STR15 resident order and latest autosave across two host handovers")
+
+-- The first siege can destroy defenses and cost workers before a crew
+-- has ever earned a wave autosave. Wave zero is a real checkpoint.
+local first, relief = actor(), actor()
+local crew = { PlayerRemoving = signal() }
+local inbox = { OnServerEvent = signal(), FireClient = remote.FireClient }
+local board, box = {}, actor().Character
+local base, residents = round.new(), enterprise.new()
+local archive = enterprise.codec(residents, round)
+local enter, _, defend = install(crew, base, inbox, prompt, board, box, function() end, archive)
+enter(first)
+enter(relief)
+base.scrap, residents.roster = 8, 801
+assert(round.build(base))
+board.use(first)
+local before = first.code
+assert(round.begin(base, 4))
+while base.remaining > 0 do
+	round.resolve(base, true, "Bullhorn")
+end
+assert(base.wave == 0 and base.barricades == 0, "expected a first-wave overrun")
+residents.roster = 0
+defend()
+board.use(first)
+local after = first.code
+crew.PlayerRemoving.fire(first)
+box.use(relief)
+assert(relief.code == after and relief.backup == before, "lost pre-siege camp at wave zero")
+inbox.OnServerEvent.fire(relief, before)
+box.use(relief)
+assert(base.barricades == 1 and residents.roster == 801 and not relief.backup, "first siege recovery failed")
+print("PASS first-wave loss, manual save, host migration and pre-siege STR15 recovery")

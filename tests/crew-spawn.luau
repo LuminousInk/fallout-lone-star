@@ -7,14 +7,14 @@ local players = { RespawnTime = 5 }
 local env = {
 	task = {
 		delay = function(seconds, fn, ...)
-			assert(seconds == players.RespawnTime, "unexpected timer")
+			assert(seconds == players.RespawnTime or seconds == 30, "unexpected timer")
 			local args = { ... }
 			table.insert(queue, function()
 				fn(table.unpack(args))
 			end)
 		end,
 		wait = function(seconds)
-			assert(seconds == 2, "retry backoff")
+			assert(seconds == 2 or seconds == 4, "retry backoff")
 			retries += 1
 		end,
 	},
@@ -23,10 +23,11 @@ local env = {
 	end,
 }
 local setup = luau.load(fs.readFile("fresh/CrewSpawn.luau"), { environment = env })()
-local player = { Parent = players, CharacterAdded = {}, loads = 0 }
+local player = { Parent = players, CharacterAdded = {}, CharacterRemoving = {}, loads = 0 }
 function player.CharacterAdded:Connect(fn)
 	self.fire = fn
 end
+player.CharacterRemoving.Connect = player.CharacterAdded.Connect
 local function avatar(health)
 	local humanoid = { Health = health, Died = {} }
 	function humanoid.Died:Once(fn)
@@ -67,10 +68,42 @@ avatar(0)
 tickRespawn()
 assert(player.loads == 4, "missed early death")
 replacement.Died.fire()
-tickRespawn()
+assert(#queue == 0, "stale death left a timer")
 assert(player.loads == 4, "superseded avatar respawned")
 active.Died.fire()
 player.Parent = nil
 tickRespawn()
 assert(player.loads == 4 and #queue == 0, "left player reloaded")
 print("PASS load retry, normal and early death, replacement and disconnect")
+
+-- Three consecutive failures used to leave this player without an avatar forever.
+local failures = 3
+player.Parent, player.Character, player.loads = players, nil, 0
+function player:LoadCharacterAsync()
+	self.loads += 1
+	if self.loads <= failures then
+		error("unavailable")
+	end
+	active = avatar(100)
+end
+setup(player, players)
+assert(player.loads == 3 and #queue == 1, "exhausted initial retries with no recovery")
+tickRespawn()
+assert(player.loads == 4 and player.Character, "outage stranded new arrival")
+player.CharacterRemoving.fire(player.Character)
+player.Character = nil
+tickRespawn()
+assert(player.loads == 5 and player.Character, "removal without death stranded player")
+active.Died.fire()
+player.CharacterRemoving.fire(player.Character)
+player.Character = nil
+tickRespawn()
+assert(player.loads == 6 and #queue == 0, "death and removal scheduled duplicate loads")
+failures = 12
+active.Died.fire()
+tickRespawn()
+assert(player.loads == 9 and #queue == 1, "outage stranded respawn")
+player.Parent = nil
+tickRespawn()
+assert(player.loads == 9 and #queue == 0, "retry continued after disconnect")
+print("PASS outage recovery, removal without death, single respawn and retry cancellation")

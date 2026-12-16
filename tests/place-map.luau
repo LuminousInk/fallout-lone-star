@@ -8,7 +8,8 @@ local function verify(dir, folder)
 			count += verify(path, assert(folder:FindFirstChild(file), path))
 		elseif file:match("%.luau$") then
 			local name = file:match("^([^.]+)")
-			local scriptObject = assert(folder:FindFirstChild(name), path)
+			-- Rojo maps init.luau to the enclosing instance itself.
+			local scriptObject = if name == "init" then folder else assert(folder:FindFirstChild(name), path)
 			local class = if file:match("%.client%.")
 				then "LocalScript"
 				elseif file:match("%.server%.") then "Script"

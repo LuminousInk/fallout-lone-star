@@ -4,6 +4,15 @@
 
 This is the single ordered work queue. Start with the lowest open number in each lane whose dependencies are ready. Each change needs one owner, a playable outcome and evidence. A checked code task means its headless test passed. Visual checks and release decisions have their own rows.
 
+## Noon Pacific release target · December 16, 2026
+
+- [x] Recover after an extended spawn outage or character removal. [Spawn tests](../tests/crew-spawn.luau).
+- [x] Guide the first salvage, fence and pump actions from the yard. [Opening tests](../tests/opening-controls.luau).
+- [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Copy a code before closing the server.
+- [ ] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1) on its final sources.
+- [ ] In isolated Studio play, complete #12 and #34. Check mobile and controller prompts, movement, blocked sightlines, NPC animation, loading stalls and frame time. Record gameplay stills.
+- [ ] Resolve observed blockers and retest before calling the build playable. Keep the live place unchanged during QA.
+
 ## Now
 
 | Owner | Area | Next handoff |

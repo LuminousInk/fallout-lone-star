@@ -23,7 +23,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		end
 		return math.ceil((25 - state.hull) / 4)
 	end
-	local surveyed
+	local surveyed, guideOpening
 	local function update()
 		if commerce then
 			commerce.sync()
@@ -56,6 +56,9 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		end
 		for k, v in state do
 			root:SetAttribute(k, v)
+		end
+		if guideOpening then
+			guideOpening()
 		end
 	end
 	local function prompt(model, label, action, callback, radius)
@@ -124,6 +127,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	-- A full refinery sweep still pays twelve. The crew can take loose parts
 	-- quickly or stay to strip heavier fittings. Each box has its own reset.
 	local yardStock = { "Rail spikes", "Coupler pins", "Brake shoes" }
+	local yardKeys = {}
 	local refineryStock = { "Pipe clamps", "Valve stems", "Pump housing" }
 	for _, site in { slots[1], slots[5] } do
 		for i, offset in { { -7, 10 }, { -13, -6 }, { 18, 18 } } do
@@ -164,11 +168,16 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 				"Salvage / " .. amount .. " scrap",
 				salvageClaim(box, collect, amount, 30, function(empty)
 					tag.Enabled = empty
+					if not refinery and guideOpening then
+						guideOpening()
+					end
 				end)
 			)
 			tag.Parent = key.Parent
 			if refinery then
 				key.HoldDuration = 0.32 + 0.4 * (i - 1)
+			else
+				yardKeys[i] = key
 			end
 		end
 	end
@@ -232,7 +241,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	checkpointUI.Parent = game:GetService("ReplicatedStorage")
 	local save = g.put(root, "Mail", -22, 90, 0, 1.5, "upright")
 	local restore = g.put(root, "Mail", -16, 90, 0, 1.5, "upright")
-	local joinCamp, saveWave, keepRetry = require(script.Parent.CampCheckpoint)(
+	local joinCamp, saveWave, keepRetry, captureCamp = require(script.Parent.CampCheckpoint)(
 		Players,
 		state,
 		checkpointUI,
@@ -287,6 +296,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			return
 		end
 		local party = math.min(4, #Players:GetPlayers())
+		local before = captureCamp()
 		if not Round.begin(state, party) then
 			return
 		end
@@ -366,7 +376,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		running = false
 		defense.Enabled = true
 		if state.wave == 0 then
-			keepRetry()
+			keepRetry(before)
 			root:SetAttribute("Horn", "")
 			rebuild()
 		end
@@ -374,6 +384,49 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	defense = prompt(console, "Defense", "Start wave", wave, 6)
 	if commerce then
 		commerce.trackPump(defense)
+	end
+
+	-- One shared marker follows the crew's actual supplies. Start at the
+	-- closest crate, skip stripped stock and leave the pump usable throughout.
+	local marker = Instance.new("BillboardGui")
+	marker.Name = "First defense"
+	marker.Size = UDim2.fromOffset(194, 26)
+	marker.StudsOffsetWorldSpace = V(0, 4.5, 0)
+	marker.MaxDistance = 95
+	marker.AlwaysOnTop = true
+	local hint = Instance.new("TextLabel")
+	hint.Size = UDim2.fromScale(1, 1)
+	hint.BackgroundColor3 = Color3.fromRGB(34, 31, 24)
+	hint.BackgroundTransparency = 0.14
+	hint.Font = Enum.Font.GothamMedium
+	hint.TextColor3 = Color3.fromRGB(255, 226, 166)
+	hint.TextSize = 14
+	hint.Parent = marker
+	guideOpening = function()
+		if state.wave > 0 or state.remaining > 0 then
+			marker.Enabled = false
+			return
+		end
+		local target = defense
+		if state.barricades > 0 then
+			hint.Text = "Pump  /  Start wave 1"
+		elseif state.scrap >= 3 then
+			target = workshop
+			hint.Text = "Build fence  /  3 scrap"
+		else
+			target = nil
+			for _, i in { 3, 1, 2 } do
+				if yardKeys[i].Enabled then
+					target = yardKeys[i]
+					break
+				end
+			end
+			hint.Text = if state.scrap < 2 then "Salvage two crates" else "Salvage one more crate"
+		end
+		if target then
+			marker.Parent = target.Parent
+		end
+		marker.Enabled = target ~= nil
 	end
 
 	update()
@@ -398,6 +451,14 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		label.TextWrapped = true
 		label.Parent = gui
 		local function refresh()
+			if state.wave == 0 and state.remaining == 0 then
+				local nextStep = if state.barricades > 0 then "Start wave 1 at the pump"
+					elseif state.scrap >= 3 then "Build a fence at the workshop"
+					else "Find scrap in the west yard crates"
+				label.Text = string.format("SCRAP %d  /  FENCES %d/4  /  CAMP %d%%  /  %s",
+					state.scrap, state.barricades, state.hull, nextStep)
+				return
+			end
 			label.Text = string.format(
 				"SCRAP %d    /    FENCES %d/4    /    CAMP %d%%    /    WAVE %d    /    MUTANTS %d",
 				state.scrap,
