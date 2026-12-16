@@ -305,8 +305,13 @@ return function(root, g, slots)
 			link:Disconnect()
 		end)
 		gui.Parent = playerGui
-	end, function(box, location, action)
-		prompt(box, location or "Copper Breaks", action or "Recover ore / 4 scrap", salvageClaim(box, grant, 4, 90))
+	end, function(box, location, action, onCycle)
+		prompt(
+			box,
+			location or "Copper Breaks",
+			action or "Recover ore / 4 scrap",
+			salvageClaim(box, grant, 4, 90, onCycle)
+		)
 	end, function(zone, site, survey)
 		require(script.Parent.FieldJobs)(zone, site, prompt, grant, survey)
 	end

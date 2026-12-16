@@ -323,11 +323,42 @@ route("refectory", { { 314, -346 }, { 346, -346 }, { 346, -378 } })
 route("handoff", { { 214, -302 }, { 223, -316 }, { 222, -329 }, { 210, -335 } })
 route("restocked ward", { { 210, -335 }, { 222, -329 }, { 236, -335 } })
 
-route(
-	"dressings",
-	{ { 0, 80 }, { -24, 80 }, { -48, 80 }, { -64, 68 }, { -88, 69 }, { -98, 60 }, { -114, 56 }, { -116, 59 } }
-)
-route("pilgrims", {
+-- Walk the laid stones, not the straight diagonal through the chapel pier.
+local stones = {}
+for _, p in mission:GetChildren() do
+	if p.Name == "Pilgrim flagstone" then
+		assert(not p.CanCollide and not p.CanQuery and not p.CanTouch, "raised obstacle at chapel")
+		for x = -1, 1 do
+			for z = -1, 1 do
+				local top = p.CFrame * (V(x, 1, z) * p.Size / 2)
+				local height = top.Y - sample(top.X, top.Z).Y
+				assert(height > 0 and height < 0.3, "buried or detached flagstone " .. height)
+			end
+		end
+		table.insert(
+			stones,
+			{ point = { p.CFrame.X - site.x, p.CFrame.Z - site.z }, top = p.CFrame * V(0, p.Size.Y / 2, 0) }
+		)
+	end
+end
+table.sort(stones, function(a, b)
+	return a.point[1] > b.point[1]
+end)
+assert(#stones >= 5, "missing chapel bend")
+local chapel = { { 146, -306 } }
+for _, stone in stones do
+	table.insert(chapel, stone.point)
+end
+table.insert(chapel, { 73, -258 })
+route("chapel bend", chapel)
+route("road to clinic", { { 0, 80 }, { -24, 80 } })
+local courier = {
+	{ -116, 59 },
+	{ -114, 56 },
+	{ -98, 60 },
+	{ -88, 69 },
+	{ -64, 68 },
+	{ -48, 80 },
 	{ -24, 80 },
 	{ -13, 47 },
 	{ 15, -32 },
@@ -337,11 +368,13 @@ route("pilgrims", {
 	{ 148, -135 },
 	{ 140, -212 },
 	{ 132, -288 },
-	{
-		136,
-		-306,
-	},
-})
+}
+for i = 4, 1, -1 do
+	table.insert(courier, stones[i].point)
+end
+for _, point in { { 146, -306 }, { 199, -306 }, { 214, -302 }, { 223, -316 }, { 222, -329 }, { 210, -335 } } do
+	table.insert(courier, point)
+end
 
 local beds = 0
 for _, part in mission:GetChildren() do
@@ -400,6 +433,16 @@ local function sight(name, eye, beam, target, blockers)
 		assert(near > far, name .. " obscured by " .. wall.name)
 	end
 end
+local function seeBend(x, z, first, last)
+	local eye = stand(x, z) + V(0, 5, 0)
+	sight("ward linen", eye, mission["Pilgrim linen"].CFrame.Position - eye)
+	for i = first, last do
+		sight("chapel bend", eye, stones[i].top - eye)
+	end
+end
+seeBend(150, -306, 1, 3)
+seeBend(104, -279, #stones - 2, #stones)
+seeBend(133, -270, 3, 5)
 local function see(name, x, z)
 	local board = mission[name]
 	local eye = stand(x, z) + V(0, 5, 0)
@@ -502,6 +545,7 @@ local chestSize = bank.Crate:GetAttribute("Span") * 1.15
 assert(sash.Transparency == 0 and not sash.CanCollide and not sash.CanQuery and not sash.CanTouch, "handoff mark")
 assert((sashOffset - V(0, chestSize.Y / 2, chestSize.Z / 2)).Magnitude < 0.05, "mark detached from delivery chest")
 reachChest(deliver.button, 210, -335)
+route("clinic to delivery", courier)
 print("PASS both Mercy Run prompts in sight and in range from their aisles")
 deliver.use(visitor)
 assert(not collect.button.Enabled and not deliver.button.Enabled, "job offered twice")
@@ -520,6 +564,18 @@ assert(
 returnSigns()
 assert(mission:GetAttribute("FieldStep") == 3, "incomplete job")
 assert(not listeners[restock], "ward observer still active")
+-- Rebuild from the delivered scene so newly stocked items cannot block the way home.
+walls = table.clone(kitWalls)
+for _, p in mission:GetDescendants() do
+	if p:IsA("BasePart") and p.CanCollide then
+		table.insert(walls, { name = p.Name, cf = p.CFrame, half = p.Size / 2 })
+	end
+end
+local home = {}
+for i = #courier, 1, -1 do
+	table.insert(home, courier[i])
+end
+route("delivery to clinic", home)
 print("PASS Mercy Run courier left, late visitor delivered, both orderlies and signs updated, one eight-scrap payment")
 local parcels = 0
 local supports = {}

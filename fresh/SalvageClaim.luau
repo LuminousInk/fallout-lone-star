@@ -1,5 +1,5 @@
 -- The server owns one cooldown per crate, shared across the crew.
-return function(box, grant, amount, seconds)
+return function(box, grant, amount, seconds, onCycle)
 	local cooling = false
 	local function present(key)
 		return key:IsDescendantOf(box) and box:IsDescendantOf(workspace)
@@ -14,8 +14,14 @@ return function(box, grant, amount, seconds)
 			cooling = false
 			if present(key) then
 				key.Enabled = true
+				if onCycle then
+					onCycle(false)
+				end
 			end
 		end)
 		grant(amount)
+		if onCycle then
+			onCycle(true)
+		end
 	end
 end

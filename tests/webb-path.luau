@@ -112,7 +112,7 @@ for _, w in walls do
 	table.insert(obstacles, w)
 end
 print("Wreck supports", support, "tips", tip, "minimum wing margin", margin)
-local route = { { 0, 0 }, { -43, -37 }, { -75, -37 }, { -75, -130 }, { -865, -130 }, { -865, -196 } }
+local route = { { 0, 0 }, { -43, -37 }, { -82, -37 }, { -82, -130 }, { -865, -130 }, { -865, -196 } }
 local blocked = {}
 for i = 2, #route do
 	local a, b = route[i - 1], route[i]
@@ -307,6 +307,18 @@ for z = -98, 37 do
 		clearance(x, z, y + 5.4, 10.5)
 	end
 end
+-- The drive drill parks facing south in H3. On a siege recall, leave
+-- the runway at the same taxi line and round the tail to reach Drive.
+local truck = F(site.x - 82, hangarY, site.z + 59) * rb.CFrame.Angles(0, math.pi, 0)
+local span = bank.Pickup:GetAttribute("Span") * 0.88
+local driver = truck * (bank.Pickup:GetAttribute("VehicleSeat") * 0.88)
+assert(span.Z / 2 < 59 - 39 and span.X / 2 < 6, "parked pickup closes the aisle")
+for z = 37, 61 do
+	for x = -76, -72 do
+		clearance(x, z, hangarY + 3.2, 6)
+	end
+end
+assert((driver - V(site.x - 74, hangarY + 3, site.z + 61)).Magnitude <= 7, "out of Drive range")
 for x = -82, -48 do
 	for z = 35, 39 do
 		clearance(x, z, hangarY + 3.2, 6)
@@ -462,11 +474,11 @@ local function visit(player, step)
 			"wreck offers locked recovery"
 		)
 	elseif step == 2 then
-		assert(h3.Text:find("WEST") and wreck.Text:find("PICKUP"), "missing recovery direction")
+		assert(h3.Text:find("RUNWAY.*WEST") and wreck.Text:find("PICKUP"), "missing runway departure")
 		assert(taxi.Text:find("WEST") and clinicStatus.Text:find("WEST"), "stale taxiway or clinic clue")
 	else
 		assert(
-			h3.Text:find("RECOVERED") and wreck.Text:find("TAPE AT H3") and taxi.Text:find("H3"),
+			h3.Text:find("RECOVERED") and wreck.Text:find("SOUTH TO RUNWAY.*TAPE AT H3") and taxi.Text:find("H3"),
 			"stale transfer notice"
 		)
 		assert(clinicStatus.Text:find("RECORDER AT H3") and not notify, "clinic or transfer listener stale")

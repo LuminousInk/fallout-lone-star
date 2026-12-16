@@ -312,6 +312,27 @@ return function(root, g, site)
 	local linen = bracket * A(0, 0, 0.1) * F(0, -2.5, 0.25)
 	block("Pilgrim linen", linen, 0.1, 5, 3.1, trim, false, Enum.Material.Fabric)
 	block("Pilgrim hem", linen * F(0, -1.95, 0), 0.13, 0.46, 3.11, tile, false, Enum.Material.Fabric)
+	-- Worn limestone curves around the chapel pier. Follow the bank in both
+	-- axes so the exposed faces stay flush even where the walk turns uphill.
+	for i, step in
+		{
+			{ 137.3, -304, -14 },
+			{ 136.4, -299.8, -12 },
+			{ 135.5, -295.7, -18 },
+			{ 134, -292, -36 },
+			{ 131, -289, -59 },
+			{ 127, -287.6, -76 },
+			{ 122.5, -286.7, -81 },
+			{ 118, -286, -82 },
+			{ 113.5, -285.3, -76 },
+		}
+	do
+		local x, z, yaw = step[1], step[2], step[3]
+		local normal = V(ground(x - 2, z) - ground(x + 2, z), 4, ground(x, z - 2) - ground(x, z + 2)).Unit
+		local right = A(0, math.rad(yaw), 0).LookVector:Cross(normal).Unit
+		local bed = CFrame.fromMatrix(V(x, ground(x, z) - 0.18, z), right, normal)
+		block("Pilgrim flagstone", bed, 4.4 - i % 3 * 0.28, 0.6, 2.85, if i % 3 == 0 then stone else trim, false)
+	end
 	-- Convent west gate. The salvaged iron shutters flank the clear span.
 	local lintel = math.max(ground(197, -326), ground(197, -286)) + 18
 	for _, side in { -1, 1 } do

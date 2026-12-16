@@ -48,6 +48,7 @@ table.insert(pullouts, require(script.Parent.MawGate))
 table.insert(pullouts, require(script.Parent.MawMill))
 table.insert(pullouts, require(script.Parent.LimeWorks))
 table.insert(pullouts, require(script.Parent.BuzzardCut))
+table.insert(pullouts, require(script.Parent.Deadweight))
 for _, scene in require(script.Parent.MawCrossing) do
 	table.insert(pullouts, scene)
 end

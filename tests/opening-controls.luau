@@ -210,7 +210,7 @@ env.task = {
 }
 m.SalvageClaim = load(fs.readFile("fresh/SalvageClaim.luau"))
 local spawnCrew = load(fs.readFile("fresh/CrewSpawn.luau"))
-local joinLoop = load(fs.readFile("fresh/Loop.luau"))(root, env.ground, slots)
+local joinLoop, roadsideReward = load(fs.readFile("fresh/Loop.luau"))(root, env.ground, slots)
 env.survey = { SetAttribute = set }
 load(assert(src:match("(local function syncObjective%(%).-\nsyncObjective%(%))"), "map updates"))
 local function join(player)
@@ -533,3 +533,26 @@ for _, party in { 1, 2, 4 } do
 	)
 end
 print("PASS opening controls, seated guards, dispatch, late join, overrun, patch, victory and checkpoint")
+
+-- A seated driver cannot operate the west road press. Trigger twice on foot.
+local valve = put(root, "Valve", -1216, -551, 0, 1)
+local changes, reset = {}, nil
+env.task.delay = function(duration, callback)
+	assert(duration == 90 and not reset, "duplicate claim")
+	reset = callback
+end
+roadsideReward(valve, "Deadweight", "Run crusher / 4 scrap", function(active)
+	table.insert(changes, active)
+end)
+local press = key("Deadweight")
+local beforePress = root.scrap
+host.Character.Sit = true
+use(host, press)
+assert(root.scrap == beforePress and #changes == 0, "used press from seat")
+host.Character.Sit = false
+use(host, press)
+use(host, press)
+assert(root.scrap == beforePress + 4 and #changes == 1 and changes[1] and not press.Enabled, "press reward")
+reset()
+assert(#changes == 2 and changes[2] == false and press.Enabled, "no restock")
+print("PASS roadside crusher prompt, seated guard, single payout and visual reset")

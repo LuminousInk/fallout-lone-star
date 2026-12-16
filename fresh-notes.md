@@ -2,7 +2,21 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-buzzard-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-deadweight-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Deadweight and the return routes | December 15
+
+[29 headless results](docs/deadweight-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Deadweight Auto Salvage.** Take Strawn's west exit toward San Saba. About 885 studs after the bend, look right for a car crusher and the wrecks around it at (−1216, −551). Pull onto the apron and get out to use the valve under the amber lamp. The press flattens a stripped car, retracts and ejects the bale into the side receiver. The first activation awards the crew four scrap. The red lamp marks the shared 90-second cooldown. The control is disabled for seated players.
+
+The nearest solid part of the site measures 55.1 studs from the road centerline. The offline sweep covered both pickup entries, the walk to the valve, the GPS route home and a pair of simultaneous claims. The animation check applied scheduled target positions to the actual mesh and measured contact. Judge motion, apparent weight and network visibility in the isolated playtest.
+
+**Four district routes.** At San Saba follow the red hem and nine limestone flagstones around the chapel pier. The greatest sampled step was 0.274 studs in either direction. Dock 03 at Wattz now has its own ramp to parking in place of a 7.18-stud drop. Webb's job boards direct the player via the runway to avoid the engine cowling. At the Comanches garages the vehicle controller now samples the floor and approach plates. The Bay 03 crate moved out of the backing turn and two existing signs point toward Strawn.
+
+**Before starting a siege.** The four-player wave 50 simulation recorded its first breach at 29 seconds. In a separate route survey I summed horizontal distances between successive county GPS points from each district center to Strawn. At the pickup's target speed of 45 studs per second, without allowing for acceleration, stops or slower turns, the shortest estimate was 50.3 seconds from the Comanches and the longest was 241.2 from Phantom. San Saba took 85.9 by this estimate, Wattz 164.0, Webb 198.3, Perdido 107.9 and Shaft 92 144.5. Rail dispatch is a separate option at Perdido. Actual driving times still need measurement. The next task is to show the starter how many teammates are still away.
+
+The disposable build and the previous Buzzard Cut build retained the same nine save keys and read each other's STR1 codes. Live driving, prompt visibility and multiplayer replication remain open.
 
 ## Buzzard Cut and the mine approaches | December 15
 
@@ -12,7 +26,7 @@ The current disposable build is `build/lone-star-buzzard-01.rbxl`. See [the comp
 
 **Rust-Maw.** The first four-arrival simulation missed Chainwalk when players were 360 studs beyond its two landings. The server measured from the middle of the bridge. Long scenery now starts preparing at least 420 studs beyond its footprint on either axis. The tile budget stays at eight per preparation pass. The rerun assembled both landings with near terrain ready. A separate check left the region and came back during cooldown. All four salvage cases paid once each and reopened after the simulated 90 seconds.
 
-**District details.** Look for ward linen under the salvaged lamp at San Saba, a cable down the western fork at Fort Phantom and a disconnected well at Perdido. A derelict coach and passenger bench now sit on the east boulevard in Shaft 92. The offline checks included the aisle and intake turn. The direct diagonal by the convent chapel pier still needs a closer look.
+**District details.** Look for ward linen under the salvaged lamp at San Saba, a cable down the western fork at Fort Phantom and a disconnected well at Perdido. A derelict coach and passenger bench now sit on the east boulevard in Shaft 92. The offline checks included the aisle and intake turn. The follow-up path around the chapel pier is recorded above.
 
 **Verification.** The first integration run passed 25 of 26. The county drive harness missed the stream import after stop registration moved. Both route tests now load the same server registration code. The final run passed all 26 on the same disposable build. The nine region keys and both directions of STR1 save compatibility passed against the Red Dog build. No Studio or Player session ran.
 

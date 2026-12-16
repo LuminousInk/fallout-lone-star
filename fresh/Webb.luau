@@ -654,7 +654,8 @@ return function(root, g, site)
 			hangarTurn.Text = "W 19 WEST\nTURN BACK"
 			apronCue.Text = hangarTurn.Text
 			clinicNotice.Text = "W 19 WEST   /   SEARCH\n6 HOME   /   2 MISSING"
-			boards[1].Text = "W 19   /   WEST 820"
+			-- A direct bearing crosses the parked sedan and wreckage.
+			boards[1].Text = "RUNWAY FIRST\nW 19 WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"
 		elseif step == 3 then
 			arrow.SurfaceGui.TextLabel.Text = "H3  >>"
@@ -665,7 +666,7 @@ return function(root, g, site)
 			recorder.CFrame = trays[1] * F(0, 0.84, 0)
 			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
 			boards[1].Text = "W 19   /   RECOVERED"
-			boards[2].Text = "TAPE AT H3  /  EAST"
+			boards[2].Text = "SOUTH TO RUNWAY\nTAPE AT H3 EAST"
 			clinicNotice.Text = "MUTUAL AID   /   W 19\nRECORDER AT H3"
 			listener:Disconnect()
 		end

@@ -97,12 +97,23 @@ local trial = model["Trial rules"].Paint.Lettering
 assert(trial.Text:find("BEAT RAWLS   24.0 SEC", 1, true), "initial target")
 local bridge = load("fresh/Flyover.luau").build(root, g, site)
 local roads = {}
+local bayDecks = 0
 for _, part in root:GetDescendants() do
 	if part:IsA("BasePart") and part.CanCollide then
+		if part:HasTag("CountyDeck") then
+			assert(part.Name == "Apron" or part.Name == "Plinth", "unexpected tagged surface")
+			bayDecks += 1
+		end
 		local road = part.Name == "Asphalt" and (part.Parent == bridge or part.Parent == root.TrackDeck)
-		table.insert(if road then roads else walls, { name = part.Name, cf = part.CFrame, size = part.Size })
+		table.insert(if road then roads else walls, {
+			name = part.Name,
+			cf = part.CFrame,
+			size = part.Size,
+			deck = part:HasTag("CountyDeck"),
+		})
 	end
 end
+assert(bayDecks == 4, "both garage floors and approaches must support cab wheels")
 local sectors = {}
 local function key(x, z)
 	return math.floor(x / 48) * 2048 + math.floor(z / 48)
@@ -118,8 +129,11 @@ for _, wall in walls do
 		end
 	end
 end
-local function paving(xx, zz, y)
+local function paving(xx, zz, y, driving)
 	for _, w in sectors[key(xx, zz)] or {} do
+		if driving and not w.deck then
+			continue
+		end
 		if w.name ~= "Plinth" and w.name ~= "Apron" then
 			continue
 		end
@@ -391,9 +405,24 @@ local function truck(x, z, angle)
 	for _, dx in { -6, 0, 6 } do
 		for _, dz in { -13, 0, 13 } do
 			local q = cf * V(dx, 0, dz)
-			clearance(sample(q.X, q.Z), 10.5)
+			clearance(V(q.X, paving(q.X, q.Z, sample(q.X, q.Z).Y, true), q.Z), 10.5)
 		end
 	end
+end
+-- Back west from Bay 03, then drive east and turn north for the Strawn fork.
+for i = 0, 38 do
+	local a = i * math.pi / 76
+	truck(-350 + 38 * math.cos(a), 280 + 38 * math.sin(a), -a)
+end
+for x = -350, -262 do
+	truck(x, 318, -math.pi / 2)
+end
+for i = 0, 38 do
+	local a = i * math.pi / 76
+	truck(-262 + 38 * math.sin(a), 280 + 38 * math.cos(a), a - math.pi / 2)
+end
+for z = 280, 34, -1 do
+	truck(-224 - 19 * (280 - z) / 246, z, math.atan(19 / 246))
 end
 -- Turn off the motel road to load salvage alongside the service van.
 for i = 0, 24 do
@@ -512,9 +541,10 @@ read("04  CROWN  >>", -75, 248)
 -- Both pit crews lead back to the same junction. Stay north past the
 -- race start and follow the reverse face of the club sign toward Strawn.
 for _, x in { -396, -338, -312, -268 } do
-	read("<<  REJOIN", x, 318)
+	read("<<  REJOIN\n<<  BONEYARD", x, 318)
 end
-read("I-20  >>", -230, 161)
+read("BONEYARD  >>", -130, 314)
+read("BONEYARD  ↑", -230, 161)
 for _, z in { -13, -75, -150, -210 } do
 	read("<<  STRAWN", -243, z)
 end
@@ -587,6 +617,10 @@ visible(model["Trial rules"], -385, -13)
 read("LAST EXIT  /  START", -205, 72)
 visible(model["Fuel sign"], 393, -52)
 visible(model["Tin Crown"], -275, 317)
+-- A crew pickup parked nose-in, just beyond the lift trays.
+walk("Mechanic to driver door", { { -338, 259 }, { -338, 276 }, { -319, 276 } })
+local driver = V(-312, 0, 278) + bank.Pickup:GetAttribute("VehicleSeat") * 0.82
+assert((driver - V(-319, 3, 276)).Magnitude <= 7, "Bay 03 drive prompt out of reach")
 -- Talk is bound to the stock UpperTorso. Trace the aisle to each mechanic.
 assert(#crew == 3, "missing pit crew")
 local torso = bank.Scrapper.UpperTorso.CFrame

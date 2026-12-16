@@ -228,6 +228,8 @@ path("Rail to crosswalk", { { 185, 352 }, { 53, 352 } }, 2, true)
 path("Through to Dock 01", { { 53, 352 }, { 53, 14 } }, 4, true)
 path("Dock 01", { { 53, 14 }, { 53, -37 } }, 4)
 path("Back Order", { { 53, -26 }, { 135, -26 } }, 2)
+path("Dock 03 to truck", { { 135, -26 }, { 121, -26 }, { 121, 38 }, { 112, 38 } }, 2)
+path("Pickup to county road", { { 112, 38 }, { 53, 38 }, { 53, 281 }, { -79, 281 } }, 6)
 path("Dock 03 from picking racks", { { 124, -51 }, { 124, -26 } }, 4)
 
 path("Outlet cross aisle", { { 135, 416 }, { 237, 416 } }, 2)
@@ -481,7 +483,7 @@ local function visit(step, target, route, status, advice)
 		routeJob(survey, arrival, site) == (if target then target.model:GetPivot().Position else nil),
 		"stale waypoint"
 	)
-	assert(gate.Enamel.TextLabel.Text:find(route, 1, true), "passenger directed to the wrong dock after step " .. step)
+	assert(gate.Enamel.TextLabel.Text == route, "passenger directed to the wrong dock after step " .. step)
 	local text = panel.Enamel.TextLabel.Text
 	assert(text:find(status, 1, true) and text == reader.Enamel.TextLabel.Text, "stale pickup sign")
 	assert(text == reader.Reverse.TextLabel.Text, "apron and picking aisle disagree")
@@ -517,11 +519,11 @@ order.use(first)
 visit(1, ticket, "<<   DOCK 01", "HOLD", "mail slot")
 reach(ticket, "Mail", 69)
 ticket.use(first)
-visit(2, order, "<<   DOCK 03\nVIA RAMP 01", "RELEASED", "receiving")
+visit(2, order, "<<   DOCK 03", "RELEASED", "receiving")
 assert(routeJob(survey, V(site.x, 0, site.z + 1200), site) == nil, "leaving player still sees a local route")
 first:Destroy()
 local second = rb.Instance.new("Player")
-visit(2, order, "<<   DOCK 03\nVIA RAMP 01", "RELEASED", "receiving")
+visit(2, order, "<<   DOCK 03", "RELEASED", "receiving")
 local pickup = markers[2]
 assert(
 	pickup.AlwaysOnTop and (pickup.Adornee.CFrame.Position - arrival).Magnitude <= pickup.MaxDistance,

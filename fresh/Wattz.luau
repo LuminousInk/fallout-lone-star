@@ -114,24 +114,19 @@ return function(root, g, site)
 	for _, x in { 36, 70, 104, 138 } do
 		block("Brace", at(x, 14, -23) * A(-0.47, 0, 0), 1.3, 1.3, 15, rust, false, steel)
 	end
-	-- The west bay stays accessible via a walk-up ramp across the dock apron.
-	local h = ground(53, 10) - 0.3
-	local rise = deck - h
-	local ramp = F(53, h + rise / 2, -3) * A(math.atan2(rise, 26), 0, 0)
-	block(
-		"Dock ramp",
-		ramp * F(0, -0.6, 0),
-		15,
-		1.2,
-		math.sqrt(26 ^ 2 + rise ^ 2) + 0.25,
-		iron,
-		true,
-		Enum.Material.DiamondPlate
-	):AddTag("CountyDeck")
-	for _, x in { 46, 60 } do
+	-- Both working bays meet the truck apron. Sample each toe independently.
+	for _, bayX in { 53, 121 } do
+		local h = ground(bayX, 10) - 0.3
+		local rise = deck - h
 		local length = math.sqrt(26 ^ 2 + rise ^ 2)
-		block("Safety line", ramp * F(x - 53, 0.04, 0), 0.6, 0.05, length, yellow, false)
-		block("Curb", ramp * F((x - 53) * 1.05, 0.23, 0), 0.32, 0.5, length, rust, true, steel)
+		local ramp = F(bayX, h + rise / 2, -3) * A(math.atan2(rise, 26), 0, 0)
+		block("Dock ramp", ramp * F(0, -0.6, 0), 15, 1.2, length + 0.25, iron, true, Enum.Material.DiamondPlate):AddTag(
+			"CountyDeck"
+		)
+		for _, dx in { -7, 7 } do
+			block("Safety line", ramp * F(dx, 0.04, 0), 0.6, 0.05, length, yellow, false)
+			block("Curb", ramp * F(dx * 1.05, 0.23, 0), 0.32, 0.5, length, rust, true, steel)
+		end
 	end
 	-- The faded amber pickup route continues through the half-open west shutter.
 	local function strip(x, y, z, angle, range)
@@ -284,7 +279,7 @@ return function(root, g, site)
 	put("Shed", 117, 85, 177, 1.32, "building")
 	put("Crate", 137, 68, 5, 1.24, "solid")
 	put("Drum", 132, 65, 0, 1.12)
-	put("Bin", 132, -7, 12, 0.63)
+	put("Bin", 141, -7, 12, 0.63)
 	put("Fence", 112, 113, 5, 1.4, "solid")
 	put("Fence", 126, 112, 5, 1.4, "solid")
 	put("Brush", 119, 117, 20, 2.4)
@@ -574,9 +569,8 @@ return function(root, g, site)
 			label.Text = messages[step]
 		end
 		if step == 2 then
-			-- The approach from the platform still uses the west ramp.
-			-- A late passenger needs the pickup bay, not a second invoice.
-			direction.Text = "<<   DOCK 03\nVIA RAMP 01"
+			-- Late arrivals can walk directly up the pickup ramp.
+			direction.Text = "<<   DOCK 03"
 			clamp.CFrame = F(site.x, 0, site.z) * scaleFrame * F(0, 10.2, 0)
 			scan.Color = rgb(122, 216, 167)
 			readout.TextColor3 = scan.Color

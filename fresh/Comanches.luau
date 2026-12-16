@@ -56,7 +56,7 @@ return function(root, g, site)
 		p.Parent = shop
 		return p
 	end
-	local function footing(x, z, w, d, offset)
+	local function footing(x, z, w, d, offset, driveable)
 		local lo, hi = math.huge, -math.huge
 		local nx, nz = math.ceil(w / 24), math.ceil(d / 24)
 		for i = -nx, nx do
@@ -65,7 +65,11 @@ return function(root, g, site)
 				lo, hi = math.min(lo, y - 0.8), math.max(hi, y + offset)
 			end
 		end
-		make("Plinth", F(x, (lo + hi) / 2, z), w, hi - lo, d, slab, true, stone)
+		local base = make("Plinth", F(x, (lo + hi) / 2, z), w, hi - lo, d, slab, true, stone)
+		-- Cab samples only terrain and tagged surfaces. Keep wheels on the shop floor.
+		if driveable then
+			base:AddTag("CountyDeck")
+		end
 		return hi
 	end
 	-- Short steel plates bridge the slab lips without cutting the shoulder.
@@ -73,7 +77,7 @@ return function(root, g, site)
 		local endY = math.min(ground(x - w / 2, z + d), ground(x, z + d), ground(x + w / 2, z + d)) - 0.18
 		local fall = y - endY
 		local frame = F(x, y - fall / 2, z + d / 2) * A(math.atan2(fall, d), 0, 0)
-		make(
+		local ramp = make(
 			"Apron",
 			frame * F(0, -0.25, 0),
 			w,
@@ -83,6 +87,7 @@ return function(root, g, site)
 			true,
 			Enum.Material.DiamondPlate
 		)
+		ramp:AddTag("CountyDeck")
 		for _, side in { -1, 1 } do
 			make("Bay guide", frame * F(side * (w / 2 - 0.48), 0.02, 0), 0.65, 0.045, d - 2, gold, false)
 		end
@@ -101,7 +106,7 @@ return function(root, g, site)
 		make("Bore", F(x, y + 0.64, z) * A(0, 0, quarter), 0.08, 2, 2, iron, false, metal, true)
 	end
 	-- Two service bays, one with the door buckled above the tow lane.
-	local floor = footing(97, -118, 64, 44, 0.08)
+	local floor = footing(97, -118, 64, 44, 0.08, true)
 	local function bay(x, y, z)
 		return F(x, floor + y, z)
 	end
@@ -337,7 +342,7 @@ return function(root, g, site)
 	make("Hub", wheel, 12.3, 13, 13, red, true, metal, true)
 	legend(make("Retread sign", F(-198, ty + 25, -62) * A(0, 0.6, 0), 32, 9, 5, red, true), "PIT ROW", 134, ivory)
 	-- South-side garage row with deep overhanging roofs and four open repair pits.
-	local pit = footing(-330, 261, 153, 58, 0.17)
+	local pit = footing(-330, 261, 153, 58, 0.17, true)
 	for i = 0, 4 do
 		local x = -404 + i * 37
 		make("Bay portal", F(x, pit + 11, 287), 2.5, 22, 3, iron, true)
@@ -370,7 +375,8 @@ return function(root, g, site)
 		make("Exposed rafter", F(x, pit + 22, 265), 1.7, 2, 67, iron, true, steel)
 	end
 	make("Rear girder", F(-311, pit + 22, 234), 38, 2, 2, iron, true, steel)
-	for i, x in { -401, -363, -326, -289 } do
+	-- Leave the west corner of the apron free for pickups reversing out of 03.
+	for i, x in { -401, -363, -338, -289 } do
 		prop("Drum", x, 300, 21 * i, 1)
 		prop("Crate", x + 4, 302, 17 * i, 1.13, "solid")
 	end
@@ -582,8 +588,8 @@ return function(root, g, site)
 	-- Follow the diner shoulder south, then pass the open third bay.
 	marker(-73, 175, quarter, "<<  PIT ROW", red)
 	marker(-69, 325, math.pi, "03  LIFT    >>\n04  CROWN  >>", red)
-	marker(-241, 339, -quarter, "<<  REJOIN", oil)
-	marker(-259, 58, 0, "I-20  >>", oil)
+	marker(-241, 339, -quarter, "<<  REJOIN\n<<  BONEYARD", oil, "BONEYARD  >>")
+	marker(-259, 58, 0, "BONEYARD  ↑\nRACE  >>", oil)
 	marker(-257, 87, math.pi, "<<  RACE START", red)
 	update()
 	deck.Parent = root
