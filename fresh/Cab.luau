@@ -263,6 +263,10 @@ return function(body, g, scale, yaw)
 		prompt.ObjectText = body.Name
 		prompt.RequiresLineOfSight = false
 		prompt.MaxActivationDistance = 7
+		-- Keep a nearby passenger seat from stealing the driver's input.
+		prompt.KeyboardKeyCode = if drive then Enum.KeyCode.E else Enum.KeyCode.F
+		prompt.GamepadKeyCode = if drive then Enum.KeyCode.ButtonX else Enum.KeyCode.ButtonB
+		prompt.UIOffset = Vector2.new(0, if drive then -38 else 38)
 		prompt.Parent = seat
 		prompt.Triggered:Connect(function(player)
 			local char = activeCharacter(player)

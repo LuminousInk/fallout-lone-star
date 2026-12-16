@@ -216,6 +216,11 @@ local board
 for _, prompt in prompts do
 	if prompt.ActionText == "Drive" then
 		board = prompt
+		assert(prompt.KeyboardKeyCode == rb.Enum.KeyCode.E and prompt.GamepadKeyCode == rb.Enum.KeyCode.ButtonX, "drive binding")
+		assert(prompt.UIOffset.Y < 0, "drive prompt above cab")
+	elseif prompt.ActionText == "Ride" then
+		assert(prompt.KeyboardKeyCode == rb.Enum.KeyCode.F and prompt.GamepadKeyCode == rb.Enum.KeyCode.ButtonB, "passenger binding")
+		assert(prompt.UIOffset.Y > 0, "ride prompt below cab")
 	end
 end
 assert(board and board.ObjectText == "Truck / Stock / 45 studs/s" and driver.MaxSpeed == 45, "stock cab")

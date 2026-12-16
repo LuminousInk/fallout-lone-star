@@ -30,9 +30,13 @@ local function sample(x, z)
 end
 local ground = require("./helpers/job-ground")(bank, sample)
 local extras = rb.Instance.new("Folder")
+local buggy, spawn
 for _, item in read(modules.Scenes).home do
 	if item[1] ~= "Pickup" then
-		ground.put(extras, table.unpack(item))
+		local prop = ground.put(extras, table.unpack(item))
+		if item[1] == "Buggy" then
+			buggy, spawn = prop, item
+		end
 	end
 end
 local pacts = read(modules.Pacts)
@@ -79,7 +83,7 @@ local function flat(point)
 	return V(point.x, 0, point.z)
 end
 local size = bank.Pickup:GetAttribute("Span") * 0.82
-local function sweep(start, finish, driving)
+local function sweep(start, finish, driving, ownVehicle)
 	local delta = finish - start
 	local length = delta.Magnitude
 	assert(length > 0.1, "route stalled")
@@ -91,7 +95,8 @@ local function sweep(start, finish, driving)
 	for _, wall in obstacles do
 		local d, s = wall.p, wall.s
 		if
-			math.abs(d.X - start.X - delta.X / 2) < s.X + halfX + math.abs(delta.X) / 2
+			(not ownVehicle or not wall.part:IsDescendantOf(ownVehicle))
+			and math.abs(d.X - start.X - delta.X / 2) < s.X + halfX + math.abs(delta.X) / 2
 			and math.abs(d.Z - start.Z - delta.Z / 2) < s.Z + halfZ + math.abs(delta.Z) / 2
 		then
 			table.insert(
@@ -138,6 +143,13 @@ local function sweep(start, finish, driving)
 	end
 end
 
+-- The first fence used to stop the starter buggy within two studs.
+assert(buggy and spawn, "starter buggy missing")
+local origin = V(spawn[2], 0, spawn[3])
+local pickupSize = size
+size = bank.Buggy:GetAttribute("Span") * spawn[5]
+sweep(origin, origin + rb.CFrame.Angles(0, math.rad(spawn[4]), 0).LookVector * 46, true, buggy)
+size = pickupSize
 local arrivals = {}
 local function returnTrip(p)
 	local target = route.priority(slots, nil, 4, p)
