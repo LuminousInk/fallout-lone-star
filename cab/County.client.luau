@@ -58,7 +58,16 @@ scale.Parent = panel
 local heading = "LONE STAR   /   COUNTY SURVEY"
 -- On phones the full county survey can shrink below half size. Keep
 -- bearings on the chart and offer the same routes at native tap size.
-local directory = { actions = {}, stops = {} }
+local selection = game:GetService("GuiService")
+local directory = { actions = {}, stops = {}, pad = false }
+local function releaseFocus()
+	if directory.pad and directory.frame then
+		local selected = selection.SelectedObject
+		if selected and selected:IsDescendantOf(directory.frame) then
+			selection.SelectedObject = nil
+		end
+	end
+end
 function directory.link(button, callback, site)
 	button.Activated:Connect(callback)
 	local entry = { source = button, activate = callback, site = site }
@@ -69,6 +78,10 @@ function directory.create()
 	frame.Name = "RouteList"
 	frame.Active = true
 	directory.frame = frame
+	frame.SelectionGroup = true
+	for _, edge in { "Up", "Down", "Left", "Right" } do
+		frame["SelectionBehavior" .. edge] = Enum.SelectionBehavior.Stop
+	end
 	local exit = label(frame, 0, 0, 74, 46, "CLOSE", paper, true)
 	exit.ZIndex = 14
 	exit.AnchorPoint = Vector2.new(1, 0)
@@ -84,9 +97,11 @@ function directory.create()
 			directory.switch()
 		end
 	end)
-	directory.layer = layer
+	directory.layer, directory.exit = layer, exit
+	layer.NextSelectionRight, exit.NextSelectionLeft = exit, layer
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "Stops"
+	list.Selectable = false
 	list.Position = UDim2.fromOffset(0, 48)
 	list.Size = UDim2.new(1, 0, 1, -48)
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -105,11 +120,13 @@ function directory.update()
 	end
 	frame.Visible = directory.compact and panel.Visible
 	if not frame.Visible then
+		releaseFocus()
 		return
 	end
 	if directory.switch then
 		directory.layer.Text = directory.layerSource.Text
 	end
+	local prior = directory.layer
 	local y = 0
 	for _, group in { directory.actions, directory.stops } do
 		for _, entry in group do
@@ -135,6 +152,11 @@ function directory.update()
 				row.BackgroundColor3 = if entry.site and directory.current == entry.site
 					then Color3.fromRGB(24, 81, 74) else Color3.fromRGB(49, 55, 50)
 				row.Position = UDim2.fromOffset(2, y)
+				if directory.pad then
+					row.NextSelectionUp = prior
+					prior.NextSelectionDown = row
+					prior = row
+				end
 				y += 56
 			end
 			if row then
@@ -143,6 +165,16 @@ function directory.update()
 		end
 	end
 	directory.list.CanvasSize = UDim2.fromOffset(0, y)
+	if directory.pad then
+		prior.NextSelectionDown = directory.exit
+		directory.exit.NextSelectionUp = prior
+		directory.exit.NextSelectionDown = directory.layer
+		directory.layer.NextSelectionUp = directory.exit
+		local selected = selection.SelectedObject
+		if not selected or (selected:IsDescendantOf(frame) and not selected.Visible) then
+			selection.SelectedObject = directory.layer
+		end
+	end
 end
 panel:GetPropertyChangedSignal("Visible"):Connect(directory.update)
 local pickupRoute, pickupLimit
@@ -153,7 +185,7 @@ local function fit()
 	end
 	local height = panelHeight
 	local width, budget = size.X * 0.96, size.Y * 0.86
-	directory.compact = math.min(width / 600, budget / 628) < 0.88 or input.TouchEnabled == true
+	directory.compact = math.min(width / 600, budget / 628) < 0.88 or input.TouchEnabled == true or directory.pad
 	if directory.compact then
 		if not directory.frame then
 			directory.create()
@@ -532,8 +564,35 @@ end)
 directory.close = flip
 toggle.Activated:Connect(flip)
 close.Activated:Connect(flip)
-input.InputBegan:Connect(function(key, used)
-	if not used and key.KeyCode == Enum.KeyCode.M then
+local function padMode(active)
+	if directory.pad ~= active then
+		releaseFocus()
+		directory.pad = active
+		toggle.Text = if active then "MAP  [↓]" else "MAP  [M]"
+		fit()
+	end
+end
+local lockerKeys = {}
+local function otherMenu()
+	local parent = player:FindFirstChild("PlayerGui")
+	local ledger = parent and parent:FindFirstChild("CampLedger")
+	local desk = ledger and ledger:FindFirstChild("Panel")
+	local save = parent and parent:FindFirstChild("Checkpoints")
+	return (desk and desk.Visible) or (save and save.Enabled)
+end
+local shortcut = input.InputBegan:Connect(function(key, used)
+	if selection.MenuIsOpen or input:GetFocusedTextBox() or otherMenu() then
+		return
+	end
+	local code = key.KeyCode
+	if (panel.Visible and code == Enum.KeyCode.ButtonB) or (not used and code == Enum.KeyCode.M) then
+		flip()
+	elseif not used and code == Enum.KeyCode.DPadDown and not panel.Visible and not selection.SelectedObject then
+		-- The materials locker owns D-pad down while its withdraw prompt is shown.
+		if next(lockerKeys) then
+			return
+		end
+		padMode(true)
 		flip()
 	end
 end)
@@ -934,6 +993,14 @@ status.AnchorPoint = Vector2.new(0.5, 1)
 status.Position = UDim2.fromScale(0.5, 0.91)
 status.Visible = false
 local prompts = game:GetService("ProximityPromptService")
+local shown = prompts.PromptShown:Connect(function(prompt)
+	if prompt.GamepadKeyCode == Enum.KeyCode.DPadDown then
+		lockerKeys[prompt] = true
+	end
+end)
+local dismissed = prompts.PromptHidden:Connect(function(prompt)
+	lockerKeys[prompt] = nil
+end)
 local hidden = false
 local function boarding(seated)
 	if seated and not hidden and prompts.Enabled then
@@ -945,6 +1012,10 @@ local function boarding(seated)
 	end
 end
 gui.Destroying:Once(function()
+	releaseFocus()
+	shortcut:Disconnect()
+	shown:Disconnect()
+	dismissed:Disconnect()
 	boarding(false)
 end)
 local directions = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
@@ -959,7 +1030,8 @@ while gui.Parent do
 	-- is still behind a junction. Keep each player's destination independent.
 	local cab = if passenger then vehicle:FindFirstChild("Cab") else nil
 	local seat = if cab and cab:IsA("VehicleSeat") then cab elseif inCar then riding else nil
-	boarding(inCar)
+	padMode(input.PreferredInput == Enum.PreferredInput.Gamepad)
+	boarding(inCar or panel.Visible or otherMenu())
 	status.Visible = not panel.Visible and inCar == true
 	if status.Visible then
 		local reason = vehicle:GetAttribute("Obstacle")

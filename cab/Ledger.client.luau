@@ -101,7 +101,8 @@ local function flag(key, index)
 	return bit32.band(get(key), bit32.lshift(1, index - 1)) ~= 0
 end
 local tabs, pages, refreshers, layouts = {}, {}, {}, {}
-local pactRows, reliefRows = {}, {}
+local pactRows, reliefRows, pactControls = {}, {}, {}
+local shownBallot
 local fieldCrew
 local current = 1
 local notice
@@ -144,6 +145,14 @@ local function refresh()
 		shownShiftCost, shownQueue = get("shiftCost"), get("shiftQueued")
 		shownRevision = event:GetAttribute("crewRevision")
 		shownWatchRevision = event:GetAttribute("watchRevision")
+	elseif current == 3 then
+		local ballot = get("ballot")
+		-- Never leave the cursor on a vote that just became a proposal.
+		if shownBallot ~= ballot and selection.SelectedObject and
+			(selection.SelectedObject == pactControls[shownBallot] or selection.SelectedObject == pactControls[ballot]) then
+			selection.SelectedObject = tabs[3]
+		end
+		shownBallot = ballot
 	end
 	shownManifest = if current == 2 then event:GetAttribute("manifestRevision") else nil
 	shownFreight = if current == 2 then event:GetAttribute("freightRevision") else nil
@@ -158,6 +167,14 @@ local function refresh()
 		end
 	end
 	pages[current].CanvasSize = UDim2.fromOffset(0, y)
+	if current == 3 then
+		-- One deliberate Down press reaches the pending pact, except during a field visit.
+		local vote = pactControls[shownBallot]
+		local target = if not fieldCrew and vote and vote.AutoButtonColor then vote else nil
+		if tabs[3].NextSelectionDown ~= target then
+			tabs[3].NextSelectionDown = target
+		end
+	end
 end
 -- On short screens a long pact or roster can fill the entire viewport.
 -- Reveal the controls on entry, but leave subsequent scrolling to the player.
@@ -259,7 +276,12 @@ local function row(pageIndex, title, detail, buttons, visible)
 	end
 	table.insert(refreshers[pageIndex], function()
 		if visible then
-			frame.Visible = visible()
+			local show = visible()
+			local selected = selection.SelectedObject
+			if not show and selected and selected.Parent == frame then
+				selection.SelectedObject = tabs[pageIndex]
+			end
+			frame.Visible = show
 			if not frame.Visible then
 				return
 			end
@@ -314,6 +336,12 @@ local function row(pageIndex, title, detail, buttons, visible)
 						end
 						-- Bound even a single batch if another player adds a hand in transit.
 						event:FireServer(action, if action == "stopQueue" then nil else math.ceil(shownShiftCost / 2))
+					elseif action == "vote" or action == "propose" then
+						if not panel.Visible or current ~= 3 or shownBallot ~= get("ballot") then
+							refresh()
+							return
+						end
+						event:FireServer(action, index)
 					elseif action == "watchLane" then
 						if shownWatchRevision == nil or shownWatchRevision ~= event:GetAttribute("watchRevision") then
 							refresh()
@@ -350,6 +378,10 @@ local function row(pageIndex, title, detail, buttons, visible)
 				local enabled = action ~= nil and (not freightActions[action] or type(shownFreight) == "number")
 				if action == "sell" or action == "cancel" then
 					enabled = type(shownManifest) == "number"
+				end
+				if pageIndex == 1 and not enabled and button.AutoButtonColor and selection.SelectedObject == button then
+					-- Another player can take the last free hand during selection.
+					selection.SelectedObject = tabs[1]
 				end
 				button.AutoButtonColor = enabled
 				button.BackgroundColor3 = if enabled then brass else iron
@@ -1805,7 +1837,7 @@ for i, faction in factions do
 		end
 		return "propose", if i == 7 and allied(4) then "Propose · Water buyout" else "Propose pact"
 	end
-	pactRows[i] = row(3, function()
+	local frame, controls = row(3, function()
 		local crew = event:GetAttribute("crewName" .. i)
 		-- Keep the charter searchable when the local crew uses a different name.
 		return if crew then crew .. " / " .. faction[1]:sub(5) else faction[1]
@@ -1846,6 +1878,7 @@ for i, faction in factions do
 			end,
 		},
 	})
+	pactRows[i], pactControls[i] = frame, controls[1]
 end
 
 row(3, "District relief", "First job earns 1 trust. At 3, crews repair 1 hull after each win. Rival pacts suspend aid.")

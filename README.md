@@ -14,6 +14,8 @@ Follow the [ordered checklist and owners](docs/WORK-QUEUE.md#next-in-order). The
 
 [Roblox beta for collaborators](https://www.roblox.com/games/97625740054613)
 
+**Controller menus** · D-pad Down opens the map. Choose a county route or switch to Wilderness. Use A to select and B to close. At a locker, Down withdraws supplies while the prompt is visible. Step away to open the map. D-pad Up opens the desk. In Allies, move down from the tab to reach a pending pact vote.
+
 **Fleet controls** · Use E to drive or F to ride. On a controller use X to drive or B to ride. Use the exit button, keyboard X or D-pad left to step onto clear ground. If both doors are blocked, move the vehicle to open ground. Jump still works.
 
 **Crew rescue** · If a teammate falls within 135 studs on safe ground, you have 15 seconds to reach the marker. Hold Q, the right bumper or the touch prompt for 1.5 seconds to revive them with half health. The fallen player can press R, controller Y or the return button to go back to Strawn. Solo respawns are unchanged.

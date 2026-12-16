@@ -50,6 +50,9 @@ local function signal()
 	return {
 		Connect = function(self, callback)
 			self.fire = callback
+			return { Disconnect = function()
+				self.fire = nil
+			end }
 		end,
 	}
 end
@@ -64,7 +67,8 @@ local services = {
 			return {}
 		end,
 	} },
-	UserInputService = { InputBegan = signal() },
+	UserInputService = { InputBegan = signal(), GetFocusedTextBox = function() end },
+	GuiService = {},
 	ReplicatedStorage = {
 		FindFirstChild = function(self, key)
 			return self[key]
@@ -676,7 +680,7 @@ print("PASS first market through day three, all buyers, stale taxi, job priority
 
 -- Run the actual HUD iteration on demand. Only the outer timer is replaced.
 do
-	local prompts = { Enabled = true }
+	local prompts = { Enabled = true, PromptShown = signal(), PromptHidden = signal() }
 	services.ProximityPromptService = prompts
 	local new = env.Instance.new
 	env.Instance.new = function(kind)
@@ -684,17 +688,29 @@ do
 		widget.FindFirstChildOfClass = function()
 			return nil
 		end
+		function widget:IsDescendantOf(root)
+			local node = self.Parent
+			while node do
+				if node == root then
+					return true
+				end
+				node = node.Parent
+			end
+			return false
+		end
+		widget.Visible = true
 		widget.Destroying = signal()
 		widget.Destroying.Once = widget.Destroying.Connect
 		return widget
 	end
 	local h = {}
+	services.Players.LocalPlayer.FindFirstChild = function() end
 	services.Players.LocalPlayer.Character.FindFirstChildOfClass = function()
 		return h
 	end
 	local source = client:gsub("while gui%.Parent do", "local function step()")
-	source = source:gsub("task%.wait%(0%.2%)%s*end%s*$", "end\nreturn step, destinations, guide, status, gui, flip, escortRoute")
-	local step, targets, guide, status, gui, flipMap, escortRoute = luau.load(source, { environment = env })()
+	source = source:gsub("task%.wait%(0%.2%)%s*end%s*$", "end\nreturn step, destinations, guide, status, gui, flip, escortRoute, directory")
+	local step, targets, guide, status, gui, flipMap, escortRoute, directory = luau.load(source, { environment = env })()
 	local body = rb.Instance.new("Model")
 	local cab = rb.Instance.new("VehicleSeat")
 	cab.Name, cab.MaxSpeed, cab.CFrame, cab.Parent = "Cab", 40, rb.CFrame.identity, body
@@ -744,6 +760,58 @@ do
 	step()
 	assert(guide.Text:find("WAIT HERE") and guide.Text:find("100 studs"), "passenger at payout boundary")
 	home = rb.Vector3.zero
+	local pad, selection = services.UserInputService, services.GuiService
+	pad.PreferredInput = rb.Enum.PreferredInput.Gamepad
+	gui.AbsoluteSize = rb.Vector2.new(1280, 720)
+	local function press(code, used)
+		pad.InputBegan.fire({ KeyCode = rb.Enum.KeyCode[code] }, used)
+	end
+	h.SeatPart = nil
+	step()
+	local locker = { GamepadKeyCode = rb.Enum.KeyCode.DPadDown }
+	prompts.PromptShown.fire(locker)
+	press("DPadDown", false)
+	assert(not directory.frame.Visible, "map stole locker input")
+	prompts.PromptHidden.fire(locker)
+	press("DPadDown", true)
+	assert(not directory.frame.Visible, "consumed shortcut")
+	press("DPadDown", false)
+	step()
+	assert(directory.frame.Visible and selection.SelectedObject == directory.layer and not prompts.Enabled, "missing controller focus")
+	local row = directory.layer.NextSelectionDown
+	local seen = 0
+	while row and row ~= directory.exit and seen < 80 do
+		assert(row.Visible and row.NextSelectionUp.NextSelectionDown == row, "broken route traversal")
+		row = row.NextSelectionDown
+		seen += 1
+	end
+	assert(row == directory.exit and seen >= #slots + 5, "inaccessible routes")
+	press("ButtonB", true)
+	step()
+	assert(not directory.frame.Visible and not selection.SelectedObject and prompts.Enabled, "back stranded focus")
+	local save = { Enabled = true }
+	services.Players.LocalPlayer.FindFirstChild = function()
+		return { FindFirstChild = function(_, name)
+			return if name == "Checkpoints" then save else nil
+		end }
+	end
+	step()
+	press("DPadDown", false)
+	assert(not prompts.Enabled and not directory.frame.Visible, "save picker lost shortcut priority")
+	save.Enabled = false
+	h.SeatPart = cab
+	press("DPadDown", false)
+	directory.layer.Activated.fire()
+	local last = directory.exit.NextSelectionUp
+	selection.SelectedObject = last
+	last.Activated.fire()
+	step()
+	assert(targets.selected == pins[#pins] and not selection.SelectedObject and not prompts.Enabled, "driving route handoff")
+	press("DPadDown", false)
+	pad.PreferredInput = rb.Enum.PreferredInput.KeyboardAndMouse
+	step()
+	assert(not selection.SelectedObject and not directory.frame.Visible, "gamepad unplug left selection")
+	press("M", false)
 	gui.Destroying.fire()
 	assert(prompts.Enabled, "boarding prompts not restored")
 	body:Destroy()

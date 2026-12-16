@@ -25,7 +25,14 @@ local remote = {
 		end
 	end,
 }
+local preferred = signal()
 local parent = {
+	InputBegan = signal(),
+	GetPropertyChangedSignal = function(_, key)
+		assert(key == "PreferredInput", "unexpected controller signal")
+		return preferred
+	end,
+	GetFocusedTextBox = function(self) return self.focus end,
 	WaitForChild = function(_, name)
 		return if name == "DepotCheckpoint" then remote else {}
 	end,
@@ -41,6 +48,14 @@ local focuses = 0
 env.Instance = {
 	new = function(kind)
 		local obj = { Activated = signal() }
+		function obj:IsDescendantOf(root)
+			local cursor = self.Parent
+			while cursor do
+				if cursor == root then return true end
+				cursor = cursor.Parent
+			end
+			return false
+		end
 		if kind == "ScreenGui" then
 			panel = obj
 		elseif kind == "UISizeConstraint" then
@@ -176,6 +191,44 @@ restore.Activated.fire()
 assert(#submitted == 2 and not field.focused, "blank, closed or hidden restore accepted")
 parent.TouchEnabled = false
 print("PASS phone picker hit targets, scrolling and accidental restore guards")
+do
+	local pad = env.Enum.PreferredInput.Gamepad
+	local back = { KeyCode = env.Enum.KeyCode.ButtonB }
+	parent.PreferredInput = pad
+	open("Restore", latest, true)
+	assert(parent.SelectedObject == close and not field.focused, "unsafe starting focus")
+	assert(close.NextSelectionRight == restore and close.NextSelectionUp == field, "single save navigation")
+	assert(field.NextSelectionDown == close and restore.NextSelectionLeft == close, "no safe return")
+	local box = field.Parent
+	assert(box.SelectionGroup and box.SelectionBehaviorRight == env.Enum.SelectionBehavior.Stop, "focus escapes")
+	parent.focus = field
+	parent.InputBegan.fire(back)
+	assert(panel.Enabled, "cancel in text editor dismissed picker")
+	parent.focus = nil
+	open("Restore", latest, true, backup, { mode = "load", wave = 8, code = backup })
+	assert(field.NextSelectionDown == swap and swap.NextSelectionDown == online, "alternate navigation")
+	assert(online.NextSelectionDown == close and close.NextSelectionUp == online, "unsafe online navigation")
+	parent.SelectedObject = restore
+	parent.InputBegan.fire(back)
+	restore.Activated.fire()
+	assert(not panel.Enabled and not parent.SelectedObject and #submitted == 2, "cancel accepted stale restore")
+	local elsewhere = env.Instance.new("Frame")
+	parent.SelectedObject = elsewhere
+	open("Camp restored")
+	dismiss()
+	assert(parent.SelectedObject == elsewhere, "party notification stole focus")
+	parent.PreferredInput = env.Enum.PreferredInput.Touch
+	parent.TouchEnabled = true
+	open("Restore", latest, true)
+	parent.PreferredInput = pad
+	preferred.fire()
+	assert(parent.SelectedObject == close, "late controller focus")
+	close.Activated.fire()
+	parent.PreferredInput = nil
+	parent.TouchEnabled = false
+	assert(not parent.SelectedObject, "close retained controller focus")
+	print("PASS controller opens on Close, backup navigation, B cancel, party focus and input switch")
+end
 
 local e = require("../fresh/Enterprise")(require("../fresh/Pacts"))
 local r = require("../fresh/Round")

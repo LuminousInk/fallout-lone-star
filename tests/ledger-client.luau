@@ -979,9 +979,12 @@ do
 	event.OnClientEvent.fire("", true, 1, "cover")
 	assert(services.GuiService.SelectedObject == free and #actions == count, "cover prompt should prefer free hand")
 	update({ population = 3 })
+	assert(services.GuiService.SelectedObject == find("Work"), "focus stayed on unavailable hand")
 	event.OnClientEvent.fire("", true, 1, "cover")
 	assert(services.GuiService.SelectedObject == guard and #actions == count, "cover prompt focused unavailable crew")
-	update({ population = 4 })
+	update({ shiftShort = 0 })
+	assert(services.GuiService.SelectedObject == find("Work"), "hidden reassignment kept controller focus")
+	update({ population = 4, shiftShort = 2 })
 	mode = previous
 end
 for index, button in { free, guard, driver } do
@@ -1012,6 +1015,7 @@ for i in pacts.list do
 	local title = find(attrs["crewName" .. i] .. " / Trust 2/3")
 	assert(list.Visible and list.CanvasPosition.Y == title.Parent.Position.Y.Offset, "wrong relief district")
 	assert(services.GuiService.SelectedObject == find("Allies") and #actions == 56, "unsafe field focus")
+	assert(find("Allies").NextSelectionDown == nil, "ballot overrode district relief")
 	assert(find("Desk").Text:find("Local relief only"), "missing field notice")
 	find("Other district").Activated.fire()
 	assert(#actions == 56, "another district offered relief")
@@ -1023,6 +1027,19 @@ press(rb.Enum.KeyCode.ButtonB)
 assert(not panel.Visible and not find("Notice").Visible, "stale receipt")
 press(rb.Enum.KeyCode.DPadUp)
 assert(find("Desk").Text:find("Desk within") and list.CanvasPosition.Y == details.Parent.Position.Y.Offset, "vote focus after visit")
+do
+	local tab = find("Allies")
+	local vote = tab.NextSelectionDown
+	assert(vote and vote.Text:find("Vote yes"), "no controller route to ballot")
+	services.GuiService.SelectedObject = vote
+	update({ ballotSeconds = 14 })
+	assert(services.GuiService.SelectedObject == vote, "timer moved vote focus")
+	attrs.ballot = 0
+	event.AttributeChanged.fire("ballot")
+	vote.Activated.fire()
+	table.remove(queue)()
+	assert(#actions == 57 and tab.NextSelectionDown == nil and services.GuiService.SelectedObject == tab, "expired vote became proposal")
+end
 event.OnClientEvent.fire("", true, 3, 1)
 event.OnClientEvent.fire("", true, 1)
 assert(find("WorkPage").Visible and find("Desk").Text:find("Desk within"), "field context at camp")
@@ -1178,6 +1195,7 @@ do
 	panel.AbsoluteSize = wide
 	input.TouchEnabled = false
 	update({ workers = 1, shiftCost = 2, scrap = 3 })
+	assert(services.GuiService.SelectedObject == find("Work"), "assignment focus stranded after last hire")
 	find("Show workshop").Activated.fire()
 	assert(services.GuiService.SelectedObject.Text:find("Refine"), "missing controller focus on refine")
 	update({ shift = 8, shiftShort = 1 })

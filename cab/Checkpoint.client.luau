@@ -1,5 +1,7 @@
 --!nonstrict
 local player = game:GetService("Players").LocalPlayer
+local input = game:GetService("UserInputService")
+local selection = game:GetService("GuiService")
 local event = game:GetService("ReplicatedStorage"):WaitForChild("DepotCheckpoint", 90)
 if not event then
 	warn("Strawn startup timed out waiting for DepotCheckpoint")
@@ -14,6 +16,11 @@ local box = Instance.new("ScrollingFrame")
 box.Size = UDim2.new(0.96, 0, 1, -8)
 box.ScrollingDirection = Enum.ScrollingDirection.Y
 box.ScrollBarThickness = 4
+box.Selectable = false
+box.SelectionGroup = true
+for _, edge in { "Up", "Down", "Left", "Right" } do
+	box["SelectionBehavior" .. edge] = Enum.SelectionBehavior.Stop
+end
 box.CanvasSize = UDim2.fromOffset(0, 0)
 box.AnchorPoint = Vector2.new(0.5, 0.5)
 box.Position = UDim2.fromScale(0.5, 0.5)
@@ -54,6 +61,25 @@ switch.Visible = false
 local online = control("TextButton", 0, 106, 1, "")
 online.Name = "OnlineCheckpoint"
 online.Visible = false
+code.Selectable = true
+local passive = false
+local function releaseSelection()
+	local selected = selection.SelectedObject
+	if selected and selected:IsDescendantOf(gui) then
+		selection.SelectedObject = nil
+	end
+end
+local function focusPicker()
+	if not gui.Enabled or passive then
+		return
+	end
+	if input.PreferredInput == Enum.PreferredInput.Gamepad then
+		selection.SelectedObject = close
+	else
+		releaseSelection()
+	end
+end
+input:GetPropertyChangedSignal("PreferredInput"):Connect(focusPicker)
 local cloud, confirming, sent
 local recentCode, retryCode
 local backupSelected = false
@@ -101,12 +127,20 @@ online.Activated:Connect(function()
 	online.Active = false
 	online.AutoButtonColor = false
 	online.Text = "Backup requested"
+	focusPicker()
 	event:FireServer(nil, cloud.token)
 end)
 local revision = 0
-close.Activated:Connect(function()
+local function dismiss()
 	code:ReleaseFocus()
+	releaseSelection()
 	gui.Enabled = false
+end
+close.Activated:Connect(dismiss)
+input.InputBegan:Connect(function(key)
+	if gui.Enabled and not passive and key.KeyCode == Enum.KeyCode.ButtonB and not input:GetFocusedTextBox() then
+		dismiss()
+	end
 end)
 restore.Activated:Connect(function()
 	if not gui.Enabled or not restore.Visible or sent or not code.Text:find("%S") then
@@ -115,6 +149,7 @@ restore.Activated:Connect(function()
 	sent = true
 	code:ReleaseFocus()
 	restore.Active = false
+	focusPicker()
 	event:FireServer(code.Text)
 end)
 event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
@@ -154,11 +189,13 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	revision += 1
 	-- A restore notifies the whole party, even scouts outside camp.
 	-- Release the modal and siege HUD without closing a newer save picker.
-	if message == "Camp restored" and not value and not editable and not offer and not backup then
+	passive = message == "Camp restored" and not value and not editable and not offer and not backup
+	if passive then
+		releaseSelection()
 		local current = revision
 		task.delay(3, function()
 			if gui.Parent and revision == current then
-				gui.Enabled = false
+				dismiss()
 			end
 		end)
 	end
@@ -167,11 +204,21 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	selectCode(value or "", false)
 	restore.Visible = editable == true
 	restore.Active = restore.Visible
-	if backup or online.Visible or not value or game:GetService("UserInputService").TouchEnabled then
+	-- Down from an alternate save always lands on Close. Restore requires
+	-- a deliberate move to the right, even when both backups are available.
+	local above = if online.Visible then online elseif backup then switch elseif code.Visible then code else nil
+	close.NextSelectionUp, restore.NextSelectionUp = above, above
+	close.NextSelectionRight = if restore.Visible then restore else nil
+	restore.NextSelectionLeft = close
+	online.NextSelectionDown = close
+	switch.NextSelectionDown = if online.Visible then online else close
+	code.NextSelectionDown = if backup then switch elseif online.Visible then online else close
+	if backup or online.Visible or not value or input.TouchEnabled or input.PreferredInput == Enum.PreferredInput.Gamepad then
 		code:ReleaseFocus()
 	else
 		code:CaptureFocus()
 		code.CursorPosition = #value + 1
 		code.SelectionStart = 1
 	end
+	focusPicker()
 end)
