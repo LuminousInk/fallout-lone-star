@@ -284,10 +284,10 @@ return function(place, slots, infill)
 	annex(3, 306, 229, 124, repair)
 	annex(4, -229, -365, 5, depot)
 	annex(4, -288, 186, 81, repair)
-	annex(5, 306, 103, 131, depot)
+	annex(5, 364, 152, 131, depot)
 	annex(6, -279, -137, 37, repair)
-	annex(7, -233, -155, 51, shelter)
-	annex(8, 208, 172, -73, repair)
+	annex(7, -310, -201, 51, shelter)
+	annex(8, 337, 116, -73, repair)
 	annex(9, 182, 119, 126, depot)
 	annex(9, -197, 102, 28, shelter)
 	-- Working edges. Queue these last so a small detail can never
@@ -313,7 +313,7 @@ return function(place, slots, infill)
 		{ "Cargo", -4, -16, -7 },
 		{ "Cargo", 7, -17, 3 },
 	})
-	annex(5, 306, 103, 131, {
+	annex(5, 364, 152, 131, {
 		{ "HeaderTank", -21, -22, 92 },
 		{ "Valve", -9, -22, 7 },
 		{ "Drum", -3, -19, 19 },
@@ -324,12 +324,12 @@ return function(place, slots, infill)
 		{ "Shelving", 29, 0, 90 },
 		{ "Crate", 24, -7, 5 },
 	})
-	annex(7, -233, -155, 51, {
+	annex(7, -310, -201, 51, {
 		{ "Taxi", 31, 1, 28 },
 		{ "NewsRack", 19, -8, 24 },
 		{ "Litter", 22, 10, 62 },
 	})
-	annex(8, 208, 172, -73, {
+	annex(8, 337, 116, -73, {
 		{ "Stripped", -31, 1, -11 },
 		{ "Tires", -23, -10, 9 },
 		{ "Tire", -21, 6, 32 },
