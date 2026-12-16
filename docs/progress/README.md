@@ -2,11 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
-## December 16, 2026 - 7:09 to 7:10 AM Pacific - Last Exit delivery
+## December 16, 2026 - 7:41 to 7:42 AM Pacific - People at Sinkhole
 
-Studio solo on `0b4e316`. A checkpoint provided two goods and a Hauler. After loading at Strawn, the test positioned the truck at Last Exit. A mouse click on Sell below Exit paid 30 Caps, cleared the shipment and removed the button and cargo. No ledger navigation was required.
+Studio solo on `86ca79b`. Restoring each water decision at Strawn and returning to Last Fare brought out different people. Two travelers joined the attendant at the public tank. Under contract, a porter faced the shipment while a clerk stood at the waybills. Terrain raycasts put both freight workers' pivots within 0.01 studs of the ground.
 
-[Loaded](20261216-0709-ready-to-sell.jpg) | [Unloaded](20261216-0710-unloaded.jpg)
+| Public cistern | Freight contract |
+| --- | --- |
+| ![Two travelers waiting by the hydrant](20261216-0741-cistern-crew.jpg) | ![Porter and clerk beside the cases](20261216-0742-freight-crew.jpg) |
 
 ## December 16, 2026 - 7:26 AM Pacific - Sinkhole after the vote
 
@@ -21,6 +23,12 @@ Same camera and yard in Studio solo on `abae59a`. Two test checkpoints changed o
 Studio solo on `0b4e316`. Restored Wattz followed by Sinkhole and the water contract. Loaded the pickup at Strawn and positioned it at Sinkhole for a buyer check. The ledger quoted 41 Caps. One keyboard attempt left the order open. After reboarding, clicking Sell paid 41. The clerk and porter appeared under a dark canopy, prompting a lighting change.
 
 [Valet freight bay](20261216-0713-water-buyer.jpg) | [Shipping clerk and porter](20261216-0715-contract.jpg)
+
+## December 16, 2026 - 7:09 to 7:10 AM Pacific - Last Exit delivery
+
+Studio solo on `0b4e316`. A checkpoint provided two goods and a Hauler. After loading at Strawn, the test positioned the truck at Last Exit. A mouse click on Sell below Exit paid 30 Caps, cleared the shipment and removed the button and cargo. No ledger navigation was required.
+
+[Loaded](20261216-0709-ready-to-sell.jpg) | [Unloaded](20261216-0710-unloaded.jpg)
 
 ## December 16, 2026 - 7:05 to 7:06 AM Pacific - Secured freight
 
