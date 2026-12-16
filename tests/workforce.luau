@@ -815,6 +815,62 @@ assert(
 )
 removed.fire(arrival)
 assert(not updateFrame, "arrival callback leaked")
+-- Reverse the shift after a few steps. Hold the new path request to check
+-- the visible position while the client waits for navigation.
+local originalPath = services.PathfindingService.CreatePath
+added.fire(arrival)
+for _ = 1, 18 do
+	updateFrame(1 / 30)
+end
+local departureTime = arrival:GetAttribute("WalkStart")
+local destination = arrival:GetAttribute("PostBasis").Position
+local intermediate = released:Lerp(destination, 4.8 / (destination - released).Magnitude)
+removed.fire(arrival)
+town.drivers, town.workers = 1, 1
+update(town)
+local reverse = camp.Workshop.Scrapper
+assert(reverse:GetAttribute("PriorWalk") == departureTime, "lost interrupted walk")
+local scheduled
+local spawnNow = env.task.spawn
+env.task.spawn = function(fn, ...)
+	local args = table.pack(...)
+	scheduled = function()
+		fn(table.unpack(args, 1, args.n))
+	end
+end
+local from
+services.PathfindingService.CreatePath = function()
+	local path = originalPath()
+	path.ComputeAsync = function(self, a, b)
+		from = a
+		self.route = { { Position = a }, { Position = b } }
+	end
+	return path
+end
+local torso = reverse.LowerTorso
+local home = torso.CFrame
+added.fire(reverse)
+updateFrame(1 / 30)
+assert((torso.CFrame.Position - home.Position).Magnitude < 5, "snapped to abandoned destination")
+scheduled()
+assert(from:FuzzyEq(intermediate, 0.01), "new route ignored actual walking position")
+for _ = 1, 30 do
+	updateFrame(1 / 30)
+end
+assert(torso.CFrame.Position:FuzzyEq(home.Position, 0.001), "reversed walk missed home")
+removed.fire(reverse)
+env.task.spawn = spawnNow
+services.PathfindingService.CreatePath = originalPath
+town.drivers, town.workers = 2, 0
+update(town)
+for _, slot in camp:GetChildren() do
+	if slot.Name == "Driver" and slot.Scrapper:GetAttribute("ResidentName") == workerName then
+		arrival = slot.Scrapper
+	end
+end
+pelvis = arrival.LowerTorso
+finish = pelvis.CFrame
+print("PASS interrupted reassignment and delayed navigation")
 local oldStart = arrival:GetAttribute("WalkStart")
 added.fire(arrival)
 updateFrame(1 / 30)

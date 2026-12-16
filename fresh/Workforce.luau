@@ -153,6 +153,7 @@ local function roster(active)
 		if slot then
 			resident.origin = slot.Scrapper:GetAttribute("PostBasis").Position
 			resident.time = now
+			resident.lastWalk = slot.Scrapper:GetAttribute("WalkStart")
 		end
 		table.insert(free, resident)
 	end
@@ -325,6 +326,7 @@ return function(root, g, sites, layout, register)
 			if origin and now - resident.time <= 45 and (basis.Position - origin).Magnitude > 2 then
 				model:SetAttribute("WalkFrom", origin)
 				model:SetAttribute("WalkStart", now)
+				model:SetAttribute("PriorWalk", resident.lastWalk)
 			end
 		end
 		if name == "Sentry" then

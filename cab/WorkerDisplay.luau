@@ -158,12 +158,12 @@ function display.update(r, distance, clock)
 		end
 		return
 	end
-	local clip = if r.points then 2 elseif r.model:GetAttribute("Working") then 3 else 1
+	local clip = if r.pending then 1 elseif r.points then 2 elseif r.model:GetAttribute("Working") then 3 else 1
 	if r.drone then
 		clip = r.model:GetAttribute("ShiftMode") or 1
 		place(r, record, clock)
 	end
-	if not r.drone and not r.points and name == "WorkerMale" and r.model:GetAttribute("Aisle1") then
+	if not r.drone and not r.points and not r.pending and name == "WorkerMale" and r.model:GetAttribute("Aisle1") then
 		local stop = r.model:GetAttribute("LineStop")
 		local epoch = r.model:GetAttribute("LineEpoch")
 		if record.porter and record.epoch ~= epoch then

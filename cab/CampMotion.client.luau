@@ -6,6 +6,8 @@ local turn = CFrame.Angles
 -- Keep the server rig visible until its streamed cosmetic replacement is ready.
 local display = require(script.Parent.WorkerDisplay)
 local crew = {}
+-- Retain one position per resident across replacement of the server rig.
+local strides = {}
 local link
 local clock = 0
 
@@ -26,8 +28,12 @@ local function travel(r, origin)
 	if crew[r.model] ~= r then
 		return
 	end
+	r.pending = nil
 	if not r.model:GetAttribute("WalkStart") or not points or #points < 2 or (points[#points].Position - r.home.Position).Magnitude > 2 then
 		r.root.CFrame = r.home * r.rest
+		if r.stride then
+			r.stride.pos = r.home.Position
+		end
 		return
 	end
 	r.points, r.index, r.pos = points, 2, origin
@@ -40,6 +46,9 @@ local function walk(r, dt)
 	local step = math.min(distance, delta.Magnitude)
 	if step > 0 then
 		r.pos += delta.Unit * step
+		if r.stride then
+			r.stride.pos = r.pos
+		end
 		local yaw = math.atan2(delta.X, delta.Z)
 		r.root.CFrame = CFrame.new(r.pos) * turn(0, yaw, 0) * r.rest
 		r.phase += step * 1.35
@@ -79,7 +88,7 @@ local function pose(r, dt, lossAge, direction, call, recovery)
 	local scan = math.sin(t * 0.65)
 	local left, right, bendL, bendR, tilt, twist = 0.08, 0.09, 0.18, 0.15, 0.04, 0
 	if r.role == "Workshop" then
-		local active = if not r.points and r.model:GetAttribute("Working") then 1 else 0
+		local active = if not r.points and not r.pending and r.model:GetAttribute("Working") then 1 else 0
 		r.work += (active - r.work) * (1 - math.exp(-6 * dt))
 		-- The fallback lead has no baked porter clips. Keep both hands on
 		-- the same lift when packing, alternate reaches at the sorting rack.
@@ -109,7 +118,7 @@ local function pose(r, dt, lossAge, direction, call, recovery)
 		end
 	elseif r.role == "Militia" then
 		-- Brace the patch with one hand and work the fastening with the other.
-		local active = if not r.points and r.model:GetAttribute("Patching") then 1 else 0
+		local active = if not r.points and not r.pending and r.model:GetAttribute("Patching") then 1 else 0
 		r.work += (active - r.work) * (1 - math.exp(-7 * dt))
 		local stroke = math.sin(t * 9) * r.work
 		scan *= 2.7 - 2.5 * r.work
@@ -151,7 +160,7 @@ local function pose(r, dt, lossAge, direction, call, recovery)
 		scan *= 2.7
 		bendR += 0.28
 	end
-	if (r.faction or r.role == "Militia") and not r.points then
+	if (r.faction or r.role == "Militia") and not r.points and not r.pending then
 		local yaw = 0
 		if direction and not r.model:GetAttribute("Patching") then
 			local localDir = r.home:VectorToObjectSpace(direction)
@@ -176,7 +185,7 @@ local function pose(r, dt, lossAge, direction, call, recovery)
 	end
 	local j = r.joints
 	local stride = if r.points then math.sin(r.phase) else 0
-	if r.points then
+	if r.points or r.pending then
 		left, right = 0.09 - stride * 0.36, 0.09 + stride * 0.36
 		bendL, bendR, tilt, twist, scan = 0.34, 0.34, 0.04, 0, 0
 	end
@@ -245,7 +254,7 @@ local function identify(r, cameraPosition)
 		plate.StudsOffsetWorldSpace = Vector3.new(0, if r.workerVisible then 3.55 else 2.6, 0)
 	end
 	local role = r.role
-	if role == "Workshop" and not r.points then
+	if role == "Workshop" and not r.points and not r.pending then
 		local stop = r.model:GetAttribute("LineStop")
 		local porter = r.workerVisible and r.display.porter
 		if stop and not r.model:GetAttribute("Working") then
@@ -298,17 +307,32 @@ local function update(dt)
 				and workspace:GetServerTimeNow() - start < 2
 				and (camera.CFrame.Position - origin).Magnitude < 150
 			then
+				local name = model:GetAttribute("ResidentName")
+				if name then
+					local prior = strides[name]
+					if prior and prior.start == model:GetAttribute("PriorWalk") and (prior.goal - origin).Magnitude < 0.1 then
+						origin = prior.pos
+					end
+					r.stride = { start = start, goal = r.home.Position, pos = origin }
+					strides[name] = r.stride
+				end
+				r.pending = true
 				r.phase, r.walked = 0, 0
 				r.root.CFrame = (r.home.Rotation + origin) * r.rest
 				task.spawn(travel, r, origin)
 			end
 		end
-		if r.points then
+		if r.points or r.pending then
 			if r.model:GetAttribute("WalkStart") then
-				walk(r, dt)
+				if r.points then
+					walk(r, dt)
+				end
 			else
 				-- Checkpoint restore cancelled the transfer mid-stride.
-				r.points = nil
+				r.points, r.pending = nil, nil
+				if r.stride then
+					r.stride.pos = r.home.Position
+				end
 				r.root.CFrame = r.home * r.rest
 			end
 		end
