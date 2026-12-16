@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:45 to 6:46 AM Pacific - Dispatch radio
+
+Local Studio solo on `ef22f27`. A test checkpoint supplied four allies and cargo. After dispatch to Wattz, these three posts showed the reply during the trip. The player and camera were positioned for each shot. A dumpster blocked the fourth view.
+
+[Wattz Winders](20261216-0645-wattz-watch.jpg) | [Tarcoat Guild](20261216-0646-tarcoat.jpg) | [Shoulder Runners](20261216-0646-runners.jpg)
+
 ## December 16, 2026 - 6:38 to 6:39 AM Pacific - Kit at the workshop
 
 Studio solo on `e6659ac`. Two views of Kit beside the mailboxes show the face, neck and shoulder silhouette in yard lighting. Armor shading remains uneven close up.
