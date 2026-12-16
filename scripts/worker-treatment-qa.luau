@@ -297,7 +297,7 @@ local ok, result = pcall(function()
 		if index == 1 then
 			local worker = get("crewWorkers")
 			assert(worker and worker ~= "", "Missing workshop worker")
-			use(b, "Defense", 1)
+			use(b, "Start wave 1  /  4 incoming", 1)
 			waitFor(15, function()
 				return camp:GetAttribute("remaining") == 4
 			end, "Two-player siege")
