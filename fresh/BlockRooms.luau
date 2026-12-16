@@ -189,6 +189,52 @@ function rooms.layout(name, x, z)
 	local variants = if name == "Warehouse" then shops else flats
 	return variants[1 + math.floor(math.abs(x * 7 + z * 13)) % #variants]
 end
+-- The store shells face local +Z. Mount the plate above the canopy
+-- or across the broken first-floor lintel, clear of the walkable gap.
+local function stationPlate(parent, large, radio, terminal, basis)
+	local plate = Instance.new("Part")
+	plate.Name = "Dispatch sign"
+	plate.Size = Vector3.new(if large then 25 else 15, if large then 5 else 3, 0.34)
+	plate.CFrame = (if large then CFrame.new(3.5, 18.4, 19.15) else CFrame.new(-5, 12.1, 10.67))
+		* CFrame.Angles(0, math.pi, math.rad(if large then 0 else -2))
+	plate.Anchored = true
+	plate.CanTouch, plate.CanCollide, plate.CanQuery = false, false, false
+	plate.CastShadow = false
+	plate.Material = Enum.Material.CorrodedMetal
+	plate.Color = if radio then Color3.fromRGB(47, 82, 78) else Color3.fromRGB(130, 53, 32)
+	plate.Parent = parent
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Front
+	face.CanvasSize = Vector2.new(800, 160)
+	face.MaxDistance = 240
+	face.LightInfluence = 0.88
+	face.Parent = plate
+	local function paint(text, x, y, w, h, color)
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Position = UDim2.fromOffset(x, y)
+		label.Size = UDim2.fromOffset(w, h)
+		label.Font = Enum.Font.Oswald
+		label.TextScaled = true
+		label.TextColor3 = color
+		label.Text = text
+		label.Parent = face
+	end
+	local cream = Color3.fromRGB(236, 218, 174)
+	local ochre = Color3.fromRGB(230, 167, 88)
+	local number = math.floor(math.abs(basis.X + 7 * basis.Z)) % 90 + 10
+	paint(string.format("%02d", number), 12, 7, 140, 140, ochre)
+	paint(if large then "COUNTY FREIGHT" else "RELAY OFFICE", 162, 3, 620, 98, cream)
+	paint(
+		if radio and terminal then "RADIO   /   TERMINAL" elseif radio then "RADIO" else "TERMINAL",
+		162,
+		101,
+		620,
+		50,
+		ochre
+	)
+end
+
 function rooms.furnish(model, basis, lookup, cache)
 	local large = model.Name == "Warehouse"
 	local V, F = Vector3.new, CFrame
@@ -212,6 +258,7 @@ function rooms.furnish(model, basis, lookup, cache)
 	local pieces = Instance.new("Folder")
 	pieces.Name = "Interior"
 	pieces.Parent = model
+	local radio, terminal = false, false
 	for _, p in rooms.layout(model.Name, basis.X, basis.Z) do
 		local source = lookup(p[1])
 		if not source then
@@ -237,6 +284,8 @@ function rooms.furnish(model, basis, lookup, cache)
 		end
 		if p[1] == "Radio" or p[1] == "Terminal" then
 			device(prop)
+			radio = radio or p[1] == "Radio"
+			terminal = terminal or p[1] == "Terminal"
 		end
 		prop:PivotTo(F.new(p[2], y + (p[6] or 0), p[3]) * F.Angles(0, math.rad(p[4]), 0))
 		prop.Parent = pieces
@@ -244,6 +293,9 @@ function rooms.furnish(model, basis, lookup, cache)
 			prop:SetAttribute("Indoor", true)
 			cache(prop)
 		end
+	end
+	if radio or terminal then
+		stationPlate(pieces, large, radio, terminal, basis)
 	end
 	if large then
 		pendant(pieces, F.new())
