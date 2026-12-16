@@ -23,6 +23,8 @@ These are ownership assignments. During an active run, split independent files a
 - [x] 01 Exploration · Six salvage prompts identify the find, payout and shared depletion. Check duplicate collection and reset in `opening-controls`.
 - [x] 02 Exploration · At Dead Letter Exchange choose 6 scrap or a 12-second priority run for 8 or 3. Preserve ordinary deliveries. Check `roadside`.
 - [x] 03 Exploration · Show the next gate, count and scrap shortfall before construction. Check all four gates and restore in `opening-controls`.
+  - [x] Choose West, South, East or Nearest beside Militia on the Work page. The [shared watch](../tests/commerce-host.luau) covers the closest threat within 90 studs regardless of the order. Orders clear on victory, defeat or restore. The [siege banner](../tests/siege-hud.luau) marks the priority and identifies single breaches. [Work](../tests/ledger-client.luau) shows watch stops and hull damage by lane until the next siege or restore.
+  - [ ] In Studio check three simultaneous approaches on a narrow screen. Have two players change priority during a wave, then compare the order and lane report on both clients.
   - [x] Militia patch hull once per siege after a surviving breach at 50 hull or less. Five seconds of work restore 2 per staffed fence, up to 8. No supplies consumed. [Host](../tests/commerce-host.luau) and [banner](../tests/siege-hud.luau) checks cover changing staff, repeat hits and interrupted repairs. Check animations at the watch posts in Studio.
 - [x] 04 Workforce · Preview hands, costs, goods, ammo and time. Explain a blocked assignment in `ledger-client`.
 - [x] 05 Workforce · Choose between exporting a finished good and spending it for six ammo. Test both orders and restore with `commerce-host`.

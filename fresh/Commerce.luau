@@ -370,6 +370,16 @@ return function(root, g, slots, state, prompt, update, roads)
 	local function guards(division)
 		return town.militia + town.turret * 2 + support * 2 + division.escort
 	end
+	-- One shared order for the next or current defense. Keep it out of saves.
+	local lanes = { "West", "South", "East" }
+	local watchLane, watchRevision = 0, 0
+	local function orderWatch(index)
+		watchLane = index
+		watchRevision += 1
+		set("watchLane", index)
+		set("watchRevision", watchRevision)
+	end
+	orderWatch(0)
 	local stops, savedHull, repaired, arrivals = 0, 0, 0, 0
 	-- The next defense clears visible cues but keeps the chance to recover.
 	-- Restoring any checkpoint starts a new sequence of reports.
@@ -379,7 +389,17 @@ return function(root, g, slots, state, prompt, update, roads)
 	local function patchSeconds()
 		return if patchUntil then math.max(0, math.ceil(patchUntil - waveTime)) else 0
 	end
+	local function record(side, field, amount)
+		if side then
+			local key = side .. field
+			set(key, (event:GetAttribute(key) or 0) + amount)
+		end
+	end
 	local function resetReport()
+		for _, side in lanes do
+			set(side .. "Damage", 0)
+			set(side .. "Stops", 0)
+		end
 		set("districtOutcome", nil)
 		set("watchLossAt", nil)
 		waveTime, patchUntil, patchHull = 0, nil, 0
@@ -499,6 +519,9 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("shiftBlock", blocker)
 		local _, reducedYield = E.previewShift(town, state, bonus, math.max(0, town.workers - 1))
 		set("releaseYield", reducedYield)
+		if state.remaining == 0 and (event:GetAttribute("active") or 0) > 0 then
+			orderWatch(0)
+		end
 		set("active", state.remaining)
 		set("hull", state.hull)
 		if lastRapport ~= town.rapport or lastCleared ~= town.cleared then
@@ -709,6 +732,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.restored()
+		orderWatch(0)
 		refreshCrew = true
 		returningToPost, transferFrom = false, nil
 		if resetTransfers then
@@ -786,8 +810,9 @@ return function(root, g, slots, state, prompt, update, roads)
 			)
 		end
 	end
-	function api.breach(raw)
+	function api.breach(raw, side)
 		local hit = E.damage(town, raw)
+		record(side, "Damage", hit)
 		-- Round.resolve resets hull and wave immediately on a lethal breach.
 		-- Record that moment for returning crew, without putting cues in saves.
 		if state.remaining > 0 and hit >= state.hull then
@@ -842,11 +867,22 @@ return function(root, g, slots, state, prompt, update, roads)
 		if strength == 0 or town.ammo == 0 and support == 0 and charges == 0 then
 			return
 		end
-		local target, closest = nil, if town.turret == 1 then 220 else 156
+		local range = if town.turret == 1 then 220 else 156
+		local target, closest = nil, range
+		local preferred, nearestPreferred = nil, range
 		for bot, unit in enemies do
-			if unit.hp > 0 and unit.distance < closest then
-				target, closest = bot, unit.distance
+			if unit.hp > 0 and unit.distance < range then
+				if unit.distance < closest then
+					target, closest = bot, unit.distance
+				end
+				if watchLane > 0 and unit.lane.name == lanes[watchLane] and unit.distance < nearestPreferred then
+					preferred, nearestPreferred = bot, unit.distance
+				end
 			end
+		end
+		-- A runner inside the last 20 studs takes precedence on any approach.
+		if preferred and closest > 90 then
+			target = preferred
 		end
 		if not target then
 			return
@@ -873,6 +909,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			impact(target, unit.hp == 0, powered)
 		end
 		if unit.hp == 0 then
+			record(unit.lane and unit.lane.name, "Stops", 1)
 			stops += 1
 			set("stops", stops)
 			defeated(target)
@@ -926,6 +963,20 @@ return function(root, g, slots, state, prompt, update, roads)
 			)
 		then
 			tell("Visit the desk at Strawn  /  E -41  N -74")
+			return
+		end
+		if action == "watchLane" then
+			if not index or index < 0 or index > #lanes then
+				return
+			end
+			if quote ~= watchRevision then
+				tell("Watch order changed / Review lanes")
+			elseif index ~= 0 and guards(Pacts.effects(town.allies)) == 0 and town.support == 0 then
+				tell("Assign a watch first")
+			elseif index ~= watchLane then
+				orderWatch(index)
+				event:FireAllClients("Watch priority / " .. (lanes[index] or "Nearest"))
+			end
 			return
 		end
 		-- Two players may be looking at the same resident. Never spend

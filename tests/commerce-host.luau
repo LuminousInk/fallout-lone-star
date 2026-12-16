@@ -1260,6 +1260,88 @@ loadCode(partner, contractCode)
 assert(cistern == 1 and attrs.population == 3 and attrs.auto2_3 == drum + 4, "contract restore")
 print("PASS Last Fare tie, caravan and truck quotes, arrivals and rollback")
 
+-- A posted watch order is shared, temporary and subordinate to an imminent breach.
+do
+	local town = e.new()
+	town.ammo = 12
+	local code = e.codec(town, Round).save(Round.new())
+	local function restoreWatch(watchCode)
+		advance(1)
+		loadCode(partner, watchCode)
+		advance(1)
+		assert(attrs.watchLane == 0 and type(attrs.watchRevision) == "number", "stale watch order")
+	end
+	town.militia = 0
+	restoreWatch(e.codec(town, Round).save(Round.new()))
+	request(partner, "watchLane", 1, attrs.watchRevision)
+	assert(attrs.watchLane == 0, "unstaffed order")
+	restoreWatch(code)
+	local revision = attrs.watchRevision
+	local pivot = other.Character.GetPivot
+	other.Character.GetPivot = station(nil, nil, 740, 920).GetPivot
+	request(other, "watchLane", 3, revision)
+	other.Character.GetPivot = pivot
+	assert(attrs.watchLane == 0, "remote order")
+	request(partner, "watchLane", 1, revision)
+	assert(attrs.watchLane == 1 and attrs.watchRevision ~= revision, "west order missing")
+	advance(1)
+	local west = attrs.watchRevision
+	request(other, "watchLane", 3, revision)
+	request(partner, "watchLane", 1, west)
+	assert(attrs.watchLane == 1 and attrs.watchRevision == west, "stale or duplicate order")
+	restoreWatch(code)
+	request(other, "watchLane", 3, west)
+	assert(attrs.watchLane == 0, "old order survived restore")
+	request(partner, "watchLane", 2, attrs.watchRevision)
+	assert(Round.begin(state, 2))
+	ledger.start()
+	update()
+	assert(attrs.watchLane == 2, "opening reset south order")
+	local clock = 0
+	local function check(w, s, east, expected)
+		local enemies = {}
+		for side, distance in { West = w, South = s, East = east } do
+			enemies[side] = { hp = 1, distance = distance, lane = { name = side } }
+		end
+		local ammoBefore, hit = attrs.ammo, nil
+		clock += 8
+		ledger.watch(enemies, clock, function(target)
+			assert(not hit, "watch double hit")
+			hit = target
+		end)
+		assert(hit == expected, "watch expected " .. tostring(expected) .. " got " .. tostring(hit))
+		assert(attrs.ammo == ammoBefore - (if hit then 1 else 0), "wrong watch cost")
+	end
+	check(91, 154, 113, "South")
+	check(90, 145, 111, "West")
+	check(103, 190, 127, "West")
+	check(200, 210, 180, nil)
+	check(nil, nil, nil, nil)
+	advance(1)
+	request(other, "watchLane", 3, attrs.watchRevision)
+	check(99, 107, 129, "East")
+	advance(1)
+	request(partner, "watchLane", 0, attrs.watchRevision)
+	check(120, 97, 111, "South")
+	advance(1)
+	request(other, "watchLane", 1, attrs.watchRevision)
+	check(146, 112, 95, "West")
+	assert(attrs.WestStops == 3 and attrs.SouthStops == 2 and attrs.EastStops == 1, "wrong approach credited")
+	local hit = ledger.breach(18, "South")
+	Round.resolve(state, true, nil, hit)
+	assert(attrs.SouthDamage == hit and attrs.WestDamage == 0, "wrong lane damage")
+	while state.remaining > 0 do
+		Round.resolve(state, false)
+	end
+	ledger.won()
+	update()
+	assert(attrs.watchLane == 0, "watch order survived victory")
+	assert(attrs.SouthDamage == hit and attrs.WestStops == 3, "missing post-siege report")
+	restoreWatch(code)
+	assert(attrs.SouthDamage == 0 and attrs.WestStops == 0, "stale lane results after restore")
+	print("PASS shared watch orders, desk range, restore, stale partner, priority, breach override and ammunition")
+end
+
 -- Repairs share the wave clock, even without targets or ammunition.
 do
 	local camp, guardTown = Round.new(), e.new()
@@ -1297,9 +1379,13 @@ do
 	end
 	ledger.won()
 	begin()
+	advance(1)
+	request(partner, "watchLane", 2, attrs.watchRevision)
+	assert(attrs.watchLane == 2, "failed to order watch during siege")
 	breach(7)
 	state.hull = 1
 	breach(Round.damage(state))
+	assert(attrs.watchLane == 0, "watch order survived loss")
 	ledger.watch({}, 9)
 	assert(state.remaining == 0 and state.hull == 100 and attrs.patchHull == 0 and patchHands == 0, "loss carried patch")
 	begin()

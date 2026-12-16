@@ -26,11 +26,11 @@ local function run(order)
 		assert(Round.begin(s, 1), "wave start")
 		local roster = Horde.plan(Approach, s.wave, 1, s.remaining)
 		local damage = luau.load("local savedHull, wounds, api = 0, 0, {}\n" .. handler .. "\nreturn api.breach", {
-			environment = { E = E, town = t, state = s, event = { FireAllClients = function() end } },
+			environment = { record = function() end, E = E, town = t, state = s, event = { FireAllClients = function() end } },
 		})()
 		-- Hold two breaches constant to isolate damage, treatment and repair.
 		for i, unit in roster do
-			local hit = if i <= 2 then damage(Round.damage(s, unit.role)) else nil
+			local hit = if i <= 2 then damage(Round.damage(s, unit.role), unit.lane.name) else nil
 			assert(Round.resolve(s, i <= 2, unit.role, hit) == (i == #roster), "wave resolution")
 		end
 		E.victory(t, s)

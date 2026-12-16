@@ -975,6 +975,30 @@ do
 	update({ crewFree = "Ellis", population = 7 })
 	namedClick(find("Assign Ellis"), "workers", 1)
 end
+do
+	update({ watchLane = 0, watchRevision = 18, active = 0 })
+	find("Watch priority   /   Next siege   /   Nearest")
+	local before = #actions
+	find("Nearest").Activated.fire()
+	assert(#actions == before, "reselected current priority")
+	for index, direction in { "West", "South", "East" } do
+		find(direction).Activated.fire()
+		local sent = actions[before + index]
+		assert(sent and sent[1] == "watchLane" and sent[2] == index and sent[3] == 18, "wrong lane or revision")
+	end
+	update({ SouthDamage = 13, WestStops = 2 })
+	assert(contains("Last defense\nWest   2 stopped   /   0 hull lost\nSouth   0 stopped   /   13 hull lost"), "lane summary missing")
+	local west = find("West")
+	attrs.watchRevision = 19
+	event.AttributeChanged.fire("watchRevision")
+	west.Activated.fire()
+	assert(#actions == before + 3, "sent expired watch priority")
+	update({ active = 4, watchLane = 3 })
+	find("Watch priority   /   This siege   /   East")
+	find("Nearest").Activated.fire()
+	local reset = actions[before + 4]
+	assert(reset and reset[1] == "watchLane" and reset[2] == 0 and reset[3] == 19, "wrong priority reset")
+end
 gui.Destroying.fire()
 gui.Parent = nil
 tick()

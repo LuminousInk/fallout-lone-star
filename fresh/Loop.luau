@@ -241,6 +241,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		restore,
 		function()
 			root:SetAttribute("WaveDamage", 0)
+			root:SetAttribute("LastBreach", nil)
+			root:SetAttribute("LastBreachDamage", nil)
 			root:SetAttribute("Horn", "")
 			if commerce then
 				commerce.restored()
@@ -291,6 +293,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		local damage = 0
 		local warning = if commerce then commerce.start() else 0
 		root:SetAttribute("WaveDamage", 0)
+		root:SetAttribute("LastBreach", nil)
+		root:SetAttribute("LastBreachDamage", nil)
 		root:SetAttribute("Horn", "")
 		running = true
 		defense.Enabled = false
@@ -329,8 +333,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 					bot:Destroy()
 					local hit = Round.damage(state, p.role)
 					if commerce then
-						hit = commerce.breach(hit)
+						hit = commerce.breach(hit, p.lane.name)
 					end
+					root:SetAttribute("LastBreach", p.lane.name)
+					root:SetAttribute("LastBreachDamage", hit)
 					damage += hit
 					root:SetAttribute("WaveDamage", damage)
 					status()

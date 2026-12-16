@@ -143,14 +143,20 @@ local roster = require("../fresh/Horde").plan(require("../fresh/Approach"), stat
 -- Assume two breaches and one defeat. Exercise the production injury
 -- threshold without claiming real combat, movement or watch performance.
 local handler = assert(fs.readFile("fresh/Commerce.luau"):match("(function api.breach.-)%s+function api.boost"))
+local damageByLane = {}
+local function record(side, key, amount)
+	assert(key == "Damage" and amount > 0, "invalid breach entry")
+	damageByLane[side] = (damageByLane[side] or 0) + amount
+end
 local breachDamage = luau.load("local savedHull, wounds, api = 0, 0, {}\n" .. handler .. "\nreturn api.breach", {
-	environment = { E = E, town = town, state = state, event = { FireAllClients = function() end } },
+	environment = { record = record, E = E, town = town, state = state, event = { FireAllClients = function() end } },
 })()
 for i, unit in roster do
 	local breach = i <= 2
-	local hit = if breach then breachDamage(Round.damage(state, unit.role)) else nil
+	local hit = if breach then breachDamage(Round.damage(state, unit.role), unit.lane.name) else nil
 	assert(Round.resolve(state, breach, unit.role, hit) == (i == #roster), "unexpected end of defense")
 end
+assert(damageByLane[roster[1].lane.name] + damageByLane[roster[2].lane.name] == 100 - state.hull, "wrong lane loss")
 E.victory(town, state)
 assert(state.wave == 1 and state.hull > 0 and town.injured == 1, "first wave injury mismatch")
 local clinic = E.codec(town, Round)

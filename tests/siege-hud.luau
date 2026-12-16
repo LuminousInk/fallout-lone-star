@@ -146,6 +146,18 @@ step(2.1)
 local marker = boards.Front_East
 assert(marker.Adornee == near and not marker.ResetOnSpawn and marker.Readout.Text:find("RUNNER"), "wrong front")
 assert(bar.Text:find("due 48s"), "queued pack")
+ledger.watchLane = 3
+camp.West, camp.WestETA, camp.WestActive = 2, 6, 1
+step(0.25)
+assert(bar.Text:find("WATCH EAST") and marker.Readout.Text:find("WATCH EAST"), "watch not shown")
+assert(bar.Text:find("WEST x2 !6s") and bar.Text:find("due 48s") and #bar.Text <= 60, "priority hid urgent lane")
+ledger.watchLane = 2
+step(0.25)
+assert(bar.Text:find("WATCH SOUTH") and not marker.Readout.Text:find("WATCH"), "watch did not move")
+ledger.watchLane = 0
+camp.West = 0
+step(0.25)
+assert(not bar.Text:find("WATCH"), "nearest retained watch")
 camp.ChildRemoved.fire(near)
 step(0.25)
 assert(marker.Adornee == far and marker.Readout.Text:find("BRUTE"), "stale front")
@@ -161,10 +173,11 @@ camp.Horn = "Tank Rats"
 step(0.25)
 assert(bar.Text:find("TANK RATS"), "boss horn")
 camp.WaveDamage = 54
+camp.LastBreach, camp.LastBreachDamage = "South", 54
 camp.hull = 46
 ledger.patchSeconds, ledger.patchReady = 5, 4
 step(0.25)
-assert(bar.Text:find("BREACH") and bar.Text:find("Patch +4 in 5s", 1, true), "breach and patch")
+assert(bar.Text:find("SOUTH BREACH") and bar.Text:find("Patch +4 in 5s", 1, true), "breach and patch")
 ledger.patchSeconds, ledger.patchReady = 4, 2
 step(0.25)
 assert(bar.Text:find("Patch +2 in 4s", 1, true), "stale repair during breach")
@@ -174,6 +187,9 @@ assert(bar.Text:find("due 48s"), "repair displaced incoming lane")
 ledger.patchSeconds, ledger.patchReady = 0, 0
 step(0.25)
 assert(not bar.Text:find("Patch"), "stale patch")
+camp.WaveDamage, camp.LastBreach, camp.LastBreachDamage = 93, "East", 15
+step(0.25)
+assert(bar.Text:find("^BREACH") and bar.Text:find("-39 hull", 1, true), "multiple breaches blamed on East")
 camp.remaining = 0
 camp.hull = 7
 step(0.25)

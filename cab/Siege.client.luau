@@ -53,12 +53,13 @@ end
 
 -- One marker per active approach. Follow the front rank as the crew repels it.
 local markers = {}
-local function showFront(side, part, model)
+local sides = { "West", "South", "East" }
+local function showFront(side, part, model, priority)
 	local marker = markers[side]
 	if not marker then
 		marker = Instance.new("BillboardGui")
 		marker.Name = "Front_" .. side
-		marker.Size = UDim2.fromOffset(156, 22)
+		marker.Size = UDim2.fromOffset(182, 22)
 		marker.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
 		marker.MaxDistance = 510
 		marker.ResetOnSpawn = false
@@ -79,14 +80,15 @@ local function showFront(side, part, model)
 	marker.Adornee = part
 	local role = model:GetAttribute("Role") or "Scrapper"
 	local hp = model:GetAttribute("Vitality") or 2
-	marker.Readout.Text = string.upper(side .. "  /  " .. role) .. "  " .. hp
+	marker.Readout.Text = (if priority then "WATCH " else "") .. string.upper(side .. "/" .. role) .. " " .. hp
+	marker.Readout.TextColor3 = if priority then amber else paper
 	marker.Readout.BackgroundColor3 = if role == "Bullhorn" or role == "Colossus"
 		then Color3.fromRGB(87, 42, 89)
 		else alarm
 	marker.Enabled = true
 end
 
-local function approaches()
+local function approaches(watchLane)
 	local fronts = {}
 	for model in actors do
 		local side = model:GetAttribute("Approach")
@@ -104,12 +106,13 @@ local function approaches()
 	-- Keep the bearings in map order, including lanes outside streaming range.
 	local lanes = {}
 	local urgent = false
-	for _, side in { "West", "South", "East" } do
+	for index, side in sides do
 		local count = camp:GetAttribute(side) or 0
 		if count > 0 then
+			local priority = index == watchLane
 			local front = fronts[side]
 			if front then
-				showFront(side, front.part, front.model)
+				showFront(side, front.part, front.model, priority)
 			end
 			local eta = math.ceil(camp:GetAttribute(side .. "ETA") or 0)
 			local pending = camp:GetAttribute(side .. "Active") == 0
@@ -119,7 +122,7 @@ local function approaches()
 				lanes,
 				string.format(
 					"%s x%d %s%ds",
-					string.upper(side),
+					(if priority then "WATCH " else "") .. string.upper(side),
 					count,
 					if pending then "due " elseif warning then "!" else "",
 					eta
@@ -127,7 +130,7 @@ local function approaches()
 			)
 		end
 	end
-	return if #lanes > 0 then table.concat(lanes, "  /  ") else "BONEYARD   /   UNDER ATTACK", urgent
+	return if #lanes > 0 then table.concat(lanes, " / ") else "BONEYARD   /   UNDER ATTACK", urgent
 end
 
 local lost = camp:GetAttribute("WaveDamage") or 0
@@ -179,7 +182,11 @@ local function refresh()
 	elseif remaining > 0 and call ~= horn and call ~= "" then
 		flash("BULLHORN   /   " .. string.upper(call) .. " INBOUND", alarm, 2)
 	elseif remaining > 0 and damage > 0 then
-		flash(string.format("BREACH / -%d hull / Camp %d%%", damage, hull), alarm, 1.6)
+		-- Several hits may land in one poll. Only the latest lane is known.
+		local side = camp:GetAttribute("LastBreach")
+		local single = damage == camp:GetAttribute("LastBreachDamage")
+		local prefix = if single and table.find(sides, side) then string.upper(side) .. " " else ""
+		flash(string.format("%sBREACH / -%d hull / Camp %d%%", prefix, damage, hull), alarm, 1.6)
 		breachText = banner.Text
 	end
 	previous, lost, wave, horn = remaining, total, current, call
@@ -193,7 +200,7 @@ local function refresh()
 		marker.Enabled = false
 	end
 	if banner.Visible and remaining > 0 then
-		local message, urgent = approaches()
+		local message, urgent = approaches(ledger and ledger:GetAttribute("watchLane"))
 		if now < expires then
 			if breachText then
 				banner.Text = breachText .. patch

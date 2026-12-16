@@ -105,7 +105,7 @@ local fieldCrew
 local current = 1
 local notice
 local crewActions = { workers = true, militia = true, drivers = true, recover = true, recoverTo = true, coverShift = true }
-local shownRevision
+local shownRevision, shownWatchRevision
 local function crewLabel(role)
 	local list = event:GetAttribute("crew" .. role)
 	return if list and list ~= "" then list else nil
@@ -137,6 +137,7 @@ local function refresh()
 		else "Desk within 16 studs   /   E -41   N -74" .. status)
 	if current == 1 then
 		shownRevision = event:GetAttribute("crewRevision")
+		shownWatchRevision = event:GetAttribute("watchRevision")
 	end
 	for _, update in refreshers[current] do
 		update()
@@ -274,6 +275,12 @@ local function row(pageIndex, title, detail, buttons, visible)
 							nav:Fire(index)
 							setOpen(false)
 						end
+					elseif action == "watchLane" then
+						if shownWatchRevision == nil or shownWatchRevision ~= event:GetAttribute("watchRevision") then
+							refresh()
+							return
+						end
+						event:FireServer(action, index, shownWatchRevision)
 					elseif crewActions[action] then
 						-- Attributes can arrive before the deferred row refresh.
 						if shownRevision ~= event:GetAttribute("crewRevision") then
@@ -752,6 +759,40 @@ for _, role in roles do
 			},
 		}
 	)
+	if key == "militia" then
+		local lanes = { "Nearest", "West", "South", "East" }
+		local choices = {}
+		for i, lane in lanes do
+			choices[i] = {
+				function()
+					return if shownWatchRevision and get("watchLane") ~= i - 1 then "watchLane" else nil
+				end,
+				i - 1,
+				lane,
+			}
+		end
+		row(1, function()
+			local when = if get("active") > 0 then "This siege" else "Next siege"
+			return "Watch priority   /   " .. when .. "   /   " .. (lanes[get("watchLane") + 1] or lanes[1])
+		end, function()
+			local detail = "Nearest takes priority within 90 studs or when the chosen lane is out of range. Resets after the siege."
+			local report = {}
+			for i = 2, #lanes do
+				local side = lanes[i]
+				local loss, stops = get(side .. "Damage"), get(side .. "Stops")
+				if loss > 0 or stops > 0 then
+					table.insert(report, string.format("%s   %d stopped   /   %d hull lost", side, stops, loss))
+				end
+			end
+			if #report > 0 then
+				local reportTitle = if get("active") > 0 then "Current defense" else "Last defense"
+				detail ..= "\n" .. reportTitle .. "\n" .. table.concat(report, "\n")
+			end
+			return detail
+		end, choices, function()
+			return shownWatchRevision ~= nil
+		end)
+	end
 end
 local function conversion()
 	local amount = get("ammoPerGood")
