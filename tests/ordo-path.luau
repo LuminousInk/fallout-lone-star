@@ -662,7 +662,7 @@ local function deployment(zone, role, text)
 	)
 	assert(zone["Chapter name"].SurfaceGui.TextLabel.Text:find(text, 1, true), "wrong deployment label")
 	for _, asset in shift:GetChildren() do
-		local staff = asset.Name == "Sorter" or asset.Name == "Loader" or asset.Name == "Tank operator"
+		local staff = asset.Name == "Sorter" or asset.Name == "Loader" or asset.Name == "Tank operator" or asset.Name == "Reserve guard"
 		assert(asset:HasTag("DistrictStaff") == staff, "wrong staff tag on " .. asset.Name)
 		if staff then
 			assert(asset.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic, "partial actor")

@@ -45,14 +45,15 @@ local function load(actor, model, view)
 		if not current() then
 			return
 		end
-		view.mesh = build(data)
+		local reserve = view.name == "ReserveStock"
+		view.mesh = build(data, nil, if reserve then 9 else nil)
 		if not current() then
 			return
 		end
 		view.part = view.mesh:clone()
 		render(actor, view, view.time, view.yaw, view.greeting)
-		for _, limb in model:GetChildren() do
-			if body[limb.Name] and limb:IsA("BasePart") then
+		for _, limb in (if reserve then model:GetDescendants() else model:GetChildren()) do
+			if (reserve or body[limb.Name]) and limb:IsA("BasePart") then
 				view.hidden[limb] = limb.LocalTransparencyModifier
 				limb.LocalTransparencyModifier = 1
 			end

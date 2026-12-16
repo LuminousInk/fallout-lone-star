@@ -1,0 +1,2 @@
+-- Quaternius George, CC0. See docs/field-cast.json
+return {require(script:WaitForChild("Part1", 10)), require(script:WaitForChild("Part2", 10)), require(script:WaitForChild("Part3", 10)), require(script:WaitForChild("Part4", 10)), require(script:WaitForChild("Part5", 10)), require(script:WaitForChild("Part6", 10)), require(script:WaitForChild("Part7", 10)), require(script:WaitForChild("Part8", 10))}

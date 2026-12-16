@@ -671,7 +671,7 @@ return function(root, g, site)
 		local function place(id, role, x, z, yaw, scale)
 			local asset = g.put(shift, id, site.x + x, site.z + z, yaw, scale, "upright")
 			asset.Name = role
-			if id == "Scrapper" then
+			if id == "Scrapper" or role == "Reserve guard" then
 				asset.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 				asset:SetAttribute("DistrictRole", asset.Name)
 				asset:SetAttribute("DistrictFaction", 5)

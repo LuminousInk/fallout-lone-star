@@ -3,8 +3,7 @@
 local assets = game:GetService("AssetService")
 local codec = game:GetService("EncodingService")
 local compact = require(script.Parent.CompactRig)
-local height, frames = 5.5, 10
-local scale = height / 10000
+local frames = 10
 
 local function decode(chunks)
 	local pieces = table.create(#chunks)
@@ -26,7 +25,9 @@ local function pixels(raw, offset)
 	return data
 end
 
-return function(vendor, crewClips)
+return function(vendor, crewClips, actorHeight)
+	local height = actorHeight or 5.5
+	local scale = height / 10000
 	local raw
 	if vendor then
 		local packed = decode(vendor)

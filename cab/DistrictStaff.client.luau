@@ -54,6 +54,9 @@ local profiles = {
 }
 
 local function bind(model)
+	if model:GetAttribute("DistrictRole") == "Reserve guard" then
+		return { kind = "reserve", basis = model:GetPivot(), joints = {}, attention = 0, gaze = 0 }
+	end
 	local kind = profiles[model:GetAttribute("DistrictRole")]
 	if not kind then
 		return
@@ -125,6 +128,17 @@ local function pose(actor, model, time, dt, visitor, riding, ledger, distance)
 	actor.attention += ((if attentive then 1 else 0) - actor.attention) * blend
 	local yaw = if attentive then math.clamp(math.atan2(localPos.X, localPos.Z), -0.8, 0.8) else 0
 	actor.gaze += (yaw - actor.gaze) * blend
+	if kind == "reserve" then
+		if attentive and localPos.Magnitude < 12 then
+			actor.greeting = actor.greeting or time
+		elseif not localPos or localPos.Magnitude > 19 then
+			actor.greeting = nil
+		end
+		local age = actor.greeting and time - actor.greeting
+		Look.update(actor, model, "ReserveStock", time, distance, actor.gaze, if age and age < 1.5 then age else nil)
+		actor.active = true
+		return
+	end
 	local t = time + actor.seed
 	local breath, sweep = math.sin(t * 1.65), math.sin(t * 0.72)
 	local cycle = (0.5 + 0.5 * math.sin(t * 2.5)) ^ 2
