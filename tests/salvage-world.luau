@@ -36,6 +36,7 @@ local function lookup(_, key)
 		end,
 		Clone = function()
 			local copy = {
+				SetAttribute = function() end,
 				GetChildren = function()
 					return {}
 				end,
@@ -76,7 +77,7 @@ env.task = {
 }
 env.script = {
 	Parent = {
-		BlockRooms = { furnish = function() end },
+		BlockRooms = { stock = {}, furnish = function() end },
 		CountyBlocks = require("../fresh/CountyBlocks"),
 		RecoveryBays = require("../fresh/RecoveryBays"),
 		SalvageRoutes = function() end,

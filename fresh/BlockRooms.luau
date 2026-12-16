@@ -105,6 +105,75 @@ local function pendant(pieces, base)
 	light.Parent = lens
 end
 local rooms = {}
+rooms.stock = { Radio = true, Terminal = true, Cot = true, Footlocker = true, Nightstand = true }
+local function desk(layout, x, z, yaw, gear, scale)
+	local tableHeight = 2.2 * scale
+	table.insert(
+		layout,
+		{
+			gear,
+			x,
+			z,
+			yaw + (if gear == "Terminal" then 45 else 0),
+			if gear == "Terminal" then 0.85 * scale else 0.48 * scale,
+			tableHeight,
+		}
+	)
+end
+desk(shops[1], -6, 7, 0, "Terminal", 1)
+desk(shops[1], 14, 4, 14, "Radio", 1)
+desk(shops[2], 14, 7, 0, "Terminal", 1)
+desk(shops[3], -9, 2, 0, "Radio", 1)
+desk(shops[3], 14, -6, 12, "Terminal", 1)
+desk(flats[1], -6, 4, 90, "Radio", 0.78)
+desk(flats[2], -6, 6, -5, "Terminal", 0.78)
+desk(flats[3], -8, 4, -12, "Radio", 0.8)
+for _, item in { { "Cot", -9, -7, 0, 0.76 }, { "Footlocker", -8, -12, 90 }, { "Nightstand", -5, -5, 0, 0.6 } } do
+	table.insert(shops[1], item)
+end
+for _, item in { { "Cot", -7, -10, 0, 0.85 }, { "Footlocker", -6, -15, 90 }, { "Nightstand", -3, -11, 0, 0.65 } } do
+	table.insert(shops[3], item)
+end
+table.insert(shops[2], { "Footlocker", -7, 11, 90 })
+local function device(prop)
+	local terminal = prop.Name == "Terminal"
+	local biggest = nil
+	for _, part in prop:GetChildren() do
+		if not biggest or part.Size.Magnitude > biggest.Size.Magnitude then
+			biggest = part
+		end
+		part.Material = Enum.Material.Metal
+		part.Color = if terminal then Color3.fromRGB(72, 88, 70) else Color3.fromRGB(60, 57, 51)
+	end
+	if not biggest then
+		return
+	end
+	if terminal then
+		local screen = Instance.new("Part")
+		screen.Name = "Phosphor"
+		screen.Anchored = true
+		screen.CanCollide = false
+		screen.CanTouch = false
+		screen.CanQuery = false
+		screen.CastShadow = false
+		screen.Material = Enum.Material.Neon
+		screen.Color = Color3.fromRGB(103, 190, 125)
+		local s = prop:GetScale()
+		screen.Size = Vector3.new(1.65, 0.96, 0.04) * s
+		screen.CFrame = CFrame.new(0, 1.32 * s, 0) * CFrame.Angles(0, -math.pi / 4, 0) * CFrame.new(0, 0, -0.05 * s)
+		screen.Parent = prop
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "CountyScan"
+	prompt.ObjectText = if terminal then "Freight terminal" else "Recovery radio"
+	prompt.ActionText = "Mark nearby salvage"
+	prompt.MaxActivationDistance = 7
+	prompt.HoldDuration = 0.45
+	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.Parent = biggest
+end
 function rooms.layout(name, x, z)
 	local variants = if name == "Warehouse" then shops else flats
 	return variants[1 + math.floor(math.abs(x * 7 + z * 13)) % #variants]
@@ -147,6 +216,16 @@ function rooms.furnish(model, basis, lookup, cache)
 			part.CanQuery = part.CanCollide
 			part.CastShadow = false
 			part.Color = part.Color:Lerp(Color3.fromRGB(93, 75, 55), 0.3)
+			if p[1] == "Cot" then
+				part.Material = Enum.Material.Fabric
+			elseif p[1] == "Footlocker" then
+				part.Material = Enum.Material.CorrodedMetal
+			elseif p[1] == "Nightstand" then
+				part.Material = Enum.Material.Wood
+			end
+		end
+		if p[1] == "Radio" or p[1] == "Terminal" then
+			device(prop)
 		end
 		prop:PivotTo(F.new(p[2], y + (p[6] or 0), p[3]) * F.Angles(0, math.rad(p[4]), 0))
 		prop.Parent = pieces

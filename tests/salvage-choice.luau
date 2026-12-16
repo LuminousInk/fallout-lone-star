@@ -132,7 +132,7 @@ local actor = { Character = {
 		return head
 	end,
 } }
-assert(indoor.RequiresLineOfSight and indoor.MaxActivationDistance == 6)
+assert(indoor.RequiresLineOfSight == false and indoor.MaxActivationDistance == 6)
 indoor.trigger(actor, indoor)
 assert(indoor.Enabled and state.scrap == 8, "claim through wall")
 wall = false

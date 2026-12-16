@@ -609,7 +609,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			claim
 		)
 		if indoor then
-			primary.RequiresLineOfSight = true
+			primary.RequiresLineOfSight = false
 			primary.MaxActivationDistance = 6
 		end
 		if keys then

@@ -246,6 +246,7 @@ end
 return function(root, ground, slots, cfg, rail, blocked, cab)
 	local storage = game:GetService("ServerStorage")
 	local bank = storage:FindFirstChild("RoadStock")
+	local furniture = storage:FindFirstChild("RoomStock")
 	local buildings = storage:FindFirstChild("BlockStock")
 	local camps = storage:FindFirstChild("CampStock")
 	if not bank then
@@ -291,8 +292,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		return false
 	end
 	local function lookup(name)
-		return if blocks.types[name]
-			then buildings and buildings:FindFirstChild(name)
+		return if rooms.stock[name]
+			then furniture and furniture:FindFirstChild(name)
+			elseif blocks.types[name] then buildings and buildings:FindFirstChild(name)
 			elseif campTypes[name] then camps and camps:FindFirstChild(name)
 			elseif legacy[name] then storage.Salvage:FindFirstChild(legacy[name])
 			else bank:FindFirstChild(name)
@@ -420,6 +422,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			end
 			return
 		end
+		model:SetAttribute("SurveyCache", true)
 		local label = if model.Name == "Toolbox" then "Mechanic's tools" else "Freight salvage"
 		ready(model, label, "Strip parts / 4 scrap", function(empty)
 			model:SetAttribute("Stripped", empty)
