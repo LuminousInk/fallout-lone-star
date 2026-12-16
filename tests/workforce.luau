@@ -169,6 +169,9 @@ local services = {
 		end,
 	},
 	RunService = {
+		IsStudio = function()
+			return true
+		end,
 		PreSimulation = {
 			Connect = function(_, fn)
 				assert(not updateFrame, "multiple frame callbacks")
@@ -188,6 +191,20 @@ env.game = {
 	end,
 }
 
+local viewed = false
+env.script.Parent.WorkerDisplay = {
+	update = function(r, distance)
+		if distance < 120 then
+			assert(
+				r.model:GetAttribute("WorkerSkin") == "WorkerMale"
+					or r.model:GetAttribute("WorkerSkin") == "WorkerFemale",
+				"missing premade worker"
+			)
+			viewed = true
+		end
+	end,
+	release = function() end,
+}
 load(fs.readFile("cab/CampMotion.client.luau"), { environment = env })()
 local function frame()
 	for _ = 1, 60 do
@@ -196,6 +213,7 @@ local function frame()
 	return worker.Scrapper.LeftUpperArm.LeftUpperArmPost.Transform.UpVector.Z
 end
 assert(frame() < -0.3, "worker did not raise hands")
+assert(viewed, "worker display was not updated")
 local look = actors[2].Head.HeadPost.Transform
 env.workspace.CurrentCamera.CFrame = rb.CFrame.new(400, 0, 0)
 frame()

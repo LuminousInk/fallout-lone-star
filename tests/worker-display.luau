@@ -1,0 +1,109 @@
+local fs = require("@lune/fs")
+local load = require("@lune/luau").load
+local rb = require("@lune/roblox")
+local F = rb.CFrame
+local clip, at, freed, removed = nil, nil, 0, 0
+local deferred, fail, builds = false, false, 0
+local thread
+local function build(data)
+	assert(data == "male" or data == "female", "unrecognized model")
+	builds += 1
+	if deferred then
+		coroutine.yield()
+	end
+	return {
+		clone = function()
+			return {
+				PivotTo = function(_, cf)
+					at = cf
+				end,
+				Destroy = function()
+					removed += 1
+				end,
+			}
+		end,
+		frame = function(_, idx)
+			assert(not fail, "simulated device failure")
+			clip = idx
+		end,
+		destroy = function()
+			freed += 1
+		end,
+	}
+end
+local env = {
+	script = { Parent = { WorkerMesh = build, WorkerMale = "male", WorkerFemale = "female" } },
+	require = function(mod)
+		return mod
+	end,
+	task = {
+		spawn = function(fn, ...)
+			thread = coroutine.create(fn)
+			local ok, err = coroutine.resume(thread, ...)
+			assert(ok, tostring(err))
+		end,
+	},
+}
+local display = load(fs.readFile("cab/WorkerDisplay.luau"), { environment = env })()
+local limb = {
+	IsA = function(_, kind)
+		return kind == "BasePart"
+	end,
+	LocalTransparencyModifier = 0.32,
+}
+local attrs = { WorkerSkin = "WorkerFemale", Working = false }
+local model = {
+	GetAttribute = function(_, k)
+		return attrs[k]
+	end,
+	GetDescendants = function()
+		return { limb }
+	end,
+}
+local home = F.new(-35, 8, 84) * F.Angles(0, math.rad(-12), 0)
+local rest = F.new(0, 3, 0) * F.Angles(0, math.pi, 0)
+local r = { model = model, rest = rest, root = { CFrame = home * rest }, seed = 0 }
+local function tick(t, d)
+	display.update(r, d or 20, t)
+end
+tick(0, 98)
+assert(builds == 0, "loaded outside range")
+tick(1)
+tick(1.1)
+assert(r.workerVisible and limb.LocalTransparencyModifier == 1 and clip == 1, "idle display")
+assert(
+	(at.Position - home.Position).Magnitude < 0.001 and at.LookVector:Dot(home.LookVector) > 0.999,
+	"feet offset or reversed"
+)
+attrs.Working = true
+tick(2)
+assert(clip == 3, "press pickup")
+tick(3.3)
+assert(clip == 1, "intermittent idle")
+r.points = {}
+r.root.CFrame = F.new(32, 6, 28) * rest
+tick(4)
+assert(clip == 2 and at.X == 32, "walking display")
+r.points = nil
+r.root.CFrame = home * rest
+attrs.Working = false
+tick(5, 105)
+assert(clip == 1 and builds == 1 and math.abs(at.X + 35) < 0.001, "arrival and distance hysteresis")
+tick(6, 123)
+assert(removed == 1 and freed == 1 and limb.LocalTransparencyModifier == 0.32, "range cleanup")
+attrs.WorkerSkin = "WorkerMale"
+deferred = true
+tick(7)
+display.release(r)
+assert(coroutine.resume(thread), "late import")
+assert(freed == 2 and removed == 1 and not r.workerVisible, "streamed-out import")
+deferred = false
+tick(8)
+fail = true
+tick(9)
+tick(10)
+assert(
+	not r.workerVisible and freed == 3 and removed == 2 and builds == 3 and limb.LocalTransparencyModifier == 0.32,
+	"device fallback"
+)
+print("PASS worker feet, idle, loading, walk, arrival, range, late completion and device fallback")

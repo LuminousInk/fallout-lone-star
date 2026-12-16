@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 · 1:27 AM Pacific · Workshop animation trial
+
+Offline Blender render from the [two Quaternius workers](../NPC-SOURCES.md) after geometry reduction and pose sampling. Each row shows idle, stride and pickup. The test build uses the original camp rig when mesh creation fails. The large heads and simplified limbs clash with the landscape, so the swap runs only in Studio pending art review.
+
+![Two hard-hat workers standing, walking and bending to pick up materials](20261216-0127-workshop.jpg)
+
 ## December 16, 2026 · 12:59 AM Pacific · Premade NPC candidates
 
 Offline Blender render of the [Quaternius Zombie Apocalypse Kit](https://quaternius.com/packs/zombieapocalypsekit.html) (CC0). The bundled license names a different pack, so retain the creator page alongside it. Four survivors, four enemies and two dogs were repacked locally as individual GLBs without handheld props. Each had a skeleton and visible mesh movement between idle frames 1 and 12. The files contain 9–20 clips each. Other clips and Roblox compatibility remain untested. Scale adjusted for comparison.

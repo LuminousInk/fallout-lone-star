@@ -43,6 +43,7 @@ These are ownership assignments. During an active run, split independent files a
   - [ ] Inspect dust at the buyer in Studio. Extend the event to a physical detour with a repair opportunity and a visible return to normal traffic.
 - [x] 15 Workforce · Expose beds, water and injured workers together. Move a settler between watch, workshop and caravan and show the lost output before confirmation.
 - [ ] 16 Actors · Walk named workers to real posts. Use carrying, tool, lookout and rest motions. Stop activity on injury and clean up when a district unloads.
+  - [x] Link two premade workshop workers to idle, walk and pickup in Studio builds. [Offline poses](progress/README.md) show stylized proportions. Check playback on device and find more realistic replacements before rollout.
   - [x] Animate reassigned staff between posts and rest during a production pause. [Simulated path and cleanup test](../tests/workforce.luau). Actual pathfinding and carrying still need Studio review.
   - [x] Animate the upper body at watch, workshop and driver posts. Test shift transitions, camera distance and cleanup with [workforce](../tests/workforce.luau). Walking and whole-body activity remain open.
 - [ ] 17 Exploration · Choose a build site for housing, water or salvage storage. Preview grounded footprint, cost and access. Reject overlaps, restore supported pieces and allow recovery from a poor choice.

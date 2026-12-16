@@ -2,6 +2,8 @@
 local tags = game:GetService("CollectionService")
 local run = game:GetService("RunService")
 local turn = CFrame.Angles
+-- Trial these stylized rigs locally before replacing live workers.
+local display = if run:IsStudio() then require(script.Parent.WorkerDisplay) else nil
 local crew = {}
 local link
 local clock = 0
@@ -123,6 +125,7 @@ local function update(dt)
 			r.role = model:GetAttribute("PostRole")
 			r.seed = model:GetAttribute("PostSeed") or 0
 			r.root, r.home = model.LowerTorso, model:GetAttribute("PostBasis")
+			r.rest = r.home:ToObjectSpace(r.root.CFrame)
 			local origin, start = model:GetAttribute("WalkFrom"), model:GetAttribute("WalkStart")
 			if
 				origin
@@ -130,7 +133,7 @@ local function update(dt)
 				and workspace:GetServerTimeNow() - start < 2
 				and (camera.CFrame.Position - origin).Magnitude < 150
 			then
-				r.rest, r.phase = r.home:ToObjectSpace(r.root.CFrame), 0
+				r.phase = 0
 				r.root.CFrame = (r.home.Rotation + origin) * r.rest
 				task.spawn(travel, r, origin)
 			end
@@ -138,7 +141,11 @@ local function update(dt)
 		if r.points then
 			walk(r, dt)
 		end
-		if (camera.CFrame.Position - model.UpperTorso.CFrame.Position).Magnitude <= 180 then
+		local distance = (camera.CFrame.Position - model.UpperTorso.CFrame.Position).Magnitude
+		if display and r.role == "Workshop" then
+			display.update(r, distance, clock)
+		end
+		if distance <= 180 and not r.workerVisible then
 			pose(r, dt)
 		end
 	end
@@ -151,6 +158,9 @@ local function add(model)
 end
 tags:GetInstanceAddedSignal("CampCrew"):Connect(add)
 tags:GetInstanceRemovedSignal("CampCrew"):Connect(function(model)
+	if display and crew[model] then
+		display.release(crew[model])
+	end
 	crew[model] = nil
 	if link and not next(crew) then
 		link:Disconnect()

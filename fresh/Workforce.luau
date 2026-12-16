@@ -188,6 +188,9 @@ return function(root, g, sites, layout)
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
 				if role.field == "workers" and active[post] then
 					local worker = active[post].Scrapper
+					if worker:GetAttribute("WorkerSkin") == nil then
+						worker:SetAttribute("WorkerSkin", if i % 2 == 1 then "WorkerMale" else "WorkerFemale")
+					end
 					if worker:GetAttribute("Working") ~= working then
 						worker:SetAttribute("Working", working)
 					end
