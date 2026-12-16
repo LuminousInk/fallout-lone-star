@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 12:59 PM Pacific - Road kitchens
+
+Solo Studio on `ec76d45`. After scripted travel the server had seven kitchens, five shelters, three vise benches and seven district vehicles. Terrain and obstructions can change the parking and camp locations. The [kit log](../models/PLACEMENT.md) lists both Creator Store sources.
+
+On the preceding build, the Rust Maw kitchen stayed available at full health. An injured character recovered from 53 to 75 HP during the test, including passive regeneration. The light and interaction switched off. The server awards 20 HP per meal and shares a two-minute cooldown across the crew. Simultaneous clients and the full timer were not tested in Studio.
+
+![Road kitchen at Rust Maw](20261216-1259-maw-kitchen.jpg)
+![Airfield shelter at Webb](20261216-1259-webb-shack.jpg)
+
 ## December 16, 2026 - 12:53 PM Pacific - District vehicles
 
 Solo Studio on `e6a243d`. Scripted travel streamed each district in sequence. The server showed exactly one tagged recovery vehicle with a driver seat at each of the seven sites. The Wattz pickup moved 39 studs after entering through its Drive prompt. The driver then exited normally. The other six vehicles were checked for presence only.
