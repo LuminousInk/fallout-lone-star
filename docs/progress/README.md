@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:11 PM Pacific - Sinkhole taxi stand
+
+Solo Studio on ee43c1c. Five of six extra placements streamed at the stand. The stripped shell, two fence sections, safety barrel and salvage toolbox appeared. The proposed second tire was absent. The client reported corroded metal and a brown tint on the taxi, but the original yellow texture still dominates.
+
+![Sinkhole taxi stand from the line of wrecks](20261216-1411-cab-salvage.jpg)
+![Same angle as the earlier taxi survey](20261216-1410-cab-stand.jpg)
+
 ## December 16, 2026 - 2:02 PM Pacific - Nine district survey
 
 Scripted solo Studio travel on f9c087a. Of 30 new details, 17 appeared at the intended coordinates. Strawn 1/3, San Saba 3/3, Wattz 2/4, Webb 3/3, Perdido 0/4, Phantom 3/3, Sinkhole 2/3, Last Exit 1/4 and Rust Maw 2/3. Moving the Last Exit repair site past the ramp boundary also recovered the lamp, toolbox and tire stack. The alternate Perdido site lost the last drum, so d979698 restored its previous location after this run. The taxi still needs weathering.
