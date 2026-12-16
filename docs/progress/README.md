@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 8:39 AM Pacific - Route 5
+
+Staged solo Studio views. The cab on `95a7fb2` faces the oilfield along Route 5. On `37126a5` the guideposts stop under the lettering. The two road-level views show separate approaches to the fork. Storm visibility remains open.
+
+| Route 5 cab | Outbound | Return |
+|---|---|---|
+| ![Pickup facing the oilfield](20261216-0837-route-five.jpg) | ![Dry Jack and Wattz fork](20261216-0838-dry-jack.jpg) | ![Phantom and Dry Jack return](20261216-0839-wash.jpg) |
+
 ## December 16, 2026 - 8:31 AM Pacific - Two stops with one GPS selection
 
 Solo Studio on `51294b2`. The test restored one good and an open Last Exit. After a 16.6-second walk and boarding, the driver dispatched from the loading bay. The mouse selected **Escort both stops** once. Scripted steering followed the road network. GPS showed **Face home**, switched to the second stop automatically, then showed **Wait here**. The pickup reached the two meeting areas with 9 and 3 seconds left. The crew earned 13 Caps including both bonuses in 105.9 seconds after dispatch.
