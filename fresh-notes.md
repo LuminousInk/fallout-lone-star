@@ -2,7 +2,17 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-return-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-watch-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Camp watch | December 15
+
+[23 headless results](docs/watch-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Strawn.** Each signed faction posts one guard in its colors beside the workshop or south road. A purchased turret adds a gate sentry. Contract support takes a separate post for one siege. Drivers leave their posts while their caravan is away.
+
+**T → Work.** During a siege, check staffing, ammunition, enemies stopped by the watch and damage prevented. A breach can leave a resident unavailable for 75 seconds. Use a kit to treat one injury immediately. Assign recovered residents to an open shift. After a win, the desk shows actual repairs and new residents within capacity. Restoring a checkpoint clears the report.
+
+**Verification.** The client test exercises the desk with simulated inputs and delayed updates. The assembled yard check includes twelve residents, four allies, both sentries and all four fences. Studio appearance, phone layout, frame times and real multiplayer behavior still need verification.
 
 ## Returning to Strawn | December 15
 

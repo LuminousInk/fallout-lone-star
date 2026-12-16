@@ -1,0 +1,173 @@
+-- Execute the shipping desk client with late replication and changing input devices.
+local rb = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local env = table.clone(rb)
+local function signal()
+	local s = {}
+	function s:Connect(fn)
+		self.fire = fn
+		return {
+			Disconnect = function()
+				self.fire = nil
+			end,
+		}
+	end
+	s.Once = s.Connect
+	return s
+end
+local nodes = {}
+local function create(kind)
+	local item = {
+		kind = kind,
+		Activated = signal(),
+		GetPropertyChangedSignal = signal,
+		Destroying = signal(),
+		Clone = table.clone,
+	}
+	function item:IsDescendantOf(parent)
+		return self.Parent == parent
+	end
+	table.insert(nodes, item)
+	return item
+end
+local function find(key)
+	for _, item in nodes do
+		if item.Name == key or item.Text == key then
+			return item
+		end
+	end
+	error("Missing " .. key)
+end
+local attrs, actions = {}, {}
+local event = { OnClientEvent = signal(), AttributeChanged = signal() }
+function event:GetAttribute(key)
+	return attrs[key]
+end
+function event:FireServer(name, index)
+	table.insert(actions, { name, index })
+end
+local mode = "Keyboard"
+local input = {
+	InputBegan = signal(),
+	LastInputTypeChanged = signal(),
+	GetLastInputType = function()
+		return { Name = mode }
+	end,
+	GetFocusedTextBox = function()
+		return nil
+	end,
+}
+local playerGui = {
+	FindFirstChild = function(self, key)
+		return self[key]
+	end,
+}
+local services = {
+	GuiService = {},
+	Players = { LocalPlayer = {
+		WaitForChild = function()
+			return playerGui
+		end,
+	} },
+	ReplicatedStorage = {
+		WaitForChild = function()
+			return event
+		end,
+	},
+	UserInputService = input,
+}
+local timers, queue = {}, {}
+env.Instance = { new = create }
+env.game = {
+	GetService = function(_, key)
+		return services[key]
+	end,
+}
+env.task = {
+	delay = function(_, fn)
+		table.insert(timers, fn)
+	end,
+	defer = function(fn)
+		table.insert(queue, fn)
+	end,
+	wait = coroutine.yield,
+}
+local client = coroutine.create(luau.load(fs.readFile("cab/Ledger.client.luau"), { environment = env }))
+local function tick()
+	local ok, err = coroutine.resume(client)
+	assert(ok, tostring(err))
+end
+tick()
+local panel, gui = find("Panel"), find("CampLedger")
+local function update(changes)
+	for key, value in changes do
+		attrs[key] = value
+		event.AttributeChanged.fire(key)
+	end
+	assert(#queue == 1, "refresh wasn't batched")
+	table.remove(queue)()
+end
+local function press(key)
+	input.InputBegan.fire({ KeyCode = key }, false)
+end
+press(rb.Enum.KeyCode.T)
+assert(panel.Visible and find("WorkPage").Visible, "missing work tab")
+update({ active = 3, onWatch = 1, stops = 2, savedHull = 12, recovery = 54, eta = 114, drivers = 1 })
+find("Watch  /  2 stopped  /  12 hull saved")
+find("Contract watch on duty")
+find("Back in 54s  /  Reassign after recovery")
+find("Drivers    1 / 4   /   On the road")
+find("recover").Activated.fire()
+assert(actions[1][1] == "recover", "treatment input")
+update({ onWatch = 0, militia = 2, ammo = 0 })
+find("Out of ammo  /  Refine scrap at the workshop")
+update({ ammo = 4, turret = 1, escort = 1 })
+find("2 militia  /  1 sentry  /  1 escort")
+update({ active = 0, repair = 7, arrivals = 3 })
+find("+7 hull repaired  /  +3 residents")
+find("Trade").Activated.fire()
+update({ support = 1 })
+find("Support ready")
+find("Ore").Activated.fire()
+find("Send caravan").Activated.fire()
+assert(actions[2][1] == "oreRun" and actions[2][2] == 1, "buyer or cargo changed")
+find("Allies").Activated.fire()
+update({ allies = 4, day = 4, xp = 7, cleared = 127 })
+find("Propose · Water buyout").Activated.fire()
+assert(actions[3][1] == "propose" and actions[3][2] == 7, "water buyout")
+update({ ballot = 7, needed = 3, votes = 2 })
+find("Vote yes   ·   2 / 3").Activated.fire()
+assert(actions[4][1] == "vote" and actions[4][2] == 7, "pact vote")
+playerGui.Checkpoints = {
+	Enabled = true,
+	IsA = function()
+		return true
+	end,
+}
+tick()
+assert(not panel.Visible and not find("Open").Visible, "desk covered checkpoint")
+playerGui.Checkpoints = nil
+mode = "Gamepad1"
+input.LastInputTypeChanged.fire()
+press(rb.Enum.KeyCode.DPadUp)
+assert(panel.Visible and services.GuiService.SelectedObject == find("Allies"), "gamepad focus")
+press(rb.Enum.KeyCode.ButtonB)
+assert(not panel.Visible and services.GuiService.SelectedObject == nil, "gamepad close")
+event.OnClientEvent.fire("first")
+event.OnClientEvent.fire("second")
+timers[1]()
+assert(find("Notice").Visible and find("Notice").Text == "second", "expired notice hid result")
+timers[2]()
+assert(not find("Notice").Visible, "notice did not expire")
+gui.Destroying.fire()
+gui.Parent = nil
+tick()
+assert(
+	not input.InputBegan.fire
+		and not event.AttributeChanged.fire
+		and not event.OnClientEvent.fire
+		and coroutine.status(client) == "dead",
+	"desk leak"
+)
+print("Desk passed: watch, staffing, treatment, trade, buyout, voting, controller, checkpoint and teardown")

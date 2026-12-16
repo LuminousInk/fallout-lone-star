@@ -20,6 +20,16 @@ gui.DisplayOrder = 5
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = playerGui
+local connections = {}
+local function listen(signal, handler)
+	table.insert(connections, signal:Connect(handler))
+end
+gui.Destroying:Once(function()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+end)
 
 local function box(parent, kind, name, pos, size, color)
 	local obj = Instance.new(kind)
@@ -140,7 +150,7 @@ local function hint()
 		else "DESK  [T]"
 end
 hint()
-input.LastInputTypeChanged:Connect(hint)
+listen(input.LastInputTypeChanged, hint)
 
 for i, name in { "Work", "Trade", "Allies" } do
 	tabs[i] = text(panel, name, name, UDim2.new((i - 1) / 3, 4, 0, 48), UDim2.new(1 / 3, -8, 0, 40), cream, function()
@@ -222,11 +232,16 @@ end, {
 })
 row(1, function()
 	return string.format("%d injured   /   %d kits   /   %d robots", get("injured"), get("medkits"), get("robots"))
-end, nil, { { "recover", nil, "Treat injury · 1 kit" } })
+end, function()
+	return if get("recovery") > 0
+		then "Back in " .. get("recovery") .. "s  /  Reassign after recovery"
+		else "Medkits return one resident to the roster immediately"
+end, { { "recover", nil, "Treat injury · 1 kit" } })
 for _, role in { "Workers", "Militia", "Drivers" } do
 	local key = role:lower()
 	row(1, function()
-		return string.format("%s    %d / 4", role, get(key))
+		local away = if key == "drivers" and get("eta") > 0 then "   /   On the road" else ""
+		return string.format("%s    %d / 4%s", role, get(key), away)
 	end, nil, { { key, -1, "Release  −" }, { key, 1, "Assign  +" } })
 end
 row(1, function()
@@ -242,6 +257,25 @@ end, {
 		end,
 	},
 })
+
+row(1, function()
+	local title = if get("active") > 0 then "Watch" else "Last defense"
+	return string.format("%s  /  %d stopped  /  %d hull saved", title, get("stops"), get("savedHull"))
+end, function()
+	if get("active") > 0 then
+		if get("onWatch") > 0 then
+			return "Contract watch on duty"
+		end
+		if get("militia") + get("turret") + get("escort") == 0 then
+			return "No watch assigned"
+		end
+		if get("ammo") == 0 then
+			return "Out of ammo  /  Refine scrap at the workshop"
+		end
+		return string.format("%d militia  /  %d sentry  /  %d escort", get("militia"), get("turret"), get("escort"))
+	end
+	return string.format("+%d hull repaired  /  +%d residents", get("repair"), get("arrivals"))
+end)
 
 local products = { "Goods", "Water", "Ore" }
 local loads = { "load", "waterLoad", "oreLoad" }
@@ -332,7 +366,10 @@ row(2, "Supplies   /   caps", "Support lasts one siege.", {
 		"support",
 		nil,
 		function()
-			return if get("support") > 0 then "Support ready" else "Support · 15"
+			return if get("onWatch") > 0
+				then "On duty"
+				elseif get("support") > 0 then "Support ready"
+				else "Support · 15"
 		end,
 	},
 })
@@ -410,7 +447,7 @@ end
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
 	toggle.Visible = not panel.Visible
 end)
-input.InputBegan:Connect(function(key, used)
+listen(input.InputBegan, function(key, used)
 	if input:GetFocusedTextBox() then
 		return
 	end
@@ -426,7 +463,7 @@ input.InputBegan:Connect(function(key, used)
 	end
 end)
 local revision = 0
-event.OnClientEvent:Connect(function(message, open)
+listen(event.OnClientEvent, function(message, open)
 	revision += 1
 	local token = revision
 	notice = if message and message ~= "" then message else nil
@@ -435,19 +472,21 @@ event.OnClientEvent:Connect(function(message, open)
 	end
 	refresh()
 	task.delay(4, function()
-		if revision == token then
+		if gui.Parent and revision == token then
 			notice = nil
 			refresh()
 		end
 	end)
 end)
 local pending = false
-event.AttributeChanged:Connect(function()
+listen(event.AttributeChanged, function()
 	if panel.Visible and not pending then
 		pending = true
 		task.defer(function()
 			pending = false
-			refresh()
+			if gui.Parent then
+				refresh()
+			end
 		end)
 	end
 end)

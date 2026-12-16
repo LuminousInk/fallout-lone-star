@@ -224,7 +224,10 @@ ledger.start()
 local funds = attributes.caps
 send(a, "support")
 send(a, "support")
-assert(attributes.caps == funds - 15 and attributes.support == 0, "emergency support double spend")
+assert(
+	attributes.caps == funds - 15 and attributes.support == 0 and attributes.onWatch == 1,
+	"emergency support double spend"
+)
 local bot = { SetAttribute = noop }
 local unit = { hp = 3, distance = 78 }
 local kills = 0
@@ -236,7 +239,7 @@ assert(unit.hp == 1 and attributes.ammo == 2, "watch and support")
 ledger.watch({ [bot] = unit }, 1.1, down)
 assert(unit.hp == 1, "watch cooldown")
 ledger.watch({ [bot] = unit }, 10, down)
-assert(kills == 1 and unit.hp == 0, "watch resolution")
+assert(kills == 1 and unit.hp == 0 and attributes.stops == 1, "watch resolution")
 state.remaining = 0
 send(a, "propose", 6)
 assert(attributes.ballot == 0, "premature ballot")
@@ -262,8 +265,29 @@ send(c, "vote", 1)
 assert(attributes.votes == 2, "wrong ballot accepted")
 send(c, "vote", 6)
 assert(attributes.allies == 6 and attributes.ballot == 0 and attributes.votes == 0, "failed majority")
+state.wave, state.remaining, state.hull = 4, 2, 84
+ledger.start()
+ledger.sync()
+assert(attributes.stops == 0 and attributes.onWatch == 0 and attributes.repair == 0, "previous watch carried over")
+local raw = 25
+local hit = ledger.breach(raw)
+state.hull -= hit
+ledger.sync()
+assert(attributes.savedHull == raw - hit and hit < raw and attributes.injured == 1, "missing protection or injury")
+advance(74)
+assert(attributes.recovery == 1 and attributes.injured == 1, "early recovery")
+advance()
+assert(attributes.recovery == 0 and attributes.injured == 0, "resident did not recover")
+state.remaining = 0
+local before = state.hull
+ledger.won()
+ledger.sync()
+assert(attributes.repair == state.hull - before and attributes.repair > 0, "incorrect watch repairs")
+ledger.restored()
+ledger.sync()
+assert(attributes.repair == 0 and attributes.savedHull == 0, "stale report after restore")
 players.PlayerRemoving.fire(d)
 assert(attributes.needed == 2, "departure threshold")
 event.Destroying.fire()
 assert(not players.PlayerRemoving.fire, "leaked departure handler")
-print("Commerce passed: pump attendance, desk validation, caravan payment and majority vote")
+print("Commerce passed: pump attendance, desk validation, caravan payment, majority vote and siege reports")

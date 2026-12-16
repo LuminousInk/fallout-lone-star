@@ -100,6 +100,12 @@ return function(root, g, slots, state, prompt, update, roads)
 			pump.ObjectText = if away > 0 then "Defense  /  " .. away .. " away" else "Defense"
 		end
 	end
+	local support, wounds, nextWatch = 0, 0, 0
+	local stops, savedHull, repaired, arrivals = 0, 0, 0, 0
+	local function resetReport()
+		support, wounds, nextWatch = 0, 0, 0
+		stops, savedHull, repaired, arrivals = 0, 0, 0, 0
+	end
 	local fleet = -1
 	local lastPricing
 	function api.sync()
@@ -112,6 +118,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("outputBonus", math.round(100 * bonus.production) - 100)
 		set("speedBonus", math.round(100 * bonus.speed) - 100)
 		set("saleBonus", math.round(100 * bonus.price) - 100)
+		set("escort", bonus.escort)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
 		set("shiftTime", math.ceil(12 / bonus.production))
 		set("active", state.remaining)
@@ -140,7 +147,15 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 		end
 		set("market", mask)
-		team(town)
+		if state.remaining == 0 then
+			support = 0
+		end
+		set("onWatch", support)
+		set("stops", stops)
+		set("savedHull", savedHull)
+		set("repair", repaired)
+		set("arrivals", arrivals)
+		team(town, support > 0)
 		display(town.truck, town.freight)
 		if fleet ~= town.engine then
 			fleet = town.engine
@@ -174,6 +189,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 	function api.restored()
+		resetReport()
 		clearBallot()
 		tally()
 		-- Physical jobs already finished in this server cannot be collected twice.
@@ -185,20 +201,39 @@ return function(root, g, slots, state, prompt, update, roads)
 		pump = key
 		refreshPump()
 	end
-	local support, wounds, nextWatch = 0, 0, 0
+
 	function api.start()
-		support, wounds, nextWatch = town.support, 0, 0
+		resetReport()
+		support = town.support
 		town.support = 0
 	end
 	function api.won()
 		support = 0
+		local before, population = state.hull, town.population
 		E.victory(town, state)
+		repaired, arrivals = state.hull - before, town.population - population
+		if stops + savedHull + repaired + arrivals > 0 then
+			event:FireAllClients(
+				string.format(
+					"Watch stopped %d  /  %d hull saved  /  +%d repair  /  +%d residents",
+					stops,
+					savedHull,
+					repaired,
+					arrivals
+				)
+			)
+		end
 	end
 	function api.breach(raw)
 		local hit = E.damage(town, raw)
+		savedHull += raw - hit
 		wounds += 1
 		if wounds % 2 == 0 or hit >= 20 then
+			local injured = town.injured
 			E.breach(town, math.ceil(wounds / 2))
+			if town.injured > injured then
+				event:FireAllClients("Resident injured  /  75s or treat at desk")
+			end
 		end
 		return hit
 	end
@@ -237,6 +272,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		local unit = enemies[target]
 		unit.hp = math.max(0, unit.hp - 1 - town.turret - support)
 		if unit.hp == 0 then
+			stops += 1
+			set("stops", stops)
 			defeated(target)
 		else
 			target:SetAttribute("Vitality", unit.hp)
@@ -351,8 +388,17 @@ return function(root, g, slots, state, prompt, update, roads)
 			local before = town.allies
 			tally()
 			if town.eta > 0 or town.shift > 0 or town.recovery > 0 or town.allies ~= before then
+				local returning = town.recovery == 1
+				local goods, ammo = town.goods, town.ammo
 				local paid = E.step(town)
 				api.sync()
+				if returning then
+					event:FireAllClients("Residents recovered  /  Assign at desk")
+				elseif town.goods > goods then
+					event:FireAllClients(
+						string.format("Workshop  /  +%d goods  /  +%d ammo", town.goods - goods, town.ammo - ammo)
+					)
+				end
 				if paid then
 					event:FireAllClients("Caravan home  /  +" .. paid .. " caps")
 				end

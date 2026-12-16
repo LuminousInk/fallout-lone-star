@@ -39,7 +39,8 @@ populate({
 	housing = 12,
 	water = 12,
 	allies = 4527,
-})
+	turret = 1,
+}, true)
 local gates = load("return " .. assert(modules.Loop.Source:match("local gates = (.-)\n"), "missing build gates"))()
 for _, gate in gates do
 	ground.put(extras, "Fence", gate[1], gate[2], gate[3], 1, "solid")

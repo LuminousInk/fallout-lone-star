@@ -109,11 +109,27 @@ local update = install(root, { put = put })
 local town =
 	{ population = 12, injured = 0, militia = 4, workers = 4, drivers = 4, housing = 12, water = 12, allies = 4527 }
 update(town)
-assert(changes == 24, "full camp count")
+assert(changes == 28, "full camp count")
 update(town)
-assert(changes == 24, "repeated update rebuilt posts")
+assert(changes == 28, "repeated update rebuilt posts")
 
 local camp = root.Workforce
+town.turret = 1
+update(town, true)
+assert(#camp:GetChildren() == 30, "full camp missing both guards")
+town.eta = 60
+update(town, true)
+assert(camp:FindFirstChild("Gate sentry") and camp:FindFirstChild("Relief"), "missing hired or purchased guard")
+assert(
+	not camp:FindFirstChild("Driver") and camp:FindFirstChild("Wattz watch"),
+	"driver doubled or pact patrol missing"
+)
+town.turret, town.eta = 0, 0
+update(town, false)
+assert(
+	not camp:FindFirstChild("Gate sentry") and not camp:FindFirstChild("Relief") and camp:FindFirstChild("Driver"),
+	"deployment cleanup"
+)
 local function count(name)
 	local n = 0
 	for _, slot in camp:GetChildren() do
@@ -129,7 +145,7 @@ for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do
 	assert(pacts.valid(code), "test coalition unavailable")
 	town.allies = code
 	update(town)
-	assert(#camp:GetChildren() == 22 + pacts.effects(code).robots, "wrong allied delivery count")
+	assert(#camp:GetChildren() == 26 + pacts.effects(code).robots, "wrong allied delivery count")
 end
 town.allies = 4
 update(town)
@@ -137,7 +153,7 @@ local wattz = camp.Wattz
 local before = changes
 town.allies = 47
 update(town)
-assert(changes == before + 1 and wattz == camp.Wattz and camp.Sinkhole.Drum, "water buyout replaced existing prop")
+assert(changes == before + 2 and wattz == camp.Wattz and camp.Sinkhole.Drum, "water buyout replaced existing prop")
 town.population, town.injured = 3, 1
 town.workers, town.drivers, town.militia = 1, 1, 1
 town.robots, town.allies, town.housing, town.water = 0, 0, 3, 3

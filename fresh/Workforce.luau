@@ -39,6 +39,19 @@ local supplies = {
 }
 local deliveries = { { -54, 73, 90 }, { -62, 73, 92 }, { -62, 81, 14 }, { -55, 80, 0 } }
 
+-- Keep the loading lane and player approaches clear, even at four pacts.
+local watch = { { -70, 87, 57 }, { -38, 105, 29 }, { -58, 117, -35 }, { -26, 99, -21 } }
+local livery = {
+	rgb(149, 59, 42),
+	rgb(85, 104, 76),
+	rgb(185, 165, 129),
+	rgb(94, 135, 145),
+	rgb(93, 85, 79),
+	rgb(182, 123, 42),
+	rgb(111, 91, 131),
+}
+local turretPost, reliefPost = { -18, 99, 0 }, { -74, 81, 85 }
+
 local function tag(model, text, height)
 	local board = Instance.new("BillboardGui")
 	board.Size = UDim2.fromOffset(114, 20)
@@ -53,7 +66,7 @@ local function tag(model, text, height)
 	label.TextSize = 13
 	label.Text = text
 	label.Parent = board
-	board.Parent = model:FindFirstChildWhichIsA("BasePart")
+	board.Parent = model:FindFirstChild("UpperTorso") or model:FindFirstChildWhichIsA("BasePart")
 end
 
 return function(root, g)
@@ -62,7 +75,7 @@ return function(root, g)
 	camp.Parent = root
 	local active = {}
 	-- Each post owns its contents, including any separate Ground.put footing.
-	local function set(post, name, key, scale, mode, color)
+	local function set(post, name, key, scale, mode, color, caption)
 		local old = active[post]
 		if old then
 			if old.Name == name then
@@ -81,18 +94,22 @@ return function(root, g)
 			for _, limb in { "UpperTorso", "LeftUpperArm", "RightUpperArm" } do
 				model[limb].Color = color
 			end
-		elseif not mode then
-			tag(model, name, size.Y * 0.5 + 1)
+		end
+		if caption or not mode then
+			tag(model, caption or name, size.Y * 0.5 + 1)
 		end
 		slot.Parent = camp
 		active[post] = slot
 	end
 
-	return function(town)
+	return function(town, relief)
 		local available = math.max(0, town.population - town.injured)
 		for _, role in roles do
 			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
 			available -= count
+			if role.field == "drivers" and (town.eta or 0) > 0 then
+				count = 0
+			end
 			for i, post in role.posts do
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
 			end
@@ -107,14 +124,19 @@ return function(root, g)
 		for i, post in robots do
 			set(post, i <= robotCount and "Sentry" or nil, "Sentry", 1, "upright")
 		end
+		set(turretPost, town.turret == 1 and "Gate sentry" or nil, "Sentry", 0.93, "upright", nil, "Gate sentry")
+		set(reliefPost, relief and "Relief" or nil, "Sentry", 0.93, "upright", nil, "Contract watch")
 		-- Appending a pact must leave earlier deliveries in place.
 		local pacts = tostring(town.allies)
 		for i = 1, #deliveries do
-			local supply = supplies[tonumber(pacts:sub(i, i))]
+			local index = tonumber(pacts:sub(i, i))
+			local supply = supplies[index]
 			if supply then
 				set(deliveries[i], table.unpack(supply))
+				set(watch[i], supply[1] .. " watch", "Scrapper", 0.94, "upright", livery[index], supply[1])
 			else
 				set(deliveries[i], nil)
+				set(watch[i], nil)
 			end
 		end
 	end
