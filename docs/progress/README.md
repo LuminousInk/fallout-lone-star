@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:19 AM Pacific - South approach
+
+Studio solo on `f82e5fd`. The stock buggy crossed the rails, looped through the field southeast of the gate and followed the route module back through the container gap. Scripted steering reached south parking at X −17, Z 167.
+
+![Buggy back inside Strawn at south parking](20261216-0619-arrival.jpg)
+
+The driver stepped out with X at X −22, Z 168. The cab controls cleared.
+
+![Driver on the shoulder beside the south siding](20261216-0619-foot.jpg)
+
 ## December 16, 2026 - 6:17 AM Pacific - Strawn passenger exits
 
 Studio solo on `f82e5fd`. The exit button appears below the compass while seated. Terrain rays measured the four tire bottoms from 0.002 studs below to 0.007 studs above the surface at this spot.
