@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 9:59 AM Pacific - Perdido pickup return
+
+Solo Studio on `6a35bf7`. Restored a loaded second pickup and staged it 96 studs south of its bay. The player stood on the return spot through the 60-second countdown. The truck stayed at E 3986 N -923 while the map asked the crew to clear the bay. Moving 16 studs aside let the truck return to E 3986 N -827. The GPS followed, the bay warning switched off, and four visible crates and the 14-Cap quote survived. No sale was made. The test opened the map panel directly.
+
+| GPS after return | Cargo still secured |
+|---|---|
+| ![Perdido pickup location](20261216-0959-return-map.jpg) | ![Loaded pickup at the refinery](20261216-0959-freight.jpg) |
+
 ## December 16, 2026 - 9:44 AM Pacific - Perdido reserve
 
 Solo Studio on `655d602`. A local checkpoint had the Governor installed and output routed to No. 6. The nine-stud [George model](../NPC-SOURCES.md) stood beside the tank operator and turned to wave when the player approached. Moving the camera from 18 to 158 studs removed the animated copy. Moving back loaded a fresh one. The steel reserve and storefront face the approach.
