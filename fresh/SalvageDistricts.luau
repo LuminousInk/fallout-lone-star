@@ -1,7 +1,7 @@
 -- Surveyed offsets from district origins, never new terrain pads. The caller
 -- owns slope, streaming, rail and road checks. Keep call order independent of
 -- which nearby meshes have loaded, including when a large prop is rejected.
-return function(place, slots)
+return function(place, slots, infill)
 	local function group(index, x, z, props)
 		local site = slots[index]
 		for _, p in props do
@@ -239,4 +239,55 @@ return function(place, slots)
 		{ "BenchSeat", 6, -3, -163 },
 		{ "Barrels", -13, -12, 31 },
 	})
+	if not infill then
+		return
+	end
+	-- Work areas follow the district's industry. Offset the far side of
+	-- each scene so the open edge still faces the arrival road.
+	local function annex(id, x, z, angle, items)
+		local c, s = math.cos(math.rad(angle)), math.sin(math.rad(angle))
+		for _, p in items do
+			infill(p[1], slots[id].x + x + c * p[2] + s * p[3], slots[id].z + z - s * p[2] + c * p[3], angle + p[4])
+		end
+	end
+	local depot = {
+		{ "Trailer", 0, 0, 90 },
+		{ "Flatbed", 36, 8, 32 },
+		{ "Crates", -12, 16, 8 },
+		{ "Crates", -2, 14, -7 },
+		{ "Barrels", 17, 17, 31 },
+		{ "Lamp", -26, 9, 64 },
+		{ "Fence", -31, -6, 86 },
+	}
+	local repair = {
+		{ "Jeep", 0, 0, 16 },
+		{ "Workbench", 15, -3, 92 },
+		{ "Generator", 16, 13, 8 },
+		{ "Tires", -12, 7, 24 },
+		{ "Toolbox", -9, -8, -17 },
+		{ "Locker", 12, -13, 80 },
+		{ "Lamp", -14, -13, 6 },
+	}
+	local shelter = {
+		{ "BenchSeat", -9, 0, 8 },
+		{ "BenchSeat", 5, 2, -13 },
+		{ "Table", -8, 10, 3 },
+		{ "Chair", -1, 14, -71 },
+		{ "Lamp", 15, 7, 27 },
+		{ "Fence", -9, -8, 2 },
+		{ "Fence", 6, -9, 7 },
+		{ "Locker", -21, 4, 98 },
+	}
+	annex(1, -207, 125, 43, repair)
+	annex(2, 242, 171, -61, shelter)
+	annex(3, -283, -255, -19, depot)
+	annex(3, 306, 229, 124, repair)
+	annex(4, -229, -365, 5, depot)
+	annex(4, -288, 186, 81, repair)
+	annex(5, 306, 103, 131, depot)
+	annex(6, -279, -137, 37, repair)
+	annex(7, -233, -155, 51, shelter)
+	annex(8, 208, 172, -73, repair)
+	annex(9, 182, 119, 126, depot)
+	annex(9, -197, 102, 28, shelter)
 end

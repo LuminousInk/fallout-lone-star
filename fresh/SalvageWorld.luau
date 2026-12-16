@@ -209,14 +209,18 @@ return function(root, ground, slots, cfg, rail, blocked)
 		accepted += 1
 		return true
 	end
+	local pending = {}
+	local function queue(name, x, z, yaw)
+		table.insert(pending, { name, x, z, yaw })
+	end
 	routes(function(name, x, z, yaw)
 		local ok = add(name, x, z, yaw)
 		if ok and (solid[name] or name == "Billboard") then
 			table.insert(roadside, { name = name, x = x, z = z, yaw = yaw })
 		end
 		return ok
-	end, slots)
-	districts(add, slots)
+	end, slots, queue)
+	districts(add, slots, queue)
 	-- Small clusters at the load doors, axle and service aisle. Leave
 	-- crew camps and road clearance alone. Never displace a main prop.
 	for _, v in roadside do
@@ -252,6 +256,9 @@ return function(root, ground, slots, cfg, rail, blocked)
 		elseif n % 3 ~= 1 then
 			loose("Toolbox", 6, -2, 36)
 		end
+	end
+	for _, p in pending do
+		add(p[1], p[2], p[3], p[4], true)
 	end
 	folder:SetAttribute("Surveyed", accepted)
 	local params = OverlapParams.new()

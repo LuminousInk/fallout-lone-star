@@ -26,3 +26,15 @@ The original smooth terrain, crew routes and nine save slots stay in place. Revi
 Use authorized Creator Store originals from the source table above. Put the original RBXM files under `.private/fallout16/` named by numeric ID, including `694956988.rbxm`. The importer expects the Studio export wrapper around each root. Run `lune run scripts/road-stock` before `scripts/fresh-candidate.ps1`. The resulting `kit/RoadStock.rbxm` is mapped under ServerStorage. It stays out of Git. With no kit, the additional scenery is disabled.
 
 [Roadside scenes](../../fresh/SalvageRoutes.luau) and [district scenes](../../fresh/SalvageDistricts.luau) register once per server. [SalvageWorld](../../fresh/SalvageWorld.luau) reserves footprints against procedural clutter, checks the nearby road and rail alignment and places models after terrain streams. Unstable or obstructed positions are skipped. Only larger vehicle shells receive solid collision bodies.
+
+## Additional model review
+
+| Catalog preview | Local parts | World use |
+|---|---:|---|
+| [Steam train](jpg/10215182604.jpg) | 6,397 | Selected engine and coach parts |
+| [Train props](jpg/8594018469.jpg) | 19 | Reference only |
+| [Transport plane](jpg/8634056928.jpg) | 73 | Reference only |
+| [Brick buildings](jpg/12015661880.jpg) | 106 | Reference only |
+| [Frank Horrigan](jpg/118901277308879.jpg) | 21 | Reference only |
+
+The second placement pass proposes 136 roadside props and 87 district props. It gives existing scenes first choice of space. Terrain and collision checks can reduce the final count.

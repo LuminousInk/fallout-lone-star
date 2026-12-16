@@ -53,14 +53,57 @@ local fuel = {
 	{ "Fence", 42, 53, 21 },
 }
 
-return function(place, slots)
+-- Second-pass scenes fill long gaps without moving any surveyed anchors.
+local laybys = {
+	{
+		{ "Jeep", -16, 39, 18 },
+		{ "BenchSeat", 1, 46, 87 },
+		{ "Lamp", 8, 53, -57 },
+		{ "Fence", -3, 59, 8 },
+		{ "Table", 18, 46, 4 },
+		{ "Chair", 21, 52, -32 },
+	},
+	{
+		{ "Flatbed", 0, 46, -13 },
+		{ "Generator", 15, 61, 24 },
+		{ "Barrels", 5, 68, -7 },
+		{ "Barrels", -2, 66, 35 },
+		{ "Workbench", -14, 62, 83 },
+		{ "Toolbox", -21, 58, 11 },
+	},
+	{ { "Trailer", 12, 57, 69 }, { "Crates", -12, 48, 26 }, { "Crates", -20, 51, -6 }, { "Tires", 14, 38, 32 }, {
+		"Fence",
+		33,
+		57,
+		81,
+	} },
+	{
+		{ "Jeep", 20, 56, 127 },
+		{ "Jeep", -15, 44, -24 },
+		{ "Tires", 7, 46, 22 },
+		{ "Barrels", -6, 65, 11 },
+		{ "Fence", -21, 71, -12 },
+		{ "Fence", -34, 68, -12 },
+	},
+}
+return function(place, slots, infill)
 	-- Surveyed straight runs in Plan, avoiding the bends, rail crossings,
 	-- marked stops and the playable approach to each compound.
 	local function stretch(a, b, scenes)
 		local dx, dz = b.x - a.x, b.z - a.z
 		local length = math.sqrt(dx * dx + dz * dz)
 		dx, dz = dx / length, dz / length
-		for _, scene in scenes do
+		for i, scene in scenes do
+			local previous = scenes[i - 1]
+			if infill and previous and scene[1] - previous[1] >= 370 then
+				local d = (scene[1] + previous[1]) / 2
+				local side = -previous[2]
+				local yaw = math.deg(math.atan2(-dx * side, -dz * side))
+				for _, item in laybys[1 + math.floor(math.abs(a.x + d * dx + 3 * (a.z + d * dz))) % #laybys] do
+					local u, v = d + side * item[2], side * item[3]
+					infill(item[1], a.x + dx * u - dz * v, a.z + dz * u + dx * v, yaw + item[4])
+				end
+			end
 			local x, z = a.x + dx * scene[1], a.z + dz * scene[1]
 			local side = scene[2]
 			local yaw = math.deg(math.atan2(-dx * side, -dz * side))
@@ -73,11 +116,15 @@ return function(place, slots)
 
 	-- San Saba mail road, the stranded flight line and the mine haul.
 	stretch({ x = -517, z = 0 }, slots[2], {
-		{ 373, -1, tow }, { 1230, 1, spill }, { 2140, -1, tireShop }, { 2705, 1, queue },
+		{ 373, -1, tow },
+		{ 1230, 1, spill },
+		{ 2140, -1, tireShop },
+		{ 2705, 1, queue },
 	})
 	stretch(slots[2], { x = -3429, z = -171 }, { { 680, 1, fuel }, { 1200, -1, tow } })
 	stretch({ x = -3429, z = -171 }, { x = -4050, z = 1480 }, {
-		{ 946, -1, jackknife }, { 1442, 1, queue },
+		{ 946, -1, jackknife },
+		{ 1442, 1, queue },
 	})
 	stretch(slots[2], slots[9], { { 757, 1, queue }, { 1260, -1, tow }, { 2070, 1, fuel }, { 2530, -1, spill } })
 	stretch(slots[9], { x = -3223, z = -4336 }, { { 1040, -1, jackknife }, { 1490, 1, tow } })
@@ -99,11 +146,19 @@ return function(place, slots)
 
 	-- The two southern evacuation routes converge outside the crater.
 	stretch(slots[8], slots[7], {
-		{ 745, 1, tow }, { 1630, -1, spill }, { 2498, 1, jackknife }, { 3150, -1, queue },
+		{ 745, 1, tow },
+		{ 1630, -1, spill },
+		{ 2498, 1, jackknife },
+		{ 3150, -1, queue },
 	})
 	stretch({ x = -4190, z = 3560 }, slots[7], {
-		{ 535, -1, fuel }, { 1170, 1, tow }, { 1930, 1, queue }, { 2540, -1, jackknife },
-		{ 3525, 1, tireShop }, { 3890, -1, spill }, { 4420, 1, queue },
+		{ 535, -1, fuel },
+		{ 1170, 1, tow },
+		{ 1930, 1, queue },
+		{ 2540, -1, jackknife },
+		{ 3525, 1, tireShop },
+		{ 3890, -1, spill },
+		{ 4420, 1, queue },
 	})
 
 	-- Each long hull fits the tile under its centre. Leave both lines free.
