@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 10:29 AM Pacific - Strawn workshop
+
+Solo Studio on `dc4d53f`. Andre faced the approaching player. The site prompt cycled from SW to East while he was visible. At a camera distance of 125 studs the original worker returned. On approach Andre replaced him again. The first trip back from the markets showed the fallback for an extended period. The cause was not captured.
+
+| Foot placement by the workshop | Facing a visitor from the other side |
+|---|---|
+| ![Andre at the workshop](20261216-1027-workshop.jpg) | ![Andre beside the crew](20261216-1029-andre.jpg) |
+
+Candidate `d841e91` enables the same model outside Studio and retries failed loads after 3, 9, 27 and then 60 seconds. Live device permissions and performance remain unverified.
+
 ## December 16, 2026 - 10:23 AM Pacific - Four working counters
 
 In solo Studio on `dc4d53f`, all four merchants loaded behind low salvage counters. A Wattz apartment used to appear over the shop after the counter spawned. The lot is now open and the placement check accounts for buildings still waiting to load. At Dead Letter, a utility pole moved out of the road view. At Last Exit, a scripted prompt hold spent 4 of 30 Caps, gave 6 ammo and left one pack for sale. Positions were staged in an isolated save.
