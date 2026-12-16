@@ -58,8 +58,10 @@ local function glance(view, dt)
 	local rest = view.last * view.offset * view.rest
 	if target then
 		local delta = rest:PointToObjectSpace(target.CFrame.Position)
-		if delta.Z > -3 and delta.Magnitude < 48 then
-			desired = math.clamp(math.atan2(delta.X, delta.Z), -0.8, 0.8)
+		-- The imported Head's LookVector faces local -Z. A positive
+		-- yaw turns the passenger left, toward negative local X.
+		if delta.Z < 3 and delta.Magnitude < 48 then
+			desired = math.clamp(math.atan2(-delta.X, -delta.Z), -0.8, 0.8)
 		end
 	end
 	if desired ~= view.angle then

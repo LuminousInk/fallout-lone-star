@@ -1391,7 +1391,7 @@ row(2, function()
 	return if get("freight") == 0 then "Freight   /   " .. products[cargo] else manifest()
 end, function()
 	if get("freight") == 0 then
-		return "Send a driver or load a pickup within 44 studs of E -237 N 40."
+		return "Send a driver from the desk or a parked pickup at E -237 N 40. Load here for manual delivery."
 	end
 	local eta, trip = get("eta"), get("trip")
 	local leg = if eta * 2 > trip
@@ -1399,9 +1399,11 @@ end, function()
 		else string.format("Returning / Paid at Strawn in %ds", eta)
 	local point, seconds = event:GetAttribute("escortPoint"), get("escortSeconds")
 	if point and seconds > 0 and seconds <= eta then
+		local reward = event:GetAttribute("escortReward")
+		local bonus = if reward == 0 then "Spend Caps to earn bonuses" elseif reward == 1 then "+1 Cap shared" else "+2 Caps shared"
 		return leg .. string.format(
-			"\nEscort [M] / E %d N %d in %ds / +2 Caps shared if anyone is within 100 studs on foot or riding.",
-			math.round(point.X), math.round(-point.Z), seconds
+			"\nEscort [M] / E %d N %d in %ds / %s / Meet within 100 studs on foot or riding.",
+			math.round(point.X), math.round(-point.Z), seconds, bonus
 		)
 	end
 	return leg

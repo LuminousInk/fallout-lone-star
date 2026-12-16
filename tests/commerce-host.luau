@@ -625,7 +625,30 @@ request(partner, "dispatch", 1, attrs.freightRevision)
 verify(converted)
 
 reload(stock)
-request(follower, "dispatch", 1, attrs.freightRevision)
+do
+	local char = follower.Character
+	local previous, car, zone = char.FindFirstChildOfClass, follower.car, follower.zone
+	follower.car, follower.zone = nil, nil
+	char.FindFirstChildOfClass = function()
+		return { Health = 100, Sit = true, SeatPart = {} }
+	end
+	advance(1)
+	request(follower, "dispatch", 1, attrs.freightRevision)
+	assert(attrs.goods == 1 and attrs.freight == 0, "unverified driver dispatched")
+	follower.car, follower.zone = 1, 2
+	advance(1)
+	request(follower, "dispatch", 1, attrs.freightRevision)
+	assert(attrs.goods == 1 and attrs.freight == 0, "remote pickup dispatched")
+	follower.zone = 0
+	advance(1)
+	request(follower, "dispatch", 1, attrs.freightRevision - 1)
+	assert(attrs.goods == 1 and attrs.freight == 0, "parked driver used stale quote")
+	advance(1)
+	request(follower, "dispatch", 1, attrs.freightRevision)
+	assert(attrs.truck == 0 and attrs.eta > 0, "parked escort did not send caravan")
+	char.FindFirstChildOfClass = previous
+	follower.car, follower.zone = car, zone
+end
 request(partner, "munitions")
 local price = attrs.payout
 assert(attrs.ammo == 3 and attrs.goods == 0 and attrs.eta > 0 and price > 0, "dispatched good converted")
@@ -654,6 +677,7 @@ do
 	end
 	local initialPivot, second = follower.Character.GetPivot, partner.Character.GetPivot
 	local farPoint = attrs.escortPoint
+	assert(attrs.escortReward == 2, "missing normal escort quote")
 	assert(farPoint and attrs.escortSeconds > 1 and attrs.eta - attrs.escortSeconds < attrs.trip / 2, "first return deadline")
 	advance(attrs.escortSeconds - 1)
 	move(follower, farPoint, 100)
@@ -685,6 +709,35 @@ do
 	assert(attrs.caps == 2 and not attrs.escortPoint, "missed or dead escort paid")
 	partner.Character.FindFirstChildOfClass = healthy
 	follower.Character.GetPivot, partner.Character.GetPivot = initialPivot, second
+	-- A partially full wallet must not turn escort bonuses into a hidden
+	-- deduction from the shipment receipt, even after a mid-trip reload.
+	local town, round = e.new(), Round.new()
+	local codec = e.codec(town, Round)
+	codec.restore(round, assert(codec.load(stock)))
+	town.caps = 999999 - price - 1
+	reload(codec.save(round))
+	local receipts, previous = {}, event.FireAllClients
+	event.FireAllClients = function(_, message)
+		table.insert(receipts, message)
+	end
+	request(follower, "dispatch", 1, attrs.freightRevision)
+	assert(attrs.escortReward == 1 and attrs.payout == price, "partial bonus quote")
+	assert(table.find(receipts, "Caravan dispatched / M for escort GPS / Room for 1 bonus Cap"), "misleading dispatch offer")
+	move(follower, attrs.escortPoint, 0)
+	advance(attrs.escortSeconds)
+	assert(attrs.caps == 999999 - price and attrs.escortReward == 0, "escort consumed shipment capacity")
+	follower.Character.GetPivot = initialPivot
+	save.use(follower)
+	reload(follower.code)
+	assert(attrs.escortReward == 0, "restore offered unavailable bonus")
+	move(follower, attrs.escortPoint, 0)
+	advance(attrs.escortSeconds)
+	assert(attrs.caps == 999999 - price and attrs.escortReward == nil, "second meeting exceeded capacity")
+	follower.Character.GetPivot = initialPivot
+	advance(attrs.eta)
+	event.FireAllClients = previous
+	assert(attrs.caps == 999999 and table.find(receipts, "Caravan home  /  +" .. price .. " caps"), "short base pay")
+	assert(table.find(receipts, "Caravan escort / +1 Cap") and not table.find(receipts, "Caravan escort / +0 Caps"), "bonus notices")
 	print("PASS escort passes, co-op cap, range, health, restore and original contract")
 end
 

@@ -404,7 +404,9 @@ local function refreshEscort(ledger)
 			local pos = xy(point.X, point.Z)
 			escort.Position = UDim2.fromOffset(pos.X, pos.Y)
 		end
-		escortPin.quote = string.format("Within 100 studs in %ds / +2 Caps", seconds)
+		local reward = ledger:GetAttribute("escortReward")
+		local bonus = if reward == 0 then "Caps full" elseif reward == 1 then "+1 Cap" else "+2 Caps"
+		escortPin.quote = string.format("Within 100 studs in %ds / %s", seconds, bonus)
 		escortRoute.Text = "Gold diamond / Escort GPS / " .. escortPin.quote
 	end
 end

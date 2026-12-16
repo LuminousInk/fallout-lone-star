@@ -117,6 +117,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("loadedDriver", driver)
 		set("recallSeconds", remaining)
 	end
+	-- Protect the full manifest payment before paying either optional escort.
+	local function escortReward()
+		return math.clamp(999999 - town.caps - town.payout, 0, 2)
+	end
 	local function position()
 		if lastTruck ~= town.truck or lastBuyer ~= town.freight then
 			lastTruck, lastBuyer = town.truck, town.freight
@@ -126,12 +130,14 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 		local pass = nextPass()
 		set("caravan", if town.eta > 0 then pointAt(town.eta) else nil)
+		set("escortReward", if pass then escortReward() else nil)
 		set("escortPoint", if pass then pointAt(pass) else nil)
 		set("escortSeconds", if pass then town.eta - pass else nil)
 	end
 	local function payEscort()
+		local paid = escortReward()
 		local point = pointAt(town.eta)
-		if not point then
+		if paid == 0 or not point then
 			return
 		end
 		for _, player in Players:GetPlayers() do
@@ -140,9 +146,8 @@ return function(root, g, slots, state, prompt, update, roads)
 			if human and human.Health > 0 then
 				local p = character:GetPivot().Position
 				if (p.X - point.X) ^ 2 + (p.Z - point.Z) ^ 2 <= 100 ^ 2 then
-					local paid = math.min(2, 999999 - town.caps)
 					town.caps += paid
-					event:FireAllClients("Caravan escort / +" .. paid .. " Caps")
+					event:FireAllClients(if paid == 1 then "Caravan escort / +1 Cap" else "Caravan escort / +2 Caps")
 					return
 				end
 			end
@@ -1133,10 +1138,21 @@ return function(root, g, slots, state, prompt, update, roads)
 			tell("Shipment changed / Check the loaded pickup")
 			return
 		end
+		-- A solo escort may send a staffed caravan from the parked cab.
+		-- Freight.near checks the actual driver, stopped pickup and bay.
+		local fromBay = action == "dispatch" and h.SeatPart ~= nil
+		if fromBay then
+			local car, zone = Freight.near(player, root, slots)
+			if not car or zone ~= 0 then
+				tell("Park the pickup at Strawn loading to dispatch")
+				return
+			end
+		end
 		local driver = action == "load" or settle
 		local coverPost = if action == "coverShift" then stations[E.line(town)] else nil
 		if
 			not driver
+			and not fromBay
 			and action ~= "vote"
 			and (
 				h.SeatPart
@@ -1312,7 +1328,14 @@ return function(root, g, slots, state, prompt, update, roads)
 				msg = "Support deployed"
 			end
 			if ok and action == "dispatch" and nextPass() then
-				event:FireAllClients("Caravan dispatched / M for escort GPS / +2 Caps per meeting")
+				local room = 999999 - town.caps - town.payout
+				if room >= 4 then
+					event:FireAllClients("Caravan dispatched / M for escort GPS / +2 Caps per meeting")
+				elseif room > 0 then
+					event:FireAllClients("Caravan dispatched / M for escort GPS / Room for " .. room .. (if room == 1 then " bonus Cap" else " bonus Caps"))
+				else
+					event:FireAllClients("Caravan dispatched / Spend Caps to make room for escort bonuses")
+				end
 			elseif ok and action == "buyCare" then
 				local patientName = event:GetAttribute("crewPatient")
 				local post = ({ "Workshop", "Militia", "Drivers" })[index] or "Unassigned"

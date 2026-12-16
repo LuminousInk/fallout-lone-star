@@ -93,11 +93,24 @@ local rest = passenger.CFrame
 player.Character = rb.Instance.new("Model")
 local target = rb.Instance.new("Part")
 target.Name = "Head"
-target.CFrame = rest * F.new(16, 0, 9)
+target.CFrame = rest * F.new(16, 0, -9)
 target.Parent = player.Character
 heartbeat.fire(0.1)
-assert(rest.LookVector:Dot(passenger.CFrame.LookVector) < 0.99, "passenger ignored escort")
+local function alignment()
+	local bearing = (target.CFrame.Position - rest.Position).Unit
+	return passenger.CFrame.LookVector:Dot(bearing) - rest.LookVector:Dot(bearing)
+end
+assert(alignment() > 0.1, "passenger turned away from front-right escort")
 assert(party.Marisol.Head.CFrame.LookVector:FuzzyEq((slope * head).LookVector, 0.001), "distracted driver")
+target.CFrame = rest * F.new(-9, 0, -12)
+heartbeat.fire(0.4)
+assert(alignment() > 0.1, "missed front-left escort")
+target.CFrame = rest * F.new(8, 0, 12)
+heartbeat.fire(0.4)
+assert(passenger.CFrame.LookVector:FuzzyEq(rest.LookVector, 0.001), "tracking through back of seat")
+target.CFrame = rest * F.new(16, 0, 0)
+heartbeat.fire(0.1)
+assert(alignment() > 0.1, "missed side window")
 player.Character = nil
 heartbeat.fire(0.2)
 assert(passenger.CFrame.LookVector:FuzzyEq(rest.LookVector, 0.001), "passenger never faced forward")
