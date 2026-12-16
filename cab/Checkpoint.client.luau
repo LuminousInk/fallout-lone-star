@@ -224,7 +224,8 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	revision += 1
 	-- A restore notifies the whole party, even scouts outside camp.
 	-- Release the modal and siege HUD without closing a newer save picker.
-	passive = message == "Camp restored" and not value and not editable and not offer and not backup
+	passive = (message == "Camp restored" or message == "Only the host can manage checkpoints")
+		and not value and not editable and not offer and not backup
 	if passive then
 		releaseSelection()
 		local current = revision

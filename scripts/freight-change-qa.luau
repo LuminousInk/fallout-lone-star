@@ -21,6 +21,7 @@ prompts.PromptHidden:Connect(function(key)
 	visible[key] = nil
 end)
 mailbox.OnClientEvent:Connect(function(message, code, editable, _, cloud)
+	if cloud and cloud.mode == "handoff" then return end
 	task.wait(0.1)
 	local field = gui:FindFirstChildWhichIsA("TextBox", true)
 	if cloud or not gui.Enabled or (code and (not field or not field.Visible or field.Text ~= code)) then

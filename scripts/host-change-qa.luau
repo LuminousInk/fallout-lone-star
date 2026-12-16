@@ -55,6 +55,7 @@ channel.OnClientEvent:Connect(function(name)
 	end
 	repeat task.wait(0.1) until not using
 	local limit = os.clock() + 8
+	local seen, holds = "missing", 0
 	repeat
 		task.wait(0.2)
 		for _, key in camp:GetDescendants() do
@@ -65,7 +66,9 @@ channel.OnClientEvent:Connect(function(name)
 				camera.CameraType = Enum.CameraType.Scriptable
 				camera.CFrame = CFrame.lookAt(point + Vector3.new(0, 5, 8), point)
 				camera.Focus = CFrame.new(point)
+				seen = "in range"
 				if not visible[key] then continue end
+				holds += 1
 				using = true
 				local fired = false
 				local connection = key.Triggered:Connect(function() fired = true end)
@@ -80,7 +83,12 @@ channel.OnClientEvent:Connect(function(name)
 			end
 		end
 	until os.clock() > limit
-	channel:FireServer("error", "No usable prompt for " .. name)
+	local shown = {}
+	for key in visible do
+		if key.Parent then table.insert(shown, key.ObjectText) end
+	end
+	channel:FireServer("error", string.format("No prompt %s / %s / holds %d / at %s / service %s / modal %s / visible %s",
+		name, seen, holds, tostring(player.Character:GetPivot().Position), tostring(prompts.Enabled), tostring(gui.Enabled), table.concat(shown, ", ")))
 end)
 repeat task.wait(0.2) until camp:GetAttribute("Ready") and player.Character and player.Character.PrimaryPart
 channel:FireServer("ready")
@@ -122,7 +130,8 @@ local function use(p, name)
 		if key:IsA("ProximityPrompt") and (key.ActionText == name or key.ObjectText == name) and key.Enabled then
 			local point = key.Parent.Position
 			-- Stand outside the adjacent box's prompt radius.
-			local side = if name == "Save camp" then -1 else 1
+			-- Stand outside the west crate rather than inside its mesh.
+			local side = if name == "Coupler pins" then -3 elseif name == "Save camp" then -1 else 1
 			local body = p.Character.PrimaryPart
 			body.Anchored = true
 			p.Character:PivotTo(CFrame.lookAt(point + Vector3.new(side * 1.6, 1, 0), point))
