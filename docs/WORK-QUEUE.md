@@ -61,7 +61,9 @@ Work through the district table in the completion brief. For each site inspect t
 
 - [x] G1 Run governor handoff logic for two players, duplicate claims, late join and missing carrier. Confirm one award and persistent session state.
 - [x] G2a Test party scaling, repairs, loss recovery and maximum wave saves.
-- [ ] G2b Check player respawn during a wave.
-- [ ] G2c Check saved camp codes across old and new builds with exactly nine keys.
-- [ ] G3 Test reconnects, driver changes, map destinations, helper prompts and guide fallbacks. Keep separate Kit rig experiments out of the runtime until visually checked.
+- [x] G2b Check player respawn during a wave.
+- [x] G2c Check saved camp codes across old and new builds with exactly nine keys.
+- [x] G3a Test host departure, reconnect order, restore requests and driver swaps. Recheck passenger state before station transfer.
+- [x] G3b Exercise map directions for the eight active districts, five road stops and both governor stops in both directions. Rust Maw remains a planned marker.
+- [ ] G3c Exercise helper prompts, guide fallbacks, missing assets and streaming re-entry. Keep separate Kit rig experiments out of the runtime until visually checked.
 - [ ] QA later. Run the full 1/2/4 player matrix, travel and hardware profiling on isolated Studio copies once headless restrictions change. Keep private beta release separate. Leave class choice and story intro for later.

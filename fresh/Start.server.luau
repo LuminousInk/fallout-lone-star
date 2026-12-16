@@ -373,6 +373,7 @@ spawnPoint.Position = at(home, -19, 78) + V(0, 0.3, 0)
 spawnPoint.Transparency = 1
 spawnPoint.Duration = 0
 spawnPoint.Parent = root
+local dispatch = require(script.Parent.RailDispatch)
 local function travel(site, to)
 	local terminal = ground.put(
 		root,
@@ -391,19 +392,8 @@ local function travel(site, to)
 	ticket.HoldDuration = 0.45
 	ticket.Parent = post
 	ticket.Triggered:Connect(function(player)
-		local char = player.Character
-		if
-			not char
-			or char:FindFirstChildOfClass("Humanoid") and char:FindFirstChildOfClass("Humanoid").Sit
-			or (char:GetPivot().Position - from).Magnitude > 14
-		then
-			return
-		end
 		local arrival = (if to == home then at(home, -19, 78) else at(to, 0, 12)) + V(0, 4, 0)
-		player:RequestStreamAroundAsync(arrival, 5)
-		if player.Character == char then
-			char:PivotTo(CFrame.new(arrival))
-		end
+		dispatch(player, from, arrival)
 	end)
 end
 travel(home, oil)
@@ -434,6 +424,7 @@ end
 root:GetAttributeChangedSignal("GovernorStage"):Connect(syncObjective)
 syncObjective()
 root:SetAttribute("Ready", true)
+local crewSpawn = require(script.Parent.CrewSpawn)
 local joined = {}
 Players.PlayerRemoving:Connect(function(player)
 	joined[player] = nil
@@ -444,16 +435,8 @@ local function join(player)
 	end
 	joined[player] = true
 	joinLoop(player)
-	player.CharacterAdded:Connect(function(char)
-		char:WaitForChild("Humanoid").Died:Once(function()
-			task.wait(Players.RespawnTime)
-			if player.Parent then
-				player:LoadCharacterAsync()
-			end
-		end)
-	end)
-	if player.Parent then
-		player:LoadCharacterAsync()
+	if player.Parent == Players then
+		crewSpawn(player, Players)
 	end
 end
 Players.PlayerAdded:Connect(join)

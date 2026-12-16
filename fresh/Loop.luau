@@ -8,8 +8,6 @@ local rig = require(script.Parent.Runner)
 local V = Vector3.new
 return function(root, g, slots)
 	local state = Round.new()
-	local checkpoint = Round.save(state)
-	local host
 	local walls = {}
 	local gates = { { -15, 120, 90 }, { 122, -15, 0 }, { -122, 15, 0 }, { 15, 120, 90 } }
 	local function update()
@@ -80,7 +78,7 @@ return function(root, g, slots)
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
-	prompt(station, "Workshop", "Build fence · 3 scrap", function()
+	prompt(station, "Workshop", "Build fence Ãƒâ€šÃ‚Â· 3 scrap", function()
 		if Round.build(state) then
 			rebuild()
 			update()
@@ -103,6 +101,23 @@ return function(root, g, slots)
 		end
 	end
 	status()
+	local checkpointUI = Instance.new("RemoteEvent")
+	checkpointUI.Name = "DepotCheckpoint"
+	checkpointUI.Parent = game:GetService("ReplicatedStorage")
+	local save = g.put(root, "Mail", -22, 90, 0, 1.5, "upright")
+	local restore = g.put(root, "Mail", -16, 90, 0, 1.5, "upright")
+	local joinCamp, saveWave = require(script.Parent.CampCheckpoint)(
+		Players,
+		state,
+		checkpointUI,
+		prompt,
+		save,
+		restore,
+		function()
+			rebuild()
+			update()
+		end
+	)
 	local function defeated(bot)
 		if not enemies[bot] then
 			return
@@ -111,7 +126,7 @@ return function(root, g, slots)
 		bot:Destroy()
 		status()
 		if Round.resolve(state, false) then
-			checkpoint = Round.save(state)
+			saveWave()
 		end
 		update()
 	end
@@ -172,7 +187,7 @@ return function(root, g, slots)
 					root:SetAttribute("WaveDamage", damage)
 					status()
 					if Round.resolve(state, true) then
-						checkpoint = Round.save(state)
+						saveWave()
 					end
 					update()
 				else
@@ -198,70 +213,15 @@ return function(root, g, slots)
 		end
 	end
 	prompt(console, "Defense", "Start wave", wave)
-	local checkpointUI = Instance.new("RemoteEvent")
-	checkpointUI.Name = "DepotCheckpoint"
-	checkpointUI.Parent = game:GetService("ReplicatedStorage")
-	local save = g.put(root, "Mail", -22, 90, 0, 1.5, "upright")
-	local restore = g.put(root, "Mail", -16, 90, 0, 1.5, "upright")
-	local function allowed(player)
-		if player ~= host then
-			checkpointUI:FireClient(player, "Only the host can manage checkpoints")
-			return false
-		end
-		if state.remaining > 0 then
-			checkpointUI:FireClient(player, "Finish the wave first")
-			return false
-		end
-		return true
-	end
-	prompt(save, "Party checkpoint", "Save camp", function(player)
-		if not allowed(player) then
-			return
-		end
-		checkpoint = Round.save(state)
-		checkpointUI:FireClient(player, "Copy this code to keep your camp", checkpoint, false)
-	end)
-	prompt(restore, "Party checkpoint", "Restore camp", function(player)
-		if allowed(player) then
-			checkpointUI:FireClient(player, "Paste a camp code or use the last checkpoint", checkpoint, true)
-		end
-	end)
-	local last = 0
-	checkpointUI.OnServerEvent:Connect(function(player, code)
-		if player ~= host or state.remaining > 0 or type(code) ~= "string" or #code > 40 or os.clock() - last < 0.4 then
-			return
-		end
-		local char = player.Character
-		if not char or (char:GetPivot().Position - restore:GetPivot().Position).Magnitude > 14 then
-			return
-		end
-		last = os.clock()
-		local loaded = Round.load(code)
-		if not loaded then
-			checkpointUI:FireClient(player, "Invalid camp code", code, true)
-			return
-		end
-		Round.restore(state, loaded)
-		checkpoint = code
-		rebuild()
-		update()
-		checkpointUI:FireClient(player, "Camp restored")
-	end)
+
 	update()
-	Players.PlayerRemoving:Connect(function(player)
-		if player == host then
-			host = nil
-			for _, other in Players:GetPlayers() do
-				if other ~= player then
-					host = other
-					break
-				end
-			end
-		end
-	end)
 	return function(player)
-		host = host or player
+		joinCamp(player)
 		pulse.equip(player, enemies, defeated)
+		local playerGui = player:WaitForChild("PlayerGui", 10)
+		if not playerGui or player.Parent ~= Players then
+			return
+		end
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "Depot"
 		gui.ResetOnSpawn = false
@@ -277,7 +237,7 @@ return function(root, g, slots)
 		label.Parent = gui
 		local function refresh()
 			label.Text = string.format(
-				"SCRAP %d    •    FENCES %d/4    •    CAMP %d%%    •    WAVE %d    •    MUTANTS %d",
+				"SCRAP %d    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    FENCES %d/4    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    CAMP %d%%    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    WAVE %d    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    MUTANTS %d",
 				state.scrap,
 				state.barricades,
 				state.hull,
@@ -290,9 +250,14 @@ return function(root, g, slots)
 		gui.Destroying:Once(function()
 			link:Disconnect()
 		end)
-		gui.Parent = player:WaitForChild("PlayerGui")
+		gui.Parent = playerGui
 	end, function(box, location, action)
-		prompt(box, location or "Copper Breaks", action or "Recover ore · 4 scrap", salvageClaim(box, grant, 4, 90))
+		prompt(
+			box,
+			location or "Copper Breaks",
+			action or "Recover ore Ãƒâ€šÃ‚Â· 4 scrap",
+			salvageClaim(box, grant, 4, 90)
+		)
 	end, function(zone, site, survey)
 		require(script.Parent.FieldJobs)(zone, site, prompt, grant, survey)
 	end
