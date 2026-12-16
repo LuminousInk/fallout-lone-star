@@ -104,7 +104,7 @@ local modules = {
 		end,
 		locate = function(_, _, truck)
 			assert(truck == bed and truck > 0, "tracking wrong pickup")
-			return truckPoint, truckDriver, secondsLeft
+			return truckPoint, truckDriver, secondsLeft, if truckDriver then "occupied" else nil
 		end,
 		near = function(p)
 			return p.car, p.zone
@@ -403,12 +403,12 @@ for _, truck in { false, true } do
 			assert(not attrs.loadedDriver and attrs.recallSeconds == 57, "driver departure")
 			truckPoint, truckDriver, secondsLeft = rb.Vector3.new(405, 3, -270), "Bea", nil
 			advance(1)
-			assert(attrs.loadedPoint == truckPoint and attrs.loadedDriver == "Bea" and not attrs.recallSeconds, "driver handoff")
+			assert(attrs.recallState == "occupied" and attrs.loadedPoint == truckPoint and attrs.loadedDriver == "Bea" and not attrs.recallSeconds, "driver handoff")
 			assert(attrs.manifestRevision == manifest, "moving vehicle invalidated the load")
 			request(host, "sell", nil, manifest)
 			advance(1)
 			request(host, "sell", nil, manifest)
-			assert(not attrs.loadedPoint and not attrs.loadedDriver and not attrs.recallSeconds, "truck marker after sale")
+			assert(not attrs.recallState and not attrs.loadedPoint and not attrs.loadedDriver and not attrs.recallSeconds, "truck marker after sale")
 			priorManifest = manifest
 			assert(bed == 0 and destination == 0, "cargo left after payment")
 		else

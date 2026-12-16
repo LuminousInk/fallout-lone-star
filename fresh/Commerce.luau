@@ -109,13 +109,14 @@ return function(root, g, slots, state, prompt, update, roads)
 	-- location even when the owner left or the pickup streamed off a client.
 	local manifestRevision, lastTruck, lastBuyer = 0, nil, nil
 	local function trackPickup()
-		local point, driver, remaining
+		local point, driver, remaining, recallState
 		if town.truck > 0 then
-			point, driver, remaining = Freight.locate(root, slots, town.truck)
+			point, driver, remaining, recallState = Freight.locate(root, slots, town.truck)
 		end
 		set("loadedPoint", point)
 		set("loadedDriver", driver)
 		set("recallSeconds", remaining)
+		set("recallState", recallState)
 	end
 	-- Protect the full manifest payment before paying either optional escort.
 	local function escortReward()

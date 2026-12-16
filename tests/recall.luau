@@ -96,26 +96,26 @@ local moved, notice = recall.poll(car, players, 11.25)
 assert(not moved and seconds() == 59 and notice == "Return in 59s if clear", "countdown rounded down")
 assert(not recall.poll(car, players, 69.99) and seconds() == 1, "premature waiting state")
 moved, notice = recall.poll(car, players, 70)
-assert(not moved and seconds() == 0 and notice == "Crew near vehicle", "nearby party")
+assert(not moved and seconds() == 0 and body:GetAttribute("RecallState") == "near" and notice == "Crew near vehicle", "nearby party")
 assert(not recall.poll(car, players, 71) and seconds() == 0, "waiting timer went negative")
 position = F(108, 0, 0)
 car.seats[4].Occupant = humanoid
-assert(not recall.poll(car, {}, 72) and seconds() == nil, "passenger after driver disconnect")
+assert(not recall.poll(car, {}, 72) and seconds() == nil and body:GetAttribute("RecallState") == "occupied", "passenger after driver disconnect")
 car.seats[4].Occupant = nil
 assert(not recall.poll(car, {}, 73) and seconds() == 60, "fresh delay")
 charPos = home.cf
 moved, notice = recall.poll(car, players, 133)
-assert(not moved and seconds() == 0 and notice == "Keep bay clear", "crew standing at destination")
+assert(not moved and seconds() == 0 and body:GetAttribute("RecallState") == "blocked" and notice == "Keep bay clear", "crew standing at destination")
 assert(not recall.poll(car, {}, 134) and seconds() == 0, "retry throttle")
 blocked = true
 assert(not recall.poll(car, {}, 139) and seconds() == 0, "blocked home bay")
 blocked = false
 moved, notice = recall.poll(car, {}, 144)
-assert(moved and seconds() == nil and notice == nil, "abandoned vehicle")
+assert(moved and seconds() == nil and body:GetAttribute("RecallState") == "home" and notice == nil, "abandoned vehicle")
 assert(position == home.cf and car.yaw == 0 and cancels == 2, "returned home")
 assert(not recall.poll(car, {}, 205), "looped return")
 position = F(108, 0, 0)
-assert(not recall.poll(car, {}, 206) and seconds() == 60, "new departure")
+assert(not recall.poll(car, {}, 206) and seconds() == 60 and not body:GetAttribute("RecallState"), "new departure")
 position = F(1, 0, 0)
 assert(not recall.poll(car, {}, 207) and seconds() == nil, "timer inside home bay")
 print(

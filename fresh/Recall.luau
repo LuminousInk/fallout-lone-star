@@ -46,6 +46,7 @@ local function reset(car, target, players, now)
 	car.cancel(car)
 	car.body:PivotTo(target.cf)
 	car.body:SetAttribute("Obstacle", nil)
+	car.body:SetAttribute("RecallState", if (target.cf.Position - car.home.cf.Position).Magnitude < 2 then "home" else nil)
 	car.body:SetAttribute("RecallSeconds", nil)
 	car.yaw, car.speed, car.gas, car.turn, car.time = target.yaw, 0, 0, 0, now
 	car.previous, car.last = nil, target
@@ -80,6 +81,7 @@ function Recall.poll(car, players, now)
 		and now >= car.retry
 		and (car.previous ~= nil or (center - car.last.cf.Position).Magnitude >= 10)
 	if not free or away < 2 then
+		car.body:SetAttribute("RecallState", if not free then "occupied" else "home")
 		car.emptySince = nil
 		car.body:SetAttribute("RecallSeconds", nil)
 		return false, if away >= 2 then "In use" else nil
@@ -89,6 +91,7 @@ function Recall.poll(car, players, now)
 	-- Zero means eligible but waiting for the crew or the home bay to clear.
 	car.body:SetAttribute("RecallSeconds", math.max(0, math.ceil(remaining)))
 	if remaining > 0 then
+		car.body:SetAttribute("RecallState", nil)
 		return false, string.format("Return in %ds if clear", math.ceil(remaining))
 	end
 	if now < car.retry then
@@ -96,11 +99,15 @@ function Recall.poll(car, players, now)
 	end
 	for _, player in players do
 		if player.Character and (player.Character:GetPivot().Position - center).Magnitude < 65 then
+			car.body:SetAttribute("RecallState", "near")
 			return false, "Crew near vehicle"
 		end
 	end
 	car.retry = now + 5
 	local returned = reset(car, car.home, players, now)
+	if not returned then
+		car.body:SetAttribute("RecallState", "blocked")
+	end
 	return returned, if returned then nil else "Keep bay clear"
 end
 return Recall

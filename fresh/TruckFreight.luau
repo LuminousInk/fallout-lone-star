@@ -45,7 +45,7 @@ function Freight.locate(root, slots, carIndex)
 		end
 	end
 	local seconds = body:GetAttribute("RecallSeconds")
-	return body:GetPivot().Position, driver, if type(seconds) == "number" then seconds else nil
+	return body:GetPivot().Position, driver, if type(seconds) == "number" then seconds else nil, body:GetAttribute("RecallState")
 end
 
 function Freight.near(player, root, slots)
