@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 7:09 to 7:10 AM Pacific - Last Exit delivery
+
+Studio solo on `0b4e316`. A checkpoint provided two goods and a Hauler. After loading at Strawn, the test positioned the truck at Last Exit. A mouse click on Sell below Exit paid 30 Caps, cleared the shipment and removed the button and cargo. No ledger navigation was required.
+
+[Loaded](20261216-0709-ready-to-sell.jpg) | [Unloaded](20261216-0710-unloaded.jpg)
+
 ## December 16, 2026 - 7:05 to 7:06 AM Pacific - Secured freight
 
 Studio solo on `7d8a38b`. The Hauler now has two bands across the crates. The loaded pickup was positioned at the buyer for a control check. G delivered 30 Caps. Chat intercepted a mouse click at the original button location, prompting a layout change.

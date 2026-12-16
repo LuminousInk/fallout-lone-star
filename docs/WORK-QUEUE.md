@@ -137,6 +137,7 @@ These are ownership assignments. During an active run, split independent files a
   - [ ] Verify the other pickup home, blocked returns and GPS after recall.
   - [x] Show goods, water and ore in both pickup beds and on the automated caravan. Check [clearance and swaps](../tests/truck-freight.luau), [same-ETA restore](../tests/caravan.luau) and [full stores](../tests/garage.luau).
   - [x] Inspected goods, water and ore in Studio at Strawn.
+  - [x] [Cab sale in Studio](progress/20261216-0709-ready-to-sell.jpg) on `0b4e316`. After moving the button clear of chat, a mouse click paid 30 Caps and [cleared the bed](progress/20261216-0710-unloaded.jpg). Keyboard G verified separately on `7d8a38b`.
   - [ ] Check the map on a phone during turnaround.
   - [x] Offer first trade on days 1–3 without overriding siege alerts or active jobs. Guide crews from the defense pump to the desk, then to the workshop, staffing, Last Exit taxi or fastest open goods buyer. The [desk shortcut](../tests/ledger-client.luau) only changes navigation. Players approve spending separately.
   - [x] [Four solo openings](../tests/solo-after-siege.luau) through first defense, freight and medicine cover a clean win, waiting for recovery, transferring a guard and resuming a paused shift. Real movement and combat timing still need Studio.
