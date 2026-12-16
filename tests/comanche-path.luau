@@ -127,6 +127,16 @@ market.install(
 	end
 )
 local model = load("fresh/Comanches.luau")(root, g, site, core)
+local roof = model["Shop roof"]
+local mounted = 0
+for _, item in walls do
+	local foot = item.cf * V(0, -item.size.Y / 2, 0)
+	local q = roof.CFrame:PointToObjectSpace(foot)
+	if math.abs(q.Y - roof.Size.Y / 2) < 0.01 and math.abs(q.X) <= 33.5 and math.abs(q.Z) <= 23 then
+		mounted += 1
+	end
+end
+assert(mounted == 8, "dispatch props separated from shop roof")
 load("fresh/DistrictKit.luau")(model, g, site, core)
 local function checkClocks(text, district)
 	local count = 0

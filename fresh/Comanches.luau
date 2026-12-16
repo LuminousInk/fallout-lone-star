@@ -128,7 +128,7 @@ return function(root, g, site)
 	-- Seat the recovered stock directly on the roof's top face.
 	local function rooftop(key, x, z, yaw, scale)
 		local item = prop(key, x, z, yaw, scale, "solid")
-		item:PivotTo(bay(x, 20.9, z) * A(0, math.rad(yaw), 0))
+		item:PivotTo(F(site.x, 0, site.z) * bay(x, 20.9, z) * A(0, math.rad(yaw), 0))
 	end
 	rooftop("Shed", 113, -124, 180, 1.02)
 	rooftop("AirUnit", 76, -134, 4, 0.87)
