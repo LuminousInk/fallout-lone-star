@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 8:31 AM Pacific - Two stops with one GPS selection
+
+Solo Studio on `51294b2`. The test restored one good and an open Last Exit. After a 16.6-second walk and boarding, the driver dispatched from the loading bay. The mouse selected **Escort both stops** once. Scripted steering followed the road network. GPS showed **Face home**, switched to the second stop automatically, then showed **Wait here**. The pickup reached the two meeting areas with 9 and 3 seconds left. The crew earned 13 Caps including both bonuses in 105.9 seconds after dispatch.
+
+| Turning near Last Exit | Meeting the returning crew |
+| --- | --- |
+| ![Turning for home at the first marker](20261216-0831-turnaround.jpg) | ![Both pickups at the second stop](20261216-0831-rendezvous.jpg) |
+
 ## December 16, 2026 - 8:21 to 8:25 AM Pacific - Last Exit escort
 
 Solo Studio on `09de5db`. A checkpoint supplied an open market and one good. The player started at the desk, walked to the parked pickup and dispatched the staffed caravan from the cab. The first attempt turned into a building after the first meeting. On the second drive, the pickup turned in three moves while the caravan approached. Scripted steering followed the road network. Both runs used normal timers.
