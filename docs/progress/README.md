@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 1:05 PM Pacific - County road blocks
+
+Scripted solo Studio travel through 24 roadside clusters. The first tour on `9df42fc` found one walkup and two warehouses. After waiting for all terrain corners and adding alternate lots, the tour on `68585d2` found eight walkups and ten warehouses. The screenshots below are from that second run. [Model and import notes](../models/PLACEMENT.md).
+
+On `343910a`, reserving the street furniture before secondary lots yielded eight walkups, twelve warehouses, thirteen lookouts, twenty-one lean-tos and twelve shelving units. A test avatar walked through the ground-floor doorway of the walkup at X 32, Z 5427. Other entrances and upper floors were not verified.
+
+![Brick walkups on the southern approach](20261216-1305-brick-road.jpg)
+![East warehouse and loading area](20261216-1305-east-warehouse.jpg)
+
 ## December 16, 2026 - 12:59 PM Pacific - Road kitchens
 
 Solo Studio on `ec76d45`. After scripted travel the server had seven kitchens, five shelters, three vise benches and seven district vehicles. Terrain and obstructions can change the parking and camp locations. The [kit log](../models/PLACEMENT.md) lists both Creator Store sources.
