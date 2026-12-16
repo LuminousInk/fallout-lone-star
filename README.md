@@ -1,20 +1,14 @@
 # Fallout Lone Star
 
-[**Screenshot log folder**](docs/progress/) · [**Progress and workplan**](#progress-and-workplan) · [**Latest Gemini handoffs**](docs/WORK-QUEUE.md#gemini-checklist)
+A Roblox co-op rebuild for 1–4 players. Start at the Boneyard in Strawn, assign settlers, haul freight and defend the camp against Ironhide waves.
 
-[**Gemini Carbon completion brief**](docs/GEMINI-CARBON.md) · [Headless terrain survey](docs/phase-one-relief.jpg)
-
-[**Browse all locations in Roblox Studio**](docs/locations/README.md) · [Build notes and open work](fresh-notes.md)
-
-[![Copper Breaks suspension bridge](docs/locations/Ore-Channel.jpg)](docs/locations/README.md#copper-breaks)
-
-This branch contains the 1–4 player rebuild. Start at the Boneyard in Strawn. Salvage scrap, build fences at the workshop and start a wave at the defense pump. Follow the western tracks to the Copper Breaks trail or head east toward the refinery.
+**[Start the Gemini review](docs/GEMINI-CARBON.md)** · [Screenshot log](docs/progress/) · [Studio gallery](docs/locations/) · [Build locally](#build-locally)
 
 ## Progress and workplan
 
-**December 16, 2026** · [District loading results](docs/slices-verification.txt) · [Previous build 338adab](https://github.com/LuminousInk/fallout-lone-star/commit/338adab) · [37 gameplay and world checks](docs/pairs-verification.txt) · [9 Gemini follow-up checks](docs/gemini-verification.txt)
+**December 16, 2026** · [15 final headless checks](docs/slices-verification.txt) · [Gemini handoff status](docs/WORK-QUEUE.md#gemini-checklist) · [Field notes](fresh-notes.md)
 
-Checked items passed their headless checks. The [screenshot log](docs/progress/) labels the two Rust-Maw previews as offline renders. The [Studio gallery](docs/locations/) covers earlier builds.
+Checked items have headless evidence. Four-client performance and live gameplay still need verification.
 
 - [x] **District loading** now spreads construction over multiple frames and checks both players when they share a terrain tile. [Before and after](fresh-notes.md#district-loading--december-16)
 - [x] **Terrain streaming** prioritizes occupied vehicles and players, prepares districts in batches and extends the horizon to nine rings.

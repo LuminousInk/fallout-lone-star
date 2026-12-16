@@ -1,4 +1,6 @@
-# Roundhouse progress
+# Roundhouse progress archive
+
+[Current progress](README.md#progress-and-workplan) · [Gemini review guide](docs/GEMINI-CARBON.md)
 
 ## Monday, December 14 · Pacific
 
