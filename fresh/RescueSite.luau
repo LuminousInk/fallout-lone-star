@@ -1,5 +1,5 @@
 -- Try the fallen player's position and one ring of nearby alternatives.
--- Only called when a rescue completes. No geometry is placed or moved.
+-- Vehicle exits supply door offsets instead. Neither path alters geometry.
 local V = Vector3.new
 local offsets = {
 	V(0, 0, 0), V(5, 0, 0), V(-5, 0, 0), V(0, 0, 5), V(0, 0, -5),
@@ -63,7 +63,7 @@ local function check(point, offset, rays, box)
 	return root
 end
 
-return function(point: Vector3, ignore: { Instance }): Vector3?
+return function(point: Vector3, ignore: { Instance }, candidates: { Vector3 }?): Vector3?
 	if typeof(point) ~= "Vector3" or not (point.Magnitude < math.huge) then
 		return nil
 	end
@@ -75,7 +75,7 @@ return function(point: Vector3, ignore: { Instance }): Vector3?
 	box.FilterType = Enum.RaycastFilterType.Exclude
 	box.FilterDescendantsInstances = ignore
 	box.MaxParts = 1
-	for _, offset in offsets do
+	for _, offset in candidates or offsets do
 		local root = check(point, offset, rays, box)
 		if root then
 			return root

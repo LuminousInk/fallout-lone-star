@@ -794,6 +794,10 @@ job.Activated:Connect(function()
 	end
 end)
 local status = label(gui, 0, 0, 296, 30, "", paper, false)
+status.TextScaled = true
+local statusLimit = Instance.new("UITextSizeConstraint")
+statusLimit.MaxTextSize = 16
+statusLimit.Parent = status
 status.AnchorPoint = Vector2.new(0.5, 1)
 status.Position = UDim2.fromScale(0.5, 0.91)
 status.Visible = false
@@ -816,40 +820,47 @@ while gui.Parent do
 	local char = player.Character
 	local h = char and char:FindFirstChildOfClass("Humanoid")
 	local riding = h and h.SeatPart
-	local inCar = riding and (riding.Name == "Cab" or riding.Name == "Passenger")
+	local vehicle = riding and riding.Parent
+	local passenger = vehicle and riding.Name == "Passenger"
+	local inCar = vehicle and (passenger or riding.Name == "Cab")
+	-- All four riders should call the same turn even when the rear seat
+	-- is still behind a junction. Keep each player's destination independent.
+	local cab = if passenger then vehicle:FindFirstChild("Cab") else nil
+	local seat = if cab and cab:IsA("VehicleSeat") then cab elseif inCar then riding else nil
 	boarding(inCar)
 	status.Visible = not panel.Visible and inCar == true
 	if status.Visible then
-		local reason = riding.Parent:GetAttribute("Obstacle")
-		local run = riding.Parent:GetAttribute("RunText")
+		local reason = vehicle:GetAttribute("Obstacle")
+		local run = vehicle:GetAttribute("RunText")
+		local message
 		status.TextColor3 = if reason then amber else paper
 		if reason == "No ground" then
-			status.Text = "No ground   /   Stop or reverse"
+			message = "No ground   /   Stop or reverse"
 		elseif reason then
-			status.Text = if reason == "Slope"
+			message = if reason == "Slope"
 					or reason == "Axle clearance"
 					or reason == "Wheel clearance"
 					or reason == "Cross slope"
 				then "Rough ground   /   Back up"
 				else "Blocked   /   Back up"
 		elseif run then
-			local start = riding.Parent:GetAttribute("RunStart")
-			status.Text = if start
+			local start = vehicle:GetAttribute("RunStart")
+			message = if start
 				then string.format("%.1fs  /  %s", workspace:GetServerTimeNow() - start, run)
 				else run
+		elseif passenger then
+			message = if destinations.selected then "GPS active" else "Map for route"
 		else
-			local title = "PASSENGER"
-			if riding.Name == "Cab" then
-				local kit = riding.Parent:GetAttribute("FleetUpgrade")
-				local tune = if kit == true
-					then "TUNED"
-					elseif kit == "Hauler" then "HAULER"
-					elseif kit == "Suspension" then "SUSPENSION"
-					else "STOCK"
-				title = string.format("%s MAX %.3g", tune, riding.MaxSpeed)
-			end
-			status.Text = title .. " / " .. (if destinations.selected then "Jump to exit" else "Map for route")
+			local kit = vehicle:GetAttribute("FleetUpgrade")
+			local tune = if kit == true
+				then "TUNED"
+				elseif kit == "Hauler" then "HAULER"
+				elseif kit == "Suspension" then "SUSPENSION"
+				else "STOCK"
+			local title = string.format("%s MAX %.3g", tune, riding.MaxSpeed)
+			message = title .. " / " .. (if destinations.selected then "Jump to exit" else "Map for route")
 		end
+		status.Text = if passenger then "PASSENGER / " .. message else message
 	end
 	if not panel.Visible then
 		refreshCounter()
@@ -881,7 +892,7 @@ while gui.Parent do
 		roadQuote.TextColor3, mapQuote.TextColor3 = target.tint, target.tint
 	end
 	if char and (target or panel.Visible) then
-		local p = char:GetPivot().Position
+		local p = if seat then seat.CFrame.Position else char:GetPivot().Position
 		local field = if inCar and target and target.key == "loop" then nil else route.job(survey, p, target)
 		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar, target == tradeDesk)
 			else route.marketArrival(p, target, inCar)
@@ -904,7 +915,6 @@ while gui.Parent do
 				dz += 56
 			end
 			local distance = math.round(math.sqrt(dx * dx + dz * dz))
-			local seat = riding
 			local turn = if seat and not trackingJob and not arrival then route.next(data, p, target) else nil
 			if turn then
 				dx, dz = turn.x - p.X, turn.z - p.Z
@@ -913,7 +923,7 @@ while gui.Parent do
 				end
 			end
 			local dir = directions[math.round(math.atan2(dx, -dz) * 4 / math.pi) % 8 + 1]
-			if seat and (seat:IsA("VehicleSeat") or seat.Name == "Passenger") then
+			if seat then
 				local delta = seat.CFrame:VectorToObjectSpace(Vector3.new(dx, 0, dz))
 				local angle = math.deg(math.atan2(delta.X, -delta.Z))
 				local tolerance = if turn and turn.lane then 5 else 12

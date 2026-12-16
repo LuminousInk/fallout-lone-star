@@ -60,6 +60,10 @@ local function try(name, point)
 	scenario, calls = name, 0
 	return rescue(point or V(0, 3, 0), ignore)
 end
+scenario, calls = "clear", 0
+assert(rescue(V(0, 3, 0), ignore, { V(-7, 0, 0) }) == V(-7, 3.25, 0), "door landing")
+scenario = "partition"
+assert(not rescue(V(0, 3, 0), ignore, { V(7, 0, 0), V(-7, 0, 0) }), "exit through a wall")
 assert(try("clear") == V(0, 3.25, 0), "clear site")
 assert(try("rescuer") == V(5, 3.25, 0), "move around teammate")
 for _, name in {

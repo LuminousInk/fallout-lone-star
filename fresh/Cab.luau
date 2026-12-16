@@ -4,6 +4,7 @@ input.Name = "CabInput"
 input.Parent = game:GetService("ReplicatedStorage")
 local cars = {}
 local Recall = require(script.Parent.Recall)
+local landing = require(script.Parent.RescueSite)
 local Players = game:GetService("Players")
 local Run = require(script.Parent.LastExitRun)
 local V, F = Vector3.new, CFrame.new
@@ -14,10 +15,58 @@ local function activeCharacter(player)
 	end
 	return nil
 end
+-- Only the server picks a door and a supported landing. An occupied curb
+-- or a drop on one side leaves the other side available.
+local function leave(player, char, h, seat)
+	for driver, car in cars do
+		if not table.find(car.seats, seat) then
+			continue
+		end
+		local now = os.clock()
+		if now < (car.exitAfter[seat] or 0) then
+			return
+		end
+		car.exitAfter[seat] = now + 0.45
+		local cf = car.body:GetPivot()
+		local door = cf:PointToObjectSpace(seat.Position)
+		local side = if door.X < 0 then -1 else 1
+		local right = Vector3.new(cf.RightVector.X, 0, cf.RightVector.Z).Unit
+		local back = right:Cross(Vector3.yAxis)
+		local width = car.span.X / 2 + 2.75
+		local offsets = {}
+		for _, sign in { side, -side } do
+			local step = right * (sign * width - door.X)
+			table.insert(offsets, step)
+			table.insert(offsets, step + back * 4)
+			table.insert(offsets, step - back * 4)
+		end
+		local point = landing(seat.Position, { char, car.body }, offsets)
+		if not point then
+			input:FireClient(player, "exitBlocked", seat)
+			return
+		end
+		if seat == driver then
+			car.speed, car.gas, car.turn = 0, 0, 0
+		end
+		local weld = seat:FindFirstChild("SeatWeld")
+		if weld and weld:IsA("Weld") and weld.Part1 and weld.Part1:IsDescendantOf(char) then
+			weld:Destroy()
+		end
+		h.Sit = false
+		char:PivotTo(CFrame.lookAt(point, point - back))
+		return
+	end
+end
 input.OnServerEvent:Connect(function(player, gas, turn)
 	local char = activeCharacter(player)
 	local h = char and char:FindFirstChildOfClass("Humanoid")
 	local seat = h and h.SeatPart
+	if gas == "exit" then
+		if seat and seat == turn and seat.Occupant == h and h.Health > 0 then
+			leave(player, char, h, seat)
+		end
+		return
+	end
 	local car = seat and cars[seat]
 	if
 		not car
@@ -325,6 +374,7 @@ return function(body, g, scale, yaw)
 				driverSeat = seat,
 				body = body,
 				seats = seats,
+				exitAfter = {},
 				home = home,
 				last = home,
 				span = span,

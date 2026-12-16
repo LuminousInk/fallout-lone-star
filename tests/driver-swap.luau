@@ -17,7 +17,13 @@ local now = 100
 local car
 local prompts, seated, recalls = {}, 0, 0
 local env = table.clone(rb)
+local landings, clearDoor = 0, false
 local modules = {
+	RescueSite = function(point, ignore, offsets)
+		landings += 1
+		assert(#ignore == 2 and #offsets == 6 and offsets[1].Magnitude > 6, "unsafe landing request")
+		return if clearDoor then point + offsets[1] else nil
+	end,
 	LastExitRun = run,
 	Recall = {
 		recover = function()
@@ -74,6 +80,9 @@ env.OverlapParams = env.RaycastParams
 env.Instance = {
 	new = function(kind)
 		local instance = { Triggered = signal(), GetPropertyChangedSignal = signal, OnServerEvent = input }
+		if kind == "RemoteEvent" then
+			input.remote = instance
+		end
 		if kind == "ProximityPrompt" then
 			table.insert(prompts, instance)
 		end
@@ -318,7 +327,7 @@ print("PASS forward and reverse slide, head-on, post, second wall, ledge and fle
 -- Run the real dashboard branch without loading the rest of the map.
 local client = fs.readFile("cab/County.client.luau")
 local branch = assert(client:match("if status.Visible then.-\n\tend\n"), "missing driver dashboard")
-local render = luau.load("return function(riding, destinations, status) " .. branch .. "return status.Text end")()
+local render = luau.load("return function(riding, destinations, status) local vehicle, passenger = riding.Parent, riding.Name == 'Passenger' " .. branch .. "return status.Text end")()
 local function dash(seat, selected)
 	return render(seat, { selected = selected }, { Visible = true })
 end
@@ -384,4 +393,32 @@ body.RunText = "Finish"
 assert(dash(driver) == "Finish", "engine masked race")
 body.Obstacle = "No ground"
 assert(dash(driver):find("No ground"), "race masked terrain alert")
+assert(dash(car.seats[2]):find("PASSENGER / No ground"), "passenger lost terrain warning")
 print("PASS cab tuning, restore, passenger, race and terrain alert priority")
+local door = car.seats[2]
+local blocked, moved = 0, 0
+door.Position = door.CFrame.Position
+door.Occupant, friend.Sit = friend, true
+door.FindFirstChild = function()
+	return nil
+end
+input.remote.FireClient = function(_, recipient, reason, current)
+	assert(recipient == passenger and reason == "exitBlocked" and current == door, "blocked exit feedback")
+	blocked += 1
+end
+passenger.Character.PivotTo = function(_, cf)
+	assert(not friend.Sit and cf.Position.Magnitude > 5, "bad landing")
+	moved += 1
+end
+input.fire(passenger, "exit", driver)
+friend.Health = 0
+input.fire(passenger, "exit", door)
+friend.Health = 100
+assert(landings == 0, "wrong seat or downed rider")
+input.fire(passenger, "exit", door)
+input.fire(passenger, "exit", door)
+assert(blocked == 1 and moved == 0 and friend.Sit and landings == 1, "unsafe exit or unbounded retry")
+clearDoor, now, car.gas = true, now + 1, 0.5
+input.fire(passenger, "exit", door)
+assert(landings == 2 and moved == 1 and car.gas == 0.5, "passenger disrupted driver")
+print("PASS seat identity, blocked exit, retry and driver isolation")

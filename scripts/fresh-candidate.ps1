@@ -19,7 +19,7 @@ try {
     $cases = @(
         'place-map','boneyard','store-slice','ground-fit','district-size','road-profile',
         'field-passes','relay-rim','combat-rules','wilderness-stops','fresh','crew-spawn',
-        'crew-rescue','rescue-site','rescue-client',
+        'crew-rescue','rescue-site','rescue-client','cab-exit-client',
         'route','field-gear','pulse-crew','pulse-controls','opening-controls','fence-save','first-travel','solo-economy','solo-orders','solo-after-siege',
         'treatment','paid-treatment','supply-stock',
         'wilderness-map','salvage-choice','horde','horde-lanes',

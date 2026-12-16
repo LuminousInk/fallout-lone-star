@@ -70,6 +70,63 @@ local function reading()
 	local checkpoint = gui:FindFirstChild("Checkpoints")
 	return (map and map.Visible) or (desk and desk.Visible) or (checkpoint and checkpoint.Enabled)
 end
+local exitGui, button, riding
+local retryAt, blockedUntil = 0, 0
+local function currentSeat()
+	local char = player.Character
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	local seat = h and h.Health > 0 and h.SeatPart
+	if seat and ((seat.Name == "Cab" and seat:IsA("VehicleSeat")) or (seat.Name == "Passenger" and seat:IsA("Seat"))) then
+		return seat
+	end
+	return nil
+end
+local function requestExit()
+	if not riding or not exitGui.Enabled or riding ~= currentSeat() or input:GetFocusedTextBox() or reading() then
+		return
+	end
+	local now = os.clock()
+	if now >= retryAt then
+		retryAt = now + 0.5
+		button.Text = "Exiting…"
+		steer:FireServer("exit", riding)
+	end
+end
+local function installExit()
+	exitGui = Instance.new("ScreenGui")
+	exitGui.Name = "CabExit"
+	exitGui.ResetOnSpawn = false
+	exitGui.Enabled = false
+	button = Instance.new("TextButton")
+	button.Name = "ExitVehicle"
+	button.Size = UDim2.fromOffset(152, 46)
+	button.Position = UDim2.new(0.07, 0, 0.02, 116)
+	button.BackgroundColor3 = Color3.fromRGB(37, 34, 29)
+	button.BorderSizePixel = 0
+	button.TextColor3 = Color3.fromRGB(255, 211, 138)
+	button.Font = Enum.Font.GothamMedium
+	button.TextSize = 14
+	button.TextWrapped = true
+	button.Selectable = false
+	button.Parent = exitGui
+	button.Activated:Connect(requestExit)
+	exitGui.Parent = player:FindFirstChild("PlayerGui")
+	local shortcut = input.InputBegan:Connect(function(key, used)
+		if not used and (key.KeyCode == Enum.KeyCode.X or key.KeyCode == Enum.KeyCode.DPadLeft) then
+			requestExit()
+		end
+	end)
+	local feedback = steer.OnClientEvent:Connect(function(message, seat)
+		if message == "exitBlocked" and seat == riding and riding == currentSeat() then
+			blockedUntil = os.clock() + 2.5
+		end
+	end)
+	exitGui.Destroying:Connect(function()
+		shortcut:Disconnect()
+		feedback:Disconnect()
+		exitGui, button, riding = nil, nil, nil
+	end)
+end
 local elapsed = 0
 run.Heartbeat:Connect(function(dt)
 	elapsed += dt
@@ -77,13 +134,33 @@ run.Heartbeat:Connect(function(dt)
 		return
 	end
 	elapsed = 0
-	local char = player.Character
-	local h = char and char:FindFirstChildOfClass("Humanoid")
-	local seat = h and h.SeatPart
-	if not seat or not seat:IsA("VehicleSeat") or seat.Name ~= "Cab" then
+	local seat = currentSeat()
+	if seat ~= riding then
+		riding, retryAt, blockedUntil = seat, 0, 0
+	end
+	if not seat then
+		if exitGui then
+			exitGui.Enabled = false
+		end
 		return
 	end
-	if input:GetFocusedTextBox() or reading() then
+	local busy = input:GetFocusedTextBox() or reading()
+	if not exitGui and seat.Parent and player:FindFirstChild("PlayerGui") then
+		installExit()
+	end
+	local now = os.clock()
+	if exitGui then
+		exitGui.Enabled = not busy
+		button.Text = if now < blockedUntil then "Exit blocked\nMove to open ground"
+			elseif now < retryAt then "Exiting…"
+			elseif input.PreferredInput == Enum.PreferredInput.Gamepad then "EXIT  [D-pad ←]"
+			elseif input.PreferredInput == Enum.PreferredInput.Touch then "EXIT VEHICLE"
+			else "EXIT  [X]"
+	end
+	if seat.Name ~= "Cab" then
+		return
+	end
+	if busy or now < retryAt then
 		steer:FireServer(0, 0)
 	else
 		steer:FireServer(seat.ThrottleFloat, seat.SteerFloat)

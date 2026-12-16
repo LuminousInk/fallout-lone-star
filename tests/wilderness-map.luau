@@ -638,3 +638,64 @@ camp:SetAttribute("remaining", 0)
 shortcut.Event.fire()
 assert(not restored.panel.Visible and restored.pins.selected == slots[8], "missing explicit taxi directions")
 print("PASS first market through day three, all buyers, stale taxi, job priority, payout and desk shortcut")
+
+-- Run the actual HUD iteration on demand. Only the outer timer is replaced.
+do
+	local prompts = { Enabled = true }
+	services.ProximityPromptService = prompts
+	local new = env.Instance.new
+	env.Instance.new = function(kind)
+		local widget = new(kind)
+		widget.FindFirstChildOfClass = function()
+			return nil
+		end
+		widget.Destroying = signal()
+		widget.Destroying.Once = widget.Destroying.Connect
+		return widget
+	end
+	local h = {}
+	services.Players.LocalPlayer.Character.FindFirstChildOfClass = function()
+		return h
+	end
+	local source = client:gsub("while gui%.Parent do", "local function step()")
+	source = source:gsub("task%.wait%(0%.2%)%s*end%s*$", "end\nreturn step, destinations, guide, status, gui")
+	local step, targets, guide, status, gui = luau.load(source, { environment = env })()
+	local body = rb.Instance.new("Model")
+	local cab = rb.Instance.new("VehicleSeat")
+	cab.Name, cab.MaxSpeed, cab.CFrame, cab.Parent = "Cab", 40, rb.CFrame.identity, body
+	body:SetAttribute("FleetUpgrade", "Hauler")
+	local rear = rb.Instance.new("Seat")
+	rear.Name, rear.Parent = "Passenger", body
+	rear.CFrame = rb.CFrame.lookAt(rb.Vector3.new(6, 0, 12), rb.Vector3.new(5, 0, 13))
+	targets.selected = { name = "Nearby", x = 20, z = 0 }
+	h.SeatPart = cab
+	step()
+	local turn = guide.Text
+	assert(guide.Visible and turn:find("RIGHT   20 studs", 1, true), "cab turn")
+	assert(status.Visible and status.Text:find("HAULER MAX 40", 1, true), "driver dashboard")
+	h.SeatPart = rear
+	step()
+	assert(guide.Text == turn and not prompts.Enabled and status.Text:find("PASSENGER"), "rear seat disagreed")
+	body:SetAttribute("RunText", "Gate 2")
+	body:SetAttribute("RunStart", serverTime - 3)
+	step()
+	assert(status.Text:find("PASSENGER") and status.Text:find("3.0s  /  Gate 2", 1, true), "lost race timer")
+	body:SetAttribute("Obstacle", "Slope")
+	step()
+	assert(status.Text:find("PASSENGER") and status.Text:find("Rough ground"), "lost slope warning")
+	body:SetAttribute("Obstacle", nil)
+	body:SetAttribute("RunText", nil)
+	cab.Parent = nil
+	step()
+	assert(guide.Text:find("TURN BACK") and status.Visible, "no passenger guidance before cab streams")
+	rear.Parent = nil
+	step()
+	assert(not status.Visible and prompts.Enabled and guide.Text:find("E   20 studs", 1, true), "seat streamed out")
+	cab.Parent, rear.Parent = body, body
+	step()
+	assert(not prompts.Enabled and guide.Text == turn, "reboard")
+	gui.Destroying.fire()
+	assert(prompts.Enabled, "boarding prompts not restored")
+	body:Destroy()
+	print("PASS driver and passenger turns, obstacle and race priority, partial vehicle streaming and exit")
+end
