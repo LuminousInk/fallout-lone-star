@@ -20,6 +20,11 @@ env.script = { Parent = { Mainline = mainline, Signs = mod("fresh/Signs") } }
 env.require = function(module)
 	return module
 end
+if fs.isFile("kit/SkylineStock.rbxm") then
+	local storage = rb.Instance.new("Folder")
+	rb.deserializeModel(fs.readFile("kit/SkylineStock.rbxm"))[1].Parent = storage
+	env.game = {GetService = function() return storage end}
+end
 local line = mod("fresh/Transmission")
 env.script.Parent.RanchHouse = mod("fresh/RanchHouse")
 local stops = mod("fresh/WildernessStops")
@@ -77,6 +82,10 @@ end
 for _, tower in towers do
 	if tower.Name == "Buckled pylon" then
 		damaged += 1
+	end
+	if env.game and tower.Name == "Transmission tower" then
+		assert(tower.Pylon.MeshId == "rbxassetid://8603887801", "missing supplied tower")
+		assert(#tower.Pylon:GetChildren() == 3, "expected three clamps")
 	end
 	local feet = 0
 	local base = tower.Counterweight.CFrame.Position

@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:50 PM Pacific - Flight 27 and the grid
+
+Solo Studio 154831. Both cargo crates registered at the crash site (832, 4160). Holding the prompt at the eastern crate changed it to stripped. The corridor test loaded 114 supplied towers and 15 buckled structures and checked 378 spans.
+
+![Flight 27](20261216-1549-flight.jpg)
+![South line](20261216-1550-grid.jpg)
+
 ## December 16, 2026 - 3:44 PM Pacific - Super Duper Mart expansion
 
 Studio build 154258, west of Wattz at (4624,246). The new 164 by 84 hall houses 38 shelf sections and six checkouts from the supplied pack. A solo character walked from the highway at Z 325 up the ramp, through the entrance and down the central aisle to Z 224. All four MoveTo checkpoints succeeded.

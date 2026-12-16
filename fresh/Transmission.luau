@@ -40,7 +40,7 @@ local function safe(x, z, roads, slots, reserved)
 	return true
 end
 
-local function tower(root, g, stock, node)
+local function tower(root, g, stock, node, prefab)
 	local model = Instance.new("Model")
 	model.Name = if node.bent then "Buckled pylon" else "Transmission tower"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -78,6 +78,27 @@ local function tower(root, g, stock, node)
 		local foot = v + V(0, y, 0)
 		table.insert(feet, foot)
 		steel("Counterweight", F(foot), V(4, 4, 4), iron, true)
+	end
+	if prefab and not node.bent then
+		local mast = prefab:Clone()
+		local height = if node.pathId == 1 and (node.index == 18 or node.index == 19) then 160 else 132
+		mast.Size = V(46, 23, height)
+		mast.CFrame = origin * F(0, base + height / 2 - 1.6, 0) * mast.CFrame.Rotation
+		mast.Parent = model
+		model:SetAttribute("PackId", "8603984443")
+		local ends = {}
+		for i, z in { -22, 0, 22 } do
+			local hook = Instance.new("Attachment")
+			hook.Name = "Line clamp"
+			hook.CFrame = mast.CFrame:ToObjectSpace(
+				origin * F(0, base + height * (if i == 2 then 0.986 else 0.89), z) * A(0, 0, -math.pi / 2)
+			)
+			hook.Parent = mast
+			ends[i] = hook
+		end
+		model.Parent = root
+		node.ends = ends
+		return
 	end
 	local lean = if node.bent then 8 else 0
 	-- The pair on either side of the red-bed pass use extended lattice legs.
@@ -137,6 +158,8 @@ local function span(left, right)
 end
 
 return function(root, ground, cfg, slots, reserved)
+	local kit = game and game:GetService("ServerStorage"):FindFirstChild("SkylineStock")
+	local prefab = kit and kit:FindFirstChild("Pylon")
 	local stock = workspace.Boneyard["Crane lookout"]
 	local paths, tiles = {}, {}
 	for pathId, guide in { bend, south, north } do
@@ -167,7 +190,7 @@ return function(root, ground, cfg, slots, reserved)
 			return
 		end
 		local path = paths[node.pathId]
-		tower(root, ground, stock, node)
+		tower(root, ground, stock, node, prefab)
 		span(path[node.index - 1], node)
 		span(node, path[node.index + 1])
 	end

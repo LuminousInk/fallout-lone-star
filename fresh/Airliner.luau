@@ -8,10 +8,44 @@ local tube, sphere = Enum.PartType.Cylinder, Enum.PartType.Ball
 local airliner = {}
 
 function airliner.reserved(x, z, radius)
-	return (x - X)^2 + (z - Z)^2 < (62 + (radius or 0))^2
+	return (x - X) ^ 2 + (z - Z) ^ 2 < (122 + (radius or 0)) ^ 2
 end
 
-local function build(root, ground)
+local function build(root, ground, registerCache)
+	local kit = game and game:GetService("ServerStorage"):FindFirstChild("SkylineStock")
+	if kit and kit:FindFirstChild("Airliner") then
+		local wreck = kit.Airliner:Clone()
+		wreck.Name = "Sunline / Flight 27"
+		wreck:SetAttribute("PackId", "8581118227")
+		wreck.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		local center = ground.required(X, Z)
+		local east = ground.required(X + 54, Z)
+		local west = ground.required(X - 54, Z)
+		local north = ground.required(X, Z - 54)
+		local south = ground.required(X, Z + 54)
+		local frame = F(center - V(0, 1.2, 0))
+			* A(math.atan2(north.Y - south.Y, 108), 0, math.atan2(east.Y - west.Y, 108))
+		for _, part in wreck:GetChildren() do
+			part.CFrame = frame * part.CFrame
+		end
+		wreck.Parent = root
+		-- The torn cargo hold leaves a short trail on the approach side.
+		for i, spot in { { 40, 18 }, { 45, 24 }, { 47, 32 }, { 52, 43 }, { 32, 15 }, { -30, 17 } } do
+			local x, z = X + spot[1], Z + spot[2]
+			ground.put(wreck, "Gravel", x, z, i * 61, 1.72, "scatter")
+			ground.put(wreck, "Brush", x - 3, z + 2, i * 32, 1.3, "scatter")
+			if i == 2 or i == 6 then
+				local box = ground.put(wreck, "Crate", x, z, i * 48, 1.1, "solid")
+				box.Name = "Flight 27 cargo"
+				if registerCache then
+					registerCache(box)
+				end
+			else
+				ground.put(wreck, "Drum", x, z, i * 38, 0.83, "solid")
+			end
+		end
+		return
+	end
 	local wreck = Instance.new("Model")
 	wreck.Name = "Sunline / Flight 27"
 	local function part(label, cf, size, color, solid, shape)
@@ -69,18 +103,24 @@ local function build(root, ground)
 		part("Rupture", cf, V(0.4, 14, 14), oxide, false, tube)
 		part("Scorched lining", cf * F(0.25, 0, 0), V(0.2, 12, 12), glass, false, tube)
 		for i = -2, 2 do
-			part("Torn skin", cf * A(i * 0.65, 0, 0) * F(1, 6.6, 0) * A(0, 0, i * 0.18), V(3 + i, 0.28, 1.8), ash, false)
+			part(
+				"Torn skin",
+				cf * A(i * 0.65, 0, 0) * F(1, 6.6, 0) * A(0, 0, i * 0.18),
+				V(3 + i, 0.28, 1.8),
+				ash,
+				false
+			)
 		end
 	end
 	wreck.Parent = root
 end
 
-local function connect(_, root, ground)
+local function connect(_, root, ground, registerCache)
 	local built = false
 	return function(cx, cz)
 		if not built and cx == 6 and cz == 32 then
 			built = true
-			build(root, ground)
+			build(root, ground, registerCache)
 		end
 	end
 end

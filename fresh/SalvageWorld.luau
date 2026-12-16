@@ -744,5 +744,5 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			return false
 		end
 	end
-	return visit, protect, connect, marketLot
+	return visit, protect, connect, marketLot, register
 end
