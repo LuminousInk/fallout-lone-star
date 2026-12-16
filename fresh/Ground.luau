@@ -27,17 +27,26 @@ local fleet = {
 }
 local oxide, silt = rgb(132, 72, 42), rgb(187, 151, 111)
 local repair = { "LF_door", "RR_door", "RF_door", "LR_door" }
+-- Mix the placement before choosing paint. Regular parking intervals otherwise
+-- repeat both the enamel and the repaired door on every vehicle in a row.
+local function finishSeed(x, z, yaw)
+	local seed = bit32.bxor(math.floor(x * 16) * 73856093, math.floor(z * 16) * 19349663, math.floor(yaw) * 83492791)
+	seed = bit32.bxor(seed, bit32.rshift(seed, 16)) * 40503
+	return bit32.bxor(seed, bit32.rshift(seed, 13))
+end
 local function weather(p, key, variant)
 	local name = p.Name
 	p.Reflectance = 0
+	local wear = bit32.extract(variant, 9, 5) / 31
+	local fade = bit32.extract(variant, 16, 4) / 15
 	if parked[key] then
-		p.Color = parked[key]:Lerp(oxide, variant % 5 * 0.08)
+		p.Color = parked[key]:Lerp(rgb(226, 209, 181), fade * 0.68):Lerp(oxide, wear * 0.48)
 		p.Material = Enum.Material.CorrodedMetal
 	elseif name == "tire" then
-		p.Color = rgb(163, 146, 124)
+		p.Color = rgb(150, 135, 118):Lerp(silt, wear * 0.45)
 	elseif name:find("glass", 1, true) then
 		p.Color = rgb(86, 82, 68)
-		p.Transparency = 0.39
+		p.Transparency = 0.53 - wear * 0.29
 	elseif name == "light_white" or name == "light_red" or name == "light_tail_red" then
 		p.Material = Enum.Material.Metal
 		p.Color = if name == "light_white" then rgb(193, 170, 126) else rgb(126, 43, 29)
@@ -49,11 +58,14 @@ local function weather(p, key, variant)
 		or name:match("_fender$")
 		or name:match("_mirror_frame$")
 	then
-		local enamel = fleet[key][variant % 3 + 1]
+		local enamel = fleet[key][variant % 3 + 1]:Lerp(silt, fade * 0.24)
 		local exposed = name == "roof" or name == "hood"
-		local patched = name == repair[variant % 4 + 1] or name:match("_fender$")
+		local patched = (wear > 0.22 and name == repair[variant % 4 + 1]) or (wear > 0.4 and name:match("_fender$"))
 		p.Material = if patched or exposed then Enum.Material.CorrodedMetal else Enum.Material.Metal
-		p.Color = if patched then enamel:Lerp(oxide, 0.62) elseif exposed then enamel:Lerp(silt, 0.37) else enamel
+		p.Color = if patched
+			then enamel:Lerp(oxide, 0.41 + wear * 0.43)
+			elseif exposed then enamel:Lerp(silt, 0.18 + fade * 0.37)
+			else enamel
 	elseif name:match("_wheel_trim$") or name == "trim_silver" or name:match("_mirror$") then
 		p.Color = rgb(131, 116, 96)
 		p.Material = Enum.Material.CorrodedMetal
@@ -146,7 +158,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		basis = CFrame.fromMatrix(pos - normal * sink, right, normal)
 	end
 	local vehicle = parked[key] or fleet[key]
-	local variant = if vehicle then math.floor(x * 17 + z * 41 + yaw * 7) else 0
+	local variant = if vehicle then finishSeed(x, z, yaw) else 0
 	for _, p in model:GetChildren() do
 		local solid = mode == "building" and p.Size.Magnitude > 4 or mode == "solid"
 		p.CanCollide = solid

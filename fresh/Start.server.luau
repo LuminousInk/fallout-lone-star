@@ -35,6 +35,7 @@ local highways = table.clone(cfg.roads)
 local copper = require(script.Parent.CopperBreaks)
 copper.paint(cfg.roads)
 local mile = require(script.Parent.Mile47)
+local rescue = require(script.Parent.Rescue)
 local breaker = require(script.Parent.Breaker)
 local highway = require(script.Parent.Highway)
 local ranch = require(script.Parent.Ranch)
@@ -74,7 +75,8 @@ end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
 	if
-		breaker.reserved(x, z, radius)
+		rescue.reserved(x, z, radius)
+		or breaker.reserved(x, z, radius)
 		or highway.reserved(x, z, radius)
 		or ranch.reserved(x, z, radius)
 		or dryJack.reserved(x, z, radius)
@@ -254,6 +256,7 @@ local function finishMotel(model, g, base, w, d, h, offset)
 	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
 end
+local rescueBuilt = false
 local breakerBuilt = false
 local highwayBuilt = false
 local ranchBuilt = false
@@ -273,6 +276,11 @@ local function buildNear(x, z)
 		dryBuilt = true
 		tile(math.floor(dryJack.x / 128), math.floor(dryJack.z / 128))
 		dryJack.build(root, ground, rewardOre)
+	end
+	if not rescueBuilt and math.abs(x - rescue.x) < 700 and math.abs(z - rescue.z) < 700 then
+		rescueBuilt = true
+		tile(math.floor(rescue.x / 128), math.floor(rescue.z / 128))
+		rescue.build(root, ground, require(script.Parent.Signs).face)
 	end
 	if not breakerBuilt and math.abs(x - breaker.x) < 700 and math.abs(z - breaker.z) < 700 then
 		breakerBuilt = true

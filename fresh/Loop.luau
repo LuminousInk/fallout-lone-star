@@ -1,5 +1,6 @@
 --!nonstrict
 local Players = game:GetService("Players")
+local salvageClaim = require(script.Parent.SalvageClaim)
 local Round = require(script.Parent.Round)
 local approach = require(script.Parent.Approach)
 local rig = require(script.Parent.Runner)
@@ -73,16 +74,8 @@ return function(root, g, slots)
 				0.8,
 				"solid"
 			)
-			prompt(box, "Salvage", "Collect scrap", function(_, key)
-				key.Enabled = false
-				state.scrap += if site == slots[5] then 4 else 2
-				update()
-				task.delay(30, function()
-					if key.Parent then
-						key.Enabled = true
-					end
-				end)
-			end)
+			local amount = if site == slots[5] then 4 else 2
+			prompt(box, "Salvage", "Collect scrap", salvageClaim(box, grant, amount, 30))
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
@@ -289,14 +282,6 @@ return function(root, g, slots)
 		end)
 		gui.Parent = player:WaitForChild("PlayerGui")
 	end, function(box, location, action)
-		prompt(box, location or "Copper Breaks", action or "Recover ore · 4 scrap", function(_, key)
-			key.Enabled = false
-			grant(4)
-			task.delay(90, function()
-				if key.Parent then
-					key.Enabled = true
-				end
-			end)
-		end)
+		prompt(box, location or "Copper Breaks", action or "Recover ore · 4 scrap", salvageClaim(box, grant, 4, 90))
 	end
 end

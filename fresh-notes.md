@@ -2,7 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is East-West-02.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is Rescue-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Rescue 92 and shared salvage
+
+The rescue hoist at (-1088, 4785) breaks up the 3,918-stud stretch from Bell Ranch to the Sinkhole. Its sign points back to Webb for evacuation and warns of a collapse at Shaft 92. The closest corner of the post is 23.8 studs from the road center. The gap survey compares straight segments with known stops within 175 studs of their centerlines. Run `py scripts/road-gaps.py` after the phase survey.
+
+Headless checks for Rescue-01 include `tests/rescue` for shoulder clearance and sign direction, `tests/paint` for stable finish variation on five imported vehicle models and `tests/claims` for competing salvage requests. Each crate now tracks its own server cooldown independently of prompt visibility. The test simulates a double claim, premature reactivation, removed prompts and separate 30- and 90-second resets. Live two-client testing and the visual inspection of vehicle finishes are pending.
 
 ## East and west relocation
 

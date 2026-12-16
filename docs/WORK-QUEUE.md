@@ -23,16 +23,17 @@ Work down the list without waiting for routine input. Start by checking Git, cur
 - [x] S1 Survey an industrial spur for a salvage yard. Keep rolling stock and quest access clear.
 - [x] S2 Use approved kit meshes for a dismantling line, sorted scrap, scaled debris clusters and one recovery opportunity.
 - [x] Move Wattz east and Webb south. Rebuild the spur, move Bell Ranch, reroute district roads and resample the runway and world map.
-- [ ] S3a Measure the longest road stretches without a recognizable landmark. Choose the most isolated approach.
-- [ ] S3b Give that approach a visible clue to its destination. Reserve the footprint and test shoulder clearance.
-- [ ] S3c Vary condition and paint on recovered vehicles. Preserve original meshes and keep the aisle open.
-- [ ] S3d Exercise the shared salvage cooldown with two simultaneous claims, one stale prompt and a second claim at 90 seconds. Fix any duplicate payout.
+- [x] S3a Measure the longest road stretches without a recognizable landmark. Choose the most isolated approach.
+- [x] S3b Give that approach a visible clue to its destination. Reserve the footprint and test shoulder clearance.
+- [x] S3c Vary condition and paint on recovered vehicles. Preserve original meshes and keep the aisle open.
+- [x] S3d Exercise the shared salvage cooldown with two simultaneous claims, one stale prompt and a second claim at 90 seconds. Fix any duplicate payout.
 
 ## District and gameplay passes
 
 Work through the district table in the completion brief. For each site inspect the approach, repair the largest visual or interaction gap, then run footprint and traversal checks. Defer final trim until layout approval.
 
-- [ ] D1 Boneyard hillside, sightlines and rail defense gaps
+- [ ] D1a Verify Boneyard crane ladder contact with the ground, ladder exit and the clear walk to the water tower.
+- [ ] D1b Review Boneyard hillside, sightlines and rail defense gaps, then improve the most exposed approach without blocking its travel lane.
 - [ ] D2 Mission San Saba courtyard and trench approaches
 - [ ] D3 Wattz outlet, loading platforms and ruined factory approach
 - [ ] D4 Webb runway and bomber wrecks
