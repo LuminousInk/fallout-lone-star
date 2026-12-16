@@ -129,6 +129,19 @@ channel.OnClientEvent:Connect(function(name, data, index, revision)
 		event:FireServer("recoverTo", index, revision)
 		return
 	end
+	-- Return to the world before approaching the next prompt. The desk now
+	-- suppresses world input while a player is choosing a treatment.
+	if panel.Visible then
+		panel.Visible = false
+		local resume = os.clock() + 3
+		repeat
+			task.wait(0.1)
+		until prompts.Enabled or os.clock() >= resume
+		if not prompts.Enabled then
+			channel:FireServer("error", "World input still hidden after Work closed")
+			return
+		end
+	end
 	repeat
 		task.wait(0.1)
 	until not using
