@@ -406,7 +406,9 @@ while gui.Parent do
 		local reason = riding.Parent:GetAttribute("Obstacle")
 		local run = riding.Parent:GetAttribute("RunText")
 		status.TextColor3 = if reason then amber else paper
-		if reason then
+		if reason == "No ground" then
+			status.Text = "No ground   /   Stop or reverse"
+		elseif reason then
 			status.Text = if reason == "Slope"
 					or reason == "Axle clearance"
 					or reason == "Wheel clearance"
@@ -419,9 +421,12 @@ while gui.Parent do
 				then string.format("%.1fs  /  %s", workspace:GetServerTimeNow() - start, run)
 				else run
 		else
-			status.Text = (if riding.Name == "Cab" then "DRIVER" else "PASSENGER")
-				.. "   /   "
-				.. (if destinations.selected then "Jump to exit" else "Map to set route")
+			local title = "PASSENGER"
+			if riding.Name == "Cab" then
+				local tune = if riding.Parent:GetAttribute("FleetUpgrade") then "TUNED" else "STOCK"
+				title = string.format("%s MAX %d", tune, riding.MaxSpeed)
+			end
+			status.Text = title .. " / " .. (if destinations.selected then "Jump to exit" else "Map for route")
 		end
 	end
 	if delivery and destinations.selected == delivery and not panel.Visible then

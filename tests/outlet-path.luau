@@ -501,7 +501,7 @@ end
 local function reach(control, key, x)
 	local button = control.button
 	local mesh = button.Parent
-	assert(button.Enabled and button.RequiresLineOfSight and mesh.Parent == control.model, "bad " .. key .. " prompt")
+	assert(button.Enabled and not button.RequiresLineOfSight and mesh.Parent == control.model, "bad " .. key .. " prompt")
 	local anchor = mesh.CFrame.Position
 	assert(
 		control.model.Name == key and math.abs(anchor.X - site.x - x) < 0.1 and math.abs(anchor.Z - site.z + 20) < 0.1,

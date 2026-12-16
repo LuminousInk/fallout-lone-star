@@ -1,6 +1,7 @@
 -- Read-only projection of the server ledger. Only action names and indices leave this client.
 local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 local input = game:GetService("UserInputService")
+local metrics = game:GetService("TextService")
 local selection = game:GetService("GuiService")
 local event = game:GetService("ReplicatedStorage"):WaitForChild("CampLedger", 90)
 if not event then
@@ -87,7 +88,7 @@ end
 local function flag(key, index)
 	return bit32.band(get(key), bit32.lshift(1, index - 1)) ~= 0
 end
-local tabs, pages, refreshers = {}, {}, {}
+local tabs, pages, refreshers, layouts = {}, {}, {}, {}
 local current = 1
 local notice
 local function refresh()
@@ -97,7 +98,9 @@ local function refresh()
 		return
 	end
 	heading.Text = string.format(
-		"Day %d    /    %d scrap    /    %d caps    /    %d goods",
+		if panel.AbsoluteSize.X < 460
+			then "Day %d · %d scrap\n%d caps · %d goods"
+			else "Day %d    /    %d scrap    /    %d caps    /    %d goods",
 		get("day"),
 		get("scrap"),
 		get("caps"),
@@ -111,6 +114,11 @@ local function refresh()
 	for _, update in refreshers[current] do
 		update()
 	end
+	local y = 0
+	for _, layout in layouts[current] do
+		y += layout(y, math.max(64, panel.AbsoluteSize.X - 16)) + 5
+	end
+	pages[current].CanvasSize = UDim2.fromOffset(0, y)
 end
 local function showPage(index)
 	current = index
@@ -164,16 +172,15 @@ for i, name in { "Work", "Trade", "Allies" } do
 	page.Selectable = false
 	pages[i] = page
 	refreshers[i] = {}
+	layouts[i] = {}
 end
 
 -- Rows are built once. Attribute changes never replace a button or reset scroll.
 local cargo = 1
 local function row(pageIndex, title, detail, buttons)
 	local page = pages[pageIndex]
-	local height = (detail and 74 or 40) + (buttons and 48 or 0)
-	local y = page.CanvasSize.Y.Offset
-	local frame = box(page, "Frame", "Entry", UDim2.fromOffset(0, y), UDim2.new(1, -8, 0, height), steel)
-	page.CanvasSize = UDim2.fromOffset(0, y + height + 5)
+	local frame = box(page, "Frame", "Entry", UDim2.new(), UDim2.new(), steel)
+	local controls = {}
 	local label = text(frame, "Title", "", UDim2.fromOffset(10, 2), UDim2.new(1, -20, 0, 36), gold)
 	local sub
 	if detail then
@@ -208,6 +215,7 @@ local function row(pageIndex, title, detail, buttons)
 					end
 				end
 			)
+			table.insert(controls, button)
 			table.insert(refreshers[pageIndex], function()
 				button.Text = resolve(spec[3])
 				local enabled = resolve(spec[1]) ~= nil
@@ -217,14 +225,53 @@ local function row(pageIndex, title, detail, buttons)
 			end)
 		end
 	end
-	return frame
+	-- Measure the actual wrapped captions. A long lockout or changing
+	-- price may need another line on a phone, but never shrink the font.
+	local measured = {}
+	local function heightOf(item, width)
+		local previous = measured[item]
+		if previous and previous.width == width and previous.text == item.Text then
+			return previous.height
+		end
+		local bounds = Vector2.new(math.floor(width) - 4, 2048)
+		local height = metrics:GetTextSize(item.Text, item.TextSize, item.Font, bounds).Y + 4
+		measured[item] = { width = width, text = item.Text, height = height }
+		return height
+	end
+	table.insert(layouts[pageIndex], function(y, width)
+		local titleHeight = math.max(36, heightOf(label, width - 20))
+		label.Size = UDim2.new(1, -20, 0, titleHeight)
+		local height = titleHeight + 4
+		if sub then
+			local detailHeight = math.max(36, heightOf(sub, width - 20))
+			sub.Position = UDim2.fromOffset(10, height)
+			sub.Size = UDim2.new(1, -20, 0, detailHeight)
+			height += detailHeight + 2
+		end
+		if #controls > 0 then
+			local buttonHeight = 40
+			for _, button in controls do
+				buttonHeight = math.max(buttonHeight, heightOf(button, width / #controls - 10))
+			end
+			for i, button in controls do
+				button.Position = UDim2.new((i - 1) / #controls, 5, 0, height + 3)
+				button.Size = UDim2.new(1 / #controls, -10, 0, buttonHeight)
+			end
+			height += buttonHeight + 8
+		end
+		frame.Position = UDim2.fromOffset(0, y)
+		frame.Size = UDim2.new(1, -8, 0, height)
+		return height
+	end)
 end
 
+local function unassigned()
+	return math.max(0, get("population") - get("injured") - get("workers") - get("militia") - get("drivers"))
+end
 row(1, function()
 	return string.format("%d residents   /   %d beds   /   %d water", get("population"), get("housing"), get("water"))
 end, function()
-	local free = get("population") - get("injured") - get("workers") - get("militia") - get("drivers")
-	return string.format("%d unassigned   /   Costs in scrap", math.max(free, 0))
+	return string.format("%d unassigned   /   Costs in scrap", unassigned())
 end, {
 	{ "housing", nil, "+3 beds · 4" },
 	{ "water", nil, "+3 water · 3" },
@@ -239,21 +286,101 @@ end, function()
 end, { { "recover", nil, "Treat injury · 1 kit" } })
 for _, role in { "Workers", "Militia", "Drivers" } do
 	local key = role:lower()
-	row(1, function()
-		local away = if key == "drivers" and get("eta") > 0 then "   /   On the road" else ""
-		return string.format("%s    %d / 4%s", role, get(key), away)
-	end, nil, { { key, -1, "Release  −" }, { key, 1, "Assign  +" } })
+	local function locked()
+		if get("active") > 0 then
+			return "Defending"
+		elseif key == "workers" and get("shift") > 0 then
+			return "On shift"
+		elseif key == "drivers" and get("eta") > 0 then
+			return "On the road"
+		end
+		return nil
+	end
+	row(
+		1,
+		function()
+			local away = if key == "drivers" and get("eta") > 0 then "   /   On the road" else ""
+			return string.format("%s    %d / 4%s", role, get(key), away)
+		end,
+		nil,
+		{
+			{
+				function()
+					return if get(key) > 0 and not locked() then key else nil
+				end,
+				-1,
+				function()
+					return locked() or (if get(key) > 0 then "Release  −" else "No crew")
+				end,
+			},
+			{
+				function()
+					return if get(key) < 4 and unassigned() > 0 and not locked() then key else nil
+				end,
+				1,
+				function()
+					return locked()
+						or (
+							if get(key) >= 4
+								then "Full"
+								elseif unassigned() == 0 then "Release or recruit"
+								else "Assign  +"
+						)
+				end,
+			},
+		}
+	)
+end
+local function conversion()
+	local amount = get("ammoPerGood")
+	if amount == 0 then
+		return nil, "Checking stock…"
+	elseif get("ammo") + amount > 999 then
+		return nil, "No room for pack"
+	elseif get("goods") < 1 then
+		return nil, "Need 1 good for " .. amount .. " ammo"
+	end
+	return "munitions", "1 good  →  " .. amount .. " ammo"
 end
 row(1, function()
 	return string.format("Workshop   /   %d ammo   /   %d goods", get("ammo"), get("goods"))
 end, function()
-	return "2 scrap per hand   /   " .. get("shiftTime") .. " seconds"
+	local running = get("shift") > 0
+	local cost = get("shiftCost")
+	if not running and cost == 0 then
+		return event:GetAttribute("shiftBlock") or "Checking supplies…"
+	end
+	local batch = if running then get("batch") else get("shiftYield")
+	local output = string.format(
+		"+%d goods  /  +%d ammo",
+		math.min(batch, 999 - get("goods")),
+		math.min(3 * batch, 999 - get("ammo"))
+	)
+	if running then
+		return "In production  →  " .. output
+	end
+	return string.format("%d scrap  →  %s  ·  %ds", cost, output, get("shiftTime"))
 end, {
 	{
-		"refine",
+		function()
+			return if get("shiftCost") > 0 and get("shift") == 0 then "refine" else nil
+		end,
 		nil,
 		function()
-			return if get("shift") > 0 then "Working · " .. get("shift") .. "s" else "Refine"
+			if get("shift") > 0 then
+				return "Working · " .. get("shift") .. "s"
+			end
+			return string.format("Refine  ·  %d/%d hands", get("shiftCost") / 2, get("workers") + get("robots"))
+		end,
+	},
+	{
+		function()
+			return (conversion())
+		end,
+		nil,
+		function()
+			local _, caption = conversion()
+			return caption
 		end,
 	},
 })
@@ -383,38 +510,56 @@ for i, name in hubs do
 		},
 	})
 end
-local function upgrade(key, title, cost)
+-- A purchase only sends the item key. The server rechecks the shared
+-- balance and stock after any concurrent purchase by another player.
+local function purchase(key, title, price)
+	local function quote()
+		if key == "support" then
+			if get("active") > 0 and get("onWatch") > 0 then
+				return nil, "Support on duty"
+			elseif get(key) > 0 then
+				return nil, "Support ready"
+			end
+		elseif key == "medkits" then
+			if get(key) >= 9 then
+				return nil, "Medkits · Full 9/9"
+			end
+		elseif get(key) > 0 then
+			return nil, title .. " · Owned"
+		end
+		local cost = title .. " · " .. price .. " caps"
+		local short = price - get("caps")
+		if short > 0 then
+			return nil, cost .. "\nNeed " .. short .. " more"
+		end
+		return key, cost
+	end
 	return {
-		key,
+		function()
+			return (quote())
+		end,
 		nil,
 		function()
-			return title .. (if get(key) > 0 then " · Owned" else " · " .. cost)
+			local _, caption = quote()
+			return caption
 		end,
 	}
 end
-row(2, "Upgrades   /   caps", nil, { upgrade("pulse", "Pulse", 24), upgrade("turret", "Turret", 36) })
-row(2, "Power   /   caps", nil, { upgrade("reactor", "Reactor", 48), upgrade("engine", "Engine", 24) })
-row(2, "Supplies   /   caps", "Support lasts one siege.", {
-	{ "medkits", nil, "Medkit · 6" },
-	{
-		"support",
-		nil,
-		function()
-			return if get("onWatch") > 0
-				then "On duty"
-				elseif get("support") > 0 then "Support ready"
-				else "Support · 15"
-		end,
-	},
-})
+row(2, "Defense", nil, { purchase("pulse", "Pulse", 24), purchase("turret", "Turret", 36) })
+row(2, "Power and fleet", nil, { purchase("reactor", "Reactor", 48), purchase("engine", "Engine", 24) })
+row(2, function()
+	return string.format("Supplies   /   %d of 9 medkits", get("medkits"))
+end, function()
+	return if get("active") > 0 then "Support joins this siege immediately." else "Support lasts one siege."
+end, { purchase("medkits", "Medkit", 6), purchase("support", "Support", 15) })
 
 local factions = {
-	{ "S   312th Hellfighters", "Webb · +10% output, +40% defense", 4 },
-	{ "P   Texas Republic Rangers", "Phantom · +10% speed, +1 escort, +15% defense", 6 },
-	{ "E   Order of the Lead Rosary", "San Saba · +20% output, +1 medic, +12% defense", 5 },
-	{ "C   Wattz Region 6", "Wattz · +1 robot, +10% sales, +10% defense", 1 },
-	{ "I   Ordo Machina", "Perdido · +30% output, +18% defense", 3 },
-	{ "A   Asphalt Comanches", "I-20 · +25% speed, +20% defense", 2 },
+	{ "S   312th Hellfighters", "Webb · +10% output, +40% defense" },
+	{ "P   Texas Republic Rangers", "Phantom · +10% speed, +1 escort, +15% defense" },
+	{ "E   Order of the Lead Rosary", "San Saba · +20% output, +1 medic, +12% defense" },
+	{ "C   Wattz Region 6", "Wattz · +1 robot, +10% sales, +10% defense" },
+	{ "I   Ordo Machina", "Perdido · +30% output, +18% defense" },
+	{ "A   Asphalt Comanches", "I-20 · +25% speed, +20% defense" },
 	{ "L   Devil's Sinkhole Syndicate", "Sinkhole · +2 arrivals, +25% sales, +8% defense" },
 }
 local function allied(i)
@@ -439,10 +584,8 @@ for i, faction in factions do
 			return nil, if i == 7 and allied(4) then "Allied · Water buyout" else "Allied"
 		elseif get("ballot") == i then
 			return "vote", string.format("Vote yes   ·   %d / %d", get("votes"), get("needed"))
-		elseif allied(faction[3]) or (i == 4 and allied(7)) then
-			return nil, "Locked by rival"
-		elseif get("allies") >= 1000 then
-			return nil, "Four allies signed"
+		elseif event:GetAttribute("pactBlock" .. i) then
+			return nil, get("pactBlock" .. i)
 		elseif get("ballot") ~= 0 then
 			return nil, "Vote in progress"
 		elseif not flag("cleared", i) then
@@ -460,7 +603,8 @@ for i, faction in factions do
 		elseif i == 1 and allied(1) and allied(5) then
 			return "Hellfighters + Ordo · fuel the watch once per siege"
 		end
-		return faction[2]
+		local note = event:GetAttribute("pactNote" .. i)
+		return if note and note ~= "" then faction[2] .. "\n" .. note else faction[2]
 	end, {
 		{
 			function()
@@ -475,6 +619,7 @@ for i, faction in factions do
 	})
 end
 
+listen(panel:GetPropertyChangedSignal("AbsoluteSize"), refresh)
 local function syncVisibility()
 	local county = playerGui:FindFirstChild("CountyMap")
 	local map = county and county:FindFirstChild("SurveyPanel")

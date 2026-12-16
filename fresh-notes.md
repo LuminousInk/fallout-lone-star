@@ -12,7 +12,7 @@
 - [ ] In an isolated Studio copy, drive four clients apart and across loading boundaries at Wattz, Last Exit and Rust-Maw. Measure frame times, memory and actual voxel foot placement.
 - [ ] Restore after a host leaves during freight and district jobs. Test a lost wave, a second restore and simultaneous interactions at 1, 2 and 4 clients. Check payment totals, collision through walls and weapon hit validation before release.
 
-The local review build is `build/gemini-coop-20261216-002853.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The later living world build is `build/world-20261216-004642.rbxl`. See the [active board](docs/WORK-QUEUE.md) for the current order of work. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 ## District loading | December 16
 

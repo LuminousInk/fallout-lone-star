@@ -316,6 +316,12 @@ end)
 copper.register(stops, root, ground, salvage)
 streets.register(stops, root, ground)
 local dispatchers = require(script.Parent.DistrictTalk)
+local pacts = require(script.Parent.Pacts)
+local replicated = game:GetService("ReplicatedStorage")
+local function standing(key)
+	local ledger = replicated:FindFirstChild("CampLedger")
+	return pacts.standing(ledger and ledger:GetAttribute("allies") or 0, key)
+end
 local buildSlice = require(script.Parent.BuildSlice)
 local function assemble(index)
 	local source, site = compounds[index], slots[index]
@@ -339,7 +345,7 @@ local function assemble(index)
 	end
 	finish()
 	installJob(landmark, site, survey)
-	dispatchers(root, landmark, site.key)
+	dispatchers(root, landmark, site.key, standing)
 	landmark:SetAttribute("District", site.key)
 end
 local districts = require(script.Parent.MovingCrew)(slots, tile, task.defer, assemble, stops)

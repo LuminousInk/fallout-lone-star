@@ -1,7 +1,7 @@
 -- Pure crew rules. Stock, contracts and upgrades belong to the camp.
 -- Server interactions supply validated vehicle zones and crew membership.
 return function(pacts)
-	local E = {}
+	local E = { ammoPerGood = 6 }
 	local costs = { pulse = 24, turret = 36, reactor = 48, engine = 24, medkits = 6, support = 15 }
 	local fields = {
 		"population",
@@ -268,6 +268,26 @@ return function(pacts)
 		end
 		return nil
 	end
+	-- The desk quotes the same batch the server will accept. Recheck at click time
+	-- since a second player can spend scrap or reassign a hand in the meantime.
+	function E.previewShift(t, state, bonus)
+		if t.shift > 0 then
+			return 0, t.batch, "Shift already running"
+		end
+		if t.goods >= 999 then
+			return 0, 0, "Ship goods to free storage"
+		end
+		if t.workers + bonus.robots == 0 then
+			return 0, 0, "Assign a worker first"
+		end
+		if state.scrap < 2 then
+			return 0, 0, "Bring 2 scrap to start"
+		end
+		local count = math.min(t.workers + bonus.robots, math.floor(state.scrap / 2), 999 - t.goods)
+		local batch = math.min(999 - t.goods, math.floor(count * bonus.production + 0.5) + t.reactor)
+		return 2 * count, batch, nil
+	end
+
 	function E.work(t, state, action, index, distances, car, zone, cargo)
 		if action == "sell" then
 			if t.freight == 0 or t.truck == 0 or t.truck ~= car or t.freight ~= zone then
@@ -358,17 +378,26 @@ return function(pacts)
 				t[action] += 3
 			end
 			state.scrap -= cost
+		elseif action == "munitions" then
+			-- Only finished stock can be diverted. A shift or loaded vehicle
+			-- already owns its batch, and a full pack must fit before charging.
+			if t.goods < 1 then
+				return false, "Refine a good before converting it"
+			end
+			if t.ammo + E.ammoPerGood > 999 then
+				return false, "Not enough ammo storage"
+			end
+			t.goods -= 1
+			t.ammo += E.ammoPerGood
+			return true, "Converted 1 good to " .. E.ammoPerGood .. " ammo"
 		elseif action == "refine" then
-			if t.shift > 0 then
-				return false, "Shift already running"
-			end
 			local bonus = pacts.effects(t.allies)
-			local count = math.min(t.workers + bonus.robots, math.floor(state.scrap / 2), 999 - t.goods)
-			if count <= 0 then
-				return false, "Need labor, space and 2 scrap per hand"
+			local cost, batch, blocker = E.previewShift(t, state, bonus)
+			if blocker then
+				return false, blocker
 			end
-			state.scrap -= 2 * count
-			t.batch = math.min(999 - t.goods, math.floor(count * bonus.production + 0.5) + t.reactor)
+			state.scrap -= cost
+			t.batch = batch
 			t.shift = math.ceil(12 / bonus.production)
 		elseif action == "recover" then
 			if t.medkits == 0 or t.injured == 0 then

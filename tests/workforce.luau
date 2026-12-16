@@ -114,6 +114,33 @@ update(town)
 assert(changes == 28, "repeated update rebuilt posts")
 
 local camp = root.Workforce
+local enterprise = require("../fresh/Enterprise")(pacts)
+town.shift, town.batch, town.goods, town.ammo = 3, 5, 0, 0
+town.recovery, town.eta = 0, 0
+local function caption(slot)
+	return slot:FindFirstChildWhichIsA("TextLabel", true).Text
+end
+update(town)
+local press, worker = camp.Press, camp.Workshop
+assert(caption(press) == "Batch 5  /  3s" and not camp:FindFirstChild("Warehouse"), "premature output")
+local loaded = changes
+enterprise.step(town)
+update(town)
+assert(changes == loaded and camp.Press == press and caption(press) == "Batch 5  /  2s", "rebuilt on countdown")
+enterprise.step(town)
+enterprise.step(town)
+update(town)
+assert(not camp:FindFirstChild("Press") and camp.Workshop == worker, "shift failed to stop")
+assert(caption(camp.Warehouse) == "5 goods" and town.ammo == 15, "incorrect output")
+local warehouse = camp.Warehouse
+town.goods, town.shift, town.batch = 2, 1, 3
+update(town)
+assert(warehouse == camp.Warehouse and caption(warehouse) == "2 goods" and camp.Press, "running restore")
+town.goods, town.shift, town.batch = 0, 0, 0
+update(town)
+assert(not camp:FindFirstChild("Press") and not camp:FindFirstChild("Warehouse"), "idle restore")
+print("PASS shift countdown, stock, completion and restore without rebuilding workers")
+
 town.turret = 1
 update(town, true)
 assert(#camp:GetChildren() == 30, "full camp missing both guards")

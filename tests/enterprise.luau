@@ -16,6 +16,18 @@ local function checkpoint()
 	assert(restoreCodec.save(restoreState) == code, "save round trip")
 	return code
 end
+do
+	local bonus = require("../fresh/Pacts").effects(0)
+	local cost, batch, blocker = E.previewShift(t, state, bonus)
+	assert(cost == 0 and batch == 0 and blocker == "Bring 2 scrap to start")
+	assert(doWork("workers", -1))
+	state.scrap = 10
+	assert(select(3, E.previewShift(t, state, bonus)) == "Assign a worker first")
+	assert(doWork("workers", 1))
+	t.goods = 999
+	assert(select(3, E.previewShift(t, state, bonus)) == "Ship goods to free storage")
+	t.goods = 0
+end
 state.scrap = 62
 local first = checkpoint()
 assert(first == Round.save(state) and first:sub(1, 4) == "STR1", "legacy camp code changed")
@@ -25,6 +37,8 @@ end
 assert(not doWork("recruit") and doWork("housing") and not doWork("recruit"), "water required")
 assert(doWork("water") and doWork("recruit") and doWork("workers", 1), "expansion")
 assert(t.workers == 2 and E.free(t) == 0 and not doWork("drivers", 1), "overbooked shift")
+local cost, batch = E.previewShift(t, state, require("../fresh/Pacts").effects(t.allies))
+assert(cost == 4 and batch == 2, "wrong two-person quote")
 assert(doWork("refine") and not doWork("refine") and not doWork("workers", -1), "overlapping shifts")
 local working = checkpoint()
 assert(working:sub(1, 4) == "STR2", "missing crew")
@@ -263,3 +277,26 @@ for mask = 1, 127 do
 	assert(not codec.load(conflicting), "pending and completed simultaneously")
 end
 print("PASS all pending job combinations, validation and return to STR2 after completion")
+
+state, t = Round.new(), E.new()
+codec = E.codec(t, Round)
+state.scrap = 2
+E.clear(t, 6)
+assert(doWork("refine") and not doWork("munitions"), "unfinished goods converted")
+for _ = 1, t.shift do
+	E.step(t)
+end
+local stock = checkpoint()
+assert(doWork("munitions", 7) and t.ammo == 9 and t.goods == 0, "wrong ammunition conversion")
+assert(not doWork("dispatch", 1) and not doWork("munitions"), "converted stock spent twice")
+local spent = checkpoint()
+codec.restore(state, assert(codec.load(spent)))
+assert(not doWork("munitions") and t.ammo == 9, "restored conversion replay")
+codec.restore(state, assert(codec.load(stock)))
+assert(doWork("dispatch", 1) and not doWork("munitions") and t.ammo == 3, "freight diverted after departure")
+codec.restore(state, assert(codec.load(stock)))
+t.ammo = 994
+assert(not doWork("munitions") and t.goods == 1 and t.ammo == 994, "overflow charged stock")
+t.ammo = 993
+assert(doWork("munitions") and t.goods == 0 and t.ammo == 999, "last pack did not fit")
+print("PASS finished stock conversion, competing exports, capacity, checkpoint replay")

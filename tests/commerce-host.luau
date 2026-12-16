@@ -305,3 +305,60 @@ ledger.sync()
 assert(not attrs.Resume_phantom and not attrs.Resume_wattz and attrs.activeJobs == 0, "stale GPS")
 assert(ledger.codec.save(state):match("^STR2%-"), "jobs still pending")
 print("PASS imported jobs before and after streaming, host migration, stale rewards and reconciled checkpoints")
+
+-- Replay the same checkpoint with competing desk requests in opposite order.
+-- Restoring rewinds both inventory and payment, never just the good.
+local partner = join()
+advance(1)
+loadCode(follower, legacy)
+assert(
+	bit32.btest(attrs.market, 1) and attrs.goods == 0 and attrs.ammo == 0 and attrs.caps == 0,
+	"unexpected starting inventory"
+)
+request(follower, "refine")
+assert(attrs.shift > 0, "workshop failed to start")
+advance(attrs.shift)
+assert(attrs.goods == 1 and attrs.ammo == 3 and state.scrap == 23, "expected one finished good")
+save.use(follower)
+local stock = follower.code
+verify(stock)
+
+local function reload(code)
+	follower.message, partner.message = nil, nil
+	advance(1)
+	loadCode(follower, code)
+	assert(follower.message == "Camp restored" and partner.message == "Camp restored", "crew missed reload")
+	verify(code)
+end
+
+reload(stock)
+request(partner, "munitions")
+request(follower, "dispatch", 1)
+assert(attrs.ammo == 9 and attrs.goods == 0 and attrs.freight == 0 and attrs.caps == 0, "converted good exported")
+save.use(follower)
+local converted = follower.code
+reload(converted)
+request(follower, "munitions")
+request(partner, "dispatch", 1)
+verify(converted)
+
+reload(stock)
+request(follower, "dispatch", 1)
+request(partner, "munitions")
+local price = attrs.payout
+assert(attrs.ammo == 3 and attrs.goods == 0 and attrs.eta > 0 and price > 0, "dispatched good converted")
+save.use(follower)
+local dispatched = follower.code
+reload(dispatched)
+request(partner, "munitions")
+request(follower, "dispatch", 1)
+advance(attrs.eta + 1)
+assert(attrs.caps == price and attrs.goods == 0 and attrs.ammo == 3 and attrs.freight == 0, "incorrect settlement")
+save.use(follower)
+local settled = follower.code
+reload(settled)
+request(follower, "dispatch", 1)
+request(partner, "munitions")
+advance(2)
+verify(settled)
+print("PASS one finished good across two players, both action orders, restored stock, shipment and settlement")

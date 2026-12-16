@@ -10,7 +10,12 @@ local V = Vector3.new
 return function(root, g, slots, installCommerce, roads)
 	local state = Round.new()
 	local walls = {}
-	local gates = { { -15, 120, 90 }, { 122, -15, 0 }, { -122, 15, 0 }, { 15, 120, 90 } }
+	local gates = {
+		{ -15, 120, 90, "SW" },
+		{ 122, -15, 0, "East" },
+		{ -122, 15, 0, "West" },
+		{ 15, 120, 90, "SE" },
+	}
 	local workshop, emergency, commerce
 	local function patchCost()
 		if state.hull >= 25 or state.remaining > 0 then
@@ -26,7 +31,15 @@ return function(root, g, slots, installCommerce, roads)
 			-- An emergency patch can save a badly damaged checkpoint. The market
 			-- remains the only way to repair the camp above a quarter hull.
 			local patch = patchCost()
-			workshop.Enabled = state.barricades < #gates
+			local gate = gates[state.barricades + 1]
+			workshop.Enabled = gate ~= nil
+			workshop.ObjectText = string.format("Workshop %d/%d", state.barricades, #gates)
+			if gate then
+				local cost = if state.scrap < 3 then (3 - state.scrap) .. " scrap short" else "3 scrap"
+				workshop.ActionText = gate[4] .. " fence / " .. cost
+			else
+				workshop.ActionText = "All fences built"
+			end
 			emergency.Enabled = patch ~= nil
 			if patch then
 				emergency.ActionText = "Patch to 25% / " .. patch .. " scrap"
@@ -100,6 +113,10 @@ return function(root, g, slots, installCommerce, roads)
 			walls[i] = g.put(root, "Fence", gate[1], gate[2], gate[3], 1, "solid")
 		end
 	end
+	-- A full refinery sweep still pays twelve. The crew can take loose parts
+	-- quickly or stay to strip heavier fittings. Each box has its own reset.
+	local yardStock = { "Rail spikes", "Coupler pins", "Brake shoes" }
+	local refineryStock = { "Pipe clamps", "Valve stems", "Pump housing" }
 	for _, site in { slots[1], slots[5] } do
 		for i, offset in { { -7, 10 }, { -13, -6 }, { 18, 18 } } do
 			local box = g.put(
@@ -111,12 +128,44 @@ return function(root, g, slots, installCommerce, roads)
 				0.8,
 				"solid"
 			)
-			local amount = if site == slots[5] then 4 else 2
-			prompt(box, "Salvage", "Collect scrap", salvageClaim(box, grant, amount, 30))
+			local refinery = site == slots[5]
+			local stock = if refinery then refineryStock[i] else yardStock[i]
+			local amount = if refinery then 2 + i else 2
+			local tag = Instance.new("BillboardGui")
+			tag.Name = "Salvage receipt"
+			tag.Size = UDim2.fromOffset(178, 26)
+			tag.StudsOffsetWorldSpace = V(0, 2.4, 0)
+			tag.MaxDistance = 24
+			tag.Enabled = false
+			local receipt = Instance.new("TextLabel")
+			receipt.Size = UDim2.fromScale(1, 1)
+			receipt.BackgroundColor3 = Color3.fromRGB(34, 31, 24)
+			receipt.BackgroundTransparency = 0.25
+			receipt.Font = Enum.Font.GothamMedium
+			receipt.TextColor3 = Color3.fromRGB(255, 226, 166)
+			receipt.TextSize = 14
+			receipt.Parent = tag
+			local function collect(value)
+				local paid = math.min(value, 999999 - state.scrap)
+				receipt.Text = if paid > 0 then "Stripped  /  +" .. paid .. " crew scrap" else "Scrap storage full"
+				grant(paid)
+			end
+			local key = prompt(
+				box,
+				stock,
+				"Salvage / " .. amount .. " scrap",
+				salvageClaim(box, collect, amount, 30, function(empty)
+					tag.Enabled = empty
+				end)
+			)
+			tag.Parent = key.Parent
+			if refinery then
+				key.HoldDuration = 0.32 + 0.4 * (i - 1)
+			end
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
-	workshop = prompt(station, "Workshop", "Build fence / 3 scrap", function()
+	workshop = prompt(station, "Workshop", "Build fence", function()
 		if Round.build(state) then
 			rebuild()
 			update()

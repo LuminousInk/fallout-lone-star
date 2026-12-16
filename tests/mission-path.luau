@@ -104,7 +104,7 @@ local controls = {}
 local function prompt(model, title, action, fn, radius)
 	assert(title == "Mercy Run" and radius == 12, "wrong mission")
 	local button = rb.Instance.new("ProximityPrompt")
-	button.RequiresLineOfSight = false -- Loop starts unrestricted until FieldJobs installs the step.
+	button.RequiresLineOfSight = false
 	button.MaxActivationDistance = radius
 	button.Parent = model:FindFirstChildWhichIsA("BasePart")
 	controls[action] = {
@@ -521,7 +521,7 @@ reachOrderly(259, -363, 263, -367)
 
 -- Check the live prompt while its step is active, before the ward changes.
 local function reachChest(button, x, z)
-	assert(button.Enabled and button.RequiresLineOfSight, "inactive or unrestricted Mercy Run prompt")
+	assert(button.Enabled and not button.RequiresLineOfSight, "inactive or occluded Mercy Run prompt")
 	local target = assert(crates[button.Parent], "prompt detached from crate mesh")
 	local anchor = button.Parent.CFrame.Position
 	-- A queryable decoration can hide a prompt without blocking the walk.

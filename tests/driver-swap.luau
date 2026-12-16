@@ -84,7 +84,12 @@ local cab = luau.load(fs.readFile("fresh/Cab.luau"), { environment = env })()
 local function set(self, k, v)
 	self[k] = v
 end
+local tuning = signal()
 local body = {
+	GetAttributeChangedSignal = function(_, name)
+		assert(name == "FleetUpgrade")
+		return tuning
+	end,
 	Name = "Truck",
 	Destroying = { Once = function() end },
 	GetChildren = function()
@@ -205,7 +210,7 @@ for _, prompt in prompts do
 		board = prompt
 	end
 end
-assert(board, "drive prompt")
+assert(board and board.ObjectText == "Truck / Stock / 45 studs/s" and driver.MaxSpeed == 45, "stock cab")
 b.Parent = nil
 board.Triggered.fire(b)
 car.prompt.Triggered.fire(b)
@@ -280,6 +285,29 @@ env.workspace.Raycast = road
 heartbeat.fire(0.05)
 assert(car.speed > 0 and not body.Obstacle, "did not resume after missing surface")
 body.FleetUpgrade = true
+tuning.fire()
+assert(board.ObjectText == "Truck / Tuned / 51 studs/s" and driver.MaxSpeed == 51, "fleet tune")
 contact(0, 45, 48, 88)
 assert(car.speed > 45 and not body.Obstacle, "upgrade or obstruction reset")
+body.FleetUpgrade = false
+tuning.fire()
+assert(driver.MaxSpeed == 45 and board.ObjectText:find("Stock"), "checkpoint left a stale upgrade")
 print("PASS forward and reverse slide, head-on, post, second wall, ledge and fleet upgrade")
+
+-- Run the real dashboard branch without loading the rest of the map.
+local client = fs.readFile("cab/County.client.luau")
+local branch = assert(client:match("if status.Visible then.-\n\tend\n"))
+local render = luau.load("return function(riding, destinations, status) " .. branch .. "return status.Text end")()
+local function dash(seat, selected)
+	return render(seat, { selected = selected }, { Visible = true })
+end
+assert(dash(driver) == "STOCK MAX 45 / Map for route", "stock readout")
+body.FleetUpgrade = true
+tuning.fire()
+assert(dash(driver, true) == "TUNED MAX 51 / Jump to exit", "live tune readout")
+assert(dash(car.seats[2]) == "PASSENGER / Map for route", "passenger got engine control")
+body.RunText = "Finish"
+assert(dash(driver) == "Finish", "engine masked race")
+body.Obstacle = "No ground"
+assert(dash(driver):find("No ground"), "race masked terrain alert")
+print("PASS cab tuning, restore, passenger, race and terrain alert priority")

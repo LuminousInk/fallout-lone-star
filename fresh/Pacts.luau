@@ -90,4 +90,51 @@ function Pacts.effects(order)
 	}
 end
 
+-- Compare legal signings before and after the proposed vote. This also
+-- catches the asymmetric water contract and a fourth signature filling camp.
+function Pacts.preview(order, index)
+	local allowed, reason = Pacts.can(order, index)
+	if not allowed then
+		return reason, nil
+	end
+	local nextOrder = order * 10 + index
+	local losses = {}
+	for other, faction in Pacts.list do
+		if other ~= index and Pacts.can(order, other) and not Pacts.can(nextOrder, other) then
+			table.insert(losses, faction.name)
+		end
+	end
+	local notes = {}
+	if #losses > 0 then
+		table.insert(notes, "Locks out " .. table.concat(losses, ", "))
+	end
+	if nextOrder >= 1000 then
+		table.insert(notes, "Last ally slot")
+	end
+	if index == 4 then
+		table.insert(notes, "Sign Sinkhole later for +50% water sales")
+	elseif index == 7 and Pacts.effects(nextOrder).buyout then
+		table.insert(notes, "Water buyout · +50% water sales")
+	end
+	return nil, table.concat(notes, " · ")
+end
+
+-- A full camp alone is not a feud. Only a conflicting signature changes the greeting.
+function Pacts.standing(order, key)
+	local signed = decode(order)
+	if signed then
+		for i, faction in Pacts.list do
+			if faction.key == key then
+				if signed[i] then
+					return "ally"
+				elseif blocker(signed, i) then
+					return "rival"
+				end
+				break
+			end
+		end
+	end
+	return "neutral"
+end
+
 return Pacts

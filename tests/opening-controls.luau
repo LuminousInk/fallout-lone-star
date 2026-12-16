@@ -21,7 +21,7 @@ local function signal()
 		Once = noop,
 	}
 end
-local prompts = {}
+local prompts, receipts = {}, {}
 local remote
 local function create(kind)
 	if kind == "Attachment" or kind == "PointLight" then
@@ -39,6 +39,8 @@ local function create(kind)
 			return self.Parent.Parent == model
 		end
 		table.insert(prompts, obj)
+	elseif kind == "BillboardGui" then
+		table.insert(receipts, obj)
 	elseif kind == "RemoteEvent" then
 		remote = obj
 		function obj:FireClient(player, message, code, _, backup)
@@ -254,7 +256,9 @@ join(host)
 assert(host.Character.Position == spawn, "spawn")
 reach(spawn, nil)
 local save, restore, ride, wave = key("Save camp"), key("Restore camp"), key("Rail dispatch"), key("Start wave")
-for _, p in { save, restore, ride, wave, key("Workshop") } do
+local fence = key("Workshop 0/4")
+assert(fence.ActionText == "SW fence / 3 scrap short", "missing initial building requirements")
+for _, p in { save, restore, ride, wave, fence } do
 	local point = p.Parent.Position
 	reach(ground(point.X, point.Z + 2) + V(0, 3, 0), p.ActionText)
 end
@@ -277,16 +281,27 @@ local function campaign()
 	join(partner)
 	local boxes = {}
 	for _, p in prompts do
-		if p.ActionText == "Collect scrap" and (p.Parent.Position - spawn).Magnitude < 100 then
+		if p.ActionText == "Salvage / 2 scrap" and (p.Parent.Position - spawn).Magnitude < 100 then
 			table.insert(boxes, p)
 		end
 	end
-	assert(#boxes == 3, "home salvage")
+	assert(#boxes == 3 and boxes[1].ObjectText == "Rail spikes", "home salvage")
+	local receipt
+	for _, tag in receipts do
+		if tag.Name == "Salvage receipt" and tag.Parent == boxes[1].Parent then
+			receipt = tag
+		end
+	end
+	assert(receipt and not receipt.Enabled, "unclaimed receipt")
 	use(host, boxes[1])
 	use(partner, boxes[1])
 	assert(root.scrap == 2 and not boxes[1].Enabled, "shared claim")
+	assert(receipt.Enabled, "missing shared receipt")
+	assert(fence.ActionText == "SW fence / 1 scrap short", "missing salvage shortfall")
 	use(partner, boxes[2])
-	use(partner, key("Workshop"))
+	assert(fence.ActionText == "SW fence / 3 scrap", "incorrect ready price")
+	use(partner, fence)
+	assert(fence.ObjectText == "Workshop 1/4" and fence.ActionText == "East fence / 2 scrap short", "stale gate")
 	assert(root.scrap == 1 and root.barricades == 1, "shared workshop")
 	paused = true
 	onFrame = function()
@@ -361,6 +376,23 @@ local function campaign()
 	remote.OnServerEvent.fire(host, opening)
 	advance(30)
 	assert(root.scrap == 0 and boxes[1].Enabled and boxes[2].Enabled, "ready for next sortie")
+	assert(not receipt.Enabled, "stale receipt")
+	local duration = 0
+	for i, stock in { "Pipe clamps", "Valve stems", "Pump housing" } do
+		local p = key(stock)
+		assert(p.ActionText == "Salvage / " .. (i + 2) .. " scrap" and p.HoldDuration > duration, "refinery offer")
+		duration = p.HoldDuration
+		local before = root.scrap
+		use(host, p)
+		use(host, p)
+		assert(root.scrap == before + i + 2 and not p.Enabled, "refinery payout")
+	end
+	assert(root.scrap == 12, "refinery sweep")
+	advance(1)
+	use(host, restore)
+	remote.OnServerEvent.fire(host, opening)
+	use(host, key("Pump housing"))
+	assert(root.scrap == 0, "restore bypassed cooldown")
 	print(
 		"PASS shared campaign, salvage, fence, wave, both dispatches, carrier rejoin, two host changes, one 8-scrap relay and manual restore"
 	)
@@ -399,7 +431,7 @@ env.ground.required = function(x, z)
 	return V(x, 0, z)
 end
 local shop = key("Emergency repair")
-local fence = key("Workshop")
+
 assert(
 	shop.KeyboardKeyCode == rb.Enum.KeyCode.F and shop.GamepadKeyCode == rb.Enum.KeyCode.ButtonB and not shop.Enabled,
 	"workshop conflict"
@@ -411,6 +443,12 @@ local function loadCamp(code)
 	remote.OnServerEvent.fire(host, code)
 	assert(host.message == "Camp restored" and root.WaveDamage == 0 and root.Horn == "", "stale wave after restore")
 end
+loadCamp("STR1-6-49-2-90")
+assert(fence.ActionText == "West fence / 3 scrap" and fence.ObjectText == "Workshop 2/4", "restore gate")
+use(host, fence)
+assert(fence.ActionText == "SE fence / 3 scrap" and root.scrap == 3, "last gate")
+use(guest, fence)
+assert(not fence.Enabled and fence.ObjectText == "Workshop 4/4" and root.scrap == 0, "completed fence")
 loadCamp("STR1-0-49-4-24")
 assert(shop.Enabled and shop.ActionText:find("1 scrap"), "overpriced patch")
 use(host, shop)

@@ -125,7 +125,7 @@ end
 local function step(car, dt)
 	local cf = car.body:GetPivot()
 	local heading = CFrame.Angles(0, car.yaw, 0)
-	local maximum = if car.body:GetAttribute("FleetUpgrade") then 51 else 45
+	local maximum = car.driverSeat.MaxSpeed
 	local speed = car.speed + (car.gas * maximum - car.speed) * math.min(1, dt * 4)
 	if math.abs(speed) < 0.03 then
 		car.speed = 0
@@ -273,7 +273,20 @@ return function(body, g, scale, yaw)
 		end)
 		if drive then
 			seat.HeadsUpDisplay = false
+			-- One server-set limit drives both the anchored cab and its dashboard.
+			local function tune()
+				local upgraded = body:GetAttribute("FleetUpgrade") == true
+				seat.MaxSpeed = if upgraded then 51 else 45
+				prompt.ObjectText = body.Name
+					.. (if upgraded then " / Tuned" else " / Stock")
+					.. " / "
+					.. seat.MaxSpeed
+					.. " studs/s"
+			end
+			body:GetAttributeChangedSignal("FleetUpgrade"):Connect(tune)
+			tune()
 			cars[seat] = {
+				driverSeat = seat,
 				body = body,
 				seats = seats,
 				home = home,

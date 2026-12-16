@@ -24,6 +24,8 @@ local roles = {
 		posts = { { -32, 109, 75 }, { -32, 116, 128 }, { -36, 112, 48 }, { -33, 121, 146 } },
 	},
 }
+local production = { -38, 83, -12 }
+local output = { -34, 80, -12 }
 local cabins = { { 31, 90, 90 }, { 34, 111, 90 }, { 36, 132, 90 } }
 local tanks = { { -84, 108, -8 }, { -76, 108, -8 }, { -68, 109, -8 } }
 local robots = { { -48, 97, 135 }, { -58, 98, 214 } }
@@ -67,22 +69,27 @@ local function tag(model, text, height)
 	label.Text = text
 	label.Parent = board
 	board.Parent = model:FindFirstChild("UpperTorso") or model:FindFirstChildWhichIsA("BasePart")
+	return label
 end
 
 return function(root, g)
 	local camp = Instance.new("Folder")
 	camp.Name = "Workforce"
 	camp.Parent = root
-	local active = {}
+	local active, labels = {}, {}
 	-- Each post owns its contents, including any separate Ground.put footing.
 	local function set(post, name, key, scale, mode, color, caption)
 		local old = active[post]
 		if old then
 			if old.Name == name then
+				local label = labels[post]
+				if label and caption and label.Text ~= caption then
+					label.Text = caption
+				end
 				return
 			end
 			old:Destroy()
-			active[post] = nil
+			active[post], labels[post] = nil, nil
 		end
 		if not name then
 			return
@@ -96,7 +103,7 @@ return function(root, g)
 			end
 		end
 		if caption or not mode then
-			tag(model, caption or name, size.Y * 0.5 + 1)
+			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1)
 		end
 		slot.Parent = camp
 		active[post] = slot
@@ -114,6 +121,28 @@ return function(root, g)
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
 			end
 		end
+		-- The ledger calls us on each paid shift tick, including checkpoint restore.
+		-- These are display props, never new salvage or a second source of stock.
+		local seconds, goods = town.shift or 0, town.goods or 0
+		local batch = town.batch or 0
+		set(
+			production,
+			seconds > 0 and "Press" or nil,
+			"Meter",
+			1,
+			"upright",
+			nil,
+			seconds > 0 and string.format("Batch %d  /  %ds", batch, seconds) or nil
+		)
+		set(
+			output,
+			goods > 0 and "Warehouse" or nil,
+			"Crate",
+			0.62,
+			"upright",
+			nil,
+			goods > 0 and string.format("%d goods", goods) or nil
+		)
 		for i, post in cabins do
 			set(post, town.housing >= 3 * (i + 1) and "Cabin" or nil, "Shed", 0.86, "building")
 		end

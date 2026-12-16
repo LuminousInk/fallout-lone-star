@@ -325,7 +325,7 @@ local replies = {}
 env.script = {
 	Parent = {
 		Talk = function(_, name, _, reply)
-			assert(name == "Ranger operator", "wrong speaker")
+			assert(name == "Deputy Lupe Armistead" or name == "Deputy Lupe Armistead · Radio", "wrong speaker")
 			table.insert(replies, reply)
 		end,
 	},
@@ -423,7 +423,7 @@ end
 assert(spans > 0, "missing overhead feed at west fork")
 local function stop(button, point, x, z, cue)
 	local mesh = button.Parent
-	assert(button.Enabled and button.RequiresLineOfSight, "inactive or unrestricted Dead Air prompt")
+	assert(button.Enabled and not button.RequiresLineOfSight, "inactive or occluded Dead Air prompt")
 	assert(mesh.Name == "CargoCrate4x4" and mesh.Parent.Name == "Crate", "wrong Dead Air attachment")
 	local pivot = mesh.Parent:GetPivot().Position
 	assert(math.abs(pivot.X - site.x - x) < 0.1 and math.abs(pivot.Z - site.z - z) < 0.1, "wrong job crate")

@@ -64,6 +64,16 @@ local playerGui = {
 	end,
 }
 local services = {
+	TextService = {
+		-- Conservative synthetic font metrics to exercise multi-line wrapping.
+		GetTextSize = function(_, value, size, _, bounds)
+			local lines = 0
+			for _, line in string.split(value, "\n") do
+				lines += math.max(1, math.ceil(#line * size * 0.55 / bounds.X))
+			end
+			return rb.Vector2.new(bounds.X, lines * (size + 3))
+		end,
+	},
 	GuiService = {},
 	Players = { LocalPlayer = {
 		WaitForChild = function()
@@ -100,6 +110,7 @@ local function tick()
 end
 tick()
 local panel, gui = find("Panel"), find("CampLedger")
+panel.AbsoluteSize = rb.Vector2.new(308, 556)
 local function update(changes)
 	for key, value in changes do
 		attrs[key] = value
@@ -133,7 +144,28 @@ find("Ore").Activated.fire()
 find("Send caravan").Activated.fire()
 assert(actions[2][1] == "oreRun" and actions[2][2] == 1, "buyer or cargo changed")
 find("Allies").Activated.fire()
-update({ allies = 4, day = 4, xp = 7, cleared = 127 })
+local pacts = require("../fresh/Pacts")
+local function preview(order)
+	local data = { allies = order, day = 4, xp = 7, cleared = 127 }
+	for i in pacts.list do
+		local reason, note = pacts.preview(order, i)
+		attrs["pactBlock" .. i] = reason
+		attrs["pactNote" .. i] = note
+	end
+	update(data)
+end
+preview(0)
+find(
+	"Wattz · +1 robot, +10% sales, +10% defense\nLocks out 312th Hellfighters · Sign Sinkhole later for +50% water sales"
+)
+find("Sinkhole · +2 arrivals, +25% sales, +8% defense\nLocks out Wattz Region 6")
+preview(7)
+find("Locked by Devil's Sinkhole Syndicate").Activated.fire()
+assert(#actions == 2, "locked pact sent")
+preview(425)
+find("Sinkhole · +2 arrivals, +25% sales, +8% defense\nLast ally slot · Water buyout · +50% water sales")
+preview(4)
+find("Sinkhole · +2 arrivals, +25% sales, +8% defense\nWater buyout · +50% water sales")
 find("Propose · Water buyout").Activated.fire()
 assert(actions[3][1] == "propose" and actions[3][2] == 7, "water buyout")
 update({ ballot = 7, needed = 3, votes = 2 })
@@ -151,6 +183,72 @@ assert(actions[5][1] == "overdrive" and actions[5][2] == nil, "overdrive payload
 update({ fueled = true, charges = 2, ammo = 0 })
 find("Gate overdrive · 2 pulses left").Activated.fire()
 assert(#actions == 5, "double overdrive input")
+update({
+	active = 0,
+	population = 4,
+	workers = 1,
+	militia = 1,
+	drivers = 1,
+	injured = 1,
+	robots = 2,
+	shiftCost = 4,
+	shiftYield = 3,
+	shiftTime = 10,
+	ammo = 997,
+	eta = 0,
+})
+find("4 scrap  →  +3 goods  /  +2 ammo  ·  10s")
+find("Release or recruit").Activated.fire()
+assert(#actions == 5, "overbooking sent to server")
+update({ injured = 0 })
+find("Assign  +").Activated.fire()
+assert(actions[6][1] == "workers" and actions[6][2] == 1, "wrong worker assignment")
+find("Refine  ·  2/3 hands").Activated.fire()
+assert(actions[7][1] == "refine" and actions[7][2] == nil, "untrusted cost sent")
+update({ shift = 7, batch = 3, shiftCost = 0 })
+find("In production  →  +3 goods  /  +2 ammo")
+find("On shift").Activated.fire()
+find("Working · 7s").Activated.fire()
+update({ shift = 0, batch = 0, shiftBlock = "Bring 2 scrap to start" })
+find("Bring 2 scrap to start")
+find("Refine  ·  0/3 hands").Activated.fire()
+assert(#actions == 7, "locked shift actions sent")
+find("Trade").Activated.fire()
+update({ caps = 5, medkits = 8, support = 0, reactor = 1 })
+local priceButton = find("Engine · 24 caps\nNeed 19 more")
+local narrowHeight = priceButton.Size.Y.Offset
+assert(narrowHeight > 40 and priceButton.TextSize == 15, "narrow price clipped or shrunk")
+assert(priceButton.Position.Y.Offset + narrowHeight <= priceButton.Parent.Size.Y.Offset, "price overlaps next row")
+panel.AbsoluteSize = rb.Vector2.new(562, 612)
+update({ caps = 5 })
+assert(priceButton.Size.Y.Offset < narrowHeight, "wide desk kept narrow wrapping")
+priceButton.Activated.fire()
+find("Pulse · 24 caps\nNeed 19 more").Activated.fire()
+find("Medkit · 6 caps\nNeed 1 more").Activated.fire()
+find("Turret · Owned").Activated.fire()
+find("Reactor · Owned").Activated.fire()
+assert(#actions == 7, "unavailable purchases sent")
+update({ caps = 24 })
+find("Engine · 24 caps").Activated.fire()
+assert(actions[8][1] == "engine" and actions[8][2] == nil, "engine payload")
+update({ engine = 1, caps = 6 })
+find("Engine · Owned").Activated.fire()
+find("Medkit · 6 caps").Activated.fire()
+assert(actions[9][1] == "medkits" and actions[9][2] == nil, "medkit payload")
+update({ medkits = 9, active = 2, onWatch = 1, caps = 24 })
+find("Medkits · Full 9/9").Activated.fire()
+find("Support on duty").Activated.fire()
+find("Pulse · 24 caps").Activated.fire()
+assert(#actions == 10 and actions[10][1] == "pulse" and actions[10][2] == nil, "stock or pulse payload")
+find("Work").Activated.fire()
+update({ goods = 0, ammo = 3, ammoPerGood = 6 })
+find("Need 1 good for 6 ammo").Activated.fire()
+update({ goods = 1, ammo = 994 })
+find("No room for pack").Activated.fire()
+assert(#actions == 10, "conversion sent without stock or capacity")
+update({ ammo = 993 })
+find("1 good  →  6 ammo").Activated.fire()
+assert(#actions == 11 and actions[11][1] == "munitions" and actions[11][2] == nil, "conversion payload")
 find("Allies").Activated.fire()
 playerGui.Checkpoints = {
 	Enabled = true,

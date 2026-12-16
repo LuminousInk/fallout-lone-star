@@ -127,13 +127,22 @@ return function(root, g, slots, state, prompt, update, roads)
 		charges, fueled = 0, false
 		stops, savedHull, repaired, arrivals = 0, 0, 0, 0
 	end
+	set("ammoPerGood", E.ammoPerGood)
 	local fleet = -1
-	local lastPricing, lastJobs, lastCleared, lastDay
+	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies
 	function api.sync()
 		local bonus = Pacts.effects(town.allies)
 		town.robots = bonus.robots
 		for name, value in town do
 			set(name, value)
+		end
+		if lastAllies ~= town.allies then
+			lastAllies = town.allies
+			for i in Pacts.list do
+				local blocker, note = Pacts.preview(town.allies, i)
+				set("pactBlock" .. i, blocker)
+				set("pactNote" .. i, note)
+			end
 		end
 		if lastJobs ~= town.activeJobs then
 			lastJobs = town.activeJobs
@@ -151,6 +160,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("escort", bonus.escort)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
 		set("shiftTime", math.ceil(12 / bonus.production))
+		local cost, batch, blocker = E.previewShift(town, state, bonus)
+		set("shiftCost", cost)
+		set("shiftYield", batch)
+		set("shiftBlock", blocker)
 		set("active", state.remaining)
 		local today = day()
 		set("day", today)

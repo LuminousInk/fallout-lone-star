@@ -2,29 +2,13 @@
 
 A Roblox co-op rebuild for 1–4 players. Start at the Boneyard in Strawn, assign settlers, haul freight and defend the camp against Ironhide waves.
 
-**[Start the Gemini review](docs/GEMINI-CARBON.md)** · [Screenshot log](docs/progress/) · [Studio gallery](docs/locations/) · [Build locally](#build-locally)
+**[Living world board](docs/WORK-QUEUE.md)** · [Screenshot log](docs/progress/) · [Studio gallery](docs/locations/) · [Build locally](#build-locally)
 
-## Progress and workplan
+## Next in order
 
-**December 16, 2026** · [15 final headless checks](docs/slices-verification.txt) · [Gemini handoff status](docs/WORK-QUEUE.md#gemini-checklist) · [Field notes](fresh-notes.md)
+Follow the [ordered checklist and owners](docs/WORK-QUEUE.md#next-in-order). The first milestone connects a roadside find to a workshop shift, a trade or ammo decision, and the next night at Strawn. Solo play and visible consequences come first.
 
-Checked items have headless evidence. Four-client performance and live gameplay still need verification.
-
-- [x] **District loading** now spreads construction over multiple frames and checks both players when they share a terrain tile. [Before and after](fresh-notes.md#district-loading--december-16)
-- [x] **Terrain streaming** prioritizes occupied vehicles and players, prepares districts in batches and extends the horizon to nine rings.
-- [x] **Foundations and Route 5** include supported landings, folded ramps, roof shadows, conveyor and pipe supports, and a connected route to the relocated Wattz outlet.
-- [x] **Faction jobs** change all seven districts visibly. Camp codes restore completed jobs and unfinished handoffs.
-- [x] **Trade and defense** connect settler shifts, cargo deliveries, route safety and alliance bonuses to Strawn's gate watch.
-- [x] **Save compatibility** keeps the nine original FLS2 slots in order. Road and building placement leave the terrain heightfield unchanged.
-
-### Next in order
-
-- [ ] **1. Profile streaming.** In isolated Studio sessions, send four drivers in different directions. Measure frame times against the 60 FPS target and check for missing road surfaces at speed.
-- [ ] **2. Inspect the route.** Drive Phantom to Wattz and Perdido, check the Comanche turn and walk the Rust-Maw crossings. Inspect supports and signs in daylight and a storm.
-- [ ] **3. Play a full co-op loop.** Test solo, two-player and four-player sieges, the shared Governor handoff, freight payments, a lost wave and a host change. Check touch and controller input.
-- [ ] **4. Resolve findings and record evidence.** Retest fixes, tune payouts and wave difficulty, then add dated Studio screenshots to the log. Publishing remains a separate decision.
-
-[Detailed checklist and test evidence](docs/WORK-QUEUE.md#gemini-checklist)
+[Gemini review brief](docs/GEMINI-CARBON.md) · [Earlier test evidence](docs/WORK-HISTORY.md#gemini-checklist) · [Field notes](fresh-notes.md)
 
 ## Co-op beta
 

@@ -92,7 +92,11 @@ for n, name in { "SanSaba", "Wattz", "Webb", "Ordo", "Phantom", "Sinkhole", "Com
 		end)
 		return key
 	end, function() end)
-	local count = dispatch(root, zone, site.key)
+	local order = 0
+	local pacts = require("../fresh/Pacts")
+	local count = dispatch(root, zone, site.key, function(key)
+		return pacts.standing(order, key)
+	end)
 	assert(count > 0 and count == #actors, name .. " registered " .. count .. " of " .. #actors .. " speakers")
 	local function hear(cue)
 		for _, actor in actors do
@@ -123,5 +127,20 @@ for n, name in { "SanSaba", "Wattz", "Webb", "Ordo", "Phantom", "Sinkhole", "Com
 		actions[2]("guest")
 		hear(expected[3])
 	end
+	local ally = { mission = 3, webb = 1, phantom = 2, wattz = 4, perdido = 5, loop = 6, sinkhole = 7 }
+	local rival = { mission = 5, webb = 4, phantom = 6, wattz = 7, perdido = 3, loop = 2 }
+	local speak = replies[actors[1]]
+	local neutral = speak()
+	order = ally[site.key]
+	local allied = speak()
+	assert(allied ~= neutral and #allied < 88, "missing allied response")
+	order = rival[site.key] or 4
+	if site.key == "sinkhole" then
+		assert(speak() == neutral, "Wattz wrongly locked Sinkhole")
+	else
+		assert(speak() ~= neutral and speak() ~= allied, "rival ignored")
+	end
+	order = 0
+	assert(speak() == neutral, "old pact survived restore")
 	print("PASS", site.key, count, "speakers")
 end
