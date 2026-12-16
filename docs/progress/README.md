@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 · 12:59 AM Pacific · Premade NPC candidates
+
+Offline Blender render of the [Quaternius Zombie Apocalypse Kit](https://quaternius.com/packs/zombieapocalypsekit.html) (CC0). The bundled license names a different pack, so retain the creator page alongside it. Four survivors, four enemies and two dogs were repacked locally as individual GLBs without handheld props. Each had a skeleton and visible mesh movement between idle frames 1 and 12. The files contain 9–20 clips each. Other clips and Roblox compatibility remain untested. Scale adjusted for comparison.
+
+![Survivors above four enemies and two pack dogs](20261216-0059-npc-lineup.jpg)
+
+The German shepherd is the strongest camp candidate. The human proportions are too stylized for the current direction. [Kenney Survivors](https://kenney.nl/assets/animated-characters-survivors) is a separate downloaded fallback with one FBX body and alternate skins.
+
 ## December 16, 2026 · 12:50 AM Pacific · Kit’s right hand
 
 Offline Blender review of the new local GLB. The replacement hand mirrors the fitted left glove in the bind pose. The reimport has 15,137 triangles, 19 bones and both animations. The right hand is on the viewer’s left. Thin tabs still cross the cuffs. The original rig and live Roblox experience are unchanged. [Rebuild script](../../scripts/kit-wrist.py)
