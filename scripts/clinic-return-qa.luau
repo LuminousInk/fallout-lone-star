@@ -12,6 +12,26 @@ local channel = game.ReplicatedStorage:WaitForChild("ClinicReturnCheck")
 local mailbox = game.ReplicatedStorage:WaitForChild("DepotCheckpoint")
 local gui = player:WaitForChild("PlayerGui"):WaitForChild("Checkpoints")
 
+local ledger = game.ReplicatedStorage:WaitForChild("CampLedger")
+ledger.OnClientEvent:Connect(function(_, open, page, sponsor)
+	if not open or page ~= 3 or sponsor ~= 3 then return end
+	task.wait(0.35)
+	local panel = player.PlayerGui.CampLedger.Panel
+	if not panel.Visible or not panel.AlliesPage.Visible then
+		channel:FireServer("error", "Ward did not open Allies")
+		return
+	end
+	local function give(index)
+		ledger:FireServer("sendAid", index, ledger:GetAttribute("freightRevision"), ledger:GetAttribute("hull"))
+	end
+	give(6)
+	task.wait(0.55)
+	if ledger:GetAttribute("goods") ~= 1 or ledger:GetAttribute("trust6") ~= 1 then
+		channel:FireServer("error", "Ward accepted another district")
+		return
+	end
+	give(3)
+end)
 local visible, using = {}, false
 local prompts = game:GetService("ProximityPromptService")
 prompts.PromptShown:Connect(function(key)
@@ -87,6 +107,8 @@ channel.OnClientEvent:Connect(function(name, value)
 		mailbox:FireServer(value)
 		return
 	end
+	-- Simulate closing the field ledger before walking back to the mailbox.
+	if name == "Restore camp" then player.PlayerGui.CampLedger.Panel.Visible = false end
 	repeat task.wait(0.1) until not using
 	local limit = os.clock() + 8
 	repeat
@@ -114,7 +136,7 @@ channel.OnClientEvent:Connect(function(name, value)
 			end
 		end
 	until os.clock() > limit
-	channel:FireServer("error", "No usable prompt for " .. name)
+	channel:FireServer("error", "No usable prompt for " .. name .. " trust " .. tostring(ledger:GetAttribute("trust3")) .. " at " .. tostring(player.Character:GetPivot().Position))
 end)
 repeat task.wait(0.2) until camp:GetAttribute("Ready") and player.Character and player.Character.PrimaryPart
 channel:FireServer("ready")
@@ -184,12 +206,15 @@ local ok, result = pcall(function()
 	local round=require(m.Round)
 	local site=game:GetService("HttpService"):JSONDecode(game.ReplicatedStorage.CountySurvey.Value).districts[2]
 	local ledger=game.ReplicatedStorage.CampLedger
+	local function get(name) return ledger:GetAttribute(name) end
 	local log={}
 	-- Simulate a breach and victory through the real economy. Only the
 	-- resulting snapshot is restored. This does not run a live siege.
 	for _,plan in {2,1} do
 		local town=economy.new()
 		economy.clear(town,3)
+		economy.clear(town,6)
+		town.goods=1
 		assert(economy.allocateDressings(town,plan),"Invalid choice")
 		local state=round.new()
 		state.wave=1
@@ -225,6 +250,18 @@ local ok, result = pcall(function()
 		channel:FireClient(p,"inspect",plan)
 		waitFor(32,function() return replies[p] and replies[p].kind=="seen" end,"Client inspection")
 		table.insert(log,replies[p].value.." injured "..injured.." recovery "..recovery)
+		local zone = camp:FindFirstChild("Mission San Saba",true)
+		local medic = zone:FindFirstChild("Ward medic", true)
+		if plan == 2 then
+			local key = medic and medic:FindFirstChildWhichIsA("ProximityPrompt", true)
+			assert(key and key.KeyboardKeyCode == Enum.KeyCode.K and key.GamepadKeyCode == Enum.KeyCode.DPadLeft, "Ward bindings")
+			use(p, "Ward medic")
+			waitFor(15, function() return get("trust3") == 2 and get("goods") == 0 end, "Ward contribution")
+			assert(get("trust6") == 1, "Wrong district charged")
+			table.insert(log,"Ward aid only")
+		else
+			assert(not medic, "Camp dressings left a second relief post")
+		end
 	end
 	return table.concat(log," / ")
 end)

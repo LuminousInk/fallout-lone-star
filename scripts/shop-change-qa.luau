@@ -29,6 +29,9 @@ mailbox.OnClientEvent:Connect(function(message, code, editable, _, cloud)
 	end
 	if code then
 		field:ReleaseFocus()
+		-- Simulate dismissing the copy panel before targeting the adjacent
+		-- restore prompt. This test exercises prices, not the Close button.
+		if not editable then gui.Enabled = false end
 		channel:FireServer(if editable then "load" else "save", field.Text)
 	elseif message == "Camp restored" then
 		channel:FireServer("restored")
@@ -60,6 +63,7 @@ channel.OnClientEvent:Connect(function(name, value)
 	end
 	repeat task.wait(0.1) until not using
 	local limit = os.clock() + 8
+	local last = "out of range"
 	repeat
 		task.wait(0.2)
 		for _, key in camp:GetDescendants() do
@@ -70,6 +74,7 @@ channel.OnClientEvent:Connect(function(name, value)
 				camera.CameraType = Enum.CameraType.Scriptable
 				camera.CFrame = CFrame.lookAt(point + Vector3.new(0, 5, 8), point)
 				camera.Focus = CFrame.new(point)
+				last = if visible[key] then "shown" else "hidden"
 				if not visible[key] then continue end
 				using = true
 				local fired = false
@@ -85,7 +90,7 @@ channel.OnClientEvent:Connect(function(name, value)
 			end
 		end
 	until os.clock() > limit
-	channel:FireServer("error", "No usable prompt for " .. name)
+	channel:FireServer("error", "No usable prompt for " .. name .. " / " .. last .. " / " .. tostring(player.Character:GetPivot().Position))
 end)
 repeat task.wait(0.2) until camp:GetAttribute("Ready") and player.Character and player.Character.PrimaryPart
 channel:FireServer("ready")
@@ -199,7 +204,8 @@ local ok, result = pcall(function()
 	local counter = assert(camp:FindFirstChild("Freight counter 1", true), "Missing counter")
 	local key = assert(counter:FindFirstChildWhichIsA("ProximityPrompt", true))
 	local point = key.Parent.Position
-	host.Character:PivotTo(CFrame.lookAt(point + Vector3.new(0, 3, 4), point))
+	local approach = counter:GetPivot() * Vector3.new(0, 3, -5)
+	host.Character:PivotTo(CFrame.lookAt(approach, point))
 	local old, new = "Trust price / 3 Caps", "Buy / 4 Caps"
 	assert(key.ActionText == old and get("caps") == 12 and get("ammo") == 0, "Initial discount")
 	local holds, triggers, changedDuringHold = 0, 0, false
