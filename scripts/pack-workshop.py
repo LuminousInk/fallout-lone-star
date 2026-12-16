@@ -20,6 +20,9 @@ if vendor:
     notices = stock.parent / "rocketbox-extra/Studio"
     source = notices / (vendor+".glb")
     stock = notices.parent / vendor
+medic = vendor == "Medical_Female_02"
+if medic:
+    source = stock.parents[1] / "rocketbox-professions/Studio/Medical_Female_02.glb"
 data = source.read_bytes()
 size, = struct.unpack_from("<I", data, 12)
 doc = json.loads(data[20:20+size])
@@ -30,7 +33,7 @@ for mat in doc["materials"]:
     view = doc["bufferViews"][image["bufferView"]]
     start = 28+size+view["byteOffset"]
     tile = Image.open(io.BytesIO(data[start:start+view["byteLength"]])).convert("RGBA" if mat["name"].endswith("_opacity") else "RGB")
-    if vendor and mat["name"].endswith("_body"):
+    if vendor and not medic and mat["name"].endswith("_body"):
         import numpy as np
         pixels = np.array(tile, dtype=float)
         # Fade the cloth and grind ochre dust into the low-frequency creases.
@@ -45,8 +48,8 @@ for mat in doc["materials"]:
         cloth *= np.array([[1,.96,.85],[.83,.84,.72],[1,.91,.77],[.88,.96,.86]])[roster.index(vendor)]
         tile = Image.fromarray(np.clip(cloth*(1-dust)+dust*[128,96,66],0,255).astype("uint8"))
     kind = mat["name"].split("_")[-1]
-    width = 256 if len(doc["materials"]) == 3 and kind != "body" else 512
-    atlas.paste(tile.resize((width,256), Image.Resampling.LANCZOS), (256*(kind=="opacity"),256*(kind=="body")))
+    width = 256 if medic or len(doc["materials"]) == 3 and kind != "body" else 512
+    atlas.paste(tile.resize((width,256), Image.Resampling.LANCZOS), (256*(kind in ("opacity","stetoskop")),256*(kind in ("body","stetoskop"))))
 atlas.save(stock/"atlas.png")
 rgba = atlas.tobytes()
 compressed = zstandard.ZstdCompressor(level=12).compress(rgba)
@@ -60,7 +63,8 @@ payload = mesh + compressed
 out = root / "kit/WorkshopStock"
 if vendor:
     payload = zstandard.ZstdCompressor(level=12).compress(payload)
-    out = root / "cab" / ("VendorStock"+str(roster.index(vendor)+1))
+    assert len(mesh) + len(compressed) <= 2400000
+    out = root / "cab" / ("MedicStock" if medic else "VendorStock"+str(roster.index(vendor)+1))
 out.mkdir(exist_ok=True)
 parts = []
 for i in range(0,len(payload),135000):

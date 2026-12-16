@@ -44,7 +44,11 @@ local function load(r, record, name)
 		if r.display ~= record then
 			return
 		end
-		record.mesh = build(data, if r.drone then 1.8 else nil)
+		if name == "MedicStock" then
+			record.mesh = require(script.Parent.WorkshopMesh)(data)
+		else
+			record.mesh = build(data, if r.drone then 1.8 else nil)
+		end
 		if r.display ~= record then
 			return
 		end
@@ -69,6 +73,35 @@ local function load(r, record, name)
 	end
 end
 
+-- Keep the medic attending the patient between visits. The player must
+-- leave the treatment area to start another conversation.
+local function attend(r, record, clock)
+	local character = game:GetService("Players").LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local offset = root and r.home:PointToObjectSpace(root.Position)
+	local dt = math.min(clock - (record.last or clock), 0.15)
+	record.last = clock
+	record.start = record.start or clock
+	if not offset or offset.Magnitude > 16 then
+		record.visiting = false
+	elseif offset.Magnitude <= 11 and not record.visiting then
+		record.visiting = true
+		record.talk = clock
+	end
+	local elapsed = record.talk and clock - record.talk
+	if elapsed and elapsed >= record.mesh.greetingSeconds then
+		elapsed, record.talk = nil, nil
+	end
+	local target = 0
+	if elapsed and offset and offset.X ^ 2 + offset.Z ^ 2 > 1 then
+		target = math.clamp(math.atan2(offset.X, offset.Z), -1.2, 1.2)
+	end
+	local yaw = record.yaw or 0
+	record.yaw = yaw + (target - yaw) * (1 - math.exp(-6 * dt))
+	record.part:PivotTo(r.home * CFrame.Angles(0, record.yaw, 0))
+	record.mesh:frame(clock - record.start, elapsed)
+end
+
 function display.update(r, distance, clock)
 	local record = r.display
 	local name = r.model:GetAttribute("WorkerSkin")
@@ -84,6 +117,7 @@ function display.update(r, distance, clock)
 				name == "WorkerMale"
 				or name == "WorkerFemale"
 				or name == "DriverFarmer"
+				or (name == "MedicStock" and r.role == "Medic")
 				or (r.drone and name == "FactoryDroneData")
 			then
 				record = { hidden = {}, loading = true, name = name }
@@ -94,6 +128,16 @@ function display.update(r, distance, clock)
 		return
 	end
 	if record.loading then
+		return
+	end
+	if name == "MedicStock" then
+		if
+			clock - (record.last or -1) >= (if distance < 45 then 0.06 else 0.18)
+			and not pcall(attend, r, record, clock)
+		then
+			retryAt[name] = os.clock() + 60
+			display.release(r)
+		end
 		return
 	end
 	local clip = if r.points then 2 elseif r.model:GetAttribute("Working") then 3 else 1

@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:00 AM Pacific - Recovery medic
+
+A visiting medic attends Strawn while settlers recover. Approach within 11 studs for a greeting. Step more than 16 studs away to reset it. Treatment still uses the patient's prompt.
+
+![Offline medic fitting showing idle pose, open palm and face](20261216-0300-medic.jpg)
+
+Offline render of the exported vertex tracks and texture atlas. Studio checks remain open for patient spacing, gestures, prompt visibility and the fallback rig.
+
 ## December 16, 2026 - 2:46 AM Pacific - Workshop delivery
 
 The first workshop hand carries one parcel from sorting to the press and then to packing. The Blender fitting below uses a plain test box. In Roblox the parcel uses the packing station's crate mesh and finish. Check hand contact, turns and arrival timing in Studio.

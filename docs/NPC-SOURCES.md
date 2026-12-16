@@ -76,3 +76,7 @@ Both Quaternius workshop bakes include Walk_Carry as clip four. Rebuild with Ble
 Run `py scripts/fetch-npcs.py --professions` for the [pinned originals](profession-sources.json). Run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pack-professions.py` with Blender 5.3. The result in `build/rocketbox-professions/Studio` contains textured GLBs, the license and rig checks. Each model has 80 bones. Color maps are embedded at up to 1024 pixels. Normal and specular maps, facial variants and motion clips are excluded.
 
 Trial the medic at recovery, the two construction workers and woodworker on repairs, the courier at dispatch, and the cook and gardener at camp. Reserve the pilot for Webb, the firefighter for Perdido and the two soldiers and guard for patrols. Inspect face shading, hair transparency, palms and foot contact during animation before promotion. The two soldiers exceed 10,000 triangles each and may need mesh splitting on import.
+
+### Visiting medic
+
+Run the profession conversion above and prepare the extra civilian set with `scripts/pack-civilians.py --extra`. Blender runs `scripts/bake-workshop.py -- --vendor Medical_Female_02`. Then run `scripts/pack-workshop.py` and `scripts/preview-workshop.py` under Python, both with `--vendor Medical_Female_02`. Keep the two notices included in MedicStock. The bake matches all 80 bind positions against mia_smart before using its Idle and Talk actions. The original medical mesh keeps its own weights and four material regions. No facial animation is included.

@@ -13,12 +13,36 @@ if vendor:
     source = stock.parent / 'rocketbox-extra/Studio' / (vendor+'.glb')
     stock = stock.parent / 'rocketbox-extra' / vendor
     stock.mkdir(exist_ok=True)
+medic = vendor == "Medical_Female_02"
+if medic:
+    source = stock.parents[1] / "rocketbox-professions/Studio/Medical_Female_02.glb"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(source), disable_bone_shape=True)
 scene = bpy.context.scene
 rig, = [o for o in scene.objects if o.type == "ARMATURE"]
-rig.animation_data.use_nla = False
 meshes = [o for o in scene.objects if o.type == "MESH"]
+if medic:
+    # Same bind positions, different local axes. Keep the medical mesh and
+    # its weights, but let the donor armature evaluate its own rotations.
+    original = rig
+    donor = stock.parent / "Studio/mia_smart.glb"
+    bpy.ops.import_scene.gltf(filepath=str(donor), disable_bone_shape=True)
+    rig, = [o for o in scene.objects if o.type == "ARMATURE" and o != original]
+    joints = {b.name: rig.matrix_world @ b.head_local for b in rig.data.bones}
+    names = {}
+    for bone in original.data.bones:
+        pos = original.matrix_world @ bone.head_local
+        distance, name = min(((pos - head).length, k) for k, head in joints.items())
+        assert distance < .0001 and name not in names.values(), bone.name
+        names[bone.name] = name
+    assert len(names) == len(joints) == 80
+    for obj in meshes:
+        for group in obj.vertex_groups:
+            group.name = names[group.name]
+        modifier, = [m for m in obj.modifiers if m.type == 'ARMATURE']
+        modifier.object = rig
+    print("Matched 80 medical joints")
+rig.animation_data.use_nla = False
 indices, faces = {}, []
 split = any(m.name.endswith('_opacity') for m in bpy.data.materials)
 for i, obj in enumerate(meshes):
@@ -26,15 +50,15 @@ for i, obj in enumerate(meshes):
     for tri in mesh.loop_triangles:
         name = mesh.materials[tri.material_index].name
         kind = name.split('_')[-1]
-        assert kind in ('head', 'body', 'opacity')
+        assert kind in ('head', 'body', 'opacity', 'stetoskop')
         hair = kind == 'opacity'
-        width = 256 if split and kind != 'body' else 512
+        width = 256 if medic or split and kind != 'body' else 512
         face = []
         for loop in tri.loops:
             u, v = mesh.uv_layers.active.data[loop].uv
             # One half of a 512 atlas per material, inset by half a texel.
-            u = (min(1,max(0,u))*(width-1)+.5+256*hair)/512
-            v = (min(1,max(0,1-v))*255+.5+256*(kind=="body"))/512
+            u = (min(1,max(0,u))*(width-1)+.5+256*(hair or kind == 'stetoskop'))/512
+            v = (min(1,max(0,1-v))*255+.5+256*(kind in ("body", "stetoskop")))/512
             key = (i, mesh.loops[loop].vertex_index, round(65535*u), round(65535*v))
             face.append(indices.setdefault(key, len(indices)))
         assert len(set(face)) == 3

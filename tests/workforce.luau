@@ -149,8 +149,16 @@ assert(changes == 35, "repeated update rebuilt posts")
 town.drivers, town.injured, town.recovery = 3, 1, 75
 update(town, true, nil, false, 4)
 assert(root.Workforce.Recovery.Scrapper, "missing recovery post in busy yard")
+local medic = root.Workforce.Medic.Scrapper
+assert(medic:HasTag("CampCrew") and medic:GetAttribute("PostRole") == "Medic", "missing medic rig")
+assert(medic:GetAttribute("WorkerSkin") == "MedicStock" and medic:GetAttribute("Patients") == 1, "missing medic skin or patient")
+town.drivers, town.injured = 2, 2
+update(town, true, nil, false, 4)
+assert(root.Workforce.Medic.Scrapper == medic and medic:GetAttribute("Patients") == 2, "rebuilt or stale medic")
+assert(medic:FindFirstChildWhichIsA("TextLabel", true).Text == "Treating 2", "stale treatment count")
 town.drivers, town.injured, town.recovery = 4, 0, 0
 update(town)
+assert(not root.Workforce:FindFirstChild("Medic"), "medic remained after recovery")
 
 local camp = root.Workforce
 local enterprise = require("../fresh/Enterprise")(pacts)

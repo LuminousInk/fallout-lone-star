@@ -29,6 +29,7 @@ local roles = {
 local buyerPost = { -47, 74, 90 }
 -- One representative at the desk, with the shared recovery count and timer.
 local recoveryPost = { -42, 80, 165 }
+local medicPost = { -38, 79, -76 }
 local stations = {
 	{ post = { -41, 88.35, 0 }, name = "Sorting", stage = "Sorting", key = "NewsRack", scale = 0.77 },
 	{ post = { -38, 83, -12 }, name = "Press", stage = "Processing", key = "Meter", scale = 1 },
@@ -174,6 +175,9 @@ return function(root, g, sites, layout, register)
 		end
 		if post == leadDriver then
 			model:SetAttribute("WorkerSkin", "DriverFarmer")
+		elseif post == medicPost then
+			model:SetAttribute("WorkerSkin", "MedicStock")
+			labels[post].Parent.Size = UDim2.fromOffset(98, 20)
 		end
 		-- Returning drivers already have jobs. Never use a released resident's
 		-- last position to animate their return from a caravan.
@@ -240,8 +244,16 @@ return function(root, g, sites, layout, register)
 		if town.injured > 0 and (town.recovery or 0) > 0 then
 			local caption = string.format("%d injured  /  %ds", town.injured, town.recovery)
 			set(recoveryPost, "Recovery", "Scrapper", 0.96, "upright", rgb(164, 133, 108), caption)
+			-- Visiting staff never consume a resident or take a reassignment cue.
+			local treatment = string.format("Treating %d", town.injured)
+			set(medicPost, "Medic", "Scrapper", 0.96, "upright", rgb(95, 139, 135), treatment)
+			local medic = active[medicPost].Scrapper
+			if medic:GetAttribute("Patients") ~= town.injured then
+				medic:SetAttribute("Patients", town.injured)
+			end
 		else
 			set(recoveryPost, nil)
+			set(medicPost, nil)
 		end
 		-- Capture a direct transfer before updating either post. Drivers
 		-- are processed after the workshop and may leave during recovery.

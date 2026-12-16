@@ -55,12 +55,28 @@ local function build(data, height)
 		end,
 	}
 end
+local patient = rb.Instance.new("Model")
+local playerRoot = rb.Instance.new("Part")
+playerRoot.Name = "HumanoidRootPart"
+playerRoot.Parent = patient
 local env = {
+	game = {
+		GetService = function()
+			return { LocalPlayer = { Character = patient } }
+		end,
+	},
 	CFrame = F,
 	script = {
 		Parent = {
 			Porter = porter,
 			WorkerMesh = build,
+			MedicStock = "medical",
+			WorkshopMesh = function(data)
+				assert(data == "medical", "medic data")
+				local mesh = build("female")
+				mesh.greetingSeconds = 2.4
+				return mesh
+			end,
 			DriverFarmer = "farmer",
 			WorkerMale = "male",
 			WorkerFemale = "female",
@@ -170,6 +186,29 @@ assert(math.abs(playTime - 0.625) < 0.001, "feet moving during path stall")
 attrs.WorkerSkin = nil
 tick(15)
 assert(not r.workerVisible and freed == 4 and limb.LocalTransparencyModifier == 0.32, "driver removal")
+r.role, r.home, r.points = "Medic", home, nil
+attrs.WorkerSkin = "MedicStock"
+playerRoot.Position = (home * F.new(0, 0, 20)).Position
+tick(16)
+tick(16.2)
+assert(r.workerVisible and not playTime and at.LookVector:Dot(home.LookVector) > 0.999, "medic facing")
+playerRoot.Position = (home * F.new(6, 0, 6)).Position
+tick(16.4)
+tick(16.6)
+assert(math.abs(playTime - 0.2) < 0.001 and at.Position:FuzzyEq(home.Position, 0.001), "medic greeting")
+assert(home:ToObjectSpace(at).LookVector.X < -0.1, "medic turned away")
+tick(19)
+tick(20)
+assert(not playTime, "greeting repeated")
+playerRoot.Position = (home * F.new(0, 0, 20)).Position
+tick(21)
+playerRoot.Position = (home * F.new(0, 0, 7)).Position
+tick(22)
+assert(playTime == 0, "new visit ignored")
+fail = true
+tick(22.2)
+assert(not r.workerVisible and freed == 5 and limb.LocalTransparencyModifier == 0.32, "medic fallback")
+print("PASS medic grounded greeting, turn, return visits and fallback")
 local post = rb.Instance.new("Model")
 local nodes = { F.new(-37.55, 8, 86.1), F.new(-35.2, 8, 85.55), F.new(-35.2, 8, 77.15) }
 for i, cf in nodes do

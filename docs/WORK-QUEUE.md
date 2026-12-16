@@ -131,6 +131,7 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
   - [x] Download and convert [12 profession rigs](NPC-SOURCES.md#profession-rigs). Blender reopened all twelve with both hands weighted and 40 embedded textures across the set. Motion and Studio review remain open.
+  - [x] [Medic at recovery](progress/20261216-0300-medic.jpg) uses the downloaded medical uniform and animated greeting. Checked patient counts, visit reset, release and fallback headlessly. Verify alongside the recovery prompt in Studio.
   - [x] Download [18 field NPCs](NPC-SOURCES.md#field-cast) and check all 18 rigs and eight embedded idles in Blender.
   - [x] Assign the premade farmer to the lead caravan post. Tie his stride to walking distance. Preserve available workers on caravan return and cancel obsolete transfers on checkpoint load.
   - [x] Retarget the farmer's idle and walk in Blender. [Pose previews](progress/README.md).
