@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 7:49 to 7:57 AM Pacific - Interchange through the windshield
+
+Studio solo with the circuit checkpoint. The original buggy view on `86ca79b` cut off both signs. On `968f920`, the first-person view moved forward and the camp bar cleared the windshield between waves. After staging at the grid, scripted throttle took the buggy 207 studs east toward service. The camp bar returned when the driver got out.
+
+| Approach | Before | After |
+| --- | --- | --- |
+| Start | ![Roof hides grid](20261216-0749-windshield-grid.jpg) | ![Grid and timing lamps visible](20261216-0756-buggy-grid.jpg) |
+| Service | ![Roof clips service sign](20261216-0749-windshield-service.jpg) | ![Service gantry and race notice in view](20261216-0757-buggy-service.jpg) |
+
 ## December 16, 2026 - 7:41 to 7:42 AM Pacific - People at Sinkhole
 
 Studio solo on `86ca79b`. Restoring each water decision at Strawn and returning to Last Fare brought out different people. Two travelers joined the attendant at the public tank. Under contract, a porter faced the shipment while a clerk stood at the waybills. Terrain raycasts put both freight workers' pivots within 0.01 studs of the ground.
