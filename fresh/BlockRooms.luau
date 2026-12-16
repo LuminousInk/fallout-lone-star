@@ -191,7 +191,7 @@ function rooms.layout(name, x, z)
 end
 -- The store shells face local +Z. Mount the plate above the canopy
 -- or across the broken first-floor lintel, clear of the walkable gap.
-local function stationPlate(parent, large, radio, terminal, basis)
+local function stationPlate(parent, large, radio, terminal, basis, grocer)
 	local plate = Instance.new("Part")
 	plate.Name = "Dispatch sign"
 	plate.Size = Vector3.new(if large then 25 else 15, if large then 5 else 3, 0.34)
@@ -224,7 +224,7 @@ local function stationPlate(parent, large, radio, terminal, basis)
 	local ochre = Color3.fromRGB(230, 167, 88)
 	local number = math.floor(math.abs(basis.X + 7 * basis.Z)) % 90 + 10
 	paint(string.format("%02d", number), 12, 7, 140, 140, ochre)
-	paint(if large then "COUNTY FREIGHT" else "RELAY OFFICE", 162, 3, 620, 98, cream)
+	paint(if grocer then "COUNTY GROCER" elseif large then "COUNTY FREIGHT" else "RELAY OFFICE", 162, 3, 620, 98, cream)
 	paint(
 		if radio and terminal then "RADIO   /   TERMINAL" elseif radio then "RADIO" else "TERMINAL",
 		162,
@@ -295,7 +295,7 @@ function rooms.furnish(model, basis, lookup, cache)
 		end
 	end
 	if radio or terminal then
-		stationPlate(pieces, large, radio, terminal, basis)
+		stationPlate(pieces, large, radio, terminal, basis, model:GetAttribute("FrontageId") == "grocer")
 	end
 	if large then
 		pendant(pieces, F.new())

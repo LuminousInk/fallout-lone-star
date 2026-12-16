@@ -1447,6 +1447,17 @@ return function(root, g, slots, state, prompt, update, roads)
 		key.Enabled = false
 		station.key = key
 	end
+	function api.barter(counter)
+		prompt(counter, "Strawn trading post", "Trade 1 good for " .. E.ammoPerGood .. " ammo", function(player)
+			local ok, message = E.work(town, state, "munitions")
+			if ok then
+				update()
+			end
+			if message then
+				event:FireClient(player, message)
+			end
+		end, 7, 0.65)
+	end
 	local deskPrompt = prompt(desk, "Camp ledger", "Work, trade and allies", function(player)
 		event:FireClient(player, "", true)
 	end, 6)

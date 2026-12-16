@@ -8,6 +8,7 @@ local streets = require(script.Parent.SalvageStreets)
 local industry = require(script.Parent.SalvageIndustry)
 local homes = require(script.Parent.SalvageHomes)
 local tradeCamp = require(script.Parent.TradeCamp)
+local grocer = require(script.Parent.WattzMarket)
 local heap = require(script.Parent.ScrapHeap)
 local corridors = require(script.Parent.SalvageCorridors)
 local V, F = Vector3.new, CFrame
@@ -404,7 +405,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 	end
 	if trade then
-		tradeCamp(queue, slots)
+		tradeCamp(function(name, x, z, yaw, id)
+			return add(name, x, z, yaw, true, id)
+		end, slots)
 	end
 	heap(queue, slots)
 	streets(queue, slots)
@@ -413,6 +416,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	corridors(queue, cfg.roads, rail)
 	local opposite = {}
 	if buildings then
+		grocer(function(name, x, z, yaw, id)
+			return add(name, x, z, yaw, true, id)
+		end, slots)
 		blocks.survey(cfg.roads, function(name, x, z, yaw, id)
 			return add(name, x, z, yaw, true, id)
 		end, function(name, x, z, yaw)
@@ -441,8 +447,14 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	params.MaxParts = 1
 	-- Spawn tiles can finish before the crew economy starts. Drain those
 	-- caches once, then attach new ones as exploration streams more tiles.
-	local ready, kitchen, waiting = nil, nil, {}
+	local ready, kitchen, barter, waiting = nil, nil, nil, {}
 	local function bindCache(model)
+		if model.Name == "Table" then
+			if barter then
+				barter(model)
+			end
+			return
+		end
 		if model.Name == "Cookfire" then
 			if kitchen then
 				kitchen(model)
@@ -455,11 +467,11 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			model:SetAttribute("Stripped", empty)
 		end)
 	end
-	local function connect(grant, meal)
+	local function connect(grant, meal, tradeCounter)
 		if ready then
 			return
 		end
-		ready, kitchen = grant, meal
+		ready, kitchen, barter = grant, meal, tradeCounter
 		for _, model in waiting do
 			if model.Parent then
 				bindCache(model)
@@ -603,6 +615,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		model:PivotTo(basis)
 		model.Parent = folder
+		if e.bay == "barter" then
+			register(model)
+		end
 		if e.name == "Cookfire" then
 			local anchor = model:FindFirstChildWhichIsA("BasePart")
 			local point = Instance.new("Attachment")

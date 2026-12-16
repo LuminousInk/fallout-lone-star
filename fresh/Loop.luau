@@ -642,5 +642,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			end
 		end), 8, 1)
 		key.RequiresLineOfSight = true
+	end, function(counter)
+		commerce.barter(counter)
 	end
 end

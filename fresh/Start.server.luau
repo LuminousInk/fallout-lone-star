@@ -112,6 +112,7 @@ for index, name in layouts do
 	occupied[index] = areas
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
+local airliner = require(script.Parent.Airliner)
 local function reserved(x, z, radius)
 	if
 		math.abs(x + 5650) < 800 + radius
@@ -129,7 +130,8 @@ local function reserved(x, z, radius)
 		end
 	end
 	if
-		starlite.reserved(x, z, radius)
+		airliner.reserved(x, z, radius)
+		or starlite.reserved(x, z, radius)
 		or rescue.reserved(x, z, radius)
 		or breaker.reserved(x, z, radius)
 		or highway.reserved(x, z, radius)
@@ -225,6 +227,7 @@ local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network
 local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
 local wrecks, freightReserved = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
 local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, freightReserved)
+local dressAirliner = airliner(root, ground)
 local dressSalvage, protectSalvage, connectSalvage = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved, cab)
 local built = {}
 local writeChunk = terrain.NewChunkWriter(cfg)
@@ -263,6 +266,7 @@ local function tile(x, z, distant)
 		return true
 	end
 	built[key] = 2
+	dressAirliner(x, z)
 	dressSalvage(x, z)
 	transmission(x, z)
 	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
@@ -465,9 +469,9 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
 survey.Parent = game:GetService("ReplicatedStorage")
-local joinLoop, ore, job, kitchen = require(script.Parent.Loop)(root, ground, slots, require(script.Parent.Commerce), highways, survey)
+local joinLoop, ore, job, kitchen, barter = require(script.Parent.Loop)(root, ground, slots, require(script.Parent.Commerce), highways, survey)
 rewardOre, installJob = ore, job
-connectSalvage(ore, kitchen)
+connectSalvage(ore, kitchen, barter)
 local function syncObjective()
 	survey:SetAttribute("GovernorStage", root:GetAttribute("GovernorStage"))
 end

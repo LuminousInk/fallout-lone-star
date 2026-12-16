@@ -89,6 +89,45 @@ local function harness(model, body, base, size)
 	end
 	fitting(model, body, "Valve", base * F(0, -0.16, d / 2 + 0.51) * A(math.pi / 2, 0, 0), 0.31)
 end
+-- Retrofit the existing pair of rack posts at the repair hoist. The jacks
+-- sit on the shop slab and the open center leaves the pump accessible.
+local function serviceStand(station, base, slab)
+	local floor = base:PointToObjectSpace(slab.CFrame * V(0, slab.Size.Y / 2, 0)).Y
+	for _, side in { -1, 1 } do
+		local jack = base * F(side * 2.18, 0, 0)
+		plate(
+			station,
+			nil,
+			"Runner",
+			V(0.76, 0.24, 3.6),
+			jack * F(0, floor + 0.12, 0),
+			iron,
+			Enum.Material.DiamondPlate
+		)
+		local barrel = plate(
+			station,
+			nil,
+			"Jack barrel",
+			V(2, 0.67, 0.67),
+			jack * F(0, floor + 1.24, 0) * A(0, 0, math.pi / 2),
+			oxide
+		)
+		barrel.Shape = Enum.PartType.Cylinder
+		local lift = -floor - 2.24
+		local rod = plate(
+			station,
+			nil,
+			"Piston",
+			V(lift, 0.35, 0.35),
+			jack * F(0, -lift / 2, 0) * A(0, 0, math.pi / 2),
+			rgb(158, 157, 142)
+		)
+		rod.Shape = Enum.PartType.Cylinder
+		plate(station, nil, "Sliding jaw", V(1.22, 0.42, 1.05), jack * F(-side * 0.12, 0, 0), brass)
+		plate(station, nil, "Grip", V(0.28, 0.65, 1.05), jack * F(side * 0.26, 0.53, 0), iron)
+	end
+end
+
 local function fit(char, torso)
 	local m = Instance.new("Model")
 	m.Name = "Rail rescue frame"
@@ -162,6 +201,7 @@ return function(root, town, state, prompt, update, event)
 			plate(station, nil, "Light housing", V(1.5, 1, 0.6), base, brass)
 			plate(station, nil, "Lens", V(1.3, 0.68, 0.7), base, rgb(234, 202, 142), Enum.Material.Neon)
 		else
+			serviceStand(station, base, garage["Shop slab"])
 			fitting(station, nil, "Pump", base * F(0, -0.5, 0), 1.4)
 		end
 		illuminate(station, rail)
