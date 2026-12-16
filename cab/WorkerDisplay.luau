@@ -1,9 +1,13 @@
 -- Cosmetic only. The original server rig keeps ownership of movement and interaction.
 local build = require(script.Parent.WorkerMesh)
+local Porter = require(script.Parent.Porter)
 local display = {}
 local retryAt = {}
 
 local function clear(record)
+	if record.porter then
+		Porter.clear(record.porter)
+	end
 	for part, value in record.hidden do
 		part.LocalTransparencyModifier = value
 	end
@@ -76,7 +80,12 @@ function display.update(r, distance, clock)
 	end
 	if not record then
 		if name and distance <= 90 and os.clock() >= (retryAt[name] or 0) then
-			if name == "WorkerMale" or name == "WorkerFemale" or name == "DriverFarmer" or (r.drone and name == "FactoryDroneData") then
+			if
+				name == "WorkerMale"
+				or name == "WorkerFemale"
+				or name == "DriverFarmer"
+				or (r.drone and name == "FactoryDroneData")
+			then
 				record = { hidden = {}, loading = true, name = name }
 				r.display = record
 				task.spawn(load, r, record, name)
@@ -92,6 +101,22 @@ function display.update(r, distance, clock)
 		clip = r.model:GetAttribute("ShiftMode") or 1
 		place(r, record, clock)
 	end
+	if not r.drone and not r.points and name == "WorkerMale" and r.model:GetAttribute("Aisle1") then
+		local stop = r.model:GetAttribute("LineStop")
+		local epoch = r.model:GetAttribute("LineEpoch")
+		if record.porter and record.epoch ~= epoch then
+			Porter.clear(record.porter)
+			record.porter, record.root = nil, nil
+			record.clip = nil
+		end
+		if stop and not record.porter and (r.root.CFrame.Position - (r.home * r.rest).Position).Magnitude < 0.1 then
+			record.porter = Porter.new(r.model, r.home, clock)
+			record.epoch = epoch
+		end
+		if record.porter then
+			clip = Porter.update(record.porter, stop, r.model:GetAttribute("Working"), clock)
+		end
+	end
 	if record.clip ~= clip then
 		record.clip, record.start = clip, clock
 	end
@@ -106,6 +131,9 @@ function display.update(r, distance, clock)
 	if clip == 2 and name == "DriverFarmer" then
 		elapsed = (r.walked or 0) * 1.25 / 3.65
 	end
+	if record.porter and (clip == 4 or clip == 2) then
+		elapsed = record.porter.distance / 7
+	end
 	if clip == 3 and not r.drone then
 		-- Pause between loads, staggering the press crew.
 		elapsed = (elapsed + math.abs(r.seed) % 3) % 4
@@ -113,7 +141,10 @@ function display.update(r, distance, clock)
 			clip = 1
 		end
 	end
-	if not pcall(record.mesh.frame, record.mesh, clip, elapsed) then
+	local ok, _, frame = pcall(record.mesh.frame, record.mesh, clip, elapsed)
+	if ok and record.porter then
+		Porter.place(record.porter, record.part, frame)
+	elseif not ok then
 		retryAt[name] = os.clock() + 60
 		display.release(r)
 	end

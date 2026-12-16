@@ -2,11 +2,33 @@ local fs = require("@lune/fs")
 local load = require("@lune/luau").load
 local rb = require("@lune/roblox")
 local F = rb.CFrame
+local packing = rb.Instance.new("Model")
+packing:SetAttribute("LineStage", "Packing")
+local crate = rb.Instance.new("MeshPart")
+crate.Name = "CargoCrate4x4"
+crate.Parent = packing
+rb.Instance.new("ProximityPrompt").Parent = crate
+rb.Instance.new("SurfaceAppearance").Parent = crate
+local stationTags = {
+	GetTagged = function()
+		return { packing }
+	end,
+}
+local porterEnv = table.clone(rb)
+porterEnv.game = {
+	GetService = function()
+		return stationTags
+	end,
+}
+local porter = load(fs.readFile("cab/Porter.luau"), { environment = porterEnv })()
 local clip, at, freed, removed = nil, nil, 0, 0
 local deferred, fail, builds = false, false, 0
 local thread, playTime
 local function build(data, height)
-	assert(data == "farmer" or data == "male" or data == "female" or (data == "drone" and height == 1.8), "unrecognized model")
+	assert(
+		data == "farmer" or data == "male" or data == "female" or (data == "drone" and height == 1.8),
+		"unrecognized model"
+	)
 	builds += 1
 	if deferred then
 		coroutine.yield()
@@ -26,6 +48,7 @@ local function build(data, height)
 			playTime = seconds
 			assert(not fail, "simulated device failure")
 			clip = idx
+			return true, 1
 		end,
 		destroy = function()
 			freed += 1
@@ -34,7 +57,16 @@ local function build(data, height)
 end
 local env = {
 	CFrame = F,
-	script = { Parent = { WorkerMesh = build, DriverFarmer = "farmer", WorkerMale = "male", WorkerFemale = "female", FactoryDroneData = "drone" } },
+	script = {
+		Parent = {
+			Porter = porter,
+			WorkerMesh = build,
+			DriverFarmer = "farmer",
+			WorkerMale = "male",
+			WorkerFemale = "female",
+			FactoryDroneData = "drone",
+		},
+	},
 	require = function(mod)
 		return mod
 	end,
@@ -138,4 +170,35 @@ assert(math.abs(playTime - 0.625) < 0.001, "feet moving during path stall")
 attrs.WorkerSkin = nil
 tick(15)
 assert(not r.workerVisible and freed == 4 and limb.LocalTransparencyModifier == 0.32, "driver removal")
+local post = rb.Instance.new("Model")
+local nodes = { F.new(-37.55, 8, 86.1), F.new(-35.2, 8, 85.55), F.new(-35.2, 8, 77.15) }
+for i, cf in nodes do
+	post:SetAttribute("Aisle" .. i, cf)
+end
+local p = porter.new(post, home, 0)
+local time = 0
+local function advance(goal, active, count)
+	local result
+	for _ = 1, count do
+		time += 0.05
+		result = porter.update(p, goal, active, time)
+	end
+	return result
+end
+assert(advance(1, true, 30) == 3 and p.cf.Position:FuzzyEq(nodes[1].Position, 0.001) and not p.box, "sorter arrival")
+assert(advance(2, true, 2) == 4 and p.box, "no sorted cargo")
+local box = p.box
+assert(not box.CanCollide and not box.CanQuery and not box.CanTouch, "physical cargo")
+assert(#box:GetChildren() == 1 and box:FindFirstChildWhichIsA("SurfaceAppearance"), "copied prompt or lost paint")
+local held = p.cf
+assert(advance(2, false, 25) == 4 and held == p.cf and p.box == box, "paused mid-transfer")
+assert(advance(2, true, 30) == 3 and not p.box and p.cf.Position:FuzzyEq(nodes[2].Position, 0.001), "press delivery")
+assert(advance(3, true, 4) == 4 and p.box, "no processed cargo")
+assert(advance(3, true, 40) == 3 and not p.box and p.cf.Position:FuzzyEq(nodes[3].Position, 0.001), "packing delivery")
+assert(advance(nil, false, 60) == 1 and not p.box and p.cf.Position:FuzzyEq(home.Position, 0.001), "did not return")
+advance(1, true, 30)
+advance(2, true, 2)
+porter.clear(p)
+assert(not p.box and crate.Parent == packing, "unload leaked or destroyed original")
+print("PASS sorting, carrying, pause, press, packing, return and release")
 print("PASS worker feet, idle, loading, walk, arrival, range, late completion and device fallback")

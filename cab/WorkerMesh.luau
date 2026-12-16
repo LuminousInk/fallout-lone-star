@@ -12,12 +12,13 @@ return function(encoded, actorHeight)
 	local colorStart = 4 + nf * 6
 	local clipStart = colorStart + nv * 3
 	local stride = 2 + frames * nv * 6
+	local clips = (buffer.len(raw) - clipStart) / stride
 	assert(
-		nv >= 3 and nv <= 15000 and nf > 0 and nf <= 20000 and buffer.len(raw) == clipStart + 3 * stride,
+		nv >= 3 and nv <= 15000 and nf > 0 and nf <= 20000 and (clips == 3 or clips == 4),
 		"Invalid worker mesh"
 	)
 	local durations = {}
-	for i = 1, 3 do
+	for i = 1, clips do
 		local ms = buffer.readu16(raw, clipStart + (i - 1) * stride)
 		assert(ms > 0, "Invalid worker timing")
 		durations[i] = ms
@@ -95,7 +96,7 @@ return function(encoded, actorHeight)
 		assert(template, "Worker released")
 		return template:Clone()
 	end
-	-- 1 Idle, 2 Walk, 3 PickUp. Frame offsets also distinguish clip switches.
+	-- 1 Idle, 2 Walk, 3 PickUp, optional 4 Walk_Carry. Frame offsets also distinguish clip switches.
 	function actor:frame(clip, elapsed)
 		if not mesh then
 			return false
@@ -104,13 +105,13 @@ return function(encoded, actorHeight)
 		local frame = math.floor(elapsed * 1000 / ms) % frames
 		local offset = clipStart + (clip - 1) * stride + 2 + frame * nv * 6
 		if current == offset then
-			return false
+			return false, frame + 1
 		end
 		for i = 1, nv do
 			mesh:SetPosition(vertices[i], position(offset + (i - 1) * 6))
 		end
 		current = offset
-		return true
+		return true, frame + 1
 	end
 	return actor
 end

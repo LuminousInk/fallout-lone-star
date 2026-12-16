@@ -34,7 +34,12 @@ local stations = {
 	{ post = { -38, 83, -12 }, name = "Press", stage = "Processing", key = "Meter", scale = 1 },
 	{ post = { -31, 77, 0 }, name = "Packing", stage = "Packing", key = "Crate", scale = 0.81 },
 }
-local output = { -34, 80, -12 }
+local output = { -32.55, 80.25, 0 }
+-- Approaches to the rack, press and packing table, in walking order.
+local aisle = {
+	{ -37.55, 86.1, -57 }, { -35.2, 85.55, -132 }, { -35.2, 77.15, 92 },
+}
+local stops = { Sorting = 1, Processing = 2, Packing = 3 }
 local robots = { { -48, 97, 135 }, { -58, 98, 214 } }
 -- Order is SPECIAL, independent of the geographical slot order.
 local supplies = {
@@ -124,8 +129,14 @@ return function(root, g, sites, layout, register)
 	camp.Name = "Workforce"
 	camp.Parent = root
 	local active, labels = {}, {}
+	local approaches = {}
+	for i, point in aisle do
+		local floor = g.required(point[1], point[2])
+		approaches[i] = CFrame.new(floor) * CFrame.Angles(0, math.rad(point[3]), 0)
+	end
 	local offDuty = {}
 	local restoring, onRoad = false, false
+	local lineEpoch = 0
 	local lastInjured, now = 0, 0
 	-- Each post owns its contents, including any separate Ground.put footing.
 	local function set(post, name, key, scale, mode, color, caption, watchIndex)
@@ -155,6 +166,11 @@ return function(root, g, sites, layout, register)
 		end
 		if caption or not mode then
 			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1, if post == buyerPost then 192 else nil)
+		end
+		if post == roles[2].posts[1] then
+			for i, cf in approaches do
+				model:SetAttribute("Aisle" .. i, cf)
+			end
 		end
 		if post == leadDriver then
 			model:SetAttribute("WorkerSkin", "DriverFarmer")
@@ -256,6 +272,15 @@ return function(root, g, sites, layout, register)
 					local worker = active[post].Scrapper
 					if worker:GetAttribute("WorkerSkin") == nil then
 						worker:SetAttribute("WorkerSkin", if i % 2 == 1 then "WorkerMale" else "WorkerFemale")
+					end
+					if i == 1 then
+						if worker:GetAttribute("LineEpoch") ~= lineEpoch then
+							worker:SetAttribute("LineEpoch", lineEpoch)
+						end
+						local stop = if seconds > 0 then stops[stage or "Processing"] else nil
+						if worker:GetAttribute("LineStop") ~= stop then
+							worker:SetAttribute("LineStop", stop)
+						end
 					end
 					if worker:GetAttribute("Working") ~= working then
 						worker:SetAttribute("Working", working)
@@ -369,6 +394,7 @@ return function(root, g, sites, layout, register)
 		-- slots nor recent walk cues belong to the restored crew.
 		table.clear(offDuty)
 		restoring, onRoad = true, false
+		lineEpoch += 1
 		for _, role in roles do
 			for _, post in role.posts do
 				local slot = active[post]

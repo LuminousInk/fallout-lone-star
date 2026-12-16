@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:46 AM Pacific - Workshop delivery
+
+The first workshop hand carries one parcel from sorting to the press and then to packing. The Blender fitting below uses a plain test box. In Roblox the parcel uses the packing station's crate mesh and finish. Check hand contact, turns and arrival timing in Studio.
+
+![Worker carrying pose with and without a test load](20261216-0246-workshop.jpg)
+
 ## December 16, 2026 - 2:41 AM Pacific - Lead caravan driver
 
 Corrected the farmer's leg motion to plant the stance boot while the other swings. The ten baked samples measure 3.65 studs per cycle. The client advances the animation by distance walked. Blender preview only. Check the driver's arrival and departure in Studio.

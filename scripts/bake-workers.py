@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'build/npc-scout-1216'
-CLIPS = ('Idle', 'Walk', 'PickUp')
+CLIPS = ('Idle', 'Walk', 'PickUp', 'Walk_Carry')
 COUNT = 10
 
 
@@ -162,6 +162,20 @@ def bake(sex, target):
     center = (feet.min(axis=0) + feet.max(axis=0)) // 2
     center[1] = 0
     frames -= center
+    if 'Walk_Carry' in clips:
+        carry = frames[-COUNT:] * (5.5 / 10000)
+        hands = []
+        for side in ('L', 'R'):
+            hand = body.vertex_groups['Fist.' + side].index
+            mask = [any(g.group == hand and g.weight > .5 for g in body.data.vertices[v].groups)
+                    for v, _ in indices]
+            pts = carry[:, mask, :]
+            centerline = (pts.min(axis=1) + pts.max(axis=1)) / 2
+            assert np.ptp(centerline[:, 1]) > .3 and centerline[:, 2].min() > 1.3
+            hands.append(centerline)
+        assert np.all(hands[0][:, 0] - hands[1][:, 0] > 1)
+        midpoint = (hands[0] + hands[1]) * .5
+        print('HANDS', sex, 'stud offsets at height 5.5', midpoint.round(3).tolist())
     assert np.all(frames[:,:,1].min(axis=1)==0) and np.abs(frames).max()<32768
     for i, period in enumerate(periods):
         data.extend(struct.pack('<H', period))
@@ -187,7 +201,7 @@ if __name__ == '__main__':
         for model, target in [('Male', 1470), ('Female', 1370)]:
             blob = bake(model, target)
             print('WORKER', model, 'raw', len(blob))
-            if len(blob) < 190000:
-                path = ROOT / 'cab' / f'Worker{model}.luau'
-                path.write_bytes(b'-- Quaternius worker. See scripts/bake-workers.py\nreturn "' +
-                                 base64.b64encode(blob) + b'"\n')
+            assert len(blob) < 240000
+            path = ROOT / 'cab' / f'Worker{model}.luau'
+            path.write_bytes(b'-- Quaternius worker. See scripts/bake-workers.py\nreturn "' +
+                             base64.b64encode(blob) + b'"\n')

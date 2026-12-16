@@ -64,3 +64,7 @@ Use Blender 5.3 in background mode with factory settings and auto-execution disa
 Then run `scripts/bake-farmer.py` through Blender to regenerate DriverFarmer for the first caravan post. The bake checks both boots for alternating lift and ground contact, and measures stride against the distance used by WorkerDisplay. Keep the donor and generated GLB outside the Rojo tree.
 
 Run `scripts/bake-workers.py -- --drone` through Blender to regenerate FactoryDroneData from Enemy_Flying. The client plays Idle when the line stops, Walk during sorting and processing, and Run while packing. Only synthetic workforce posts are eligible. The old sentry remains if the device cannot build the mesh.
+
+### Workshop loads
+
+Both Quaternius workshop bakes include Walk_Carry as clip four. Rebuild with Blender and `scripts/bake-workers.py` without flags. The script prints grip coordinates at 5.5 studs tall. The first workshop hand uses the male clip and the corresponding ten grip transforms in `cab/Porter.luau`. A scaled copy of the existing packing crate follows the grip. No inventory or prompts travel with it. Drivers, drones and animals still use the three-clip format.

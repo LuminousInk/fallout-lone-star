@@ -125,7 +125,10 @@ local function register(model, stage)
 	)
 	line[stage] = model
 end
-local update, resetTransfers = install(root, { put = put }, sites, require("../fresh/Enterprise")(pacts).layout, register)
+local function required(x, z)
+	return rb.Vector3.new(x, terrain.SampleColumn(x, z, 2294, {}, {}, {}, {}).height, z)
+end
+local update, resetTransfers = install(root, { put = put, required = required }, sites, require("../fresh/Enterprise")(pacts).layout, register)
 local function checkLine(stage, paused)
 	for _, name in { "Sorting", "Processing", "Packing" } do
 		local station = line[name]
@@ -254,9 +257,17 @@ env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
 assert(caption(press) == "Processing 5 / 3s" and not camp:FindFirstChild("Warehouse"), "premature output")
 update(town, false, "Sorting")
 checkLine("Sorting")
+local lead = worker.Scrapper
+assert(lead:GetAttribute("LineStop") == 1 and lead:GetAttribute("Aisle3"), "missing porter route")
+for _, slot in camp:GetChildren() do
+	if slot.Name == "Workshop" and slot.Scrapper ~= lead then
+		assert(not slot.Scrapper:GetAttribute("LineStop"), "duplicate parcel")
+	end
+end
 assert(caption(camp.Sorting) == "Sorting 5 / 3s", "missing sorting label")
 update(town, false, "Processing", "Need hands")
 checkLine("Processing", true)
+assert(lead:GetAttribute("LineStop") == 2, "lost press on pause")
 assert(
 	not worker.Scrapper:GetAttribute("Working") and caption(press) == "Paused Processing 5 / 3s",
 	"blocked shift still working"
@@ -268,10 +279,12 @@ local loaded = changes
 enterprise.step(town)
 update(town, false, "Packing")
 checkLine("Packing")
+assert(lead:GetAttribute("LineStop") == 3, "missed packing")
 assert(changes == loaded and camp.Press == press and caption(camp.Packing) == "Packing 5 / 2s", "rebuilt on countdown")
 enterprise.step(town)
 enterprise.step(town)
 update(town)
+assert(not lead:GetAttribute("LineStop"), "stale delivery")
 assert(math.abs(frame()) < 0.12, "hands did not return to rest")
 for _, actor in actors do
 	removed.fire(actor)
@@ -279,6 +292,37 @@ end
 assert(not updateFrame, "animation callback leak")
 assert(camp.Press == press and camp.Workshop == worker, "shift failed to stop")
 assert(caption(camp.Warehouse) == "5 goods" and town.ammo == 15, "incorrect output")
+-- Walk the actual approaches with the warehouse occupied. The porter
+-- replaces the lead hand, so exclude that worker's stationary server rig.
+do
+	local center = lead:GetAttribute("Aisle2").Position
+	for leg, target in {lead:GetAttribute("PostBasis"), lead:GetAttribute("Aisle1"), lead:GetAttribute("Aisle3")} do
+		local direction = (target.Position - center).Unit
+		for i = 0, 40 do
+			local foot = center:Lerp(target.Position, i/40)
+			assert(math.abs(required(foot.X, foot.Z).Y - foot.Y) < .2, "aisle crosses uneven ground")
+			for _, box in fixed do
+				if math.abs(center.X - box[2]) > box[4]+12 or math.abs(center.Z - box[3]) > box[5]+12 then
+					continue
+				end
+				if box[7] and (box[7] == lead.Parent or not box[7].Parent) then
+					continue
+				end
+				local dx = math.max(0,math.abs(foot.X-box[2])-box[4])
+				local dz = math.max(0,math.abs(foot.Z-box[3])-box[5])
+				assert(dx*dx + dz*dz > 1.2^2, "porter blocked by " .. box[1])
+				if leg ~= 1 then
+					local sign = if target.Position.X < center.X then -1 else 1
+					local parcel = foot + direction * (1.5 * sign)
+					local x = math.abs(parcel.X-box[2])-box[4]
+					local z = math.abs(parcel.Z-box[3])-box[5]
+					assert(x > .56*math.abs(direction.X)+1.06*math.abs(direction.Z)
+						or z > .56*math.abs(direction.Z)+1.06*math.abs(direction.X), "crate clips " .. box[1])
+				end
+			end
+		end
+	end
+end
 local warehouse = camp.Warehouse
 town.goods, town.shift, town.batch = 2, 1, 3
 update(town)
@@ -583,9 +627,11 @@ update(town)
 assert(camp.Workshop.Scrapper:GetAttribute("WalkFrom") == releasedGuard, "lost guard during caravan")
 town.drivers = 1
 update(town)
+local lastEpoch = camp.Workshop.Scrapper:GetAttribute("LineEpoch")
 resetTransfers()
 town.drivers, town.militia = 0, 1
 update(town)
+assert(camp.Workshop.Scrapper:GetAttribute("LineEpoch") == lastEpoch + 1, "stale workshop delivery")
 assert(not camp.Workshop.Scrapper:GetAttribute("WalkStart"), "old walk replayed on restore")
 assert(not camp.Militia.Scrapper:GetAttribute("WalkFrom"), "restored guard inherited driver position")
 town.drivers = 1
