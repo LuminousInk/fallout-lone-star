@@ -89,6 +89,7 @@ local function advance(seconds)
 	end
 end
 local env = {
+	workspace = {GetServerTimeNow = function() return 12345 end},
 	script = { Parent = modules },
 	require = function(m)
 		return assert(m, "missing mock module")
@@ -293,6 +294,7 @@ ledger.sync()
 assert(attributes.stops == 0 and attributes.onWatch == 0 and attributes.repair == 0, "previous watch carried over")
 local raw = 25
 local hit = ledger.breach(raw)
+assert(attributes.watchLossAt == nil, "ordinary breach announced a loss")
 state.hull -= hit
 ledger.sync()
 assert(attributes.savedHull == raw - hit and hit < raw and attributes.injured == 1, "missing protection or injury")
@@ -393,6 +395,17 @@ ledger.start()
 send(a, "overdrive")
 assert(attributes.goods == 2 and attributes.charges == 0, "no guard assigned")
 print("PASS coalition desk: rate rollover, simultaneous fueling, watch charges and lane isolation")
+state.hull = 1
+local lethal = ledger.breach(1)
+assert(not Round.resolve(state, true, nil, lethal) and state.wave == 0, "expected defense loss")
+ledger.sync()
+assert(attributes.watchLossAt == 12345 and attributes.active == 0, "loss did not reach returning crew")
+ledger.restored()
+assert(attributes.watchLossAt == nil, "stale loss after restore")
+state.hull, state.remaining = 1, 1
+ledger.breach(1)
+ledger.start()
+assert(attributes.watchLossAt == nil, "stale loss on new defense")
 players.PlayerRemoving.fire(d)
 assert(attributes.needed == 2, "departure threshold")
 event.Destroying.fire()

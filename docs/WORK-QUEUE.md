@@ -72,7 +72,8 @@ These are ownership assignments. During an active run, split independent files a
 - [x] 24 Workforce · Tie standing to contracts, visitors and prices. Preserve exclusions, SPECIAL ordering, four-ally limit and Wattz-first water buyout. Verify reversed order too.
   - [x] Rotate one premade buyer at Strawn among eligible crews. Matching shipments earn 3 extra Caps at trust 2 or 5 at trust 3. [168 quotes](../tests/visiting-orders.luau), [roster](../tests/workforce.luau) and [two-player desk](../tests/commerce-host.luau) tested offline. Review visitor position in Studio.
 - [ ] 25 Actors + Writing · Give each allied crew a recognizable camp station, short ambient exchange and a reaction to a failed defense.
-  - [x] Each faction brings a crew member in its colors and a distinct premade fixture. [Workforce checks](../tests/workforce.luau) cover coalition changes and removal. Ambient dialogue and failed-defense responses are still open.
+  - [x] Each faction brings a crew member in its colors and a distinct premade fixture. [Workforce checks](../tests/workforce.luau) cover coalition changes and removal. [Seven guard and dispatcher exchanges](../cab/WatchLines.luau) now change for 75 seconds after a defense fails. These are captions only. [Radio checks](../tests/watch-radio.luau) cover range, combat interruption, restore, repeats and stream cleanup.
+  - [ ] Review caption readability and occlusion in Studio at the four possible watch posts. Check the closest post from the ledger and from the south road.
 - [ ] 26 Integration · Give each district a dilemma with a visible later consequence. Work through these in order.
 
 | District | Decision to prototype | Visible return visit |

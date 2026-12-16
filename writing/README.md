@@ -11,3 +11,7 @@ Diego assigned the creative writing to Claude in T3 using its installed avoid-ai
 - All six found pages stay server-side until discovery. Only the orders can disclose the reason for the raid, following a cleared day 50 and an explicit search. The ending uses only encountered consequences.
 
 For a shipment use `./scripts/release.ps1`. Test every new response in the wrist interface and keep the sensor data and save tests in sync with the script.
+
+## Strawn watch
+
+[WatchLines](../cab/WatchLines.luau) contains 28 local captions drafted with Claude Sonnet via CLI. The writing skill was unavailable for this pass. Keep faction order aligned with Pacts. Each pair is guard first and dispatcher second, four seconds per line, up to 64 characters each. The client shows at most one ordinary exchange per faction per session and one reaction per faction per overrun. The server clears the loss cue on restore or a new defense. No recorded audio is bundled.

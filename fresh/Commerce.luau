@@ -191,6 +191,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	local stops, savedHull, repaired, arrivals = 0, 0, 0, 0
 	local function resetReport()
+		set("watchLossAt", nil)
 		support, wounds, nextWatch = 0, 0, 0
 		charges, fueled = 0, false
 		stops, savedHull, repaired, arrivals = 0, 0, 0, 0
@@ -456,6 +457,11 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	function api.breach(raw)
 		local hit = E.damage(town, raw)
+		-- Round.resolve resets hull and wave immediately on a lethal breach.
+		-- Record that moment for returning crew, without putting cues in saves.
+		if state.remaining > 0 and hit >= state.hull then
+			set("watchLossAt", workspace:GetServerTimeNow())
+		end
 		savedHull += raw - hit
 		wounds += 1
 		if wounds % 2 == 0 or hit >= 20 then

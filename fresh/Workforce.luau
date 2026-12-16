@@ -124,7 +124,7 @@ return function(root, g, sites, layout, register)
 	local offDuty = {}
 	local lastInjured, now = 0, 0
 	-- Each post owns its contents, including any separate Ground.put footing.
-	local function set(post, name, key, scale, mode, color, caption, fixture)
+	local function set(post, name, key, scale, mode, color, caption, watchIndex)
 		local old = active[post]
 		if old then
 			if old.Name == name then
@@ -160,7 +160,12 @@ return function(root, g, sites, layout, register)
 				actor:SetAttribute("WalkStart", now)
 			end
 		end
-		if fixture then
+		if watchIndex then
+			-- Publish watch identity before the atomic crew model enters the world.
+			model:SetAttribute("WatchFaction", watchIndex)
+			model:SetAttribute("WatchName", Pacts.list[watchIndex].name)
+			model:AddTag("AlliedWatch")
+			local fixture = fixtures[watchIndex]
 			g.put(slot, fixture[1], post[1] - 4, post[2], 0, fixture[2], "upright")
 		end
 		slot.Parent = camp
@@ -304,7 +309,7 @@ return function(root, g, sites, layout, register)
 					"upright",
 					livery[index],
 					Pacts.list[index].name,
-					fixtures[index]
+					index
 				)
 			else
 				set(deliveries[i], nil)

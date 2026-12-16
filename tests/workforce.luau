@@ -284,6 +284,12 @@ for index, faction in pacts.list do
 	update(town, true, "Processing", nil, index)
 	local title = faction.name .. " buyer"
 	local buyer = camp[title]
+	assert(
+		not buyer.Scrapper:HasTag("AlliedWatch")
+			and buyer.Scrapper:GetAttribute("WatchFaction") == nil
+			and buyer.Scrapper:GetAttribute("WatchName") == nil,
+		"buyer registered as allied watch"
+	)
 	assert(#camp:GetChildren() == 35 and caption(buyer) == title, "expected a single named buyer")
 	assert(buyer.Scrapper:HasTag("CampCrew") and not buyer.Scrapper:GetAttribute("WalkFrom"), "visitor consumed worker")
 	local color = tostring(buyer.Scrapper.UpperTorso.Color)
@@ -361,6 +367,21 @@ for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do
 	town.allies = code
 	update(town)
 	assert(#camp:GetChildren() == 29 + pacts.effects(code).robots, "wrong allied delivery count")
+	local watched = 0
+	for _, model in camp:GetDescendants() do
+		if model:HasTag("AlliedWatch") then
+			watched += 1
+		else
+			assert(
+				not model:GetAttribute("WatchFaction") and not model:GetAttribute("WatchName"),
+				"watch identity leaked"
+			)
+		end
+	end
+	assert(watched == 4, "wrong number of allied watches")
+	local beforeRefresh = changes
+	update(town)
+	assert(changes == beforeRefresh, "unchanged watch was rebuilt")
 	for i, name in posts do
 		local post = camp:FindFirstChild(name .. " watch")
 		if pacts.has(code, i) then
@@ -368,6 +389,14 @@ for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do
 			assert(
 				caption(post) == pacts.list[i].name and post:FindFirstChild(fixtures[i]),
 				"incorrect faction station"
+			)
+			local actor = post.Scrapper
+			assert(
+				actor:HasTag("AlliedWatch")
+					and actor.ModelStreamingMode == rb.Enum.ModelStreamingMode.Atomic
+					and actor:GetAttribute("WatchFaction") == i
+					and actor:GetAttribute("WatchName") == pacts.list[i].name,
+				"watch identity or streaming mismatch"
 			)
 			assert(#post[fixtures[i]]:GetChildren() <= 2, "fixture budget exceeded")
 		else
@@ -379,14 +408,21 @@ print("PASS seven staffed stations, coalition rotation, fixture budget and clear
 town.allies = 4
 update(town)
 local wattz = camp.Wattz
+local watcher = camp["Wattz watch"].Scrapper
 local before = changes
 town.allies = 47
 update(town)
 assert(changes == before + 3 and wattz == camp.Wattz and camp.Sinkhole.Drum, "water buyout replaced existing prop")
+assert(camp["Wattz watch"].Scrapper == watcher, "existing watch replaced by new pact")
 town.population, town.injured = 3, 1
 town.workers, town.drivers, town.militia = 1, 1, 1
 town.robots, town.allies, town.housing, town.water = 0, 0, 3, 3
 update(town)
+assert(not watcher.Parent, "old watch not removed")
+for _, item in camp:GetDescendants() do
+	assert(not item:HasTag("AlliedWatch"), "stale watch after wipe")
+end
+print("PASS atomic allied watch identity, buyer exclusion, stable refresh and removal")
 assert(#camp:GetChildren() == 5 and count("Driver") == 0, "injured driver still visible")
 town.injured = 0
 update(town)
