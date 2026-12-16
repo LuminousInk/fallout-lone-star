@@ -925,9 +925,24 @@ update(town)
 local farmers = 0
 for _, slot in camp:GetChildren() do
 	if slot.Name == "Driver" then
-		assert(not slot.Scrapper:GetAttribute("WalkFrom"), "returning driver consumed free hand")
+		local shoulder = slot.Scrapper:GetAttribute("WalkFrom")
 		if slot.Scrapper:GetAttribute("WorkerSkin") == "DriverFarmer" then
 			farmers += 1
+			assert(shoulder and (shoulder - required(-48, 109)).Magnitude < .01 and slot.Scrapper:GetAttribute("WalkStart"), "missing depot return")
+			local post = slot.Scrapper:GetAttribute("PostBasis").Position
+			for i = 0, 32 do
+				local foot = shoulder:Lerp(post, i / 32)
+				for _, box in fixed do
+					if box[7] and (box[7] == slot or not box[7].Parent) then
+						continue
+					end
+					local dx = math.max(0, math.abs(foot.X - box[2]) - box[4])
+					local dz = math.max(0, math.abs(foot.Z - box[3]) - box[5])
+					assert(dx*dx + dz*dz > 1.2^2, "driver blocked by " .. box[1])
+				end
+			end
+		else
+			assert(not shoulder, "returning driver consumed free hand")
 		end
 	end
 end

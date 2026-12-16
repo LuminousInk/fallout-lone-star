@@ -269,6 +269,7 @@ return function(root, g, sites, layout, register)
 	local residents, assign, resetRoster, snapshot, publish = roster(active)
 	local lineEpoch = 0
 	local now = 0
+	local awayLead
 	-- Each post owns its contents, including any separate Ground.put footing.
 	local function set(post, name, key, scale, mode, color, caption, watchIndex, buyerIndex)
 		local resident = residents[post]
@@ -388,6 +389,19 @@ return function(root, g, sites, layout, register)
 		local working = seconds > 0 and not paused
 		now = workspace:GetServerTimeNow()
 		assign(town, now)
+		-- The lead walks back from the west shoulder. A newly assigned
+		-- driver keeps their ordinary transfer cue instead.
+		local lead = residents[leadDriver]
+		if (town.eta or 0) > 0 then
+			awayLead = lead
+		elseif awayLead then
+			if lead == awayLead then
+				lead.origin = g.required(-48, 109)
+				lead.time = now
+				lead.lastWalk = nil
+			end
+			awayLead = nil
+		end
 		if town.injured > 0 and (town.recovery or 0) > 0 then
 			local caption = string.format("%s  /  %d injured  /  %ds", residents[recoveryPost].name, town.injured, town.recovery)
 			set(recoveryPost, "Recovery", "Scrapper", 0.96, "upright", rgb(164, 133, 108), caption)
@@ -548,6 +562,7 @@ return function(root, g, sites, layout, register)
 		-- A checkpoint replaces assignments in place. Neither the outgoing
 		-- slots nor recent walk cues belong to the restored crew.
 		resetRoster()
+		awayLead = nil
 		lineEpoch += 1
 		for _, role in roles do
 			for _, post in role.posts do
