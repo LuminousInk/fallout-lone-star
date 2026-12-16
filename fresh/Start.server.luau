@@ -225,7 +225,7 @@ local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network
 local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
 local wrecks, freightReserved = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
 local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, freightReserved)
-local dressSalvage, protectSalvage = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved)
+local dressSalvage, protectSalvage, connectSalvage = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved, cab)
 local built = {}
 local writeChunk = terrain.NewChunkWriter(cfg)
 local budget = os.clock()
@@ -467,6 +467,7 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 survey.Parent = game:GetService("ReplicatedStorage")
 local joinLoop, ore, job = require(script.Parent.Loop)(root, ground, slots, require(script.Parent.Commerce), highways, survey)
 rewardOre, installJob = ore, job
+connectSalvage(ore)
 local function syncObjective()
 	survey:SetAttribute("GovernorStage", root:GetAttribute("GovernorStage"))
 end

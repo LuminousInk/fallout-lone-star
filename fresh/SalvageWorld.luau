@@ -9,6 +9,7 @@ local V, F = Vector3.new, CFrame
 local rgb = Color3.fromRGB
 
 local scale = {
+	Buggy = 0.87,
 	Flatbed = 0.86,
 	Trailer = 0.68,
 	Jeep = 0.94,
@@ -23,6 +24,7 @@ local scale = {
 	Toolbox = 1.25,
 }
 local legacy = {
+	Buggy = "Buggy",
 	Fence = "Fence",
 	Lamp = "Lamp",
 	Barrels = "OilBarrel",
@@ -202,13 +204,13 @@ local function fit(ground, entry)
 	return cf - V(0, sink, 0)
 end
 
-return function(root, ground, slots, cfg, rail, blocked)
+return function(root, ground, slots, cfg, rail, blocked, cab)
 	local storage = game:GetService("ServerStorage")
 	local bank = storage:FindFirstChild("RoadStock")
 	if not bank then
 		return function() end, function(_, _, prior)
 			return prior
-		end
+		end, function() end
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "County salvage"
@@ -348,6 +350,27 @@ return function(root, ground, slots, cfg, rail, blocked)
 	local params = OverlapParams.new()
 	params.RespectCanCollide = true
 	params.MaxParts = 1
+	-- Spawn tiles can finish before the crew economy starts. Drain those
+	-- caches once, then attach new ones as exploration streams more tiles.
+	local ready, waiting = nil, {}
+	local function bindCache(model)
+		local label = if model.Name == "Toolbox" then "Mechanic's tools" else "Freight salvage"
+		ready(model, label, "Strip parts / 4 scrap", function(empty)
+			model:SetAttribute("Stripped", empty)
+		end)
+	end
+	local function connect(grant)
+		if ready then
+			return
+		end
+		ready = grant
+		for _, model in waiting do
+			if model.Parent then
+				bindCache(model)
+			end
+		end
+		table.clear(waiting)
+	end
 	local function build(e)
 		local basis = fit(ground, e)
 		if not basis then
@@ -356,6 +379,13 @@ return function(root, ground, slots, cfg, rail, blocked)
 		local size = e.size
 		local box = basis * F.new(0, size.Y * 0.53, 0)
 		if #workspace:GetPartBoundsInBox(box, size * 0.84, params) > 0 then
+			return
+		end
+		if e.name == "Buggy" then
+			if cab and basis.UpVector.Y > 0.97 then
+				local body = ground.put(folder, e.name, e.x, e.z, e.yaw, scale.Buggy, "solid")
+				cab(body, ground, scale.Buggy, e.yaw)
+			end
 			return
 		end
 		local model = e.source:Clone()
@@ -394,6 +424,13 @@ return function(root, ground, slots, cfg, rail, blocked)
 		end
 		model:PivotTo(basis)
 		model.Parent = folder
+		if (e.name == "Crates" or e.name == "Toolbox" or e.name == "Cargo") and e.x * e.x + e.z * e.z > 300 * 300 then
+			if ready then
+				bindCache(model)
+			else
+				table.insert(waiting, model)
+			end
+		end
 	end
 	local function visit(cx, cz)
 		local key = cx * 128 + cz
@@ -425,5 +462,5 @@ return function(root, ground, slots, cfg, rail, blocked)
 			return false
 		end
 	end
-	return visit, protect
+	return visit, protect, connect
 end

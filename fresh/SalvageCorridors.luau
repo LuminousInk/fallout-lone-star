@@ -86,6 +86,39 @@ local freight = {
 	},
 }
 return function(place, roads, rail)
+	-- San Saba recovery camp. Leave an open drive from the service bay
+	-- to the crossing, with the loading face on the locomotive side.
+	for _, v in
+		{
+			{ "Buggy", -3469, 491, -53 },
+			{ "Shed", -3390, 506, 166 },
+			{ "Workbench", -3385, 488, 172 },
+			{ "Toolbox", -3379, 486, 16 },
+			{ "AirUnit", -3406, 508, 8 },
+			{ "HeaderTank", -3368, 506, -6 },
+			{ "Valve", -3365, 499, 13 },
+			{ "Fence", -3372, 520, -11 },
+			{ "Fence", -3381, 519, 0 },
+			{ "Tire", -3371, 489, 17 },
+			{ "Litter", -3394, 484, 28 },
+			{ "Stripped", -3357, 486, 55 },
+			{ "Tin", -3353, 499, -6 },
+			{ "Lamp", -3411, 491, 73 },
+			{ "Cargo", -3405, 481, 18 },
+			{ "Drum", -3401, 495, 11 },
+			{ "Drum", -3406, 493, -4 },
+			{ "Bench", -3468, 462, 7 },
+			{ "Couch", -3485, 479, 65 },
+			{ "Wreck", -3499, 498, 13 },
+			{ "Bin", -3503, 479, -12 },
+			{ "Masonry", -3324, 480, 17 },
+			{ "Hulk", -3317, 450, 61 },
+			{ "Cistern", -3347, 454, 16 },
+			{ "Crate", -3353, 465, 9 },
+		}
+	do
+		place(v[1], v[2], v[3], v[4])
+	end
 	local function compose(x, z, dx, dz, side, scene)
 		local yaw = math.deg(math.atan2(-dx * side, -dz * side))
 		for _, p in scene do

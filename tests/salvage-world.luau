@@ -6,6 +6,8 @@ local env = table.clone(rb)
 local calls, instances = {}, {}
 local V = rb.Vector3.new
 local function recipe(place)
+	place("Toolbox", -330, 35, 0)
+	place("Cargo", -460, 35, 0)
 	place("Flatbed", 30, 35, 30)
 	place("Lamp", 42, 40, -18)
 	place("Chair", 78, 40, 15)
@@ -16,7 +18,7 @@ local function lookup(_, key)
 	if key == "RoadStock" then
 		return storage
 	end
-	if key ~= "Flatbed" and key ~= "Chair" and key ~= "Lamp" then
+	if key ~= "Flatbed" and key ~= "Chair" and key ~= "Lamp" and key ~= "Toolbox" and key ~= "Cargo" then
 		return nil
 	end
 	return {
@@ -87,7 +89,7 @@ local function sample(x, z)
 		if z > 80 then rb.Enum.Material.Water else rb.Enum.Material.Sand
 end
 local factory = luau.load(fs.readFile("fresh/SalvageWorld.luau"), { environment = env })()
-local visit, protect = factory({}, { sample = sample }, {}, { roads = {} }, function()
+local visit, protect, connect = factory({}, { sample = sample }, {}, { roads = {} }, function()
 	return 400
 end, function()
 	return false
@@ -107,3 +109,17 @@ assert(calls.Flatbed.UpVector:Dot(V(-0.1, 1, -0.03).Unit) > 0.999, "grade")
 assert(calls.Lamp.UpVector.Y > 0.999, "leaning light")
 assert(math.abs(calls.Flatbed.Y - 15.05) < 0.4, "floating or buried truck")
 print("PASS tilted ground, upright light, collision, water and once-only streaming")
+
+local bound = {}
+local function bind(box, label, action)
+	assert(not bound[box.Name] and label and action == "Strip parts / 4 scrap")
+	bound[box.Name] = true
+end
+visit(-3, 0)
+assert(not bound.Toolbox)
+connect(bind)
+assert(bound.Toolbox and not bound.Cargo)
+visit(-4, 0)
+connect(bind)
+assert(bound.Cargo)
+print("PASS early and late freight caches bind once")
