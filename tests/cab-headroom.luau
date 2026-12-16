@@ -119,3 +119,45 @@ assert(passenger.hat.LocalTransparencyModifier == 1, "stream-in missed")
 env.script.Destroying.fire()
 assert(not beat.fire and passenger.hat.LocalTransparencyModifier == 0.2, "cleanup")
 print("PASS sloped buggy and pickup, driver, remote passenger, hat, hair, tool, exit and streaming")
+
+local steps = {}
+function services.RunService:BindToRenderStep(name, priority, fn)
+	steps[name] = { priority, fn }
+end
+function services.RunService:UnbindFromRenderStep(name)
+	steps[name] = nil
+end
+services.VRService = { VREnabled = false }
+local seat = { Name = "Cab", Parent = { Name = "Buggy" }, CFrame = rb.CFrame.Angles(0,-math.pi/2,0) }
+local human = { Health = 100, SeatPart = seat }
+services.Players.LocalPlayer = { Character = { FindFirstChildOfClass = function()
+	return human
+end } }
+local base = F(0,4,0) * seat.CFrame * rb.CFrame.Angles(math.rad(-18),0,0)
+local cam = { CameraSubject = seat, CameraType = rb.Enum.CameraType.Custom, CFrame = base, Focus = base * F(0,0,-0.5) }
+env.workspace.CurrentCamera = cam
+luau.load(fs.readFile("cab/BuggyView.client.luau"), { environment = env })()
+local undo, apply = steps.StrawnBuggyUndo[2], steps.StrawnBuggyView[2]
+for _ = 1, 60 do
+	apply()
+	assert(math.abs(cam.CFrame.LookVector.Y + math.sin(math.rad(5))) < 0.001 and cam.CFrame.X > 1, "road sightline")
+	undo()
+	assert(cam.CFrame == base and cam.Focus == base * F(0,0,-0.5), "camera drift")
+end
+cam.Focus = base * F(0,0,-8)
+apply()
+assert(cam.CFrame == base, "chase camera")
+cam.Focus = base * F(0,0,-0.5)
+services.VRService.VREnabled = true
+apply()
+assert(cam.CFrame == base, "VR")
+services.VRService.VREnabled = false
+human.SeatPart = nil
+apply()
+assert(cam.CFrame == base, "dismounted")
+human.SeatPart = seat
+apply()
+cam.CFrame = F(4,8,16)
+env.script.Destroying.fire()
+assert(next(steps) == nil and cam.CFrame == F(4,8,16), "external camera takeover")
+print("PASS buggy forward view, chase, exit, VR and camera handoff")
