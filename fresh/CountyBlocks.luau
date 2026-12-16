@@ -178,7 +178,12 @@ function blocks.survey(roads, place)
 			local scene = if cx < -3000 or cz < -3000 or cx > 3000 and cx < 5000 then freightDoor else corner
 			local side = if index % 2 == 0 then 1 else -1
 			-- Face the clear shoulder at Wattz and the oil road.
-			if (cx > 5300 and math.abs(cz) < 100) or (cx > 3500 and cx < 3800 and cz > 800) then
+			if cx > 3500 and cx < 3800 and cz > 800 and cz < 950 then
+				-- Keep the depot west of the overhead pipe rack. The door
+				-- faces back toward the oil road from the surveyed shelf.
+				side = -side
+				cx, cz = 3540 + z / len * 104 * side, 750 - x / len * 104 * side
+			elseif cx > 5300 and math.abs(cz) < 100 then
 				side = -side
 			end
 			frontage(place, scene, -index, 1, cx, cz, x / len, z / len, side)
