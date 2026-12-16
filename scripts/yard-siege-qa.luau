@@ -1,4 +1,5 @@
 -- Disposable Studio copy only. Move test players to interception points, use real prompts.
+assert(game.PlaceId == 0 and game:GetService("RunService"):IsStudio(), "Local Studio only")
 local clientCount = 2 -- set to 4 for the mixed Pulse and Glove run
 local test = game:GetService("StudioTestService")
 local client = Instance.new("LocalScript")
@@ -210,4 +211,4 @@ server:Destroy()
 client:Destroy()
 alert:Destroy()
 assert(ok, tostring(result))
-print("SIEGE_QA", result)
+return result

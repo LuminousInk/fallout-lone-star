@@ -91,7 +91,9 @@ return function(players, root, remote, findSite)
 		key.ActionText = "Revive"
 		key.HoldDuration = 1.5
 		key.MaxActivationDistance = 8
-		key.RequiresLineOfSight = true
+		-- The fallen avatar can obscure its own prompt. The server checks
+		-- the helper's actual sightline throughout the hold and on completion.
+		key.RequiresLineOfSight = false
 		key.KeyboardKeyCode = Enum.KeyCode.Q
 		key.GamepadKeyCode = Enum.KeyCode.ButtonR1
 		key.Parent = marker
@@ -111,14 +113,11 @@ return function(players, root, remote, findSite)
 				holds[helper] = { char = helper.Character, started = os.clock() }
 			end
 		end)
-		key.PromptButtonHoldEnded:Connect(function(helper)
-			holds[helper] = nil
-		end)
-		key.Triggered:Connect(function(helper)
+		local function complete(helper, minimum)
 			local hold = holds[helper]
 			holds[helper] = nil
 			if not hold or hold.char ~= helper.Character
-				or os.clock() - hold.started < key.HoldDuration - 0.15 or not canHelp(ticket, helper)
+				or os.clock() - hold.started < minimum or not canHelp(ticket, helper)
 			then
 				return
 			end
@@ -128,6 +127,14 @@ return function(players, root, remote, findSite)
 			else
 				key.ActionText = "Clear space to revive"
 			end
+		end
+		-- A slow client may release after a full hold without firing Triggered.
+		-- Both events consume one hold, so only one can resume the casualty.
+		key.PromptButtonHoldEnded:Connect(function(helper)
+			complete(helper, key.HoldDuration)
+		end)
+		key.Triggered:Connect(function(helper)
+			complete(helper, key.HoldDuration - 0.15)
 		end)
 		marker.Parent = root
 		remote:FireClient(player, ticket.token, ticket.deadline)
