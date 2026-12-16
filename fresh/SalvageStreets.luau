@@ -48,8 +48,8 @@ return function(place, slots)
 	-- Sinkhole west bank. Queues thin toward the toll gate. No traffic
 	-- extends onto the steamer, which is suspended above the crater.
 	frontage(7, -160, 160, 180, {
-		{ "Taxi", -41, 0, 89 },
-		{ "Taxi", -12, 0, 94 },
+		{ "Husk", -41, 0, 89 },
+		{ "Husk", -12, 0, 94 },
 		{ "Sedan", 20, -1, 72 },
 		{ "Litter", 5, -5, -11 },
 		{ "NewsRack", 43, 4, 14 },
@@ -74,7 +74,7 @@ return function(place, slots)
 		{ "Mail", 49, 6, -15 },
 	})
 	frontage(7, 1215, -114, 90, {
-		{ "Taxi", -24, 2, 91 },
+		{ "Husk", -24, 2, 91 },
 		{ "Van", 8, 0, 77 },
 		{ "Crates", 26, -3, -15 },
 		{ "Crates", 37, 1, 2 },

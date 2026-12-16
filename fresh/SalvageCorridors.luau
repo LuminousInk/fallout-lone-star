@@ -40,7 +40,7 @@ local scenes = {
 		{ "Toolbox", 19, 33, 29 },
 	},
 	{
-		{ "Taxi", -6, 37, 12 },
+		{ "Husk", -6, 37, 12 },
 		{ "Sedan", 23, 30, -6 },
 		{ "StreetSignal", -21, 27, 90 },
 		{ "Hydrant", -11, 23, 86 },

@@ -265,7 +265,7 @@ return function(root, g, site)
 		make("Drag strip", cf, w, 0.68, d, c, false, Enum.Material.Asphalt)
 		return cf
 	end
-	-- The painted stop line leaves the aisle to the taxi and trader open.
+	-- The painted stop line leaves the aisle to the wreck and trader open.
 	for i = 0, 3 do
 		local strip = road(45, 20 + 8 * i, 20, 8, oil)
 		for _, side in { -8, 8 } do
@@ -421,7 +421,7 @@ return function(root, g, site)
 	lapBoard(F(-349.5, pit + 29, 296.7))
 	-- The wreck over Bay 04 is the club trophy. Its legs bear directly on
 	-- the two front portals through the surviving section of the roof.
-	local rack = F(-274.5, pit + 22.75, 287)
+	local rack = F(-274.5, pit + 22.75, 290)
 	for _, side in { -1, 1 } do
 		make("Trophy stanchion", rack * F(18.5 * side, 5.5, 0), 1.6, 11, 3, iron, true, steel)
 		make("Trophy brace", rack * F(15.5 * side, 8, 0) * A(0, 0, side * 0.785), 1, 8.6, 1, iron, false)
@@ -429,7 +429,7 @@ return function(root, g, site)
 	make("Trophy carrier", rack * F(0, 11.75, 0), 40, 1.5, 12, iron, true, Enum.Material.DiamondPlate)
 	local crown = prop("Husk", -274.5, 287, 90, 1.78, "solid")
 	crown:PivotTo(F(site.x, 0, site.z) * rack * F(0, 12.3, 0) * A(0, quarter, 0))
-	local plate = make("Tin Crown", rack * F(0, 6.75, 5.9), 34, 10, 0.9, oil, false)
+	local plate = make("Tin Crown", rack * F(0, 6.75, 5.9) * A(0.15, 0, 0), 34, 10, 0.9, oil, false)
 	local champion = legend(plate, "", 80, gold)
 	local approach = F(-216, ground(-216, 48), 48) * A(0, -quarter - 0.93, 0)
 	make("Trial post", approach * F(0, 6, 0), 1.4, 15, 1.4, iron, true, steel)
@@ -586,10 +586,11 @@ return function(root, g, site)
 	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, deckWidth / 2 - 0.5, "FINISH")
 	local function marker(x, z, yaw, label, paint, reverse, textSize)
 		local frame = F(x, ground(x, z), z) * A(0, yaw, 0)
-		make("Pit marker post", frame * F(0, 5, 0), 0.85, 12, 0.85, iron, true, steel)
+		local lift = if reverse then 10 else 0
+		make("Pit marker post", frame * F(0, 5 + lift / 2, 0), 0.85, 12 + lift, 0.85, iron, true, steel)
 		local function mount(cf, text, color)
 			local h = if text:find("\n") then 8 else 5
-			local board = make("Directions", cf * F(0, 9, 0.55), 22, h, 0.45, color, false)
+			local board = make("Directions", cf * F(0, 9 + lift, 0.55), 22, h, 0.45, color, false)
 			legend(board, text, textSize or 86, ivory)
 			return board
 		end

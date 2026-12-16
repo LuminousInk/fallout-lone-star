@@ -299,7 +299,7 @@ return function(root, g, site)
 		block("Impound post", F(x, (top + y) / 2, 69), 0.75, top - y, 0.75, rust, true, steel)
 	end
 	letter(block("Impound gate", F(107.5, top, 69) * A(0, math.pi, 0), 16, 4, 1, blue, true), "LOSS PREVENTION", trim)
-	put("Taxi", -62, -85, 58, 1, "solid")
+	put("Husk", -62, -85, 58, 1, "solid")
 	put("Crate", -124, -91, 21, 1.24, "solid")
 	put("Drum", -116, -90, 0, 1)
 	-- Closed-loop sorting gantries link the dispatch hall to both scan floors.

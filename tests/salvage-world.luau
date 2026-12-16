@@ -78,6 +78,8 @@ env.task = {
 env.script = {
 	Parent = {
 		BlockRooms = { stock = {}, furnish = function() end },
+		TradeCamp = function() end,
+		ScrapHeap = function() end,
 		CountyBlocks = require("../fresh/CountyBlocks"),
 		RecoveryBays = require("../fresh/RecoveryBays"),
 		SalvageRoutes = function() end,

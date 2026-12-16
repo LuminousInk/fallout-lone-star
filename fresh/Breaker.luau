@@ -14,7 +14,7 @@ function yard.build(root, g, reward, sign)
 	place("Pickup", 37, -21, 82, 0.78)
 	place("Sedan", 15, -20, 87, 0.92)
 	place("Van", 33, 17, 32, 0.94)
-	place("Taxi", 18, 23, -10, 0.82)
+	place("Husk", 18, 23, -10, 0.82)
 	for i, angle in { -6, 11, 3 } do
 		place("Bin", -38 + (i - 1) * 12, 16, angle, 0.68)
 	end

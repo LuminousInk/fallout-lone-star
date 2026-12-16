@@ -43,8 +43,8 @@ local lines = {
 		"Dub Yoakum",
 		"Start west of the interchange. Take the ramp east, then hold right through the bend.",
 		"Best lap is %.1f seconds. Follow the pit signs back to the start.",
-		"Salvage that taxi relay at the Last Exit Market under the east deck.",
-		"Fit the relay to the market sign beside the taxi and stand clear.",
+		"Salvage that sign relay at the Last Exit Market under the east deck.",
+		"Fit the relay to the market sign beside the wreck and stand clear.",
 	},
 }
 -- Sonnet return lines. Read the live district choice on every visit.
@@ -174,7 +174,7 @@ return function(root, zone, key, standing)
 			end
 			summary = scriptLines[5]
 		elseif key == "loop" then
-			-- Timed laps are independent of the taxi relay repair.
+			-- Timed laps are independent of the sign relay repair.
 			local market = root:FindFirstChild("Last Exit Market")
 			local stage = market and market:GetAttribute("Stage")
 			if stage == "wreck" or stage == "relay" then

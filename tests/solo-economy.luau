@@ -108,7 +108,7 @@ end, {
 	end,
 	bindJob = function() end,
 })
-keys["Stranded taxi"]()
+keys["Rusted wreck"]()
 keys["Dark sign"]()
 assert(E.unlocked(town, 1))
 report("Last Exit relay restored")

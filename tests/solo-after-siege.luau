@@ -5,7 +5,7 @@ local Round = require("../fresh/Round")
 local Horde = require("../fresh/Horde")
 local Approach = require("../fresh/Approach")
 local source = fs.readFile("tests/solo-economy.luau")
-local setup, field = source:match('^(.-)(keys%["Stranded taxi"%]%(%).-)report%("Last Exit relay restored"%)')
+local setup, field = source:match('^(.-)(keys%["Rusted wreck"%]%(%).-)report%("Last Exit relay restored"%)')
 assert(setup and field, "solo opening moved")
 local start = luau.load(setup .. "\nlocal function clear()\n" .. field .. [[
 end

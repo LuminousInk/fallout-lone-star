@@ -7,6 +7,8 @@ local districts = require(script.Parent.SalvageDistricts)
 local streets = require(script.Parent.SalvageStreets)
 local industry = require(script.Parent.SalvageIndustry)
 local homes = require(script.Parent.SalvageHomes)
+local tradeCamp = require(script.Parent.TradeCamp)
+local heap = require(script.Parent.ScrapHeap)
 local corridors = require(script.Parent.SalvageCorridors)
 local V, F = Vector3.new, CFrame
 local rgb = Color3.fromRGB
@@ -14,7 +16,7 @@ local rgb = Color3.fromRGB
 -- These static street meshes share one texture per object. Retain the
 -- lettering and glass. Apply a dry iron finish only to the roadside stock.
 local streetFinish = {
-	Taxi = rgb(161, 118, 76),
+	Husk = rgb(151, 99, 66),
 	Sedan = rgb(123, 100, 81),
 	Van = rgb(144, 123, 96),
 	Mail = rgb(131, 112, 92),
@@ -35,6 +37,8 @@ local scale = {
 	Passenger = 0.94,
 	Steam = 0.95,
 	Lamp = 0.74,
+	Rock = 0.19,
+	Shale = 0.22,
 	Barrels = 0.72,
 	Locker = 1.4,
 	Tires = 0.92,
@@ -57,7 +61,8 @@ for _, name in
 		"Bin",
 		"Hydrant",
 		"StreetSignal",
-		"Taxi",
+		"Shale",
+		"Rock",
 		"Van",
 		"Sedan",
 		"AirUnit",
@@ -98,7 +103,7 @@ local uprightProps = {
 }
 local solid = { Flatbed = true, Trailer = true, Jeep = true, Steam = true, Passenger = true }
 for _, name in
-	{ "Bus", "Wreck", "Husk", "Hulk", "Sedan", "Taxi", "Van", "Oxide", "Stripped", "Boiler", "Shed", "Masonry" }
+	{ "Bus", "Wreck", "Husk", "Hulk", "Sedan", "Van", "Oxide", "Stripped", "Boiler", "Shed", "Masonry" }
 do
 	solid[name] = true
 end
@@ -258,6 +263,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	local bank = storage:FindFirstChild("RoadStock")
 	local furniture = storage:FindFirstChild("RoomStock")
 	local buildings = storage:FindFirstChild("BlockStock")
+	local trade = storage:FindFirstChild("TradeStock")
 	local camps = storage:FindFirstChild("CampStock")
 	if not bank then
 		return function() end, function(_, _, prior)
@@ -304,6 +310,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	local function lookup(name)
 		return if rooms.stock[name]
 			then furniture and furniture:FindFirstChild(name)
+			elseif name == "TradeCamp" then trade and trade:FindFirstChild(name)
 			elseif blocks.types[name] then buildings and buildings:FindFirstChild(name)
 			elseif campTypes[name] then camps and camps:FindFirstChild(name)
 			elseif legacy[name] then storage.Salvage:FindFirstChild(legacy[name])
@@ -396,6 +403,10 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			loose("Toolbox", 6, -2, 36)
 		end
 	end
+	if trade then
+		tradeCamp(queue, slots)
+	end
+	heap(queue, slots)
 	streets(queue, slots)
 	industry(queue, slots)
 	homes(queue, slots)
@@ -559,7 +570,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 				foot.Parent = model
 			end
 		end
-		if e.name == "PatchHut" then
+		if e.name == "PatchHut" or e.name == "TradeCamp" then
 			-- Preserve the missing front wall. A solid hull would block entry.
 			for _, part in model:GetChildren() do
 				part.CanCollide = true

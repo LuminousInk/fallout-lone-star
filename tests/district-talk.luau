@@ -121,7 +121,7 @@ for n, name in { "SanSaba", "Wattz", "Webb", "Ordo", "Phantom", "Sinkhole", "Com
 		market:SetAttribute("Stage", "wreck")
 		root:SetAttribute("LastExitBest", 25.49)
 		outcome = "loss"
-		hear("taxi relay")
+		hear("sign relay")
 		market:SetAttribute("Stage", "relay")
 		hear("market sign")
 		market:SetAttribute("Stage", "open")

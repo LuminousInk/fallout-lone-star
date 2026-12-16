@@ -103,7 +103,7 @@ for _, item in walls do
 end
 assert(homes == 60, "missing Comanche housing")
 local marketPrompts = {}
--- Include the market stalls, stranded taxi and fencing when parking.
+-- Include the market stalls, rusted wreck and fencing when parking.
 local market = load("fresh/Market.luau")
 market.install(
 	root,
@@ -639,7 +639,7 @@ zone:SetAttribute("LoopPlan", 1)
 planUpdate()
 assert(not model:FindFirstChild("Loop crew"), "freight deployed before market opened")
 zone:SetAttribute("LoopPlan", 0)
-marketPrompts["Stranded taxi"]()
+marketPrompts["Rusted wreck"]()
 marketUpdate()
 assert(signal.Material ~= rb.Enum.Material.Neon, "signal lit before relay installation")
 marketPrompts["Dark sign"]()

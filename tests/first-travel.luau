@@ -86,30 +86,30 @@ local function location(pattern)
 	local dx, dz = market:match(pattern .. ", (%d+), (%d+),")
 	return rb.Vector3.new(pin.x + tonumber(dx), 0, pin.z + tonumber(dz))
 end
-local taxi = location('local wreck = put%("Taxi"')
+local wreck = location('local wreck = put%("Husk"')
 local sign = location('local board = put%("Sign"')
 local mx, mz = Freight.zone(slots, 1)
 local bay = rb.Vector3.new(mx, 0, mz)
 local markers = rb.Instance.new("Folder")
-markers:SetAttribute("Job_loop", taxi)
-assert(Route.job(markers, bay, pin) == taxi and not Route.job(markers, rb.Vector3.new(sx, 0, sz), pin), "Taxi approach")
+markers:SetAttribute("Job_loop", wreck)
+assert(Route.job(markers, bay, pin) == wreck and not Route.job(markers, rb.Vector3.new(sx, 0, sz), pin), "Wreck approach")
 markers:SetAttribute("Job_loop", sign)
-assert(Route.job(markers, taxi, pin) == sign, "Market sign approach")
+assert(Route.job(markers, wreck, pin) == sign, "Market sign approach")
 local ledger = rb.Instance.new("Folder")
 ledger:SetAttribute("ReliefPoint_loop", bay)
 ledger:SetAttribute("ReliefRole_loop", "Dispatcher")
-assert(Route.job(markers, taxi, pin, ledger) == sign, "relief hid the field job")
+assert(Route.job(markers, wreck, pin, ledger) == sign, "relief hid the field job")
 markers:SetAttribute("Job_loop", nil)
-local point, role = Route.job(markers, taxi, pin, ledger)
+local point, role = Route.job(markers, wreck, pin, ledger)
 assert(point == bay and role == "Dispatcher", "missing last leg to relief")
-assert(not Route.job(markers, taxi, pin), "driver directed to pedestrian post")
+assert(not Route.job(markers, wreck, pin), "driver directed to pedestrian post")
 ledger:SetAttribute("Resume_loop", true)
-assert(not Route.job(markers, taxi, pin, ledger), "post overrode a restored job")
+assert(not Route.job(markers, wreck, pin, ledger), "post overrode a restored job")
 print(
 	string.format(
-		"Last Exit straight-line walk from bay to taxi %.1f studs, taxi to sign %.1f studs",
-		(bay - taxi).Magnitude,
-		(taxi - sign).Magnitude
+		"Last Exit straight-line walk from bay to wreck %.1f studs, wreck to sign %.1f studs",
+		(bay - wreck).Magnitude,
+		(wreck - sign).Magnitude
 	)
 )
 print("PASS four buyer traces at 3, 8 and 16 studs per update, driver and caravan payouts, market approach markers")

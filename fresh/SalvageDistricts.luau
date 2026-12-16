@@ -325,7 +325,7 @@ return function(place, slots, infill)
 		{ "Crate", 24, -7, 5 },
 	})
 	annex(7, -310, -201, 51, {
-		{ "Taxi", 31, 1, 28 },
+		{ "Husk", 31, 1, 28 },
 		{ "NewsRack", 19, -8, 24 },
 		{ "Litter", 22, 10, 62 },
 		{ "Husk", 45, 21, 46 },

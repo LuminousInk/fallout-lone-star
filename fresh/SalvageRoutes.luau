@@ -57,6 +57,9 @@ local fuel = {
 local laybys = {
 	{
 		{ "Jeep", -16, 39, 18 },
+		{ "Stop", 46, 41, 90 },
+		{ "Lamp", 62, 40, 90 },
+		{ "Bin", 31, 42, 15 },
 		{ "BenchSeat", 1, 46, 87 },
 		{ "Lamp", 8, 53, -57 },
 		{ "Fence", -3, 59, 8 },
@@ -66,6 +69,7 @@ local laybys = {
 	{
 		{ "Flatbed", 0, 46, -13 },
 		{ "Generator", 15, 61, 24 },
+		{ "Lamp", 28, 44, 90 },
 		{ "Barrels", 5, 68, -7 },
 		{ "Barrels", -2, 66, 35 },
 		{ "Workbench", -14, 62, 83 },
@@ -99,6 +103,15 @@ return function(place, slots, infill)
 				local d = (scene[1] + previous[1]) / 2
 				local side = -previous[2]
 				local yaw = math.deg(math.atan2(-dx * side, -dz * side))
+				-- Weathered ledge across from the pullout. Each piece gets
+				-- its own ground probe and road clearance check.
+				local function stone(key, along, across, angle)
+					local u, v = d + side * along, -side * across
+					infill(key, a.x + dx * u - dz * v, a.z + dz * u + dx * v, yaw + angle)
+				end
+				stone("Shale", 0, 55, d % 67)
+				stone("Rock", 12, 50, d % 109)
+				stone("Rock", -11, 62, -d % 123)
 				for _, item in laybys[1 + math.floor(math.abs(a.x + d * dx + 3 * (a.z + d * dz))) % #laybys] do
 					local u, v = d + side * item[2], side * item[3]
 					infill(item[1], a.x + dx * u - dz * v, a.z + dz * u + dx * v, yaw + item[4])

@@ -23,7 +23,7 @@ function Market.install(root, g, site, prompt, grant, trade, commerce, survey)
 	put("Brush", 29, 60, 32, 1.85)
 	put("Brush", 27, 58, 12, 1.4)
 	put("Sign", 40, 56, 177, 1.15, "upright")
-	local wreck = put("Taxi", 65, 63, 73, 1, "solid")
+	local wreck = put("Husk", 65, 63, 73, 1, "solid")
 	local board = put("Sign", 52, 56, 177, 1.55, "upright")
 	local trader = put("Scrapper", 36, 69, 0, 1, "upright")
 
@@ -74,7 +74,7 @@ function Market.install(root, g, site, prompt, grant, trade, commerce, survey)
 			local target = if salvage.Enabled then salvage.Parent elseif repair.Enabled then repair.Parent else nil
 			local relay = if repair.Enabled then "Fit relay" else nil
 			survey:SetAttribute("Job_loop", if target then target.CFrame.Position else nil)
-			survey:SetAttribute("JobHint_loop", if salvage.Enabled then "Stranded taxi" else relay)
+			survey:SetAttribute("JobHint_loop", if salvage.Enabled then "Rusted wreck" else relay)
 			survey:SetAttribute("InProgress_loop", relay)
 		end
 		light.Enabled = shop.Enabled
@@ -89,7 +89,7 @@ function Market.install(root, g, site, prompt, grant, trade, commerce, survey)
 			stage("open", "Open for camp repairs")
 		end
 	end
-	salvage = prompt(wreck, "Stranded taxi", "Pull sign relay", function()
+	salvage = prompt(wreck, "Rusted wreck", "Pull sign relay", function()
 		if phase == "wreck" then
 			apply(2)
 			if commerce then
@@ -122,7 +122,7 @@ function Market.install(root, g, site, prompt, grant, trade, commerce, survey)
 	salvage.HoldDuration = 0.78
 	repair.HoldDuration = 1.05
 	shop.HoldDuration = 0.7
-	stage("wreck", "Power out. Salvage the taxi relay")
+	stage("wreck", "Power out. Salvage the sign relay")
 	if commerce then
 		commerce.bindJob("loop", apply)
 		if commerce.bindLoop then

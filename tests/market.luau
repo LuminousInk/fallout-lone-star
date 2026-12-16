@@ -59,14 +59,14 @@ market.install(root, { put = put }, slots[8], prompt, function(v)
 end, function(cost, amount)
 	return round.repair(state, cost, amount)
 end)
-local taxi, sign, shop = triggers.Taxi, triggers.Sign, triggers.Scrapper
-assert(taxi.key.Enabled and not sign.key.Enabled and not shop.key.Enabled, "Bad initial state")
+local wreck, sign, shop = triggers.Husk, triggers.Sign, triggers.Scrapper
+assert(wreck.key.Enabled and not sign.key.Enabled and not shop.key.Enabled, "Bad initial state")
 sign.fire()
 shop.fire()
 assert(state.scrap == 6 and state.hull == 60, "Early reward")
-taxi.fire()
-taxi.fire()
-assert(not taxi.key.Enabled and sign.key.Enabled, "Missing relay")
+wreck.fire()
+wreck.fire()
+assert(not wreck.key.Enabled and sign.key.Enabled, "Missing relay")
 sign.fire()
 sign.fire()
 assert(shop.key.Enabled and not sign.key.Enabled and state.scrap == 8, "Duplicate reward")
@@ -121,12 +121,12 @@ for initial = 1, 3 do
 		trades += 1
 		return initial ~= 2
 	end, commerce, survey)
-	local wreck, relay, trader = triggers.Taxi, triggers.Sign, triggers.Scrapper
+	local wreck, relay, trader = triggers.Husk, triggers.Sign, triggers.Scrapper
 	local function checkPin(stage)
 		local target = if stage == 1 then wreck.key.Parent elseif stage == 2 then relay.key.Parent else nil
 		local expected = if target then target.CFrame.Position else nil
 		assert(survey:GetAttribute("Job_loop") == expected, "wrong market destination")
-		assert(survey:GetAttribute("JobHint_loop") == ({ "Stranded taxi", "Fit relay" })[stage], "wrong GPS hint")
+		assert(survey:GetAttribute("JobHint_loop") == ({ "Rusted wreck", "Fit relay" })[stage], "wrong GPS hint")
 		assert(survey:GetAttribute("InProgress_loop") == (if stage == 2 then "Fit relay" else nil), "wrong resume hint")
 	end
 	checkPin(initial)
@@ -146,7 +146,7 @@ for initial = 1, 3 do
 	)
 	wreck.fire()
 	wreck.fire()
-	assert(starts == (if initial == 1 then 1 else 0) and paid == 0, "Restored taxi replayed")
+	assert(starts == (if initial == 1 then 1 else 0) and paid == 0, "Restored wreck replayed")
 	checkPin(math.max(initial, 2))
 	if initial == 1 then
 		apply(3) -- A newer checkpoint arrives before the crew fits the relay.

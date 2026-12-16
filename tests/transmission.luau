@@ -68,8 +68,12 @@ for pass = 0, 2 do
 	end
 end
 local towers = root:GetChildren()
-assert(#towers == 43, "missing or duplicate towers " .. #towers)
+assert(#towers == 129, "missing or duplicate towers " .. #towers)
 local damaged, spans, gap = 0, 0, math.huge
+local counts = { 0, 0, 0 }
+local function corridor(z)
+	return if z < -3000 then 1 elseif z > 0 then 3 else 2
+end
 for _, tower in towers do
 	if tower.Name == "Buckled pylon" then
 		damaged += 1
@@ -118,6 +122,9 @@ for _, tower in towers do
 			local start = a.Parent.CFrame * a.CFrame
 			local finish = b.Parent.CFrame * b.CFrame
 			local p0, p3 = start.Position, finish.Position
+			local route = corridor(p0.Z)
+			assert(route == corridor(p3.Z) and p3.X - p0.X < 700, "misrouted span")
+			counts[route] += 1
 			local p1 = p0 + start.RightVector * part.CurveSize0
 			local p2 = p3 - finish.RightVector * part.CurveSize1
 			assert(p1.Y < p0.Y and p2.Y < p3.Y and p3.X > p0.X, "wire direction")
@@ -136,6 +143,9 @@ for _, tower in towers do
 	end
 	assert(feet == 4, "legs missing")
 end
-assert(spans == 126 and damaged == 5, "bad conductor count or damage")
+assert(spans == 378 and damaged == 15, "bad conductor count or damage")
+for _, count in counts do
+	assert(count == 126, "incomplete corridor")
+end
 assert(gap > 25, "unsafe cable gap " .. gap)
 print("PASS transmission towers, damaged, spans and minimum clearance", #towers, damaged, spans, gap)

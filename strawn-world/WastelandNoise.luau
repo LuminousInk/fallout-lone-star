@@ -530,6 +530,14 @@ local function relief(worldX: number, worldZ: number, seed: number): number
 	-- Broad swells break up the prairie. Fine ripples survive the 16-stud sampling lattice.
 	local b = smoothstep(650, 1850, math.sqrt(worldX * worldX + worldZ * worldZ))
 	h += b * (math.noise(wx / 426, wz / 361, 22.47) * 15 + math.noise(wx / 132, wz / 118, 7.32) * 3.8)
+	-- Windrows of exposed caliche break up the low prairie. Broad folds
+	-- carry narrower shoulders, with gaps where the cap has eroded.
+	-- World coordinates only, independent of roads and building positions.
+	local fold = math.noise(wx / 203, wz / 166, 46.27)
+	local seam = math.noise((wx + wz * 0.35) / 101, (wz - wx * 0.35) / 154, 31.42)
+	local cap = smoothstep(0.04, 0.61, seam) * smoothstep(-0.39, 0.27, fold)
+	local roll = math.noise(wx / 360, wz / 287, 17.29)
+	h += b ^ 4 * (1 - smoothstep(0.01, 0.14, mesaMask)) * (math.max(-1.5, roll * 14 + fold * 6) + cap * 4)
 	-- Folded red beds run southeast into the oil basin. Discontinuous
 	-- shoulders and smaller alluvial fans close to the observer give scale
 	-- to the high ridges. Neither signal depends on roads or lot boundaries.

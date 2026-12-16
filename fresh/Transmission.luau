@@ -1,4 +1,4 @@
--- The north county line. Each tower belongs to one near tile. A span exists
+-- County transmission lines. Each tower belongs to one near tile. A span exists
 -- only after both end towers are grounded, whichever direction the crew came from.
 local mainline = require(script.Parent.Mainline)
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -6,6 +6,20 @@ local iron, rust, ceramic = Color3.fromRGB(58, 58, 56), Color3.fromRGB(126, 70, 
 local function bend(x)
 	return -1490 + 580 * math.cos((x + 4000) / 2200) + 150 * math.sin((x + 3000) / 1100)
 end
+-- Survey stations are indexed west to east. Straight runs meet at strain towers.
+local function route(knots)
+	return function(x)
+		local station = (x + 8000) / 384 + 1
+		for i = 2, #knots do
+			local a, b = knots[i - 1], knots[i]
+			if station <= b[1] or i == #knots then
+				return a[2] + (b[2] - a[2]) * (station - a[1]) / (b[1] - a[1])
+			end
+		end
+	end
+end
+local south = route({ { 1, 4288 }, { 10, 5056 }, { 17, 3520 }, { 26, 4160 }, { 34, 2752 }, { 43, 4416 } })
+local north = route({ { 1, -5312 }, { 9, -6720 }, { 20, -6464 }, { 28, -4544 }, { 35, -5952 }, { 43, -5056 } })
 local function safe(x, z, roads, slots, reserved)
 	if math.abs(z - mainline(x)) < 110 or reserved(x, z, 31) then
 		return false
@@ -30,7 +44,7 @@ local function tower(root, g, stock, node)
 	local model = Instance.new("Model")
 	model.Name = if node.bent then "Buckled pylon" else "Transmission tower"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local origin = F(node.x, 0, node.z) * A(0, -math.atan((bend(node.x + 96) - bend(node.x - 96)) / 192), 0)
+	local origin = F(node.x, 0, node.z) * A(0, -node.heading, 0)
 	local function steel(key, pose, size, tone, solid)
 		local p = stock[key]:Clone()
 		p.Size = size
@@ -67,7 +81,7 @@ local function tower(root, g, stock, node)
 	end
 	local lean = if node.bent then 8 else 0
 	-- The pair on either side of the red-bed pass use extended lattice legs.
-	local overPass = node.index == 18 or node.index == 19
+	local overPass = node.pathId == 1 and (node.index == 18 or node.index == 19)
 	local h = base + (if node.bent then 99 elseif overPass then 138 else 112)
 	local top = V(lean, h, 0)
 	local corners = {}
@@ -105,7 +119,7 @@ local function span(left, right)
 	if not left or not right or not left.ends or not right.ends then
 		return
 	end
-	local sag = math.clamp((right.x - left.x) * 0.052, 12, 24)
+	local sag = math.clamp(math.sqrt((right.x - left.x) ^ 2 + (right.z - left.z) ^ 2) * 0.052, 12, 24)
 	for i, a in left.ends do
 		local wire = Instance.new("Beam")
 		wire.Name = "County conductor"
@@ -124,19 +138,27 @@ end
 
 return function(root, ground, cfg, slots, reserved)
 	local stock = workspace.Boneyard["Crane lookout"]
-	local path, tiles = {}, {}
-	for x = -8000, 8128, 384 do
-		local i = (x + 8000) / 384 + 1
-		for _, offset in { 0, 128, -128 } do
-			local px = x + offset
-			local z = bend(px)
-			z = math.floor(z / 128) * 128 + math.clamp(z % 128, 31, 97)
-			if math.abs(px) < 8192 and safe(px, z, cfg.roads, slots, reserved) then
-				local node = { x = px, z = z, index = i, bent = i % 9 == 4 }
-				path[i] = node
-				tiles[math.floor(px / 128) * 128 + math.floor(z / 128)] = node
-				break
+	local paths, tiles = {}, {}
+	for pathId, guide in { bend, south, north } do
+		local path = {}
+		paths[pathId] = path
+		for x = -8000, 8128, 384 do
+			local i = (x + 8000) / 384 + 1
+			for _, offset in { 0, 128, -128 } do
+				local px = x + offset
+				local z = guide(px)
+				z = math.floor(z / 128) * 128 + math.clamp(z % 128, 31, 97)
+				if math.abs(px) < 8192 and safe(px, z, cfg.roads, slots, reserved) then
+					local node = { x = px, z = z, index = i, pathId = pathId, bent = (i + 3 * (pathId - 1)) % 9 == 4 }
+					path[i] = node
+					tiles[math.floor(px / 128) * 128 + math.floor(z / 128)] = node
+					break
+				end
 			end
+		end
+		for i, node in path do
+			local a, b = path[i - 1] or node, path[i + 1] or node
+			node.heading = math.atan2(b.z - a.z, b.x - a.x)
 		end
 	end
 	local function visit(cx, cz)
@@ -144,6 +166,7 @@ return function(root, ground, cfg, slots, reserved)
 		if not node or node.ends then
 			return
 		end
+		local path = paths[node.pathId]
 		tower(root, ground, stock, node)
 		span(path[node.index - 1], node)
 		span(node, path[node.index + 1])
@@ -155,9 +178,11 @@ return function(root, ground, cfg, slots, reserved)
 		local index = (x + 8000) / 384 + 1
 		local reach = (128 + radius) / 384
 		for i = math.ceil(index - reach), math.floor(index + reach) do
-			local node = path[i]
-			if node and (x - node.x) ^ 2 + (z - node.z) ^ 2 < radius ^ 2 then
-				return true
+			for _, path in paths do
+				local node = path[i]
+				if node and (x - node.x) ^ 2 + (z - node.z) ^ 2 < radius ^ 2 then
+					return true
+				end
 			end
 		end
 		return reserved(x, z, r)
