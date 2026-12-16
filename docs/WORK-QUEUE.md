@@ -100,7 +100,9 @@ These are ownership assignments. During an active run, split independent files a
 | Interchange | Open a trade lane or keep the circuit running | Freight loaders and faster caravans or a race crew and faster player vehicles |
 | Sinkhole | Honor a water contract or open the cistern | Freight clerks and sealed cases or a public tank and travelers |
 
-- [ ] 27 Writing · Test first meeting, unfinished work, success, rival, alliance, loss and recovery lines. Remove directions to missing props. Vary repeat visits without hiding objectives.
+- [x] 27 Writing · Test first meeting, unfinished work, success, rival, alliance, loss and recovery lines. Remove directions to missing props. Vary repeat visits without hiding objectives.
+  - [x] [Seven district conversations](../tests/district-talk.luau) respond to the current decision, pact standing, an overrun and the first win afterward. [Private replies](../tests/talk-private.luau) advance separately for each player. The east key booth, Dock 03 pickup and Last Exit relay now take priority over unrelated directions.
+  - [ ] Verify legibility on mobile and gamepad in Studio, especially the radio names and longer replies.
 - [ ] 28 Integration · After the loop works, prototype character/class and founding group selection. Raiders, settlers, religious community, traders and soldiers need different starts. Leave the opening cutscene until the story and routes settle.
 
 ### 4 · Art, evidence and release

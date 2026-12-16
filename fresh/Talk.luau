@@ -11,7 +11,13 @@ return function(anchor, name, height, reply)
 	prompt.Triggered:Connect(function(player)
 		local char = player.Character
 		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.Health <= 0 or not prompt.Enabled then
+		if
+			not humanoid
+			or humanoid.Health <= 0
+			or not prompt.Enabled
+			or prompt.Parent ~= anchor
+			or not anchor.Parent
+		then
 			return
 		end
 		local gui = player:FindFirstChildOfClass("PlayerGui")
@@ -28,7 +34,7 @@ return function(anchor, name, height, reply)
 		local board = Instance.new("BillboardGui")
 		board.Name = "DepotConversation"
 		board.Adornee = anchor
-		board.Size = UDim2.fromOffset(264, 88)
+		board.Size = UDim2.fromOffset(304, 106)
 		board.StudsOffsetWorldSpace = Vector3.new(0, height / 2 + 1.6, 0)
 		board.MaxDistance = 19
 		board.AlwaysOnTop = true
@@ -40,7 +46,12 @@ return function(anchor, name, height, reply)
 		text.TextSize = 16
 		text.Font = Enum.Font.GothamMedium
 		text.TextWrapped = true
-		text.Text = name .. "\n" .. reply()
+		text.TextScaled = true
+		local bounds = Instance.new("UITextSizeConstraint")
+		bounds.MinTextSize = 13
+		bounds.MaxTextSize = 16
+		bounds.Parent = text
+		text.Text = name .. "\n" .. reply(player)
 		text.Parent = board
 		board.Parent = gui
 		game:GetService("Debris"):AddItem(board, 7)

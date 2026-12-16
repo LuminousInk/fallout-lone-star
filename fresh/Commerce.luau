@@ -323,7 +323,11 @@ return function(root, g, slots, state, prompt, update, roads)
 		return town.militia + town.turret * 2 + support * 2 + division.escort
 	end
 	local stops, savedHull, repaired, arrivals = 0, 0, 0, 0
+	-- The next defense clears visible cues but keeps the chance to recover.
+	-- Restoring any checkpoint starts a new sequence of reports.
+	local awaitingRecovery = false
 	local function resetReport()
+		set("districtOutcome", nil)
 		set("watchLossAt", nil)
 		support, wounds, nextWatch = 0, 0, 0
 		charges, fueled = 0, false
@@ -549,6 +553,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.restored()
+		awaitingRecovery = false
 		pending, handLimit = 0, 0
 		lastPricing = nil
 		resetReport()
@@ -597,6 +602,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		support = 0
 		local before, population, injured, scrap = state.hull, town.population, town.injured, state.scrap
 		E.victory(town, state)
+		if awaitingRecovery then
+			awaitingRecovery = false
+			set("districtOutcome", "recovery")
+		end
 		if state.scrap > scrap then
 			event:FireAllClients("Webb salvage / +" .. (state.scrap - scrap) .. " scrap")
 		end
@@ -621,6 +630,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		-- Round.resolve resets hull and wave immediately on a lethal breach.
 		-- Record that moment for returning crew, without putting cues in saves.
 		if state.remaining > 0 and hit >= state.hull then
+			awaitingRecovery = true
+			set("districtOutcome", "loss")
 			set("watchLossAt", workspace:GetServerTimeNow())
 		end
 		savedHull += raw - hit

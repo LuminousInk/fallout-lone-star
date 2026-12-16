@@ -535,11 +535,11 @@ order.use(first)
 visit(1, ticket, "<<   DOCK 01", "HOLD", "mail slot")
 reach(ticket, "Mail", 69)
 ticket.use(first)
-visit(2, order, "<<   DOCK 03", "RELEASED", "receiving")
+visit(2, order, "<<   DOCK 03", "RELEASED", "Dock 03 marked PICKUP")
 assert(routeJob(survey, V(site.x, 0, site.z + 1200), site) == nil, "leaving player still sees a local route")
 first:Destroy()
 local second = rb.Instance.new("Player")
-visit(2, order, "<<   DOCK 03", "RELEASED", "receiving")
+visit(2, order, "<<   DOCK 03", "RELEASED", "Dock 03 marked PICKUP")
 local pickup = markers[2]
 assert(
 	pickup.AlwaysOnTop and (pickup.Adornee.CFrame.Position - arrival).Magnitude <= pickup.MaxDistance,
@@ -709,7 +709,7 @@ end
 zone:SetAttribute("WattzPlan", 0)
 assert(not priority.Parent and #model:GetDescendants() == base and #rewards == 1, "leftover shift or extra payment")
 signs(model, "DISPATCHED")
-visit(3, nil, "REPAIRS   >>\n<<   HIGHWAY", "AT REPAIRS", "Repairs")
+visit(3, nil, "REPAIRS   >>\n<<   HIGHWAY", "AT REPAIRS", "Strawn ledger / Allies")
 table.clear(listeners)
 env.script = { Parent = { FreightSign = true } }
 env.require = function()

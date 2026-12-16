@@ -575,7 +575,7 @@ deliver.use(visitor)
 checkGallery(mission, true)
 assert(not collect.button.Enabled and not deliver.button.Enabled, "job offered twice")
 local returning = rb.Instance.new("Player")
-visit(gate, nil, "Three beds")
+visit(gate, nil, "Strawn ledger / Allies")
 deliver.use(returning)
 assert(#rewards == 1 and rewards[1] == 8, "repeated Mercy Run payment")
 assert(

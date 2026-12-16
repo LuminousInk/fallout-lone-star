@@ -332,7 +332,7 @@ for _, faction in pacts.list do
 end
 local function standing(key)
 	local ledger = replicated:FindFirstChild("CampLedger")
-	return pacts.standing(ledger and ledger:GetAttribute("allies") or 0, key)
+	return pacts.standing(ledger and ledger:GetAttribute("allies") or 0, key), ledger and ledger:GetAttribute("districtOutcome")
 end
 local buildSlice = require(script.Parent.BuildSlice)
 local function assemble(index)

@@ -55,10 +55,10 @@ env.task = { wait = function() end }
 local dispatch = load("fresh/DistrictTalk")
 local cues = {
 	mission = { "clinic past the well", "inside the west gate", "Three beds" },
-	wattz = { "mail slot", "receiving", "Repairs" },
+	wattz = { "mail slot", "Dock 03 marked PICKUP", "Repairs" },
 	webb = { "flight log", "broken bomber", "Hangar 3" },
 	phantom = { "signal crate", "listening post", "Austin" },
-	sinkhole = { "valet", "van west", "Bags" },
+	sinkhole = { "east key booth", "van west", "Bags" },
 }
 for n, name in { "SanSaba", "Wattz", "Webb", "Ordo", "Phantom", "Sinkhole", "Comanches" } do
 	table.clear(replies)
@@ -92,10 +92,10 @@ for n, name in { "SanSaba", "Wattz", "Webb", "Ordo", "Phantom", "Sinkhole", "Com
 		end)
 		return key
 	end, function() end)
-	local order = 0
+	local order, outcome = 0, nil
 	local pacts = require("../fresh/Pacts")
 	local count = dispatch(root, zone, site.key, function(key)
-		return pacts.standing(order, key)
+		return pacts.standing(order, key), outcome
 	end)
 	assert(count > 0 and count == #actors, name .. " registered " .. count .. " of " .. #actors .. " speakers")
 	local function hear(cue)
@@ -115,16 +115,27 @@ for n, name in { "SanSaba", "Wattz", "Webb", "Ordo", "Phantom", "Sinkhole", "Com
 		root:SetAttribute("GovernorStage", "online")
 		hear("sings")
 	elseif site.key == "loop" then
-		hear("ramp east")
+		local market = rb.Instance.new("Folder")
+		market.Name = "Last Exit Market"
+		market.Parent = root
+		market:SetAttribute("Stage", "wreck")
 		root:SetAttribute("LastExitBest", 25.49)
+		outcome = "loss"
+		hear("taxi relay")
+		market:SetAttribute("Stage", "relay")
+		hear("market sign")
+		market:SetAttribute("Stage", "open")
+		outcome = nil
 		hear("25.5 seconds")
 	else
 		assert(#actions == 2, "missing job " .. name)
 		local expected = cues[site.key]
+		outcome = "loss"
 		hear(expected[1])
 		actions[1]("host")
 		hear(expected[2])
 		actions[2]("guest")
+		outcome = nil
 		hear(expected[3])
 	end
 	local ally = { mission = 3, webb = 1, phantom = 2, wattz = 4, perdido = 5, loop = 6, sinkhole = 7 }
@@ -142,5 +153,35 @@ for n, name in { "SanSaba", "Wattz", "Webb", "Ordo", "Phantom", "Sinkhole", "Com
 	end
 	order = 0
 	assert(speak() == neutral, "old pact survived restore")
+	local fields = { "WebbPlan", "PhantomPlan", "DressingPlan", "WattzPlan", "PerdidoPlan", "LoopPlan", "SinkholePlan" }
+	local field = fields[ally[site.key]]
+	local source = if site.key == "perdido" then root
+		elseif site.key == "loop" then root:FindFirstChild("Last Exit Market")
+		else zone
+	local guest, host = {}, {}
+	source:SetAttribute(field, 0)
+	assert(speak(guest):find("Strawn ledger / Allies", 1, true), "no next step")
+	assert(speak(guest) == neutral and speak(host):find("Strawn ledger / Allies", 1, true), "private history")
+	source:SetAttribute(field, 1)
+	local first = speak(host)
+	source:SetAttribute(field, 2)
+	local second = speak(host)
+	assert(first ~= second and first ~= neutral and second ~= neutral, "missing decision response")
+	if site.key == "wattz" then
+		zone:SetAttribute("WattzOrders", 0)
+		assert(speak(host):find("stamped delivered", 1, true), "stale freight contract")
+		zone:SetAttribute("WattzOrders", 3)
+	end
+	order = ally[site.key]
+	assert(speak(host) == second and speak(host) == allied, "standing hidden by choice")
+	outcome = "loss"
+	local loss = speak(host)
+	assert(loss ~= second and loss ~= allied and speak(host) == second and speak(guest) == loss, "loss sequence")
+	outcome = "recovery"
+	local recovery = speak(host)
+	assert(recovery ~= loss and recovery ~= second and speak(guest) == recovery, "recovery missing")
+	outcome, order = nil, 0
+	source:SetAttribute(field, 1)
+	assert(speak(guest) == first and speak(host) == first, "restore left stale replies")
 	print("PASS", site.key, count, "speakers")
 end
