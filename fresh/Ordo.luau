@@ -680,8 +680,8 @@ return function(root, g, site)
 		end
 		if plan == 1 then
 			chapter.Text = "ORDO MACHINA   /   WORKS\n1 LESS SCRAP PER SHIFT"
-			place("Crate", "Feedstock", 20, -35, 12, 1)
-			place("Crate", "Sorted scrap", 25, -37, -9, 0.8)
+			place("Crate", "Feedstock", 20, -35, 12, 0.6)
+			place("Crate", "Sorted scrap", 25, -37, -9, 0.45)
 			place("Scrapper", "Sorter", 24, -33, -135, 0.98)
 			place("Scrapper", "Loader", 29, -36, -100, 1)
 		else

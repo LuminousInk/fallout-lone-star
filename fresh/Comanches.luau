@@ -638,8 +638,8 @@ return function(root, g, site)
 			end
 			if plan == 1 then
 				-- Stage parcels east of the driver's aisle and unload stripe.
-				place("Crate", "Outbound freight", 68, 33, -7, 1.1)
-				place("Crate", "Parcel", 72, 36, 12, 0.78)
+				place("Crate", "Outbound freight", 68, 33, -7, 0.64)
+				place("Crate", "Parcel", 72, 36, 12, 0.46)
 				place("Mail", "Dispatch box", 76, 33, -83, 0.9)
 				place("Scrapper", "Loader", 64, 33, 77, 0.96)
 				place("Scrapper", "Dispatcher", 73, 32, 72, 1)
