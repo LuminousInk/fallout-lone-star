@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3 PM Pacific - Last Exit dispatch
+
+Solo Studio on 521b954. The rooftop now carries a dispatch shed, canvas shade, radio mast and salvaged stock. A first review exposed a local coordinate error. The separate Comanche route test now checks all eight prop bases against the roof and passed after correction. This is scenery, with no new rooftop interaction or stair access.
+
+![Dispatch from above the pumps](20261216-1500-dispatch.jpg)
+![Last Exit from the eastern approach](20261216-1500-east.jpg)
+
 ## December 16, 2026 - 2:48 PM Pacific - Webb south checkpoint
 
 Solo Studio on cf3cc17. The gate sits on the Bell Ranch approach. The guardhouse moved west to keep the return sign visible. Both arms stay raised. The separate Webb path test measured 17.64 studs to the nearest solid from the road center and passed after lifting the clinic footing and raising the tower callsign. No driving test in this run.
