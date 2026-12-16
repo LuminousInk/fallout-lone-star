@@ -328,6 +328,12 @@ return function(place, slots, infill)
 		{ "Taxi", 31, 1, 28 },
 		{ "NewsRack", 19, -8, 24 },
 		{ "Litter", 22, 10, 62 },
+		{ "Husk", 45, 21, 46 },
+		{ "Tire", 30, 16, -13 },
+		{ "StreetBarrel", 39, -7, 23 },
+		{ "Fence", 51, 2, 87 },
+		{ "Fence", 53, 11, 77 },
+		{ "Toolbox", 41, 12, -27 },
 	})
 	annex(8, 337, 116, -73, {
 		{ "Stripped", -31, 1, -11 },

@@ -11,6 +11,16 @@ local corridors = require(script.Parent.SalvageCorridors)
 local V, F = Vector3.new, CFrame
 local rgb = Color3.fromRGB
 
+-- These static street meshes share one texture per object. Retain the
+-- lettering and glass. Apply a dry iron finish only to the roadside stock.
+local streetFinish = {
+	Taxi = rgb(161, 118, 76),
+	Sedan = rgb(123, 100, 81),
+	Van = rgb(144, 123, 96),
+	Mail = rgb(131, 112, 92),
+	Bin = rgb(117, 96, 74),
+	Wreck = rgb(120, 95, 73),
+}
 local campTypes = { PatchHut = true, Cookfire = true, ViceBench = true }
 local scale = {
 	PatchHut = 1.12,
@@ -484,7 +494,17 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		model.WorldPivot = F.new()
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model:ScaleTo(scale[e.name] or 1)
-		if solid[e.name] and e.name ~= "Steam" and e.name ~= "Passenger" and e.name ~= "Masonry" then
+		local finish = streetFinish[e.name]
+		if finish then
+			local dust = math.floor(math.abs(e.x * 7 + e.z * 13)) % 17
+			for _, panel in model:GetChildren() do
+				if panel:IsA("MeshPart") then
+					panel.Material = Enum.Material.CorrodedMetal
+					panel.Reflectance = 0
+					panel.Color = finish:Lerp(rgb(85, 62, 44), dust / 48)
+				end
+			end
+		elseif solid[e.name] and e.name ~= "Steam" and e.name ~= "Passenger" and e.name ~= "Masonry" then
 			local paint = { rgb(118, 76, 48), rgb(77, 84, 68), rgb(112, 95, 80), rgb(96, 65, 46) }
 			local tint = paint[1 + math.floor(math.abs(e.x + e.z)) % #paint]
 			for _, panel in model:GetChildren() do
