@@ -157,7 +157,7 @@ local function roster(active)
 		table.insert(free, resident)
 	end
 
-	local function assign(town, now, treated)
+	local function assign(town, now)
 		if population > town.population then
 			reset()
 		end
@@ -189,7 +189,9 @@ local function roster(active)
 		end
 		while #patients > town.injured do
 			local resident = table.remove(patients, 1)
-			if treated then
+			-- Keep the visible patient's starting point even if another player
+			-- assigns the job later. Only one resident occupied the bedside.
+			if resident == posts[recoveryPost] then
 				release(recoveryPost, resident, now)
 			else
 				table.insert(free, resident)
@@ -207,7 +209,7 @@ local function roster(active)
 	end
 	local function snapshot(town)
 		-- A siege win can auto-save before the next display refresh.
-		assign(town, workspace:GetServerTimeNow(), false)
+		assign(town, workspace:GetServerTimeNow())
 		local order, index, changed = 0, 0, false
 		local function append(resident)
 			index += 1
@@ -363,7 +365,7 @@ return function(root, g, sites, layout, register)
 	-- Shop staff are permanent and do not occupy a resident assignment.
 	set(mechanicPost, "Mechanic", "Scrapper", 0.96, "upright", rgb(146, 109, 65), "Mechanic / Stock")
 	local mechanic = active[mechanicPost].Scrapper
-	local function update(town, relief, stage, paused, visitor, returningToPost, _transferFrom, patching)
+	local function update(town, relief, stage, paused, visitor, _returningToPost, _transferFrom, patching)
 		local kit = town.engine or 0
 		if mechanic:GetAttribute("FleetKit") ~= kit then
 			mechanic:SetAttribute("FleetKit", kit)
@@ -372,7 +374,7 @@ return function(root, g, sites, layout, register)
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
 		now = workspace:GetServerTimeNow()
-		assign(town, now, returningToPost)
+		assign(town, now)
 		if town.injured > 0 and (town.recovery or 0) > 0 then
 			local caption = string.format("%s  /  %d injured  /  %ds", residents[recoveryPost].name, town.injured, town.recovery)
 			set(recoveryPost, "Recovery", "Scrapper", 0.96, "upright", rgb(164, 133, 108), caption)

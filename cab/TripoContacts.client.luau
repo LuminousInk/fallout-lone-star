@@ -79,16 +79,43 @@ local function build(anchor, record)
 			return
 		end
 		local pose = attach(mesh, vertex, raw, scale)
-		local elapsed = 0
+		local player = game:GetService("Players").LocalPlayer
+		local elapsed, yaw = 0, 0
 		record.motion = game:GetService("RunService").Heartbeat:Connect(function(dt)
 			elapsed += dt
 			if elapsed < 1 / 20 then
 				return
 			end
+			local step = elapsed
 			elapsed %= 1 / 20
+			step -= elapsed
 			local camera = workspace.CurrentCamera
-			if camera and records[anchor] == record then
-				pose(os.clock(), (camera.CFrame.Position - anchor.Position).Magnitude)
+			if records[anchor] ~= record then
+				return
+			end
+			-- The avatar enters greeting range. Zooming or spectating cannot
+			-- trigger a wave. Leave the prompt and the server proxy in place.
+			local distance, target = math.huge, 0
+			if camera and (camera.CFrame.Position - anchor.Position).Magnitude < 90 then
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+				if root and humanoid and humanoid.Health > 0 then
+					local offset = anchor.CFrame:PointToObjectSpace(root.Position)
+					distance = offset.Magnitude
+					if distance < 24 and offset.Z < -0.5 then
+						local angle = math.atan2(-offset.X, -offset.Z)
+						target = math.clamp(angle, -0.42, 0.42) * math.min(1, (24 - distance) / 6)
+					end
+				end
+			end
+			pose(os.clock(), distance)
+			if yaw ~= target then
+				yaw += (target - yaw) * (1 - math.exp(-5 * step))
+				if math.abs(target - yaw) < 0.001 then
+					yaw = target
+				end
+				skin.CFrame = anchor.CFrame * CFrame.Angles(0, yaw, 0)
 			end
 		end)
 	end

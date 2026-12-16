@@ -734,6 +734,15 @@ town.drivers, town.injured, town.recovery = 1, 0, 0
 update(town, false, nil, false, nil, true)
 assert(roster(3)[driverName] == "Driver", "treatment changed resident")
 assert(not camp:FindFirstChild("Recovery") and camp.Driver.Scrapper:GetAttribute("WalkFrom") == bedside, "lost recovery walk")
+-- One player treats without assigning. A second player assigns the free hand.
+town.drivers, town.injured, town.recovery = 0, 1, 32
+update(town)
+town.injured, town.recovery = 0, 0
+update(town)
+assert(not camp:FindFirstChild("Recovery") and not camp:FindFirstChild("Driver"), "discharge assigned a post")
+town.drivers = 1
+update(town)
+assert(roster(3)[driverName] == "Driver" and camp.Driver.Scrapper:GetAttribute("WalkFrom") == bedside, "split treatment lost bedside walk")
 -- A recovering resident cannot be the one walking over from the cab.
 town.militia, town.injured, town.recovery = 0, 1, 23
 update(town)

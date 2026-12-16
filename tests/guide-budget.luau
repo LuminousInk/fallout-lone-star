@@ -75,7 +75,9 @@ local function allocation(skin)
 	}
 end
 local beat, poses = nil, 0
+local player, kitSkin, poseDistance = {}, nil, nil
 local services = {
+	Players = { LocalPlayer = player },
 	RunService = { Heartbeat = signal(function(callback)
 		beat = callback
 	end) },
@@ -109,7 +111,8 @@ local services = {
 				onCreate()
 			end
 			skins += 1
-			return allocation(true)
+			kitSkin = allocation(true)
+			return kitSkin
 		end,
 	},
 }
@@ -138,7 +141,8 @@ env.require = function(module)
 	if module == "greet" then
 		return function()
 			return function(time, distance)
-				assert(time == now and distance == 120, "wrong camera or time")
+				assert(time == now, "wrong time")
+				poseDistance = distance
 				poses += 1
 			end
 		end
@@ -229,10 +233,39 @@ beat(0.02)
 assert(poses == 0, "unthrottled gesture")
 beat(0.02)
 assert(poses == 1, "Kit not animated")
+assert(poseDistance == math.huge, "remote animation")
+camera.CFrame = rb.CFrame.new(119, 0, 0)
+beat(0.05)
+assert(poseDistance == math.huge, "camera greeted without character")
+local root, humanoid = { Position = V(150, 0, -4) }, { Health = 100 }
+player.Character = {
+	FindFirstChild = function(_, name)
+		return if name == "HumanoidRootPart" then root else nil
+	end,
+	FindFirstChildOfClass = function(_, name)
+		return if name == "Humanoid" then humanoid else nil
+	end,
+}
+beat(0.05)
+assert(poseDistance > 26 and kitSkin.CFrame.LookVector.X == 0, "spectator triggered greeting")
+root.Position = V(123, 0, -4)
+beat(0.05)
+local first = kitSkin.CFrame.LookVector.X
+assert(poseDistance == 5 and first > 0 and first < 0.12, "failed to ease toward visitor")
+for _ = 1, 30 do
+	beat(0.05)
+end
+assert(kitSkin.CFrame.LookVector.X > first and kitSkin.CFrame.LookVector.X < 0.41, "turn limit")
+assert(kitSkin.CFrame.Position == anchors[4].Position and anchors[4].CFrame.LookVector.X == 0, "anchor moved")
+humanoid.Health = 0
+for _ = 1, 30 do
+	beat(0.05)
+end
+assert(poseDistance == math.huge and kitSkin.CFrame.LookVector.X == 0, "failed to reset")
 destroy()
 assert(not beat, "motion not disconnected")
 proxy(1, false)
 proxy(4, false)
 tickAt(68, 0)
 assert(not remove and live == 0 and skins == 0, "client teardown")
-print("PASS guide cap, eviction, retry, detached proxy, delayed skin, missing and broken sources, teardown")
+print("PASS guide cap, eviction, retry, detached proxy, delayed skin, missing and broken sources, visitor greeting, teardown")
