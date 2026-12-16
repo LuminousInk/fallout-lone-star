@@ -52,9 +52,9 @@ env.RaycastParams = { new = function()
 	return {}
 end }
 env.workspace = {
-	Raycast = function(_, _, _, params)
+	Raycast = function(_, _, direction, params)
 		assert(params.FilterDescendantsInstances[1] == player.Character and params.RespectCanCollide, "sight filters")
-		return if obstructed then {} else nil
+		return if obstructed == true or (obstructed == 'low' and direction.Y == 0) then {} else nil
 	end,
 	GetServerTimeNow = function()
 		return now
@@ -141,6 +141,9 @@ visible = true
 obstructed = true
 step(1)
 assert(not board, "exchange consumed behind closed wall")
+obstructed = "low"
+step(1)
+assert(not board, "caption visible above barrier but guard hidden")
 obstructed = false
 step(1)
 assert(board.model == a and board.name == a.WatchName and board.text == lines[1].idle[1], "nearest guard")

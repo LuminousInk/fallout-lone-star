@@ -300,7 +300,9 @@ return function(root, g, sites, layout, register)
 		if buyerIndex then
 			model:SetAttribute("WorkerSkin", "CourierStock")
 			model:SetAttribute("BuyerFaction", buyerIndex)
-			-- Keep the sponsor color visible when the courier replaces the torso.
+		end
+		if buyerIndex or watchIndex then
+			-- Textured rigs can mask the faction tint on the torso.
 			local stripe = Instance.new("Frame")
 			stripe.Name = "Livery"
 			stripe.Size = UDim2.fromOffset(5, 20)

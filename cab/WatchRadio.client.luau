@@ -84,7 +84,9 @@ local function tickRadio(dt)
 			if visible and (pos - camera.CFrame.Position).Magnitude < 28 then
 				-- Do not consume the one local exchange through a wall.
 				sight.FilterDescendantsInstances = { char, model }
-				if not workspace:Raycast(camera.CFrame.Position, top - camera.CFrame.Position, sight) then
+				-- A low barrier can leave the caption exposed above a hidden speaker.
+				local eye = camera.CFrame.Position
+				if not workspace:Raycast(eye, top - eye, sight) and not workspace:Raycast(eye, pos - eye, sight) then
 					nearest, faction, range = model, i, d
 				end
 			end
