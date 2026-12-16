@@ -113,17 +113,14 @@ local function frontage(place, scene, route, n, cx, cz, x, z, side)
 			-- one deeper lot in case the first foundation fails.
 			local id = string.format("block/%d/%d/%d", route, n, p[2])
 			local placed = place(p[1], px, pz, yaw + p[4], id)
-			table.insert(
-				alternatives,
-				{
-					name = p[1],
-					x = px,
-					z = pz,
-					heading = yaw + p[4],
-					id = id,
-					needed = (if route < 0 then 3 else 2) - (if placed then 1 else 0),
-				}
-			)
+			table.insert(alternatives, {
+				name = p[1],
+				x = px,
+				z = pz,
+				heading = yaw + p[4],
+				id = id,
+				needed = (if route < 0 then 3 else 2) - (if placed then 1 else 0),
+			})
 		elseif route < 0 and p[3] >= 68 then
 			-- Deep outbuildings can consume the only viable warehouse lot.
 			table.insert(deferred, { p[1], px, pz, yaw + p[4] })
@@ -148,7 +145,69 @@ local function frontage(place, scene, route, n, cx, cz, x, z, side)
 	end
 end
 
-function blocks.survey(roads, place)
+-- Side businesses and wrecks on the return lane. Keep the inner 32
+-- studs clear even on narrow roads. The caller checks the full footprint.
+local opposite = {
+	{
+		{ "PatchHut", -32, 85, -7 },
+		{ "LeanTo", -8, 83, 9 },
+		{ "Workbench", -14, 63, 4 },
+		{ "Tires", -26, 59, -13 },
+		{ "Hulk", 11, 57, 28 },
+		{ "Tire", 23, 53, 37 },
+		{ "Generator", -44, 66, 94 },
+		{ "Toolbox", -6, 59, 7 },
+		{ "Fence", 26, 72, 66 },
+		{ "Fence", 31, 84, 68 },
+		{ "Van", -58, 49, 68 },
+		{ "Lamp", -36, 41, 86 },
+		{ "Litter", -12, 39, 40 },
+	},
+	{
+		{ "Bus", 10, 54, 12 },
+		{ "Stop", -37, 44, 82 },
+		{ "Bench", -35, 37, 88 },
+		{ "Mail", -44, 40, 85 },
+		{ "NewsRack", -50, 41, 64 },
+		{ "Husk", 53, 45, 81 },
+		{ "Litter", -19, 40, 13 },
+		{ "Masonry", -43, 75, 9 },
+		{ "Couch", -23, 79, 27 },
+		{ "Bin", 2, 85, -9 },
+		{ "Shed", 25, 91, -10 },
+		{ "Crate", 39, 77, 16 },
+		{ "Lamp", 44, 62, 71 },
+	},
+	{
+		{ "Lookout", 29, 96, 6 },
+		{ "Shed", -17, 86, 4 },
+		{ "Flatbed", 14, 56, 71 },
+		{ "Cargo", -14, 56, -13 },
+		{ "Cargo", -22, 59, 8 },
+		{ "Drum", 23, 77, 28 },
+		{ "Drum", 18, 76, 11 },
+		{ "HeaderTank", -46, 84, 91 },
+		{ "Valve", -49, 71, 21 },
+		{ "Fence", 39, 52, 80 },
+		{ "Fence", 41, 66, 82 },
+		{ "StreetBarrel", 38, 39, 2 },
+		{ "Stripped", -54, 49, -19 },
+	},
+}
+function blocks.survey(roads, place, infill)
+	local function across(cx, cz, x, z, side)
+		if not infill then
+			return
+		end
+		local seed = math.floor(math.abs(cx * 3 + cz * 7))
+		local scene = opposite[1 + seed % #opposite]
+		local shift = seed % 111 - 55
+		local yaw = math.deg(math.atan2(-z * side, x * side))
+		for _, p in scene do
+			local u, v = shift - side * p[2], -side * p[3]
+			infill(p[1], cx + x * u - z * v, cz + z * u + x * v, yaw + p[4])
+		end
+	end
 	local long = 0
 	for _, r in roads do
 		local x, z = r.bx - r.ax, r.bz - r.az
@@ -165,6 +224,7 @@ function blocks.survey(roads, place)
 			local cx, cz = r.ax + x * d, r.az + z * d
 			local scene = if cz > 3600 or cx > 4600 then row elseif (long + n) % 3 == 0 then salvage else works
 			frontage(place, scene, long, n, cx, cz, x, z, side)
+			across(cx, cz, x, z, side)
 			side = -side
 		end
 	end
@@ -186,6 +246,7 @@ function blocks.survey(roads, place)
 			elseif cx > 5300 and math.abs(cz) < 100 then
 				side = -side
 			end
+			across((r.ax + r.bx) / 2, (r.az + r.bz) / 2, x / len, z / len, side)
 			frontage(place, scene, -index, 1, cx, cz, x / len, z / len, side)
 		end
 	end

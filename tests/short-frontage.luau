@@ -23,3 +23,14 @@ for _, id in { "block/-1/1/0", "block/-2/1/0", "block/-2/1/-67" } do
 	assert(attempts[id] == 4, id)
 end
 print("PASS short bends reserve three accepted lots per building before deep sheds")
+
+local count = 0
+blocks.survey(roads, function()
+	return true
+end, function(_, x, z)
+	local offset = if x < 0 then z - 2500 else -z
+	assert(offset >= 32, "return lane props crossed the road")
+	count += 1
+end)
+assert(count == 26)
+print("PASS opposite shoulders on two short bends")

@@ -400,9 +400,12 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	industry(queue, slots)
 	homes(queue, slots)
 	corridors(queue, cfg.roads, rail)
+	local opposite = {}
 	if buildings then
 		blocks.survey(cfg.roads, function(name, x, z, yaw, id)
 			return add(name, x, z, yaw, true, id)
+		end, function(name, x, z, yaw)
+			table.insert(opposite, { name, x, z, yaw })
 		end)
 	end
 	for _, p in pending do
@@ -416,6 +419,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end)
 	end
 	for _, p in scraps do
+		add(p[1], p[2], p[3], p[4], true)
+	end
+	for _, p in opposite do
 		add(p[1], p[2], p[3], p[4], true)
 	end
 	folder:SetAttribute("Surveyed", accepted)
