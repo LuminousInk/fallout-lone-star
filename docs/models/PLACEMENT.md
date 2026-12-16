@@ -86,3 +86,7 @@ Run `lune run scripts/camp-trade-stock` with the local 287494442 archive to rebu
 - 90406415300286 spans approximately 659 by 499 by 739 studs with 12,120 visible parts and eight scripts. No wholesale insertion.
 - 543732538 is a city listing. No identifiable tiltrotor was found. 1246570062 supplied the earlier kitchen and bench components.
 - 8587855708, 8812190537, 8581118227, 7730892469, 10408941057, 7924004700, 3748881717, 129964071449311, 10011663148, 106738566424528, 8603984443, 9683693178 and 8483872631 were not installed as whole packs. The airliner, power corridors, County Grocer and frame stand use separate original builds.
+
+### December 16 - supplied station update
+
+Extract 7924004700.rbxm from the supplied Requested-Models.zip into build/supplied/ and run `lune run scripts/comanche-station` before building. The local kit uses the weathered Red Rocket Truck Stop only. The importer excludes the embedded script and preserves the mesh and texture references. Without kit/ComancheStation.rbxm the original station remains the fallback. Run `lune run tests/comanche-path` and check for the supplied station PASS line.

@@ -894,3 +894,22 @@ assert(canopy.CFrame.X == site.x + 98 and canopy.CFrame.Z == site.z - 98)
 assert(part.CFrame == F(0, 12, 0))
 removed()
 print("PASS replacement station suppresses original and preserves the template")
+
+if fs.isFile("kit/ComancheStation.rbxm") then
+	template:Destroy()
+	local real = rb.deserializeModel(fs.readFile("kit/ComancheStation.rbxm"))[1]
+	real.Parent = storage
+	local live = load("fresh/Comanches.luau")(root, g, site, core)
+	assert(not live:FindFirstChild("Station header"), "duplicate station")
+	local meshes = 0
+	for _, item in live.ComancheStation:GetDescendants() do
+		assert(not item:IsA("LuaSourceContainer"), "embedded code")
+		if item:IsA("MeshPart") then
+			meshes += 1
+			assert(item.Anchored and not item.CanTouch)
+		end
+	end
+	assert(meshes == 13 and live.ComancheStation:GetAttribute("PackId") == "7924004700")
+	removed()
+	print("PASS supplied 7924004700 truck stop, 13 anchored meshes, no scripts or duplicate station")
+end

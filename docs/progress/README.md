@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:26 PM Pacific - Comanche truck stop
+
+Solo Studio, candidate 20261216-152449. Verified the supplied weathered truck stop at (1718, 1342), all 13 meshes and removal of the old station. Driving through the pump lanes still needs a playtest.
+
+![Comanche truck stop](20261216-1526-red-rocket.jpg)
+
 ## December 16, 2026 - 3:08 PM Pacific - Prairie outcrops
 
 Solo Studio on 5d09d0d. Sampled within 430 studs of each stop. Five large boulders appeared near San Saba and eleven by Flight 27. The synthetic scatter check covers 884 tiles, including shoulder clearance and per-tile limits. The terrain height function is unchanged in this pass.

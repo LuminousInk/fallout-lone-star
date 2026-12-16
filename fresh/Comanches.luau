@@ -77,10 +77,15 @@ return function(root, g, site)
 		return hi
 	end
 	-- Short steel plates bridge the slab lips without cutting the shoulder.
-	local function apron(x, y, z, w, d)
-		local endY = math.min(ground(x - w / 2, z + d), ground(x, z + d), ground(x + w / 2, z + d)) - 0.18
+	local function apron(x, y, z, w, d, yaw)
+		local origin = F(x, y, z) * A(0, yaw or 0, 0)
+		local function toe(offset)
+			local point = origin * V(offset, 0, d)
+			return ground(point.X, point.Z)
+		end
+		local endY = math.min(toe(-w / 2), toe(0), toe(w / 2)) - 0.18
 		local fall = y - endY
-		local frame = F(x, y - fall / 2, z + d / 2) * A(math.atan2(fall, d), 0, 0)
+		local frame = origin * F(0, -fall / 2, d / 2) * A(math.atan2(fall, d), 0, 0)
 		local ramp = make(
 			"Apron",
 			frame * F(0, -0.25, 0),
@@ -138,7 +143,8 @@ return function(root, g, site)
 			return false
 		end
 		local copy = station:Clone()
-		local y = footing(98, -98, 90, 90, 0.08, true)
+		local width = if station:GetAttribute("PackId") == "7924004700" then 41 else 90
+		local y = footing(98, -98, width, 90, 0.08, true)
 		local origin = F(site.x + 98, y, site.z - 98)
 		for _, item in copy:GetDescendants() do
 			if item:IsA("BasePart") then
@@ -149,7 +155,23 @@ return function(root, g, site)
 			end
 		end
 		copy.Parent = shop
-		apron(98, y, -53, 32, 10)
+		if width == 41 then
+			apron(77.5, y, -123, 23, 12, -quarter)
+			apron(77.5, y, -93, 29, 16, -quarter)
+			apron(118.5, y, -93, 29, 16, quarter)
+			prop("Van", 137, -123, 17, 1, "solid")
+			prop("Fence", 126, -137, -9, 1.1, "solid")
+			prop("Drum", 123, -127, 3, 1)
+			prop("Drum", 126, -125, 31, 0.9)
+			prop("Crate", 124, -119, -12, 1.05, "solid")
+			prop("Stripped", 55, -67, 63, 0.84, "solid")
+			for i, point in { {54,-62}, {62,-70}, {74,-57}, {122,-60}, {126,-131}, {141,-120} } do
+				prop("Gravel", point[1], point[2], i * 29, 1.3)
+				prop("Brush", point[1]+2, point[2]-2, i * 47, 1.5)
+			end
+		else
+			apron(98, y, -53, 32, 10)
+		end
 		return true
 	end
 	local function buildOriginalStation()
