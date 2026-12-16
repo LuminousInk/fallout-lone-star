@@ -21,7 +21,13 @@ local slots = read(modules.Slots)(read(server.Bible))
 local plan = read(modules.Plan)(slots)
 local data = { districts = slots, roads = plan.roads }
 local route = read(place:GetService("StarterPlayer").StarterPlayerScripts.Cab.Route)
-local sample = require("./helpers/terrain-grid")(read(server.world.WastelandNoise), plan)
+local grid = require("./helpers/terrain-grid")(read(server.world.WastelandNoise), plan)
+-- Grid values are cell samples. In Studio, rays at the transfer bridge,
+-- west siding and southwest approach hit 1.99 to 2.02 studs higher.
+-- Move both the chassis and ground-placed scenery onto that surface.
+local function sample(x, z)
+	return grid(x, z) + V(0, 2, 0)
+end
 local ground = require("./helpers/job-ground")(bank, sample)
 local extras = rb.Instance.new("Folder")
 for _, item in read(modules.Scenes).home do
