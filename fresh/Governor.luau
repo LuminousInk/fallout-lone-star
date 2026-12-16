@@ -107,14 +107,12 @@ function Governor.install(root, g, slots, prompt, grant, commerce)
 		if key.Enabled and key.Parent and root:GetAttribute("GovernorStage") == "recover" then
 			advance(2, true)
 		end
-	end)
+	end, nil, 0.8)
 	deliver = prompt(panel, "No. 6 control", "Fit governor for 8 scrap", function(_, key)
 		if key.Enabled and key.Parent and root:GetAttribute("GovernorStage") == "deliver" then
 			advance(3, true)
 		end
-	end)
-	pickup.HoldDuration = 0.8
-	deliver.HoldDuration = 1.25
+	end, nil, 1.25)
 	deliver.Enabled = false
 	root:SetAttribute("GovernorStage", "recover")
 	if commerce then

@@ -189,7 +189,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Webb H3, two clients](../scripts/webb-return-qa.luau) on `0b4e316`. Two waiting evacuees became two arrivals when room opened. The alternative restored the mechanic and refit offer. The saved waiting pair returned after reload.
   - [x] [Dock 03, solo](../scripts/wattz-return-qa.luau) on `0b4e316`. Walked up the ramp to the scale and verified the visible operator, line controls and three priority orders across the two restores.
   - [ ] Compare the two Wattz choices in a timed run.
-  - [ ] Check clinic signs, cot placement, voting on mobile and post-siege staffing during an isolated Studio run.
+  - [x] [Solo clinic check](../scripts/clinic-return-qa.luau) on `abae59a`. Two saved post-siege outcomes showed the expected signs, staff and cot. Ward stock brought one injured settler back on victory. The Strawn reserve showed 45 seconds of recovery.
+  - [ ] Check clinic voting on a phone.
 
 | District | Crew decision | Visible return visit |
 |---|---|---|

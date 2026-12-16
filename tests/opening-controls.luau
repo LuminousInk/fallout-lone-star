@@ -30,6 +30,7 @@ local function create(kind)
 	local obj = {
 		Triggered = signal(),
 		PromptButtonHoldBegan = signal(),
+		PromptButtonHoldEnded = signal(),
 		Enabled = true,
 		MaxActivationDistance = 10,
 		OnServerEvent = signal(),
@@ -284,6 +285,9 @@ local function use(player, p)
 	player.Character.Position = p.Parent.Position
 	if p.PromptButtonHoldBegan.fire then
 		p.PromptButtonHoldBegan.fire(player)
+		if p.PromptButtonHoldEnded.fire then
+			seconds += p.HoldDuration
+		end
 	end
 	p.Triggered.fire(player)
 end
@@ -400,7 +404,23 @@ local function campaign()
 	use(partner, panel)
 	assert(panel.Enabled and root.scrap == 7, "removed character powered the depot")
 	partner.Character.Parent = originalParent
-	use(partner, panel)
+	panel.PromptButtonHoldBegan.fire(partner)
+	seconds += 0.45
+	panel.PromptButtonHoldEnded.fire(partner)
+	seconds += 1
+	panel.Triggered.fire(partner)
+	assert(panel.Enabled and root.scrap == 7, "short hold powered the depot")
+	panel.PromptButtonHoldBegan.fire(partner)
+	seconds += 1.5
+	partner.Character.Position += V(20, 0, 0)
+	panel.PromptButtonHoldEnded.fire(partner)
+	assert(panel.Enabled and root.scrap == 7, "remote release powered the depot")
+	partner.Character.Position = panel.Parent.Position
+	panel.PromptButtonHoldBegan.fire(partner)
+	seconds += 1.5
+	panel.PromptButtonHoldEnded.fire(partner)
+	assert(not panel.Enabled and root.scrap == 15, "full release failed")
+	panel.Triggered.fire(partner)
 	use(returning, panel)
 	assert(root.scrap == 15 and env.survey.GovernorStage == "online" and not panel.Enabled, "duplicate payout")
 	local function feeds()

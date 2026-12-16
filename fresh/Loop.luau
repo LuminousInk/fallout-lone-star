@@ -67,32 +67,55 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			guideOpening()
 		end
 	end
-	local function prompt(model, label, action, callback, radius)
+	local function prompt(model, label, action, callback, radius, heldSeconds)
 		local p = model:FindFirstChildWhichIsA("BasePart")
 		local key = Instance.new("ProximityPrompt")
 		key.ObjectText = label
 		key.ActionText = action
 		key.RequiresLineOfSight = false
-		key.HoldDuration = 0.32
+		key.HoldDuration = heldSeconds or 0.32
 		key.MaxActivationDistance = radius or 10
 		key.Parent = p
-		key.Triggered:Connect(function(player)
+		local function eligible(player)
 			local char = player.Character
 			if player.Parent ~= Players or not char or not char.Parent then
 				return
 			end
 			local h = char:FindFirstChildOfClass("Humanoid")
-			if
-				key.Enabled
+			return key.Enabled and key.Parent == p
 				and h
 				and h.Health > 0
 				and not h.Sit
 				and not h.SeatPart
 				and (char:GetPivot().Position - p.Position).Magnitude <= key.MaxActivationDistance + 2
-			then
-				callback(player, key)
+		end
+		if heldSeconds then
+			-- Both completion events consume the same hold. Slow clients
+			-- sometimes release after a full hold without sending Triggered.
+			local holds = setmetatable({}, { __mode = "k" })
+			key.PromptButtonHoldBegan:Connect(function(player)
+				holds[player] = if eligible(player) then { char = player.Character, start = os.clock() } else nil
+			end)
+			local function finish(player, minimum)
+				local hold = holds[player]
+				holds[player] = nil
+				if hold and hold.char == player.Character and os.clock() - hold.start >= minimum and eligible(player) then
+					callback(player, key)
+				end
 			end
-		end)
+			key.PromptButtonHoldEnded:Connect(function(player)
+				finish(player, heldSeconds)
+			end)
+			key.Triggered:Connect(function(player)
+				finish(player, heldSeconds - 0.15)
+			end)
+		else
+			key.Triggered:Connect(function(player)
+				if eligible(player) then
+					callback(player, key)
+				end
+			end)
+		end
 		return key
 	end
 	local function grant(scrap)
