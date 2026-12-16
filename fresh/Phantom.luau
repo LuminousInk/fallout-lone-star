@@ -621,6 +621,51 @@ return function(root, g, site, entries)
 	checkpoint[2].TextSize = 48
 	local eastFork = fork(386, -15, -46)
 	local parts = marker(443, -205, -14, "01 RELAY   W")
+	-- Keep both deployments east of the parts crate and the archive approach.
+	local deployment, current
+	local function updateChannel()
+		local stage = post:GetAttribute("FieldStep")
+		local plan = post:GetAttribute("PhantomPlan")
+		if stage ~= 3 or (plan ~= 1 and plan ~= 2) then
+			plan = 0
+			parts.Text = if stage == 3 then "BAND 4 LIVE" elseif stage == 2 then "02   PARTS" else "01 RELAY   W"
+			parts.TextSize = 78
+		end
+		if current == plan then
+			return
+		end
+		current = plan
+		if deployment then
+			deployment:Destroy()
+			deployment = nil
+		end
+		if plan == 0 then
+			return
+		end
+		deployment = Instance.new("Folder")
+		deployment.Name = "Band 4 crew"
+		local function place(id, name, x, z, yaw, scale)
+			local asset = g.put(deployment, id, site.x + x, site.z + z, yaw, scale, "upright")
+			asset.Name = name
+			return asset
+		end
+		if plan == 1 then
+			place("Van", "Caravan van", 475, -188, 73, 0.95)
+			place("Crate", "Freight", 461, -193, -18, 0.92)
+			place("Crate", "Parcel", 464, -197, 8, 0.62)
+			place("Scrapper", "Courier", 462, -188, 85, 1)
+			parts.Text = "CARAVAN CHANNEL\n+1 SAFETY"
+		else
+			place("Sentry", "Warning patrol", 464, -185, -34, 1.2)
+			place("Scrapper", "Radio operator", 462, -190, 24, 1)
+			local watch = place("Scrapper", "Lookout", 17, -119, 0, 1)
+			-- The south half of the platform faces the gate. Keep the ladder open.
+			watch:PivotTo(tower * F(4, 48.5, 5) * A(0, math.rad(18), 0))
+			parts.Text = "SIEGE WARNING\n+8 SECONDS"
+		end
+		parts.TextSize = 48
+		deployment.Parent = post
+	end
 	-- All players see the repair, even if only one approaches the second crate.
 	local restored = Color3.fromRGB(156, 226, 175)
 	local function updateRelay()
@@ -657,7 +702,7 @@ return function(root, g, site, entries)
 			warrant.TextColor3 = if powered then restored else chalk
 		end
 		relay.Text = if powered then "BAND 4 LIVE" elseif stage == 2 then "BIG EAR   E" else "01   RELAY"
-		parts.Text = if powered then "BAND 4 LIVE" elseif stage == 2 then "02   PARTS" else "01 RELAY   W"
+		updateChannel()
 		if relayStatus then
 			relayStatus.Text = if powered
 				then "BAND 4   ON AIR"
@@ -674,6 +719,7 @@ return function(root, g, site, entries)
 		end
 	end
 	post:GetAttributeChangedSignal("FieldStep"):Connect(updateRelay)
+	post:GetAttributeChangedSignal("PhantomPlan"):Connect(updateChannel)
 	updateRelay()
 	return post
 end

@@ -289,15 +289,13 @@ return function(root, g, slots, installCommerce, roads)
 			return
 		end
 		local damage = 0
-		if commerce then
-			commerce.start()
-		end
+		local warning = if commerce then commerce.start() else 0
 		root:SetAttribute("WaveDamage", 0)
 		root:SetAttribute("Horn", "")
 		running = true
 		defense.Enabled = false
 		clock = 0
-		queue = horde.plan(approach, state.wave, party, state.remaining)
+		queue = horde.plan(approach, state.wave, party, state.remaining, warning)
 		deploy()
 		status()
 		update()

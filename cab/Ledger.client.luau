@@ -949,6 +949,9 @@ for i, name in hubs do
 		if get("orderHub") == i and get("orderCargo") == cargo then
 			bonus ..= " / Includes +" .. get("orderPremium") .. " caps"
 		end
+		if get("phantomPlan") == 1 then
+			bonus ..= " · Includes Phantom relay"
+		end
 		if get("dustHub") == i then
 			bonus ..= if get("delay" .. i) > 0
 				then " · Dust +" .. get("delay" .. i) .. "s by caravan. Drive or reach safety 2."
@@ -1133,6 +1136,19 @@ decision({
 		"Salvage parts · Fleet kits cost 14 instead of 24 caps. Swaps cost 3 instead of 6.",
 	},
 	status = { [1] = rescueStatus },
+})
+decision({
+	index = 2,
+	key = "phantom",
+	action = "phantomPlan",
+	title = "Phantom relay",
+	committed = "Channel locked",
+	options = { "Caravan", "Warning" },
+	buttons = { "Caravan channel", "Siege warning" },
+	effects = {
+		"Caravan channel · +1 route safety, up to 4/4",
+		"Siege warning · 8 extra seconds of forecast before the first attackers deploy",
+	},
 })
 decision({
 	index = 3,

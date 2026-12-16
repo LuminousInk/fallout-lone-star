@@ -81,6 +81,7 @@ return function(pacts)
 			wattzOrders = 0,
 			wattzTicket = false,
 			webbPlan = 0,
+			phantomPlan = 0,
 			webbWaiting = 0,
 		}
 		for _, name in fields do
@@ -287,6 +288,13 @@ return function(pacts)
 		t.webbWaiting -= count
 		t.population += count
 	end
+	function E.allocatePhantom(t, plan)
+		if t.phantomPlan ~= 0 or not marked(t.cleared, 2) or (plan ~= 1 and plan ~= 2) then
+			return false
+		end
+		t.phantomPlan = plan
+		return true
+	end
 	function E.allocateWebb(t, plan)
 		if t.webbPlan ~= 0 or not marked(t.cleared, 1) or (plan ~= 1 and plan ~= 2) then
 			return false
@@ -335,6 +343,7 @@ return function(pacts)
 			or (t.injured == 0) ~= (t.recovery == 0)
 			or (t.dressingPlan ~= 0 and not marked(t.cleared, 3))
 			or (t.dressingPlan == 1 and t.recovery > 45)
+			or (t.phantomPlan ~= 0 and not marked(t.cleared, 2))
 			or (t.webbPlan ~= 0 and not marked(t.cleared, 1))
 			or (t.webbWaiting > 0 and t.population < math.min(t.housing, t.water))
 			or (t.wattzPlan ~= 0 and not marked(t.cleared, 4))
@@ -377,7 +386,7 @@ return function(pacts)
 			-- applicable one, retaining older codes byte for byte.
 			-- 1..3 record rescue with zero, one or two waiting. 4 is fleet salvage.
 			local webb = if t.webbPlan == 1 then 1 + t.webbWaiting elseif t.webbPlan == 2 then 4 else 0
-			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb }
+			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb, t.phantomPlan }
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
 				if value ~= 0 then
@@ -411,16 +420,23 @@ return function(pacts)
 				return nil
 			end
 			local town = E.new()
-			if tonumber(version) > 10 or version == "1" then
+			if tonumber(version) > 11 or version == "1" then
 				return nil
 			end
-			if version == "10" then
-				local webb = tonumber(table.remove(nums))
-				if not webb or webb < 1 or webb > 4 then
+			if version == "11" then
+				local relay = tonumber(table.remove(nums))
+				if relay ~= 1 and relay ~= 2 then
 					return nil
 				end
-				town.webbPlan = if webb == 4 then 2 else 1
-				town.webbWaiting = if webb == 4 then 0 else webb - 1
+				town.phantomPlan = relay
+			end
+			if tonumber(version) >= 10 then
+				local webb = tonumber(table.remove(nums))
+				if not webb or (webb == 0 and version == "10") or webb > 4 then
+					return nil
+				end
+				town.webbPlan = if webb == 4 then 2 elseif webb > 0 then 1 else 0
+				town.webbWaiting = if webb == 0 or webb == 4 then 0 else webb - 1
 			end
 			if tonumber(version) >= 9 then
 				local deal = tonumber(table.remove(nums))
@@ -514,6 +530,7 @@ return function(pacts)
 			t.wattzOrders = saved.town.wattzOrders or 0
 			t.wattzTicket = saved.town.wattzTicket or false
 			t.webbPlan = saved.town.webbPlan or 0
+			t.phantomPlan = saved.town.phantomPlan or 0
 			t.webbWaiting = saved.town.webbWaiting or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
@@ -570,7 +587,8 @@ return function(pacts)
 	function E.terms(t, hub, day, effects, visit)
 		local bonus = effects or pacts.effects(t.allies)
 		local crossing = if hub and hub ~= 1 and E.unlocked(t, 1) then 1 else 0
-		local safety = math.min(4, crossing + t.drivers + bonus.escort + math.floor(t.militia / 2))
+		local relay = if t.phantomPlan == 1 then 1 else 0
+		local safety = math.min(4, crossing + relay + t.drivers + bonus.escort + math.floor(t.militia / 2))
 		-- Use the saved day so reloading cannot reroll the buyer. The contract
 		-- stores the final quote, even if the crew survives a siege in transit.
 		local jackpot = bonus.jackpot and day >= 3 and safety >= 3 and hub == 1 + (day - 3) % 4 and E.unlocked(t, hub)

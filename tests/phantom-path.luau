@@ -21,10 +21,10 @@ local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/PhantomBlocks.luau"), site, cfg.roads)
 local listeners = {}
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
-	assert(key == "FieldStep", "unexpected relay trigger")
+	assert(key == "FieldStep" or key == "PhantomPlan", "unexpected relay trigger")
 	return {
 		Connect = function(_, fn)
-			listeners[fn] = true
+			listeners[fn] = key
 			return {
 				Disconnect = function()
 					listeners[fn] = nil
@@ -317,8 +317,10 @@ function zone:GetAttributeChangedSignal(key)
 end
 function zone:SetAttribute(key, value)
 	model:SetAttribute(key, value)
-	for fn in listeners do
-		fn()
+	for fn, attribute in listeners do
+		if attribute == key then
+			fn()
+		end
 	end
 end
 local replies = {}
@@ -502,6 +504,56 @@ for _, approach in { { -530, 372 }, { 560, 269 } } do
 	end
 	assert(visible, "no live beacon from " .. approach[1])
 end
+local baseline = #model:GetDescendants()
+local function checkCrew(plan)
+	zone:SetAttribute("PhantomPlan", plan)
+	local crew = model["Band 4 crew"]
+	zone:SetAttribute("PhantomPlan", plan)
+	assert(model["Band 4 crew"] == crew, "repeated sync rebuilt crew")
+	assert(#crew:GetChildren() == (if plan == 1 then 4 else 3), "unexpected crew size")
+	if plan == 1 then
+		assert(
+			crew["Caravan van"] and crew.Courier and partsPost.Text == "CARAVAN CHANNEL\n+1 SAFETY",
+			"missing courier or caravan status"
+		)
+	else
+		assert(
+			crew["Warning patrol"] and crew.Lookout and partsPost.Text == "SIEGE WARNING\n+8 SECONDS",
+			"missing lookout or siege status"
+		)
+	end
+	for _, asset in crew:GetChildren() do
+		local at = asset:GetPivot().Position
+		if asset.Name == "Lookout" then
+			local roof = model.Landing.CFrame:PointToObjectSpace(at)
+			assert(
+				math.abs(roof.Y - model.Landing.Size.Y / 2) < 0.01 and math.abs(roof.X) < 7 and math.abs(roof.Z) < 7,
+				"lookout outside platform"
+			)
+			assert((at - model["Overlook ladder"].CFrame.Position).X > 3, "lookout blocks ladder")
+		else
+			assert(math.abs(at.Y - sample(at.X, at.Z).Y) < 0.01, "ungrounded " .. asset.Name)
+			assert(at.X - site.x - asset:GetAttribute("Span").Magnitude / 2 > 454, "blocked parts approach")
+		end
+		for _, part in asset:GetChildren() do
+			assert(not part.CanCollide and not part.CanQuery and not part.CanTouch, "deployment blocks interaction")
+		end
+	end
+	return crew
+end
+local caravan = checkCrew(1)
+local warning = checkCrew(2)
+assert(not caravan.Parent, "caravan still active")
+zone:SetAttribute("PhantomPlan", 0)
+assert(not warning.Parent and #model:GetDescendants() == baseline, "warning reset left props")
+relay(3, "BAND 4   ON AIR", 4)
 zone:SetAttribute("FieldStep", 1)
+zone:SetAttribute("PhantomPlan", 2)
+assert(not model:FindFirstChild("Band 4 crew"), "crew arrived before route completion")
+zone:SetAttribute("FieldStep", 3)
+assert(model["Band 4 crew"].Lookout, "late route restore")
+zone:SetAttribute("FieldStep", 1)
+assert(#model:GetDescendants() == baseline, "route reset left props")
+print("PASS Band 4 caravan and siege deployments, support, clear approach, repeated sync and restore")
 relay(1, "KEEP THE DISH HOT", 0)
 print("PASS Dead Air handoff, shared GPS, Cole warrant, operators, Big Ear, Austin tape and one 8 scrap award")

@@ -118,15 +118,15 @@ local function run(i, name, saved, delayed, initialPlan)
 	kit(model, g, site, entries)
 	local zone = {}
 	local changes = 0
-	local planKey = if i == 3 then "WattzPlan" elseif i == 4 then "WebbPlan" else nil
-	local countKey = if i == 3 then "WattzOrders" else "WebbWaiting"
+	local planKey = if i == 3 then "WattzPlan" elseif i == 4 then "WebbPlan" elseif i == 6 then "PhantomPlan" else nil
+	local countKey = if i == 3 then "WattzOrders" elseif i == 4 then "WebbWaiting" else nil
 	local expectedCount
 	function zone:GetDescendants()
 		return model:GetDescendants()
 	end
 	function zone:SetAttribute(key, value)
 		changes += 1
-		if key == planKey then
+		if key == planKey and countKey then
 			assert(model:GetAttribute(countKey) == expectedCount, "count came after plan")
 		end
 		model:SetAttribute(key, value)
@@ -173,7 +173,11 @@ local function run(i, name, saved, delayed, initialPlan)
 		assert(site.key == key and restore and not choose, "wrong order or district for " .. key)
 		choose = function(plan, remaining)
 			expectedCount = remaining
-			callback(plan, remaining)
+			if countKey then
+				callback(plan, remaining)
+			else
+				callback(plan)
+			end
 		end
 		if not delayed then
 			choose(initialPlan or 0, initialCount)
@@ -184,6 +188,9 @@ local function run(i, name, saved, delayed, initialPlan)
 	end
 	function commerce.bindWebb(callback)
 		bindDecision("webb", callback, if initialPlan == 1 then 2 else 0)
+	end
+	function commerce.bindPhantom(callback)
+		bindDecision("phantom", callback, nil)
 	end
 	function commerce.beginJob(key)
 		assert(key == site.key and model:GetAttribute("FieldStep") == 2, "wrong job started")
@@ -330,20 +337,24 @@ local function run(i, name, saved, delayed, initialPlan)
 			end
 			assert(billboards[2].Enabled == ((initialPlan or 0) == 0), "initial district cue")
 			assert(
-				model:GetAttribute(planKey) == (initialPlan or 0) and model:GetAttribute(countKey) == expectedCount,
+				model:GetAttribute(planKey) == (initialPlan or 0)
+					and (not countKey or model:GetAttribute(countKey) == expectedCount),
 				"initial district state"
 			)
 			local total = reward
 			local states = if i == 3
 				then { { 2, 3 }, { 2, 2 }, { 2, 1 }, { 2, 0 }, { 1, 0 }, { 0, 0 }, { 2, 2 }, { 0, 0 } }
-				else { { 1, 2 }, { 1, 1 }, { 1, 0 }, { 2, 0 }, { 0, 0 }, { 1, 2 }, { 0, 0 } }
+				elseif i == 4 then { { 1, 2 }, { 1, 1 }, { 1, 0 }, { 2, 0 }, { 0, 0 }, { 1, 2 }, { 0, 0 } }
+				else { { 1 }, { 2 }, { 0 }, { 2 }, { 1 }, { 0 } }
 			for _, state in states do
 				local plan, left = table.unpack(state)
 				choose(plan, left)
 				local before = changes
 				choose(plan, left)
 				assert(
-					changes == before and model:GetAttribute(planKey) == plan and model:GetAttribute(countKey) == left,
+					changes == before
+						and model:GetAttribute(planKey) == plan
+						and (not countKey or model:GetAttribute(countKey) == left),
 					"district state replayed or lost"
 				)
 				assert(not keys[2].Enabled and billboards[2].Enabled == (plan == 0), "wrong district cue")
@@ -354,6 +365,18 @@ local function run(i, name, saved, delayed, initialPlan)
 							and captions[2].Text:find("Strawn ledger / Allies", 1, true),
 						"missing decision directions"
 					)
+				end
+				if i == 6 then
+					assert(
+						not model:GetAttribute("WattzOrders") and not model:GetAttribute("WebbWaiting"),
+						"unexpected relay counter"
+					)
+					if plan == 0 then
+						assert(
+							captions[2].Text:find("Caravan relay or siege warning", 1, true),
+							"wrong relay directions"
+						)
+					end
 				end
 				actions[2](guest)
 				assert(reward == total and model:GetAttribute("FieldStep") == 3, "order replayed payout")
@@ -411,7 +434,7 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		run(i, name, stage)
 	end
 	run(i, name, 3, true)
-	if i == 2 or i == 3 or i == 4 then
+	if i == 2 or i == 3 or i == 4 or i == 6 then
 		run(i, name, 3, false, if i == 4 then 1 else 2)
 	end
 	print("PASS", name, "disconnect, handoff, reload and single payout")

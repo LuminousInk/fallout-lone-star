@@ -30,7 +30,7 @@ function Horde.call(queue, hp, clock)
 	end
 	return changed
 end
-function Horde.plan(approach, wave, party, total)
+function Horde.plan(approach, wave, party, total, warning)
 	local roster = {}
 	local pace = 6.6 + math.min(3, wave * 0.25)
 	local lead = (wave - 1) % 3
@@ -75,7 +75,7 @@ function Horde.plan(approach, wave, party, total)
 			hp = profile.hp,
 			scale = profile.scale,
 			speed = speed,
-			at = at,
+			at = at + (warning or 0),
 			ready = 0,
 			stun = 0,
 			swipe = 0,

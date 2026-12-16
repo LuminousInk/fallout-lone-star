@@ -648,6 +648,32 @@ update({ engine = 1, kitCost = 3, caps = 12 })
 assert(contains("3 caps left · fleet swap covered"), "swap savings")
 find("Suspension · 3 caps").Activated.fire()
 assert(actions[40][1] == "fitKit" and actions[40][2] == 3, "discounted suspension swap")
+find("Allies").Activated.fire()
+local caravan, warning = find("Caravan channel"), find("Siege warning")
+assert(not caravan.Parent.Visible, "Phantom decision before relay clearance")
+update({ cleared = 15, phantomPlan = 0, phantomVotes = 0, phantomVote = 0 })
+find("Phantom relay · Undecided · 0/2 votes")
+caravan.Activated.fire()
+update({ phantomVote = 1, phantomVotes = 1 })
+find("Phantom relay · Caravan · 1/2 votes")
+update({ phantomVote = 0 })
+find("Phantom relay · Tied 1–1 · 2 needed")
+warning.Activated.fire()
+assert(
+	actions[41][1] == "phantomPlan" and actions[41][2] == 1 and actions[42][1] == "phantomPlan" and actions[42][2] == 2,
+	"Phantom options"
+)
+update({ phantomPlan = 1, safety1 = 4 })
+find("Caravan channel · +1 route safety, up to 4/4")
+assert(not warning.Parent.Visible, "Phantom vote after lock")
+find("Trade").Activated.fire()
+assert(contains("Safety 4/4 · Jackpot +50% · Includes Phantom relay"), "relay safety cap")
+update({ phantomPlan = 2 })
+assert(not contains("Includes Phantom relay"), "warning still advertised as escort")
+find("Allies").Activated.fire()
+find("Siege warning · 8 extra seconds of forecast before the first attackers deploy")
+warning.Activated.fire()
+assert(#actions == 42, "locked Phantom decision resubmitted")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -659,5 +685,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, Phantom, controller, checkpoint and teardown"
 )

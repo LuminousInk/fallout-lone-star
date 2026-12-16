@@ -78,6 +78,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] After Mercy Run, vote at the Strawn ledger under Allies. Extra dressings at camp cut recovery from 75 to 45 seconds. Stocking the ward returns one injured resident after each win and adds a medic and patient to San Saba. A majority locks the plan into STR8. [Rules](../tests/dressings.luau), [voting and restore](../tests/commerce-host.luau) and [clinic changes](../tests/mission-path.luau) passed headlessly.
   - [x] After Back Order, the crew votes under Allies at Strawn. Repairing the line cuts two seconds from future shifts, with a three-second minimum. Priority freight pays 8 extra Caps on each of the next three new goods shipments to Wattz. A Hauler counts once. Cancellation keeps the order. Existing loads keep their price. The dock displays line equipment or the remaining crates. [STR9 and order tests](../tests/wattz-orders.luau), [concurrent ballots](../tests/commerce-host.luau) and [dock checks](../tests/outlet-path.luau) passed headlessly.
   - [x] Ground Crew can rescue two survivors within water and bed limits or cut kit prices to 14 Caps and refits to 3. Each waiting survivor earns one Scrap per victory. [Outcomes](../tests/webb-decision.luau) and [H3](../tests/webb-path.luau).
+  - [x] Dead Air majority vote assigns Phantom to caravan traffic (+1 safety up to 4) or advance warnings (all lanes visible 8 seconds earlier relative to deployment). [Relay tests](../tests/phantom-decision.luau) and [courier or lookout](../tests/phantom-path.luau).
+  - [ ] Visit Phantom after both decisions in Studio. Confirm the courier and patrol clear the route and the first siege countdown remains visible for all players.
   - [ ] Inspect Webb H3 after both choices in Studio and check returning saves with waiting crew.
   - [ ] Visit Dock 03 after both outcomes in Studio. Check the scale, operator, order count and pickup access. Compare the two choices in a timed run.
   - [ ] Check clinic signs, cot placement, voting on mobile and post-siege staffing during an isolated Studio run.
@@ -87,7 +89,7 @@ These are ownership assignments. During an active run, split independent files a
 | San Saba | Reserve dressings for camp or stock the ward | Updated clinic signs or a staffed ward and occupied cot |
 | Wattz | Repair the production line or take three priority orders | Operator and line controls or a shrinking queue at Dock 03 |
 | Webb | Use the W19 recorder to find two crew or salvage parts | H3 investigation and evacuees or mechanic and service van |
-| Phantom | Relay caravan calls or warn the camp | Escort coverage or earlier warning |
+| Phantom | Relay caravan calls or warn the camp | Freight courier or tower lookout with radio patrol |
 | Perdido | Feed the works or divert output to No. 6 | Shift activity or reactor capacity |
 | Interchange | Open a trade lane or keep the circuit running | Freight traffic or race crews |
 | Sinkhole | Honor a water contract or open the cistern | Sale margin or new arrivals |

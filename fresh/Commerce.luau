@@ -149,6 +149,13 @@ return function(root, g, slots, state, prompt, update, roads)
 				"Webb / Fleet kits 14 caps / Swaps 3 caps",
 			},
 		},
+		phantomPlan = {
+			id = 2,
+			name = "Dead Air",
+			prefix = "phantom",
+			choose = E.allocatePhantom,
+			results = { "Phantom / Route safety +1", "Phantom / 8 seconds advance warning" },
+		},
 		dressings = {
 			id = 3,
 			name = "Mercy Run",
@@ -184,6 +191,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.bindDressings(apply)
 		decisions.dressings.apply, decisions.dressings.plan = apply, nil
 		refreshDistrict(decisions.dressings)
+	end
+	function api.bindPhantom(apply)
+		decisions.phantomPlan.apply, decisions.phantomPlan.plan = apply, nil
+		refreshDistrict(decisions.phantomPlan)
 	end
 	function api.bindWebb(apply)
 		decisions.webbPlan.apply, decisions.webbPlan.plan = apply, nil
@@ -394,7 +405,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("overdrive", bonus.overdrive)
 		-- Stock, ETA and injuries update every second. Reprice only when a
 		-- buyer, route, contract, engine or crew assignment changes.
-		local key = town.wattzOrders * 10000000
+		local key = town.phantomPlan * 100000000
+			+ town.wattzOrders * 10000000
 			+ town.allies * 1000
 			+ town.drivers * 100
 			+ town.militia * 10
@@ -539,6 +551,11 @@ return function(root, g, slots, state, prompt, update, roads)
 		resetReport()
 		support = town.support
 		town.support = 0
+		if town.phantomPlan == 2 then
+			event:FireAllClients("Phantom / Incoming lanes on display / 8s to deployment")
+			return 8
+		end
+		return 0
 	end
 	function api.won()
 		support = 0

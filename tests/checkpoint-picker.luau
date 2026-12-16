@@ -128,7 +128,11 @@ e.clear(town, 1)
 assert(e.allocateWebb(town, 1), "Webb rescue fixture")
 run.wave = 36
 states[10] = codec.save(run)
-local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36 }
+e.clear(town, 2)
+assert(e.allocatePhantom(town, 2), "Phantom relay fixture")
+run.wave = 37
+states[11] = codec.save(run)
+local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37 }
 for version, code in states do
 	assert(code:match("^STR(%d+)%-") == tostring(version), "wrong fixture version")
 	local other = if version == 6 then 5 else 6
@@ -151,11 +155,12 @@ assert(
 	e.layout(town) == 4112
 		and town.dressingPlan == 2
 		and town.webbPlan == 1
+		and town.phantomPlan == 2
 		and town.wattzOrders == 3
 		and town.reserve == 3
 		and town.activeJobs ~= 0
 		and town.rapport ~= 0
 		and town.sold ~= 0,
-	"STR10 lost prior fields"
+	"STR11 lost prior fields"
 )
-print("PASS STR1-STR10 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
+print("PASS STR1-STR11 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
