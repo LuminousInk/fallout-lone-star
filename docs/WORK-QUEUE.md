@@ -185,7 +185,7 @@ These are ownership assignments. During an active run, split independent files a
   - [ ] Check access to the van and freight lane under both crews and verify the new canopy sign.
   - [ ] Drive the interchange in Studio after each choice. Check sightlines at the start, pit lane and unloading stripe, then compare dashboard speeds and dispatch times.
   - [ ] Verify the Governor handoff in Studio with one player at the refinery and another at Strawn. Compare signs, crew placement, queue prices and hull loss on both paths.
-  - [ ] Visit Phantom after both decisions in Studio. Confirm the courier and patrol clear the route and the first siege countdown remains visible for all players.
+  - [x] [Two Studio clients](../scripts/phantom-return-qa.luau) on `abae59a` verified both Phantom crews clear the approach. A restore previously covered the siege HUD indefinitely. After the fix both Strawn and Phantom saw all three countdowns advance. First deployment was at 8.0s.
   - [x] [Webb H3, two clients](../scripts/webb-return-qa.luau) on `0b4e316`. Two waiting evacuees became two arrivals when room opened. The alternative restored the mechanic and refit offer. The saved waiting pair returned after reload.
   - [x] [Dock 03, solo](../scripts/wattz-return-qa.luau) on `0b4e316`. Walked up the ramp to the scale and verified the visible operator, line controls and three priority orders across the two restores.
   - [ ] Compare the two Wattz choices in a timed run.
