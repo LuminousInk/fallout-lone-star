@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 9:36 AM Pacific - Factory flight
+
+Solo Studio on `bd0fb72`. A restored local checkpoint supplied four workers and the Wattz and Tarcoat alliances. A paid order at the desk took goods from zero to eight. Both drones climbed, followed sorting, pressing and packing, and returned to their own berths. Sampled centers stayed at least 6.3 studs apart and 5.6 studs horizontally from the lamp axis.
+
+| At the press | Back by the fence |
+|---|---|
+| ![Two drones above the workshop](20261216-0936-press.jpg) | ![Idle factory crew](20261216-0936-berths.jpg) |
+
 ## December 16, 2026 - 9:32 AM Pacific - Strawn watch
 
 Solo Studio on `eefd376`. Restored a four-alliance checkpoint and set the local loss timestamp to preview the aftermath. Read all four posts, including Wet Line between the mailboxes and from the road. The taller caption clears the mailbox roof. A player who loses sight of the guard before the reply can hear the exchange again after the cooldown.
