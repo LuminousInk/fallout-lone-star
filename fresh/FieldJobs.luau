@@ -35,6 +35,7 @@ return function(zone, site, prompt, grant, survey, commerce)
 		return
 	end
 	local stage = 1
+	local cues = {}
 	local function pointTo(model)
 		if survey then
 			survey:SetAttribute("Job_" .. site.key, if model then model:GetPivot().Position else nil)
@@ -49,6 +50,9 @@ return function(zone, site, prompt, grant, survey, commerce)
 			return
 		end
 		stage = saved
+		for _, refresh in cues do
+			refresh()
+		end
 		pointTo(if stage == 2 then b else nil)
 		zone:SetAttribute("FieldStep", stage)
 	end
@@ -67,7 +71,7 @@ return function(zone, site, prompt, grant, survey, commerce)
 				commerce.beginJob(site.key)
 			end
 		end, 12)
-		key.RequiresLineOfSight = true
+		key.RequiresLineOfSight = false
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Field job"
 		gui.Size = UDim2.fromOffset(240, 48)
@@ -90,10 +94,7 @@ return function(zone, site, prompt, grant, survey, commerce)
 			key.Enabled = gui.Enabled
 		end
 		refresh()
-		local link = zone:GetAttributeChangedSignal("FieldStep"):Connect(refresh)
-		gui.Destroying:Once(function()
-			link:Disconnect()
-		end)
+		cues[step] = refresh
 	end
 	zone:SetAttribute("FieldStep", stage)
 	mark(a, 1)

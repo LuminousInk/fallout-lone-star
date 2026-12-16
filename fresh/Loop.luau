@@ -276,7 +276,8 @@ return function(root, g, slots, installCommerce, roads)
 					update()
 				else
 					local nx, nz = approach.point(p.lane, p.distance - 3, p.offset)
-					local pos = g.required(x, z) + V(0, 0.08 + 0.085 * math.cos(1.86 * p.distance), 0)
+					local y = approach.elevation(p, g.required)
+					local pos = V(x, y + 0.08 + 0.085 * math.cos(1.86 * p.distance), z)
 					bot.LowerTorso.CFrame = CFrame.lookAt(pos, pos + V(x - nx, 0, z - nz)) * p.rest
 				end
 			end

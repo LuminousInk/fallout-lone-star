@@ -85,3 +85,50 @@ for i, clan in { "Tank Rats", "Stampede", "Dog Boys" } do
 end
 assert(#boss == 12, "changed roster size")
 print("PASS", cases, "horde rosters, gate forecasts, reinforcements, completion and reload")
+
+-- Compare a scaling wave and a capped wave against one query per movement tick.
+for _, wave in { 6, 20 } do
+	for party = 1, 4 do
+		local state = round.new()
+		state.wave = wave - 1
+		assert(round.begin(state, party))
+		local calls, steps = 0, 0
+		local function sample(x, z)
+			calls += 1
+			return { Y = 12 + x * 0.05 + z * 0.08 }
+		end
+		for _, p in horde.plan(approach, wave, party, state.remaining) do
+			while p.distance > approach.breach do
+				local x, z = approach.point(p.lane, p.distance, p.offset)
+				local y = approach.elevation(p, sample)
+				assert(math.abs(y - (12 + x * 0.05 + z * 0.08)) < 0.02, "off lane surface")
+				steps += 1
+				p.distance -= p.speed * 0.05
+			end
+		end
+		assert(calls < steps / 3, "terrain query budget")
+		print("PASS siege terrain queries", wave, party, calls, "for", steps, "movement steps")
+	end
+end
+
+-- Measure interpolation error against the rebuild heightfield on all three approaches.
+local rb, fs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+local bible = luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
+local plan = require("../fresh/Plan")(require("../fresh/Slots")(bible))
+local terrain = require("../strawn-world/WastelandNoise")
+local function surface(x, z)
+	return { Y = terrain.SampleColumn(x, z, plan.seed, plan.craters, {}, {}, plan.biomes).height }
+end
+local peak = 0
+for _, lane in approach.lanes do
+	for _, offset in { -7, 0, 7 } do
+		local p = { lane = lane, offset = offset }
+		for d = lane.range + 30, approach.breach, -0.5 do
+			p.distance = d
+			local x, z = approach.point(lane, d, offset)
+			peak = math.max(peak, math.abs(approach.elevation(p, surface) - surface(x, z).Y))
+		end
+	end
+end
+assert(peak < 0.25, "siege foot height error " .. peak)
+print("PASS approach heightfield peak error", peak)

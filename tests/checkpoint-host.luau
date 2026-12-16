@@ -63,6 +63,9 @@ join(a)
 restore.use(b)
 assert(b.code == "STR1-25-0-0-100", "host did not inherit checkpoint")
 send(b, b.code)
+for _, member in { a, b, c } do
+	assert(member.message == "Camp restored" and not member.code, "restore notification or private code leak")
+end
 send(b, "STR1-1-0-0-100")
 assert(refreshes == 1 and state.scrap == 25, "host inherited throttle or double restore")
 local code = "STR1-8-1-2-90"

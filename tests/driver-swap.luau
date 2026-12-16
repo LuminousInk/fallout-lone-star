@@ -272,6 +272,13 @@ pinch, gully = false, true
 contact(-18, 45, 8.1, 88)
 assert(car.speed == 0 and pose.Position.Magnitude == 0, "slid off a ledge")
 gully = false
+local road = env.workspace.Raycast
+env.workspace.Raycast = function() return nil end
+contact(0, 45, 48, 88)
+assert(body.Obstacle == "No ground" and pose.Position.Magnitude == 0, "missing surface mistaken for slope")
+env.workspace.Raycast = road
+heartbeat.fire(0.05)
+assert(car.speed > 0 and not body.Obstacle, "did not resume after missing surface")
 body.FleetUpgrade = true
 contact(0, 45, 48, 88)
 assert(car.speed > 45 and not body.Obstacle, "upgrade or obstruction reset")

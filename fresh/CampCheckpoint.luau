@@ -74,7 +74,9 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 		-- Include any server-local jobs reconciled by the world restore.
 		refresh()
 		snapshot()
-		checkpointUI:FireClient(player, "Camp restored")
+		for _, member in crew do
+			checkpointUI:FireClient(member, "Camp restored")
+		end
 	end)
 	players.PlayerRemoving:Connect(function(player)
 		local index = table.find(crew, player)

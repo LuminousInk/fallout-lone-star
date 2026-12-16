@@ -2,7 +2,17 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-slices-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+## December 16 co-op review
+
+- [x] End a minority ballot when its proposer leaves. Keep votes that already form a majority of the remaining crew.
+- [x] Notify the crew after restoration. The host retains exclusive access to camp codes. Loop already calls commerce sync after reconciling jobs.
+- [x] Sample siege lane heights every two studs and interpolate between samples. Wave 20 used 1,818 queries across 7,639 movement steps in the four-player simulation. Maximum deviation across nine sampled paths was 0.017 studs rounded up against the procedural heightfield.
+- [x] Report missing support separately from steep slopes. Hold the last grounded caravan pose for up to 0.35 seconds of missing samples before hiding it on the next update.
+- [x] Switch both field prompts immediately on stage changes. Nearby clutter no longer blocks the interaction. Server distance, health and stage checks remain active.
+- [ ] In an isolated Studio copy, drive four clients apart and across loading boundaries at Wattz, Last Exit and Rust-Maw. Measure frame times, memory and actual voxel foot placement.
+- [ ] Restore after a host leaves during freight and district jobs. Test a lost wave, a second restore and simultaneous interactions at 1, 2 and 4 clients. Check payment totals, collision through walls and weapon hit validation before release.
+
+The local review build is `build/gemini-coop-20261216-002853.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 ## District loading | December 16
 

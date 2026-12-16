@@ -75,6 +75,12 @@ local services = {
 	},
 }
 local env = table.clone(rb)
+local now = 0
+env.os = {
+	clock = function()
+		return now
+	end,
+}
 env.game = {
 	GetService = function(_, key)
 		return services[key]
@@ -142,7 +148,17 @@ heartbeat.fire(0.5)
 assert(not heartbeat.fire and math.abs(pose.Z - 30) < 0.001 and pose.LookVector.Z < -0.99, "buyer turnaround")
 tick(2, V(50, 0, 30))
 ready = false
-heartbeat.fire(0.25)
+local before, lastPose = truck, pose
+heartbeat.fire(0.1)
+assert(truck == before and pose == lastPose, "transient miss discarded truck")
+ready = true
+now += 0.1
+heartbeat.fire(0.1)
+assert(truck == before and pose ~= lastPose, "ground recovery failed")
+ready = false
+heartbeat.fire(0.1)
+now += 0.4
+heartbeat.fire(0.4)
 assert(not truck and not heartbeat.fire, "unsafe tile")
 ready = true
 tick(1, V(40, 0, 0))

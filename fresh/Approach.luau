@@ -16,4 +16,19 @@ local function point(lane, distance, offset)
 	local lateral = offset + room * bend
 	return lane.x * distance - lane.z * lateral, lane.z * distance + lane.x * lateral
 end
-return { lanes = lanes, point = point, breach = breach }
+-- Interpolate only elevation along each runner's own curved path. The
+-- two samples live on the runner, so no cache survives a wave or a restart.
+local function elevation(p, required)
+	local low = math.floor(p.distance / 2) * 2
+	local function height(distance)
+		local x, z = point(p.lane, distance, p.offset)
+		return required(x, z).Y
+	end
+	if p.sampleAt ~= low then
+		p.highY = if p.sampleAt == low + 2 then p.lowY else height(low + 2)
+		p.lowY = height(low)
+		p.sampleAt = low
+	end
+	return p.lowY + (p.highY - p.lowY) * ((p.distance - low) / 2)
+end
+return { lanes = lanes, point = point, breach = breach, elevation = elevation }

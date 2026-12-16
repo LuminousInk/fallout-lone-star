@@ -52,6 +52,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 	local pump
+	local proposer
 	local choice, expires, voters = 0, 0, {}
 	local last = {}
 	local known, bindings = {}, {}
@@ -60,6 +61,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		jobIds[faction.key] = i
 	end
 	local function clearBallot()
+		proposer = nil
 		choice, expires, voters = 0, 0, {}
 	end
 	local function day()
@@ -76,11 +78,21 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 		end
 		local needed = math.floor(n / 2) + 1
-		if choice ~= 0 and (os.clock() >= expires or count == 0 or day() < 3) then
+		-- Keep a surviving majority. A minority needs a new sponsor if the proposer left.
+		if
+			choice ~= 0
+			and (
+				os.clock() >= expires
+				or count == 0
+				or day() < 3
+				or (leaving == proposer and count < needed)
+				or not Pacts.can(town.allies, choice)
+			)
+		then
 			clearBallot()
 			count = 0
 		end
-		if choice ~= 0 and count >= needed and Pacts.can(town.allies, choice) then
+		if choice ~= 0 and count >= needed then
 			town.allies = town.allies * 10 + choice
 			event:FireAllClients(Pacts.list[choice].name .. " allied")
 			clearBallot()
@@ -397,7 +409,7 @@ return function(root, g, slots, state, prompt, update, roads)
 					tell("Reach day 3, train to 10 and clear the district")
 					return
 				end
-				choice, expires = index, now + 60
+				choice, expires, proposer = index, now + 60, player
 				event:FireAllClients("Vote at T  /  " .. Pacts.list[index].name)
 			elseif index ~= choice or now >= expires then
 				return

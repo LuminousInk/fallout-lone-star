@@ -76,7 +76,7 @@ local function fit(g, p, dir)
 end
 
 return function(root, g, ledger, paths, loadBed)
-	local truck, motion, cargo
+	local truck, motion, cargo, missingSince
 	local function stop()
 		if motion then
 			motion:Disconnect()
@@ -84,6 +84,7 @@ return function(root, g, ledger, paths, loadBed)
 		end
 	end
 	local function hide()
+		missingSince = nil
 		stop()
 		if truck then
 			cargo = nil
@@ -109,9 +110,14 @@ return function(root, g, ledger, paths, loadBed)
 			end
 			local pose = fit(g, if seconds == 0 then marker else p, dir)
 			if not pose then
-				hide()
+				-- Keep the last supported pose across a short gap, never extrapolate.
+				missingSince = missingSince or os.clock()
+				if os.clock() - missingSince >= 0.35 then
+					hide()
+				end
 				return
 			end
+			missingSince = nil
 			truck = truck or cloneTruck()
 			truck:PivotTo(pose)
 			if remaining > 0.5 and not cargo then

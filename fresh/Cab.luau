@@ -63,12 +63,18 @@ end
 -- Fit both the intended step and any deflection to the same running surface.
 local function fit(car, cf, nextPos, dir)
 	local p, onDeck = road(nextPos.X, nextPos.Z, cf.Y)
-	if not p or math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
+	if not p then
+		return nil, "No ground"
+	end
+	if math.abs(p.Y - cf.Y) > 2 or math.max(math.abs(p.X), math.abs(p.Z)) > 8140 then
 		return nil, "Slope"
 	end
 	local front = road(p.X + dir.X * car.axle, p.Z + dir.Z * car.axle, p.Y)
 	local rear = road(p.X - dir.X * car.axle, p.Z - dir.Z * car.axle, p.Y)
-	if not front or not rear or math.abs(front.Y - rear.Y) > car.axle then
+	if not front or not rear then
+		return nil, "No ground"
+	end
+	if math.abs(front.Y - rear.Y) > car.axle then
 		return nil, "Axle clearance"
 	end
 	local forward = (front - rear).Unit
@@ -78,7 +84,7 @@ local function fit(car, cf, nextPos, dir)
 	local left = road(p.X - across.X, p.Z - across.Z, p.Y)
 	local outer = road(p.X + across.X, p.Z + across.Z, p.Y)
 	if not left or not outer then
-		return nil, "Wheel clearance"
+		return nil, "No ground"
 	end
 	local n = (outer - left):Cross(forward).Unit
 	if n.Y < 0.83 then
@@ -143,7 +149,7 @@ local function step(car, dt)
 			target, reason, p, onDeck = fit(car, cf, slide, heading.LookVector)
 		end
 		if not slide or not target or workspace:GetPartBoundsInBox(target * F(0, 3.3, 0), car.size, car.query)[1] then
-			halt(car, hit.Name)
+			halt(car, reason or hit.Name)
 			return
 		end
 		speed *= 0.85
