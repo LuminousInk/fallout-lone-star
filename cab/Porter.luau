@@ -56,6 +56,15 @@ function Porter.new(model, home, now)
 	return { nodes = nodes, home = home, cf = home, index = 0, time = now, distance = 0 }
 end
 
+-- The imported worker faces local +Z. Turn the feet and carried load together,
+-- including on arrival where the bench faces away from the walking direction.
+local function turn(cf, direction, dt)
+	local relative = cf:VectorToObjectSpace(direction)
+	local yaw = math.atan2(relative.X, relative.Z)
+	local limit = math.rad(420) * dt
+	return cf * CFrame.Angles(0, math.clamp(yaw, -limit, limit), 0), math.abs(yaw) <= limit
+end
+
 function Porter.update(p, stop, working, now)
 	local dt = math.clamp(now - p.time, 0, 0.1)
 	p.time = now
@@ -70,23 +79,32 @@ function Porter.update(p, stop, working, now)
 	-- The press is the junction between home, the sorter and the packing table.
 	-- Finish the current segment even when a second player skips a stage.
 	if p.index == goal and not p.nextIndex then
+		local dest = p.nodes[goal] or p.home
+		local facing, ready = turn(p.cf, -dest.LookVector, dt)
+		p.cf = if ready then dest else facing
+		if not ready then
+			return 1
+		end
 		return if stop then 3 else 1
 	end
 	local nextIndex = p.nextIndex or (if p.index == 2 then goal else 2)
 	p.nextIndex = nextIndex
 	local dest = p.nodes[nextIndex] or p.home
 	local delta = dest.Position - p.cf.Position
-	local step = math.min(delta.Magnitude, dt * 7)
+	if delta.Magnitude > 0.001 then
+		p.cf = turn(p.cf, delta, dt)
+	end
+	-- Plant the feet through a reversal instead of skating backwards.
+	local step = dt * 7 * math.clamp(-p.cf.LookVector:Dot(delta) / math.max(delta.Magnitude, 0.001), 0, 1)
 	if delta.Magnitude < 0.001 or step >= delta.Magnitude then
 		p.index, p.nextIndex = nextIndex, nil
-		p.cf = dest
+		p.cf = p.cf + delta
 		Porter.clear(p)
 		p.loaded = (nextIndex == 1 or nextIndex == 2) and goal >= nextIndex
 		p.distance = 0
-		return if nextIndex == goal and stop then 3 else 1
+		return 1
 	end
-	local facing = CFrame.Angles(0, math.atan2(delta.X, delta.Z), 0)
-	p.cf = CFrame.new(p.cf.Position + delta.Unit * step) * facing
+	p.cf += delta.Unit * step
 	p.distance += step
 	if p.loaded and not p.box then
 		p.box = parcel()

@@ -281,7 +281,14 @@ local function advance(goal, active, count)
 	local result
 	for _ = 1, count do
 		time += 0.05
+		local before = p.cf
 		result = porter.update(p, goal, active, time)
+		assert(before.LookVector:Dot(p.cf.LookVector) >= math.cos(math.rad(21.1)), "snapped around aisle corner")
+		local travel = p.cf.Position - before.Position
+		assert(travel:Dot(-p.cf.LookVector) >= -0.001, "walked backwards during turn")
+		if result == 3 then
+			assert(p.cf.LookVector:Dot(nodes[goal].LookVector) > 0.999, "worked before facing bench")
+		end
 	end
 	return result
 end
@@ -296,6 +303,7 @@ assert(advance(2, true, 30) == 3 and not p.box and p.cf.Position:FuzzyEq(nodes[2
 assert(advance(3, true, 4) == 4 and p.box, "no processed cargo")
 assert(advance(3, true, 40) == 3 and not p.box and p.cf.Position:FuzzyEq(nodes[3].Position, 0.001), "packing delivery")
 assert(advance(nil, false, 60) == 1 and not p.box and p.cf.Position:FuzzyEq(home.Position, 0.001), "did not return")
+assert(p.cf.LookVector:Dot(home.LookVector) > 0.999, "lost home heading")
 advance(1, true, 30)
 advance(2, true, 2)
 porter.clear(p)

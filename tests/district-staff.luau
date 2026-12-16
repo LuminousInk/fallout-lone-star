@@ -162,6 +162,12 @@ for _, name in roles do
 	assert(moving, "no pose for " .. name)
 	if name == "Ward patient" or name == "Marshal" then
 		assert(not appearances[m], "special animation replaced")
+	elseif name == "Radio operator" then
+		assert(appearances[m].stock == "SignalStock", "wrong appearance for " .. name)
+	elseif name == "Tank operator" then
+		assert(appearances[m].stock == "FireStock", "wrong appearance for " .. name)
+	elseif name == "Sorter" then
+		assert(appearances[m].stock == "SorterStock", "wrong appearance for " .. name)
 	elseif name == "Recorder examiner" then
 		assert(appearances[m].stock == "PilotStock", "missing pilot")
 	elseif name == "Dock operator" then

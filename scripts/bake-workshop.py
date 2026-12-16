@@ -51,6 +51,9 @@ for i, obj in enumerate(meshes):
     for tri in mesh.loop_triangles:
         name = mesh.materials[tri.material_index].name
         kind = name.split('_')[-1]
+        # Omit the clear face shield. The game mesh treats its glass as opaque.
+        if vendor == "Fire_Male_02" and kind == "opacity":
+            continue
         x, y, width = tiles[kind]
         face = []
         for loop in tri.loops:

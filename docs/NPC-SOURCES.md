@@ -92,3 +92,5 @@ Follow the medic pipeline with `--vendor Construction_Male_04`. The mechanic kee
 ### District staff
 
 Follow the visiting medic steps with `--vendor Pilot_Female_01` and `--vendor Construction_Female_01`. Both use the Mia motion donor. Retain the license notices in PilotStock and OperatorStock. The client also reuses the medic, mechanic and courier. The original models carry the interaction prompts. Up close, a greeting pose and turn replace the original limb animation. These are shared two-clip performances. Detailed tool handling remains on the fallback rigs.
+
+Use the same steps for `Military_Female_01` (SignalStock, Mia), `Fire_Male_02` (FireStock, Luca) and `Wood_Male_01` (SorterStock, Luca). These three matched all 80 bind joints. The firefighter bake excludes only the transparent shield material because it hid the face in the opaque renderer. Keep both license notices in each stock module. [Offline fittings](progress/README.md#december-16-2026---322-am-pacific---shift-crews).

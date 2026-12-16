@@ -208,6 +208,7 @@ for _, actor in actors do
 	)
 end
 local services = {
+	ReplicatedStorage = rb.Instance.new("Folder"),
 	CollectionService = {
 		GetInstanceAddedSignal = function()
 			return added
@@ -535,6 +536,30 @@ town.allies = 4
 update(town)
 local wattz = camp.Wattz
 local watcher = camp["Wattz watch"].Scrapper
+local ledger = rb.Instance.new("Folder")
+ledger.Name = "CampLedger"
+ledger.Parent = services.ReplicatedStorage
+local function checkWatch(age, active, listening, bowed)
+	ledger:SetAttribute("watchLossAt", if age then 33 - age else nil)
+	ledger:SetAttribute("active", active)
+	updateFrame(1 / 30)
+	local arm = watcher.RightUpperArm.RightUpperArmPost.Transform
+	local head = watcher.Head.HeadPost.Transform
+	assert((arm.UpVector.Z < -0.6) == listening, "watch radio gesture")
+	assert((head.UpVector.Z > 0.3) == bowed, "watch head bow")
+end
+added.fire(watcher)
+checkWatch(0, 0, false, false)
+checkWatch(3, 0, true, false)
+checkWatch(3, 1, false, false)
+removed.fire(watcher)
+added.fire(watcher)
+checkWatch(9, 0, false, true)
+checkWatch(nil, 0, false, false)
+checkWatch(20, 0, false, false)
+removed.fire(watcher)
+assert(not updateFrame, "watch callback leak")
+print("PASS watch overrun gesture, combat, streaming, restore and expiry")
 local before = changes
 town.allies = 47
 update(town)

@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:22 AM Pacific - Shift crews
+
+[Radio operator](20261216-0322-signal.jpg) · [Perdido tank operator](20261216-0322-tank.jpg) · [Perdido sorter](20261216-0322-sorter.jpg)
+
+Offline previews of the three Rocketbox outfits with sampled idle and conversation poses. The clear shield rendered white, so the tank operator wears the helmet without the shield. In Studio, check the face in refinery lighting, compare the two refinery workers side by side and watch the porter turn toward the packing bench.
+
 ## December 16, 2026 - 3:17 AM Pacific - Field staff
 
 After a district decision, approach the staff member marked District relief. K or D-pad left opens that crew's relief row. A contribution costs one camp good. A repair costs two trust. Rival pacts still suspend aid.

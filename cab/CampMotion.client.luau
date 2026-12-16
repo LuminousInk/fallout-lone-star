@@ -1,6 +1,7 @@
 -- One local clock for streamed camp posts. All joints use basis-local +Z.
 local tags = game:GetService("CollectionService")
 local run = game:GetService("RunService")
+local storage = game:GetService("ReplicatedStorage")
 local turn = CFrame.Angles
 -- Keep the server rig visible until its streamed cosmetic replacement is ready.
 local display = require(script.Parent.WorkerDisplay)
@@ -53,7 +54,7 @@ local function walk(r, dt)
 	end
 end
 
-local function pose(r, dt)
+local function pose(r, dt, lossAge)
 	local t = clock + r.seed
 	local sway = math.sin(t * 1.25)
 	local scan = math.sin(t * 0.65)
@@ -92,8 +93,18 @@ local function pose(r, dt)
 		left += signal * 1.13
 		bendL += signal * 0.32
 		scan *= 1.65
+	elseif r.faction then
+		-- Bring a hand up to the ear, then lower the head while listening.
+		-- Stagger the posts and use server time so streaming never restarts the cue.
+		local age = if lossAge then lossAge - (r.faction - 1) * 0.42 else -1
+		local listen = math.clamp(math.min(age * 2, (6 - age) * 1.5), 0, 1)
+		local bow = math.clamp(math.min(age - 4, (15 - age) / 3), 0, 1)
+		scan *= 2.7 - 2.4 * math.max(listen, bow)
+		right += listen * 0.87
+		bendR += 0.28 + listen * 1.87
+		tilt += listen * 0.13 + bow * 0.38
+		r.work = bow
 	else
-		-- Allied watch follows a wide, slow arc along the approach.
 		scan *= 2.7
 		bendR += 0.28
 	end
@@ -126,6 +137,9 @@ local function update(dt)
 	if not camera then
 		return
 	end
+	local ledger = storage:FindFirstChild("CampLedger")
+	local loss = ledger and ledger:GetAttribute("watchLossAt")
+	local lossAge = if loss and (ledger:GetAttribute("active") or 0) == 0 then workspace:GetServerTimeNow() - loss else nil
 	for model, r in crew do
 		if not r.joints then
 			local joints = {}
@@ -141,6 +155,7 @@ local function update(dt)
 			end
 			r.joints = joints
 			r.role = model:GetAttribute("PostRole")
+			r.faction = model:GetAttribute("WatchFaction")
 			r.seed = model:GetAttribute("PostSeed") or 0
 			r.root, r.home = model.LowerTorso, model:GetAttribute("PostBasis")
 			r.rest = r.home:ToObjectSpace(r.root.CFrame)
@@ -170,7 +185,7 @@ local function update(dt)
 			display.update(r, distance, clock)
 		end
 		if distance <= 180 and not r.workerVisible then
-			pose(r, dt)
+			pose(r, dt, lossAge)
 		end
 	end
 end
