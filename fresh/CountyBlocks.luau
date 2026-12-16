@@ -104,6 +104,7 @@ local freightDoor = {
 local function frontage(place, scene, route, n, cx, cz, x, z, side)
 	local yaw = math.deg(math.atan2(z * side, -x * side))
 	local alternatives = {}
+	local deferred = {}
 	for _, p in scene do
 		local u, v = p[2] * side, p[3] * side
 		local px, pz = cx + x * u - z * v, cz + z * u + x * v
@@ -114,14 +115,23 @@ local function frontage(place, scene, route, n, cx, cz, x, z, side)
 			local placed = place(p[1], px, pz, yaw + p[4], id)
 			table.insert(
 				alternatives,
-				{ name = p[1], x = px, z = pz, heading = yaw + p[4], id = id, needed = if placed then 1 else 2 }
+				{
+					name = p[1],
+					x = px,
+					z = pz,
+					heading = yaw + p[4],
+					id = id,
+					needed = (if route < 0 then 3 else 2) - (if placed then 1 else 0),
+				}
 			)
+		elseif route < 0 and p[3] >= 68 then
+			-- Deep outbuildings can consume the only viable warehouse lot.
+			table.insert(deferred, { p[1], px, pz, yaw + p[4] })
 		else
 			place(p[1], px, pz, yaw + p[4])
 		end
 	end
-	-- Shelves, outbuildings and the street get first choice before
-	-- reserving fallback lots. The second row leaves the curb intact.
+	-- The second row leaves the curb intact.
 	for _, lot in alternatives do
 		for _, offset in { { -78, 0 }, { 78, 0 }, { 0, 86 }, { -78, 86 }, { 78, 86 }, { -145, 0 }, { 145, 0 } } do
 			local du, dv = offset[1] * side, offset[2] * side
@@ -132,6 +142,9 @@ local function frontage(place, scene, route, n, cx, cz, x, z, side)
 				end
 			end
 		end
+	end
+	for _, item in deferred do
+		place(item[1], item[2], item[3], item[4])
 	end
 end
 

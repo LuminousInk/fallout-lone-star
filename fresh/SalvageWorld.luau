@@ -579,6 +579,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			hull.Parent = model
 		end
 		if e.name == "Walkup" or e.name == "Warehouse" then
+			if e.bay then
+				model:SetAttribute("FrontageId", e.bay)
+			end
 			rooms.furnish(model, basis, lookup, register)
 		end
 		model:PivotTo(basis)
