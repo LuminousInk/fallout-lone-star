@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 12:48 PM Pacific - Strawn maintenance garage
+
+The rear hoist fits a rail rescue frame for 12 shared Caps. It adds 60 maximum HP until respawn. The center hoist toggles a free inspection lamp. The front hoist restores up to 30 HP for 2 Caps and 3 Scrap while wearing the frame.
+
+Solo Studio on `8cb2628`. The lamp was fitted through its normal prompt. A separate test ledger exercised the frame purchase twice and one repair. Maximum HP rose from 100 to 160, and servicing restored 115 HP to 145. The ledger went from 40 Caps and 6 Scrap to 26 and 3. The second shot previews the work lights from `7a10be5` applied in the test session.
+
+![Rail rescue frame and lamp](20261216-1248-rescue-frame.jpg)
+![Garage lights and three stations](20261216-1248-garage.jpg)
+
 ## December 16, 2026 - 12:43 PM Pacific - Recovery shed
 
 A clean solo Studio run of `d9cd3f8` streamed the relocated shed, toolbox, cistern and buggy. The survey registered 2,290 candidate positions before ground and obstruction checks.
