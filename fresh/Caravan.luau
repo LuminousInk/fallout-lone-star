@@ -6,7 +6,7 @@ local source = salvage.Pickup
 local scale = 0.82
 local span = source:GetAttribute("Span") * scale
 
-local function cloneTruck(names)
+local function cloneTruck(names, finish)
 	local body = source:Clone()
 	body.Name = "County caravan"
 	body.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -17,6 +17,7 @@ local function cloneTruck(names)
 	body:SetAttribute("CrewNames", names)
 	for _, part in body:GetDescendants() do
 		if part:IsA("BasePart") then
+			finish(part)
 			part.Anchored = true
 			part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
 		end
@@ -127,7 +128,7 @@ return function(root, g, ledger, paths, loadBed)
 				return
 			end
 			missingSince = nil
-			truck = truck or cloneTruck(ledger:GetAttribute("crewDrivers") or "")
+			truck = truck or cloneTruck(ledger:GetAttribute("crewDrivers") or "", g.finishCaravan)
 			truck:PivotTo(pose)
 			local kind = ledger:GetAttribute("cargo") or 1
 			if cargo and (remaining <= 0.5 or product ~= kind) then

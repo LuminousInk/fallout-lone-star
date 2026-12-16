@@ -114,7 +114,12 @@ env.task = {
 }
 local install = luau.load(fs.readFile("fresh/Caravan.luau"), { environment = env })()
 local ready = false
+local panels = {}
 local g = {
+	finishCaravan = function(panel)
+		assert(not panel:IsDescendantOf(source), "modified shared pickup")
+		panels[panel.Name] = (panels[panel.Name] or 0) + 1
+	end,
 	sample = function(x, z)
 		assert(position.X < 800, "distant ground query")
 		if ready then
@@ -163,6 +168,7 @@ local previous = heartbeat.fire
 attributes.crewDrivers = "Dalton"
 changes.crewDrivers.fire()
 assert(truck:GetAttribute("CrewNames") == "Dalton" and previous == heartbeat.fire, "same ETA driver change")
+assert(panels.roof == 1 and panels.glass == 1 and panels.body == 1, "caravan missing finish or repainted on roster change")
 for _, p in truck:GetDescendants() do
 	assert(
 		p:IsA("BasePart") and p.Anchored and not p.CanCollide and not p.CanQuery and not p.CanTouch,

@@ -85,6 +85,14 @@ local function weather(p, key, variant)
 		p.Color = p.Color:Lerp(silt, 0.16)
 	end
 end
+-- A consistent patched truck across return trips and streaming boundaries.
+-- Dust the glass lightly enough to see who is riding inside.
+local function finishCaravan(panel)
+	weather(panel, "Pickup", 0x9B203)
+	if panel.Name == "glass" or panel.Name:match("_door_glass$") then
+		panel.Transparency = 0.68
+	end
+end
 -- These six meshes share a pale polygon atlas. On placed copies let the
 -- surface material show through instead, keeping the source kit intact.
 local stone = { Shale = true, Rock = true, Talus = true, Outcrop = true, Scree = true, Gravel = true }
@@ -558,4 +566,4 @@ local function clearBypass(x, z, dx, dz, walkX, walkZ)
 	end
 	return cf
 end
-return { put = put, sample = sample, required = required, dress = dress, bed = bed, clearBypass = clearBypass }
+return { put = put, finishCaravan = finishCaravan, sample = sample, required = required, dress = dress, bed = bed, clearBypass = clearBypass }

@@ -124,3 +124,14 @@ for _, name in { "Rock", "Talus", "Outcrop", "Shale", "Scree", "Gravel" } do
 	end
 end
 print("PASS rock texture preservation and shale fallback")
+
+local transport = bank.Pickup:Clone()
+for _, panel in transport:GetChildren() do
+	g.finishCaravan(panel)
+end
+assert(transport.roof.Material == rb.Enum.Material.CorrodedMetal, "caravan roof")
+assert(transport.body.Color ~= bank.Pickup.body.Color, "showroom paint")
+assert(transport.glass.Transparency > 0.6 and transport.RF_door_glass.Transparency > 0.6, "crew obscured")
+assert(transport.light_white.Material == rb.Enum.Material.Metal, "bright headlamps")
+assert(transport.LF_wheel_trim.Material == rb.Enum.Material.CorrodedMetal, "chrome wheel")
+print("PASS weathered caravan and rider visibility")
