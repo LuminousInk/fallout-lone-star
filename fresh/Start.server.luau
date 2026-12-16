@@ -467,6 +467,10 @@ syncObjective()
 root:SetAttribute("Arrival", "Boarding at Strawn")
 root:SetAttribute("Ready", true)
 local crewSpawn = require(script.Parent.CrewSpawn)
+local rescueEvent = Instance.new("RemoteEvent")
+rescueEvent.Name = "CrewRescue"
+local crewRescue = require(script.Parent.CrewRescue)(Players, root, rescueEvent, require(script.Parent.RescueSite))
+rescueEvent.Parent = replicated
 local joined = {}
 Players.PlayerRemoving:Connect(function(player)
 	joined[player] = nil
@@ -478,7 +482,7 @@ local function join(player)
 	joined[player] = true
 	joinLoop(player)
 	if player.Parent == Players then
-		crewSpawn(player, Players)
+		crewSpawn(player, Players, crewRescue)
 	end
 end
 Players.PlayerAdded:Connect(join)

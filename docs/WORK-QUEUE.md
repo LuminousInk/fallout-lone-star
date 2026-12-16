@@ -7,6 +7,8 @@ This is the single ordered work queue. Start with the lowest open number in each
 ## Noon Pacific release target · December 16, 2026
 
 - [x] Recover after an extended spawn outage or character removal. [Spawn tests](../tests/crew-spawn.luau).
+- [x] Offer a 15-second field rescue when a teammate is nearby. [Server checks](../tests/crew-rescue.luau) cover competing helpers, obstructions, departure and crew wipe. [Landing](../tests/rescue-site.luau), [return controls](../tests/rescue-client.luau) and [respawn](../tests/crew-spawn.luau) cover safe ground, fallback and duplicate prevention.
+- [ ] In Studio, revive a teammate at a gate and on a remote road with a pickup nearby. Check the marker over the fallen avatar, range and touch/controller inputs, equipment after revival, and that a second helper cannot duplicate a respawn.
 - [x] Guide the first salvage, fence and pump actions from the yard. [Opening tests](../tests/opening-controls.luau).
 - [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Keep a code before closing the server.
 - [x] Add optional online backup to the host mailbox. [Storage tests](../tests/camp-archive.luau) simulate competing writes, wrong owners and lost acknowledgments. [Host tests](../tests/archive-host.luau) cover slow reads, takeover, private selection and local fallback. [Picker tests](../tests/checkpoint-picker.luau) cover replacement confirmation and alternate saves.
