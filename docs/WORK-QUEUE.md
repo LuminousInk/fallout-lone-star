@@ -185,8 +185,9 @@ These are ownership assignments. During an active run, split independent files a
   - [ ] Drive the interchange in Studio after each choice. Check sightlines at the start, pit lane and unloading stripe, then compare dashboard speeds and dispatch times.
   - [ ] Verify the Governor handoff in Studio with one player at the refinery and another at Strawn. Compare signs, crew placement, queue prices and hull loss on both paths.
   - [ ] Visit Phantom after both decisions in Studio. Confirm the courier and patrol clear the route and the first siege countdown remains visible for all players.
-  - [ ] Inspect Webb H3 after both choices in Studio and check returning saves with waiting crew.
-  - [ ] Visit Dock 03 after both outcomes in Studio. Check the scale, operator, order count and pickup access. Compare the two choices in a timed run.
+  - [x] [Webb H3, two clients](../scripts/webb-return-qa.luau) on `0b4e316`. Two waiting evacuees became two arrivals when room opened. The alternative restored the mechanic and refit offer. The saved waiting pair returned after reload.
+  - [x] [Dock 03, solo](../scripts/wattz-return-qa.luau) on `0b4e316`. Walked up the ramp to the scale and verified the visible operator, line controls and three priority orders across the two restores.
+  - [ ] Compare the two Wattz choices in a timed run.
   - [ ] Check clinic signs, cot placement, voting on mobile and post-siege staffing during an isolated Studio run.
 
 | District | Crew decision | Visible return visit |
