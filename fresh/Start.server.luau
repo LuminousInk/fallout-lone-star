@@ -418,17 +418,23 @@ for _, player in Players:GetPlayers() do
 end
 -- Generate near ground before distant scenery. Only one writer owns the tile cache.
 while true do
-	for r = 0, 5 do
-		for _, player in Players:GetPlayers() do
-			local char = player.Character
-			if char then
-				local p = char:GetPivot().Position
-				around(p.X, p.Z, r)
-				if r == 2 then
-					buildNear(p.X, p.Z)
-				end
-			end
+	-- Hold ring centers fixed across yields. A moving driver could otherwise
+	-- change tiles mid-pass and leave an unbuilt strip between adjacent rings.
+	local centers = {}
+	for _, player in Players:GetPlayers() do
+		local char = player.Character
+		if char then
+			table.insert(centers, char:GetPivot().Position)
 		end
+	end
+	for r = 0, 5 do
+		for _, p in centers do
+			around(p.X, p.Z, r)
+		end
+	end
+	-- Finish near coverage for every crew member before constructing a district.
+	for _, p in centers do
+		buildNear(p.X, p.Z)
 	end
 	local crew = Players:GetPlayers()
 	local pending = false

@@ -2,9 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is Phase-One-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is Phase-One-02.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
+
+## Moving terrain coverage
+
+The near terrain loop now snapshots each crew position before requesting five rings and defers landmark work until all near rings are requested. In a simulated 2-stud crossing after ring 2 the prior loop requested 116 distinct tiles and missed a five-tile strip. The new pass requested all 121. Run `lune run tests/moving-crew` and `lune run tests/horizon`. The fog cap checks client terrain in three directions and recovers at up to 84 studs per second. Probe coverage is approximate. Verify actual streaming, district arrival latency, camera turns and the Mile 47 skyline in Studio when allowed.
 
 ## Phase 1 terrain pass
 
