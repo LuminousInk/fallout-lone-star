@@ -56,10 +56,12 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] D6a Assemble Fort Phantom with its kit, trace the two Dead Air stops and verify the listening post entry.
 - [x] D6b Strengthen the waterfront silhouette and add wayfinding for the radio crew.
 - [x] D7 Clear the Last Fare path to the key crate and check support across both bridges.
-- [ ] D8a Trace the Comanche start ramp, elevated cloverleaf and finish with kit collisions. Check road joins, barriers and both timing gates.
-- [ ] D8b Trace the return from the finish through the garages to the start. Improve route cues and clear obstructions.
+- [x] D8a Trace the Comanche start ramp, elevated cloverleaf and finish with kit collisions. Check road joins, barriers and both timing gates.
+- [x] D8b Trace the return from the finish through the garages to the start. Improve route cues and clear obstructions.
 
-- [ ] G1 Run governor handoff logic for two players, duplicate claims, late join and missing carrier. Confirm one award and persistent session state.
-- [ ] G2 Check wave scaling, respawn, repairs and loss recovery. Check saved camp codes across old and new builds with exactly nine keys.
+- [x] G1 Run governor handoff logic for two players, duplicate claims, late join and missing carrier. Confirm one award and persistent session state.
+- [x] G2a Test party scaling, repairs, loss recovery and maximum wave saves.
+- [ ] G2b Check player respawn during a wave.
+- [ ] G2c Check saved camp codes across old and new builds with exactly nine keys.
 - [ ] G3 Test reconnects, driver changes, map destinations, helper prompts and guide fallbacks. Keep separate Kit rig experiments out of the runtime until visually checked.
 - [ ] QA later. Run the full 1/2/4 player matrix, travel and hardware profiling on isolated Studio copies once headless restrictions change. Keep private beta release separate. Leave class choice and story intro for later.

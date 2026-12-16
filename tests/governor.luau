@@ -2,7 +2,10 @@ local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local env = table.clone(rb)
-local yard = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
+local file = require("@lune/process").args[1]
+local yard = if file
+	then rb.deserializePlace(fs.readFile(file)):GetService("Workspace").Boneyard
+	else rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
 env.workspace = { Boneyard = yard }
 local governor = luau.load(fs.readFile("fresh/Governor.luau"), { environment = env })()
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
@@ -13,7 +16,7 @@ local function put(parent, id, x, z)
 	local m = bank[id]:Clone()
 	m.Parent = parent
 	if id == "Crate" then
-		assert(x == 4016 and z == 1959, "Crate coordinate changed")
+		assert(slots[5].key == "perdido" and x == slots[5].x + 56 and z == slots[5].z - 21, "Crate coordinate changed")
 		return m
 	end
 	assert(x == 25 and z == -56, "Control coordinate changed")
@@ -48,13 +51,22 @@ local crate, panel = triggers["Governor crate"], triggers["No. 6 control"]
 assert(root:GetAttribute("GovernorStage") == "recover" and not panel.key.Enabled, "Initial stage")
 panel.fire("B")
 assert(payout == 0, "Early grant")
-crate.fire("A")
-crate.fire("A")
+local carrier = rb.Instance.new("Folder")
+crate.fire(carrier)
+crate.fire("B")
+carrier:Destroy()
+local function observe()
+	return root:GetAttribute("GovernorStage"), panel.key.Parent.Governor.TextLabel.Text
+end
+local stage, hint = observe()
+assert(stage == "deliver" and hint == "No. 6 • Fit governor here", "late join after carrier leaves")
 assert(root:GetAttribute("GovernorStage") == "deliver" and not crate.key.Enabled and panel.key.Enabled, "Key relay")
 panel.fire("B")
 panel.fire("C")
 crate.fire("D")
 assert(root:GetAttribute("GovernorStage") == "online" and not panel.key.Enabled and payout == 8, "Duplicate grant")
+stage, hint = observe()
+assert(stage == "online" and hint == "No. 6 • Reactor online", "late join after handoff")
 local lights, glass, curbs, roofs = 0, 0, 0, 0
 for _, p in yard:GetDescendants() do
 	if p:IsA("PointLight") and p.Parent.Name == "Governor feed" then

@@ -1,5 +1,6 @@
 --!strict
 local Round = {}
+local MAX_SAVED_WAVE = 99999
 export type State = { scrap: number, wave: number, barricades: number, remaining: number, hull: number }
 function Round.new(): State
 	return { scrap = 0, wave = 0, barricades = 0, remaining = 0, hull = 100 }
@@ -51,7 +52,7 @@ function Round.save(s: State)
 	return string.format(
 		"STR1-%d-%d-%d-%d",
 		s.scrap,
-		math.max(0, s.wave - (if s.remaining > 0 then 1 else 0)),
+		math.clamp(s.wave - (if s.remaining > 0 then 1 else 0), 0, MAX_SAVED_WAVE),
 		s.barricades,
 		s.hull
 	)
@@ -70,7 +71,7 @@ function Round.load(code: string): State?
 		s.scrap < 0
 		or s.scrap > 999999
 		or s.wave < 0
-		or s.wave > 99999
+		or s.wave > MAX_SAVED_WAVE
 		or s.barricades < 0
 		or s.barricades > 4
 		or s.hull < 1

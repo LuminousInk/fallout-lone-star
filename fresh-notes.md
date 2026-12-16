@@ -2,7 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is County-Crew-06.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is County-Crew-08.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Last Exit and crew recovery
+
+Four signs and a worn return lane lead from the finish around the diner to bay 03 and back to I-20. The headless route sampled five lines across the course and ran the six gates for five scrap. The governor test now uses the current Perdido offset and checks shared prompts after the first player leaves. It counted one eight-scrap payout.
+
+Wave 100000 produced a checkpoint the loader rejected. Saving now caps the recorded wave at 99999 while keeping STR1 unchanged. All 40 headless suites passed and changed Luau files passed analysis and lint. Driving physics, replication and live joins still need Studio.
 
 ## Three district routes
 
@@ -70,7 +76,7 @@ Earlier build reviews are available in [the project history](https://github.com/
 
 ## Dry Jack Fuel & Ice
 
-Select Dry Jack on the county map. The stop sits on the north side of the Phantomâ€“Wattz highway at (448, âˆ’4440). The shared spares crate is between the two service islands and the buildings. See the [headless site plan](docs/dry-jack-plan.png). Run `lune run tests/dry-jack` and `python scripts/dry-jack-plan.py` to regenerate it. The footprints clear the highway shoulder in the survey. Test the truck approach, kiosk collision, map selection and two simultaneous claims in Studio when allowed.
+Select Dry Jack on the county map. The stop sits on the north side of the PhantomÃ¢â‚¬â€œWattz highway at (448, Ã¢Ë†â€™4440). The shared spares crate is between the two service islands and the buildings. See the [headless site plan](docs/dry-jack-plan.png). Run `lune run tests/dry-jack` and `python scripts/dry-jack-plan.py` to regenerate it. The footprints clear the highway shoulder in the survey. Test the truck approach, kiosk collision, map selection and two simultaneous claims in Studio when allowed.
 
 The western double track now curves through two lower saddles and the creek below Phantom has wider banks. Run `lune run tests/rail-corridor` and `lune run tests/road-corridor` for the terrain under the routes. These checks exclude model collisions. See the [active work queue](docs/WORK-QUEUE.md) for the next tasks.
 
@@ -220,7 +226,7 @@ The two-player test cleared the final 310 studs into Perdido, turned and returne
 - [ ] Check the I-20 route guidance and the next co-op objective at Perdido.
 
 
-- [ ] Get Diegoâ€™s layout approval before adding finished textures or detailed trim.
+- [ ] Get DiegoÃ¢â‚¬â„¢s layout approval before adding finished textures or detailed trim.
 - [ ] Playtest the three field approaches with 2 and 4 players. Check garage clearance, streaming and frame times.
 - [ ] After layout approval, build the vehicle modification and power armor rack interactions.
 - [ ] Later, let the player choose their character and class, the group they lead and the kind of settlement they establish. Starting groups include raiders, settlers, a religious group, a trading company and soldiers.

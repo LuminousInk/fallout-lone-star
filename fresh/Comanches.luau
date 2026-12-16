@@ -410,6 +410,17 @@ return function(root, g, site)
 	)
 	portal(-145, 72, low + (high - low) * 53 / 148, -quarter, 18, "LAST EXIT  /  START")
 	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, 13, "FINISH")
+	-- Follow the diner shoulder south, then pass the open third bay.
+	local function marker(x, z, yaw, label, paint)
+		local frame = F(x, ground(x, z), z) * A(0, yaw, 0)
+		make("Pit marker post", frame * F(0, 5, 0), 0.85, 12, 0.85, iron, true, steel)
+		local board = make("Directions", frame * F(0, 9, 0.55), 22, 5, 0.45, paint, false)
+		legend(board, label, 86, ivory)
+	end
+	marker(-73, 175, quarter, "<<  PIT ROW", red)
+	marker(-69, 325, math.pi, "BAY 03  >>", red)
+	marker(-241, 339, -quarter, "<<  REJOIN", oil)
+	marker(-249, 58, 0, "I-20  >>", oil)
 	deck.Parent = root
 	shop.Parent = root
 	return shop
