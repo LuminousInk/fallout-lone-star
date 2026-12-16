@@ -23,12 +23,12 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh)
 		end
 		snapshot()
 		checkpointUI:FireClient(player, "Copy this code to keep your camp", checkpoint, false)
-	end)
+	end, 5)
 	prompt(restore, "Party checkpoint", "Restore camp", function(player)
 		if allowed(player) then
 			checkpointUI:FireClient(player, "Paste a camp code or use the last checkpoint", checkpoint, true)
 		end
-	end)
+	end, 5)
 	local last = -math.huge
 	checkpointUI.OnServerEvent:Connect(function(player, code)
 		if player ~= crew[1] or type(code) ~= "string" or os.clock() - last < 0.4 then
@@ -37,7 +37,13 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh)
 		local char = player.Character
 		local h = char and char:FindFirstChildOfClass("Humanoid")
 		last = os.clock()
-		if not h or h.Health <= 0 or (char:GetPivot().Position - restore:GetPivot().Position).Magnitude > 14 then
+		if
+			not h
+			or h.Health <= 0
+			or h.Sit
+			or h.SeatPart
+			or (char:GetPivot().Position - restore:GetPivot().Position).Magnitude > 14
+		then
 			checkpointUI:FireClient(player, "Return to the restore box")
 			return
 		end

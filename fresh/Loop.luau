@@ -31,6 +31,8 @@ return function(root, g, slots)
 				key.Enabled
 				and h
 				and h.Health > 0
+				and not h.Sit
+				and not h.SeatPart
 				and (char:GetPivot().Position - p.Position).Magnitude <= key.MaxActivationDistance + 2
 			then
 				callback(player, key)
@@ -83,7 +85,7 @@ return function(root, g, slots)
 			rebuild()
 			update()
 		end
-	end)
+	end, 6)
 	local console = g.put(root, "Pump", -13, 71, 0, 2.5, "upright")
 	local enemies = {}
 	local running = false
@@ -130,6 +132,7 @@ return function(root, g, slots)
 		end
 		update()
 	end
+	local defense
 	local function wave()
 		if running then
 			return
@@ -141,6 +144,7 @@ return function(root, g, slots)
 		local damage = 0
 		root:SetAttribute("WaveDamage", 0)
 		running = true
+		defense.Enabled = false
 		local count = state.remaining
 		for i = 1, count do
 			local lane = approach.lanes[(i - 1) % 3 + 1]
@@ -208,11 +212,12 @@ return function(root, g, slots)
 		table.clear(enemies)
 		status()
 		running = false
+		defense.Enabled = true
 		if state.wave == 0 then
 			rebuild()
 		end
 	end
-	prompt(console, "Defense", "Start wave", wave)
+	defense = prompt(console, "Defense", "Start wave", wave, 6)
 
 	update()
 	return function(player)
@@ -252,12 +257,7 @@ return function(root, g, slots)
 		end)
 		gui.Parent = playerGui
 	end, function(box, location, action)
-		prompt(
-			box,
-			location or "Copper Breaks",
-			action or "Recover ore / 4 scrap",
-			salvageClaim(box, grant, 4, 90)
-		)
+		prompt(box, location or "Copper Breaks", action or "Recover ore / 4 scrap", salvageClaim(box, grant, 4, 90))
 	end, function(zone, site, survey)
 		require(script.Parent.FieldJobs)(zone, site, prompt, grant, survey)
 	end

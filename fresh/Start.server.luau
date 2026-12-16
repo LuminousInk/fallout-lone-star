@@ -37,7 +37,8 @@ copper.paint(cfg.roads)
 local mile = require(script.Parent.Mile47)
 local starlite = require(script.Parent.PhantomBend)
 local rescue = require(script.Parent.Rescue)
-local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineWorks) }
+local crownApproach = require(script.Parent.CrownApproach)
+local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineWorks), crownApproach }
 local breaker = require(script.Parent.Breaker)
 local highway = require(script.Parent.Highway)
 local ranch = require(script.Parent.Ranch)
@@ -404,6 +405,7 @@ local function travel(site, to)
 	ticket.ObjectText = "Rail dispatch"
 	ticket.ActionText = "Ride to " .. to.name
 	ticket.HoldDuration = 0.45
+	ticket.MaxActivationDistance = 6
 	ticket.Parent = post
 	ticket.Triggered:Connect(function(player)
 		local arrival = (if to == home then at(home, -19, 78) else at(to, 0, 12)) + V(0, 4, 0)
@@ -419,8 +421,10 @@ for x = -8192, 8192, 256 do
 	table.insert(rails, { x, mainline(x) })
 end
 local roadsidePins = {}
-for i, stop in pullouts do
-	roadsidePins[i] = { name = stop.name, x = stop.x, z = stop.z }
+for _, stop in pullouts do
+	if stop ~= crownApproach then
+		table.insert(roadsidePins, { name = stop.name, x = stop.x, z = stop.z })
+	end
 end
 survey.Value = game:GetService("HttpService"):JSONEncode({
 	pullouts = roadsidePins,
