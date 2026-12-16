@@ -2,6 +2,19 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 12:43 PM Pacific - Recovery shed
+
+A clean solo Studio run of `d9cd3f8` streamed the relocated shed, toolbox, cistern and buggy. The survey registered 2,290 candidate positions before ground and obstruction checks.
+
+![Recovery shed and bench](20261216-1243-shed.jpg)
+
+## December 16, 2026 - 12:41 PM Pacific - San Saba recovery camp
+
+Solo Studio on `996480b`, with scripted travel, camera and controls. The mechanic's toolbox took shared scrap from 0 to 4 and disabled the prompt. The Drive prompt seated the player and the buggy moved 51.8 studs. The shed failed to appear at its first site and was relocated after these shots.
+
+![Freight and service equipment](20261216-1241-recovery.jpg)
+![Buggy after driving to the locomotive](20261216-1241-buggy.jpg)
+
 ## December 16, 2026 - 12:31 PM Pacific - County salvage
 
 Solo Studio build `79bcd6e`. The placement survey registered 2,263 candidates before ground and obstacle checks. The server had created 87 salvage models at spawn and 175 in total after scripted travel to San Saba. The yard finish applied to 1,953 parts. The shoulder beyond the locomotive still looks sparse.
