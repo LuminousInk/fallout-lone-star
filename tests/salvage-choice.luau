@@ -9,6 +9,7 @@ local scene = {
 	end,
 }
 local box = {
+	GetAttribute = function() return nil end,
 	IsDescendantOf = function(_, parent)
 		return parent == scene
 	end,
@@ -107,3 +108,38 @@ assert(#prompts == 3, "mine has one action")
 prompts[3].trigger("host", prompts[3])
 assert(state.scrap == 8 and town.ore == 1, "mine payout")
 print("PASS salvage choice / denial, shared cooldown, alternate, scrap, mine")
+
+local V = require("@lune/roblox").Vector3.new
+box.GetAttribute = function(_, key)
+	return key == "Indoor"
+end
+env.RaycastParams = {
+	new = function()
+		return {}
+	end,
+}
+env.Enum.RaycastFilterType = { Exclude = "Exclude" }
+local wall = true
+scene.Raycast = function()
+	return wall
+end
+load("return " .. callback, { environment = env })()(box, "Freight salvage", "Strip parts")
+local indoor = prompts[4]
+indoor.Parent = { Position = V(0, 0, 0) }
+local head = { Position = V(0, 0, 3) }
+local actor = { Character = {
+	FindFirstChild = function()
+		return head
+	end,
+} }
+assert(indoor.RequiresLineOfSight and indoor.MaxActivationDistance == 6)
+indoor.trigger(actor, indoor)
+assert(indoor.Enabled and state.scrap == 8, "claim through wall")
+wall = false
+head.Position = V(0, 0, 11)
+indoor.trigger(actor, indoor)
+assert(indoor.Enabled and state.scrap == 8, "claim out of range")
+head.Position = V(0, 0, 3)
+indoor.trigger(actor, indoor)
+assert(not indoor.Enabled and state.scrap == 12, "accessible cache denied")
+print("PASS indoor cache wall, range, payout and cooldown")

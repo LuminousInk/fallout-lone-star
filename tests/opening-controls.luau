@@ -168,6 +168,7 @@ local function put(parent, id, x, z, yaw, scale)
 		Destroy = noop,
 		LowerTorso = {},
 	}
+	function model:GetAttribute() return nil end
 	function model:FindFirstChildWhichIsA()
 		return { Position = cf * (part.CFrame.Position * scale), Parent = self }
 	end
