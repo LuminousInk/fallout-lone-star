@@ -13,7 +13,8 @@ This is the single ordered work queue. Start with the lowest open number in each
 - [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Keep a code before closing the server.
 - [x] Add optional online backup to the host mailbox. [Storage tests](../tests/camp-archive.luau) simulate competing writes, wrong owners and lost acknowledgments. [Host tests](../tests/archive-host.luau) cover slow reads, takeover, private selection and local fallback. [Picker tests](../tests/checkpoint-picker.luau) cover replacement confirmation and alternate saves.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [50/50 passed at 04:30 Pacific](candidate-20261216-043005.txt) on `2d4eec9`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [50/50 passed at 04:42 Pacific](candidate-20261216-044258.txt) on `eb75535`. Rerun after gameplay changes.
+- [x] [Studio yard pass](progress/README.md) on `eb75535`. Correct buried rail spans, align the turntable and inspect No. 6. Retest return clearance using the voxel surface measured in Studio.
 - [ ] In isolated Studio play, complete #12 and #34. Check mobile and controller prompts, movement, blocked sightlines, NPC animation, loading stalls and frame time. Record gameplay stills.
 - [ ] Resolve observed blockers and retest before calling the build playable. Keep the live place unchanged during QA.
 
@@ -48,6 +49,7 @@ These are ownership assignments. During an active run, split independent files a
 - [x] 09 Actors · Give six enemy roles different movement and a resting pose. Check `ironhide-kit` and inspect the [offline study](progress/README.md).
 - [x] 10 Actors · Show batch size, time remaining and finished goods at the depot. Check completion and restore in `workforce`.
 - [x] 11 Writing + Integration · Give each district a named speaker. Keep directions available and react to alliances and rivals after the errand.
+  - [x] [Studio solo recovery](progress/README.md) on `2d4eec9` through a breached first night, injury, work, trade, medkit purchase and local restore. Transport skipped the highway. Some actions used client requests.
 - [ ] 12 Integration · Play a fresh solo camp through salvage, first fence, assignment, shipment, purchase and a defended night. Record time to each decision and where a player waits with nothing to do.
 
 ### 2 · Make returning worth the trip
