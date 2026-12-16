@@ -224,7 +224,7 @@ local function stationPlate(parent, large, radio, terminal, basis, grocer)
 	local ochre = Color3.fromRGB(230, 167, 88)
 	local number = math.floor(math.abs(basis.X + 7 * basis.Z)) % 90 + 10
 	paint(string.format("%02d", number), 12, 7, 140, 140, ochre)
-	paint(if grocer then "COUNTY GROCER" elseif large then "COUNTY FREIGHT" else "RELAY OFFICE", 162, 3, 620, 98, cream)
+	paint(if grocer then "SUPER DUPER MART" elseif large then "COUNTY FREIGHT" else "RELAY OFFICE", 162, 3, 620, 98, cream)
 	paint(
 		if radio and terminal then "RADIO   /   TERMINAL" elseif radio then "RADIO" else "TERMINAL",
 		162,
@@ -235,6 +235,17 @@ local function stationPlate(parent, large, radio, terminal, basis, grocer)
 	)
 end
 
+local martLayout = {
+	{ "MartSign", 4, 14, 0, 1, 26.6 },
+	{ "MartShelf", -11, -14, 0 }, { "MartShelf", -11, -3, 0 },
+	{ "MartShelf", 18, -14, 180 }, { "MartShelf", 18, -3, 180 },
+	{ "MartCounter", -8, 10, 90 }, { "MartRack", 14, 14, 180 },
+	{ "MartBasket", -1, 9, 19 }, { "MartCrate", -3, -16, 31 },
+	{ "MartWarning", 9, 6, 22 }, { "Crates", 13, -23, 0 },
+	{ "Table", 14, 5, 0 }, { "Chair", 18, 5, 90 },
+	{ "Footlocker", -6, -24, 90 }, { "Toolbox", -11, -23, 0 },
+}
+desk(martLayout, 14, 5, 0, "Terminal", 1)
 function rooms.furnish(model, basis, lookup, cache)
 	local large = model.Name == "Warehouse"
 	local V, F = Vector3.new, CFrame
@@ -259,7 +270,9 @@ function rooms.furnish(model, basis, lookup, cache)
 	pieces.Name = "Interior"
 	pieces.Parent = model
 	local radio, terminal = false, false
-	for _, p in rooms.layout(model.Name, basis.X, basis.Z) do
+	local isMart = model:GetAttribute("FrontageId") == "grocer" and lookup("MartSign") ~= nil
+	local layout = if isMart then martLayout else rooms.layout(model.Name, basis.X, basis.Z)
+	for _, p in layout do
 		local source = lookup(p[1])
 		if not source then
 			continue
@@ -270,6 +283,7 @@ function rooms.furnish(model, basis, lookup, cache)
 		prop:ScaleTo(p[5] or 1)
 		for _, part in prop:GetChildren() do
 			part.CanTouch = false
+			if isMart and p[1]:match("^Mart") then continue end
 			part.CanCollide = part.Size.Magnitude >= 4 and p[1] ~= "Chair"
 			part.CanQuery = part.CanCollide
 			part.CastShadow = false

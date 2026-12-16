@@ -90,3 +90,13 @@ Run `lune run scripts/camp-trade-stock` with the local 287494442 archive to rebu
 ### December 16 - supplied station update
 
 Extract 7924004700.rbxm from the supplied Requested-Models.zip into build/supplied/ and run `lune run scripts/comanche-station` before building. The local kit uses the weathered Red Rocket Truck Stop only. The importer excludes the embedded script and preserves the mesh and texture references. Without kit/ComancheStation.rbxm the original station remains the fallback. Run `lune run tests/comanche-path` and check for the supplied station PASS line.
+
+### December 16 - supplied street kits
+
+Extract the numbered files from Requested-Models.zip into build/supplied/. Run each importer with Lune before Rojo. Generated kit binaries stay local.
+
+| Supplied files | Import command | Placement |
+|---|---|---|
+| 8812190537 and 12015661880 | `lune run scripts/brick-stock` | 12 shop variants, basement below street grade |
+| 8587855708 | `lune run scripts/interstate-stock` | Seven types of broken interstate section beside roads |
+| 10011663148 | `lune run scripts/mart-stock` | Sign, fixtures and checkout in the existing warehouse by Wattz |

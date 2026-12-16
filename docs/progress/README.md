@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:38 PM Pacific - I-20 and Super Duper Mart
+
+Isolated Studio build 153648. The road survey reserved 94 shops and 25 interstate sections before terrain and collision checks. These are candidate counts. Verified storefronts near (186,569), broken highway near (934,705) and the market at (4716,240). The checkout photo is from the earlier 153328 pass.
+
+![Street](20261216-1538-brick.jpg)
+![I-20](20261216-1538-freeway.jpg)
+![Super Duper Mart](20261216-1538-mart.jpg)
+![Checkout](20261216-1535-checkout.jpg)
+
 ## December 16, 2026 - 3:26 PM Pacific - Comanche truck stop
 
 Solo Studio, candidate 20261216-152449. Verified the supplied weathered truck stop at (1718, 1342), all 13 meshes and removal of the old station. Driving through the pump lanes still needs a playtest.

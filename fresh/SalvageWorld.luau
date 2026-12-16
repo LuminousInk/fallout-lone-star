@@ -264,6 +264,15 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	local bank = storage:FindFirstChild("RoadStock")
 	local furniture = storage:FindFirstChild("RoomStock")
 	local buildings = storage:FindFirstChild("BlockStock")
+	local mart = storage:FindFirstChild("MartStock")
+	local bricks = storage:FindFirstChild("BrickStock")
+	local interstate = storage:FindFirstChild("InterstateStock")
+	if bricks then
+		for _, shop in bricks:GetChildren() do
+			local span = shop:GetAttribute("Span")
+			floors[shop.Name] = { 0, 0, span.X * 0.96, span.Z * 0.96 }
+		end
+	end
 	local trade = storage:FindFirstChild("TradeStock")
 	local camps = storage:FindFirstChild("CampStock")
 	if not bank then
@@ -309,7 +318,10 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		return false
 	end
 	local function lookup(name)
-		return if rooms.stock[name]
+		return if name:match("^BrickShop") then bricks and bricks:FindFirstChild(name)
+			elseif name:match("^Interstate") then interstate and interstate:FindFirstChild(name)
+			elseif name:match("^Mart") then mart and mart:FindFirstChild(name)
+			elseif rooms.stock[name]
 			then furniture and furniture:FindFirstChild(name)
 			elseif name == "TradeCamp" then trade and trade:FindFirstChild(name)
 			elseif blocks.types[name] then buildings and buildings:FindFirstChild(name)
@@ -424,6 +436,12 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end, function(name, x, z, yaw)
 			table.insert(opposite, { name, x, z, yaw })
 		end)
+	end
+	if interstate then
+		folder:SetAttribute("InterstateLots", require(script.Parent.Interstate)(add, cfg.roads))
+	end
+	if bricks then
+		folder:SetAttribute("BrickLots", require(script.Parent.BrickFronts)(add, cfg.roads))
 	end
 	for _, p in pending do
 		add(p[1], p[2], p[3], p[4], true)
@@ -569,18 +587,18 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 				part.Reflectance = 0
 				part.Color = part.Color:Lerp(tint, 0.23)
 			end
-			if depth then
-				local f = floors[e.name]
-				local foot = Instance.new("Part")
-				foot.Name = "Footing"
-				foot.Anchored = true
-				foot.CanTouch = false
-				foot.Material = Enum.Material.Concrete
-				foot.Color = rgb(93, 83, 76)
-				foot.Size = V(f[3], depth, f[4])
-				foot.CFrame = F.new(f[1], -depth / 2 + 0.1, f[2])
-				foot.Parent = model
-			end
+		end
+		if depth and not e.name:match("^BrickShop") then
+			local f = floors[e.name]
+			local foot = Instance.new("Part")
+			foot.Name = "Footing"
+			foot.Anchored = true
+			foot.CanTouch = false
+			foot.Material = Enum.Material.Concrete
+			foot.Color = rgb(93, 83, 76)
+			foot.Size = V(f[3], depth, f[4])
+			foot.CFrame = F.new(f[1], -depth / 2 + 0.1, f[2])
+			foot.Parent = model
 		end
 		if e.name == "PatchHut" or e.name == "TradeCamp" then
 			-- Preserve the missing front wall. A solid hull would block entry.
