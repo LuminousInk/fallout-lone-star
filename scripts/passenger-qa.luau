@@ -36,6 +36,9 @@ local function board(driver)
 		camera.Focus = CFrame.new(focus)
 	end)
 	local key
+	-- Settle beside the door first. Two passenger prompts compete for F
+	-- as the avatar passes the rear seats on the way to the front.
+	task.wait(2.5)
 	repeat
 		task.wait(0.06)
 		for prompt in visible do
@@ -49,10 +52,15 @@ local function board(driver)
 	run:UnbindFromRenderStep("CabBoard")
 	h:Move(V(0, 0, 0), false)
 	assert(key, "No visible " .. target .. " at " .. tostring(p.Character:GetPivot().Position))
+	task.wait(0.4)
+	assert(visible[key], target .. " prompt switched before boarding")
 	key:InputHoldBegin()
 	task.wait(key.HoldDuration + 0.3)
 	key:InputHoldEnd()
 	camera.CameraType = Enum.CameraType.Custom
+	task.wait(1.5)
+	assert(h.SeatPart, target .. " failed at " .. tostring(p.Character:GetPivot().Position)
+		.. " key " .. tostring(key.Parent.Position) .. " visible " .. tostring(visible[key]))
 end
 local function steer()
 	local seat = assert(h.SeatPart, "Driver missing")
@@ -160,6 +168,9 @@ local ok, result = pcall(function()
 	game.ReplicatedStorage.CabInput.OnServerEvent:Connect(function(p, gas, turn)
 		if gas == "exit" and turn == (if p == driver then cab else passenger) then
 			exits[p] = os.clock()
+			task.delay(0.15, function()
+				exits[p.Name .. "point"] = car:GetPivot():PointToObjectSpace(p.Character:GetPivot().Position)
+			end)
 		elseif p == rider and gas == -1 and turn == 1 then
 			messages += 1
 		end
@@ -192,7 +203,7 @@ local ok, result = pcall(function()
 		assert(not h.SeatPart and not h.Sit and h.Health > 0 and h.FloorMaterial ~= Enum.Material.Air, "Unstable exit")
 		local point = p.Character:GetPivot().Position
 		local localPoint = parked:PointToObjectSpace(point)
-		assert(math.abs(localPoint.X) > span.X / 2 or math.abs(localPoint.Z) > span.Z / 2, "Inside vehicle")
+		assert(math.abs(localPoint.X) > span.X / 2 or math.abs(localPoint.Z) > span.Z / 2, "Inside vehicle " .. p.Name .. " " .. tostring(localPoint) .. " span " .. tostring(span) .. " at release " .. tostring(exits[p.Name .. "point"]))
 		assert(localPoint.Magnitude < 20, "Respawn or remote exit")
 		return point
 	end

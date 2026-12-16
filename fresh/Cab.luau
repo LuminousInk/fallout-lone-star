@@ -45,6 +45,10 @@ local function leave(player, char, h, seat)
 			input:FireClient(player, "exitBlocked", seat)
 			return
 		end
+		local root = h.RootPart
+		if not root or root.Anchored then
+			return
+		end
 		if seat == driver then
 			car.speed, car.gas, car.turn = 0, 0, 0
 		end
@@ -53,7 +57,17 @@ local function leave(player, char, h, seat)
 			weld:Destroy()
 		end
 		h.Sit = false
+		-- Keep replicated seat physics from snapping an exiting client
+		-- back onto the roof while the SeatWeld removal is in flight.
+		root.Anchored = true
 		char:PivotTo(CFrame.lookAt(point, point - back))
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		task.delay(0.35, function()
+			if root.Parent == char then
+				root.Anchored = false
+			end
+		end)
 		return
 	end
 end
@@ -324,6 +338,7 @@ return function(body, g, scale, yaw)
 				h
 				and h.Health > 0
 				and not h.SeatPart
+				and not (h.RootPart and h.RootPart.Anchored)
 				and not seat.Occupant
 				and (char:GetPivot().Position - seat.Position).Magnitude < 9
 			then

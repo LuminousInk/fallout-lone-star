@@ -89,6 +89,13 @@ env.Instance = {
 		return instance
 	end,
 }
+local release
+env.task = {
+	delay = function(seconds, callback)
+		assert(seconds <= 0.5, "slow release")
+		release = callback
+	end,
+}
 local cab = luau.load(fs.readFile("fresh/Cab.luau"), { environment = env })()
 local function set(self, k, v)
 	self[k] = v
@@ -395,6 +402,7 @@ body.Obstacle = "No ground"
 assert(dash(driver):find("No ground"), "race masked terrain alert")
 assert(dash(car.seats[2]):find("PASSENGER / No ground"), "passenger lost terrain warning")
 print("PASS cab tuning, restore, passenger, race and terrain alert priority")
+friend.RootPart = { Parent = passenger.Character }
 local door = car.seats[2]
 local blocked, moved = 0, 0
 door.Position = door.CFrame.Position
@@ -421,4 +429,7 @@ assert(blocked == 1 and moved == 0 and friend.Sit and landings == 1, "unsafe exi
 clearDoor, now, car.gas = true, now + 1, 0.5
 input.fire(passenger, "exit", door)
 assert(landings == 2 and moved == 1 and car.gas == 0.5, "passenger disrupted driver")
+assert(friend.RootPart.Anchored and release, "missing handoff")
+release()
+assert(not friend.RootPart.Anchored, "rider pinned")
 print("PASS seat identity, blocked exit, retry and driver isolation")
