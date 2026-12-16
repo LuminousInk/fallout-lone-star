@@ -288,7 +288,7 @@ end
 local function mark(x, z, title, park)
 	return { x = x, z = z, name = title, park = park }
 end
-function Route.arrival(p, riding)
+function Route.arrival(p, riding, trading)
 	local x, z = p.X, p.Z
 	if math.max(math.abs(x), math.abs(z)) > 530 or z < -48 then
 		return nil
@@ -325,6 +325,9 @@ function Route.arrival(p, riding)
 	end
 	if z > 100 then
 		return mark(-6, 96, "South walk")
+	end
+	if trading then
+		return mark(-41, 74, "Trade desk")
 	end
 	return mark(-28, 81, "Workshop")
 end

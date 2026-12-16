@@ -437,6 +437,8 @@ end
 -- governor button independent and remember the crew's last interrupted job.
 local camp = workspace:WaitForChild("Strawn")
 local offered, interrupted
+-- Keep a distinct selection so normal camp directions still end at the workshop.
+local tradeDesk = table.clone(data.districts[1])
 local function offerRoute(position)
 	local selected = destinations.selected
 	local ledger = storage:FindFirstChild("CampLedger")
@@ -452,6 +454,17 @@ local function offerRoute(position)
 	end
 	local remaining = camp:GetAttribute("remaining") or 0
 	local target, caption = route.priority(data.districts, survey, remaining, position, interrupted, ledger)
+	if not target and ledger and ledger:GetAttribute("day") == 1
+		and ledger:GetAttribute("caps") == 0 and ledger:GetAttribute("freight") == 0
+		and ledger:GetAttribute("sold") == 0
+	then
+		local market = ledger:GetAttribute("market")
+		if market == 0 then
+			target, caption = data.districts[8], "OPEN LAST EXIT  /  TAXI"
+		elseif market and bit32.btest(market, 1) then
+			target, caption = tradeDesk, "TRADE  /  STRAWN DESK"
+		end
+	end
 	offered = target
 	priority.Text = caption or heading
 	priority.AutoButtonColor = target ~= nil
@@ -611,7 +624,7 @@ while gui.Parent do
 	if char and (target or panel.Visible) then
 		local p = char:GetPivot().Position
 		local field = route.job(survey, p, target)
-		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar) else nil
+		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar, target == tradeDesk) else nil
 		if panel.Visible then
 			offerRoute(p)
 			trace(p, target, if arrival then Vector3.new(arrival.x, 0, arrival.z) else field)
