@@ -20,13 +20,15 @@ This is the single ordered work queue. Start with the lowest open number in each
 - [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Keep a code before closing the server.
 - [x] Add optional online backup to the host mailbox. [Storage tests](../tests/camp-archive.luau) simulate competing writes, wrong owners and lost acknowledgments. [Host tests](../tests/archive-host.luau) cover slow reads, takeover, private selection and local fallback. [Picker tests](../tests/checkpoint-picker.luau) cover replacement confirmation and alternate saves.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [58/58 passed at 06:03 Pacific](candidate-20261216-060349.txt) on `fbe5158`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [59/59 passed at 06:15 Pacific](candidate-20261216-061525.txt) on `f82e5fd`. Rerun after gameplay changes.
 - [x] [Studio yard pass](progress/README.md) on `eb75535`. Correct buried rail spans, align the turntable and inspect No. 6. Retest return clearance using the voxel surface measured in Studio.
 - [x] [Starter buggy](progress/README.md) in Studio after building the southwest fence. Verified driver entry, forward travel and reverse. Driver and passenger prompts have separate keys.
 - [x] Sweep the first buggy route across the tracks and through the container gap with the starter fence in place. Guide drivers to parking at Last Exit before walking to the taxi. Neutralize inputs while reading menus. Check late backpack delivery and replacement.
 - [x] [Drive to Last Exit](progress/README.md) from the starter buggy in Studio. Crossed the south container gap, drove 2,258 studs in 64 seconds and parked three studs from the target. Dismounted, walked to the taxi and opened the market for +2 scrap.
 - [x] [Loaded pickup](progress/README.md) on `7516fea` cleared the maintenance garage and freight counter and paid 15 Caps once. Repeated the sale request with the same manifest. Hat visibility recovered on exit.
-- [ ] Inspect front tire contact, passenger input and physical controller behavior across rails.
+- [x] [Two Studio clients](../scripts/passenger-qa.luau) on `f82e5fd` crossed the rails to Z 326.6. Passenger input could not steer. Both requested exit 0.02s apart and stood 13.1 studs apart. The first build snapped a rider onto the roof. Applying the chosen landing on the rider client fixed that run.
+- [x] [Solo Studio](progress/README.md) on the same build. At spawn all four tire bottoms were within 0.007 studs of terrain. Keyboard X put the driver on foot, beside the door. [Input tests](../tests/cab-exit-client.luau) simulate touch, keyboard and controller.
+- [ ] Verify boarding, riding, braking and exit across rails using a physical controller and phone.
 - [ ] In isolated Studio play, complete #12 and #34. Check mobile and controller prompts, movement, blocked sightlines, NPC animation, loading stalls and frame time. Record gameplay stills.
 - [ ] Resolve observed blockers and retest before calling the build playable. Keep the live place unchanged during QA.
 
