@@ -10,6 +10,10 @@ end
 local lines = require(script.Parent.WatchLines)
 local caption = require(script.Parent.WatchCaption)
 local posts, heard, losses = {}, {}, {}
+local trips = {}
+local sight = RaycastParams.new()
+sight.FilterType = Enum.RaycastFilterType.Exclude
+sight.RespectCanCollide = true
 local listener, active
 local elapsed, quietUntil = 0, 0
 
@@ -46,9 +50,15 @@ local function tickRadio(dt)
 	if loss and now - loss > 75 then
 		loss = nil
 	end
+	-- Dispatch moves the lead resident off their post. Manual freight
+	-- leaves the crew at home and should never trigger an absent driver.
+	local driver
+	if not loss and (ledger:GetAttribute("eta") or 0) > 0 and ledger:GetAttribute("caravan") then
+		driver = string.match(ledger:GetAttribute("crewDrivers") or "", "^[^,]+")
+	end
 	if active then
 		local age = now - active.start
-		if active.loss ~= loss or age >= 8 or distance(active.model, root) > 25 then
+		if active.loss ~= loss or active.driver ~= driver or age >= 8 or distance(active.model, root) > 25 then
 			stop()
 		elseif age >= 4 and not active.reply then
 			active.reply = true
@@ -69,30 +79,41 @@ local function tickRadio(dt)
 		local d = distance(model, root)
 		if d < range and lines[i] and model:GetAttribute("WatchName") then
 			local pos = model.UpperTorso.Position
-			local _, visible = camera:WorldToViewportPoint(pos + Vector3.new(0, 3, 0))
+			local top = pos + Vector3.new(0, 3, 0)
+			local _, visible = camera:WorldToViewportPoint(top)
 			if visible and (pos - camera.CFrame.Position).Magnitude < 28 then
-				nearest, faction, range = model, i, d
+				-- Do not consume the one local exchange through a wall.
+				sight.FilterDescendantsInstances = { char, model }
+				if not workspace:Raycast(camera.CFrame.Position, top - camera.CFrame.Position, sight) then
+					nearest, faction, range = model, i, d
+				end
 			end
 		end
 	end
 	if not nearest then
 		return
 	end
-	if (loss and losses[faction] == loss) or (not loss and heard[faction]) then
+	local repeated = if loss then losses[faction] == loss elseif driver then trips[faction] == driver else heard[faction]
+	if repeated then
 		return
 	end
 	local board = caption(nearest)
 	if not board then
 		return
 	end
+	local pair = lines[faction].idle
 	if loss then
 		losses[faction] = loss
+		pair = lines[faction].loss
+	elseif driver then
+		trips[faction] = driver
+		local trip = lines[faction].trip
+		pair = { trip[1]:gsub("{driver}", driver), (trip[2]:gsub("{driver}", driver)) }
 	else
 		heard[faction] = true
 	end
-	local pair = if loss then lines[faction].loss else lines[faction].idle
 	board:show(nearest:GetAttribute("WatchName"), pair[1])
-	active = { model = nearest, start = now, board = board, pair = pair, loss = loss }
+	active = { model = nearest, start = now, board = board, pair = pair, loss = loss, driver = driver }
 	quietUntil = now + 12
 end
 

@@ -2,6 +2,18 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:38 to 6:39 AM Pacific - Kit at the workshop
+
+Studio solo on `e6659ac`. Two views of Kit beside the mailboxes show the face, neck and shoulder silhouette in yard lighting. Armor shading remains uneven close up.
+
+![Kit from the mailbox side](20261216-0638-kit-left.jpg)
+
+![Kit from the water tower side](20261216-0638-kit-right.jpg)
+
+Moving the camera back and approaching again triggered the right-hand greeting. Pressing T during the wave opened Kit's reply with the ledger closed. The elbow still has an angular bend.
+
+![Kit with right glove raised, palm facing the visitor](20261216-0639-kit-greeting.jpg)
+
 ## December 16, 2026 - 6:28 to 6:33 AM Pacific - Workshop coverage
 
 Studio solo on `e6659ac`. The tester used salvage prompts and ledger requests to begin a two-worker batch, then released one worker. The station showed the shortage while Dalton paused.

@@ -1,6 +1,6 @@
 -- Run in the Studio Edit command bar on an unpublished disposable candidate.
 -- Enable for a full trip and payout check (roughly two extra minutes).
-local waitForReturn = false
+local waitForReturn = true
 local run = game:GetService("RunService")
 assert(game.PlaceId == 0 and run:IsStudio() and not run:IsRunning(), "Local Studio Edit mode only")
 assert(not game.ReplicatedStorage:FindFirstChild("CrewChangeCheck"), "Already installed")
@@ -56,6 +56,25 @@ channel.OnClientEvent:Connect(function(name, value, index, revision)
 			task.wait(0.1)
 		end
 		ledger:FireServer(value, index, if revision then ledger:GetAttribute(key) else nil)
+		return
+	elseif name == "returned" then
+		local deadline = os.clock() + 9
+		repeat
+			task.wait(0.15)
+			local seen = 0
+			for _, m in camp.Workforce:GetDescendants() do
+				if m:GetAttribute("PostRole") == "Driver" and m:GetAttribute("ResidentName") == value then
+					seen += 1
+				end
+			end
+			if seen == 1 and ledger:GetAttribute("crewDrivers") == value and ledger:GetAttribute("caps") == index
+				and ledger:GetAttribute("goods") == 1 and ledger:GetAttribute("eta") == 0
+				and not ledger:GetAttribute("caravan") and not camp:FindFirstChild("County caravan") then
+				channel:FireServer("returned")
+				return
+			end
+		until os.clock() >= deadline
+		channel:FireServer("error", "Missing returned driver or payout on " .. player.Name)
 		return
 	elseif name == "check" then
 		local deadline = os.clock() + 8
@@ -187,7 +206,7 @@ local ok, result = pcall(function()
 	waitFor(95, function()
 		localOnly()
 		local crew = players:GetPlayers()
-		if #crew ~= 2 then
+		if #crew ~= 3 then
 			return false
 		end
 		for _, p in crew do
@@ -196,7 +215,7 @@ local ok, result = pcall(function()
 			end
 		end
 		return true
-	end, "Two local clients did not load")
+	end, "Three local clients did not load")
 	local camp = workspace.Strawn
 	local function scrap()
 		return camp:GetAttribute("scrap")
@@ -340,24 +359,41 @@ local ok, result = pcall(function()
 	assert(host.UserId < 0 and host.Parent == players, "Simulated host required")
 	host:Kick("Local Studio checkpoint handoff")
 	waitFor(12, function()
-		return #players:GetPlayers() == 1 and guest.Parent == players
+		return #players:GetPlayers() == 2 and guest.Parent == players
 	end, "Host did not leave")
 	assert(get("goods") == 0 and get("workers") == 1 and get("eta") > 0, "Departure restored old camp automatically")
-	use(guest, "Restore camp")
-	waitFor(12, function()
-		return replies[guest]
-	end, "No successor response")
-	assert(replies[guest].kind == "load" and replies[guest].value == snapshot, "Lost in-flight save")
+	local remaining = players:GetPlayers()
+	local successor
+	for _, p in remaining do
+		use(p, "Restore camp")
+		waitFor(12, function()
+			return replies[p]
+		end, "No successor response")
+		if replies[p].kind == "load" then
+			assert(not successor and replies[p].value == snapshot, "Lost or duplicate host authority")
+			successor = p
+		else
+			assert(replies[p].kind == "denied" and not replies[p].value, "Leaked successor checkpoint")
+		end
+	end
+	assert(successor, "No new host")
 	assert(get("goods") == 0 and get("workers") == 1, "Opening restore changed stock")
-	replies[guest] = nil
+	for _, p in remaining do
+		replies[p] = nil
+	end
 	local oldRevision = get("crewRevision")
-	channel:FireClient(guest, "apply")
+	channel:FireClient(successor, "apply")
 	waitFor(10, function()
-		return replies[guest] and replies[guest].kind == "restored" and get("crewRevision") ~= oldRevision
+		for _, p in remaining do
+			if not replies[p] or replies[p].kind ~= "restored" then
+				return false
+			end
+		end
+		return get("crewRevision") ~= oldRevision
 	end, "Successor restore")
 	local resumed = get("eta")
 	assert(resumed <= saved.eta and resumed >= saved.eta - 2 and get("trip") == saved.trip, "Wrong restored ETA")
-	check({ guest }, "resumed")
+	check(remaining, "resumed")
 	local origin = get("caravan")
 	waitFor(6, function()
 		return get("eta") < resumed and (get("caravan") - origin).Magnitude > 1
@@ -375,7 +411,16 @@ local ok, result = pcall(function()
 				and not camp:FindFirstChild("County caravan"),
 			"Settlement value or cleanup"
 		)
-		resultText ..= " / settled once for " .. price .. " Caps"
+		channel:FireAllClients("returned", formerGuard, price)
+		waitFor(12, function()
+			for _, p in remaining do
+				if not replies[p] or replies[p].kind ~= "returned" then
+					return false
+				end
+			end
+			return true
+		end, "Both clients should see the same driver return")
+		resultText ..= " / two clients saw one driver return and settled once for " .. price .. " Caps"
 	end
 	return resultText
 end)
@@ -383,7 +428,7 @@ studio:EndTest(game:GetService("HttpService"):JSONEncode({ ok = ok, result = tos
 ]==]
 server.Parent = game.ServerScriptService
 local ok, result = pcall(function()
-	return studio:ExecuteMultiplayerTestAsync(2, "LocalCrewChange")
+	return studio:ExecuteMultiplayerTestAsync(3, "LocalCrewChange")
 end)
 server:Destroy()
 client:Destroy()

@@ -23,7 +23,7 @@ try {
         'route','field-gear','pulse-crew','pulse-controls','opening-controls','fence-save','first-travel','solo-economy','solo-orders','solo-after-siege',
         'treatment','paid-treatment','supply-stock',
         'wilderness-map','salvage-choice','horde','horde-lanes',
-        'siege-hud','siege-briefing','workforce','commerce','commerce-host','checkpoint-host','checkpoint-picker',
+        'siege-hud','siege-briefing','workforce','watch-radio','watch-caption','commerce','commerce-host','checkpoint-host','checkpoint-picker',
         'camp-archive','archive-host',
         'roster-save','pacts','enterprise','market-stalls','governor','garage','fleet-trim','ordo-path','driver-swap','cab-headroom','recall','truck-freight','return-drive','caravan','ledger-client','kit-motion','guide-budget'
     )

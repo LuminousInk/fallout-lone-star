@@ -3,9 +3,13 @@ local lines = require("../cab/WatchLines")
 local pacts = require("../fresh/Pacts")
 local env = table.clone(rb)
 for i = 1, 7 do
-	for _, kind in { "idle", "loss" } do
+	for _, kind in { "idle", "loss", "trip" } do
 		local pair = lines[i][kind]
 		assert(#pair == 2, "missing exchange")
+		if kind == "trip" then
+			local _, mentions = (pair[1] .. pair[2]):gsub("{driver}", "")
+			assert(mentions == 1, "driver name missing or repeated")
+		end
 		for _, message in pair do
 			assert(utf8.len(message) > 0 and utf8.len(message) <= 64, "caption length")
 		end
@@ -43,7 +47,15 @@ local ledger = {
 		return self[k]
 	end,
 }
+local obstructed = false
+env.RaycastParams = { new = function()
+	return {}
+end }
 env.workspace = {
+	Raycast = function(_, _, _, params)
+		assert(params.FilterDescendantsInstances[1] == player.Character and params.RespectCanCollide, "sight filters")
+		return if obstructed then {} else nil
+	end,
 	GetServerTimeNow = function()
 		return now
 	end,
@@ -126,6 +138,10 @@ visible = false
 step(1)
 assert(not board, "offscreen cue consumed")
 visible = true
+obstructed = true
+step(1)
+assert(not board, "exchange consumed behind closed wall")
+obstructed = false
 step(1)
 assert(board.model == a and board.name == a.WatchName and board.text == lines[1].idle[1], "nearest guard")
 step(4)
@@ -136,6 +152,27 @@ removed.fire(a)
 added.fire(a)
 step(15)
 assert(shows == 2, "replayed on stream")
+ledger.eta = 95
+step(1)
+assert(not board, "named an absent driver without a moving caravan")
+ledger.caravan, ledger.crewDrivers = pivot.Position, "Imani, Marisol"
+step(1)
+assert(board and board.text == lines[1].trip[1], "missed crew departure")
+step(4)
+assert(board.text:find("Imani") and not board.text:find("Marisol"), "wrong lead driver")
+ledger.caravan = nil
+step(1)
+assert(not board, "caption survived a returned shipment")
+ledger.caravan = pivot.Position
+step(15)
+assert(not board, "repeated driver after restore")
+ledger.crewDrivers = "Marisol"
+step(1)
+assert(board and board.text == lines[1].trip[1], "replacement driver ignored")
+step(4)
+assert(board.text:find("Marisol"), "previous driver retained")
+ledger.eta, ledger.caravan = 0, nil
+step(10)
 ledger.active = 3
 ledger.watchLossAt = now
 step(1)
