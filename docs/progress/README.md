@@ -2,6 +2,18 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 11:55 AM Pacific - Rail salvage and freight
+
+Solo Studio on `d8d9dbb` with scripted travel and camera positions. The survey accepted 544 candidate positions before surface and obstacle checks. There were 25 new models loaded at Strawn and 75 total after travel east. This was a spot check, not a count of the whole map. The locomotive no longer has a tree through its boiler.
+
+| Strawn brake shop | Eastbound wreck |
+|---|---|
+| ![Flatbed, wheel and bench](20261216-1155-brake.jpg) | ![Damaged steam engine and coach](20261216-1155-steam.jpg) |
+| **Perdido approach** | **Wattz water stop** |
+| ![Jeep and trailer under the pumpjacks](20261216-1155-jeep.jpg) | ![Factory outlet sign and rail line](20261216-1158-wattz.jpg) |
+
+The Wattz shot shows a client-side trial of the outward-facing panel fix. The final source change in `bc635b1` also replaced the white fence finish with weathered wood. The other shots predate that finish. [Selection and local build](../models/PLACEMENT.md) · [Full catalog](../models/)
+
 ## December 16, 2026 - 11:08–11:10 AM Pacific - Freight crews
 
 Solo Studio on `78be1e3` after restoring the freight and refinery shifts. Each pair uses the same camera. The right column shows a local scale trial during play, applied in source at `1110ce6`. The avatar at the left edge of the refinery view is held in place for the camera check.

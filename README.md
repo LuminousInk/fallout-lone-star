@@ -6,9 +6,11 @@ A Roblox co-op rebuild for 1–4 players. Start at the Boneyard in Strawn, assig
 
 ## Release review · December 16
 
-The [11:11 AM Pacific build](docs/candidate-20261216-111104.txt) passed 65 automated checks. Earlier Studio runs covered two solo defenses, two-player voting and a four-player siege. Published save recovery, physical controls and sustained performance remain open. The public place may differ from this branch.
+The [11:58 AM Pacific build](docs/candidate-20261216-115802.txt) passed 66 automated checks. Earlier Studio runs covered two solo defenses, two-player voting and a four-player siege. Published save recovery, physical controls and sustained performance remain open. The public place may differ from this branch.
 
 [Start here for code review](docs/GEMINI-CARBON.md) · [Release checklist](docs/WORK-QUEUE.md) · [Previous runs](docs/checks/) · [Historical notes](docs/WORK-HISTORY.md)
+
+**Local scenery kit** · [See the new Studio shots](docs/progress/) and [how to build the scenery](docs/models/PLACEMENT.md). The local place includes the kit. A plain Git checkout omits those third-party model files.
 
 ## Co-op beta
 

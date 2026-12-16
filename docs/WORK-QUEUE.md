@@ -18,6 +18,12 @@ Gemini reviewed a partial client snapshot and a complete smaller supplement cove
 
 - [x] Corrected the proposal notice to 7 XP and the 60-second vote directions to Desk → Allies. Headless checks passed. The detour test recovered after dry ground returned and the worker display tests passed. Device and live server checks are separate.
 
+### Creator Store rebuild
+
+- [x] [JPG library](models/) for 1,020 listings. All 15 new links were archived. Six supplied scenery or components. [Asset selection](models/PLACEMENT.md) records exclusions and local dependencies.
+- [x] [Studio samples](progress/) at Strawn, the eastbound rail wreck and the oil road. The revised survey accepted 544 candidate positions across 73 clusters. Slope and obstacle checks can reject individual placements.
+- [ ] Inspect all remaining clusters on foot and confirm asset access in a separate published QA environment.
+
 ### Evidence and remaining release checks
 
 - [x] Recover after an extended spawn outage or character removal. [Spawn tests](../tests/crew-spawn.luau).
@@ -36,7 +42,7 @@ Gemini reviewed a partial client snapshot and a complete smaller supplement cove
 - [x] [Two simulated servers](../tests/archive-host.luau) on `2ea0840` passed a checkpoint through an in-memory store using the game archive, mailbox and economy. The successor kept the west fence, roster and 87 remaining caravan ticks. The delivery paid 9 Caps once. The private online slot stayed with its owner. A delayed backup leaves the code available and accepts a late confirmation.
 - [x] [Two Studio clients](../scripts/host-change-qa.luau) on `63f7419`. The guest was denied access, salvaged the second crate, inherited the four-scrap camp and saw the takeover notice with the save panel closed. Opening Restore preserved four scrap until the successor applied the two-scrap checkpoint. The first two trials stalled at Coupler pins. The repeat passed with a transient guest message. The precise cause of the earlier missed prompt remains unconfirmed.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [65/65 passed at 11:22 Pacific](candidate-20261216-112259.txt) on `f550dd8`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [66/66 passed at 11:58 Pacific](candidate-20261216-115802.txt) on `bc635b1`. Rerun after gameplay changes.
 - [x] [Studio yard pass](progress/README.md) on `eb75535`. Correct buried rail spans, align the turntable and inspect No. 6. Retest return clearance using the voxel surface measured in Studio.
 - [x] [Factory order regression](../tests/ledger-client.luau). Changing a quote before the next screen redraw now refreshes the order instead of spending Scrap. A single batch also carries the accepted staffing limit. [Two Studio clients](../scripts/shift-qa.luau) on `968f920` saw the breach pause a paid batch with 10s remaining. Both saw the driver transfer to the workshop and the batch finish once for one good and three ammo.
 - [x] [Escort GPS regression](../tests/wilderness-map.luau). The 100-stud meeting radius now uses the passenger's position, including when the cab has crossed the boundary first. Verify with separate devices.

@@ -20,3 +20,9 @@ The offline importer selects static parts only. It strips scripts, seats, prompt
 | 8221640559, 14503026369, 9529362483, 12198355361, 15948752459, 471840159 | Catalog only. Source rights, game-specific art or geometry need review before reuse. |
 
 The original smooth terrain, crew routes and nine save slots stay in place. Review mesh access and creator rights before publishing.
+
+## Rebuilding the private kit
+
+Use authorized Creator Store originals from the source table above. Put the original RBXM files under `.private/fallout16/` named by numeric ID, including `694956988.rbxm`. The importer expects the Studio export wrapper around each root. Run `lune run scripts/road-stock` before `scripts/fresh-candidate.ps1`. The resulting `kit/RoadStock.rbxm` is mapped under ServerStorage. It stays out of Git. With no kit, the additional scenery is disabled.
+
+[Roadside scenes](../../fresh/SalvageRoutes.luau) and [district scenes](../../fresh/SalvageDistricts.luau) register once per server. [SalvageWorld](../../fresh/SalvageWorld.luau) reserves footprints against procedural clutter, checks the nearby road and rail alignment and places models after terrain streams. Unstable or obstructed positions are skipped. Only larger vehicle shells receive solid collision bodies.
