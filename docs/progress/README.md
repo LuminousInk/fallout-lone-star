@@ -8,6 +8,14 @@ Studio solo on `0b4e316`. A checkpoint provided two goods and a Hauler. After lo
 
 [Loaded](20261216-0709-ready-to-sell.jpg) | [Unloaded](20261216-0710-unloaded.jpg)
 
+## December 16, 2026 - 7:26 AM Pacific - Sinkhole after the vote
+
+Same camera and yard in Studio solo on `abae59a`. Two test checkpoints changed only the water decision. The light above the crew now illuminates the water station or the freight crates. The sign reports the chosen policy. Manual water quotes changed from 33 to 37 Caps. After positioning at the canopy, the avatar walked past the van to the freight lane under both decisions.
+
+| Public cistern | Water contract |
+| --- | --- |
+| ![Tank, hydrant and travelers](20261216-0726-open-cistern.jpg) | ![Shipping clerk, waybills and crates](20261216-0726-water-contract.jpg) |
+
 ## December 16, 2026 - 7:13 to 7:15 AM Pacific - Water contract
 
 Studio solo on `0b4e316`. Restored Wattz followed by Sinkhole and the water contract. Loaded the pickup at Strawn and positioned it at Sinkhole for a buyer check. The ledger quoted 41 Caps. One keyboard attempt left the order open. After reboarding, clicking Sell paid 41. The clerk and porter appeared under a dark canopy, prompting a lighting change.
