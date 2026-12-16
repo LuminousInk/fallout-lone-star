@@ -10,10 +10,16 @@ return function(b)
 	b.tower("stack", -467, -263, 16, 104)
 	b.tower("stack", -440, -287, 13, 86)
 	b.tower("stack", -369, -142, 18, 81)
-	b.path(-450, -177, -185, -178, 12)
+	-- Thread the rack supports and pass behind Turbine A to the choir ramp.
+	b.path(-450, -165, -320, -174, 12)
+	b.path(-320, -174, -185, -182, 12)
+	b.path(-185, -182, -104, -183, 8)
+	b.path(-104, -183, -104, -154, 8)
+	b.path(-104, -154, -88, -154, 8)
 	b.path(-320, -174, -328, 88, 13)
-	b.path(-330, 87, -146, 7, 11)
-	b.path(-180, -178, -96, -134, 14)
+	b.path(-328, 88, -295, 88, 11)
+	b.path(-295, 88, -295, 38, 11)
+	b.path(-295, 38, -146, 7, 11)
 	b.wall(-489, -286, -489, -221, 9)
 	b.wall(-261, 127, -166, 127, 7)
 	-- The highway passes between the last bent and first riser.
@@ -25,8 +31,11 @@ return function(b)
 	b.hall("works", -384, 288, 96, 48, 20, 167)
 	b.tower("tank", -292, 267, 38, 35)
 	b.tower("tank", -476, 270, 21, 36)
-	b.path(-454, 248, -266, 205, 11)
-	b.path(-370, 225, -329, 87, 10)
+	-- The shift trail skirts the last settling tank and both canopy aprons.
+	b.path(-454, 248, -330, 225, 11)
+	b.path(-330, 225, -266, 205, 11)
+	b.path(-330, 225, -295, 150, 10)
+	b.path(-295, 150, -295, 88, 10)
 	b.wall(-478, 311, -396, 333, 7)
 
 	-- The Ordo maintain the oldest gauges in a long clerestory assembly hall.
@@ -36,7 +45,10 @@ return function(b)
 	b.hall("works", 16, -208, 80, 32, 16, 0)
 	b.tower("silo", 242, -355, 29, 53)
 	b.tower("silo", 246, -316, 29, 47)
-	b.path(-93, -266, 289, -269, 18)
+	b.path(-93, -269, 66, -269, 18)
+	b.path(66, -269, 105, -275, 18)
+	b.path(105, -275, 200, -275, 18)
+	b.path(200, -275, 258, -269, 18)
 	-- The old diagonal clipped the east footing of the gauge works. Keep the
 	-- procession east of the plinth and west of Matins on the south approach.
 	b.path(66, -269, 72, -235, 14)
@@ -48,7 +60,8 @@ return function(b)
 	b.path(0, 0, -65, -6, 6)
 	b.path(-65, -6, -65, -84, 6)
 	-- Worshippers reach the induction cell from the override or the bell.
-	b.path(-65, -84, -30, -98, 6)
+	b.path(-65, -84, -54, -84, 6)
+	b.path(-54, -84, -30, -98, 6)
 	b.path(-30, -98, -30, -130, 5)
 	b.path(-30, -98, 50, -111, 6)
 	b.wall(-49, -392, 56, -392, 9)
@@ -63,9 +76,9 @@ return function(b)
 	b.hall("works", 448, 0, 128, 64, 24, -92)
 	b.tower("stack", 452, -315, 18, 93)
 	b.tower("tank", 317, 9, 31, 36)
-	b.path(288, -268, 375, -228, 16)
-	b.path(375, -228, 373, -103, 20)
-	b.path(373, -92, 374, 91, 18)
+	b.path(258, -269, 375, -228, 16)
+	b.path(375, -228, 367, -103, 20)
+	b.path(367, -103, 374, 91, 18)
 	b.path(373, 89, 134, 123, 14)
 	b.wall(498, -240, 495, -51, 7)
 
@@ -75,9 +88,18 @@ return function(b)
 	b.hall("works", 432, 336, 80, 64, 26, 175)
 	b.hall("canopy", 144, 192, 80, 32, 16, 177)
 	b.tower("silo", 495, 311, 30, 51)
-	b.path(366, 90, 360, 285, 17)
-	b.path(360, 277, 458, 267, 13)
-	b.path(371, 118, 89, 161, 17)
+	b.path(374, 91, 341, 124, 17)
+	b.path(341, 124, 342, 242, 17)
+	b.path(342, 242, 370, 216, 14)
+	b.path(370, 216, 366, 246, 14)
+	b.path(366, 246, 360, 285, 14)
+	-- Only the foot trail climbs the notch above the stranded sedan.
+	b.path(366, 246, 378, 267, 6)
+	b.path(378, 267, 405, 261, 6)
+	b.path(405, 261, 402, 270, 6)
+	b.path(402, 270, 429, 273, 6)
+	b.path(429, 273, 458, 267, 6)
+	b.path(371, 118, 89, 156, 17)
 	-- Wind-trapped brush and wrecks cluster beside broken service routes.
 	for _, p in
 		{
@@ -111,7 +133,7 @@ return function(b)
 			{ "Brush", 53, -241, -32, 0.92, "scatter" },
 			{ "Lamp", 101, -279, 56, 0.9 },
 			{ "Pole", 203, -228, 0, 1, "scatter" },
-			{ "Van", 200, -281, 100, 1, "solid" },
+			{ "Van", 200, -293, 100, 1, "solid" },
 			{ "Fence", 196, -186, 0, 1 },
 			{ "Warning", 174, -181, 17, 1.1 },
 			{ "Drum", 398, -181, 0, 0.98 },
@@ -120,7 +142,7 @@ return function(b)
 			{ "Lamp", 415, 120, 9, 1 },
 			{ "Drum", 428, 130, 0, 1 },
 			{ "Sedan", 404, 285, 111, 1, "solid" },
-			{ "Pole", 338, 235, 0, 1, "scatter" },
+			{ "Pole", 328, 235, 0, 1, "scatter" },
 			{ "Bin", 212, 136, -16, 0.52 },
 			{ "Van", 183, 160, -71, 1, "solid" },
 			{ "Brush", 203, 200, 52, 2 },

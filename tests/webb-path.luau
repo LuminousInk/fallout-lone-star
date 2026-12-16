@@ -17,7 +17,7 @@ local function ground(x, z)
 		V(0, 1, 0),
 		rb.Enum.Material.Ground
 end
-local walls = {}
+local walls, dressing = {}, {}
 local function put(_, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	function item:PivotTo(cf)
@@ -26,6 +26,8 @@ local function put(_, key, x, z, yaw, scale, mode)
 	item:PivotTo(F((ground(x, z))) * rb.CFrame.Angles(0, math.rad(yaw), 0))
 	if mode == "solid" or mode == "building" then
 		table.insert(walls, item)
+	else
+		table.insert(dressing, item)
 	end
 	return item
 end
@@ -242,11 +244,20 @@ for x = -424, -419 do
 	clearance(x, -350, shelter + 3.2, 6)
 end
 
+-- Keep even thin, noncolliding stock off the 22-stud taxiway between
+-- the runway edge and the apron. A wheel-path sample can miss a sign.
+for _, w in dressing do
+	local x, z = w.cf.X - site.x, w.cf.Z - site.z
+	local dz = extent(w.cf, w.size, V(0, 0, 1))
+	if z + dz > -98 and z - dz < -62 then
+		assert(math.abs(x + 82) >= 11 + extent(w.cf, w.size, V(1, 0, 0)), w.name .. " in H3 taxiway")
+	end
+end
 -- Follow the actual pitched apron through Hangar 3 and walk across to
 -- the mechanic. A terrain-only probe would pass under the floor here.
 local hangar = model["Alert floor"]
 local hangarY = hangar.CFrame.Y + hangar.Size.Y / 2
-for z = -62, 37 do
+for z = -98, 37 do
 	local y = ground(site.x - 82, site.z + z).Y
 	for _, w in walls do
 		if (w.name == "Apron" or w.name == "Alert floor") and w.cf.X == site.x - 82 then
@@ -388,10 +399,13 @@ for _, panel in model:GetChildren() do
 	end
 end
 local taxi = face(model["H3 turnoff"], rb.Enum.NormalId.Front)
+local dispatch = face(model["H3 dispatch"], rb.Enum.NormalId.Front)
 local clinicStatus = model["Charter ledger"].SurfaceGui.TextLabel
 local function visit(player, step)
 	local destination = if step == 2 then "W 19 WEST" else "H3 EAST"
 	assert(orders.Text:find(destination) and turn.Text:find(destination), "conflicting shelter directions")
+	local cue = ({ "<<  FLIGHT LOG", "W 19 WEST", "<<  W 19 TAPE" })[step]
+	assert(dispatch.Text:find(cue), "wrong turn at the H3 apron")
 	for _, panel in model:GetChildren() do
 		if panel.Name == "Search marker" then
 			local outbound = face(panel, rb.Enum.NormalId.Front).Text
@@ -550,7 +564,10 @@ checkRead(181, 80, model["Charter ledger"], rb.Enum.NormalId.Front, clinic)
 for _, x in { -310, -230, -178 } do
 	checkRead(x, -130, model["H3 turnoff"])
 end
-print("PASS north and south identification, log access and eastbound H3 turn")
+for _, z in { -130, -90, -48 } do
+	checkRead(-82, z, model["H3 dispatch"])
+end
+print("PASS north and south identification, eastbound H3 turn and log desk directions from the taxiway")
 
 local incoming = V(504, 0, -600).Unit
 for distance = 0, 400, 4 do

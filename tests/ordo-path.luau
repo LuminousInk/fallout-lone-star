@@ -75,6 +75,7 @@ env.RaycastParams = {
 	end,
 }
 load("fresh/OrdoSentries.luau")(model, g, site)
+local firstTrail = #cfg.roads + 1
 local entries = require("../fresh/DistrictPlan")(load("fresh/OrdoBlocks.luau"), site, cfg.roads)
 -- The shift housing streams separately from the refinery. A returning
 -- worker can reach it before the chapter opens.
@@ -153,8 +154,9 @@ local function path(a, b, w, floorAt)
 			end
 		end
 	end
-	assert(next(hits) == nil, "blocked path")
-	assert(peak < 0.45, "high walking step")
+	local route = string.format(" (%g, %g) to (%g, %g)", a[1], a[2], b[1], b[2])
+	assert(next(hits) == nil, "blocked path" .. route)
+	assert(peak < 0.45, "high walking step" .. route)
 end
 path({ 0, 12 }, { 0, 0 }, 3)
 path({ 0, 0 }, { 0, -20 }, 3)
@@ -195,11 +197,36 @@ local function roadZ(x)
 	return x * (west.az - site.z) / (west.ax - site.x)
 end
 path({ housing.x - site.x, housing.z - site.z }, { nextX - site.x, nextZ - site.z }, 3, roadSurface)
-path({ -672, roadZ(-672) }, { -666, 128 }, 5, roadSurface)
-path({ -666, 128 }, { -546, 119 }, 6, roadSurface)
-path({ -546, 119 }, { -462, 106 }, 5, roadSurface)
-path({ -462, 106 }, { -463, roadZ(-463) }, 4, roadSurface)
-path({ -638, 126 }, { -638, 191 }, 3, roadSurface)
+-- Walk the actual markings. A separate list of turns once walked around
+-- the terminal while the trail on the ground led straight through it.
+local trails = {}
+for i = firstTrail, #cfg.roads do
+	local r = cfg.roads[i]
+	local a, b = { r.ax - site.x, r.az - site.z }, { r.bx - site.x, r.bz - site.z }
+	path(a, b, r.halfWidth, roadSurface)
+	local u, v = table.concat(a, ","), table.concat(b, ",")
+	trails[u], trails[v] = trails[u] or {}, trails[v] or {}
+	trails[u][v], trails[v][u] = true, true
+end
+local function connected(start, ...)
+	local seen = {}
+	local function walk(at)
+		seen[at] = true
+		for neighbor in trails[at] or {} do
+			if not seen[neighbor] then
+				walk(neighbor)
+			end
+		end
+	end
+	walk(start)
+	for _, stop in { ... } do
+		assert(seen[stop], "broken shift trail from " .. start .. " to " .. stop)
+	end
+end
+connected("-546,119", "-672," .. math.round(roadZ(-672)), "-463," .. math.round(roadZ(-463)))
+connected("-454,248", "-146,7", "-450,-165", "-88,-154")
+connected("0,0", "-65,-84", "-30,-130", "-93,-269", "360,285", "458,267")
+print("PASS settling tanks, western machine shops, receiving road and southeast ridge trail")
 print("PASS shift bus stop, boiler court and both exits to the Lease 17 highway")
 path({ -65, roadZ(-65) }, { -65, -6 }, 3)
 local pier = model["Receiving pier"]
@@ -271,16 +298,6 @@ end
 assert(marks == 5, "missing yellow marks to the override")
 print("PASS Lease 17 road approach, choir turn and yellow shift trail")
 print("PASS dispatch sightlines, shift desk and pier hydrant")
-path({ 50, -5 }, { 50, -111 }, 4)
-path({ 50, -111 }, { 64, -164 }, 7)
-path({ 64, -164 }, { 72, -185 }, 7)
-path({ 72, -185 }, { 72, -235 }, 7)
-path({ 72, -235 }, { 66, -269 }, 7)
-path({ 0, 0 }, { 50, 2 }, 4)
-path({ 50, 2 }, { 50, -5 }, 4)
-path({ 66, -269 }, { 0, -269 }, 4)
-path({ 0, 0 }, { -65, -6 }, 3)
-path({ -65, -6 }, { -65, -84 }, 3)
 -- Stop within reach and split to either side of the pump-watch console.
 local console = model["Poseidon Energy - Pump Watch"]["Shift terminal"]
 local hand = sample(site.x - 65, site.z - 84) + V(0, 3, 0)
@@ -288,13 +305,9 @@ assert(
 	(hand - console.CFrame.Position).Magnitude <= console.ProximityPrompt.MaxActivationDistance,
 	"override out of reach"
 )
-path({ -65, -84 }, { -54, -84 }, 3)
-path({ -54, -84 }, { -30, -98 }, 3)
 path({ -65, -84 }, { -70, -84 }, 3)
 path({ -70, -84 }, { -70, -106 }, 3)
 path({ -70, -106 }, { -60, -115 }, 3)
-path({ -30, -98 }, { 50, -111 }, 3)
-path({ -30, -98 }, { -30, -129 }, 3)
 -- Follow the actual ramp surfaces from the receiving road through the choir.
 local slab = model["Choir foundation"]
 local deckY = slab.CFrame.Y + slab.Size.Y / 2
@@ -328,7 +341,6 @@ local function choirFloor(x, z)
 	end
 	return V(x, math.max(base.Y, p.Y - (z - p.Z) * n.Z / n.Y), z)
 end
-path({ 0, -269 }, { -88, -269 }, 3)
 path({ -88, -269 }, { -88, -154 }, 4, choirFloor)
 path({ -88, -154 }, { -60, -154 }, 3)
 path({ -60, -154 }, { -60, -115 }, 3)

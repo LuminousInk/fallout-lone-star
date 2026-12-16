@@ -297,6 +297,10 @@ return function(root, g, site)
 	end
 	box("Door rail", base * F(0, 24, -40), 112, 2.5, 3, iron, true)
 	box("Warning band", base * F(0, 24, -41.6), 112, 0.85, 0.25, stripe, false)
+	-- The shed hides the log desk from the taxiway. Facing the hangar,
+	-- turn left on the apron to reach the desk and its tray.
+	local header = box("H3 dispatch", base * F(0, 24, -41.9), 27, 5, 0.36, iron, false)
+	local apronCue = stencil(header, Enum.NormalId.Front, "<<  FLIGHT LOG")
 	for _, s in { -1, 1 } do
 		box("Wall", base * F(s * 55, 12, 0), 2, 24, 78, olive, true, ribbed)
 		box("Curtain", base * F(s * 55, 3, 0), 2.7, 6, 78, iron, true, concrete)
@@ -626,6 +630,7 @@ return function(root, g, site)
 			shelterBoard.Text = "SEARCH   /   W 19 WEST"
 			reliefExit.Text = "W 19 WEST  >>"
 			hangarTurn.Text = "W 19 WEST\nTURN BACK"
+			apronCue.Text = hangarTurn.Text
 			clinicNotice.Text = "W 19 WEST   /   SEARCH\n6 HOME   /   2 MISSING"
 			boards[1].Text = "W 19   /   WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"
@@ -633,6 +638,7 @@ return function(root, g, site)
 			shelterBoard.Text = "W 19 TAPE   /   H3 EAST"
 			reliefExit.Text = "<<  H3 EAST"
 			hangarTurn.Text = "H3  >>"
+			apronCue.Text = "<<  W 19 TAPE"
 			recorder.CFrame = trays[1] * F(0, 0.84, 0)
 			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
 			boards[1].Text = "W 19   /   RECOVERED"

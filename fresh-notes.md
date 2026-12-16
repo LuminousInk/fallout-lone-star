@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-shaft-city-03.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-recovery-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Camp recovery and oilfield paths | December 15
+
+[All 80 headless checks passed](docs/recovery-verification.txt) · [Remaining work](docs/WORK-QUEUE.md#next-in-order)
+
+**After an overrun**, the host can still use the Restore camp box at the depot. Even if someone starts a fresh wave and wins, the host can choose **Select pre-loss save** to bring up the earlier camp. Press **Restore** to apply it for the crew. The server keeps one extra checkpoint from the highest lost run until the crew restores it or saves at that wave or higher. It transfers to the next host on the same server. Copy the STR1 code before leaving the server to keep it elsewhere.
+
+A new wave 50 scenario reproduced the loss of the previous camp when the crew saved a fresh run. The revised simulation covers 1, 2 and 4 players, a lower-wave save, host handoff for the co-op groups, recovery at wave 49, a workshop patch and completion of wave 50. The picker, repeated defeats and dismissal were tested separately. Save formats and FLS2 order stayed unchanged.
+
+**Perdido.** The motor housings and wellheads now follow their full footprint. A deterministic headless survey found exposed bases under 54 of 170 motors. The new fit kept 158 sites with no sampled gap and skipped 12 severe ledges. This uses sampled terrain and a test layout. Studio placement and final counts can differ. The marked paths now avoid the tank, canopy bases and console. The southeast climb bends around the rock lip. No terrain was cut.
+
+**Return routes.** Follow the clinic and road marker at San Saba, the Dry Jack exit at Fort Phantom and the flight log directions on Webb's Hangar 3. In Studio, inspect both faces of the fork signs and check the changed taxiway placard from inside the pickup. The recovery control still needs real touch and controller testing.
 
 ## Shaft City | December 15
 

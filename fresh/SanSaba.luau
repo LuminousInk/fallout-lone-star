@@ -167,12 +167,11 @@ return function(root, g, site)
 	block("Clinic lintel", arch, 22, 6, 3, oak, true, wood)
 	local clinic = plaque("Clinic threshold", arch * F(0, 0, 1.68), 21, 5.8, "MERCY RUN", "DRESSINGS INSIDE")
 	plaque("Pilgrim route", arch * A(0, math.pi, 0) * F(0, 0, 1.68), 21, 5.8, "MERCY WARD", "LEFT TO WEST BRIDGE")
-	-- The wider north path goes to the ruined chapel. Mark the narrow
-	-- stretcher trail where it breaks east, on the inside of its shoulder.
-	local marker = support("Procession marker", 58, -69.4, 1.15, 1.15, 8, base)
+	-- Face both the clinic trail and the bend back from the west bridge.
+	local marker = support("Procession marker", 58, -76, 1.15, 1.15, 8, base)
 	local fork = plaque(
 		"Mercy fork",
-		marker * F(0, -2.2, 0) * A(0, math.atan2(-4, 34), 0) * F(0, 0, 0.79),
+		marker * F(0, -2.2, 0) * A(0, math.rad(15), 0) * F(0, 0, 0.79),
 		15,
 		4.4,
 		"MERCY RUN",
@@ -567,7 +566,7 @@ return function(root, g, site)
 		elseif stage == 3 then
 			link:Disconnect()
 			clinic.Text = "WARD SUPPLIED"
-			fork.Text = "← CLINIC    WEST BRIDGE →"
+			fork.Text = "← CLINIC & ROAD    WEST BRIDGE →"
 			sash:Destroy()
 			ward.Text = "WARD   /   LEFT"
 			tally.Text = homeward

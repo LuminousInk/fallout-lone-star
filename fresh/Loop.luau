@@ -149,7 +149,7 @@ return function(root, g, slots)
 	checkpointUI.Parent = game:GetService("ReplicatedStorage")
 	local save = g.put(root, "Mail", -22, 90, 0, 1.5, "upright")
 	local restore = g.put(root, "Mail", -16, 90, 0, 1.5, "upright")
-	local joinCamp, saveWave = require(script.Parent.CampCheckpoint)(
+	local joinCamp, saveWave, keepRetry = require(script.Parent.CampCheckpoint)(
 		Players,
 		state,
 		checkpointUI,
@@ -258,6 +258,8 @@ return function(root, g, slots)
 		running = false
 		defense.Enabled = true
 		if state.wave == 0 then
+			keepRetry()
+			root:SetAttribute("Horn", "")
 			rebuild()
 		end
 	end

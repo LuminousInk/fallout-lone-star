@@ -27,6 +27,12 @@ The two supplied patches are `server_streaming_scheduler_compound_orchestrator.m
 - [x] **Street approaches.** Connect Gate Street to the Strawn fork and Wattz housing to the market. Follow the path around the rail stop. Check both Lease 17 highway exits and the new eastern foot crossing at Shaft 92. See the four district path tests.
 - [x] **Co-op arrival.** Simulate opposite approaches, departure during assembly and return. Check both safety rings, job order, street visibility and duplicate prevention. See [arrival results and tradeoffs](../fresh-notes.md#shaft-city--december-15) and `tests/city-arrival.luau`.
 
+### Camp recovery and oilfield pass
+
+- [x] Protect a lost run if the next wave clears or a new host saves a fresh camp. Reproduce the loss at 50, select the earlier save at the depot, repair and win with 1, 2 and 4 simulated players. See [recovery notes](../fresh-notes.md#camp-recovery-and-oilfield-paths--december-15) and [80 headless results](recovery-verification.txt).
+- [x] Fit pumpjack motor bases and wellheads to rough ground. Follow the painted trails at Perdido and route the southeast climb around the ledge. Keep terrain and building elevations independent of paths.
+- [x] Check the return from the west bridge at San Saba, the archive at Fort Phantom and the taxiway at Webb. Reorient or add directions at the hard-to-see turns.
+
 ### Next in order
 
 - [ ] **Street views.** In an isolated local copy after the current play session, capture the six new views from `scripts/street-qa.luau`. Check street visibility from both entrances, the green plume and foliage motion. Update the gallery with real captures.
@@ -125,4 +131,5 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] W2 Inspect the Dry Jack to Starlite trip via the saddle and its two turnouts for existing traffic, roadside scenery and sightlines. Use a distinct environmental story where the drive feels empty. Keep road centers open.
 - [x] W3 Review the Split Crown approach on road 49 and landmark visibility from the I-20 turn. Check nearby reward spacing before adding more stops.
 - [x] W4 Trace the playable opening from first spawn through both mailboxes and the dispatch terminal. Check overlapping controls and signs, including a late join during a siege.
-- [ ] Complete the remaining co-op matrix, including boss recovery, driving the full Dry Jack to Starlite route and profiling slower hardware. Review rough ground near the oilfield and the long, sparse sightlines between stops. Keep private beta release separate. Leave class choice and story intro for later.
+- [ ] W5 Review long sightlines between stops. Survey where a returning driver loses the next landmark or turn, including the last shift bus and the Wattz fork. Prioritize confirmed gaps and existing landmarks before adding props.
+- [ ] Complete the live co-op matrix, including host recovery after a lost boss fight and a fresh win, driving the Dry Jack to Starlite route, inspecting the oilfield climb and profiling slower hardware. Keep private beta release separate. Leave class choice and story intro for later.

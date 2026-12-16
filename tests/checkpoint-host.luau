@@ -23,8 +23,8 @@ local function signal()
 end
 local players = { PlayerRemoving = signal() }
 local remote = { OnServerEvent = signal() }
-function remote:FireClient(player, message, value)
-	player.message, player.code = message, value
+function remote:FireClient(player, message, value, _, backup)
+	player.message, player.code, player.backup = message, value, backup
 end
 local function prompt(target, _, _, fn)
 	target.use = fn
@@ -42,7 +42,7 @@ end
 local state = round.new()
 local refreshes = 0
 local save, restore = {}, actor().Character
-local join, saveWave = install(players, state, remote, prompt, save, restore, function()
+local join, saveWave, protect = install(players, state, remote, prompt, save, restore, function()
 	refreshes += 1
 end)
 local a, b, c = actor(), actor(), actor()
@@ -92,3 +92,25 @@ state.wave = 0
 restore.use(c)
 assert(c.code == "STR1-8-5-2-90", "wave autosave did not survive defeat")
 print("PASS host succession, save ownership, reconnect, rate limit, life, distance and wave gates")
+
+-- Multiple overruns and a second host must not evict the best pre-loss camp.
+local retry = c.code
+protect()
+save.use(c)
+state.wave = 1
+saveWave()
+state.wave = 0
+protect()
+save.use(c)
+restore.use(c)
+assert(c.backup == retry and c.code == round.save(state), "lower overrun replaced backup")
+players.PlayerRemoving.fire(c)
+restore.use(a)
+assert(a.backup == retry, "recovery lost with host")
+now += 1
+send(c, retry)
+assert(state.wave == 0, "old host could recover")
+send(a, retry)
+restore.use(a)
+assert(state.wave == 5 and a.code == retry and not a.backup, "retry did not retire after recovery")
+print("PASS best pre-loss checkpoint retained across repeated overruns and host succession")

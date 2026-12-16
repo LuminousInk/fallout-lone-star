@@ -41,8 +41,8 @@ local function create(kind)
 		table.insert(prompts, obj)
 	elseif kind == "RemoteEvent" then
 		remote = obj
-		function obj:FireClient(player, message, code)
-			player.message, player.code = message, code
+		function obj:FireClient(player, message, code, _, backup)
+			player.message, player.code, player.backup = message, code, backup
 		end
 	elseif kind == "TextLabel" then
 		env.hud = obj
@@ -452,8 +452,32 @@ for _, party in { 1, 2, 4 } do
 	assert(root.wave == 0 and root.hull == 100 and root.barricades == 0 and root.WaveDamage == 1, "breach")
 	assert(wave.Enabled and root.remaining == 0 and root.Incoming == 0 and not next(currentEnemies), "leaked boss")
 	use(host, restore)
-	assert(host.code == start, "failed boss replaced checkpoint")
-	loadCamp(host.code)
+	assert(host.code == start and host.backup == nil, "failed boss replaced checkpoint")
+	-- Another player can start a fresh wave immediately after the loss.
+	-- Even if it clears before the host reaches the depot, retain the retry.
+	local starter = crew[#crew]
+	onFrame = function()
+		for bot in currentEnemies do
+			resolve(bot)
+		end
+	end
+	use(starter, wave)
+	assert(root.wave == 1 and root.remaining == 0, "fresh start after loss")
+	if party > 1 then
+		use(starter, restore)
+		assert(starter.message:find("host") and not starter.backup, "guest received recovery control")
+		local previous = host
+		leave(previous)
+		host = crew[1]
+		join(actor(previous.UserId))
+	end
+	use(host, save)
+	local recent = host.code
+	use(host, restore)
+	assert(host.code == recent and host.backup == start, "boss retry lost on fresh save or host change")
+	loadCamp(host.backup)
+	use(host, restore)
+	assert(host.code == start and not host.backup and root.barricades == 4, "stale recovery option")
 	assert(shop.Enabled and shop.ActionText:find("6 scrap"), "missing workshop patch")
 	use(host, shop)
 	use(host, shop)
@@ -490,7 +514,7 @@ for _, party in { 1, 2, 4 } do
 	print(
 		"PASS wave 50",
 		party,
-		"players, peak attackers before breach",
+		"players, restart, pre-loss restore, peak attackers before breach",
 		peak,
 		"first breach seconds",
 		math.round(elapsed),

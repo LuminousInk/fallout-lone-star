@@ -40,19 +40,48 @@ code.ClearTextOnFocus = false
 code.Font = Enum.Font.Code
 local close = control("TextButton", 0, 113, 0.5, "Close")
 local restore = control("TextButton", 0.5, 113, 0.5, "Restore")
+local switch = control("TextButton", 0, 106, 1, "")
+switch.Name = "ChooseCheckpoint"
+switch.Visible = false
+local recentCode, retryCode
+local backupSelected = false
+local function selectCode(value, retrying)
+	backupSelected = retrying
+	code.Text = value
+	if retryCode then
+		local other = if retrying then recentCode else retryCode
+		local wave = other:match("^STR1%-%d+%-(%d+)%-")
+		switch.Text = (if retrying then "Select latest save" else "Select pre-loss save") .. "  /  Wave " .. wave
+	end
+end
+switch.Activated:Connect(function()
+	if not retryCode then
+		return
+	end
+	local retrying = not backupSelected
+	selectCode(if retrying then retryCode else recentCode, retrying)
+	label.Text = if retrying then "Pre-loss camp selected. Restore for the whole crew?" else "Latest camp selected"
+end)
 close.Activated:Connect(function()
 	gui.Enabled = false
 end)
 restore.Activated:Connect(function()
 	event:FireServer(code.Text)
 end)
-event.OnClientEvent:Connect(function(message, value, editable)
+event.OnClientEvent:Connect(function(message, value, editable, backup)
+	recentCode, retryCode = value, backup
+	switch.Visible = backup ~= nil
+	local offset = if backup then 48 else 0
+	box.Size = UDim2.new(0.88, 0, 0, 166 + offset)
+	cap.MaxSize = Vector2.new(450, 166 + offset)
+	close.Position = UDim2.fromOffset(8, 113 + offset)
+	restore.Position = UDim2.new(0.5, 8, 0, 113 + offset)
 	gui.Enabled = true
 	label.Text = message
 	code.Visible = value ~= nil
-	code.Text = value or ""
+	selectCode(value or "", false)
 	restore.Visible = editable == true
-	if value then
+	if value and not backup then
 		code:CaptureFocus()
 		code.CursorPosition = #value + 1
 		code.SelectionStart = 1

@@ -172,8 +172,8 @@ assert(
 	"ward signs out of sync"
 )
 assert(
-	not mission:FindFirstChild("Receiving band") and contains("Mercy fork", "WEST BRIDGE →"),
-	"empty delivery chest still marked"
+	not mission:FindFirstChild("Receiving band") and contains("Mercy fork", "← CLINIC & ROAD    WEST BRIDGE →"),
+	"stale delivery marker or missing road directions"
 )
 returnSigns()
 assert(mission:GetAttribute("FieldStep") == 3, "incomplete job")
@@ -475,7 +475,8 @@ see("Ward direction", 136, -306)
 see("Gate tally", 237, -297)
 see("Gate tally", 237, -278)
 see("Mercy fork", 15, -32)
-see("Mercy fork", 76, -61)
+see("Mercy fork", 42, -65)
+see("Mercy fork", 100, -76)
 see("South gate", 256, -101)
 see("South gate", 256, -142)
 see("Hospice board", 236, -335)

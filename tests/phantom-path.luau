@@ -209,7 +209,7 @@ local function readSign(x, z, fromX, fromZ)
 		end
 		local ray = pos - eye
 		local dot = board.CFrame.LookVector:Dot(ray.Unit)
-		assert(math.abs(dot) > 0.65, "edge-on sign")
+		assert(math.abs(dot) > 0.65, "edge-on sign from " .. fromX .. ", " .. fromZ)
 		for i = 0, math.floor(ray.Magnitude), 2 do
 			local at = eye + ray.Unit * i
 			assert(at.Y > sample(at.X, at.Z).Y, "sign hidden by slope")
@@ -235,8 +235,17 @@ local function readSign(x, z, fromX, fromZ)
 	error("no readable marker at " .. x .. ", " .. z)
 end
 assert(readSign(345, 117, 415, 199).Text == "TEXAS RANGERS", "Route 5 checkpoint")
-local east = { readSign(386, -15, 376, 24), readSign(386, -15, 402, -90) }
-local west = { readSign(-146, 49, -219, 155), readSign(-146, 49, -111, 11), readSign(-146, 49, -229, 35) }
+assert(readSign(345, 117, 282, 135).Text == "DRY JACK   SE", "Route 5 exit")
+-- Check the archive turn and relay return as well as the highway approaches.
+local east = { readSign(386, -15, 376, 24), readSign(386, -15, 402, -90), readSign(386, -15, 300, -18) }
+local west = {
+	readSign(-137, 50, -219, 155),
+	readSign(-137, 50, -180, 126),
+	readSign(-137, 50, -100, 70),
+	readSign(-137, 50, -111, 11),
+	readSign(-137, 50, -170, 32),
+	readSign(-137, 50, -229, 35),
+}
 local signalPost = readSign(-250, 18, -229, 35)
 local partsPost = readSign(443, -205, 402, -160)
 local warrant

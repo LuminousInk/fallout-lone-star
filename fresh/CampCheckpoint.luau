@@ -2,8 +2,20 @@
 local Round = require(script.Parent.Round)
 return function(players, state, checkpointUI, prompt, save, restore, refresh)
 	local checkpoint = Round.save(state)
+	-- A fresh win or manual save after a loss used to erase the crew's
+	-- only way back. Retain one prior checkpoint for the server session.
+	local retry, retryWave = nil, 0
+	local function protect()
+		local saved = Round.load(checkpoint)
+		if saved and saved.wave > retryWave then
+			retry, retryWave = checkpoint, saved.wave
+		end
+	end
 	local function snapshot()
 		checkpoint = Round.save(state)
+		if state.wave >= retryWave then
+			retry, retryWave = nil, 0
+		end
 	end
 	local crew = {}
 	local function allowed(player)
@@ -26,7 +38,8 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh)
 	end, 5)
 	prompt(restore, "Party checkpoint", "Restore camp", function(player)
 		if allowed(player) then
-			checkpointUI:FireClient(player, "Paste a camp code or use the last checkpoint", checkpoint, true)
+			local backup = if retry ~= checkpoint then retry else nil
+			checkpointUI:FireClient(player, "Paste a camp code or use the last checkpoint", checkpoint, true, backup)
 		end
 	end, 5)
 	local last = -math.huge
@@ -69,9 +82,10 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh)
 			end
 		end
 	end)
-	return function(player)
+	local function join(player)
 		if not table.find(crew, player) then
 			table.insert(crew, player)
 		end
-	end, snapshot
+	end
+	return join, snapshot, protect
 end

@@ -73,11 +73,37 @@ local function assembly(parent, crane, ground, spot)
 		local lease = spot.z > 0 and spot.x > 2100
 		local broken = lease and spot.height % 4 == 0
 		local rear, front = level(-9, 0), level(11, 0)
+		-- The center of a pad can sit on a narrow tongue of shale. Use its
+		-- outer edges too, before committing any geometry to this lease.
+		local function footing(x, halfX, halfZ, middle, rise, burial)
+			local low, high = middle, middle
+			for i = -1, 1 do
+				for j = -1, 1 do
+					if i ~= 0 or j ~= 0 then
+						local h = level(x + i * halfX, j * halfZ)
+						low, high = math.min(low, h), math.max(high, h)
+					end
+				end
+			end
+			return low - burial, math.max(middle + rise, high + 0.8)
+		end
+		local base, top = footing(-9, 3, 2.5, rear, 3.85, 0.65)
+		if top - base > 8 then
+			model:Destroy()
+			return
+		end
 		local pivot = if broken
 			then math.max(y + 6, rear + 4, front + 5)
 			else y + (if lease then 11 + spot.height % 8 else 14)
 		local pitch = if broken then math.atan2(front + 4 - pivot, 11) else math.rad(spot.pitch)
 		local rocker = F(0, pivot, 0) * A(0, 0, pitch)
+		local head = rocker * Vector3.new(12, -1, 0)
+		local foot = level(head.X, 0)
+		local heel, lip = footing(head.X, 1, 1, foot, 1.8, 0.7)
+		if lip - heel > 4.5 then
+			model:Destroy()
+			return
+		end
 		local rust = if lease then oxide:Lerp(iron, (spot.height % 7) / 9) else oxide
 		for _, side in { -1, 1 } do
 			strut(Vector3.new(0, level(0, side * 4) - 0.7, side * 4), Vector3.new(0, pivot, 0), 2, iron, true)
@@ -85,16 +111,13 @@ local function assembly(parent, crane, ground, spot)
 		steel("Jib", rocker, Vector3.new(23, 1.55, 1.8), rust, true)
 		steel("Counterweight", rocker * F(10.2, -1, 0), Vector3.new(3.2, 5.3, 2.4), if broken then rust else enamel)
 		steel("Guard", rocker * F(10.9, -4.2, 0) * A(0, 0, 0.55), Vector3.new(2.1, 2.8, 2.4), oxide)
-		local head = rocker * Vector3.new(12, -1, 0)
-		local foot = level(head.X, 0)
-		if head.Y > foot + 1 and not (broken or lease and spot.height % 5 == 1) then
-			strut(Vector3.new(head.X, foot, 0), head, 0.27, iron, false)
+		if head.Y > lip and not (broken or lease and spot.height % 5 == 1) then
+			strut(Vector3.new(head.X, lip - 0.35, 0), head, 0.27, iron, false)
 		end
-		steel("Landing", F(head.X, foot + 0.55, 0), Vector3.new(2, 2.5, 2), oxide, true)
-		local base = rear
-		steel("Counterweight", F(-9, base + 1.6, 0), Vector3.new(6, 4.5, 5), iron, true)
+		steel("Landing", F(head.X, (heel + lip) / 2, 0), Vector3.new(2, lip - heel, 2), oxide, true)
+		steel("Counterweight", F(-9, (base + top) / 2, 0), Vector3.new(6, top - base, 5), iron, true)
 		for _, side in { -1, 1 } do
-			strut(Vector3.new(-9, base + 3, side * 2), rocker * Vector3.new(-10, 0, side * 0.8), 0.58, oxide, false)
+			strut(Vector3.new(-9, top - 0.85, side * 2), rocker * Vector3.new(-10, 0, side * 0.8), 0.58, oxide, false)
 		end
 	end
 	model.Parent = parent

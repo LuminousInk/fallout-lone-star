@@ -576,8 +576,9 @@ return function(root, g, site, entries)
 	-- from a crate need the same bearing as a player arriving late.
 	local function marker(x, z, yaw, text)
 		local cf = F(site.x + x, ground(x, z), site.z + z) * A(0, math.rad(yaw), 0)
-		part("Radio route post", cf * F(0, 4, 0), V(0.8, 10, 0.8), dark, oxide)
-		local label = plate(cf * F(0, 7, 0.7), 22, text)
+		-- Seat the board on the post so its reverse lettering stays clear.
+		part("Radio route post", cf * F(0, 2, 0), V(0.8, 6, 0.8), dark, oxide)
+		local label = plate(cf * F(0, 7, 0), 22, text)
 		part("Station band", cf * F(0, 4, 0), V(0.95, 1.2, 0.95), red, metal)
 		return label
 	end
@@ -592,9 +593,11 @@ return function(root, g, site, entries)
 	marker(-76, 331, 180, "COLE HALL")
 	marker(-362, -135, 14, "BAND 4")
 	local relay = marker(-250, 18, 22, "01   RELAY")
-	local westFork = fork(-146, 49, -56)
-	marker(345, 117, 28, "TEXAS RANGERS")
-	local eastFork = fork(386, -15, -34)
+	local westFork = fork(-137, 50, -74)
+	local checkpoint = fork(345, 117, 78)
+	checkpoint[1].Text = "TEXAS RANGERS"
+	checkpoint[2].Text = "DRY JACK   SE"
+	local eastFork = fork(386, -15, -46)
 	local parts = marker(443, -205, -14, "01 RELAY   W")
 	-- All players see the repair, even if only one approaches the second crate.
 	local restored = Color3.fromRGB(156, 226, 175)
