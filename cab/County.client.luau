@@ -118,18 +118,30 @@ local offsets = {
 	{ 8, 4 },
 	{ 8, 3 },
 	{ 8, -12 },
+	{ 8, -14 },
 }
 -- Reuse the highlighted path while the crew moves. Only redraw on a new
 -- selection or after moving about one map pixel.
 local path = {}
-local lastPin, lastPos
-local function trace(pos, pin)
-	if pin == lastPin and lastPos and (pos - lastPos).Magnitude < 24 then
+local lastPin, lastPos, lastJob
+local jobDot = rect(panel, 0, 0, 8, 8, blue, 8)
+jobDot.Visible = false
+local function trace(pos, pin, field)
+	if field == lastJob and pin == lastPin and lastPos and (pos - lastPos).Magnitude < 24 then
 		return
 	end
-	lastPin, lastPos = pin, pos
+	lastPin, lastPos, lastJob = pin, pos, field
 	local used = 0
-	if pin then
+	jobDot.Visible = field ~= nil
+	if field then
+		local finish = xy(field.X, field.Z)
+		jobDot.Position = UDim2.fromOffset(finish.X - 4, finish.Y - 4)
+		local start = xy(pos.X, pos.Z)
+		if (finish - start).Magnitude > 1 then
+			used = 1
+			path[1] = line(start, finish, 3, blue, 5, path[1])
+		end
+	elseif pin then
 		local point = pos
 		local start = xy(pos.X, pos.Z)
 		for _ = 1, 90 do
@@ -175,6 +187,7 @@ pin(data.exchange, 10, true)
 pin(data.dryJack, 11, true)
 pin(data.ranch, 12, true)
 pin(data.highway, 13, true)
+pin(data.starlite, 14, true)
 label(panel, 10, 568, 580, 25, "GOLD  Select a stop     GREY  Planned     CYAN  You", paper, false)
 local coords = label(panel, 10, 595, 580, 24, "", blue, false)
 local dot = rect(panel, 0, 0, 10, 10, blue, 8)
@@ -278,16 +291,16 @@ while gui.Parent do
 	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
 	if char and (target or panel.Visible) then
 		local p = char:GetPivot().Position
+		local field = route.job(survey, p, target)
 		if panel.Visible then
-			trace(p, target)
+			trace(p, target, field)
 		end
 		local pos = xy(p.X, p.Z)
 		dot.Position = UDim2.fromOffset(pos.X, pos.Y)
 		coords.Text = string.format("E %d   /   N %d     •     North ↑", math.round(p.X), math.round(-p.Z))
 		if target then
 			local dx, dz = target.x - p.X, target.z - p.Z
-			local field = target.key and survey:GetAttribute("Job_" .. target.key)
-			local trackingJob = field and dx * dx + dz * dz < 1050 ^ 2
+			local trackingJob = field ~= nil
 			if trackingJob then
 				dx, dz = field.X - p.X, field.Z - p.Z
 			elseif target.key == "loop" then

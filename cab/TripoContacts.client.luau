@@ -86,9 +86,9 @@ local function release(anchor)
 	end
 	records[anchor] = nil
 	for part, old in record.hidden do
-		if part.Parent then
-			part.LocalTransparencyModifier = old
-		end
+		-- Atomic models can be detached before the tag signal arrives.
+		-- Restore the local override even if the proxy currently has no parent.
+		part.LocalTransparencyModifier = old
 	end
 	if record.skin then
 		record.skin:Destroy()
@@ -112,10 +112,18 @@ local function render(anchor)
 		end
 	end)
 end
-tags:GetInstanceRemovedSignal("DepotContact"):Connect(release)
+local removed = tags:GetInstanceRemovedSignal("DepotContact"):Connect(release)
+local active = true
+script.Destroying:Once(function()
+	active = false
+	removed:Disconnect()
+	for anchor in records do
+		release(anchor)
+	end
+end)
 -- Only nearby guides need a live editable source. Never destroy a mesh still
 -- backing a visible skin. Keep the radio proxy usable on budget failure.
-while task.wait(0.5) do
+while task.wait(0.5) and active do
 	local camera = workspace.CurrentCamera
 	if not camera then
 		continue

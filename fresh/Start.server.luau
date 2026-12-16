@@ -35,6 +35,7 @@ local highways = table.clone(cfg.roads)
 local copper = require(script.Parent.CopperBreaks)
 copper.paint(cfg.roads)
 local mile = require(script.Parent.Mile47)
+local starlite = require(script.Parent.PhantomBend)
 local rescue = require(script.Parent.Rescue)
 local breaker = require(script.Parent.Breaker)
 local highway = require(script.Parent.Highway)
@@ -76,7 +77,8 @@ end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
 	if
-		rescue.reserved(x, z, radius)
+		starlite.reserved(x, z, radius)
+		or rescue.reserved(x, z, radius)
 		or breaker.reserved(x, z, radius)
 		or highway.reserved(x, z, radius)
 		or ranch.reserved(x, z, radius)
@@ -256,6 +258,7 @@ local function finishMotel(model, g, base, w, d, h, offset)
 	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
 end
+local starliteBuilt = false
 local rescueBuilt = false
 local breakerBuilt = false
 local highwayBuilt = false
@@ -276,6 +279,11 @@ local function buildNear(x, z)
 		dryBuilt = true
 		tile(math.floor(dryJack.x / 128), math.floor(dryJack.z / 128))
 		dryJack.build(root, ground, rewardOre)
+	end
+	if not starliteBuilt and math.abs(x - starlite.x) < 700 and math.abs(z - starlite.z) < 700 then
+		starliteBuilt = true
+		tile(math.floor(starlite.x / 128), math.floor(starlite.z / 128))
+		starlite.build(root, ground, require(script.Parent.Signs).face)
 	end
 	if not rescueBuilt and math.abs(x - rescue.x) < 700 and math.abs(z - rescue.z) < 700 then
 		rescueBuilt = true
@@ -411,6 +419,7 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	roads = highways,
 	rails = rails,
 	spurs = spurs,
+	starlite = { name = "Starlite", x = starlite.x, z = starlite.z },
 	highway = { name = highway.name, x = highway.x, z = highway.z },
 	ranch = { name = ranch.name, x = ranch.x, z = ranch.z },
 	dryJack = { name = dryJack.name, x = dryJack.x, z = dryJack.z },

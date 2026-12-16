@@ -165,15 +165,24 @@ return function(root, g, site)
 	for _, x in { 41, 64 } do
 		block("Sill paint", at(x, 0.035, -34), 0.56, 0.06, 35, yellow, false)
 	end
+	-- Salvaged counter signs face the incoming service road below the canopy.
+	for _, station in { { 69, "INVOICES" }, { 132, "PICKUP" } } do
+		local x, text = station[1], station[2]
+		local panel = block("Counter sign", at(x, 11, -17), 14, 3.5, 0.45, blue, false, metal)
+		letter(panel, text, trim)
+		for _, side in { -1, 1 } do
+			block("Hanger", at(x + side * 5, 15, -17), 0.23, 5.5, 0.23, iron, false, steel)
+		end
+	end
 	-- Use the sampled dock datum for the abandoned returns station.
 	for _, item in
 		{
 			{ "Bench", 36, -21, 3, 0.84 },
-			{ "Mail", 69, -23, 10, 1 },
+			{ "Mail", 69, -20, 10, 1 },
 			{ "Crate", 77, -20, -7, 1.1 },
-			{ "Drum", 100, -23, 14, 0.96 },
-			{ "Drum", 104, -24, -6, 0.92 },
-			{ "Crate", 135, -22, -3, 1.17 },
+			{ "Drum", 100, -20, 14, 0.96 },
+			{ "Drum", 104, -20, -6, 0.92 },
+			{ "Crate", 135, -20, -3, 1.17 },
 		}
 	do
 		local key, x, z, yaw, scale = table.unpack(item)

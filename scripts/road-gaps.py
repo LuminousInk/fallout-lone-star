@@ -23,7 +23,7 @@ def gaps(stops):
             mid = (left+right)/2/length
             yield round(right-left), i, round(x+dx*mid), round(z+dz*mid)
 
-for label, places in (("Original", landmarks), ("With rescue post", landmarks+[(-1088,4785)])):
+for label, places in (("Original", landmarks), ("Current", landmarks+[(-1088,4785),(2848,-3240)])):
     print(label, "longest intervals (studs, road, midpoint X and Z)")
     for gap in sorted(gaps(places), reverse=True)[:4]:
         print(gap)

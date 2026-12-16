@@ -30,7 +30,7 @@ end
 local function site(path)
 	return luau.load(fs.readFile("fresh/" .. path .. ".luau"), { environment = table.clone(rb) })()
 end
-local stops = { site("DryJack"), site("Ranch"), site("Highway"), data.exchange, goal, panel }
+local stops = { site("DryJack"), site("Ranch"), site("Highway"), site("PhantomBend"), data.exchange, goal, panel }
 for i = 1, 8 do
 	table.insert(stops, slots[i])
 end

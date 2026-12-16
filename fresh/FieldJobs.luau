@@ -2,7 +2,7 @@
 -- a job started by another. These flags last for this server session only.
 local jobs = {
 	mission = { "Mercy Run", { "Crate", -116, 66, "Collect dressings" }, { "Crate", 210, -341, "Restock the convent" } },
-	wattz = { "Back Order", { "Mail", 69, -23, "Check the invoice" }, { "Crate", 135, -22, "Recover the shipment" } },
+	wattz = { "Back Order", { "Mail", 69, -20, "Check the invoice" }, { "Crate", 135, -20, "Recover the shipment" } },
 	webb = {
 		"Ground Crew",
 		{ "Crate", -43, -43, "Read the flight log" },

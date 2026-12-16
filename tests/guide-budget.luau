@@ -1,0 +1,201 @@
+-- Drive the real client loop against a tiny triangle and disposable service stubs.
+local rb = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local V = rb.Vector3.new
+local now, live, skins, attempts, warnings = 0, 0, 0, 0, 0
+local denied, onCreate, remove, destroy = false, nil, nil, nil
+local camera = { CFrame = rb.CFrame.new() }
+local anchors = {}
+for i, x in { 40, 110, 250 } do
+	local part = {
+		LocalTransparencyModifier = i / 10,
+		Parent = true,
+		IsA = function(_, name)
+			return name == "BasePart"
+		end,
+	}
+	local parent = {
+		Name = "Guide",
+		GetDescendants = function()
+			return { part }
+		end,
+	}
+	anchors[i] = {
+		Parent = parent,
+		Position = V(x, 0, 0),
+		CFrame = rb.CFrame.new(x, 0, 0),
+		online = true,
+		proxy = part,
+		IsDescendantOf = function(self)
+			return self.online
+		end,
+		GetAttribute = function(_, key)
+			return if key == "TripoIndex" then i - 1 else 6
+		end,
+	}
+end
+local function signal(bind)
+	return {
+		Connect = function(_, fn)
+			bind(fn)
+			return {
+				Disconnect = function()
+					bind(nil)
+				end,
+			}
+		end,
+	}
+end
+local meshData = buffer.create(37)
+buffer.writeu16(meshData, 0, 3)
+buffer.writeu16(meshData, 2, 1)
+buffer.writeu16(meshData, 33, 1)
+buffer.writeu16(meshData, 35, 2)
+local function allocation(skin)
+	local dead = false
+	local function noop()
+		return 1
+	end
+	return {
+		AddVertex = noop,
+		AddColor = noop,
+		AddTriangle = noop,
+		SetFaceColors = noop,
+		SetAttribute = noop,
+		Destroy = function()
+			assert(not dead, "double release")
+			dead = true
+			if skin then
+				skins -= 1
+			else
+				live -= 1
+			end
+		end,
+	}
+end
+local services = {
+	CollectionService = {
+		GetTagged = function()
+			return anchors
+		end,
+		GetInstanceRemovedSignal = function()
+			return signal(function(fn)
+				remove = fn
+			end)
+		end,
+	},
+	EncodingService = {
+		Base64Decode = function()
+			return meshData
+		end,
+	},
+	AssetService = {
+		CreateEditableMesh = function()
+			attempts += 1
+			if denied then
+				return nil
+			end
+			live += 1
+			assert(live <= 2, "budget exceeded")
+			return allocation(false)
+		end,
+		CreateMeshPartAsync = function()
+			if onCreate then
+				onCreate()
+			end
+			skins += 1
+			return allocation(true)
+		end,
+	},
+}
+local env = table.clone(rb)
+env.workspace = { CurrentCamera = camera }
+env.game = {
+	GetService = function(_, service)
+		return services[service]
+	end,
+}
+env.script = { Parent = {}, Destroying = {
+	Once = function(_, fn)
+		destroy = fn
+	end,
+} }
+env.Content = {
+	fromObject = function(m)
+		return m
+	end,
+}
+env.require = function()
+	return "stub"
+end
+env.os = {
+	clock = function()
+		return now
+	end,
+}
+env.warn = function()
+	warnings += 1
+end
+env.task = {
+	spawn = function(fn)
+		fn()
+	end,
+	wait = function()
+		return coroutine.yield()
+	end,
+}
+local thread = coroutine.create(luau.load(fs.readFile("cab/TripoContacts.client.luau"), { environment = env }))
+local function tickAt(t, x)
+	now = t
+	camera.CFrame = rb.CFrame.new(x, 0, 0)
+	local ok, err = coroutine.resume(thread, 0.5)
+	assert(ok, tostring(err))
+end
+local function proxy(i, hidden)
+	assert(anchors[i].proxy.LocalTransparencyModifier == (if hidden then 1 else i / 10), "proxy visibility " .. i)
+end
+tickAt(0, 0)
+tickAt(1, 0)
+assert(live == 2 and skins == 2 and attempts == 2, "nearest pair")
+proxy(1, true)
+proxy(3, false)
+tickAt(2, 300)
+proxy(1, false)
+proxy(3, true)
+assert(live == 2 and skins == 2 and attempts == 3, "eviction")
+tickAt(3, 800)
+assert(skins == 0 and live == 0, "distance release")
+anchors[2].online = false
+anchors[3].online = false
+denied = true
+tickAt(4, 0)
+tickAt(33, 0)
+assert(attempts == 4 and warnings == 1 and live == 0, "retry backoff")
+proxy(1, false)
+denied = false
+tickAt(34, 0)
+proxy(1, true)
+anchors[1].online = false
+anchors[1].proxy.Parent = nil
+remove(anchors[1])
+assert(live == 0 and skins == 0, "streamed out")
+proxy(1, false)
+anchors[1].proxy.Parent = true
+anchors[1].online = true
+onCreate = function()
+	anchors[1].online = false
+	remove(anchors[1])
+end
+tickAt(35, 0)
+assert(live == 0 and skins == 0, "late async result leaked")
+proxy(1, false)
+onCreate = nil
+anchors[1].online = true
+tickAt(36, 0)
+proxy(1, true)
+destroy()
+proxy(1, false)
+tickAt(37, 0)
+assert(not remove and live == 0 and skins == 0, "client teardown")
+print("PASS guide cap, eviction, retry, detached proxy, delayed skin and teardown")

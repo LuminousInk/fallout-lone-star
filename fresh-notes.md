@@ -2,7 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is County-Crew-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is County-Crew-03.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Starlite and the Wattz counter
+
+The Starlite Drive-In at (2848, -3240) marks the bend from Dry Jack toward Wattz. Route guidance includes the new pin. The map and HUD now share the current objective position even when the second prop has not streamed. At Wattz the returns desk, late shipment and two drums moved away from the cross-aisle. Follow INVOICES and PICKUP under the blue canopy.
+
+The full County-Crew-02 pass returned success for 33 headless suites. The new tests exercise actual Echo Pulse callbacks in a simulated two-player interception and restore invisible radio proxies when a guide is unparented. Guide budget, retry, streaming loss, respawn and field objective positions were simulated. The Studio siege harness, viewport and device performance still need live QA.
 
 ## County Crew | Technical handoff
 

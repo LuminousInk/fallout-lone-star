@@ -89,6 +89,15 @@ local function survey(data, target)
 	return edges
 end
 
+-- Objectives can be outside streaming range even after entering a district.
+-- Use replicated coordinates for the final leg without requiring the props.
+function Route.job(markers, pos, pin)
+	if not pin or not pin.key or (pos.X - pin.x) ^ 2 + (pos.Z - pin.z) ^ 2 >= 1050 ^ 2 then
+		return nil
+	end
+	return markers:GetAttribute("Job_" .. pin.key)
+end
+
 function Route.next(data, p, target)
 	if target.key == "rustmaw" or (p.X - target.x) ^ 2 + (p.Z - target.z) ^ 2 < 80 ^ 2 then
 		return nil

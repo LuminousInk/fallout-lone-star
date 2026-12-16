@@ -34,6 +34,9 @@ env.require = function()
 end
 env.script = { Parent = { FreightSign = true } }
 local model = load("fresh/Wattz.luau")(rb.Instance.new("Folder"), { required = sample, put = put }, site)
+local entries = require("../fresh/DistrictPlan")(load("fresh/WattzBlocks.luau"), site, cfg.roads)
+local kit = load("fresh/DistrictKit.luau")
+kit(model, { required = sample, put = put }, site, entries)
 local walk = {}
 for _, p in model:GetDescendants() do
 	if not p:IsA("BasePart") or not p.CanCollide then
@@ -46,13 +49,28 @@ for _, p in model:GetDescendants() do
 		table.insert(walls, item)
 	end
 end
-local function path(label, x, first, last)
+local function path(label, x, first, last, transverse)
 	local worst = 0
+	local localWalls = {}
+	for _, item in walls do
+		local c = item.cf.Position
+		local a, b = c.X - site.x, c.Z - site.z
+		if transverse then
+			a, b = b, a
+		end
+		local radius = item.size.Magnitude * 0.5 + 5
+		if math.abs(a - x) <= radius and b >= first - radius and b <= last + radius then
+			table.insert(localWalls, item)
+		end
+	end
 	local blocked = {}
-	for offset = -4, 4, 2 do
+	local width = if transverse then 2 else 4
+	for offset = -width, width, 1 do
 		local prev
 		for z = first, last do
-			local pos = sample(site.x + x + offset, site.z + z)
+			local pos = if transverse
+				then sample(site.x + z, site.z + x + offset)
+				else sample(site.x + x + offset, site.z + z)
 			local y = pos.Y
 			for _, p in walk do
 				local n = p.cf.UpVector
@@ -66,7 +84,7 @@ local function path(label, x, first, last)
 				worst = math.max(worst, math.abs(y - prev))
 			end
 			prev = y
-			for _, p in walls do
+			for _, p in localWalls do
 				if (p.cf.Position - pos).Magnitude > p.size.Magnitude / 2 + 15 then
 					continue
 				end
@@ -77,6 +95,9 @@ local function path(label, x, first, last)
 						and math.abs(d.Z) < p.size.Z / 2
 						and math.abs(d.Y) < p.size.Y / 2
 					then
+						if not blocked[p.name] then
+							print(label, p.name, z, offset)
+						end
 						blocked[p.name] = true
 					end
 				end
@@ -91,3 +112,4 @@ path("Dock 01", 53, -37, 14)
 local dock = spur.points[#spur.points]
 assert(dock[1] >= site.x + 185 and dock[2] == site.z + 472, "spur no longer aligned with outlet")
 path("Outlet", 185, 352, dock[2] - site.z - 10)
+path("Back Order", -26, 53, 135, true)

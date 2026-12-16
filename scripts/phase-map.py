@@ -41,6 +41,7 @@ def label(x,z,name,offset):
 for site,name,off in zip(data["slots"],["Boneyard","San Saba","Wattz","Webb","Perdido","Fort Phantom","Sinkhole","I-20 Loop","Rust Maw"],[(12,-48),(10,-36),(-47,-51),(12,12),(18,8),(14,-40),(20,14),(-74,26),(-70,-43)]):
     label(site["x"],site["z"],name,off)
 label(3392,294,"Mile 47",(22,-60))
+label(2848,-3240,"Starlite Drive-In",(22,-24))
 label(448,-4440,"Dry Jack",(19,-48))
 label(1088,64,"Last Pull",(-67,45))
 label(1084,3904,"Split Crown",(18,6))

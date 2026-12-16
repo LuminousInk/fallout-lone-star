@@ -34,9 +34,9 @@ Work down the list without waiting for routine input. Start by checking Git, cur
 - [x] Replace prompt-only defense with Echo Pulse and runner contact. Add five shared field jobs with duplicate payout protection.
 - [x] Schedule district tile batches around the crew. Verify all county routes, empty vehicle recovery and in-place camp restore.
 - [x] Limit live guide skins and retain the authored sky. Keep guide proxy fallbacks.
-- [ ] T1 Exercise the actual pulse activation callback with mock characters and blocked sightlines. Test death, respawn and the two-player siege harness without launching Studio.
-- [ ] T2 Simulate guide eviction, fallback, retry and streaming loss. Check map guidance with an unstreamed second objective.
-- [ ] T3 Survey the Phantom junction at (2790,-3240). It connects two road segments in the updated layout. Add a recognizable wayfinding landmark at the bend without changing road height.
+- [x] T1 Exercise the actual pulse activation callback with mock characters and blocked sightlines. Simulate death, respawn and the two-player interception scenario. The Studio harness itself remains pending.
+- [x] T2 Simulate guide eviction, fallback, retry and streaming loss. Check map guidance with an unstreamed second objective.
+- [x] T3 Survey the Phantom junction at (2790,-3240). It connects two road segments in the updated layout. Add a recognizable wayfinding landmark at the bend without changing road height.
 - [ ] Live QA later. Measure four separated clients, terrain seams, Atmosphere, guide memory and wave UI in isolated copies after headless restrictions change.
 
 ## District and gameplay passes
@@ -48,8 +48,9 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] D2a Fit both Mission drawbridges to the banks and check the west entrance.
 - [x] D2b Trace the path from both crossings around the courtyard font to the chapter house, including separate district blocks. Correct obstructions or poor wayfinding.
 - [x] D3a Open the Wattz receiving wall and fit the service ramp to the dock approach.
-- [ ] D3b Check the Wattz field job and loading approach against the complete DistrictKit, then review ruined factory wayfinding.
-- [ ] D4 Webb runway and bomber wrecks
+- [x] D3b Check the Wattz field job and loading approach against the complete DistrictKit, then review ruined factory wayfinding.
+- [ ] D4a Trace Ground Crew between the hangar log and the bomber recorder using streamed Webb geometry. Check access and add clues.
+- [ ] D4b Check wreck supports, wing silhouettes and ground clearance alongside the runway. Keep the entire strip open.
 - [ ] D5 Perdido pipe network and inner sanctuary
 - [ ] D6 Fort Phantom silhouette and entry
 - [ ] D7 Sinkhole ravine and crossings
