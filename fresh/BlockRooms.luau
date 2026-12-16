@@ -108,17 +108,14 @@ local rooms = {}
 rooms.stock = { Radio = true, Terminal = true, Cot = true, Footlocker = true, Nightstand = true }
 local function desk(layout, x, z, yaw, gear, scale)
 	local tableHeight = 2.2 * scale
-	table.insert(
-		layout,
-		{
-			gear,
-			x,
-			z,
-			yaw + (if gear == "Terminal" then 45 else 0),
-			if gear == "Terminal" then 0.85 * scale else 0.48 * scale,
-			tableHeight,
-		}
-	)
+	table.insert(layout, {
+		gear,
+		x,
+		z,
+		yaw + (if gear == "Terminal" then 45 else 0),
+		if gear == "Terminal" then 0.85 * scale else 0.48 * scale,
+		tableHeight,
+	})
 end
 desk(shops[1], -6, 7, 0, "Terminal", 1)
 desk(shops[1], 14, 4, 14, "Radio", 1)
@@ -157,11 +154,25 @@ local function device(prop)
 		screen.CanQuery = false
 		screen.CastShadow = false
 		screen.Material = Enum.Material.Neon
-		screen.Color = Color3.fromRGB(103, 190, 125)
+
 		local s = prop:GetScale()
 		screen.Size = Vector3.new(1.65, 0.96, 0.04) * s
 		screen.CFrame = CFrame.new(0, 1.32 * s, 0) * CFrame.Angles(0, -math.pi / 4, 0) * CFrame.new(0, 0, -0.05 * s)
 		screen.Parent = prop
+		screen.Color = Color3.fromRGB(15, 35, 26)
+		local panel = Instance.new("SurfaceGui")
+		panel.Face = Enum.NormalId.Front
+		panel.CanvasSize = Vector2.new(264, 152)
+		panel.LightInfluence = 0
+		panel.Parent = screen
+		local lines = Instance.new("TextLabel")
+		lines.Size = UDim2.fromScale(1, 1)
+		lines.BackgroundTransparency = 1
+		lines.Font = Enum.Font.RobotoMono
+		lines.TextSize = 26
+		lines.TextColor3 = Color3.fromRGB(152, 245, 180)
+		lines.Text = "FREIGHT   /   06\n\nREADY   _"
+		lines.Parent = panel
 	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "CountyScan"

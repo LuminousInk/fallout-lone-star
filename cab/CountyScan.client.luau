@@ -4,22 +4,33 @@ local prompts = game:GetService("ProximityPromptService")
 local gui = player:WaitForChild("PlayerGui")
 local active = {}
 local generation = 0
+local projection
+local display
+local idle = "FREIGHT   /   06\n\nREADY   _"
 local function clear()
 	generation += 1
+	if projection then
+		projection:Disconnect()
+		projection = nil
+	end
+	if display and display.Parent then
+		display.Text = idle
+	end
+	display = nil
 	for _, pin in active do
 		pin:Destroy()
 	end
 	table.clear(active)
 end
-local function pin(part, caption)
-	local marker = Instance.new("BillboardGui")
+local function pin(caption)
+	local marker = Instance.new("ScreenGui")
 	marker.Name = "Freight signal"
-	marker.Adornee = part
-	marker.AlwaysOnTop = true
-	marker.Size = UDim2.fromOffset(154, 25)
-	marker.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
+	marker.IgnoreGuiInset = true
+	marker.ResetOnSpawn = false
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Size = UDim2.fromOffset(136, 24)
+	label.Position = UDim2.fromScale(0.5, 0.72)
 	label.BackgroundColor3 = Color3.fromRGB(34, 29, 23)
 	label.BackgroundTransparency = 0.15
 	label.TextColor3 = Color3.fromRGB(255, 209, 122)
@@ -66,7 +77,7 @@ local function scan(prompt, who)
 			end
 		end
 		if not close then
-			target.label = pin(target.part, "SALVAGE")
+			target.label = pin("SALVAGE")
 			table.insert(targets, target)
 			if #targets == 3 then
 				break
@@ -74,7 +85,37 @@ local function scan(prompt, who)
 		end
 	end
 	if #targets == 0 then
-		pin(prompt.Parent, "NO SIGNALS")
+		pin("NO SIGNALS")
+	end
+	local panel = prompt.Parent.Parent:FindFirstChild("Phosphor")
+	display = panel and panel:FindFirstChildWhichIsA("TextLabel", true)
+	if display then
+		local lines = { "FREIGHT   /   06" }
+		for i, v in targets do
+			table.insert(lines, string.format("%02d   %3d STUDS", i, math.round(v.d)))
+		end
+		if #targets == 0 then
+			table.insert(lines, "NO SIGNALS")
+		end
+		display.Text = table.concat(lines, "\n")
+	end
+	if #targets > 0 then
+		projection = game:GetService("RunService").RenderStepped:Connect(function()
+			local camera = workspace.CurrentCamera
+			if not camera then
+				return
+			end
+			for i, t in targets do
+				local point, onScreen = camera:WorldToViewportPoint(t.part.Position + Vector3.new(0, 3.2, 0))
+				local w, h = camera.ViewportSize.X, camera.ViewportSize.Y
+				if onScreen and point.X > 74 and point.X < w - 74 and point.Y > 90 and point.Y < h - 35 then
+					t.label.Position = UDim2.fromOffset(point.X, point.Y)
+				else
+					local localPos = camera.CFrame:PointToObjectSpace(t.part.Position)
+					t.label.Position = UDim2.fromOffset(if localPos.X < 0 then 77 else w - 77, h * 0.42 + i * 28)
+				end
+			end
+		end)
 	end
 	local expires = os.clock() + (if #targets > 0 then 45 else 3)
 	while generation == token and os.clock() < expires do

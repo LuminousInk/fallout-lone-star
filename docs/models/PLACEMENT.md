@@ -63,3 +63,9 @@ Run `lune run scripts/block-stock` with the original Studio exports in the priva
 | [506878544](jpg/506878544.jpg) | Corrugated lean-to |
 
 The survey leaves the heightfield unchanged. Floors use nine terrain samples to check support. The building is omitted if the floor crosses water or the height range exceeds 3.6 studs.
+
+## Interior equipment
+
+Run `lune run scripts/room-stock` with the private Creator Store exports to generate `kit/RoomStock.rbxm`. The game uses native parts and wedges from [radio](jpg/1076634711.jpg), [terminal](jpg/77664610.jpg), [cot](jpg/77665477.jpg), [nightstand](jpg/77665578.jpg) and [footlocker](jpg/77664502.jpg). The local importer strips third-party scripts and decals.
+
+Use F at a radio or terminal to mark up to three available outdoor freight caches within 650 studs for 45 seconds. Markers are local to the player. The server checks reach and visibility for indoor salvage from the avatar's head.
