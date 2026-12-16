@@ -96,18 +96,34 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			key.PromptButtonHoldBegan:Connect(function(player)
 				holds[player] = if eligible(player) then { char = player.Character, start = os.clock() } else nil
 			end)
-			local function finish(player, minimum)
+			local function finish(player, triggered)
 				local hold = holds[player]
-				holds[player] = nil
-				if hold and hold.char == player.Character and os.clock() - hold.start >= minimum and eligible(player) then
-					callback(player, key)
+				if not hold then
+					return
 				end
+				local now = os.clock()
+				local elapsed = now - hold.start
+				holds[player] = nil
+				if hold.char ~= player.Character or not eligible(player) or elapsed < heldSeconds - 0.15 then
+					return
+				end
+				-- Studio can deliver HoldEnded just before Triggered in the
+				-- same frame. Only a matching trigger may use the tolerance.
+				if hold.released and (not triggered or now - hold.released > 0.15) then
+					return
+				end
+				if not triggered and elapsed < heldSeconds then
+					hold.released = now
+					holds[player] = hold
+					return
+				end
+				callback(player, key)
 			end
 			key.PromptButtonHoldEnded:Connect(function(player)
-				finish(player, heldSeconds)
+				finish(player, false)
 			end)
 			key.Triggered:Connect(function(player)
-				finish(player, heldSeconds - 0.15)
+				finish(player, true)
 			end)
 		else
 			key.Triggered:Connect(function(player)
@@ -404,9 +420,11 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 					enemies[bot] = nil
 					bot:Destroy()
 					local hit = Round.damage(state, p.role, p.lane.name)
+					local protected = 0
 					if commerce then
-						hit = commerce.breach(hit, p.lane.name)
+						hit, protected = commerce.breach(hit, p.lane.name)
 					end
+					root:SetAttribute("LastReserveSave", protected)
 					root:SetAttribute("LastBreach", p.lane.name)
 					root:SetAttribute("LastBreachDamage", hit)
 					damage += hit

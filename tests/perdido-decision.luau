@@ -29,7 +29,8 @@ t.caps = 47
 assert(not E.work(t, s, "reactor") and t.reactor == 0, "reactor still needs caps")
 t.caps = 48
 assert(E.work(t, s, "reactor") and t.caps == 0 and E.damage(t, 12) == hit - 4, "reactor synergy")
-assert(E.damage(t, 1) == 1, "minimum loss")
+assert(select(2, E.damage(t, 12)) == 2, "paid reactor credit")
+assert(E.damage(t, 1) == 1 and select(2, E.damage(t, 1)) == 0, "minimum loss")
 codec.restore(s, assert(codec.load(base)))
 t.workers, t.drivers, t.militia = 3, 0, 0
 s.scrap = 6

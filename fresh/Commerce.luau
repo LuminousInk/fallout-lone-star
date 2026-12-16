@@ -986,7 +986,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 	function api.breach(raw, side)
-		local hit = E.damage(town, raw)
+		local hit, protected = E.damage(town, raw)
 		record(side, "Damage", hit)
 		-- Round.resolve resets hull and wave immediately on a lethal breach.
 		-- Record that moment for returning crew, without putting cues in saves.
@@ -1010,7 +1010,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		if state.remaining > 1 and after > 0 and after <= 50 and patchHull == 0 and E.patchCrew(town, state) > 0 then
 			patchUntil = patchUntil or waveTime + 5
 		end
-		return hit
+		return hit, protected
 	end
 	function api.boost()
 		if town.pulse == 0 or town.ammo == 0 then

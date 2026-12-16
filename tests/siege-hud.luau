@@ -172,11 +172,13 @@ gui.Checkpoints.Enabled = false
 camp.Horn = "Tank Rats"
 step(0.25)
 assert(bar.Text:find("TANK RATS"), "boss horn")
+camp.LastReserveSave = 2
 camp.WaveDamage = 54
 camp.LastBreach, camp.LastBreachDamage = "South", 54
 camp.hull = 46
 ledger.patchSeconds, ledger.patchReady = 5, 4
 step(0.25)
+assert(bar.Text:find("No. 6 saved 2", 1, true), "missing reserve credit")
 assert(bar.Text:find("SOUTH BREACH") and bar.Text:find("Patch +4 in 5s", 1, true), "breach and patch")
 ledger.patchSeconds, ledger.patchReady = 4, 2
 step(0.25)
@@ -189,6 +191,7 @@ step(0.25)
 assert(not bar.Text:find("Patch"), "stale patch")
 camp.WaveDamage, camp.LastBreach, camp.LastBreachDamage = 93, "East", 15
 step(0.25)
+assert(not bar.Text:find("No. 6 saved", 1, true), "merged hits misattributed")
 assert(bar.Text:find("^BREACH") and bar.Text:find("-39 hull", 1, true), "multiple breaches blamed on East")
 camp.remaining = 0
 camp.hull = 7

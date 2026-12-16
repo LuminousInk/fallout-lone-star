@@ -1287,7 +1287,9 @@ return function(pacts)
 	function E.damage(t, amount)
 		local e = pacts.effects(t.allies)
 		local reserve = if t.perdidoPlan == 2 then 1 + t.reactor else 0
-		return math.max(1, math.ceil((amount - 2 * t.reactor - t.militia) / e.defense) - reserve)
+		local exposed = math.max(1, math.ceil((amount - 2 * t.reactor - t.militia) / e.defense))
+		local protected = math.min(reserve, exposed - 1)
+		return exposed - protected, protected
 	end
 	-- The siege controller owns the once-per-wave limit. Recheck staffing
 	-- at completion so injured residents no longer count toward repairs.

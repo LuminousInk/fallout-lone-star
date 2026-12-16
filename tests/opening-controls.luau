@@ -383,7 +383,14 @@ local function campaign()
 		use(member, ride)
 		assert(member.Character.Position == env.at(env.oil, 0, 12) + V(0, 4, 0), "wrong refinery landing")
 	end
-	use(host, pickup)
+	host.Character.Position = pickup.Parent.Position
+	pickup.PromptButtonHoldBegan.fire(host)
+	seconds += pickup.HoldDuration - 0.002
+	pickup.PromptButtonHoldEnded.fire(host)
+	assert(pickup.Enabled, "early release granted the part")
+	seconds += 0.01
+	pickup.Triggered.fire(host)
+	assert(panel.Enabled, "lost same-frame trigger after release")
 	use(partner, pickup)
 	assert(not pickup.Enabled and panel.Enabled and env.survey.GovernorStage == "deliver", "crew relay")
 	leave(host)
@@ -404,6 +411,12 @@ local function campaign()
 	use(partner, panel)
 	assert(panel.Enabled and root.scrap == 7, "removed character powered the depot")
 	partner.Character.Parent = originalParent
+	panel.PromptButtonHoldBegan.fire(partner)
+	seconds += 1.21
+	panel.PromptButtonHoldEnded.fire(partner)
+	seconds += 0.25
+	panel.Triggered.fire(partner)
+	assert(panel.Enabled and root.scrap == 7, "stale trigger consumed an earlier release")
 	panel.PromptButtonHoldBegan.fire(partner)
 	seconds += 0.45
 	panel.PromptButtonHoldEnded.fire(partner)

@@ -186,7 +186,9 @@ local function refresh()
 		local side = camp:GetAttribute("LastBreach")
 		local single = damage == camp:GetAttribute("LastBreachDamage")
 		local prefix = if single and table.find(sides, side) then string.upper(side) .. " " else ""
-		flash(string.format("%sBREACH / -%d hull / Camp %d%%", prefix, damage, hull), alarm, 1.6)
+		local reserve = if single then camp:GetAttribute("LastReserveSave") or 0 else 0
+		local result = if reserve > 0 then string.format("No. 6 saved %d", reserve) else string.format("Camp %d%%", hull)
+		flash(string.format("%sBREACH / -%d hull / %s", prefix, damage, result), alarm, 1.6)
 		breachText = banner.Text
 	end
 	previous, lost, wave, horn = remaining, total, current, call

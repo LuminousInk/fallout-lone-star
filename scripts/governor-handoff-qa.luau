@@ -118,13 +118,21 @@ local function use(list, key)
 	local title = key.ObjectText
 	for _, p in list do channel:FireClient(p, "prepare", title) end
 	waitFor(22, function() return both(list, "shown", title) end, "visible prompt / " .. title)
-	local held = {}
+	local held, log = {}, {}
+	local function event(p, kind)
+		table.insert(log, string.format("%s:%s@%.2f d%.1f",p.Name,kind,os.clock(),(p.Character:GetPivot().Position-key.Parent.Position).Magnitude))
+	end
+	table.insert(listeners,key.PromptButtonHoldEnded:Connect(function(p) event(p,"end") end))
+	table.insert(listeners,key.Triggered:Connect(function(p) event(p,"trigger") end))
 	table.insert(listeners, key.PromptButtonHoldBegan:Connect(function(p)
+		event(p,"begin")
 		if key.Enabled then held[p] = true end
 	end))
 	local start = workspace:GetServerTimeNow() + 1
 	for _, p in list do channel:FireClient(p, "hold", start) end
-	waitFor(7, function() return not key.Enabled and both(list, "released", title) end, "hold / " .. title)
+	waitFor(10, function() return both(list, "released", title) end, "release / " .. title)
+	task.wait(.45)
+	assert(not key.Enabled, title .. " still enabled / "..table.concat(log," / "))
 	for _, p in list do assert(held[p], p.Name .. " missed live hold / " .. title) end
 end
 local ok, result = pcall(function()
