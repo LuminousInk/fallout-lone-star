@@ -1,5 +1,5 @@
 """Run with Blender --background --factory-startup --disable-autoexec --python scripts/bake-workers.py.
-Append -- --rat for the Quaternius cache rat instead of the two workers. All source GLBs stay unchanged.
+Append -- --drone for the Wattz factory drone, or -- --rat for the Quaternius cache rat instead of the two workers. All source GLBs stay unchanged.
 """
 import base64
 import math
@@ -76,12 +76,28 @@ def bake(sex, target):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rat = sex == 'Rat'
     source = ROOT / 'build/creature-scout/Rat.glb' if rat else SOURCE / f'Worker_{sex}.glb'
-    bpy.ops.import_scene.gltf(filepath=str(source), disable_bone_shape=rat)
+    drone = sex == 'Drone'
+    if drone:
+        source = ROOT / 'build/field-cast/cyberpunk_pack-Enemy_Flying.glb'
+    bpy.ops.import_scene.gltf(filepath=str(source), disable_bone_shape=rat or drone)
     scene = bpy.context.scene
-    body = bpy.data.objects['Rat' if rat else 'Body']
+    if drone:
+        meshes = [o for o in scene.objects if o.type == 'MESH']
+        assert len(meshes) == 2 and meshes[0].find_armature() == meshes[1].find_armature()
+        bpy.ops.object.select_all(action='DESELECT')
+        for obj in meshes:
+            obj.select_set(True)
+        body = bpy.context.view_layer.objects.active = meshes[0]
+        bpy.ops.object.join()
+    else:
+        body = bpy.data.objects['Rat' if rat else 'Body']
     rig = body.find_armature()
     assert rig and body.matrix_world.determinant() > 0
     simplify(body, target)
+    if drone:
+        bpy.ops.object.material_slot_remove_unused()
+        print('Drone materials', [m.name for m in body.data.materials])
+        assert 'Material' in [m.name for m in body.data.materials], 'lost red eye'
     palette = [bytes(color(v) for v in mat.diffuse_color[:3]) for mat in body.data.materials]
     indices, faces = {}, []
     for triangle in body.data.polygons:
@@ -98,9 +114,12 @@ def bake(sex, target):
     fps = scene.render.fps / scene.render.fps_base
     poses, periods = [], []
     height = None
-    if rat:
+    if rat or drone:
         rig.animation_data.use_nla = False
-    for clip in (['RatArmature|Rat_'+c for c in ('Idle','Walk','Run')] if rat else CLIPS):
+    clips = ['RatArmature|Rat_'+c for c in ('Idle','Walk','Run')] if rat else CLIPS
+    if drone:
+        clips = ['CharacterArmature|' + c for c in ('Idle', 'Walk', 'Run')]
+    for clip in clips:
         action = bpy.data.actions[clip]
         rig.animation_data.action = action
         rig.animation_data.action_slot = action.slots[0]
@@ -123,6 +142,9 @@ def bake(sex, target):
             scale = 10000 / height
             coords = [(round((p.x - root.x) * scale), round((p.z - floor) * scale),
                        round((root.y - p.y) * scale)) for p in points]
+            if drone and sample == 0:
+                eye = skeleton.matrix_world @ skeleton.pose.bones['Eye'].head
+                assert eye.y < root.y
             if rat and sample == 0:
                 head, tail = [skeleton.matrix_world @ skeleton.pose.bones[b].head for b in ('Head', 'Tail1')]
                 assert head.y < tail.y
@@ -136,7 +158,7 @@ def bake(sex, target):
             poses.append(coords)
         print('WORKER', clip, period, 'root drift', round((roots[-1]-roots[0]).length, 4))
     frames = stabilize(poses, faces, indices)
-    feet = frames[0] if rat else frames[0,frames[0,:,1] < 300]
+    feet = frames[0] if rat or drone else frames[0,frames[0,:,1] < 300]
     center = (feet.min(axis=0) + feet.max(axis=0)) // 2
     center[1] = 0
     frames -= center
@@ -148,7 +170,14 @@ def bake(sex, target):
 
 
 if __name__ == '__main__':
-    if '--rat' in sys.argv:
+    if '--drone' in sys.argv:
+        blob = bake('Drone', 1200)
+        print('Drone bytes', len(blob))
+        assert len(blob) < 190000
+        (ROOT / 'cab/FactoryDroneData.luau').write_bytes(
+            b'-- Quaternius CC0 Cyberpunk Game Kit. scripts/bake-workers.py -- --drone\nreturn "' +
+            base64.b64encode(blob) + b'"\n')
+    elif '--rat' in sys.argv:
         blob = bake('Rat', 960)
         assert len(blob) < 150000
         (ROOT / 'cab/CacheRatData.luau').write_bytes(

@@ -162,6 +162,12 @@ return function(root, g, sites, layout, register)
 				actor:SetAttribute("WalkStart", now)
 			end
 		end
+		if name == "Sentry" then
+			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			model:SetAttribute("PostBasis", basis)
+			model:SetAttribute("WorkerSkin", "FactoryDroneData")
+			model:AddTag("FactoryDrone")
+		end
 		if watchIndex then
 			-- Publish watch identity before the atomic crew model enters the world.
 			model:SetAttribute("WatchFaction", watchIndex)
@@ -309,6 +315,13 @@ return function(root, g, sites, layout, register)
 		local robotCount = town.robots or Pacts.effects(town.allies).robots
 		for i, post in robots do
 			set(post, i <= robotCount and "Sentry" or nil, "Sentry", 1, "upright")
+			if active[post] then
+				local drone = active[post].Sentry
+				local mode = if not working then 1 elseif stage == "Packing" then 3 else 2
+				if drone:GetAttribute("ShiftMode") ~= mode then
+					drone:SetAttribute("ShiftMode", mode)
+				end
+			end
 		end
 		set(turretPost, town.turret == 1 and "Gate sentry" or nil, "Sentry", 0.93, "upright", nil, "Gate sentry")
 		set(reliefPost, relief and "Relief" or nil, "Sentry", 0.93, "upright", nil, "Contract watch")

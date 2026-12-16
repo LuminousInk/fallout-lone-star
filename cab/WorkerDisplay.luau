@@ -23,7 +23,13 @@ function display.release(r)
 	end
 end
 
-local function place(r, record)
+local function place(r, record, clock)
+	if r.drone then
+		local t = (clock or 0) + r.seed
+		local lift = 2.6 + math.sin(t * 2.4) * 0.15
+		record.part:PivotTo(r.home * CFrame.new(0, lift, 0) * CFrame.Angles(0, math.sin(t) * 0.3, 0))
+		return
+	end
 	record.part:PivotTo(r.root.CFrame * r.rest:Inverse())
 end
 
@@ -33,7 +39,7 @@ local function load(r, record, name)
 		if r.display ~= record then
 			return
 		end
-		record.mesh = build(data)
+		record.mesh = build(data, if r.drone then 1.8 else nil)
 		if r.display ~= record then
 			return
 		end
@@ -70,7 +76,7 @@ function display.update(r, distance, clock)
 	if not record then
 		if distance <= 90 and os.clock() >= retryAt then
 			local name = r.model:GetAttribute("WorkerSkin")
-			if name == "WorkerMale" or name == "WorkerFemale" then
+			if name == "WorkerMale" or name == "WorkerFemale" or (r.drone and name == "FactoryDroneData") then
 				record = { hidden = {}, loading = true }
 				r.display = record
 				task.spawn(load, r, record, name)
@@ -82,6 +88,10 @@ function display.update(r, distance, clock)
 		return
 	end
 	local clip = if r.points then 2 elseif r.model:GetAttribute("Working") then 3 else 1
+	if r.drone then
+		clip = r.model:GetAttribute("ShiftMode") or 1
+		place(r, record, clock)
+	end
 	if record.clip ~= clip then
 		record.clip, record.start = clip, clock
 	end
@@ -90,7 +100,7 @@ function display.update(r, distance, clock)
 		record.walking = r.points ~= nil
 	end
 	local elapsed = clock - record.start
-	if clip == 3 then
+	if clip == 3 and not r.drone then
 		-- Pause between loads, staggering the press crew.
 		elapsed = (elapsed + math.abs(r.seed) % 3) % 4
 		if elapsed >= 1.25 then

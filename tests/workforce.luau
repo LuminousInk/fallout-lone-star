@@ -333,6 +333,18 @@ local function count(name)
 end
 assert(count("Militia") == 4 and count("Driver") == 4 and count("Workshop") == 4, "worker role count")
 assert(count("Cabin") == 3 and count("Water") == 3 and count("Sentry") == 2, "expanded housing, water or sentry count")
+local priorShift = town.shift
+town.shift = 15
+local drone = camp.Sentry.Sentry
+assert(drone:HasTag("FactoryDrone") and drone:GetAttribute("PostBasis"), "unplaced drone")
+update(town, false, "Sorting")
+assert(drone:GetAttribute("ShiftMode") == 2, "no sorting motion")
+update(town, false, "Packing")
+assert(drone:GetAttribute("ShiftMode") == 3, "no packing motion")
+update(town, false, "Packing", "Need hands")
+assert(drone:GetAttribute("ShiftMode") == 1, "paused drone still working")
+town.shift = priorShift
+update(town)
 local original = enterprise.layout(town)
 local previous
 for i = 11, 13 do

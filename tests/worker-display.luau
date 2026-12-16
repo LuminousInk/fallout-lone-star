@@ -5,8 +5,8 @@ local F = rb.CFrame
 local clip, at, freed, removed = nil, nil, 0, 0
 local deferred, fail, builds = false, false, 0
 local thread
-local function build(data)
-	assert(data == "male" or data == "female", "unrecognized model")
+local function build(data, height)
+	assert(data == "male" or data == "female" or (data == "drone" and height == 1.8), "unrecognized model")
 	builds += 1
 	if deferred then
 		coroutine.yield()
@@ -32,7 +32,8 @@ local function build(data)
 	}
 end
 local env = {
-	script = { Parent = { WorkerMesh = build, WorkerMale = "male", WorkerFemale = "female" } },
+	CFrame = F,
+	script = { Parent = { WorkerMesh = build, WorkerMale = "male", WorkerFemale = "female", FactoryDroneData = "drone" } },
 	require = function(mod)
 		return mod
 	end,
@@ -98,10 +99,21 @@ display.release(r)
 assert(coroutine.resume(thread), "late import")
 assert(freed == 2 and removed == 1 and not r.workerVisible, "streamed-out import")
 deferred = false
+r.drone, r.home, r.root = true, home, nil
+attrs.WorkerSkin, attrs.ShiftMode = "FactoryDroneData", 1
 tick(8)
+tick(8.1)
+assert(clip == 1 and at.Y > home.Y + 2 and at.Y < home.Y + 3, "hover height")
+attrs.ShiftMode = 2
+tick(8.2)
+assert(clip == 2, "sort")
+attrs.ShiftMode = 3
+tick(8.3)
+tick(10.3)
+assert(clip == 3, "packing interrupted by human pickup pause")
 fail = true
-tick(9)
-tick(10)
+tick(11)
+tick(12)
 assert(
 	not r.workerVisible and freed == 3 and removed == 2 and builds == 3 and limb.LocalTransparencyModifier == 0.32,
 	"device fallback"

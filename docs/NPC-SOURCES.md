@@ -56,3 +56,9 @@ Run `py scripts/fetch-npcs.py` to restore the 18 original GLBs into `build/field
 - [Modular men](https://quaternius.com/packs/ultimatemodularcharacters.html) and [women](https://quaternius.com/packs/ultimatemodularwomen.html) include ten rigged bodies. Try Farmer for the grower and Punk for Comanche mechanics after retargeting. No embedded actions.
 - [Cyberpunk](https://quaternius.com/packs/cyberpunkgamekit.html) includes a character and three drones. [Mechs](https://quaternius.com/packs/animatedmech.html) includes four industrial walkers. Try George for the refinery and the flying drone for Wattz.
 - Blender 5.3 imported all 18. Idle travel measures maximum vertex displacement in source units between frames 1 and 12. Only idle was sampled. Check clearance, hand orientation, feet and materials before Studio use.
+
+### Field cast motion
+
+Use Blender 5.3 in background mode with factory settings and auto-execution disabled. Run `scripts/retarget-farmer.py` with the original Worker_Male donor in `build/npc-scout-1216` and the modular farmer in `build/field-cast`. The script exports and reimports `build/farmer-motion/Farmer.glb` for offline checks.
+
+Run `scripts/bake-workers.py -- --drone` through Blender to regenerate FactoryDroneData from Enemy_Flying. The client plays Idle when the line stops, Walk during sorting and processing, and Run while packing. Only synthetic workforce posts are eligible. The old sentry remains if the device cannot build the mesh.

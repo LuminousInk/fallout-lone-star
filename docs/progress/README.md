@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:37 AM Pacific - Farmer motion
+
+Blender renders of the imported farmer after transferring two worker animations. The exported GLB passed floor contact checks across 101 idle frames and 31 walk frames. Roblox playback remains open.
+
+![Idle](20261216-0237-farmer-idle.png) ![Walk](20261216-0237-farmer-walk.png)
+
 ## December 16, 2026 - 2:34 AM Pacific - Field cast
 
 Blender preview of [18 downloaded models](../NPC-SOURCES.md#field-cast). The first ten need motion retargeting. The last eight have moving idle poses. None of this batch is in the live place.

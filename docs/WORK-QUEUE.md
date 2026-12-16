@@ -67,6 +67,7 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Four physical counters](../tests/market-stalls.luau) sell ammunition or medkits. Trade shows price, stock, upgrade shortfalls and Shop GPS. A delivery replenishes one unit at its destination and one medkit at Strawn. Winning a siege fills camp medicine and support. [Stock and spending tests](../tests/supply-stock.luau) cover manual and crewed sales, cancellations, concurrent last-box requests in [commerce-host](../tests/commerce-host.luau), and STR5 restore. Prior checkpoint formats remain readable. Check actual counter clearance and prompt visibility in Studio.
 - [ ] 21 Integration · Compare three solo starts with different job orders. Tune first income, travel gaps, loss recovery and the second night's pressure from those runs.
   - [x] Simulate three starts. Water pays 6 Caps after 104 production ticks. Gate and factory pay 9 after 116. Travel and menus excluded.
+  - [x] Offer the first trade on the day-one map without overriding siege alerts or active jobs.
   - [x] Track the Last Exit taxi and relay in sequence and resolve the Wattz turn loop. All four buyer routes complete in tests/first-travel. Ideal driving times range from 60 to 165 seconds. Physical clearance still needs playtesting.
   - [x] [Three solo openings](../tests/solo-orders.luau) at two breaches per night. A second gate saved 12 hull by night two. Extra workshop labor saved 12 ticks on shipment two. Water paid 6 Caps after 104 ticks versus 9 after 116 for goods. Preserve these opening tradeoffs until a timed playthrough covers travel and loss recovery.
 
@@ -122,7 +123,9 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
   - [x] Download [18 field NPCs](NPC-SOURCES.md#field-cast) and check all 18 rigs and eight embedded idles in Blender.
-  - [ ] Retarget modular humans and check the refinery walker and Wattz drone in isolated Studio.
+  - [x] Retarget the farmer's idle and walk in Blender. [Pose previews](progress/README.md).
+  - [x] Attach the downloaded flying drone to pact factory posts with idle, production and packing motion. Keep existing sentries on mesh failure.
+  - [ ] Review drone clearance and shift changes in Studio. Check the farmer's stride before assigning a post. Retarget remaining human roles and inspect the refinery walker.
   - [x] Pull [30 more premade NPCs](NPC-SOURCES.md#additional-premade-cast) and check them offline in Blender.
   - [x] Route all five wilderness pins to the crate when assembled and show shared Ready or Empty status. A [premade rat](NPC-SOURCES.md#cache-wildlife) forages at stocked crates and flees on approach or collection. Headless checks cover path choice, restocking and stream cleanup.
   - [x] Add four [textured freight merchants](NPC-SOURCES.md#freight-merchants) with supported posts and reactions to sales and restocking. Headless coverage includes all four footprints, streaming and mesh allocation failure.
