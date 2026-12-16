@@ -13,8 +13,10 @@ This is the single ordered work queue. Start with the lowest open number in each
 - [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Keep a code before closing the server.
 - [x] Add optional online backup to the host mailbox. [Storage tests](../tests/camp-archive.luau) simulate competing writes, wrong owners and lost acknowledgments. [Host tests](../tests/archive-host.luau) cover slow reads, takeover, private selection and local fallback. [Picker tests](../tests/checkpoint-picker.luau) cover replacement confirmation and alternate saves.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [50/50 passed at 04:42 Pacific](candidate-20261216-044258.txt) on `eb75535`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [51/51 passed at 04:47 Pacific](candidate-20261216-044741.txt) on `f9558c3`. Rerun after gameplay changes.
 - [x] [Studio yard pass](progress/README.md) on `eb75535`. Correct buried rail spans, align the turntable and inspect No. 6. Retest return clearance using the voxel surface measured in Studio.
+- [x] [Starter buggy](progress/README.md) in Studio after building the southwest fence. Verified driver entry, forward travel and reverse. Driver and passenger prompts have separate keys.
+- [ ] Drive the gap in the south container stacks. Inspect front tire contact across rails, verify passenger input and test the full road to Last Exit.
 - [ ] In isolated Studio play, complete #12 and #34. Check mobile and controller prompts, movement, blocked sightlines, NPC animation, loading stalls and frame time. Record gameplay stills.
 - [ ] Resolve observed blockers and retest before calling the build playable. Keep the live place unchanged during QA.
 
