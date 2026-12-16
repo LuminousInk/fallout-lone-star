@@ -224,6 +224,17 @@ do
 	print("PASS grounded garage mechanic, lift access and kit changes")
 end
 local press, worker = camp.Press, camp.Workshop
+local workshopLooks = {}
+for _, slot in camp:GetChildren() do
+	if slot.Name == "Workshop" then
+		local name = slot.Scrapper:GetAttribute("WorkerSkin")
+		assert(not workshopLooks[name], "duplicate workshop skin")
+		workshopLooks[name] = true
+	end
+end
+for _, name in { "PorterStock", "PressStock", "BenchStock", "StoresStock" } do
+	assert(workshopLooks[name], "missing " .. name)
+end
 local added, removed, updateFrame = {}, {}, nil
 function added:Connect(fn)
 	self.fire = fn
@@ -296,7 +307,7 @@ env.script.Parent.WorkerDisplay = {
 				assert(r.model == actors[3], "farmer on wrong crew member")
 				viewedDriver = true
 			else
-				assert(skin == "WorkerMale" or skin == "WorkerFemale", "missing premade worker")
+				assert(skin == "PorterStock", "missing lead porter")
 				viewed = true
 			end
 		end

@@ -5,6 +5,7 @@ local Pacts = require(script.Parent.Pacts)
 local rgb = Color3.fromRGB
 -- Scrappers face local +Z. Guards look down the road, drivers toward the buggy.
 local leadDriver = { -32, 109, 75 }
+local workshopSkins = { "PorterStock", "PressStock", "BenchStock", "StoresStock" }
 local roles = {
 	{
 		field = "militia",
@@ -412,7 +413,7 @@ return function(root, g, sites, layout, register)
 				elseif role.field == "workers" and active[post] then
 					local worker = active[post].Scrapper
 					if worker:GetAttribute("WorkerSkin") == nil then
-						worker:SetAttribute("WorkerSkin", if i % 2 == 1 then "WorkerMale" else "WorkerFemale")
+						worker:SetAttribute("WorkerSkin", workshopSkins[i])
 					end
 					if i == 1 then
 						if worker:GetAttribute("LineEpoch") ~= lineEpoch then

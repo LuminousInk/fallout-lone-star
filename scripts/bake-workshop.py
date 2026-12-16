@@ -14,7 +14,13 @@ if vendor:
     stock = stock.parent / 'rocketbox-extra' / vendor
     stock.mkdir(exist_ok=True)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from workshop_atlas import PROFESSIONS, layout
+from workshop_atlas import PROFESSIONS, CREW, layout
+crew = "--crew" in sys.argv
+if crew:
+    assert vendor in CREW
+    stock = stock.with_name(CREW[vendor])
+    stock.mkdir(exist_ok=True)
+
 if vendor in PROFESSIONS:
     source = stock.parents[1] / "rocketbox-professions/Studio" / (vendor + ".glb")
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -49,14 +55,14 @@ if vendor in PROFESSIONS:
     print("Matched 80 joints for", vendor)
 rig.animation_data.use_nla = False
 indices, faces = {}, []
-tiles = layout(m.name for obj in meshes for m in obj.data.materials)
+tiles = layout(m.name for obj in meshes for m in obj.data.materials if not m.name.endswith("_pistol"))
 for i, obj in enumerate(meshes):
     mesh = obj.data
     for tri in mesh.loop_triangles:
         name = mesh.materials[tri.material_index].name
         kind = name.split('_')[-1]
         # Omit the clear face shield. The game mesh treats its glass as opaque.
-        if vendor == "Fire_Male_02" and kind == "opacity":
+        if kind == "pistol" or (vendor == "Fire_Male_02" and kind == "opacity"):
             continue
         x, y, width = tiles[kind]
         face = []
@@ -70,7 +76,8 @@ for i, obj in enumerate(meshes):
         assert len(set(face)) == 3
         faces.append(face)
 
-porter = vendor == "Construction_Male_07"
+porter = vendor == "Construction_Male_07" or crew
+travel = 1.45449 if crew and PROFESSIONS[vendor][0] == "mia_smart" else 1.213
 if porter:
     from porter_pose import pose
 
@@ -92,7 +99,7 @@ def sample(clip, steps, loop, role=None):
         objects = [o.evaluated_get(graph) for o in meshes]
         pts = np.array([objects[i].matrix_world @ objects[i].data.vertices[j].co for i,j,_,_ in indices])
         if porter and clip == "Walk":
-            pts[:,1] -= 1.213 * (1 - frame / steps)
+            pts[:,1] -= travel * (1 - frame / steps)
         frames.append(pts[:,[0,2,1]] * [1,1,-1])
     frames = np.array(frames)
     # Anchor each clip on its first stance, preserving authored weight shifts.
@@ -110,8 +117,12 @@ idle, ms = sample("Idle", 10, True)
 if porter:
     walk, wave_ms = sample("Walk", 10, True)
     sort, _ = sample("Idle", 10, True, "sort")
-    carry, _ = sample("Walk", 10, True, "carry")
-    wave = np.concatenate((walk, sort, carry))
+    if crew:
+        wave = np.concatenate((walk, sort))
+        print("stride", travel * 5.5 / np.ptp(idle[0,:,1]))
+    else:
+        carry, _ = sample("Walk", 10, True, "carry")
+        wave = np.concatenate((walk, sort, carry))
     print("crate center", np.round(np.array([0,1.14,.38])*5.5/np.ptp(idle[0,:,1]), 3))
 else:
     wave, wave_ms = sample("Talk", 12, False) if vendor else sample("Wave", 28, False)

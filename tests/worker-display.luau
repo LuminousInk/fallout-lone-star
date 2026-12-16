@@ -73,15 +73,19 @@ local env = {
 			MedicStock = "medical",
 			CourierStock = "courier",
 			MechanicStock = "mechanic",
-			WorkshopMesh = function(data)
+			WorkshopMesh = function(data, clips)
+				if clips then
+					assert((data == "press" and clips == 3) or (data == "porter" and clips == 4), "wrong crew clips")
+					return build("male")
+				end
 				assert(data == "medical" or data == "courier" or data == "mechanic", "greeting data")
 				local mesh = build(if data == "medical" then "female" else "male")
 				mesh.greetingSeconds = 2.4
 				return mesh
 			end,
 			DriverFarmer = "farmer",
-			WorkerMale = "male",
-			WorkerFemale = "female",
+			PorterStock = "porter",
+			PressStock = "press",
 			FactoryDroneData = "drone",
 		},
 	},
@@ -103,7 +107,7 @@ local limb = {
 	end,
 	LocalTransparencyModifier = 0.32,
 }
-local attrs = { WorkerSkin = "WorkerFemale", Working = false }
+local attrs = { WorkerSkin = "PressStock", Working = false }
 local model = {
 	GetAttribute = function(_, k)
 		return attrs[k]
@@ -143,7 +147,7 @@ tick(5, 105)
 assert(clip == 1 and builds == 1 and math.abs(at.X + 35) < 0.001, "arrival and distance hysteresis")
 tick(6, 123)
 assert(removed == 1 and freed == 1 and limb.LocalTransparencyModifier == 0.32, "range cleanup")
-attrs.WorkerSkin = "WorkerMale"
+attrs.WorkerSkin = "PorterStock"
 deferred = true
 tick(7)
 display.release(r)

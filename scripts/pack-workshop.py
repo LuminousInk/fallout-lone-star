@@ -6,7 +6,7 @@ from pathlib import Path
 import struct
 import sys
 from PIL import Image
-from workshop_atlas import PROFESSIONS, layout
+from workshop_atlas import PROFESSIONS, CREW, layout
 
 root = Path(__file__).resolve().parents[1]
 stock = root / "build/rocketbox1216"
@@ -30,6 +30,7 @@ cloth_tint = {
     "Pilot_Male_01": (.89, .86, .78),
     "Gardener_Male_01": (.96, .84, .68),
     "Construction_Male_07": (.84, .78, .71),
+    "Security_Female_01": (.83, .77, .68),
 }
 roster = list(cloth_tint)
 vendor = sys.argv[-1] if "--vendor" in sys.argv else None
@@ -39,6 +40,11 @@ if vendor:
     notices = stock.parent / "rocketbox-extra/Studio"
     source = notices / (vendor+".glb")
     stock = notices.parent / vendor
+crew = "--crew" in sys.argv
+if crew:
+    assert vendor in CREW
+    stock = stock.with_name(CREW[vendor])
+    stock.mkdir(exist_ok=True)
 medic = vendor == "Medical_Female_02"
 profession = PROFESSIONS[vendor][1] if vendor in PROFESSIONS else None
 if profession:
@@ -47,8 +53,10 @@ data = source.read_bytes()
 size, = struct.unpack_from("<I", data, 12)
 doc = json.loads(data[20:20+size])
 atlas = Image.new("RGBA", (512,512))
-tiles = layout(m["name"] for m in doc["materials"])
+tiles = layout(m["name"] for m in doc["materials"] if not m["name"].endswith("_pistol"))
 for mat in doc["materials"]:
+    if mat["name"].endswith("_pistol"):
+        continue
     index = mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]
     image = doc["images"][doc["textures"][index]["source"]]
     view = doc["bufferViews"][image["bufferView"]]
@@ -85,7 +93,7 @@ out = root / "kit/WorkshopStock"
 if vendor:
     payload = zstandard.ZstdCompressor(level=12).compress(payload)
     assert len(mesh) + len(compressed) <= 2400000
-    out = root / "cab" / (profession or "VendorStock"+str(roster.index(vendor)+1))
+    out = root / "cab" / (CREW[vendor] if crew else profession or "VendorStock"+str(roster.index(vendor)+1))
 out.mkdir(exist_ok=True)
 parts = []
 for i in range(0,len(payload),135000):

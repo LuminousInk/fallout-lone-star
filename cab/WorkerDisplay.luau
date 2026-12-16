@@ -3,6 +3,8 @@ local build = require(script.Parent.WorkerMesh)
 local Porter = require(script.Parent.Porter)
 local display = {}
 local retryAt = {}
+-- Distance travelled by one 1.2 second walk cycle at workshop scale.
+local stride = { PorterStock = 3.633, PressStock = 4.513, BenchStock = 3.682, StoresStock = 4.597 }
 
 local function clear(record)
 	if record.porter then
@@ -40,14 +42,13 @@ end
 
 local function load(r, record, name)
 	local ok = pcall(function()
-		local textured = name == "WorkerMale" and r.model:GetAttribute("Aisle1") ~= nil
-		local data = require(script.Parent[if textured then "PorterStock" else name])
+		local data = require(script.Parent[name])
 		if r.display ~= record then
 			return
 		end
-		if textured then
-			record.mesh = require(script.Parent.WorkshopMesh)(data, true)
-			record.textured = true
+		if stride[name] then
+			record.mesh = require(script.Parent.WorkshopMesh)(data, if name == "PorterStock" then 4 else 3)
+			record.stride = stride[name]
 		elseif record.greets then
 			record.mesh = require(script.Parent.WorkshopMesh)(data)
 		else
@@ -136,8 +137,7 @@ function display.update(r, distance, clock)
 	if not record then
 		if name and distance <= 90 and os.clock() >= (retryAt[name] or 0) then
 			if
-				name == "WorkerMale"
-				or name == "WorkerFemale"
+				stride[name]
 				or name == "DriverFarmer"
 				or greets
 				or (r.drone and name == "FactoryDroneData")
@@ -167,7 +167,7 @@ function display.update(r, distance, clock)
 		clip = r.model:GetAttribute("ShiftMode") or 1
 		place(r, record, clock)
 	end
-	if not r.drone and not r.points and not r.pending and name == "WorkerMale" and r.model:GetAttribute("Aisle1") then
+	if not r.drone and not r.points and not r.pending and name == "PorterStock" and r.model:GetAttribute("Aisle1") then
 		local stop = r.model:GetAttribute("LineStop")
 		local epoch = r.model:GetAttribute("LineEpoch")
 		if record.porter and record.epoch ~= epoch then
@@ -177,7 +177,7 @@ function display.update(r, distance, clock)
 		end
 		if stop and not record.porter and (r.root.CFrame.Position - (r.home * r.rest).Position).Magnitude < 0.1 then
 			record.porter = Porter.new(r.model, r.home, clock)
-			if record.porter and record.textured then
+			if record.porter then
 				record.porter.grip = CFrame.new(0, 3.414, 1.138)
 			end
 			record.epoch = epoch
@@ -203,9 +203,8 @@ function display.update(r, distance, clock)
 	if record.porter and (clip == 4 or clip == 2) then
 		elapsed = record.porter.distance / 7
 	end
-	if record.textured and (clip == 2 or clip == 4) then
-		-- Source walk travels 1.213 m in 1.2 s at 2.995 studs per metre.
-		elapsed = (if record.porter then record.porter.distance else r.walked or 0) * 1.2 / 3.633
+	if record.stride and (clip == 2 or clip == 4) then
+		elapsed = (if record.porter then record.porter.distance else r.walked or 0) * 1.2 / record.stride
 	end
 	if clip == 3 and not r.drone then
 		-- Pause between loads, staggering the press crew.
@@ -213,6 +212,14 @@ function display.update(r, distance, clock)
 		if elapsed >= 1.25 then
 			clip = 1
 		end
+	end
+	-- Distant bench hands need fewer vertex updates. Keep movement and
+	-- the start of each new action responsive even at the range boundary.
+	if record.stride and not record.porter and not r.points and distance > 42 then
+		if clip == record.farClip and clock < record.nextFrame then
+			return
+		end
+		record.farClip, record.nextFrame = clip, clock + 0.16
 	end
 	local ok, _, frame = pcall(record.mesh.frame, record.mesh, clip, elapsed)
 	if ok and record.porter then

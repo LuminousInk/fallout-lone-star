@@ -25,7 +25,7 @@ local function pixels(raw, offset)
 	return data
 end
 
-return function(vendor, porter)
+return function(vendor, crewClips)
 	local raw
 	if vendor then
 		local packed = decode(vendor)
@@ -45,8 +45,8 @@ return function(vendor, porter)
 	local stride = nv * 6
 	local waveStart = clipStart + frames * stride
 	local imageStart = waveStart + waveCount * stride
-	if porter then
-		assert(waveCount == 3 * frames, "Expected walk, work and carry")
+	if crewClips then
+		assert(waveCount == (crewClips - 1) * frames, "Incomplete crew animations")
 	end
 	assert(waveMS > 0 and waveCount >= 2, "Invalid workshop wave")
 	assert(
@@ -138,8 +138,9 @@ return function(vendor, porter)
 			return false
 		end
 		local clip = 1
-		if porter then
+		if crewClips then
 			clip, elapsed, greetingElapsed = elapsed, greetingElapsed, nil
+			assert(clip >= 1 and clip <= crewClips, "Unknown crew animation")
 			-- Bound vertex updates on the textured rig. Feet still move every tick.
 			elapsed = math.floor(elapsed * 24) / 24
 		end
