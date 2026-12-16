@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:50 AM Pacific - Starter buggy
+
+Studio solo play on `f9558c3`. Two crates funded the southwest fence. The new heading cleared it, and the driver went from Z 110 to 260 with forward input, then reversed to 215. These views are after reversing.
+
+![Buggy facing south with the lookout behind it](20261216-0450-buggy.jpg)
+
+![The southern tracks and the gap between container stacks](20261216-0450-crossing.jpg)
+
+The straight line ends at containers. Steer toward the gap. The front tires sat about 0.36 studs above terrain at this transition. Check suspension on uneven crossings.
+
 ## December 16, 2026 - 4:44 AM Pacific - Roundhouse
 
 Studio solo play on `eb75535`. The original west siding rail top was at 5.38 studs with terrain at 6.71. The rebuilt rail top is 7.29 and the ballast top is 6.99. The terrain stayed in place.

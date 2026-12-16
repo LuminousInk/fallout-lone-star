@@ -2,6 +2,12 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
+## December 16 solo run
+
+- [x] Test a first-night breach, regroup, first sale, medkit and local restore in Studio. [Screenshots and limits](docs/progress/README.md).
+- [x] Separate Drive (E or X) from Ride (F or B). Aim the starter buggy south so the southwest fence leaves the exit open.
+- [ ] Test a second passenger, driver handoff and reconnect. See the [release checklist](docs/WORK-QUEUE.md).
+
 ## December 16 co-op review
 
 - [x] End a minority ballot when its proposer leaves. Keep votes that already form a majority of the remaining crew.
