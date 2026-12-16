@@ -23,6 +23,15 @@ end)
 mailbox.OnClientEvent:Connect(function(message, code, editable, _, cloud)
 	task.wait(0.1)
 	local field = gui:FindFirstChildWhichIsA("TextBox", true)
+	if cloud and cloud.mode == "handoff" then
+		local notice = gui.Parent:FindFirstChild("CampHandoff")
+		if code or gui.Enabled or not notice or not notice.Enabled then
+			channel:FireServer("error", "Handoff exposed a code or blocked gameplay")
+		else
+			channel:FireServer("successor")
+		end
+		return
+	end
 	if cloud or not gui.Enabled or (code and (not field or not field.Visible or field.Text ~= code)) then
 		channel:FireServer("error", "Mailbox did not show the local checkpoint")
 		return
@@ -162,6 +171,7 @@ local ok, result = pcall(function()
 	assert(host.UserId < 0 and host.Parent == players, "Simulated host required")
 	host:Kick("Local Studio checkpoint handoff")
 	waitFor(12, function() return #players:GetPlayers() == 1 and guest.Parent == players end, "Host did not leave")
+	waitFor(8, function() return replies[guest] and replies[guest].kind == "successor" end, "Missing successor notice")
 	assert(scrap() == 4, "Departure rolled back live progress")
 	use(guest, "Restore camp")
 	waitFor(12, function() return replies[guest] end, "No successor response")
@@ -172,7 +182,7 @@ local ok, result = pcall(function()
 	waitFor(10, function()
 		return replies[guest] and replies[guest].kind == "restored" and scrap() == 2
 	end, "Successor unable to restore local camp")
-	return "Two simulated clients, guest denied, host departed at 4 scrap, successor restored 2 scrap"
+	return "Two simulated clients, guest denied, successor notified at 4 scrap, successor restored 2 scrap"
 end)
 studio:EndTest(game:GetService("HttpService"):JSONEncode({ ok = ok, result = tostring(result) }))
 ]==]

@@ -206,3 +206,57 @@ players.PlayerRemoving.fire(guest)
 assert(coroutine.resume(pending) and coroutine.status(pending) == "dead", "read did not finish")
 assert(guest.replies == before and not guest.cloud, "archive leaked to former host")
 print("PASS private backups, explicit snapshots, replay, write gates, conflicts, local fallback and host change during read")
+
+-- Two independent camps connected only by the storage interface. Use the
+-- shipped archive transform, mailbox, codec and economy clock throughout.
+do
+	local store = {}
+	function store:GetAsync(key)
+		return self[key]
+	end
+	function store:UpdateAsync(key, change)
+		local nextRecord = change(self[key])
+		if nextRecord then
+			self[key] = nextRecord
+		end
+		return nextRecord
+	end
+	local function server()
+		local party = { PlayerRemoving = signal() }
+		local state, economy = round.new(), enterprise.new()
+		local add = install(party, state, remote, prompt, save, restore, function() end,
+			enterprise.codec(economy, round), require("../fresh/CampArchive")(store))
+		add(host)
+		add(guest)
+		return state, economy, party
+	end
+	local first, beforeTrip = server()
+	first.scrap, first.wave = 9, 3
+	assert(round.build(first, 3), "custom west fence")
+	beforeTrip.cleared, beforeTrip.goods, beforeTrip.roster = 255, 2, 801
+	assert(enterprise.work(beforeTrip, first, "dispatch", 1, { 2100 }), "initial caravan")
+	for _ = 1, 7 do
+		enterprise.step(beforeTrip)
+	end
+	local eta, quote = beforeTrip.eta, beforeTrip.payout
+	assert(eta > 1 and quote > 0, "missing trip")
+	local ticket = offer()
+	send(host, nil, ticket)
+	assert(status(ticket) == success, "first server backup")
+	local second, resumed, party = server()
+	local slot = visit(host, restore)
+	assert(slot and slot.code and second.wave == 0 and resumed.freight == 0, "read mutated camp")
+	send(host, slot.code)
+	assert(resumed.eta == eta and resumed.payout == quote and resumed.roster == 801, "lost freight or roster")
+	assert(second.wave == 3 and round.hasFence(second, 3) and not round.hasFence(second, 1), "lost layout")
+	party.PlayerRemoving.fire(host)
+	assert(not visit(guest, restore) and guest.code == slot.code, "successor inherited online access or lost local save")
+	for _ = 1, eta - 1 do
+		assert(not enterprise.step(resumed) and resumed.caps == 0, "paid early")
+	end
+	assert(enterprise.step(resumed) == quote and resumed.freight == 0, "missed settlement")
+	for _ = 1, eta + 1 do
+		assert(not enterprise.step(resumed) and resumed.caps == quote, "repeat settlement")
+	end
+	print("PASS simulated server transfer, fence, roster, successor privacy and single caravan payment", eta, quote)
+end

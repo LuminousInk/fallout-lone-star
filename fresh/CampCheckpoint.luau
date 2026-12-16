@@ -178,6 +178,9 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			if index == 1 then
 				invalidate()
 				last = -math.huge
+				if crew[1] then
+					checkpointUI:FireClient(crew[1], "You now manage camp saves. Your online slot is separate.", nil, nil, nil, { mode = "handoff" })
+				end
 			end
 		end
 	end)

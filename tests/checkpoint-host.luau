@@ -59,6 +59,8 @@ local send = remote.OnServerEvent.fire
 send(a, "invalid")
 assert(a.message == "Invalid camp code", "invalid restore feedback")
 players.PlayerRemoving.fire(a)
+assert(b.message == "You now manage camp saves. Your online slot is separate." and not b.code and not c.message,
+	"successor notice missing, misdirected or carrying a private code")
 join(a)
 restore.use(b)
 assert(b.code == "STR1-25-0-0-100", "host did not inherit checkpoint")

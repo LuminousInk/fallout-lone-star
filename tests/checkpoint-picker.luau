@@ -43,7 +43,7 @@ env.game = {
 	end,
 }
 local buttons = {}
-local field, panel, label, cap
+local field, panel, label, cap, notice
 local focuses = 0
 env.Instance = {
 	new = function(kind)
@@ -57,13 +57,17 @@ env.Instance = {
 			return false
 		end
 		if kind == "ScreenGui" then
-			panel = obj
+			if panel then
+				notice = obj
+			else
+				panel = obj
+			end
 		elseif kind == "UISizeConstraint" then
-			cap = obj
+			cap = cap or obj
 		elseif kind == "TextButton" then
 			table.insert(buttons, obj)
 		elseif kind == "TextLabel" then
-			label = obj
+			label = label or obj
 		elseif kind == "TextBox" then
 			field = obj
 			function obj:ReleaseFocus()
@@ -80,6 +84,10 @@ env.Instance = {
 require("@lune/luau").load(fs.readFile("cab/Checkpoint.client.luau"), { environment = env })()
 local close, restore, swap, online = table.unpack(buttons)
 local open = remote.OnClientEvent.fire
+open("Host changed", nil, nil, nil, { mode = "handoff" })
+assert(not panel.Enabled and notice.Enabled, "handoff blocked gameplay")
+dismiss()
+assert(not notice.Enabled, "handoff stuck")
 open("Camp restored")
 assert(panel.Enabled and dismiss, "missing restore acknowledgement")
 dismiss()
@@ -125,7 +133,11 @@ do
 	assert(#requests == 1 and requests[1] == 7 and not online.Active and #submitted == 1, "duplicate upload")
 	status(6, "Old")
 	assert(label.Text == "Copy", "stale backup response")
+	local delayed = dismiss
+	delayed()
+	assert(label.Text:find("unconfirmed") and field.Text:find("client edits") and #requests == 1, "lost pending copy")
 	status(7, "Saved")
+	delayed()
 	assert(label.Text == "Saved" and field.Text:find("client edits"), "status reset panel")
 	close.Activated.fire()
 	status(7, "Late")
@@ -137,7 +149,10 @@ do
 	online.Activated.fire()
 	assert(#requests == 2 and requests[2] == 8, "missing replacement")
 	local cloud = { mode = "load", token = 9, wave = 8, code = "STR1-10-8-2-91" }
+	local late = dismiss
 	open("Restore", latest, true, backup, cloud)
+	late()
+	assert(label.Text == "Restore", "timeout replaced newer dialog")
 	assert(online.Text == "Select online wave 8" and not field.focused and swap.Visible, "online restore controls")
 	local box = restore.Parent
 	local rows = { field, swap, online, restore }

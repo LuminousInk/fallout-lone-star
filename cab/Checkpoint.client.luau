@@ -80,7 +80,7 @@ local function focusPicker()
 	end
 end
 input:GetPropertyChangedSignal("PreferredInput"):Connect(focusPicker)
-local cloud, confirming, sent
+local cloud, confirming, sent, waiting
 local recentCode, retryCode
 local backupSelected = false
 local function selectCode(value, retrying)
@@ -128,9 +128,32 @@ online.Activated:Connect(function()
 	online.AutoButtonColor = false
 	online.Text = "Backup requested"
 	focusPicker()
+	-- A wave can invalidate an offer, and a write may outlive the UI.
+	-- Never resubmit an unacknowledged save or overwrite a newer dialog.
+	local request = cloud
+	waiting = request
+	task.delay(3, function()
+		if gui.Enabled and waiting == request then
+			label.Text = "Backup unconfirmed. Keep this code and check the mailbox later."
+		end
+	end)
 	event:FireServer(nil, cloud.token)
 end)
 local revision = 0
+-- The checkpoint panel blocks driving, combat and menus. A host change
+-- may happen mid-siege, so use a separate non-selectable notice.
+local handoff = Instance.new("ScreenGui")
+handoff.Name = "CampHandoff"
+handoff.ResetOnSpawn = false
+handoff.Enabled = false
+local banner = control("TextLabel", 0, 0, 0.94, "")
+banner.AnchorPoint = Vector2.new(0.5, 0.5)
+banner.Position = UDim2.fromScale(0.5, 0.72)
+banner.Parent = handoff
+local width = Instance.new("UISizeConstraint")
+width.MaxSize = Vector2.new(470, 44)
+width.Parent = banner
+handoff.Parent = gui.Parent
 local function dismiss()
 	code:ReleaseFocus()
 	releaseSelection()
@@ -153,12 +176,24 @@ restore.Activated:Connect(function()
 	event:FireServer(code.Text)
 end)
 event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
+	if offer and offer.mode == "handoff" then
+		dismiss()
+		banner.Text = message
+		handoff.Enabled = true
+		task.delay(3, function()
+			handoff.Enabled = false
+		end)
+		return
+	end
 	if offer and offer.mode == "status" then
-		if gui.Enabled and cloud and cloud.token == offer.token then
+		if gui.Enabled and waiting and waiting.token == offer.token then
+			waiting = nil
 			label.Text = offer.text
 		end
 		return
 	end
+	waiting = nil
+	handoff.Enabled = false
 	cloud, confirming, sent = offer, false, false
 	recentCode, retryCode = value, backup
 	switch.Visible = backup ~= nil
