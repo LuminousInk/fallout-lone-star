@@ -31,6 +31,8 @@ end
 for _, row in require("../fresh/Scenes").home do
 	prop(table.unpack(row))
 end
+prop("Mail", -41, 74, 0, 1.6)
+reserve("Desk", F.new(-41, 0, 74), V.new(7, 4, 4))
 for _, gate in { { -15, 120, 90 }, { 15, 120, 90 }, { 122, -15, 0 }, { -122, 15, 0 } } do
 	prop("Fence", gate[1], gate[2], gate[3], 1)
 end
@@ -54,7 +56,8 @@ local function conflict(cf, size)
 		for _, axis in { cf.RightVector, cf.LookVector, other.RightVector, other.LookVector } do
 			local flat = V.new(axis.X, 0, axis.Z)
 			if
-				flat.Magnitude > 0.01 and math.abs(delta:Dot(flat)) >= extent(flat, cf, size) + extent(flat, other, span)
+				flat.Magnitude > 0.01
+				and math.abs(delta:Dot(flat)) >= extent(flat, cf, size) + extent(flat, other, span)
 			then
 				overlap = false
 				break
@@ -149,11 +152,11 @@ local function exercise(i)
 	local cabin = i <= 5
 	local _, placed, span = ground.put(
 		root,
-		if cabin then "Shed" else "Cistern",
+		if cabin then "Shed" elseif i <= 10 then "Cistern" else "Crate",
 		x,
 		z,
 		yaw,
-		if cabin then 0.86 else 0.89,
+		if cabin or i > 10 then 0.86 else 0.89,
 		if cabin then "building" else "scatter"
 	)
 	assert(
@@ -179,11 +182,11 @@ local function exercise(i)
 	reserve("building " .. i, basis, size)
 	reserve("entry " .. i, entry, access)
 end
-assert(#sites == 10, "site count")
-for i = 1, 10 do
+assert(#sites == 13, "site count")
+for i = 1, 13 do
 	exercise(i)
 end
-assert(not sites.sample(ground, 0) and not sites.sample(ground, 11), "invalid site")
+assert(not sites.sample(ground, 0) and not sites.sample(ground, 14), "invalid site")
 assert(not sites.sample({
 	sample = function()
 		return nil
@@ -199,4 +202,6 @@ assert(not sites.sample({
 		return V.new(x, if x > 31 then 4 else 0, z), V.yAxis, rb.Enum.Material.Sand
 	end,
 }, 1), "unsupported corner")
-print("PASS ten surveyed sites, Ground.put parity, yard, road, gates, full crew, access and occupied-site rejection")
+print(
+	"PASS thirteen surveyed sites, Ground.put parity, yard, road, gates, full crew, access and occupied-site rejection"
+)

@@ -88,3 +88,28 @@ s.remaining = 0
 assert(E.work(t, s, "moveSite", 5 * 16 + 1) and E.work(t, s, "moveSite", 10 * 16 + 6), "return to original plots")
 assert(c.save(s) == old, "original code not recovered")
 print("PASS relocation, malformed requests, siege lock and canonical restore")
+
+local stock = E.new()
+local depot = R.new()
+local locker = E.codec(stock, R)
+depot.scrap = 36
+assert(not E.work(stock, depot, "deposit") and not E.work(stock, depot, "withdraw"), "unbuilt locker")
+assert(E.work(stock, depot, "locker", 11), "build reserve")
+for _ = 1, 6 do
+	assert(E.work(stock, depot, "deposit"), "store five scrap")
+end
+assert(not E.work(stock, depot, "deposit") and depot.scrap == 3 and stock.reserve == 30, "reserve cap")
+assert(not E.work(stock, depot, "housing", 2), "construction spent protected scrap")
+assert(not E.work(stock, depot, "moveSite", 11 * 16 + 10), "converted locker to water")
+assert(E.work(stock, depot, "water", 6) and E.work(stock, depot, "moveSite", 11 * 16 + 13), "mixed layout")
+local full = locker.save(depot)
+assert(full:match("%-4128%-30$") and #full <= 256, "reserve encoding")
+for _, tail in { "32-30", "3104-30", "8224-30", "4128-31", "4128--1", "4128-" } do
+	assert(not locker.load((full:gsub("4128%-30$", tail))), "invalid reserve " .. tail)
+end
+depot.scrap = 999998
+assert(E.work(stock, depot, "withdraw") and depot.scrap == 999999 and stock.reserve == 29, "partial withdrawal")
+assert(not E.work(stock, depot, "withdraw") and stock.reserve == 29, "overflow lost reserve")
+depot.scrap = 2
+assert(E.work(stock, depot, "deposit") and depot.scrap == 1 and stock.reserve == 30, "partial deposit")
+print("PASS protected stock, caps, mixed sites, malformed STR7 and partial transfers")

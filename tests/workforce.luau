@@ -293,6 +293,28 @@ local function count(name)
 end
 assert(count("Militia") == 4 and count("Driver") == 4 and count("Workshop") == 4, "worker role count")
 assert(count("Cabin") == 3 and count("Water") == 3 and count("Sentry") == 2, "expanded housing, water or sentry count")
+local original = enterprise.layout(town)
+local previous
+for i = 11, 13 do
+	town.plots = bit32.bor(original, 2 ^ (i - 1))
+	town.reserve = 5
+	update(town)
+	local locker = camp.Reserve
+	assert(count("Reserve") == 1 and locker.Crate and caption(locker) == "Reserve 5/30 scrap", "wrong locker")
+	assert(not previous or not previous.Parent, "stale reserve")
+	local placed = changes
+	town.reserve = 30
+	update(town)
+	assert(
+		changes == placed and locker == camp.Reserve and caption(locker) == "Reserve 30/30 scrap",
+		"locker rebuilt or stale"
+	)
+	previous = locker
+end
+town.reserve, town.plots = 0, 0
+update(town)
+assert(count("Reserve") == 0, "reserve survived restore")
+print("PASS one grounded reserve at each site, stock refresh, relocation and legacy cleanup")
 local defaultCabin = camp.Cabin
 local beforeMove = changes
 town.plots = bit32.bor(28, bit32.lshift(28, 5))

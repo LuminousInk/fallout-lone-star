@@ -248,7 +248,7 @@ local function row(pageIndex, title, detail, buttons, visible)
 						end
 					elseif action then
 						event:FireServer(action, index)
-						if action == "moveSite" or action == "water" or action == "housing" then
+						if action == "moveSite" or action == "water" or action == "housing" or action == "locker" then
 							clearSite()
 							refresh()
 						end
@@ -320,12 +320,16 @@ local function browse(first)
 	selectSite(first)
 end
 local function stepSite(delta)
-	local first = if site <= 5 then 1 else 6
-	selectSite(first + (site - first + delta) % 5)
+	local first = if site <= 5 then 1 elseif site <= 10 then 6 else 11
+	local count = if first == 11 then 3 else 5
+	selectSite(first + (site - first + delta) % count)
 end
 local function sourceSite()
 	moving = site
 	stepSite(1)
+end
+local function taken(index)
+	return event:GetAttribute("occupied" .. index) or (index >= 11 and get("locker") == index)
 end
 local function siteAction()
 	if not site then
@@ -338,19 +342,21 @@ local function siteAction()
 		return nil, "Unsupported"
 	end
 	if moving then
-		if not event:GetAttribute("occupied" .. moving) then
+		if not taken(moving) then
 			return nil, "Source changed"
 		end
-		if event:GetAttribute("occupied" .. site) then
+		if taken(site) then
 			return nil, "Occupied"
 		end
 		return "moveSite", "Move here · Free"
 	end
-	if event:GetAttribute("occupied" .. site) then
+	if taken(site) then
 		return sourceSite, "Move from here"
 	end
-	local action = if site <= 5 then "housing" else "water"
-	if get(action) >= 12 then
+	local action = if site <= 5 then "housing" elseif site <= 10 then "water" else "locker"
+	if action == "locker" and get("locker") > 0 then
+		return nil, "One locker only"
+	elseif get(action) >= 12 then
 		return nil, "Capacity full"
 	end
 	local cost = if site <= 5 then 4 else 3
@@ -406,9 +412,59 @@ end, {
 		end,
 	},
 })
+local function transfer(key, label)
+	local function amount()
+		if get("locker") == 0 then
+			return 0
+		end
+		if key == "deposit" then
+			return math.min(5, get("scrap"), 30 - get("reserve"))
+		end
+		return math.min(5, get("reserve"), 999999 - get("scrap"))
+	end
+	return {
+		function()
+			return if amount() > 0 then key else nil
+		end,
+		nil,
+		function()
+			local count = amount()
+			return if count > 0 then label .. " " .. count else label
+		end,
+	}
+end
+row(
+	1,
+	function()
+		local index = get("locker")
+		return if index == 0
+			then "Optional locker · Holds 30 scrap"
+			else string.format("Shared locker · Site %d · %d/30 scrap", index, get("reserve"))
+	end,
+	"Anyone can withdraw. Building and workshop orders use loose scrap only.",
+	{
+		{
+			function()
+				return browse
+			end,
+			function()
+				return if get("locker") > 0 then get("locker") else 11
+			end,
+			function()
+				return if get("locker") > 0 then "Locker site" else "Locker sites · 3"
+			end,
+		},
+		transfer("deposit", "Deposit"),
+		transfer("withdraw", "Withdraw"),
+	}
+)
 row(1, function()
-	local kind = if site <= 5 then "Cabin" else "Tank"
-	local from = if moving then " · Moving from " .. moving else (if site <= 5 then " · +3 beds" else " · +3 water")
+	local kind = if site <= 5 then "Cabin" elseif site <= 10 then "Tank" else "Locker"
+	local from = if moving
+		then " · Moving from " .. moving
+		elseif site <= 5 then " · +3 beds"
+		elseif site <= 10 then " · +3 water"
+		else " · Holds 30 scrap"
 	return kind .. " site " .. site .. from
 end, function()
 	local plot, size = event:GetAttribute("plot" .. site), event:GetAttribute("size" .. site)

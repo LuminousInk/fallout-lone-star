@@ -6,6 +6,7 @@ local ledger = game:GetService("ReplicatedStorage"):WaitForChild("CampLedger")
 local V = Vector3.new
 local amber = Color3.fromRGB(245, 191, 98)
 local blue = Color3.fromRGB(130, 209, 229)
+local green = Color3.fromRGB(172, 214, 144)
 local blocked = Color3.fromRGB(237, 124, 88)
 local selected, moving, anchor, drawing
 local links = {}
@@ -92,7 +93,9 @@ local function refresh()
 		return
 	end
 	local cabin = selected <= 5
-	local color = if occupied then blocked elseif cabin then amber else blue
+	local locker = selected >= 11
+	local kind = if cabin then "Cabin" elseif locker then "Reserve locker" else "Tank"
+	local color = if occupied then blocked elseif cabin then amber elseif locker then green else blue
 	anchor = Instance.new("Part")
 	anchor.Name = "Local plot survey"
 	anchor.Size = V(0.1, 0.1, 0.1)
@@ -117,7 +120,7 @@ local function refresh()
 	sign.Adornee = anchor
 	sign.AlwaysOnTop = true
 	sign.StudsOffsetWorldSpace = V(0, span.Y + 3, 0)
-	sign.Size = UDim2.fromOffset(220, 45)
+	sign.Size = UDim2.fromOffset(220, if locker then 64 else 45)
 	sign.Parent = drawing
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -128,17 +131,36 @@ local function refresh()
 	label.TextSize = 14
 	local price = if moving then "Move free" elseif cabin then "4 scrap" else "3 scrap"
 	local status = if occupied then "Occupied" else "White square = entry"
-	label.Text = string.format("%s %d / %s\n%s", if cabin then "Cabin" else "Tank", selected, price, status)
+	if locker then
+		status = "Holds 30 scrap\n" .. status
+		if not moving and not occupied then
+			for index = 11, 13 do
+				if ledger:GetAttribute("occupied" .. index) then
+					price = "Built at " .. index
+					break
+				end
+			end
+		end
+	end
+	label.Text = string.format("%s %d / %s\n%s", kind, selected, price, status)
 	label.Parent = sign
 end
 
 links[1] = selection.Event:Connect(function(index, move)
-	selected = if type(index) == "number" and index >= 1 and index <= 10 and index % 1 == 0 then index else nil
+	selected = if type(index) == "number" and index >= 1 and index <= 13 and index % 1 == 0 then index else nil
 	moving = move == true
 	refresh()
 end)
 links[2] = ledger.AttributeChanged:Connect(function(key)
-	if selected and (key == "plot" .. selected or key == "size" .. selected or key == "occupied" .. selected) then
+	if
+		selected
+		and (
+			key == "plot" .. selected
+			or key == "size" .. selected
+			or key == "occupied" .. selected
+			or (selected >= 11 and key:match("^occupied1[123]$"))
+		)
+	then
 		refresh()
 	end
 end)

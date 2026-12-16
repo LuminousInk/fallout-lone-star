@@ -70,7 +70,7 @@ return function(pacts)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
 	function E.new()
-		local t = { activeJobs = 0, rapport = 0, sold = 0, plots = 0 }
+		local t = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0 }
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -190,7 +190,7 @@ return function(pacts)
 		t.activeJobs = bit32.bor(t.activeJobs, bit32.lshift(1, index - 1))
 		return true
 	end
-	-- Five choices per kind. Zero means the legacy consecutive sites,
+	-- Five cabin and cistern choices each, three mutually exclusive lockers. Zero means the legacy consecutive sites,
 	-- so old camps keep their exact code until someone chooses another layout.
 	local function initial(t)
 		return (2 ^ (t.housing / 3 - 1) - 1) + 32 * (2 ^ (t.water / 3 - 1) - 1)
@@ -217,9 +217,17 @@ return function(pacts)
 		end
 		return beds == t.housing and water == t.water and t.plots ~= initial(t)
 	end
+	function E.locker(t)
+		for i = 11, 13 do
+			if marked(t.plots, i) then
+				return i
+			end
+		end
+		return 0
+	end
 	function E.destination(t, action, index)
 		local mask = E.layout(t)
-		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > 170) then
+		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > 221) then
 			return nil
 		end
 		if action == "moveSite" then
@@ -227,11 +235,15 @@ return function(pacts)
 				return nil
 			end
 			local from, to = math.floor(index / 16), index % 16
-			if from < 1 or from > 10 or to < 1 or to > 10 or (from <= 5) ~= (to <= 5) then
+			if from < 1 or from > 13 or to < 1 or to > 13 or math.ceil(from / 5) ~= math.ceil(to / 5) then
 				return nil
 			end
 			if marked(mask, from) and not marked(mask, to) then
 				return to, from
+			end
+		elseif action == "locker" and E.locker(t) == 0 then
+			if index and index >= 11 and index <= 13 then
+				return index
 			end
 		elseif action == "housing" or action == "water" then
 			local first = if action == "housing" then 1 else 6
@@ -291,6 +303,10 @@ return function(pacts)
 				table.insert(suffix, tostring(t.rapport))
 				table.insert(suffix, tostring(t.sold))
 				table.insert(suffix, tostring(t.plots))
+				if E.locker(t) ~= 0 then
+					table.insert(suffix, tostring(t.reserve))
+					return "STR7" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
+				end
 				return "STR6" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
 			end
 			if t.sold ~= 0 then
@@ -322,7 +338,7 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local version, core, suffix = code:match("^STR([23456])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([234567])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
@@ -331,15 +347,30 @@ return function(pacts)
 			if not state or #nums ~= #fields + (tonumber(version) - 2) then
 				return nil
 			end
-			local town = { activeJobs = 0, rapport = 0, sold = 0, plots = 0 }
-			if version == "6" then
+			local town = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0 }
+			if version == "7" then
+				local reserve = tonumber(table.remove(nums))
+				if not reserve or reserve > 30 then
+					return nil
+				end
+				town.reserve = reserve
+			end
+			if tonumber(version) >= 6 then
 				local plots = tonumber(table.remove(nums))
-				if not plots or plots < 1 or plots >= 1024 then
+				if not plots or plots < 1 or plots >= 8192 then
+					return nil
+				end
+				local lockers = math.floor(plots / 1024)
+				if version == "7" then
+					if lockers ~= 1 and lockers ~= 2 and lockers ~= 4 then
+						return nil
+					end
+				elseif lockers ~= 0 then
 					return nil
 				end
 				town.plots = plots
 			end
-			if version == "5" or version == "6" then
+			if tonumber(version) >= 5 then
 				local sold = tonumber(table.remove(nums))
 				if not sold or (sold == 0 and version == "5") or sold >= 2048 then
 					return nil
@@ -387,6 +418,7 @@ return function(pacts)
 			round.restore(state, saved)
 			t.detourDay = nil
 			t.plots = saved.town.plots or 0
+			t.reserve = saved.town.reserve or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
 			t.activeJobs = saved.town.activeJobs
@@ -652,6 +684,36 @@ return function(pacts)
 				return false, "Role limit"
 			end
 			t[action] += index
+		elseif action == "locker" then
+			if state.remaining > 0 then
+				return false, "Finish the siege first"
+			end
+			local site = E.destination(t, action, index)
+			if not site or state.scrap < 3 then
+				return false, if site then "Need 3 scrap" else "Choose an available locker site"
+			end
+			setLayout(t, E.layout(t) + 2 ^ (site - 1))
+			state.scrap -= 3
+			return true, "Reserve locker built / 30 scrap capacity"
+		elseif action == "deposit" or action == "withdraw" then
+			if E.locker(t) == 0 then
+				return false, "Build a reserve locker first"
+			end
+			local storing = action == "deposit"
+			local amount = if storing
+				then math.min(5, state.scrap, 30 - t.reserve)
+				else math.min(5, t.reserve, 999999 - state.scrap)
+			if amount <= 0 then
+				if storing then
+					return false, if t.reserve >= 30 then "Locker full" else "No scrap to store"
+				end
+				return false, if t.reserve == 0 then "Locker empty" else "Camp scrap full"
+			end
+			local delta = if storing then amount else -amount
+			state.scrap -= delta
+			t.reserve += delta
+			return true,
+				(if storing then "Stored " else "Withdrew ") .. amount .. " scrap / " .. t.reserve .. " in reserve"
 		elseif action == "moveSite" then
 			if state.remaining > 0 then
 				return false, "Finish the siege first"

@@ -10,6 +10,10 @@ local sites = {
 	{ -68, 109, -8 },
 	{ -74, 120, -8 },
 	{ -74, 132, -8 },
+	-- One reserve locker at the depot, south lane or cabin row.
+	{ -43, 79, -90 },
+	{ -31, 131, 0 },
+	{ 21, 137, 0 },
 }
 
 local function ground(g, x, z)
@@ -33,7 +37,10 @@ function sites.sample(g, i)
 	end
 	local stock = game:GetService("ServerStorage").Salvage
 	local cabin = i <= 5
-	local size = if cabin then stock.Shed:GetAttribute("Span") * 0.86 else stock.Cistern:GetAttribute("Span") * 0.89
+	local size = if cabin
+		then stock.Shed:GetAttribute("Span") * 0.86
+		elseif i <= 10 then stock.Cistern:GetAttribute("Span") * 0.89
+		else stock.Crate:GetAttribute("Span") * 0.86
 	local basis = CFrame.new(pos) * CFrame.Angles(0, math.rad(yaw), 0)
 	local low, high = pos.Y, pos.Y
 	for dx = -1, 1 do

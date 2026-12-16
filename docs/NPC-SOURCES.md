@@ -8,3 +8,7 @@ Two workers have a Studio-only trial using [sampled motion](../scripts/bake-work
 * [Godot TPS demo robot](https://github.com/godotengine/tps-demo/tree/master/player) © 2018 Juan Linietsky and Fernando Miguel Calabró, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Original player.glb renamed Salvager.glb. The four separate texture maps require material assignment.
 
 Preserve attribution with any shipped assets. Local source folder is `build/npc-scout-1216`. No generation or retargeting was used. Source URLs and SHA-256 checksums are recorded for recovery.
+
+## Additional motion candidates
+
+[Quaternius Universal Animation Library](https://quaternius.itch.io/universal-animation-library), CC0 1.0, [29-clip subset and credits](https://github.com/TM-fez/postapoc3-play/blob/b89321edcb220a6ed570e015ce092b661ed8eb18/LICENSES.txt). The local file `build/npc-scout-1216/ual/anims.glb` contains animation data. Trial Fixing_Kneeling for repairs, Driving_Loop in the cab, PickUp_Table for packaging and Idle_Talking_Loop for merchants. Clip names checked only. Skeleton mapping and playback remain open.

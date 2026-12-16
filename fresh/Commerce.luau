@@ -36,7 +36,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("size" .. i, size)
 		return basis, size
 	end
-	for i = 1, 10 do
+	for i = 1, 13 do
 		surveyPlot(i)
 	end
 	local function ready(i)
@@ -52,7 +52,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.codec.canRestore(saved)
 		-- A checkpoint must not enclose a player or a parked truck.
 		local added = bit32.band(E.layout(saved.town), bit32.bnot(E.layout(town)))
-		for i = 1, 10 do
+		for i = 1, 13 do
 			if bit32.btest(added, 2 ^ (i - 1)) then
 				local ok, why = ready(i)
 				if not ok then
@@ -251,7 +251,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		local layout = E.layout(town)
 		if layout ~= lastLayout then
 			lastLayout = layout
-			for i = 1, 10 do
+			set("locker", E.locker(town))
+			for i = 1, 13 do
 				set("occupied" .. i, bit32.btest(layout, 2 ^ (i - 1)))
 			end
 		end
@@ -516,8 +517,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
 			return
 		end
-		local placement = action == "housing" or action == "water" or action == "moveSite"
-		local limit = if action == "moveSite" then 170 elseif placement then 10 else 7
+		local placement = action == "housing" or action == "water" or action == "locker" or action == "moveSite"
+		local limit = if action == "moveSite" then 221 elseif placement then 13 else 7
 		if index ~= nil and (type(index) ~= "number" or index % 1 ~= 0 or index < -1 or index > limit) then
 			return
 		end

@@ -221,12 +221,26 @@ return function(root, g, sites, layout)
 			goods > 0 and string.format("%d goods", goods) or nil
 		)
 		local mask = layout(town)
-		for i = 1, 10 do
+		local locker = false
+		for i = 1, 13 do
 			local occupied = bit32.btest(mask, 2 ^ (i - 1))
 			if i <= 5 then
 				set(sites[i], occupied and "Cabin" or nil, "Shed", 0.86, "building")
-			else
+			elseif i <= 10 then
 				set(sites[i], occupied and "Water" or nil, "Cistern", 0.89, "scatter")
+			elseif occupied and not locker then
+				locker = true
+				set(
+					sites[i],
+					"Reserve",
+					"Crate",
+					0.86,
+					"scatter",
+					nil,
+					string.format("Reserve %d/30 scrap", town.reserve or 0)
+				)
+			else
+				set(sites[i], nil)
 			end
 		end
 		local robotCount = town.robots or Pacts.effects(town.allies).robots

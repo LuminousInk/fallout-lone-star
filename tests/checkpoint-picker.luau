@@ -114,7 +114,10 @@ assert(e.relations(town, run, 4, true), "reputation fixture")
 assert(e.work(town, run, "housing", 5), "custom plot")
 run.wave, run.remaining = 32, 3
 states[6] = codec.save(run)
-local waves = { 1, 7, 26, 24, 27, 31 }
+run.wave, run.remaining = 33, 0
+assert(e.work(town, run, "locker", 13) and e.work(town, run, "deposit"), "reserve fixture")
+states[7] = codec.save(run)
+local waves = { 1, 7, 26, 24, 27, 31, 33 }
 for version, code in states do
 	assert(code:sub(1, 4) == "STR" .. version, "wrong fixture version")
 	local other = if version == 6 then 5 else 6
@@ -133,5 +136,8 @@ for version, code in states do
 	codec.restore(run, saved)
 	assert(codec.save(run) == code, "mixed-version restore drift")
 end
-assert(e.layout(town) == 16 and town.activeJobs ~= 0 and town.rapport ~= 0 and town.sold ~= 0, "STR6 lost prior fields")
-print("PASS STR1-STR6 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
+assert(
+	e.layout(town) == 4112 and town.reserve == 3 and town.activeJobs ~= 0 and town.rapport ~= 0 and town.sold ~= 0,
+	"STR7 lost prior fields"
+)
+print("PASS STR1-STR7 latest and backup waves, interrupted siege and restored plot, shop, trust and job")

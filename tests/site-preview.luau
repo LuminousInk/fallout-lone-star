@@ -129,6 +129,28 @@ assert(not read():FindFirstChild("Plan") and read().Access.CFrame.X == 0, "tank 
 assert(select(3, read()):find("3 scrap"), "tank cost")
 choose(6, true)
 assert(select(3, read()):find("Move free"), "move price")
+for i = 11, 13 do
+	attrs["plot" .. i], attrs["size" .. i], attrs["occupied" .. i] = F(i * 6, 5, 8), V(4, 3, 2), false
+	choose(i)
+	local preview, _, caption = read()
+	assert(
+		caption:find("Reserve locker " .. i) and caption:find("3 scrap") and caption:find("Holds 30 scrap"),
+		"locker terms"
+	)
+	assert(preview.Access.CFrame.X == 0 and preview.Access.CFrame.Z == -3, "locker access")
+end
+attrs.occupied11 = true
+ledger.AttributeChanged.fire("occupied11")
+assert(select(3, read()):find("Built at 11"), "second locker offered")
+choose(11)
+assert(select(3, read()):find("Occupied"), "locker source")
+choose(13, true)
+assert(select(3, read()):find("Move free"), "locker relocation")
+attrs.occupied13 = true
+ledger.AttributeChanged.fire("occupied13")
+assert(select(3, read()):find("Occupied"), "locker destination changed")
+choose(14)
+empty()
 choose(nil)
 empty()
 choose(6)
@@ -145,4 +167,4 @@ assert(
 	not ledger.AttributeChanged.fire and not player.CharacterRemoving.fire and not selection.Event.fire,
 	"lingering signals"
 )
-print("PASS site preview, streamed attributes, rotated entry, cost and ownership, move and teardown")
+print("PASS site preview, streamed attributes, rotated entry, cost and ownership, reserve locker, move and teardown")

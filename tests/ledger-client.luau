@@ -490,6 +490,44 @@ find("Work").Activated.fire()
 find("Tank sites · 3").Activated.fire()
 press(rb.Enum.KeyCode.ButtonB)
 assert(not previewIndex and #actions == 26, "close preview")
+press(rb.Enum.KeyCode.T)
+update({ locker = 0, reserve = 0, scrap = 3, plot11 = cf, size11 = size, plot13 = cf, size13 = size })
+find("Deposit").Activated.fire()
+find("Locker sites · 3").Activated.fire()
+find("Previous").Activated.fire()
+assert(previewIndex == 13 and #actions == 26, "locker range or unbuilt reserve")
+find("Build · 3 scrap").Activated.fire()
+assert(not previewIndex and actions[27][1] == "locker" and actions[27][2] == 13, "locker build")
+update({ locker = 13, scrap = 6 })
+find("Locker site").Activated.fire()
+find("Next site").Activated.fire()
+find("One locker only").Activated.fire()
+find("Previous").Activated.fire()
+find("Move from here").Activated.fire()
+find("Move here · Free").Activated.fire()
+assert(actions[28][1] == "moveSite" and actions[28][2] == 13 * 16 + 11, "locker move")
+update({ locker = 11, active = 2 })
+find("Withdraw").Activated.fire()
+find("Deposit 5").Activated.fire()
+update({ reserve = 28 })
+find("Shared locker · Site 11 · 28/30 scrap")
+find("Deposit 2").Activated.fire()
+update({ reserve = 30 })
+find("Deposit").Activated.fire()
+find("Withdraw 5").Activated.fire()
+update({ reserve = 1 })
+find("Withdraw 1").Activated.fire()
+assert(
+	#actions == 32
+		and actions[29][1] == "deposit"
+		and actions[30][1] == "deposit"
+		and actions[31][1] == "withdraw"
+		and actions[32][1] == "withdraw",
+	"reserve transfer during siege"
+)
+for i = 29, 32 do
+	assert(actions[i][2] == nil, "client provided a transfer amount")
+end
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -501,5 +539,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, treatment, trade, stock, garage, plots, buyout, voting, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, treatment, trade, stock, garage, plots, reserve, buyout, voting, controller, checkpoint and teardown"
 )
