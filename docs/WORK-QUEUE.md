@@ -32,9 +32,10 @@ Work down the list without waiting for routine input. Start by checking Git, cur
 
 Work through the district table in the completion brief. For each site inspect the approach, repair the largest visual or interaction gap, then run footprint and traversal checks. Defer final trim until layout approval.
 
-- [ ] D1a Verify Boneyard crane ladder contact with the ground, ladder exit and the clear walk to the water tower.
-- [ ] D1b Review Boneyard hillside, sightlines and rail defense gaps, then improve the most exposed approach without blocking its travel lane.
-- [ ] D2 Mission San Saba courtyard and trench approaches
+- [x] D1a Verify Boneyard crane ladder contact with the ground, ladder exit and the clear walk to the water tower.
+- [x] D1b Review Boneyard hillside, sightlines and rail defense gaps, then improve the most exposed approach without blocking its travel lane.
+- [x] D2a Fit both Mission drawbridges to the banks and check the west entrance.
+- [ ] D2b Trace the path from both crossings around the courtyard font to the chapter house, including separate district blocks. Correct obstructions or poor wayfinding.
 - [ ] D3 Wattz outlet, loading platforms and ruined factory approach
 - [ ] D4 Webb runway and bomber wrecks
 - [ ] D5 Perdido pipe network and inner sanctuary

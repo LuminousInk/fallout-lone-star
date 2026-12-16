@@ -702,6 +702,34 @@ for _, v in { { -351, -39, 0 }, { -352, 43, 0 }, { 352, -39, 0 }, { 352, 43, 0 }
 		end
 	end
 end
+-- The west gate lost its weigh office. A salvaged roof now leans against
+-- the inside container wall, leaving the full rail crossing open to the south.
+do
+	local shelter = group("West check-in", berm)
+	local ridge = land(-352, 43) + 12.5
+	local fall = 0.16
+	local function sheet(name, cf, w, h, d, paint, solid)
+		local piece = part(shelter, name, cf, w, h, d, paint, solid)
+		piece.Material = rb.Enum.Material.CorrodedMetal
+		return piece
+	end
+	local roof = F(-338, ridge - 9 * fall, 39) * A(0, 0, -math.atan(fall))
+	for i = -1, 1 do
+		sheet("Roof sheet", roof * F(0, i * 0.07, i * 7.8), 19.2, 0.3, 8, if i == 0 then "rust" else "slate", true)
+	end
+	for _, z in { 29, 49 } do
+		local foot = land(-330, z) - 0.8
+		local cap = ridge - 17 * fall
+		sheet("Gate post", F(-330, (cap + foot) / 2, z), 0.9, cap - foot, 0.9, "ochre", true)
+		sheet("Rafter", roof * F(0, -0.4, z - 39), 18.8, 0.65, 0.85, "iron", true)
+		beam(shelter, V(-330, cap - 3, z), V(-334, cap + 0.4, z), 0.5, "iron")
+	end
+	sheet("Weigh counter", F(-339, ridge - 9, 29), 11, 0.45, 2.7, "slate", true)
+	for _, x in { -343, -335 } do
+		local foot = land(x, 29) - 0.4
+		sheet("Cabinet", F(x, (ridge - 9 + foot) / 2, 29), 2.25, ridge - 9 - foot, 2.3, "rust", true)
+	end
+end
 -- A light servicing gantry straddles the outbound tank tracks.
 local gantry = group("Loading gantry", root)
 local crane = site(163, 111, 0)

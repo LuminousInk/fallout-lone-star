@@ -2,7 +2,7 @@
 -- Offsets are surveyed away from the attack lanes and from the switching tracks.
 local patches = {
 	{ -338, -26, "Branch", 148, 0.78 },
-	{ -333, 39, "Log", 26, 0.66 },
+	{ -319, 45, "Log", 26, 0.66 },
 	{ 337, -34, "Scree", -25, 1.18 },
 	{ 331, 30, "Branch", -73, 0.9 },
 	{ -34, 291, "Log", 81, 0.78 },

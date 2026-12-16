@@ -230,6 +230,12 @@ return function(root, g, site)
 		local span = (farBank - a).Magnitude
 		block("Drawbridge", frame, 15, 0.8, span + 1, oak, true, wood)
 		for _, sign in { -1, 1 } do
+			-- Bury each shoe just below the bank, leaving the ditch intact.
+			local lip = frame * V(0, 0.4, sign * span / 2)
+			local endPoint = lip + frame.ZVector * (sign * 6)
+			local shoe = V(endPoint.X, ground(endPoint.X, endPoint.Z) - 0.18, endPoint.Z)
+			local ramp = CFrame.lookAt((lip + shoe) * 0.5, shoe)
+			block("Bridge apron", ramp * F(0, -0.22, 0), 14, 0.46, (shoe - lip).Magnitude + 0.2, oak, true, wood)
 			block("Bridge stringer", frame * F(6 * sign, -0.55, 0), 1.5, 0.8, span, iron, false, steel)
 			block("Crossing rail", frame * F(7 * sign, 2.35, 0), 0.6, 0.7, span, oak, true, wood)
 			for _, offset in { -20, 0, 20 } do

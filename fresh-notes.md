@@ -2,7 +2,15 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is Rescue-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is West-Gate-02.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## West gate and Mission crossings
+
+West-Gate-02 adds a sheltered weigh counter against the western container stack, a bench and freight supplies. The earlier deadfall moved clear. The crane ladder reaches 1.5 studs below the sampled surface and ends 0.4 studs above the walkway. The static route to the tank passes a three-stud width check along the jib. From the tank edge, all nine sampled positions on each east and west approach and five of nine to the south were visible in a simplified collision model. These estimates exclude dynamic objects, weather and streamed dressing.
+
+Four timber aprons now connect the two Mission trench bridges to the banks. The largest sampled step fell from 0.97 to 0.26 studs at the west crossing and 0.65 to 0.15 at the second crossing. The check includes the SanSaba module and its solid props, not separately streamed district blocks. Walk both in Studio before accepting.
+
+Headless checks completed for store-slice, district-size, boneyard, lookout, yard-view, mission-path, ground-fit and freight. No live tests.
 
 ## Rescue 92 and shared salvage
 

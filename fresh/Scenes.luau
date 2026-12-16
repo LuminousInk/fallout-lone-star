@@ -1,6 +1,10 @@
 -- Local offsets in studs, clockwise heading, scale and support type.
 return {
 	home = {
+		{ "Bench", -344, 40, 90, 0.87, "solid" },
+		{ "Crate", -341, 47, 8, 0.91, "solid" },
+		{ "Drum", -336, 48, 37, 0.87, "solid" },
+		{ "Warning", -327, 29, -19, 1.15, "upright" },
 		{ "Sedan", -255, 33, 53, 0.9, "solid" },
 		{ "Van", 277, -51, 71, 0.9, "solid" },
 		{ "Taxi", 261, 43, -17, 0.85, "solid" },
