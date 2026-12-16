@@ -60,7 +60,16 @@ env.task = {
 	end,
 	wait = function() end,
 }
-env.script = { Parent = { SalvageRoutes = function() end, SalvageDistricts = recipe } }
+env.script = {
+	Parent = {
+		SalvageRoutes = function() end,
+		SalvageDistricts = recipe,
+		SalvageStreets = function() end,
+		SalvageIndustry = function() end,
+		SalvageHomes = function() end,
+		SalvageCorridors = function() end,
+	},
+}
 env.require = function(v)
 	return v
 end

@@ -1,6 +1,10 @@
 -- One authored survey per server. Only visit a cell after its smooth terrain exists.
 local routes = require(script.Parent.SalvageRoutes)
 local districts = require(script.Parent.SalvageDistricts)
+local streets = require(script.Parent.SalvageStreets)
+local industry = require(script.Parent.SalvageIndustry)
+local homes = require(script.Parent.SalvageHomes)
+local corridors = require(script.Parent.SalvageCorridors)
 local V, F = Vector3.new, CFrame
 local rgb = Color3.fromRGB
 
@@ -24,7 +28,59 @@ local legacy = {
 	Barrels = "OilBarrel",
 	Locker = "Meter",
 }
+for _, name in
+	{
+		"Stop",
+		"Mail",
+		"NewsRack",
+		"Bin",
+		"Hydrant",
+		"StreetSignal",
+		"Taxi",
+		"Van",
+		"Sedan",
+		"AirUnit",
+		"Bench",
+		"Litter",
+		"Couch",
+		"Masonry",
+		"Tin",
+		"Boiler",
+		"Valve",
+		"HeaderTank",
+		"Cargo",
+		"Crate",
+		"Bus",
+		"Husk",
+		"Tire",
+		"Stripped",
+		"Hulk",
+		"Wreck",
+		"StreetBarrel",
+		"Cistern",
+		"Drum",
+		"Shed",
+		"Oxide",
+	}
+do
+	legacy[name] = name
+end
+local uprightProps = {
+	Lamp = true,
+	Billboard = true,
+	HeaderTank = true,
+	StreetSignal = true,
+	Stop = true,
+	Shed = true,
+	Mail = true,
+	Hydrant = true,
+}
 local solid = { Flatbed = true, Trailer = true, Jeep = true, Steam = true, Passenger = true }
+for _, name in
+	{ "Bus", "Wreck", "Husk", "Hulk", "Sedan", "Taxi", "Van", "Oxide", "Stripped", "Boiler", "Shed", "Masonry" }
+do
+	solid[name] = true
+end
 local signs = {
 	{ "LAST EXIT", "FUEL  /  SERVICE", rgb(131, 48, 30) },
 	{ "WATTZ", "FACTORY OUTLET", rgb(32, 76, 80) },
@@ -98,7 +154,7 @@ local function fit(ground, entry)
 		return nil
 	end
 	local axis = F.Angles(0, math.rad(entry.yaw), 0)
-	local upright = entry.name == "Lamp" or entry.name == "Billboard"
+	local upright = uprightProps[entry.name]
 	local low, high = center.Y, center.Y
 	local dx, dz = 0, 0
 	local offsets = {}
@@ -257,6 +313,10 @@ return function(root, ground, slots, cfg, rail, blocked)
 			loose("Toolbox", 6, -2, 36)
 		end
 	end
+	streets(queue, slots)
+	industry(queue, slots)
+	homes(queue, slots)
+	corridors(queue, cfg.roads, rail)
 	for _, p in pending do
 		add(p[1], p[2], p[3], p[4], true)
 	end
@@ -279,7 +339,7 @@ return function(root, ground, slots, cfg, rail, blocked)
 		model.WorldPivot = F.new()
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model:ScaleTo(scale[e.name] or 1)
-		if e.name == "Trailer" or e.name == "Flatbed" or e.name == "Jeep" then
+		if solid[e.name] and e.name ~= "Steam" and e.name ~= "Passenger" and e.name ~= "Masonry" then
 			local paint = { rgb(118, 76, 48), rgb(77, 84, 68), rgb(112, 95, 80), rgb(96, 65, 46) }
 			local tint = paint[1 + math.floor(math.abs(e.x + e.z)) % #paint]
 			for _, panel in model:GetChildren() do
