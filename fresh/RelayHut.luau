@@ -71,12 +71,12 @@ return function(parent, ground, x, z)
 	part("Boarded pane", F(6, 6.1, 3.45) * A(0, 0, -0.48), V(7.5, 0.85, 0.2), rgb(126, 98, 67), timber)
 	part("Fascia", F(0, 10.8, 3), V(22, 3.6, 0.65), pitch, timber, true)
 	local roof = F(0, 11.4, -3) * A(-math.atan(0.24), 0, 0)
-	part("Tin", roof, V(24, 0.38, 14.5), rgb(96, 88, 78), oxide, true)
+	part("Tin", roof, V(24, 0.38, 14.5), rgb(96, 88, 78), oxide, true).CastShadow = true
 	for i = -5, 5 do
 		part("Raised seam", roof * F(i * 2.2, 0.21, 0), V(0.15, 0.17, 14.5), rust, oxide)
 	end
 	part("Porch lintel", F(0, 8.92, 7.6), V(22, 0.45, 0.52), pitch, timber, true)
-	part("Awning", F(0, 9.55, 6) * A(0.24, 0, 0), V(23, 0.32, 6), rust, oxide, true)
+	part("Awning", F(0, 9.55, 6) * A(0.24, 0, 0), V(23, 0.32, 6), rust, oxide, true).CastShadow = true
 	local sign = part("Line number", F(0, 11.55, 3.53), V(13, 2.6, 0.3), rgb(37, 73, 67), oxide)
 	local face = Instance.new("SurfaceGui")
 	face.Face = Enum.NormalId.Back

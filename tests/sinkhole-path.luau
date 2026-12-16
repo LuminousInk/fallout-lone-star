@@ -16,8 +16,12 @@ local function sample(x, z)
 end
 local walls = {}
 local props = {}
-local function put(_, key, x, z, yaw, scale, mode)
+local function put(parent, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
+	if key == "NewsRack" then
+		item.glass = bank.NewsRack.glass:Clone()
+		item.glass.Parent = parent
+	end
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 	end
@@ -180,12 +184,14 @@ assert(
 print("PASS saloon crew and water trade, mounted taps and shaft signs")
 
 -- Use the real baggage counter. Lune stores Position independently of CFrame.
-local marquee
+local marquee, keyBoard
 for _, p in model:GetChildren() do
 	if p.Name == "Glass" then
 		p.Position = p.CFrame.Position
 	elseif p.Name == "Route" and p.CFrame.X < site.x then
 		marquee = p:FindFirstChildWhichIsA("TextLabel", true)
+	elseif p.Name == "Route" then
+		keyBoard = p:FindFirstChildWhichIsA("TextLabel", true)
 	end
 end
 load("fresh/Valet.luau")(model, {
@@ -209,11 +215,39 @@ local function stage(n)
 	model:SetAttribute("FieldStep", n)
 	changed()
 end
+local signs = { keyBoard }
+for _, v in { { "North fares", rb.Enum.NormalId.Front }, { "West fares", rb.Enum.NormalId.Left } } do
+	local sign = model[v[1]]
+	assert(sign.Paint.Face == v[2] and sign.Paint.TextLabel.Text:find("KEYS"), "missing inbound directions")
+	table.insert(signs, sign.Paint.TextLabel)
+end
+assert(
+	model.glass.Paint.Face == rb.Enum.NormalId.Right
+		and model.glass.CFrame.RightVector.Z > 0.99
+		and model.glass.Paint.TextLabel.Text:find("PRUITT"),
+	"newsstand facing"
+)
+local function approach(x, z, tx, tz)
+	for k = 0, 100 do
+		local u, v = x + (tx - x) * k / 100, z + (tz - z) * k / 100
+		check(u, v, sample(site.x + u, site.z + v).Y)
+	end
+end
+approach(27, -124, 27, -15)
+approach(-124, -51, 0, 0)
+approach(0, 0, 27, -15)
+approach(-85, 106, -85, 97)
 stage(1)
 assert(marquee.Text:find("VALET") and claim.Text:find("LOST"), "claim opens prematurely")
 stage(2)
+for _, sign in signs do
+	assert(sign.Text:find("VAN AT VALET"), "stale arrival cue")
+end
 assert(marquee.Text:find("VAN") and claim.Text:find("LOST"), "missing van direction")
 stage(3)
+for _, sign in signs do
+	assert(sign.Text:find("VAULT 39"), "completed job still advertised")
+end
 assert(marquee.Text:find("CHECKED IN") and claim.Text:find("RECEIVED"), "missing claim receipt")
 assert(keys.Text == "LAST  FERRY" and not changed, "wrong kiosk or leaked listener")
-print("PASS Last Fare changes west counter after recovery and disconnects")
+print("PASS inbound paths, newsstand, three key boards and luggage receipt")

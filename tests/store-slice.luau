@@ -4,6 +4,9 @@ local luau = require("@lune/luau")
 local run = require("@lune/process")
 local game = rb.deserializePlace(fs.readFile(run.args[1] or "build/check.rbxl"))
 local bank = game:GetService("ServerStorage").Salvage
+for _, name in { "Hydrant", "NewsRack", "AirUnit", "StreetSignal", "StreetBarrel" } do
+	assert(bank[name]:GetAttribute("StoreId") == "6370681139", "Missing City Props geometry " .. name)
+end
 local count = 0
 for _, obj in bank:GetDescendants() do
 	assert(

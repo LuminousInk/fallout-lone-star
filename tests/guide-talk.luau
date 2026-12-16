@@ -39,6 +39,10 @@ env.game = {
 		return services[key]
 	end,
 }
+env.script = { Parent = { Talk = luau.load(fs.readFile("fresh/Talk.luau"), { environment = env })() } }
+env.require = function(m)
+	return m
+end
 local guides = luau.load(fs.readFile("fresh/TripoActors.luau"), { environment = env })()
 rb.implementMethod("Model", "PivotTo", function(self, cf)
 	self.WorldPivot = cf

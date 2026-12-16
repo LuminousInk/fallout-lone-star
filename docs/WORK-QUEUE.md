@@ -19,11 +19,11 @@ Diego asked for a dedicated agent per faction while the lead works on the horde.
 - [x] H1 Give solo players time between breaches and force crews to divide across gates. Forecast delayed arrivals and preserve active wave saves.
 - [x] H2 Scale the salvaged rig by rank, fit pickup panels, dispatch Bullhorn reserves at health thresholds and test recovery from defeat.
 - [x] H3 Verify actual replicated HUD behavior on late join, changed rank and gate, boss horns, map suppression and death. Give feedback for incoming packs before they deploy.
-- [ ] H4 Verify the siege routes with every role, especially the large models at the gate and late ranks on rail crossings. Check collision, movement and ground support in headless geometry.
+- [x] H4 Verify the siege routes with every role, especially the large models at the gate and late ranks on rail crossings. Check collision, movement and ground support in headless geometry.
 - [ ] H5 Review pressure and recovery with 1/2/4 players across early and boss waves. Improve the play experience where evidence supports a change. Keep the nine save keys fixed.
 - [x] F2 Connect each district job to a visible world response. Check shared updates and no duplicate payments.
 - [ ] F3 Have the faction agents inspect their actual player approaches and repair missing faction cues or inaccessible interactions. Keep paths unique and avoid filling unused space with generic clutter.
-- [ ] F4 Integrate all seven with the horde. Include an updated headless progress visual and list remaining Studio checks. Return to W2 after the focused hour.
+- [ ] F4 Integrate all seven with the horde. Record headless results and outstanding Studio checks without summary images. Return to W2 after the focused hour.
 
 ## Terrain and travel
 
@@ -90,7 +90,7 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] G3b Exercise map directions for the eight active districts, five road stops and both governor stops in both directions. Rust Maw remains a planned marker.
 - [x] G3c Exercise helper prompts, guide fallbacks, missing assets and streaming re-entry. Keep separate Kit rig experiments out of the runtime until visually checked.
 - [x] W1 Break up the two longest remaining western road segments. Survey clearances, place West Mail and Bitter Well, add map destinations and verify routing.
-- [ ] W2 Inspect the Dry Jack to Starlite interval on road 26 for existing traffic, roadside scenery and sightlines. Use a distinct environmental story where the drive feels empty. Keep road centers open.
+- [ ] W2 Inspect the Dry Jack to Starlite trip via the saddle and its two turnouts for existing traffic, roadside scenery and sightlines. Use a distinct environmental story where the drive feels empty. Keep road centers open.
 - [x] W3 Review the Split Crown approach on road 49 and landmark visibility from the I-20 turn. Check nearby reward spacing before adding more stops.
 - [x] W4 Trace the playable opening from first spawn through both mailboxes and the dispatch terminal. Check overlapping controls and signs, including a late join during a siege.
 - [ ] QA later. Run the full 1/2/4 player matrix, travel and hardware profiling on isolated Studio copies once headless restrictions change. Keep private beta release separate. Leave class choice and story intro for later.

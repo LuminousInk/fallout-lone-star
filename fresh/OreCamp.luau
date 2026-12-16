@@ -73,7 +73,7 @@ return function(parent, g, x, z)
 	end
 	part("Sheave", rig * F(0, 59, 0), 4, 10, 10, rust, metal, false, true)
 	part("Axle", rig * F(0, 59, 0), 12, 2, 2, tar, iron, false, true)
-	part("Hood", rig * F(0, 65, 0) * A(0.16, 0, 0), 15, 0.6, 14, tin, metal, true)
+	part("Hood", rig * F(0, 65, 0) * A(0.16, 0, 0), 15, 0.6, 14, tin, metal, true).CastShadow = true
 	for _, s in { -1, 1 } do
 		beam(shaft(5 * s, 61, 0), shaft(5 * s, 65, 0), 0.7, oak, wood)
 		beam(shaft(s, 59, 5), shaft(s, 9, 5), 0.17, tar, iron)
@@ -120,7 +120,7 @@ return function(parent, g, x, z)
 			local pitch = 0.31
 			local run = w + 2
 			local plane = roof * F(s * run / 2, math.tan(pitch) * (w - run / 2), 0) * A(0, 0, -s * pitch)
-			part("Tin", plane, run / math.cos(pitch), 0.48, 2 * d + 4, tin, metal, true)
+			part("Tin", plane, run / math.cos(pitch), 0.48, 2 * d + 4, tin, metal, true).CastShadow = true
 			part("Patch", plane * F(1, 0.3, s * d * 0.3), run * 0.69, 0.19, d * 0.94, rust, metal)
 			for _, k in { -1, 0, 1 } do
 				part("Batten", plane * F(0, 0.42, k * d * 0.73), run, 0.22, 0.31, tar, iron)
@@ -129,7 +129,8 @@ return function(parent, g, x, z)
 			beam(foot(post), post, 0.65, oak, wood, true)
 			beam(post, roof * V(s * (w - 2), -0.4, -d), 0.64, oak, wood)
 		end
-		part("Porch", roof * F(0, -1.2, -d - 3.6) * A(-0.22, 0, 0), w * 2, 0.5, 8.6, rust, metal, true)
+		local porch = part("Porch", roof * F(0, -1.2, -d - 3.6) * A(-0.22, 0, 0), w * 2, 0.5, 8.6, rust, metal, true)
+		porch.CastShadow = true
 		for _, s in { -1, 1 } do
 			local upper = roof * V(w * s, 0, d)
 			local low = math.min(foot(upper).Y, foot(roof * V(0, 0, d)).Y, foot(roof.Position).Y)
@@ -192,7 +193,8 @@ return function(parent, g, x, z)
 			for _, s in { -1, 1 } do
 				part("Vent cheek", roof * F(s * 2, peak + 0.53, 1), 0.48, 2.9, 10, tar, wood)
 			end
-			part("Monitor roof", roof * F(0, peak + 1.95, 1) * A(0, 0, 0.08), 6, 0.3, 11.5, rust, metal)
+			local monitor = part("Monitor roof", roof * F(0, peak + 1.95, 1) * A(0, 0, 0.08), 6, 0.3, 11.5, rust, metal)
+			monitor.CastShadow = true
 			part("Hoist rail", roof * F(-8, -0.68, 0), 0.58, 0.86, d * 2 + 1, tar, iron)
 			beam(roof * V(-8, -1, 4), roof * V(-8, -4, 4), 0.13, tar, iron)
 		else

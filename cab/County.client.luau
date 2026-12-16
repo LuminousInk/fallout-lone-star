@@ -166,13 +166,20 @@ local function trace(pos, pin, field)
 	end
 end
 local destinations = {}
-local function pin(site, i, live)
+local groups = { county = {}, wilderness = {} }
+local function pin(site, i, live, wild)
 	local pos = xy(site.x, site.z)
 	local c = if live then amber else quiet
-	rect(panel, pos.X - 4, pos.Y - 4, 8, 8, c, 5)
-	local offset = offsets[i]
-	local title = names[i] or site.name
-	local tag = label(panel, pos.X + offset[1], pos.Y + offset[2], if i == 10 then 210 else 94, 30, title, c, live)
+	local marker = rect(panel, pos.X - 4, pos.Y - 4, 8, 8, c, 5)
+	local offset = if wild then (if site.id == "brazos_diner" then { -88, 8 } else { 8, -15 }) else offsets[i]
+	local title = if wild then site.name else names[i] or site.name
+	local tag =
+		label(panel, pos.X + offset[1], pos.Y + offset[2], if wild or i == 10 then 210 else 94, 30, title, c, live)
+	local group = if wild then groups.wilderness else groups.county
+	for _, widget in { marker, tag } do
+		widget.Visible = not wild
+		table.insert(group, widget)
+	end
 	if live then
 		tag.Activated:Connect(function()
 			destinations.selected = if destinations.selected == site then nil else site
@@ -193,7 +200,27 @@ pin(data.starlite, 14, true)
 for i, site in data.pullouts or {} do
 	pin(site, 14 + i, true)
 end
-label(panel, 10, 568, 580, 25, "GOLD  Select a stop     GREY  Planned     CYAN  You", paper, false)
+local legend = label(panel, 10, 564, 400, 30, "GOLD  Select    GREY  Planned    CYAN  You", paper, false)
+if data.wilderness and #data.wilderness > 0 then
+	for i, site in data.wilderness do
+		pin(site, i, true, true)
+	end
+	local layer = label(panel, 414, 564, 176, 34, "SHOW WILDERNESS", amber, true)
+	local wild = false
+	layer.Activated:Connect(function()
+		wild = not wild
+		layer.Text = if wild then "SHOW COUNTY" else "SHOW WILDERNESS"
+		legend.Text = if wild
+			then "GOLD  Select    Final leg off road"
+			else "GOLD  Select    GREY  Planned    CYAN  You"
+		for _, widget in groups.county do
+			widget.Visible = not wild
+		end
+		for _, widget in groups.wilderness do
+			widget.Visible = wild
+		end
+	end)
+end
 local coords = label(panel, 10, 595, 580, 24, "", blue, false)
 local dot = rect(panel, 0, 0, 10, 10, blue, 8)
 dot.AnchorPoint = Vector2.new(0.5, 0.5)

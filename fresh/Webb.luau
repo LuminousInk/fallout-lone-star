@@ -73,6 +73,23 @@ return function(root, g, site)
 	local asphalt = Color3.fromRGB(76, 75, 69)
 	-- The 64-stud asphalt bed is a material mask on smooth terrain.
 	-- Project each surviving narrow marking onto its own patch of crossfall.
+	local function stencil(panel, face, text, range)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.CanvasSize = Vector2.new(680, 194)
+		gui.MaxDistance = range or 260
+		gui.LightInfluence = 0.64
+		gui.Parent = panel
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.Highway
+		label.TextColor3 = chalk
+		label.TextScaled = true
+		label.Text = text
+		label.Parent = gui
+		return label
+	end
 	for j = 0, 58 do
 		local x = -1363 + j * 24
 		if j == 0 or j == 58 then
@@ -87,7 +104,16 @@ return function(root, g, site)
 		if j % 3 == 0 then
 			for _, side in { -1, 1 } do
 				local z = -130 + side * 34
-				box("Edge light", F(site.x + x, h(x, z) + 0.35, site.z + z), 1.4, 1.15, 1.4, stripe, false)
+				if j == 51 and side == 1 then
+					-- The log shed hides the windsock sign on the return from W 19.
+					-- Reuse the final south edge fixture before the H3 taxiway.
+					local y = math.min(h(x, z - 1.5), h(x, z + 4), h(x, z + 9.5))
+					local frame = F(site.x + x, y + 2, site.z + z + 4) * A(0, pi / 2, 0)
+					local turn = box("H3 turnoff", frame, 11, 4.5, 1.5, stripe, true)
+					stencil(turn, Enum.NormalId.Front, "H3  >>", 240).TextColor3 = iron
+				else
+					box("Edge light", F(site.x + x, h(x, z) + 0.35, site.z + z), 1.4, 1.15, 1.4, stripe, false)
+				end
 			end
 		end
 	end
@@ -332,23 +358,6 @@ return function(root, g, site)
 	end
 	-- Two abandoned airframes. The buried keel follows the surveyed pitch
 	-- and roll. The severed tail rests independently on the far bank.
-	local function stencil(panel, face, text, range)
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = face
-		gui.CanvasSize = Vector2.new(680, 194)
-		gui.MaxDistance = range or 260
-		gui.LightInfluence = 0.64
-		gui.Parent = panel
-		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.Size = UDim2.fromScale(1, 1)
-		label.Font = Enum.Font.Highway
-		label.TextColor3 = chalk
-		label.TextScaled = true
-		label.Text = text
-		label.Parent = gui
-		return label
-	end
 	-- Reclaim the old east-facing control tower for the incoming convoy.
 	local callsign = box(
 		"Tower callsign",
@@ -363,7 +372,7 @@ return function(root, g, site)
 	stencil(callsign, Enum.NormalId.Front, "312", 520)
 	callsign.SurfaceGui.CanvasSize = Vector2.new(330, 396)
 	local dispatch = box("Return lane", depot * F(14, 15, 19), 30, 4, 1, iron, true)
-	stencil(dispatch, Enum.NormalId.Back, "CRASH CREW   /   03")
+	stencil(dispatch, Enum.NormalId.Back, "WEBB   /   312th HELLFIGHTERS")
 	-- The Bell Ranch highway passes west of the tanks. Trucks enter from
 	-- the north service road, queue under the awning and return to the south.
 	for _, side in { -1, 1 } do
@@ -517,7 +526,7 @@ return function(root, g, site)
 	-- Transfer the recorder itself from the recovery tray to the log desk.
 	-- Both trays sit on existing posts, clear of the crew's approach.
 	local trays, boards = {}, {}
-	for i, mark in { { -43, -48, "W 19   /   WEST" }, { -856, -207, "W 19   /   RECOVERY" } } do
+	for i, mark in { { -43, -48, "H3   /   FLIGHT LOG" }, { -856, -207, "W 19   /   RECOVERY" } } do
 		local x, z, text = mark[1], mark[2], mark[3]
 		local post = F(site.x + x, h(x, z), site.z + z)
 		box("Marker post", post * F(0, 3, 0), 0.55, 7.5, 0.55, rust, false, steel)
@@ -534,13 +543,13 @@ return function(root, g, site)
 	local function dispatchRecorder()
 		local step = model:GetAttribute("FieldStep")
 		if step == 2 then
-			boards[1].Text = "W 19   /   CREW OUT"
+			boards[1].Text = "W 19   /   WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"
 		elseif step == 3 then
 			recorder.CFrame = trays[1] * F(0, 0.84, 0)
 			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
 			boards[1].Text = "W 19   /   RECOVERED"
-			boards[2].Text = "W 19   /   SENT TO H3"
+			boards[2].Text = "H3   /   EAST 820"
 			ledger.SurfaceGui.TextLabel.Text = "MUTUAL AID   /   W 19\nRECORDER AT H3"
 			listener:Disconnect()
 		end

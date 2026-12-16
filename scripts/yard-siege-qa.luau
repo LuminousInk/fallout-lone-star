@@ -47,6 +47,15 @@ while task.wait(.15) do
  if not request then continue end
  if request~="Defense" then
   if fired then continue end
+  -- Lane release times vary with party size. Wait for the actual front.
+  local near=false
+  for _,actor in camp:GetChildren() do
+   if actor:GetAttribute("Approach")==request and (actor:GetPivot().Position-pl.Character:GetPivot().Position).Magnitude<=68 then
+    near=true
+    break
+   end
+  end
+  if not near then continue end
   local tool=pl.Backpack:FindFirstChild("Echo Pulse")
   if tool then
    fired=true
@@ -57,7 +66,7 @@ while task.wait(.15) do
   continue
  end
  for _,p in camp:GetDescendants() do
-  if p:IsA("ProximityPrompt") and p.Enabled and p.ObjectText:sub(1,#request)==request and (p.Parent.Position-pl.Character:GetPivot().Position).Magnitude<p.MaxActivationDistance-2 then
+  if p:IsA("ProximityPrompt") and p.Enabled and p.ObjectText:sub(1,#request)==request and (p.Parent.Position-pl.Character:GetPivot().Position).Magnitude<p.MaxActivationDistance-0.5 then
 
    p:InputHoldBegin()
    task.wait(p.HoldDuration+.24)
@@ -100,14 +109,13 @@ local ok,result=pcall(function()
   pl.Character.PrimaryPart.Anchored=true
   pl:SetAttribute("Target",target)
  end
- place(crew[1],-9,71,"Defense")
+ place(crew[1],-13,73,"Defense")
  untilTrue(function() return root:GetAttribute("remaining")==4 end,35,"defense console")
  print("SIEGE_STARTED")
  place(crew[1],0,150,nil)
  place(crew[2],150,0,nil)
  crew[1]:SetAttribute("Watch","South")
  crew[2]:SetAttribute("Watch","East")
- task.wait(21)
  crew[1]:SetAttribute("Target","South")
  crew[2]:SetAttribute("Target","East")
  untilTrue(function() return root:GetAttribute("scrap")==2 end,35,"two repels")

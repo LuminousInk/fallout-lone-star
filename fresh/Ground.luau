@@ -92,7 +92,7 @@ local function finishStone(p, key, pos, surface)
 		elseif pale then rgb(145, 124, 97)
 		else rgb(128, 93, 71)
 	local dust = if key == "Gravel" or key == "Scree" then 0.28 else 0.1
-	if p:IsA("MeshPart") then
+	if key == "Shale" and p:IsA("MeshPart") and not p:FindFirstChildOfClass("SurfaceAppearance") then
 		p.TextureID = ""
 	end
 	p.Material = if dark then mat.Basalt elseif slate then mat.Slate elseif pale then mat.Limestone else mat.Sandstone
@@ -137,6 +137,8 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		foot.Name = "Footing"
 		foot.Size = V(size.X, depth, size.Z)
 		foot.Anchored = true
+		foot.CanCollide = true
+		foot.CanQuery = true
 		foot.CanTouch = false
 		foot.CastShadow = false
 		foot.Material = Enum.Material.Concrete
@@ -177,7 +179,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 			local finish = p:FindFirstChildOfClass("SurfaceAppearance")
 			if finish then
 				finish.Color =
-					rgb(255, 145, 82):Lerp(rgb(250, 181, 124), math.noise(x * 0.13, z * 0.17, 6.21) * 0.5 + 0.5)
+					rgb(166, 138, 98):Lerp(rgb(149, 128, 88), math.noise(x * 0.13, z * 0.17, 6.21) * 0.5 + 0.5)
 			end
 			p.Color = Color3.fromRGB(154, 123, 91)
 		elseif key == "Drum" then

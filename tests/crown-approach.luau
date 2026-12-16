@@ -14,7 +14,14 @@ env.require = function(m)
 end
 local site = load("fresh/CrownApproach")
 local V, F = rb.Vector3.new, rb.CFrame.new
-local road = cfg.roads[49]
+local road
+for _, segment in cfg.roads do
+	if segment.ax == 1620 and segment.az == 1440 and segment.bx == 720 and segment.bz == 5580 then
+		road = segment
+		break
+	end
+end
+assert(road, "Missing Loop to Sinkhole road")
 local along = V(road.bx - road.ax, 0, road.bz - road.az).Unit
 local least = math.huge
 local function check(name, frame, size)

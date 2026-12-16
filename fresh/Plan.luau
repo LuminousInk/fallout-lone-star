@@ -37,12 +37,28 @@ return function(slots)
 			link({ x = 514, z = 0 }, b)
 		end
 		if index == 5 then
-			local junction = { x = 2790, z = -3240 }
-			link(a, junction)
-			-- The Phantom highway joins the factory road west of the Mile 47 ridge.
-			local pass = { x = 2102, z = -1014 }
-			link(junction, pass)
-			link(pass, { x = 1850, z = 626 })
+			-- Route 5 crosses the saddle, then joins the relocated Wattz freight road.
+			local wash = { x = 125, z = -4400 }
+			local saddle = { x = 1200, z = -3700 }
+			for _, turn in {
+				-- Clear the reserve barracks through the existing east gate.
+				{ x = -1150, z = -5131 },
+				{ x = -1010, z = -4940 },
+				{ x = -820, z = -4480 },
+				wash,
+				saddle,
+				{ x = 1890, z = -1024 },
+				{ x = 2112, z = -304 },
+				{ x = 1850, z = 626 },
+			} do
+				link(a, turn)
+				a = turn
+			end
+			-- Dry Jack forecourt and the Starlite ticket queue are local turnouts.
+			link(wash, { x = 428, z = -4398 })
+			local ticket = { x = 2798, z = -3248 }
+			link(saddle, ticket)
+			link(ticket, { x = 2750, z = -3148 })
 			continue
 		elseif index == 6 then
 			-- Cross the Perdido spur diagonally between the relay and refinery.

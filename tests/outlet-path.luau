@@ -120,6 +120,8 @@ path("Dock 01", 53, -37, 14)
 local dock = spur.points[#spur.points]
 assert(dock[1] >= site.x + 185 and dock[2] == site.z + 472, "spur no longer aligned with outlet")
 path("Outlet", 185, 352, dock[2] - site.z - 10)
+path("Rail to crosswalk", 352, 53, 185, true)
+path("Through to Dock 01", 53, 14, 352)
 path("Back Order", -26, 53, 135, true)
 
 path("Outlet cross aisle", 416, 135, 237, true)
@@ -128,6 +130,110 @@ path("Repair counter", 233, 409, 418)
 path("Stock room", 185, 390, 418)
 path("Reclamation aisle", 392, 126, 239, true)
 
+-- Players entering through the platform face north at the outlet gate.
+-- A service trail should turn left here and pass west of the transfer pier.
+local function onTrail(x, z)
+	for _, road in cfg.roads do
+		if not road.isDirt then
+			continue
+		end
+		local line = V(road.bx - road.ax, 0, road.bz - road.az)
+		local relative = V(site.x + x - road.ax, 0, site.z + z - road.az)
+		local t = math.clamp(relative:Dot(line) / line:Dot(line), 0, 1)
+		if (relative - line * t).Magnitude <= road.halfWidth then
+			return true
+		end
+	end
+	return false
+end
+for x = 53, 185, 2 do
+	assert(onTrail(x, 352), "missing route at x=" .. x)
+end
+for z = 14, 352, 2 do
+	assert(onTrail(53, z), "missing route at z=" .. z)
+end
+-- Keep the two dock labels consistent with the current shared order.
+local labels = {}
+for _, panel in model:GetChildren() do
+	if panel.Name == "Bay legend" then
+		labels[math.round(panel.CFrame.Position.X - site.x)] = panel.Enamel.TextLabel.Text
+	end
+end
+assert(labels[53]:find("INVOICES") and labels[121]:find("PICKUP"), "bay numbers contradict order")
+local gate = model["Rolling gate"]
+assert(gate.Enamel.Face == rb.Enum.NormalId.Back and gate.Enamel.TextLabel.Text:find("<<"), "inbound direction missing")
+-- Sightlines from the center of the cross aisle to both physical pickups.
+for _, stop in { { 69, "Mail" }, { 135, "Crate" } } do
+	local x, key = stop[1], stop[2]
+	local eye = V(site.x + x, model:GetAttribute("DeckY") + 5, site.z - 26)
+	local target
+	for _, w in walls do
+		if
+			w.name == key
+			and math.abs(w.cf.Position.X - eye.X) < 0.1
+			and math.abs(w.cf.Position.Z - site.z + 20) < 0.1
+		then
+			target = w
+			break
+		end
+	end
+	assert(target and (target.cf.Position - eye).Magnitude < 12, "missing or distant " .. key)
+	for _, w in walls do
+		if w == target or (w.cf.Position - eye).Magnitude > w.size.Magnitude / 2 + 12 then
+			continue
+		end
+		for i = 0, 20 do
+			local p = w.cf:PointToObjectSpace(eye:Lerp(target.cf.Position, i / 20))
+			assert(
+				math.abs(p.X) > w.size.X / 2 or math.abs(p.Y) > w.size.Y / 2 or math.abs(p.Z) > w.size.Z / 2,
+				w.name .. " hides " .. key
+			)
+		end
+	end
+end
+print("PASS inbound gate, continuous dirt alignment, dock numbers and both pickup sightlines")
+-- Use the sanitized City Props footprint. Require full roof / platform contact.
+local appliances = { AirUnit = "Roof", NewsRack = "Rail platform", Hydrant = "ground" }
+local installed = {}
+for _, prop in walls do
+	local support = appliances[prop.name]
+	if not support then
+		continue
+	end
+	installed[prop.name] = (installed[prop.name] or 0) + 1
+	local bottom = prop.cf.Position.Y - prop.size.Y / 2
+	if support == "ground" then
+		local pos = prop.cf.Position
+		assert(math.abs(bottom - sample(pos.X, pos.Z).Y) < 0.01, "floating hydrant")
+		continue
+	end
+	local seated = false
+	for _, slab in walls do
+		if slab.name ~= support then
+			continue
+		end
+		local top = slab.cf.Position.Y + slab.size.Y / 2
+		if math.abs(bottom - top) > 0.01 then
+			continue
+		end
+		local inside = true
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local corner = slab.cf:PointToObjectSpace(prop.cf * (V(x, -1, z) * prop.size / 2))
+				if math.abs(corner.X) > slab.size.X / 2 or math.abs(corner.Z) > slab.size.Z / 2 then
+					inside = false
+				end
+			end
+		end
+		if inside then
+			seated = true
+			break
+		end
+	end
+	assert(seated, "unsupported " .. prop.name)
+end
+assert(installed.AirUnit == 2 and installed.NewsRack == 1 and installed.Hydrant == 1, "missing city fixtures")
+print("PASS dispatch roof units, passenger newsrack and apron hydrant")
 -- Two turning circles below the raised loading apron. Bound a full-sized
 -- pickup by its unshrunk kit span, including the diagonally swept bumpers.
 local truck = bank.Pickup:GetAttribute("Span")

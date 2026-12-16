@@ -45,12 +45,27 @@ local mission = load("fresh/SanSaba.luau")(rb.Instance.new("Folder"), { required
 local entries = require("../fresh/DistrictPlan")(load("fresh/MissionBlocks.luau"), site, cfg.roads)
 local kit = load("fresh/DistrictKit.luau")
 kit(mission, { required = sample, put = put }, site, entries)
+local function contains(boardName, phrase)
+	for _, line in mission[boardName].SurfaceGui:GetChildren() do
+		if line.Text:find(phrase, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+assert(contains("Order tablet", "ORDER OF THE LEAD ROSARY"), "missing faction identity")
+assert(
+	contains("Clinic threshold", "MERCY RUN") and contains("Clinic threshold", "DRESSINGS INSIDE"),
+	"clinic directions"
+)
+assert(contains("Pilgrim route", "LEFT TO WEST BRIDGE") and contains("Gate tally", "STRAWN"), "return directions")
 assert(not mission:FindFirstChild("Clean dressings"), "premature delivery")
 mission:SetAttribute("FieldStep", 2)
 restock()
 assert(mission["Mercy band"].Transparency == 1 and not mission:FindFirstChild("Clean dressings"), "collection state")
 mission:SetAttribute("FieldStep", 3)
 restock()
+assert(contains("Clinic threshold", "WARD SUPPLIED"), "clinic still invites new deliveries")
 assert(restock == nil, "ward listener still active")
 local parcels = 0
 local supports = {}
@@ -224,15 +239,19 @@ route("ledger", { { 314, -365 }, { 305, -365 }, { 305, -383 } })
 route("refectory", { { 314, -346 }, { 346, -346 }, { 346, -378 } })
 route("handoff", { { 214, -302 }, { 223, -316 }, { 222, -329 }, { 210, -335 } })
 
-route("dressings", { { -24, 80 }, { -48, 80 }, { -64, 68 }, { -88, 69 }, { -98, 60 }, { -114, 56 }, { -116, 59 } })
+route(
+	"dressings",
+	{ { 0, 80 }, { -24, 80 }, { -48, 80 }, { -64, 68 }, { -88, 69 }, { -98, 60 }, { -114, 56 }, { -116, 59 } }
+)
 route("pilgrims", {
 	{ -24, 80 },
 	{ -13, 47 },
 	{ 15, -32 },
 	{ 42, -65 },
+	{ 76, -61 },
 	{ 136, -98 },
 	{ 148, -135 },
-	{ 140, -213 },
+	{ 140, -212 },
 	{ 132, -288 },
 	{
 		136,
@@ -252,3 +271,58 @@ for _, sign in { "Clinic threshold", "Ward direction", "Cellar ledger", "Hospice
 	assert(not board.CanCollide and not board.CanTouch and not board.CanQuery and not board.CastShadow, sign)
 	assert(#board.SurfaceGui:GetChildren() == 2, sign .. " missing text")
 end
+
+-- Read the actual plaque faces at eye level on the county road and
+-- inside both gates. Test the projected width and intervening solid kit.
+local function see(name, x, z)
+	local board = mission[name]
+	local eye = sample(site.x + x, site.z + z) + V(0, 5, 0)
+	local ray = board.CFrame.Position - eye
+	local cosine = -ray.Unit:Dot(board.CFrame.ZVector)
+	local width = math.deg(math.atan2(board.Size.X * cosine, ray.Magnitude))
+	assert(width > 3.5, name .. " too oblique " .. width)
+	assert(
+		board.SurfaceGui.Face == rb.Enum.NormalId.Back and ray.Magnitude < board.SurfaceGui.MaxDistance,
+		name .. " beyond draw range"
+	)
+	for _, offset in { V(0, 0, 0), V(-0.4, -0.3, 0), V(0.4, -0.3, 0), V(-0.4, 0.3, 0), V(0.4, 0.3, 0) } do
+		local beam = ray + board.CFrame:VectorToWorldSpace(offset * board.Size)
+		for distance = 2, beam.Magnitude, 2 do
+			local here = eye + beam.Unit * distance
+			assert(here.Y > sample(here.X, here.Z).Y, name .. " hidden by slope")
+		end
+		for _, wall in walls do
+			local start = wall.cf:PointToObjectSpace(eye)
+			local span = wall.cf:VectorToObjectSpace(beam)
+			local near, far = 0, 1
+			for _, k in { "X", "Y", "Z" } do
+				if math.abs(span[k]) < 0.0001 then
+					if math.abs(start[k]) > wall.half[k] then
+						far = -1
+						break
+					end
+				else
+					local a = (-wall.half[k] - start[k]) / span[k]
+					local b = (wall.half[k] - start[k]) / span[k]
+					near = math.max(near, math.min(a, b))
+					far = math.min(far, math.max(a, b))
+				end
+				if near > far then
+					break
+				end
+			end
+			assert(near > far, name .. " obscured by " .. wall.name)
+		end
+	end
+end
+see("Order tablet", 94, 58)
+see("Order tablet", 0, 0)
+see("Order tablet", 0, 145)
+see("Clinic threshold", 94, 58)
+see("Clinic threshold", 0, 0)
+see("Clinic threshold", 0, 145)
+see("Ward direction", 136, -306)
+see("Gate tally", 237, -297)
+see("Pilgrim route", -84, 70)
+see("Pilgrim route", -60, 69)
+print("PASS gate and order signs from Strawn, Webb, junction and return")

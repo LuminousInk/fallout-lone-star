@@ -31,7 +31,7 @@ end
 local worst = { center = 0, shoulder = 0 }
 local where = {}
 local wet, steep, blocked, sections = 0, 0, 0, 0
-assert(#cfg.roads == 52, "Review road list after county layout change")
+assert(#cfg.roads == 60, "Review road list after county layout change")
 for id, r in cfg.roads do
 	local dx, dz = r.bx - r.ax, r.bz - r.az
 	local length = math.sqrt(dx * dx + dz * dz)

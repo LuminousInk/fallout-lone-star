@@ -59,7 +59,8 @@ return function(slots, tile, defer, assemble)
 		end
 		-- Serve one fresh tile per district per turn. Cached cells cost no budget.
 		local budget = 8
-		while remaining > 0 and budget > 0 do
+		local deadline = os.clock() + 0.008
+		while remaining > 0 and budget > 0 and os.clock() < deadline do
 			local index = cursor
 			cursor = if cursor == 8 then 2 else cursor + 1
 			local job = active[index]

@@ -2,12 +2,7 @@
 -- boundaries during terrain yields and a second player at another district.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
-local source = fs.readFile("fresh/Start.server.luau")
-local ring = assert(source:match("(local function around%b().-\nend)"), "missing ring builder")
-local pass = assert(
-	source:match("%-%- Generate near ground.-while true do(.-)if districts%(centers%) then"),
-	"missing crew pass"
-)
+local stream = require("../fresh/StreamPass")
 local crew = {}
 local starts = { { X = 127, Z = 127 }, { X = -2500, Z = -3100 }, { X = 3601, Z = -679 }, { X = 1100, Z = 4250 } }
 local function region(x, z)
@@ -18,27 +13,43 @@ local function key(cx, cz)
 end
 for count = 1, 4 do
 	local reads, loaded, landmarks = 0, {}, 0
-	local function complete()
+	local function complete(radius)
 		for i = 1, count do
 			local cx, cz = region(starts[i].X, starts[i].Z)
-			for x = cx - 5, cx + 5 do
-				for z = cz - 5, cz + 5 do
-					assert(loaded[key(x, z)], string.format("player %d missing tile %d,%d", i, x, z))
+			for x = cx - radius, cx + radius do
+				for z = cz - radius, cz + radius do
+					local expected = if math.max(math.abs(x - cx), math.abs(z - cz)) > 5 then 1 else 2
+					assert(loaded[key(x, z)] == expected, string.format("player %d missing tile %d,%d", i, x, z))
 				end
 			end
 		end
 	end
-	local function tile(x, z)
-		loaded[key(x, z)] = true
+	local writes, far = 0, 0
+	local function tile(x, z, distant)
+		local k = key(x, z)
+		if loaded[k] then
+			return false
+		end
+		if distant then
+			complete(5)
+			far += 1
+		else
+			writes += 1
+		end
+		loaded[k] = if distant then 1 else 2
+		return true
 	end
 	local function landmark()
-		complete()
+		complete(5)
 		landmarks += 1
 	end
 	for i = 1, count do
 		local start = starts[i]
 		crew[i] = {
 			Character = {
+				FindFirstChildOfClass = function()
+					return { Health = 100 }
+				end,
 				GetPivot = function()
 					reads += 1
 					local shift = if next(loaded) then 130 else 0
@@ -47,22 +58,62 @@ for count = 1, 4 do
 			},
 		}
 	end
-	luau.load(ring .. "\n" .. pass, {
-		environment = {
-			Players = {
-				GetPlayers = function()
-					return crew
-				end,
-			},
-			tile = tile,
-			buildNear = landmark,
-		},
-	})()
-	complete()
-	assert(landmarks == count, "missing district checks")
-	assert(reads == count, "expected one position sample per player")
+	local focus = stream.focus(crew)
+	for step = 1, 72 do
+		writes, far = 0, 0
+		local pending = stream.step(focus, tile, function()
+			complete(1)
+			if step == 1 then
+				assert(writes == count * 9, "safety pass incomplete")
+			end
+			return false
+		end, landmark)
+		assert(writes <= count * (if step == 1 then 13 else 4) and far <= count * 6, "per-player tile budget exceeded")
+		if not pending then
+			break
+		end
+	end
+	complete(9)
+	assert(landmarks >= count and reads == count, "coverage or repeated reads")
+	assert(stream.focus(crew)[1].X == 257, "stale moving driver")
 end
-print("PASS moving crew, complete 11x11 near rings before landmarks for 1-4 players")
+local driver = { Health = 100 }
+driver.SeatPart = { Occupant = driver, AssemblyRootPart = { Position = { X = 131, Z = 0 } } }
+local passenger = {
+	Character = {
+		FindFirstChildOfClass = function()
+			return driver
+		end,
+		GetPivot = function()
+			return { Position = { X = 127, Z = 0 } }
+		end,
+	},
+}
+assert(#stream.focus({ passenger, passenger }) == 2, "vehicle focus or deduplication")
+driver.Health = 0
+assert(#stream.focus({ passenger }) == 0, "dead driver held a focus")
+local focusPart = {
+	Position = { X = 16, Z = 0 },
+	IsA = function(_, class)
+		return class == "BasePart"
+	end,
+}
+local stable = stream.focus({ { ReplicationFocus = focusPart } })
+assert(stable[1] == focusPart.Position, "missing replication focus during handoff")
+table.insert(stable, { X = 4096, Z = 0 })
+local distantWrites = 0
+stream.step(stable, function(x, _, distant)
+	if distant then
+		assert(x < 10, "driver spent horizon budget before near coverage")
+		distantWrites += 1
+		return true
+	end
+	return x > 20
+end, function()
+	return true
+end, function() end)
+assert(distantWrites == 6, "stationary player lost horizon")
+print("PASS moving crew, 1-4 players and seat priority, 11x11 near and 19x19 skyline")
 
 -- Test the actual production dispatcher independently from Roblox task timing.
 -- Hold the deferred assembly callback while the writer keeps servicing other sites.

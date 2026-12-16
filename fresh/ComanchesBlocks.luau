@@ -3,6 +3,12 @@
 return function(b)
 	b.path(-460, -13, -362, -13, 17)
 	b.path(-354, -13, -198, -13, 18)
+	-- The old county road splits off toward the race entrance. It crosses
+	-- the west approach at grade before cutting between the grandstand and tire.
+	b.path(-243, -316, -243, -13, 13)
+	b.path(-243, 34, -238, 53, 13)
+	b.path(-238, 53, -224, 67, 13)
+	b.path(-224, 67, -205, 72, 13)
 	b.path(-245, -13, -239, 178, 14)
 	b.path(-420, -13, -417, 194, 13)
 	-- Salvage row on the north side of the strip, with separate inspection bays.

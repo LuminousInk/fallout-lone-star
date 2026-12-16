@@ -421,6 +421,15 @@ return function(root, g, site)
 	for i, x in { 883, 885, 895 } do
 		part("Waybill", at(x, 4.04, 33) * A(0, i * 0.21, 0), 1.45, 0.08, 2, cream, Enum.Material.SmoothPlastic)
 	end
+	-- A water racket makes the front page. The rack's glass faces local +X.
+	local press = g.put(club, "NewsRack", site.x - 85, site.z + 92, 5, 1.12, "solid")
+	local front = lettering(press.glass, Enum.NormalId.Right, "BRAZOS POST\nPRUITT HIKES\nWATER FEES\nAGAIN", ink)
+	front.Parent.CanvasSize = Vector2.new(420, 324)
+	front.Parent.MaxDistance = 60
+	front.BackgroundTransparency = 0
+	front.BackgroundColor3 = cream
+	-- Both inbound roads reach the blank sides of the key booth.
+	local approachSigns = {}
 	-- Toll booths and ticket gate on the west bank.
 	for _, v in { { -92, 77, 90, 40, 21 }, { 68, -64, 44, 28, 28 } } do
 		local x, z, w, d, height = unpack(v)
@@ -448,6 +457,12 @@ return function(root, g, site)
 			local link
 			link = club:GetAttributeChangedSignal("FieldStep"):Connect(function()
 				local stage = club:GetAttribute("FieldStep")
+				if stage == 2 or stage == 3 then
+					for _, label in approachSigns do
+						label.Text = if stage == 2 then "LAST FARE  /  VAN AT VALET" else "SYNDICATE  /  VAULT 39"
+						label.TextColor3 = if stage == 2 then cream else aqua
+					end
+				end
 				if stage == 2 then
 					marquee.Text = "LAST FARE   /   CHECK THE VAN"
 				elseif stage == 3 then
@@ -467,7 +482,13 @@ return function(root, g, site)
 				end
 			end)
 		else
-			lettering(sign, Enum.NormalId.Back, "SHAFT 92  /  KEYS >", pink)
+			table.insert(approachSigns, lettering(sign, Enum.NormalId.Back, "SHAFT 92  /  KEYS >", pink))
+			local north = part("North fares", F(x, floor + height - 1, z - d / 2), w, 5, 1, ink, steel)
+			local west = part("West fares", F(x - w / 2, floor + height - 1, z), 1, 5, d - 1, ink, steel)
+			for _, pair in { { north, Enum.NormalId.Front }, { west, Enum.NormalId.Left } } do
+				local label = lettering(pair[1], pair[2], "SYNDICATE  /  LAST FARE KEYS", cream)
+				table.insert(approachSigns, label)
+			end
 		end
 	end
 	club.Parent = root

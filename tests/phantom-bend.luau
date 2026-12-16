@@ -10,7 +10,7 @@ local noise = require("../strawn-world/WastelandNoise")
 local site = luau.load(fs.readFile("fresh/PhantomBend.luau"), { environment = env })()
 local V = rb.Vector3.new
 local incoming = {}
-local junction = V(2790, 0, -3240)
+local junction = V(site.x - 50, 0, site.z - 8)
 for _, road in cfg.roads do
 	local a, b = V(road.ax, 0, road.az), V(road.bx, 0, road.bz)
 	if b == junction then

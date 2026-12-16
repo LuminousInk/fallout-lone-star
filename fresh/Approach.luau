@@ -4,7 +4,8 @@ local lanes = {
 	{ name = "East", x = 1, z = 0, range = 367, phase = 2.1 },
 	{ name = "West", x = -1, z = 0, range = 367, phase = 4.2 },
 }
-local breach = 68
+-- Leave room for the widest Ironhide at the concrete apron.
+local breach = 70
 local function point(lane, distance, offset)
 	-- Let each group arc across the field together and straighten at the gate.
 	-- Taper the bend at both edges so ranks stay ordered inside the cleared lane.

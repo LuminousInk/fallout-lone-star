@@ -1,0 +1,122 @@
+local rb = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local bible = luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
+local slots = require("../fresh/Slots")(bible)
+local cfg = require("../fresh/Plan")(slots)
+local route = require("../cab/Route")
+local pins = {
+	{ id = "copper_adit", name = "Copper Breaks Adit", x = -1628, z = 744 },
+	{ id = "palo_pinto_ranch", name = "Palo Pinto Ranch", x = -2048, z = -960 },
+	{ id = "brazos_diner", name = "Starlight Diner", x = -4352, z = 960 },
+	{ id = "phantom_diversion", name = "Phantom Wash Bypass", x = 640, z = -4224 },
+	{ id = "caliche_salvage", name = "Caliche Wrecker Yard", x = 1184, z = 3392 },
+}
+local data = {
+	districts = slots,
+	roads = cfg.roads,
+	wilderness = pins,
+	rails = {},
+	exchange = slots[1],
+	dryJack = slots[2],
+	ranch = slots[3],
+	highway = slots[4],
+	starlite = slots[5],
+}
+for _, pin in pins do
+	pin.kind = "wilderness"
+	for _, road in cfg.roads do
+		local p = rb.Vector3.new((road.ax + road.bx) / 2, 0, (road.az + road.bz) / 2)
+		for _ = 1, 90 do
+			local turn = route.next(data, p, pin)
+			if not turn then
+				break
+			end
+			p = rb.Vector3.new(turn.x, 0, turn.z)
+		end
+		assert((p - rb.Vector3.new(pin.x, 0, pin.z)).Magnitude < 1, pin.name .. " lost at " .. tostring(p))
+	end
+	assert(route.next(data, rb.Vector3.new(-7900, 0, -7900), pin) == pin, "Direct bearing beyond network")
+end
+
+-- Run the actual client UI setup with mock signals and stop before the HUD loop.
+local function signal()
+	return {
+		Connect = function(self, callback)
+			self.fire = callback
+		end,
+	}
+end
+local env = table.clone(rb)
+env.script = { Parent = { Route = route } }
+env.require = function(m)
+	return m
+end
+local services = {
+	Players = { LocalPlayer = {
+		WaitForChild = function()
+			return {}
+		end,
+	} },
+	UserInputService = { InputBegan = signal() },
+	ReplicatedStorage = {
+		WaitForChild = function()
+			return {}
+		end,
+	},
+	HttpService = {
+		JSONDecode = function()
+			return data
+		end,
+	},
+}
+env.game = {
+	GetService = function(_, key)
+		return services[key]
+	end,
+}
+local buttons = {}
+env.Instance = {
+	new = function(kind)
+		local item =
+			{ AbsoluteSize = rb.Vector2.new(390, 800), GetPropertyChangedSignal = signal, Activated = signal() }
+		if kind == "TextButton" then
+			table.insert(buttons, item)
+		end
+		return item
+	end,
+}
+local client = fs.readFile("cab/County.client.luau")
+local init = client:sub(1, assert(client:find("local coords =", 1, true)) - 1)
+local selected = luau.load(init .. "return destinations", { environment = env })()
+local function get(title)
+	for _, widget in buttons do
+		if widget.Text == title then
+			return widget
+		end
+	end
+	error(title)
+end
+local layer = get("SHOW WILDERNESS")
+assert(get("Boneyard").Visible and not get(pins[1].name).Visible, "County labels required")
+layer.Activated.fire()
+assert(not get("Boneyard").Visible, "County labels hidden in wilderness")
+for _, pin in pins do
+	local widget = get(pin.name)
+	assert(widget.Visible, "Wilderness label hidden")
+	widget.Activated.fire()
+	assert(selected.selected == pin, "Wrong destination")
+	local left, top = widget.Position.X.Offset, widget.Position.Y.Offset
+	local w, h = widget.Size.X.Offset, widget.Size.Y.Offset
+	assert(left >= 0 and left + w <= 600 and top >= 49 and top + h <= 562, "Label past bounds")
+	for _, other in pins do
+		if other == pin then
+			continue
+		end
+		local pos = get(other.name).Position
+		assert(math.abs(pos.X.Offset - left) >= w or math.abs(pos.Y.Offset - top) >= h, "Map label overlap")
+	end
+end
+layer.Activated.fire()
+assert(get("Boneyard").Visible and not get(pins[1].name).Visible, "Restore county labels")
+print("PASS wilderness layer, five selectable labels and GPS from every road midpoint")

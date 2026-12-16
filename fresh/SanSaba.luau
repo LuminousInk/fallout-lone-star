@@ -129,9 +129,16 @@ return function(root, g, site)
 	disk("Dusk bell", b * F(0, 8, 0), 3.6, 7, brass, false, Enum.Material.Metal)
 	disk("Lip", b * F(0, 5, 0), 4.7, 1.3, brass, false, Enum.Material.Metal)
 	disk("Clapper", b * F(0, 3.7, 0), 0.85, 2, iron, false, steel)
-	block("Cupola", b * F(0, 16, 0), 19, 17, 19, tile, true, Enum.Material.Brick, Enum.PartType.Ball)
-	cross(b * F(0, 28, 0), 1)
-	plaque("Order tablet", b * F(0, -23, 11.3), 17, 6, "LEAD ROSARY", "CLINIC    /    WEST COURT")
+	-- Two offset limestone courses give the drum eight projecting corners.
+	block("Cupola", b * F(0, 18.55, 0), 8.5, 4.2, 8.5, stone, true, lime)
+	block("Cupola cap", b * F(0, 22.55, 0) * A(0, math.pi / 4, 0), 8.5, 4.2, 8.5, trim, true, lime)
+	local patina = rgb(88, 112, 96)
+	local finial = b * F(0, 28.9, 0)
+	block("Copper finial", finial, 0.9, 8.6, 0.9, patina, false, steel)
+	block("Copper crossarm", finial * F(0, 1.7, 0), 5.4, 0.85, 0.9, patina, false, steel)
+	-- The county junction is east of the tower. The old south face is
+	-- edge-on to inbound Strawn traffic and hidden behind the gate from Webb.
+	plaque("Order tablet", b * F(10.22, -5.2, 0) * A(0, half, 0), 21, 8, "SAN SABA", "ORDER OF THE LEAD ROSARY")
 	-- The Webb road gate opens directly into the clinic courtyard.
 	for _, v in
 		{
@@ -151,9 +158,15 @@ return function(root, g, site)
 		local cap = support("Court wall", v[1], v[2], v[3], v[4], 6, stone)
 		block("Wall cap", cap, v[3] + 0.7, 0.75, v[4] + 0.7, tile, true, Enum.Material.Brick)
 	end
+	local clinicHeight = math.max(ground(-35, 72), ground(-35, 89)) + 11
 	for _, z in { 72, 89 } do
-		support("Gate pier", -35, z, 5, 5, 10, base)
+		local foot = ground(-35, z) - 1
+		block("Gate pier", F(-35, (clinicHeight + foot) / 2, z), 5, clinicHeight - foot, 5, base, true)
 	end
+	local arch = F(-35, clinicHeight + 3, 80.5) * A(0, half, 0)
+	block("Clinic lintel", arch, 22, 6, 3, oak, true, wood)
+	local clinic = plaque("Clinic threshold", arch * F(0, 0, 1.68), 21, 5.8, "MERCY RUN", "DRESSINGS INSIDE")
+	plaque("Pilgrim route", arch * A(0, math.pi, 0) * F(0, 0, 1.68), 21, 5.8, "MERCY WARD", "LEFT TO WEST BRIDGE")
 	local w = support("Well plinth", -71, 83, 12, 12, 0.2, base)
 	disk("Court well", w * F(0, 1.8, 0), 4.8, 3.6, trim, true)
 	disk("Cistern", w * F(0, 3.61, 0), 3.8, 0.1, rgb(44, 72, 65), false, Enum.Material.Glass)
@@ -176,9 +189,7 @@ return function(root, g, site)
 	put("Stump", -112, 135, -15, 1.4)
 	put("Shale", -140, 3, 14, 0.22)
 	put("Snag", -132, 25, 42, 1.4)
-	-- A road-facing direction board and a cloth band on the collection
-	-- chest distinguish the clinic from the workshop across the courtyard.
-	plaque("Clinic threshold", F(-32.36, ground(-35, 72) + 6, 72) * A(0, half, 0), 5, 4, "MERCY", "DRESSINGS")
+	-- Match the clinic linens to the marked collection chest.
 	local strap = F(-site.x, 0, -site.z) * chest * F(0, chestSize.Y, 0)
 	local band = block("Mercy band", strap, 1.05, 0.14, chestSize.Z + 0.08, trim, false, Enum.Material.Fabric)
 	-- The high irrigation channel follows the southern edge of the old orchard.
@@ -295,9 +306,9 @@ return function(root, g, site)
 		block("Merlon", gate * F(-7, 15.5, i * 10), 3, 4, 6, stone, true)
 	end
 	cross(gate * F(0, 19, 0) * A(0, half, 0), 1.3)
-	plaque("Ward direction", gate * F(-8.8, 11.5, 0) * A(0, -half, 0), 18, 4, "WEST GATE", "WARD   /   LEFT")
+	plaque("Ward direction", gate * F(-8.8, 10.45, 0) * A(0, -half, 0), 18, 3.8, "WEST GATE", "WARD   /   LEFT")
 	-- The order has kept a tally on the inner gate since the eleventh siege.
-	plaque("Gate tally", gate * F(8.75, 6, 0) * A(0, half, 0), 28, 7, "ELEVEN SIEGES", "THE OAK STILL HOLDS")
+	plaque("Gate tally", gate * F(8.75, 6, 0) * A(0, half, 0), 28, 7, "ELEVEN SIEGES", "STRAWN   /   LEFT AFTER BRIDGE")
 	local function furnish(floor, key, dx, dz, yaw, scale)
 		local pivot = floor * F(dx, 0, dz)
 		local m = put(key, pivot.X, pivot.Z, yaw, scale, "solid")
@@ -489,9 +500,11 @@ return function(root, g, site)
 			band.Transparency = 1
 		end
 		if stage == 2 then
+			clinic.Text = "DELIVERY IN TRANSIT"
 			wardStatus.Text = "DRESSINGS IN TRANSIT"
 		elseif stage == 3 then
 			link:Disconnect()
+			clinic.Text = "WARD SUPPLIED"
 			wardStatus.Text = "CLEAN DRESSINGS    /    ALL BEDS"
 			wardStatus.TextColor3 = rgb(174, 222, 178)
 			for _, cf in deliveries do

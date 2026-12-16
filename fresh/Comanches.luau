@@ -424,19 +424,23 @@ return function(root, g, site)
 			high = math.max(high, ground(x, 72 + d) + 31)
 		end
 	end
+	local deckWidth = 32
+	local barrierOffset = deckWidth / 2 - 0.8
 	local previous = V(96, high, 72)
 	local function link(nextPoint, extra)
 		local mid = (previous + nextPoint) * 0.5
 		local cf = CFrame.lookAt(mid, nextPoint)
 		local length = (nextPoint - previous).Magnitude
-		local roadbed = make("Asphalt", cf * F(0, -0.4, 0), 28, 0.8, length + extra, oil, true, Enum.Material.Asphalt)
+		local roadbed =
+			make("Asphalt", cf * F(0, -0.4, 0), deckWidth, 0.8, length + extra, oil, true, Enum.Material.Asphalt)
 		roadbed.Parent = deck
-		make("Deck edge", cf * F(0, -2, 0), 28, 2.4, length + extra, slab, true, stone)
+		make("Deck edge", cf * F(0, -2, 0), deckWidth, 2.4, length + extra, slab, true, stone)
 		make("Worn stripe", cf * F(0, 0.04, 0), 0.55, 0.08, math.min(12, length * 0.65), gold, false)
 		for _, side in { -1, 1 } do
-			make("Barrier", cf * F(13.4 * side, 1, 0), 1.2, 2.2, length + extra, slab, true, stone)
+			make("Barrier", cf * F(barrierOffset * side, 1, 0), 1.2, 2.2, length + extra, slab, true, stone)
 		end
 		previous = nextPoint
+		return cf
 	end
 	local function support(pos)
 		local y = ground(pos.X, pos.Z) - 1
@@ -450,20 +454,52 @@ return function(root, g, site)
 	support(previous)
 	local exitHeight = math.min(ground(20, 178), ground(20, 192), ground(20, 206)) - 0.4
 	local entry = math.max(high - 5, exitHeight + 14)
-	for j = 1, 12 do
-		local a = j * math.pi / 12
-		link(V(154 + 60 * math.sin(a), high + (entry - high) * j / 12, 132 - 60 * math.cos(a)), 4.2)
-		if j % 3 == 0 then
+	local chords = 18
+	local step = math.pi / chords
+	local quarterJoint = math.floor(chords / 4)
+	for j = 1, chords do
+		local a = j * step
+		local span = link(V(154 + 60 * math.sin(a), high + (entry - high) * j / chords, 132 - 60 * math.cos(a)), 4.2)
+		-- Set piers under the joints nearest the quarter turns and under the exit joint.
+		if j == quarterJoint or j == chords / 2 or j == chords - quarterJoint or j == chords then
 			support(previous)
 		end
-		if j % 2 == 1 then
-			local cf = F(154 + 75 * math.sin(a), previous.Y, 132 - 75 * math.cos(a)) * A(0, -a - 1.02, 0)
+		if j % 3 == 2 then
+			local markerPost = span * V(-barrierOffset - 0.2, 0, 0)
+			local cf = F(markerPost) * A(0, -(a - step / 2) - 1.02, 0)
 			make("Curve stake", cf * F(0, 4, 0), 0.6, 10, 0.6, iron, true, steel)
-			legend(make("Advisory", cf * F(0, 6.4, 0), 8, 6, 0.6, oil, true), ">>", 350, gold)
+			legend(make("Advisory", cf * F(0, 6.4, 0), 8, 6, 0.6, oil, false), ">>", 350, gold)
 		end
 	end
 	link(V(20, exitHeight, 192), 0.35)
 	support(V(87, (entry + exitHeight) * 0.5, 192))
+	-- Drivers from Strawn leave the highway at the old interstate fork.
+	-- The crew reused crosswalk hardware where the spur crosses the drag strip.
+	local fork = F(-187, ground(-187, -307), -307) * A(0, -math.pi + math.atan(1106 / 1440), 0)
+	for _, side in { -1, 1 } do
+		local leg = fork * F(12 * side, 0, 0)
+		local foot = ground(leg.X, leg.Z) - 1.2
+		local h = fork.Y + 26 - foot
+		make("Fork upright", F(leg.X, foot + h / 2, leg.Z) * fork.Rotation, 1.2, h, 1.2, iron, true, steel)
+	end
+	legend(
+		make("Club colors", fork * F(0, 21, 1), 34, 10, 0.8, red, false, steel),
+		"ASPHALT COMANCHES\nLAST EXIT RUN    >>",
+		69,
+		ivory
+	)
+	local function salvage(key, x, z, yaw, tint)
+		local item = prop(key, x, z, yaw, 1, "solid")
+		local mesh = item:FindFirstChildWhichIsA("BasePart")
+		local finish = mesh:FindFirstChildOfClass("SurfaceAppearance")
+		if finish then
+			finish.Color = tint
+		end
+	end
+	salvage("StreetSignal", -222, 18, 174, rgb(172, 142, 106))
+	salvage("StreetBarrel", -225, 26, 19, rgb(219, 176, 118))
+	salvage("StreetBarrel", -217, 94, 7, rgb(198, 141, 93))
+	salvage("StreetBarrel", -205, 97, -31, rgb(230, 191, 135))
 	-- Steel timing portals use the same elevations as the two ramp spans.
 	local low = math.min(ground(-198, 52), ground(-198, 72), ground(-198, 92)) - 1
 	local function portal(x, z, y, yaw, half, caption)
@@ -490,7 +526,7 @@ return function(root, g, site)
 		ivory
 	)
 	portal(-145, 72, low + (high - low) * 53 / 148, -quarter, 18, "LAST EXIT  /  START")
-	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, 13, "FINISH")
+	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, deckWidth / 2 - 0.5, "FINISH")
 	-- Follow the diner shoulder south, then pass the open third bay.
 	local function marker(x, z, yaw, label, paint)
 		local frame = F(x, ground(x, z), z) * A(0, yaw, 0)
@@ -501,7 +537,8 @@ return function(root, g, site)
 	marker(-73, 175, quarter, "<<  PIT ROW", red)
 	marker(-69, 325, math.pi, "BAY 03  >>", red)
 	marker(-241, 339, -quarter, "<<  REJOIN", oil)
-	marker(-249, 58, 0, "I-20  >>", oil)
+	marker(-259, 58, 0, "I-20  >>", oil)
+	marker(-257, 87, math.pi, "<<  RACE START", red)
 	deck.Parent = root
 	shop.Parent = root
 	local scoreboard = root:GetAttributeChangedSignal("LastExitBest"):Connect(update)

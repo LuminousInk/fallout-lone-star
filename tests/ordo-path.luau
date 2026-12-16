@@ -91,6 +91,45 @@ local function path(a, b, w)
 	assert(next(hits) == nil, "blocked path")
 	assert(peak < 0.45, "high walking step")
 end
+path({ 0, 12 }, { 0, 0 }, 3)
+path({ 0, 0 }, { 0, -20 }, 3)
+local pier = model["Receiving pier"]
+local fixtures = 0
+for _, wall in walls do
+	if wall.name == "Hydrant" or wall.name == "NewsRack" then
+		local pos = wall.cf.Position
+		local floor = if wall.name == "Hydrant" then pier.CFrame.Y + pier.Size.Y / 2 else sample(pos.X, pos.Z).Y
+		assert(math.abs(pos.Y - wall.size.Y / 2 - floor) < 0.01, wall.name .. " unsupported")
+		if wall.name == "Hydrant" then
+			assert(
+				pos.X - site.x - wall.size.X / 2 > 75 and pos.Z - site.z + wall.size.Z / 2 < -396,
+				"hydrant obstruction"
+			)
+		else
+			assert((pos.Z - site.z) + wall.size.Magnitude / 2 < -15, "time office in shoulder")
+		end
+		fixtures += 1
+	end
+end
+assert(fixtures == 2, "missing city fixtures")
+local duty = model["Shift directions"].SurfaceGui.TextLabel
+assert(duty.Text:find("OVERRIDE") and duty.Text:find("GOVERNOR"), "missing direction")
+local start = sample(site.x, site.z + 12) + V(0, 5, 0)
+for _, sign in { model["Chapter name"], model["Shift directions"] } do
+	assert((start - sign.CFrame.Position):Dot(-sign.CFrame.LookVector) > 0, "sign facing away")
+	for i = 0, 39 do
+		local eye = start:Lerp(sign.CFrame.Position, i / 40)
+		for _, wall in walls do
+			local d = wall.cf:PointToObjectSpace(eye)
+			local h = wall.size / 2
+			assert(
+				math.abs(d.X) > h.X or math.abs(d.Y) > h.Y or math.abs(d.Z) > h.Z,
+				"arrival sign blocked by " .. wall.name
+			)
+		end
+	end
+end
+print("PASS dispatch sightlines, shift desk and pier hydrant")
 path({ 50, -5 }, { 50, -111 }, 4)
 path({ 50, -111 }, { 64, -164 }, 7)
 path({ 64, -164 }, { 72, -185 }, 7)
@@ -123,6 +162,7 @@ local status = model["Watch register"].SurfaceGui.TextLabel
 local initial = needle.CFrame
 assert(status.Text:find("ACTIVE"), "watch active")
 onOverride()
+assert(duty.Text:find("VIGIL"), "stale arrival notice")
 assert(status.Text:find("AT REST") and needle.CFrame ~= initial, "watch did not stand down")
 print("PASS vigil approaches and watch transition")
 print("PASS governor approach, override approach, shift bell aisle and north works")

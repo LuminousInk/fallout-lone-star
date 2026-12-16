@@ -48,6 +48,7 @@ end)
 local model = load("fresh/Webb")(rb.Instance.new("Folder"), g, site)
 local kit = load("fresh/DistrictKit")
 kit(model, g, site, entries)
+load("fresh/FieldSignal")(model, g, site)
 local support, tip, margin = 0, 0, math.huge
 local layout = {}
 local obstacles = {}
@@ -92,7 +93,7 @@ for _, w in walls do
 	table.insert(obstacles, w)
 end
 print("Wreck supports", support, "tips", tip, "minimum wing margin", margin)
-local route = { { -43, -37 }, { -75, -37 }, { -75, -130 }, { -865, -130 }, { -865, -196 } }
+local route = { { 0, 0 }, { -43, -37 }, { -75, -37 }, { -75, -130 }, { -865, -130 }, { -865, -196 } }
 local blocked = {}
 for i = 2, #route do
 	local a, b = route[i - 1], route[i]
@@ -221,6 +222,13 @@ checkTray(-856, -207)
 for stage = 1, 3 do
 	model:SetAttribute("FieldStep", stage)
 	notify()
+	if stage == 2 then
+		for _, p in model:GetChildren() do
+			if p.Name == "Ground crew" and p.CFrame.X - site.x > -100 then
+				assert(p.SurfaceGui.TextLabel.Text:find("WEST"), "missing recovery direction")
+			end
+		end
+	end
 	if stage < 3 then
 		checkTray(-856, -207)
 	end
@@ -229,3 +237,87 @@ checkTray(-43, -48)
 assert(not notify, "transfer listener left active")
 assert(model["Charter ledger"].SurfaceGui.TextLabel.Text:find("RECORDER AT H3"), "clinic board stale")
 print("PASS W 19 transfer and clinic notification")
+
+-- Trace sign sightlines, including the foam bay and the flight-line wind mast.
+local function eye(x, z)
+	return ground(site.x + x, site.z + z) + V(0, 5, 0)
+end
+local function view(source, panel, face)
+	local target = panel.CFrame.Position
+	local direction = if face == rb.Enum.NormalId.Back then -panel.CFrame.LookVector else panel.CFrame.LookVector
+	local delta = target - source
+	local angle = direction:Dot(-delta.Unit)
+	if angle < 0.38 then
+		return false, "edge-on " .. angle
+	end
+	if delta.Magnitude > panel.SurfaceGui.MaxDistance then
+		return false, "too far"
+	end
+	for _, w in walls do
+		if w.name == panel.Name then
+			continue
+		end
+		local o = w.cf:PointToObjectSpace(source)
+		local d = w.cf:VectorToObjectSpace(delta)
+		local lo, hi = 0, 1
+		for _, ax in { "X", "Y", "Z" } do
+			local r = w.size[ax] / 2
+			if math.abs(d[ax]) < 1e-5 then
+				if math.abs(o[ax]) > r then
+					hi = -1
+					break
+				end
+			else
+				local a, b = (-r - o[ax]) / d[ax], (r - o[ax]) / d[ax]
+				lo = math.max(lo, math.min(a, b))
+				hi = math.min(hi, math.max(a, b))
+			end
+		end
+		if hi >= lo then
+			return false, w.name
+		end
+	end
+	for sample = 0, 1, 0.025 do
+		local p = source + delta * sample
+		if ground(p.X, p.Z).Y >= p.Y then
+			return false, "Terrain"
+		end
+	end
+	return true, "clear"
+end
+local function checkRead(x, z, panel)
+	local visible, why = view(eye(x, z), panel, panel.SurfaceGui.Face)
+	assert(visible, panel.Name .. " hidden at " .. x .. ", " .. z .. " by " .. why)
+end
+-- Both inbound roads must identify Webb before the crew reaches the fork.
+assert(model["Return lane"].SurfaceGui.TextLabel.Text:find("312"), "south approach lacks callsign")
+for _, point in { { 157, 296 }, { 112, 210 }, { 75, 140 } } do
+	checkRead(point[1], point[2], model["Return lane"])
+end
+for _, point in { { 168, -200 }, { 84, -100 } } do
+	checkRead(point[1], point[2], model["Tower callsign"])
+end
+for _, panel in model:GetChildren() do
+	if panel.Name == "Ground crew" then
+		if panel.CFrame.X - site.x < -600 then
+			checkRead(-865, -196, panel)
+			assert(panel.SurfaceGui.TextLabel.Text:find("EAST"), "missing return direction")
+		else
+			checkRead(0, 0, panel)
+			checkRead(-35, -31, panel)
+		end
+	end
+end
+for _, x in { -310, -230, -178 } do
+	checkRead(x, -130, model["H3 turnoff"])
+end
+print("PASS north and south identification, log access and eastbound H3 turn")
+
+local incoming = V(504, 0, -600).Unit
+for distance = 0, 400, 4 do
+	for side = -8, 8, 4 do
+		local at = incoming * distance + V(-incoming.Z, 0, incoming.X) * side
+		clearance(at.X, at.Z, ground(site.x + at.X, site.z + at.Z).Y + 5.25, 10.5)
+	end
+end
+print("PASS inbound San Saba convoy clearance")

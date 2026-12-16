@@ -3,8 +3,8 @@
 local Route = {}
 local cached
 
-local function nearest(edges, x, z)
-	local best, current, position = 240 ^ 2, nil, nil
+local function nearest(edges, x, z, limit)
+	local best, current, position = limit or 240 ^ 2, nil, nil
 	for _, edge in edges do
 		local dx, dz = x - edge.a.x, z - edge.a.z
 		local s = math.clamp(dx * edge.ux + dz * edge.uz, 0, edge.len)
@@ -55,7 +55,7 @@ local function survey(data, target)
 			end
 		end
 	end
-	local edge, s = nearest(edges, target.x, target.z)
+	local edge, s, gap = nearest(edges, target.x, target.z, if target.kind == "wilderness" then math.huge else nil)
 	if not edge then
 		return edges
 	end
@@ -86,7 +86,7 @@ local function survey(data, target)
 			end
 		end
 	end
-	return edges
+	return edges, math.sqrt(gap)
 end
 
 -- Objectives can be outside streaming range even after entering a district.
@@ -99,15 +99,30 @@ function Route.job(markers, pos, pin)
 end
 
 function Route.next(data, p, target)
-	if target.key == "rustmaw" or (p.X - target.x) ^ 2 + (p.Z - target.z) ^ 2 < 80 ^ 2 then
+	local wild = target.kind == "wilderness"
+	local distance = (p.X - target.x) ^ 2 + (p.Z - target.z) ^ 2
+	if target.key == "rustmaw" or distance < (if wild then 1 else 80 ^ 2) then
 		return nil
 	end
-	if not cached or cached.roads ~= data.roads or cached.x ~= target.x or cached.z ~= target.z then
-		cached = { roads = data.roads, x = target.x, z = target.z, edges = survey(data, target) }
+	if
+		not cached
+		or cached.wild ~= wild
+		or cached.roads ~= data.roads
+		or cached.x ~= target.x
+		or cached.z ~= target.z
+	then
+		local edges, gap = survey(data, target)
+		cached = { roads = data.roads, x = target.x, z = target.z, edges = edges, gap = gap, wild = wild }
+	end
+	-- Once inside the road-to-stop distance, stay on the last bearing even
+	-- while passing other segments. Otherwise the GPS sends the driver back.
+	local direct = if wild then target else nil
+	if wild and cached.gap and distance <= (cached.gap + 18) ^ 2 then
+		return target
 	end
 	local e, s, miss = nearest(cached.edges, p.X, p.Z)
 	if not e or e.a.cost == math.huge then
-		return nil
+		return direct
 	end
 	local endPoint = if e.a.cost + s < e.b.cost + e.len - s then e.a else e.b
 	local x, z = e.a.x + s * e.ux, e.a.z + s * e.uz
@@ -115,7 +130,7 @@ function Route.next(data, p, target)
 		x, z = endPoint.x, endPoint.z
 		endPoint = endPoint.toward
 		if not endPoint then
-			return nil
+			return direct
 		end
 	end
 	local dx, dz = endPoint.x - x, endPoint.z - z

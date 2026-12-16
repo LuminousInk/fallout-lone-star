@@ -425,15 +425,28 @@ return function(root, g, site, entries)
 		ring("Storm band", h * 0.62, 3, r * 0.90, enamel, metal)
 		ring("Catwalk", h, 1.6, r + 2, dark, metal, true)
 		ring("Equatorial seam", h + 2, 3, r + 0.3, red, oxide, true)
+		local sphere = cf * F(0, h + 4, 0)
 		part(
 			"Radome " .. number,
-			cf * F(0, h + 4, 0),
+			sphere,
 			V(2 * r, 2 * r, 2 * r),
-			chalk,
-			Enum.Material.SmoothPlastic,
+			Color3.fromRGB(196, 186, 160),
+			concrete,
 			true,
 			Enum.PartType.Ball
 		)
+		-- The chorded steel bands sit partly inside the concrete all the way around.
+		local ribCount = 24
+		local step = 2 * math.pi / ribCount
+		local radius = r + 0.15
+		local offset = radius * math.cos(step / 2)
+		local size = V(2 * radius * math.sin(step / 2) + 0.08, 0.45, 0.45)
+		for _, plane in { sphere, sphere * A(math.pi / 2, 0, 0), sphere * A(0, math.pi / 2, 0) } do
+			for i = 0, ribCount - 1 do
+				local rib = plane * A(0, 0, i * step) * F(0, offset, 0)
+				part("Radome rib", rib, size, dark, oxide, false)
+			end
+		end
 		for i = 0, 7 do
 			local base = cf * A(0, math.pi * i / 4, 0) * F(0, 0, r * 0.88)
 			part("Rib", base * F(0, h / 2, 0), V(1.6, h, 2.3), sand, concrete, true)

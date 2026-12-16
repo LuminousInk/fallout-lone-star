@@ -39,6 +39,12 @@ local starlite = require(script.Parent.PhantomBend)
 local rescue = require(script.Parent.Rescue)
 local crownApproach = require(script.Parent.CrownApproach)
 local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineWorks), crownApproach }
+local wilderness = require(script.Parent.WildernessStops)
+local fieldPins = {}
+for _, stop in wilderness do
+	table.insert(pullouts, stop)
+	table.insert(fieldPins, { id = stop.id, name = stop.name, kind = stop.kind, x = stop.x, z = stop.z })
+end
 local breaker = require(script.Parent.Breaker)
 local highway = require(script.Parent.Highway)
 local ranch = require(script.Parent.Ranch)
@@ -175,8 +181,9 @@ local function reserved(x, z, radius)
 	return false
 end
 local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network"], ground)
-local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, reserved)
-local wrecks = require(script.Parent.Wrecks)(root, ground, cfg, slots, reserved)
+local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
+local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, powerReserved)
+local wrecks = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
 local built = {}
 local budget = os.clock()
 local function tile(x, z, distant)
@@ -202,18 +209,19 @@ local function tile(x, z, distant)
 		built[key] = 1
 	end
 	if distant then
-		if os.clock() - budget >= 0.01 then
+		if os.clock() - budget >= 0.008 then
 			task.wait()
 			budget = os.clock()
 		end
 		return true
 	end
 	built[key] = 2
+	transmission(x, z)
 	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
 		wrecks(x, z)
 		ground.dress(root, x, z, mainline, cfg.roads, oilPatch(x, z))
 	end
-	if os.clock() - budget >= 0.01 then
+	if os.clock() - budget >= 0.008 then
 		task.wait()
 		budget = os.clock()
 	end
@@ -228,31 +236,6 @@ local function around(x, z, r)
 			end
 		end
 	end
-end
--- Fill the skyline a few chunks per pass. Interleave all four edges so one
--- side never waits on a complete perimeter. Near terrain always runs first.
-local function skyline(x, z, limit)
-	local a, b = math.floor(x / 128), math.floor(z / 128)
-	for r = 6, 8 do
-		for j = -r, r - 1 do
-			if tile(a + j, b - r, true) then
-				limit -= 1
-			end
-			if tile(a + r, b + j, true) then
-				limit -= 1
-			end
-			if tile(a - j, b + r, true) then
-				limit -= 1
-			end
-			if tile(a - r, b - j, true) then
-				limit -= 1
-			end
-			if limit <= 0 then
-				return true
-			end
-		end
-	end
-	return false
 end
 local function driveable(model)
 	for _, p in model:GetChildren() do
@@ -275,7 +258,8 @@ local dryBuilt = false
 local stopBuilt = false
 local function buildNear(x, z)
 	for _, stop in pullouts do
-		if not visited[stop] and math.abs(x - stop.x) < 700 and math.abs(z - stop.z) < 700 then
+		local range = if stop.kind == "wilderness" then 420 else 700
+		if not visited[stop] and math.abs(x - stop.x) < range and math.abs(z - stop.z) < range then
 			visited[stop] = true
 			tile(math.floor(stop.x / 128), math.floor(stop.z / 128))
 			stop.build(root, ground, rewardOre)
@@ -329,6 +313,7 @@ local function buildNear(x, z)
 	end
 	copper.visit(root, ground, tile, x, z, rewardOre)
 end
+local dispatchers = require(script.Parent.DistrictTalk)
 local function assemble(index)
 	local source, site = compounds[index], slots[index]
 	local landmark = require(source)(root, ground, site, surveys[index])
@@ -347,13 +332,14 @@ local function assemble(index)
 		require(script.Parent.OrdoSentries)(landmark, ground, site)
 	end
 	installJob(landmark, site, survey)
+	dispatchers(root, landmark, site.key)
 	landmark:SetAttribute("District", site.key)
 end
 local districts = require(script.Parent.MovingCrew)(slots, tile, task.defer, assemble)
 tile(roadside.cx, roadside.cz)
 local home, oil = slots[1], slots[5]
 for _, site in { home, oil, market } do
-	for r = 0, if site == home then 3 else 1 do
+	for r = 0, if site == home then 4 else 1 do
 		around(site.x, site.z, r)
 	end
 end
@@ -422,12 +408,13 @@ for x = -8192, 8192, 256 do
 end
 local roadsidePins = {}
 for _, stop in pullouts do
-	if stop ~= crownApproach then
+	if stop ~= crownApproach and stop.kind ~= "wilderness" then
 		table.insert(roadsidePins, { name = stop.name, x = stop.x, z = stop.z })
 	end
 end
 survey.Value = game:GetService("HttpService"):JSONEncode({
 	pullouts = roadsidePins,
+	wilderness = fieldPins,
 	districts = slots,
 	roads = highways,
 	rails = rails,
@@ -466,38 +453,9 @@ Players.PlayerAdded:Connect(join)
 for _, player in Players:GetPlayers() do
 	task.spawn(join, player)
 end
--- Generate near ground before distant scenery. Only one writer owns the tile cache.
+local stream = require(script.Parent.StreamPass)
 while true do
-	-- Hold ring centers fixed across yields. A moving driver could otherwise
-	-- change tiles mid-pass and leave an unbuilt strip between adjacent rings.
-	local centers = {}
-	for _, player in Players:GetPlayers() do
-		local char = player.Character
-		if char then
-			table.insert(centers, char:GetPivot().Position)
-		end
-	end
-	for r = 0, 5 do
-		for _, p in centers do
-			around(p.X, p.Z, r)
-		end
-	end
-	-- Finish near coverage for every crew member before constructing a district.
-	for _, p in centers do
-		buildNear(p.X, p.Z)
-	end
-	if districts(centers) then
-		-- Re-sample every driver before the next batch, skipping skyline work.
-		task.wait()
-		continue
-	end
-	local crew = Players:GetPlayers()
-	local pending = false
-	for _, player in crew do
-		if player.Character then
-			local pos = player.Character:GetPivot().Position
-			pending = skyline(pos.X, pos.Z, math.ceil(12 / #crew)) or pending
-		end
-	end
-	task.wait(if pending then 0.08 else 0.4)
+	local centers = stream.focus(Players:GetPlayers())
+	local pending = stream.step(centers, tile, districts, buildNear)
+	task.wait(if pending then 0.03 else 0.2)
 end

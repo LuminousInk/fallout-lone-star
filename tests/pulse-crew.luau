@@ -128,18 +128,17 @@ local function mutant(pos)
 	return bot
 end
 local runners = {}
-for i = 1, 4 do
-	local lane = approach.lanes[(i - 1) % 3 + 1]
-	local rank = math.floor((i - 1) / 3)
-	local x, z =
-		approach.point(lane, lane.range + rank * 5 - 21.5 * 6.85 * (1 - rank * 0.052), if rank == 0 then 0 else -6)
-	runners[i] = mutant(V(x, 4, z))
+local roster = require("../fresh/Horde").plan(approach, state.wave, 2, state.remaining)
+local intercept = 25
+for _, entry in roster do
+	local x, z = approach.point(entry.lane, entry.distance - (intercept - entry.at) * entry.speed, entry.offset)
+	runners[entry.index] = mutant(V(x, 4, z))
 end
 blocked = true
 fire()
 assert(flashes == 0, "pulse through wall")
 blocked = false
-now = 21.5
+now = intercept
 fire()
 east()
 fire()

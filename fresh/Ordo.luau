@@ -346,6 +346,12 @@ return function(root, g, site)
 		pipe(conduit[i - 1], conduit[i], 5, if i == 3 or i == 5 then oxide else ash, "Choir feed")
 	end
 	-- Swept elbow bundles rise across the courtyard into two different cooling banks.
+	local gantries = { -98, 7, 95 }
+	-- Leave room for a hanger above the highest pipe, clear of the roof beam.
+	local roofY = base.Y + 49
+	local function hardware(name, frame, size)
+		part(name, frame, size, iron, false, false, Enum.Material.CorrodedMetal)
+	end
 	for j = 0, 4 do
 		local y = base.Y + 20 + 6 * j
 		local z = -168 + 8 * j
@@ -360,19 +366,35 @@ return function(root, g, site)
 			at(x, y - 11, z),
 			at(x, ground(x, z) + 3, z),
 		}
+		local diameter = if j == 1 then 6 else 4
 		for k = 2, #points do
-			pipe(points[k - 1], points[k], if j == 1 then 6 else 4, color)
+			pipe(points[k - 1], points[k], diameter, color)
+		end
+		local radius = diameter / 2
+		local lowerBend, cap = y - radius + 0.15, y + radius + 0.1
+		local mount = roofY - 1.4
+		for _, gantryX in gantries do
+			local hanger = F(at(gantryX, (cap + mount) / 2, z))
+			hardware("Court pipe hanger", hanger, V(0.45, mount - cap, 0.45))
+			for _, barY in { lowerBend, cap } do
+				hardware("Court pipe clamp", F(at(gantryX, barY, z)), V(0.7, 0.25, diameter + 0.4))
+			end
+			for _, side in { -1, 1 } do
+				local leg = F(at(gantryX, (lowerBend + cap) / 2, z + side * (radius + 0.075)))
+				hardware("Court pipe clamp", leg, V(0.7, cap - lowerBend, 0.25))
+			end
 		end
 	end
-	for _, x in { -98, 7, 95 } do
+	for _, x in gantries do
 		for _, z in { -174, -129 } do
 			local foot = ground(x, z)
-			part("Gantry leg", F(at(x, (foot + base.Y + 46) / 2, z)), V(2.6, base.Y + 48 - foot, 2.6), iron, true)
+			part("Gantry leg", F(at(x, (foot + roofY) / 2, z)), V(2.6, roofY + 2 - foot, 2.6), iron, true)
 		end
 		part("Header", F(at(x, base.Y + 16, -152)), V(4, 4, 55), iron, true)
-		part("Roof beam", F(at(x, base.Y + 46, -152)), V(3, 3, 52), iron, true)
-		for _, z in { -160, -144 } do
-			pipe(at(x, base.Y + 16, z), at(x, base.Y + 46, z), 1.4, iron)
+		part("Roof beam", F(at(x, roofY, -152)), V(3, 3, 52), iron, true)
+		-- Ties sit between the pipe runs, with extra space for the larger bore.
+		for _, z in { -155.75, -140 } do
+			pipe(at(x, base.Y + 16, z), at(x, roofY, z), 1.4, iron)
 		end
 	end
 	for _, x in { -98, 95 } do
@@ -476,6 +498,29 @@ return function(root, g, site)
 		text.Parent = panel
 		return text
 	end
+	-- The old time office faces the dispatch arrival, beyond the road shoulder.
+	-- Its newspaper dispenser now holds the chapter's printed shift orders.
+	local lintel = math.max(ground(-9, -26), ground(9, -26)) + 11
+	for _, x in { -9, 9 } do
+		local foot = ground(x, -26) - 1
+		part(
+			"Time office upright",
+			F(at(x, (lintel + 2 - foot) / 2 + foot, -26)),
+			V(0.85, lintel + 2 - foot, 0.85),
+			iron,
+			true,
+			false,
+			Enum.Material.CorrodedMetal
+		)
+	end
+	local notice = F(at(0, lintel, -25.3))
+	inscription(part("Chapter name", notice, V(21, 4, 0.6), oxide, false), "ORDO MACHINA", porcelain)
+	local duty = inscription(
+		part("Shift directions", notice * F(0, -4, 0), V(21, 4, 0.6), green, false),
+		"<  OVERRIDE     GOVERNOR  >",
+		porcelain
+	)
+	put("NewsRack", -6, -23, 8, 1, "solid")
 	local altar = F(at(-30, ground(-30, -140), -140))
 	drum(altar, "Valve 9 footing", -1, 2, 10, ash, true, Enum.Material.Concrete)
 	drum(altar, "Valve 9 riser", 1, 11, 4.1, green, true, Enum.Material.CorrodedMetal)
@@ -502,6 +547,7 @@ return function(root, g, site)
 		needle.CFrame = dial * A(0, 0, 1.19) * F(0, 1.5, 1.8)
 		state.Text = "09   /   WATCH AT REST"
 		state.TextColor3 = porcelain
+		duty.Text = "<  VIGIL         GOVERNOR  >"
 	end)
 
 	-- The surviving checklist hangs open on an old drum lid facing the nave.
@@ -636,6 +682,9 @@ return function(root, g, site)
 		local cargo = put(spec[1], spec[2], spec[3], spec[4], 1, "solid")
 		cargo:PivotTo(pier(spec[2], 0, spec[3]) * A(0, math.rad(spec[4]), 0))
 	end
+	-- The hose station sits at the outer rack, clear of the receiving ramp.
+	local hydrant = put("Hydrant", 84, -399, 0, 1, "solid")
+	hydrant:PivotTo(pier(84, 0, -399))
 	put("Lamp", 57, -385, -14, 1, "upright")
 	return model
 end

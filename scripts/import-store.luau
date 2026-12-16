@@ -107,6 +107,11 @@ for name, key in
 		Mail = "Mailbox_01_A",
 		Lamp = "StreetLightPole_01_A",
 		Bin = "Garbage_Bin_01",
+		Hydrant = "FireHydrant_01_B",
+		NewsRack = "Newspaper_Stand_01_B",
+		AirUnit = "AC_Unit_01_A",
+		StreetSignal = "Crosswalk_Indicator_01_A",
+		StreetBarrel = "StreeBarrel_01_A",
 	}
 do
 	take(name, 6370681139, 1, { key })

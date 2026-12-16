@@ -14,14 +14,19 @@ local function sample(x, z)
 end
 local layout = {}
 local props = 0
-local angle = math.atan(0.48)
+local closest = math.huge
 local function footprint(key, cf, size)
 	local corners = {}
 	for _, pair in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
 		local p = cf * V(size.X * pair[1] / 2, 0, size.Z * pair[2] / 2)
 		assert(math.floor(p.X / 128) == 3 and math.floor(p.Z / 128) == -35, key .. " exceeds streamed tile")
-		local d = math.abs(p.Z + 5400 - (p.X + 1710) * 0.48) * math.cos(angle)
-		assert(d > 15, key .. " blocks the shoulder")
+		for _, road in cfg.roads do
+			local line = V(road.bx - road.ax, 0, road.bz - road.az)
+			local from = V(p.X - road.ax, 0, p.Z - road.az)
+			local d = (from - line * math.clamp(from:Dot(line) / line:Dot(line), 0, 1)).Magnitude
+			assert(d > road.halfWidth + road.shoulder, key .. " blocks the shoulder")
+			closest = math.min(closest, d)
+		end
 		table.insert(corners, { p.X, p.Z })
 	end
 	table.insert(layout, { key = key, corners = corners })
@@ -64,5 +69,6 @@ for _, part in model:GetChildren() do
 	assert(part.Anchored and not part.CanTouch and part.CanQuery == part.CanCollide, part.Name)
 	footprint(part.Name, part.CFrame, part.Size)
 end
+assert(closest < 50, "Forecourt disconnected from turnout")
 fs.writeFile("build/dry-jack-layout.json", require("@lune/serde").encode("json", layout))
 print("PASS Dry Jack", props, "kit placements, road shoulder, foundations and shared salvage binding")

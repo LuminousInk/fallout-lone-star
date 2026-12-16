@@ -10,7 +10,7 @@ local normal = V(-0.09, 1, 0.04).Unit
 local function h(x, z)
 	return 13 + x * 0.09 - z * 0.04
 end
-local foot
+local foot, placed
 local env = table.clone(rb)
 env.game = {
 	GetService = function()
@@ -25,6 +25,7 @@ env.game = {
 							end,
 							Clone = function()
 								local copy = original:Clone()
+								placed = copy
 								return {
 									AddTag = function(self, tag)
 										self.tag = tag
@@ -74,7 +75,10 @@ for _, scene in scenes do
 		local o, cf, size = g.put({}, name, x, z, yaw, scale, kind)
 		assert(o.cf == cf and (o.scale or 1) == scale, "Model transform or scale mismatch")
 		if kind == "building" then
-			assert(foot.CanCollide == nil and foot.CanTouch == false, "Unexpected footing collision flags")
+			assert(
+				foot.CanCollide and foot.CanQuery and foot.Anchored and foot.CanTouch == false,
+				"Unexpected footing collision flags"
+			)
 			assert(math.abs(foot.CFrame.Y + foot.Size.Y * 0.5 - cf.Y) < 0.001, "Footing top misaligned")
 			for i = -1, 1 do
 				for j = -1, 1 do
@@ -98,3 +102,20 @@ for _, scene in scenes do
 	end
 end
 print("PASS", n, "ground transforms on synthetic slope")
+
+for _, name in { "Rock", "Talus", "Outcrop", "Shale" } do
+	local texture = "rbxassetid://123456"
+	for _, mesh in bank[name]:GetChildren() do
+		if mesh:IsA("MeshPart") then
+			mesh.TextureID = texture
+		end
+	end
+	g.put({}, name, 40, 57, 0, 1, "scatter")
+	for _, mesh in placed:GetChildren() do
+		if mesh:IsA("MeshPart") then
+			local clear = name == "Shale" and not mesh:FindFirstChildOfClass("SurfaceAppearance")
+			assert(mesh.TextureID == (if clear then "" else texture), name .. " texture policy")
+		end
+	end
+end
+print("PASS rock texture preservation and shale fallback")

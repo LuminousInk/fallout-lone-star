@@ -168,7 +168,7 @@ return function(root, g, site)
 			block("Bay legend", at(x, 15.9, -7.6), 21, 4.1, 0.45, if i == 2 then rust else iron, false, steel)
 		letter(
 			enamel,
-			({ "01   /   PICKUP", "02   /   CLOSED", "03   /   FREIGHT" })[i],
+			({ "01   /   INVOICES", "02   /   CLOSED", "03   /   PICKUP" })[i],
 			if i == 2 then trim else yellow
 		)
 	end
@@ -220,8 +220,9 @@ return function(root, g, site)
 	end
 	for _, x in { 63, 111 } do
 		block("Sign legs", at(x, 36, -39), 1.6, 12, 1.6, rust, false, steel)
-		block("Air handler", at(x, 34, -87), 21, 7, 17, plaster, true)
-		block("Fan rim", at(x, 37.7, -87) * A(0, 0, math.pi / 2), 1.4, 12, 12, iron, false, metal, true)
+		-- The packaged rooftop unit sits on the actual deck roof, not terrain.
+		local plant = put("AirUnit", x, -87, 0, 1.28, "solid")
+		plant:PivotTo(F(site.x, 0, site.z) * at(x, 30.75, -87))
 	end
 	local board = block("Roof sign", at(87, 40, -39), 70, 13, 2, blue, true)
 	letter(board, "W A T T Z", trim)
@@ -256,6 +257,7 @@ return function(root, g, site)
 		local pos = a:Lerp(b, t)
 		pier(pos.X, pos.Z, pos.Y, 4)
 	end
+	put("Hydrant", 27, -10, -48, 1, "solid")
 	put("Van", 87, -4, 0, 1, "solid")
 	put("Sedan", 78, 97, -21, 1, "solid")
 	put("Lamp", 151, 21, -90, 0.84, "upright")
@@ -284,6 +286,14 @@ return function(root, g, site)
 	-- Closed-loop sorting gantries link the dispatch hall to both scan floors.
 	-- Their clear spans cross the Phantom road and interstate approach.
 	local datum = deck + 24
+	local function conveyorPier(x, z, footX, footZ)
+		footX, footZ = footX or x, footZ or z
+		pier(footX, footZ, datum - 2, 5)
+		-- The crosshead reaches back to the belt from the shoulder or side of a bay.
+		local shoe = F((x + footX) / 2, datum - 2, (z + footZ) / 2)
+		local width, depth = 14 + math.abs(x - footX), 14 + math.abs(z - footZ)
+		block("Bridge shoe", shoe, width, 2, depth, blue, true)
+	end
 	local function link(x1, z1, x2, z2)
 		local start, finish = V(x1, datum, z1), V(x2, datum, z2)
 		local frame = CFrame.lookAt((start + finish) / 2, finish)
@@ -366,34 +376,37 @@ return function(root, g, site)
 	end
 	scanner(-315, 286, "01    INBOUND")
 	scanner(229, 272, "06    RETURNS")
-	for _, v in
+	-- The scanner roofs bear the belts over both sorting floors.
+	-- Keep the free spans between the roofs, buildings and piers under 160 studs.
+	for _, position in
 		{
+			{ -333, -363, -343 },
+			{ -225, -366.36 },
+			{ -108, -370, -120 },
 			{ -108, -231 },
+			{ 27, -370 },
+			{ 170, -370 },
 			{ -329, -251 },
+			{ -327.25, -160 },
 			{ -326, -62 },
+			{ -322, 25, -332 },
 			{ -322, 148 },
-			{ -145, 266 },
-			{ 62, 266 },
-			{ 378, 266 },
-			{
-				170,
-				132,
-			},
-			{
-				170,
-				-33,
-			},
-			{
-				170,
-				-204,
-			},
+			{ -142, 266 },
+			{ -42, 266 },
+			{ 68, 266 },
+			{ 400, 266 },
+			{ 444, 266, 444, 278 },
+			{ 170, 132 },
+			{ 170, 50 },
+			{ 170, -33 },
+			{ 170, -86 },
+			{ 170, -202, 161 },
+			{ 170, -262, 161 },
+			{ -315, 403, -304 },
 		}
 	do
-		local x, z = v[1], v[2]
-		pier(x, z, datum - 2, 5)
-		block("Bridge shoe", F(x, datum - 2, z), 14, 2, 14, blue, true)
+		conveyorPier(table.unpack(position))
 	end
-	pier(170, -370, datum, 5)
 	junction(170, -370)
 	block("Annex transfer", F(-108, datum - 6, -121), 11, 14, 11, blue, true)
 	junction(-108, -121)
@@ -433,7 +446,9 @@ return function(root, g, site)
 	for _, side in { -1, 1 } do
 		block("Worn stripe", slope * F(side * 8.5, 0.04, 0), 0.55, 0.06, receivingLength, yellow, false)
 	end
-	block("Rolling gate", shop(185, 16.5, 374), 20, 7, 1, rust, true, steel)
+	local gate = block("Rolling gate", shop(185, 16.5, 374), 20, 7, 1, rust, true, steel)
+	-- Northbound shoppers see the inside face before the apron branches.
+	letter(gate, "<<   DOCK 01", trim)
 	letter(
 		block("Receiving sign", shop(185, 16.5, 372.7) * A(0, math.pi, 0), 32, 5, 0.5, blue, false),
 		"OUTLET   /   RAIL",
@@ -442,7 +457,15 @@ return function(root, g, site)
 	for _, x in { 114, 256 } do
 		block("End cap", shop(x, 10, 403), 2, 20, 60, plaster, true, stone)
 	end
-	block("Outlet roof", shop(185, 20, 403), 147, 1, 64, iron, true)
+	local outletRoof = shop(185, 20, 403)
+	block("Outlet roof", outletRoof, 147, 1, 64, iron, true)
+	-- Suspend the east spur's terminal from the outlet roof above the shop aisle.
+	local saddleY, roofSeat = datum - 2.1, outletRoof.Y - 0.4
+	block("Outlet belt saddle", F(220, saddleY, 402), 16, 0.9, 1.5, blue, false, steel)
+	for _, side in { -1, 1 } do
+		local hanger = F(220 + side * 7.55, (saddleY + roofSeat) / 2, 402)
+		block("Outlet belt hanger", hanger, 0.7, roofSeat - saddleY, 0.7, rust, false, steel)
+	end
 	block("Porch shade", shop(185, 14, 442) * A(0.08, 0, 0), 148, 1, 22, blue, true)
 	block("Faded trim", shop(185, 13.25, 453), 148, 1.7, 0.6, yellow, false)
 	for _, x in { 115, 162, 209, 255 } do
@@ -543,6 +566,8 @@ return function(root, g, site)
 			pier(x + dx, 455, floor, 2)
 		end
 	end
+	-- The surviving vending glass faces the passenger ramp from the platform.
+	stock("NewsRack", 152, 0, 443, 86, 1)
 	local drop = floor - ground(185, 458) + 0.35
 	block(
 		"Sales entrance",

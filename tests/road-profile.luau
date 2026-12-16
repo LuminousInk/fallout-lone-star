@@ -36,6 +36,33 @@ local function score(x, z, u, v)
 	end
 	return worst
 end
+assert(#c.pads == 0, "Roads must not grade terrain")
+local previous = slots[6]
+local peak = 0
+for _, node in
+	{
+		{ -1150, -5131 },
+		{ -1010, -4940 },
+		{ -820, -4480 },
+		{ 125, -4400 },
+		{ 1200, -3700 },
+		{ 1890, -1024 },
+		{ 2112, -304 },
+		{ 1850, 626 },
+	}
+do
+	local nextPoint
+	for _, r in c.roads do
+		if r.ax == previous.x and r.az == previous.z and r.bx == node[1] and r.bz == node[2] then
+			peak = math.max(peak, score(r.ax, r.az, r.bx, r.bz))
+			nextPoint = { x = r.bx, z = r.bz }
+			break
+		end
+	end
+	previous = assert(nextPoint, "Missing Route 5 saddle link")
+end
+assert(peak < 0.26, "Phantom saddle grade")
+print("Route 5 to freight junction, peak grade", peak)
 local worst = 0
 for _, r in c.roads do
 	worst = math.max(worst, score(r.ax, r.az, r.bx, r.bz))

@@ -4,6 +4,8 @@ local rgb = Color3.fromRGB
 local mat = Enum.Material
 local iron, oxide, stone, wood = mat.Metal, mat.CorrodedMetal, mat.Concrete, mat.WoodPlanks
 local rust, tar, cream, ash = rgb(121, 65, 42), rgb(52, 50, 45), rgb(210, 185, 141), rgb(132, 120, 103)
+local roofParts =
+	{ Vault = true, Sawtooth = true, Deck = true, Pitch = true, ["Roof remnant"] = true, ["Patch awning"] = true }
 local schemes = {
 	mission = { rgb(169, 122, 83), rgb(132, 64, 36), rgb(190, 161, 115) },
 	phantom = { rgb(105, 112, 91), rgb(58, 83, 79), rgb(164, 152, 124) },
@@ -41,7 +43,7 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 		p.CanTouch = false
 		p.CanCollide = solid == true
 		p.CanQuery = p.CanCollide
-		p.CastShadow = math.min(w, h, d) > 0.55 and math.max(w, h, d) > 6
+		p.CastShadow = roofParts[name] == true or (math.min(w, h, d) > 0.55 and math.max(w, h, d) > 6)
 		if shape then
 			p.Shape = shape
 		end
@@ -81,7 +83,24 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 		end
 		local base = basis + V(0, high + 0.55, 0)
 		local depth = high - low + 1.6
-		box("Plinth", base * F(0, -depth / 2, 0), w, depth, d, ash, stone, true)
+		local plinth = box("Plinth", base * F(0, -depth / 2, 0), w, depth, d, ash, stone, true)
+		if depth > 4 then
+			local edge = if w >= d then plinth.CFrame else plinth.CFrame * A(0, math.pi / 2, 0)
+			local length, width = math.max(w, d), math.min(w, d)
+			local span = length - 2.2
+			local count = math.max(2, math.ceil(span / 18))
+			local tint = plinth.Color:Lerp(rgb(78, 72, 66), 0.18)
+			-- Limit the batter on deep foundations so the pilasters stay against the wall.
+			local batter = math.min(0.08, 0.9 / depth)
+			for i = 0, count do
+				for _, side in { -1, 1 } do
+					local cf = edge * F((i / count - 0.5) * span, -0.15, side * (width / 2 + 0.65))
+					local pilaster =
+						box("RetainingPilaster", cf * A(-side * batter, 0, 0), 2.2, depth, 2.4, tint, plinth.Material)
+					pilaster.CastShadow = true
+				end
+			end
+		end
 		return base
 	end
 	local function hall(kind, x, z, w, d, h, yaw)
@@ -97,7 +116,9 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 		-- Carry the front edge to actual ground, including on stepped foundations.
 		local function post(xx, zz, upper, width)
 			local lower = ground(base * F(xx, 0, zz)) - base.Y - 0.45
-			part("Post", xx, (upper + lower) / 2, zz, width, upper - lower, width, tar, iron, true)
+			if upper > lower then
+				part("Post", xx, (upper + lower) / 2, zz, width, upper - lower, width, tar, iron, true)
+			end
 		end
 		local seed = math.abs(math.floor(x * 7 + z * 13))
 		local damage = math.sqrt((x - scar[1]) ^ 2 + (z - scar[2]) ^ 2) / 300
@@ -106,10 +127,20 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 		local tint = paint[if seed % 3 == 0 then 3 else 1]
 		local accent = paint[2]
 		local open = kind == "canopy" or kind == "arcade"
+		local columnSpans = math.max(2, math.ceil(w / 18))
 		local shop = kind == "hangar" or kind == "warehouse" or kind == "works"
 		local wall = if shop then mat.DiamondPlate elseif kind == "barracks" then wood else mat.Limestone
 		local door = if shop then w * 0.55 else math.min(16, w * 0.45)
 		local bay = if shop then h * 0.8 else math.min(h * 0.77, 12)
+		local approachRun = 8
+		for _ = 1, 3 do
+			local drop = base.Y - ground(base * F(0, 0, front + approachRun)) + 0.42
+			if drop < approachRun * 0.5 then
+				break
+			end
+			approachRun = math.min(38, drop * 2.3)
+		end
+		local folded = approachRun > 18
 		if collapsed then
 			-- Supported remnant of the upper floor with a traversable fallen slab.
 			local landing = math.min(12, (w - 15) * 0.4, h * 0.68)
@@ -133,18 +164,22 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 				-math.rad(26)
 			)
 			part("Exposed column", -half + 13, landing / 2, back + 5, 1.6, landing, 1.6, tar, iron, true)
+			-- Set the post beside the standing return, just inside the landing's open edge.
+			part("Landing post", -half + 2.6, landing / 2, back + 5.5, 1.1, landing, 1.1, tar, oxide, true)
 			for j = 1, 3 do
-				local px = half - 4 - j * 3
-				local pt = base * V(px, 0, front + 2 + j)
-				g.put(
+				local angle = seed + j * 35
+				local pt = base * V(half - 4 - j * 3, 0.25, front - 4 - (j - 1) * 3)
+				local rubble = g.put(
 					building,
 					if j == 1 then "Talus" else "Scree",
 					pt.X,
 					pt.Z,
-					seed + j * 35,
+					angle,
 					if j == 1 then 0.23 else 0.8,
 					"scatter"
 				)
+				-- Keep the stock finish and scale, but seat the mound on the deck.
+				rubble:PivotTo(F(pt) * A(0, math.rad(angle), 0))
 			end
 		elseif not open then
 			part("Rear", 0, h / 2, -front + 0.7, w, h, 1.4, tint, wall, true)
@@ -234,12 +269,11 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 			end
 			part("Fascia", 0, h - 1.5, front + 0.35, w + 1, 2, 0.8, accent, iron)
 		else
-			local n = math.max(2, math.ceil(w / 18))
-			for i = 0, n do
+			for i = 0, columnSpans do
 				for _, s in { -1, 1 } do
 					part(
 						"Column",
-						(i / n - 0.5) * (w - 4),
+						(i / columnSpans - 0.5) * (w - 4),
 						h / 2,
 						s * (front - 2),
 						1.8,
@@ -378,10 +412,11 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 			if kind ~= "canopy" then
 				local level = if kind == "motel" then h * 0.5 else bay + 0.4
 				part("Veranda", 0, level, front + 3.7, w, 1, 8, ash, stone, true)
+				local postZ = front + (if folded then 7.1 else 6)
 				for _, s in { -1, 1 } do
-					post(s * (half - 3), front + 6, level, 1.2)
+					post(s * (half - 3), postZ, level, 1.2)
 					if w > 84 then
-						post(s * math.max(door / 2 + 2, w * 0.17), front + 6, level, 1.2)
+						post(s * math.max(door / 2 + 2, w * 0.17), postZ, level, 1.2)
 					end
 				end
 				if kind == "motel" then
@@ -525,25 +560,47 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 				)
 			end
 		end
-		local run = 8
-		for _ = 1, 3 do
-			local drop = base.Y - ground(base * F(0, 0, front + run)) + 0.42
-			if drop < run * 0.5 then
-				break
+		local width = math.min(door, 18)
+		if folded then
+			-- Use a neighboring bay when an open shell has a column on the centerline.
+			local bayShift = if open and not collapsed and columnSpans % 2 == 0 then (w - 4) / (2 * columnSpans) else 0
+			local rampRun = math.min(approachRun, math.max(8, half - width / 2 + bayShift - 0.3))
+			local edge = width / 2 + rampRun - bayShift
+			local lane = front + 3.4
+			local left = ground(base * F(-edge, 0, lane))
+			local right = ground(base * F(edge, 0, lane))
+			local side = if math.abs(base.Y - left) < math.abs(base.Y - right) then -1 else 1
+			local entrance = -side * bayShift
+			part("Threshold landing", entrance, -0.375, front + 5, width, 0.75, 10, ash, stone, true)
+			for _, s in { -1, 1 } do
+				post(entrance + s * (width / 2 - 0.7), front + 9.3, -0.35, 1.2)
 			end
-			run = math.min(38, drop * 2.3)
+			local top = base * V(entrance + side * width / 2, 0, lane)
+			local toe = base * V(side * edge, (if side == -1 then left else right) - base.Y - 0.15, lane)
+			local surface = CFrame.lookAt((top + toe) / 2, top)
+			box(
+				"Ramp",
+				surface * F(0, -0.375, 0),
+				math.min(width, 6),
+				0.75,
+				(top - toe).Magnitude + 0.5,
+				ash,
+				stone,
+				true
+			)
+		else
+			local fall = base.Y - ground(base * F(0, 0, front + approachRun)) + 0.42
+			box(
+				"Threshold",
+				base * F(0, -fall / 2 - 0.32, front + approachRun / 2) * A(math.atan2(fall, approachRun), 0, 0),
+				width,
+				0.75,
+				math.sqrt(approachRun * approachRun + fall * fall) + 0.65,
+				ash,
+				stone,
+				true
+			)
 		end
-		local fall = base.Y - ground(base * F(0, 0, front + run)) + 0.42
-		box(
-			"Threshold",
-			base * F(0, -fall / 2 - 0.32, front + run / 2) * A(math.atan2(fall, run), 0, 0),
-			math.min(door, 18),
-			0.75,
-			math.sqrt(run * run + fall * fall) + 0.65,
-			ash,
-			stone,
-			true
-		)
 	end
 	local function tower(kind, x, z, d, h)
 		start(kind)
@@ -635,10 +692,12 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 		g.put(root, key, site.x + x, site.z + z, yaw, scale, mode or "scatter")
 	end
 	local builders = { hall = hall, tower = tower, prop = prop, wall = wall }
+	local deadline = os.clock() + 0.008
 	for i, e in entries do
 		builders[e[1]](table.unpack(e, 2))
-		if yieldWork and i % 4 == 0 then
+		if yieldWork and (i % 4 == 0 or os.clock() >= deadline) then
 			yieldWork()
+			deadline = os.clock() + 0.008
 		end
 	end
 end

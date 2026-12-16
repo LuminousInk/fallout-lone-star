@@ -2,7 +2,22 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is County-Crew-14.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/local-play.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Headless handoff for isolated co-op QA
+
+The two December 15 patch documents were adapted to the current branch. The execution ZIP and its full handoff were unavailable. The older Gemini archive was left intact. [Gate output](docs/local-play-gate.txt) includes the locally written combat and wilderness suites. The source mapping test compares every server and client script against the built place, including Cab/Wagons. Rojo already maps both directories and the Boneyard.
+
+Route 5 leaves Fort Phantom through the east gate to avoid the reserve barracks. The saddle leads into the current Wattz freight road. Dry Jack and Starlite have their own turnouts. The supplied wash coordinates pass within 944 studs of the north crater center. The claimed 1,340-stud clearance does not hold. Road paint and the five wilderness survey pins leave terrain heights and the nine save slots unchanged.
+
+The server prioritizes occupied cells and their neighbors, then rotates district work and limits near and distant tiles per focus. The 8 ms target applies between work units. A single terrain write or structure can exceed it. Actual frame times require profiling.
+
+For isolated Studio QA use only a disposable copy. Start with two clients and repeat with four.
+
+1. Split the crew between a moving pickup, the Sinkhole and Webb. Watch for missing ground during seat changes and verify distant ridges continue loading at the stationary site.
+2. Toggle wilderness on the county map, select all five destinations and collect each cache. Check that two clients cannot collect the same reward at once.
+3. Drive the widened interchange and follow the factory road. Inspect rail and conveyor clearances, ramp approaches, cable streaming and externally referenced textures.
+4. Join during a siege. Compare lane forecasts, crew job dialogue and supplies on both clients. Test recovery after defeat and reload a pre-existing save in an isolated test environment.
 
 ## Ironhide waves and faction activity
 

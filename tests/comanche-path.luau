@@ -16,6 +16,7 @@ local V, F = rb.Vector3.new, rb.CFrame.new
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
+local street = {}
 local walls = {}
 local function put(_, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
@@ -23,6 +24,13 @@ local function put(_, key, x, z, yaw, scale, mode)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
+	if key == "StreetSignal" or key == "StreetBarrel" then
+		item.mesh = bank[key]:FindFirstChildWhichIsA("BasePart"):Clone()
+		function item:FindFirstChildWhichIsA()
+			return self.mesh
+		end
+		table.insert(street, item)
+	end
 	if mode == "solid" or mode == "building" then
 		table.insert(walls, item)
 	end
@@ -116,6 +124,56 @@ local function surface(x, z)
 	end
 	return math.max(y, best), best >= y
 end
+local track = root.TrackDeck:GetChildren()
+assert(#track == 20, "expected 18 curve chords and two straight links")
+local spans = {}
+for _, part in track do
+	assert(
+		part.Name == "Asphalt" and part.Material == rb.Enum.Material.Asphalt and part.CanCollide,
+		"invalid ramp deck"
+	)
+	assert(part.Size.X == 32, "ramp deck width")
+	local cf = part.CFrame * F(0, part.Size.Y / 2, 0)
+	for _, side in { -1, 1 } do
+		local p = cf * V(15.2 * side, 1, 0)
+		local found = false
+		for _, w in sectors[key(p.X, p.Z)] or {} do
+			if w.name == "Barrier" and (w.cf.Position - p).Magnitude < 0.01 then
+				found = true
+				break
+			end
+		end
+		assert(found, "barrier does not follow the widened deck")
+	end
+	local x, z = cf.X - site.x - 154, site.z + 132 - cf.Z
+	if x > 0 then
+		local i = math.ceil(math.deg(math.atan2(x, z)) / 10)
+		local a = math.rad(i * 10 - 5)
+		assert(math.abs(x - 60 * math.cos(math.rad(5)) * math.sin(a)) < 0.01, "curve chord X")
+		assert(math.abs(z - 60 * math.cos(math.rad(5)) * math.cos(a)) < 0.01, "curve chord Z")
+		assert(not spans[i], "repeated curve chord")
+		spans[i] = true
+	end
+end
+for i = 1, 18 do
+	assert(spans[i], "missing curve chord " .. i)
+end
+for _, degrees in { 0, 40, 90, 140, 180 } do
+	local a = math.rad(degrees)
+	local x, z = site.x + 154 + 60 * math.sin(a), site.z + 132 - 60 * math.cos(a)
+	local deckY, covered = surface(x, z)
+	assert(covered, "pier joint has no asphalt")
+	local pier
+	for _, w in sectors[key(x, z)] or {} do
+		if w.name == "Fluted pier" and math.abs(w.cf.X - x) < 0.01 and math.abs(w.cf.Z - z) < 0.01 then
+			pier = w
+			break
+		end
+	end
+	assert(pier, "missing curve pier at " .. degrees)
+	assert(pier.cf.Y - pier.size.Y / 2 < sample(x, z).Y, "pier does not reach terrain")
+	assert(math.abs(deckY - (pier.cf.Y + pier.size.Y / 2) - 3) < 0.1, "pier does not meet the deck edge")
+end
 local hits = {}
 local function clearance(p, top)
 	for _, w in sectors[key(p.X, p.Z)] or {} do
@@ -151,12 +209,12 @@ local car = {
 }
 car.body.CFrame = rb.CFrame.lookAt(V(0, 0, 0), V(1, 0, 0))
 local time = 0
-local function trace(x, z, sx, sz, track)
+local function trace(x, z, sx, sz, onTrack)
 	for d = -6, 6, 3 do
 		local xx, zz = site.x + x + d * sx, site.z + z + d * sz
 		local y, covered = surface(xx, zz)
 		local point = V(xx, if math.abs(x + 312) < 7 and z >= 289 and z <= 318 then paving(xx, zz, y) else y, zz)
-		if track then
+		if onTrack then
 			assert(covered, "missing asphalt " .. x .. " " .. z .. " " .. d)
 		end
 		clearance(point)
@@ -175,6 +233,23 @@ for i = 1, 189 do
 end
 for x = 153, 17, -1 do
 	trace(x, 192, 0, 1, x >= 46)
+end
+-- Sweep the 12-by-26-stud pickup across both sides of the curve.
+for degrees = 0, 180, 5 do
+	local a = math.rad(degrees)
+	local sin, cos = math.sin(a), math.cos(a)
+	for _, offset in { -7, 7 } do
+		for _, side in { -6, 0, 6 } do
+			for _, length in { -13, 0, 13 } do
+				local r = 60 + offset + side
+				local x = site.x + 154 + r * sin + length * cos
+				local z = site.z + 132 - r * cos + length * sin
+				local y, covered = surface(x, z)
+				assert(covered, "pickup footprint leaves asphalt at " .. degrees .. " degrees")
+				clearance(V(x, y, z), 10.5)
+			end
+		end
+	end
 end
 assert(award == 5, "race reward " .. award)
 assert(type(update) == "function", "scoreboard subscription missing")
@@ -229,6 +304,72 @@ visit(-312, 276, 249, 6)
 visit(109, -25, -84, 6)
 visit(109, -84, -104, 6)
 visit(109, -104, -126, 6)
+-- Follow the real inbound county highway, then peel onto the southbound
+-- trial road and wrap a 26-stud pickup onto the ramp with a 38-stud turn.
+local road
+for _, r in cfg.roads do
+	if r.bx == site.x and r.bz == site.z and r.az == 0 and r.ax == 514 then
+		road = r
+	end
+end
+assert(road, "missing Boneyard approach")
+local function truck(x, z, angle)
+	local cf = F(site.x + x, 0, site.z + z) * rb.CFrame.Angles(0, angle, 0)
+	for _, dx in { -6, 0, 6 } do
+		for _, dz in { -13, 0, 13 } do
+			local q = cf * V(dx, 0, dz)
+			clearance(sample(q.X, q.Z), 10.5)
+		end
+	end
+end
+local slope = (road.bx - road.ax) / (road.bz - road.az)
+for z = -465, 0, 4 do
+	truck(z * slope, z, math.atan(slope))
+end
+for z = -316, 34, 3 do
+	truck(-243, z, 0)
+end
+for i = 0, 24 do
+	local a = i * math.pi / 48
+	truck(-205 - 38 * math.cos(a), 34 + 38 * math.sin(a), a)
+end
+local fork = model["Club colors"]
+assert(fork.Paint.Lettering.Text:find("ASPHALT COMANCHES", 1, true), "unmarked fork")
+local target = fork.CFrame.Position
+local function visible(z)
+	local eye = sample(site.x + z * slope, site.z + z) + V(0, 6, 0)
+	assert((eye - target).Unit:Dot(-fork.CFrame.LookVector) > 0.8, "back of fork sign")
+	for i = 0, 99 do
+		local p = eye:Lerp(target, i / 100)
+		assert(p.Y > sample(p.X, p.Z).Y, "ridge hides sign")
+		for _, w in sectors[key(p.X, p.Z)] or {} do
+			local q = w.cf:PointToObjectSpace(p)
+			assert(
+				math.abs(q.X) > w.size.X / 2 or math.abs(q.Y) > w.size.Y / 2 or math.abs(q.Z) > w.size.Z / 2,
+				w.name .. " hides fork"
+			)
+		end
+	end
+end
+for _, z in { -550, -480, -410 } do
+	visible(z)
+end
+assert(#street == 4, "starter hardware")
+for _, item in street do
+	local finish = item.mesh:FindFirstChildOfClass("SurfaceAppearance")
+	assert(finish and finish.Color.R > finish.Color.B, "missing sunfade")
+	local offset = item.cf.Position - V(site.x, 0, site.z)
+
+	for _, r in cfg.roads do
+		local lane = V(r.bx - r.ax, 0, r.bz - r.az)
+		local delta = V(offset.X + site.x - r.ax, 0, offset.Z + site.z - r.az)
+		local dist = (delta - lane * math.clamp(delta:Dot(lane) / lane:Dot(lane), 0, 1)).Magnitude
+		assert(
+			dist > r.halfWidth + r.shoulder + math.sqrt(item.size.X ^ 2 + item.size.Z ^ 2) / 2,
+			item.name .. " on shoulder at " .. offset.X .. "," .. offset.Z
+		)
+	end
+end
 removed()
 assert(not update, "orphan timing listener")
 assert(next(hits) == nil, "obstructions")
