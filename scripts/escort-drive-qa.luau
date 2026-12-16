@@ -61,6 +61,16 @@ task.wait(0.5)
 assert(get("escortPoint") and get("freight") == 1, "dispatch failed")
 log("dispatch " .. get("trip") .. "s, first in " .. get("escortSeconds"))
 
+-- Open M and select Escort both stops once after departure to include
+-- the live guide text in each arrival record. Steering uses the road graph.
+local function readGuide()
+	for _, label in p.PlayerGui.CountyMap:GetChildren() do
+		if label:IsA("TextButton") and label.Visible and label.Text:find("Escort", 1, true) then
+			return label.Text
+		end
+	end
+	return "No escort selected"
+end
 local steering = "EscortDrive"
 local function drive()
 	for leg = 1, 2 do
@@ -69,11 +79,22 @@ local function drive()
 		local arrival, stopped, last, moved = nil, nil, seat.Position, os.clock()
 		run:BindToRenderStep(steering, Enum.RenderPriority.Last.Value, function()
 			local pos = seat.Position
-			if distance(point) < 86 then
+			if distance(point) < 84 then
 				seat.ThrottleFloat, seat.SteerFloat = 0, 0
 				if not arrival then
 					arrival = get("escortSeconds")
 					log("in range with " .. tostring(arrival) .. "s left")
+					moved = os.clock()
+				end
+				-- Turn for Strawn at low speed while the caravan approaches.
+				-- Reverse the middle third of the turn to stay between buildings.
+				if leg == 1 then
+					local elapsed = os.clock() - moved
+					if (elapsed >= 1 and elapsed < 1.95) or (elapsed >= 4.05 and elapsed < 5.24) then
+						seat.ThrottleFloat, seat.SteerFloat = 0.30, 1
+					elseif elapsed >= 2.45 and elapsed < 3.52 then
+						seat.ThrottleFloat, seat.SteerFloat = -0.30, -1
+					end
 				end
 				return
 			end
@@ -91,8 +112,13 @@ local function drive()
 				elseif math.abs(pos.X) < 295 and math.abs(pos.Z) < 310 then 0.62
 				else 1
 		end)
+		local sampled = false
 		repeat
 			task.wait(0.1)
+			if arrival and not sampled and get("escortSeconds") and arrival - get("escortSeconds") >= 1 then
+				log(readGuide())
+				sampled = true
+			end
 		until get("escortPoint") ~= point or stopped or h.SeatPart ~= seat or os.clock() - start > 135
 		run:UnbindFromRenderStep(steering)
 		seat.ThrottleFloat, seat.SteerFloat = 0, 0

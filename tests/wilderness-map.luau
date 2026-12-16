@@ -766,6 +766,21 @@ do
 	home = rb.Vector3.new(0, 0, 5)
 	step()
 	assert(guide.Text:find("WAIT HERE") and guide.Text:find("100 studs"), "passenger at payout boundary")
+	ledger:SetAttribute("manifestRevision", 52)
+	ledger:SetAttribute("escortLeg", 1)
+	step()
+	assert(targets.selected == nil, "restore kept old route")
+	flipMap()
+	escortRoute.Activated.fire()
+	step()
+	assert(guide.Text:find("FACE HOME"), "turnaround cue")
+	ledger:SetAttribute("escortPoint", rb.Vector3.new(0, 0, 455))
+	ledger:SetAttribute("escortLeg", 2)
+	step()
+	assert(targets.selected and targets.selected.z == 455 and targets.selected.leg == 2, "second pass GPS")
+	ledger:SetAttribute("manifestRevision", 53)
+	step()
+	assert(not targets.selected, "different trip stole GPS")
 	home = rb.Vector3.zero
 	local pad, selection = services.UserInputService, services.GuiService
 	pad.PreferredInput = rb.Enum.PreferredInput.Gamepad

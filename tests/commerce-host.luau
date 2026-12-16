@@ -677,7 +677,7 @@ do
 	end
 	local initialPivot, second = follower.Character.GetPivot, partner.Character.GetPivot
 	local farPoint = attrs.escortPoint
-	assert(attrs.escortReward == 2, "missing normal escort quote")
+	assert(attrs.escortReward == 2 and attrs.escortLeg == 1, "missing normal escort quote")
 	assert(farPoint and attrs.escortSeconds > 1 and attrs.eta - attrs.escortSeconds < attrs.trip / 2, "first return deadline")
 	advance(attrs.escortSeconds - 1)
 	move(follower, farPoint, 100)
@@ -686,7 +686,7 @@ do
 	advance(1)
 	local back = attrs.escortPoint
 	assert(attrs.caravan == farPoint and attrs.caps == 2 and attrs.payout == price, "escort changed contract")
-	assert(back and (back - farPoint).Magnitude > 200 and attrs.eta - attrs.escortSeconds < attrs.trip / 2, "inbound deadline")
+	assert(attrs.escortLeg == 2 and back and (back - farPoint).Magnitude > 200 and attrs.eta - attrs.escortSeconds < attrs.trip / 2, "inbound deadline")
 	follower.Character.GetPivot, partner.Character.GetPivot = initialPivot, second
 	save.use(follower)
 	local midway = follower.code
@@ -694,7 +694,7 @@ do
 	assert(attrs.caps == 2 and attrs.escortPoint == back, "checkpoint replayed first escort")
 	move(follower, back, 100)
 	advance(attrs.escortSeconds)
-	assert(attrs.caps == 4 and not attrs.escortPoint and not attrs.escortSeconds, "return escort")
+	assert(attrs.caps == 4 and not attrs.escortPoint and not attrs.escortSeconds and not attrs.escortLeg, "return escort")
 	follower.Character.GetPivot = initialPivot
 	advance(attrs.eta)
 	assert(attrs.caps == price + 4 and attrs.freight == 0, "lost base pay")

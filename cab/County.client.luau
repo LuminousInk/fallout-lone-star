@@ -389,8 +389,13 @@ local function refreshEscort(ledger)
 	local seconds = ledger and ledger:GetAttribute("escortSeconds")
 	local active = typeof(point) == "Vector3" and type(seconds) == "number" and seconds > 0
 		and typeof(ledger:GetAttribute("caravan")) == "Vector3"
-	if escortPin and (not active or point.X ~= escortPin.x or point.Z ~= escortPin.z) then
-		-- Changing legs must not reroute someone without another click.
+	local revision = ledger and ledger:GetAttribute("manifestRevision")
+	local leg = ledger and ledger:GetAttribute("escortLeg")
+	local follow = false
+	if escortPin and (not active or revision ~= escortPin.revision or point.X ~= escortPin.x or point.Z ~= escortPin.z) then
+		-- Only advance a selected two-stop route on this exact shipment.
+		follow = active and destinations.selected == escortPin and revision ~= nil
+			and revision == escortPin.revision and escortPin.leg == 1 and leg == 2
 		if destinations.selected == escortPin then
 			destinations.selected = nil
 			lastPin = nil
@@ -401,13 +406,18 @@ local function refreshEscort(ledger)
 	if active then
 		if not escortPin then
 			escortPin = { name = "Escort", kind = "wilderness", x = point.X, z = point.Z, tint = amber }
+			escortPin.revision, escortPin.leg = revision, leg
+			if follow then
+				destinations.selected = escortPin
+			end
 			local pos = xy(point.X, point.Z)
 			escort.Position = UDim2.fromOffset(pos.X, pos.Y)
 		end
 		local reward = ledger:GetAttribute("escortReward")
 		local bonus = if reward == 0 then "Caps full" elseif reward == 1 then "+1 Cap" else "+2 Caps"
 		escortPin.quote = string.format("Within 100 studs in %ds / %s", seconds, bonus)
-		escortRoute.Text = "Gold diamond / Escort GPS / " .. escortPin.quote
+		local routeName = if leg == 1 then "Escort both stops" elseif leg == 2 then "Final escort" else "Escort GPS"
+		escortRoute.Text = "Gold diamond / " .. routeName .. " / " .. escortPin.quote
 	end
 end
 local pickup = rect(panel, 0, 0, 13, 10, coral, 8)
@@ -1168,7 +1178,7 @@ while gui.Parent do
 				elseif target.stock then target.name .. " / " .. target.stock
 				else target.name or "Waypoint"
 			if target == escortPin and (target.x - p.X) ^ 2 + (target.z - p.Z) ^ 2 <= 100 ^ 2 then
-				dir = "WAIT HERE"
+				dir = if seat and escortPin.leg == 1 then "FACE HOME" else "WAIT HERE"
 			end
 			guide.Text = string.format(if gui.AbsoluteSize.X < 460 then "%s\n%s   %d studs   ×" else "%s   %s   %d studs   ×", title, dir, distance)
 		end

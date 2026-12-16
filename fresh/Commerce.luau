@@ -99,9 +99,9 @@ return function(root, g, slots, state, prompt, update, roads)
 		local far = math.floor(town.trip * 3 / 8)
 		local near = math.floor(town.trip / 6)
 		if town.eta > far then
-			return far
+			return far, 1
 		elseif town.eta > near then
-			return near
+			return near, 2
 		end
 		return nil
 	end
@@ -128,7 +128,8 @@ return function(root, g, slots, state, prompt, update, roads)
 			trackPickup()
 			set("manifestRevision", manifestRevision)
 		end
-		local pass = nextPass()
+		local pass, leg = nextPass()
+		set("escortLeg", leg)
 		set("caravan", if town.eta > 0 then pointAt(town.eta) else nil)
 		set("escortReward", if pass then escortReward() else nil)
 		set("escortPoint", if pass then pointAt(pass) else nil)
