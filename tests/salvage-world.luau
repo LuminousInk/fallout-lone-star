@@ -15,11 +15,12 @@ local function recipe(place)
 end
 local storage = {}
 local function lookup(_, key)
-	if key == "RoadStock" then
+	if key == "RoadStock" or key == "BlockStock" then
 		return storage
 	end
 	if
-		key ~= "Pickup"
+		key ~= "Walkup"
+		and key ~= "Pickup"
 		and key ~= "Buggy"
 		and key ~= "Flatbed"
 		and key ~= "Chair"
@@ -198,3 +199,34 @@ for _, i in { 2, 3, 4, 6, 7, 8, 9 } do
 	assert(spawned[slots[i].key], slots[i].key)
 end
 print("PASS seven recovery bays, alternate parking, no duplicates and late fleet tuning")
+
+-- The footprint lies across both tile seams. Do not sample a missing
+-- neighbour, and do not create the fallback after the primary is built.
+env.script.Parent.CountyBlocks = {
+	types = { Walkup = true },
+	survey = function(_, add)
+		assert(add("Walkup", 127, 127, 0, "test"))
+		assert(add("Walkup", 330, 330, 0, "test"))
+	end,
+}
+env.script.Parent.SalvageDistricts = function() end
+local blockFactory = luau.load(fs.readFile("fresh/SalvageWorld.luau"), { environment = env })()
+local probes = 0
+local stream = blockFactory({}, {
+	sample = function(x, z)
+		probes += 1
+		return V(x, 5, z), V(0, 1, 0), rb.Enum.Material.Sand
+	end,
+}, {}, { roads = {} }, function()
+	return 600
+end, function()
+	return false
+end)
+stream(0, 0)
+stream(0, 1)
+stream(1, 1)
+assert(probes == 0, "incomplete footprint was sampled")
+stream(1, 0)
+stream(2, 2)
+assert(probes == 9 and calls.Walkup.X == 127, "missing or duplicate building")
+print("PASS four-tile foundation and alternate lot suppression")

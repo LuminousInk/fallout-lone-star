@@ -78,6 +78,7 @@ function blocks.survey(roads, place)
 			local cx, cz = r.ax + x * d, r.az + z * d
 			local scene = if cz > 3600 or cx > 4600 then row elseif (long + n) % 3 == 0 then salvage else works
 			local yaw = math.deg(math.atan2(z * side, -x * side))
+			local alternatives = {}
 			for _, p in scene do
 				local u, v = p[2] * side, p[3] * side
 				local px, pz = cx + x * u - z * v, cz + z * u + x * v
@@ -85,18 +86,26 @@ function blocks.survey(roads, place)
 					-- Keep the facade on the same side of the highway. Reserve
 					-- one deeper lot in case the first foundation fails.
 					local id = string.format("block/%d/%d/%d", long, n, p[2])
-					local accepted = 0
-					for _, offset in { { 0, 0 }, { -78, 0 }, { 78, 0 }, { 0, 86 }, { -78, 86 }, { 78, 86 } } do
-						local du, dv = offset[1] * side, offset[2] * side
-						if place(p[1], px + x * du - z * dv, pz + z * du + x * dv, yaw + p[4], id) then
-							accepted += 1
-							if accepted == 2 then
-								break
-							end
-						end
-					end
+					local placed = place(p[1], px, pz, yaw + p[4], id)
+					table.insert(
+						alternatives,
+						{ name = p[1], x = px, z = pz, heading = yaw + p[4], id = id, needed = if placed then 1 else 2 }
+					)
 				else
 					place(p[1], px, pz, yaw + p[4])
+				end
+			end
+			-- Shelves, outbuildings and the street get first choice before
+			-- reserving fallback lots. The second row leaves the curb intact.
+			for _, lot in alternatives do
+				for _, offset in { { -78, 0 }, { 78, 0 }, { 0, 86 }, { -78, 86 }, { 78, 86 }, { -145, 0 }, { 145, 0 } } do
+					local du, dv = offset[1] * side, offset[2] * side
+					if place(lot.name, lot.x + x * du - z * dv, lot.z + z * du + x * dv, lot.heading, lot.id) then
+						lot.needed -= 1
+						if lot.needed == 0 then
+							break
+						end
+					end
 				end
 			end
 			side = -side
