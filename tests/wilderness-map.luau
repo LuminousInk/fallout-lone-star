@@ -706,6 +706,7 @@ do
 	h.SeatPart = cab
 	step()
 	local turn = guide.Text
+	assert(turn:find("\n", 1, true) and guide.Size.Y.Offset == 52, "narrow GPS legibility")
 	assert(guide.Visible and turn:find("RIGHT   20 studs", 1, true), "cab turn")
 	assert(status.Visible and status.Text:find("HAULER MAX 40", 1, true), "driver dashboard")
 	h.SeatPart = rear

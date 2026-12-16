@@ -74,7 +74,7 @@ env.os = {
 env.Instance = {
 	new = function(kind)
 		if kind == "ScreenGui" then
-			gui = { Destroying = signal() }
+			gui = { Destroying = signal(), AbsoluteSize = rb.Vector2.new(568, 240) }
 			return gui
 		end
 		assert(kind == "TextButton", "unexpected overlay")
@@ -219,6 +219,16 @@ for _ = 1, 5 do
 	tick()
 end
 assert(offer.Visible and offer.Text:find("30 Caps"), "missing touch sale")
+for _, width in { 320, 400, 568, 720 } do
+	gui.AbsoluteSize = rb.Vector2.new(width, 240)
+	tick()
+	assert(offer.Position.Y.Offset + offer.Size.Y.Offset + 5 < 240, "sale off screen")
+	assert(offer.Position.X.Offset + offer.Size.X.Offset < button.Position.X.Offset, "sale overlaps exit")
+	assert(offer.Position.X.Offset + width * 0.93 > 0 and button.Position.X.Offset + button.Size.X.Offset < -106, "desk collision")
+end
+gui.AbsoluteSize = rb.Vector2.new(1280, 720)
+tick()
+assert(offer.Position.Y.Offset > button.Position.Y.Offset + button.Size.Y.Offset, "desktop rotation")
 ledger.manifestRevision = 9
 offer.Activated.fire()
 assert(#paid == 0, "stale quote sold")

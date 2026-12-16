@@ -880,12 +880,19 @@ local limit = Instance.new("UITextSizeConstraint")
 limit.MaxTextSize = 16
 limit.Parent = guide
 local function sizeGuide()
-	guide.Size = UDim2.new(0.86, -114, 0, 34)
+	local narrow = gui.AbsoluteSize.X < 460
+	local height = if narrow then 52 elseif input.TouchEnabled then 44 else 34
+	guide.Size = UDim2.new(0.86, -114, 0, height)
+	guide.TextWrapped = true
+	roadQuote.Position = UDim2.fromOffset(0, height)
+	roadQuote.Size = UDim2.new(1, 0, 0, if narrow then 36 else 22)
+	roadQuote.TextWrapped = true
 	local cap = guide:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
-	cap.MaxSize = Vector2.new(270, 34)
+	cap.MaxSize = Vector2.new(270, height)
 	cap.Parent = guide
 end
 sizeGuide()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(sizeGuide)
 guide.Activated:Connect(function()
 	destinations.selected = nil
 end)
@@ -1089,7 +1096,7 @@ while gui.Parent do
 			if target == escortPin and (target.x - p.X) ^ 2 + (target.z - p.Z) ^ 2 <= 100 ^ 2 then
 				dir = "WAIT HERE"
 			end
-			guide.Text = string.format("%s   %s   %d studs   ×", title, dir, distance)
+			guide.Text = string.format(if gui.AbsoluteSize.X < 460 then "%s\n%s   %d studs   ×" else "%s   %s   %d studs   ×", title, dir, distance)
 		end
 	end
 	task.wait(0.2)

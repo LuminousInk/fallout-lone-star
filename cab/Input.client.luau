@@ -162,6 +162,26 @@ local function offer(seat, now)
 	shown, sale.Visible = revision, true
 end
 
+-- Short landscape screens have no room for a fourth row below the desk.
+-- Keep the sale and exit separate from the lower-right jump control.
+local priorSize, priorSale
+local function layoutCab()
+	local size = exitGui.AbsoluteSize
+	if size == priorSize and sale == priorSale then
+		return
+	end
+	priorSize, priorSale = size, sale
+	local short = size.Y < 345
+	local y = if size.X < 460 then 134 else 112
+	local width = if short then math.clamp(math.floor((size.X * 0.86 - 122) / 2), 56, 152) else 152
+	button.Size = UDim2.fromOffset(width, 46)
+	button.Position = if short then UDim2.new(0.93, -114 - width, 0.02, y) else UDim2.new(0.93, -152, 0.02, 164)
+	if sale then
+		sale.Size = button.Size
+		sale.Position = if short then UDim2.new(0.93, -122 - width * 2, 0.02, y) else UDim2.new(0.93, -152, 0.02, 216)
+	end
+end
+
 local function installExit()
 	exitGui = Instance.new("ScreenGui")
 	exitGui.Name = "CabExit"
@@ -215,6 +235,7 @@ local function installExit()
 		shortcut:Disconnect()
 		feedback:Disconnect()
 		sale, shown, lastPoint = nil, nil, nil
+		priorSize, priorSale = nil, nil
 		exitGui, button, riding = nil, nil, nil
 	end)
 end
@@ -271,6 +292,7 @@ run.Heartbeat:Connect(function(dt)
 	if exitGui then
 		exitGui.Enabled = not busy
 		offer(if not busy and now >= retryAt then seat else nil, now)
+		layoutCab()
 		button.Text = if now < blockedUntil
 			then "Exit blocked\nMove to open ground"
 			elseif now < retryAt then "Exiting…"
