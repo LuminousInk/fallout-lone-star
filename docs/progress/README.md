@@ -2,6 +2,25 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 12:53 PM Pacific - District vehicles
+
+Solo Studio on `e6a243d`. Scripted travel streamed each district in sequence. The server showed exactly one tagged recovery vehicle with a driver seat at each of the seven sites. The Wattz pickup moved 39 studs after entering through its Drive prompt. The driver then exited normally. The other six vehicles were checked for presence only.
+
+| District | Vehicle | Observed X, Z |
+|---|---|---|
+| San Saba | Pickup | -3454, -1381 |
+| Rust Maw | Buggy | -4619, -4568 |
+| Phantom | Pickup | -2060, -5193 |
+| Webb | Buggy | -4310, 2655 |
+| Sinkhole | Buggy | 213, 5406 |
+| Last Exit | Buggy | 1509, 1800 |
+| Wattz | Pickup | 5357, 49 |
+
+The parking fallback can choose different locations as terrain loads. These are passenger vehicles. The original Strawn truck retains the freight contract.
+
+![Wattz pickup](20261216-1252-wattz-pickup.jpg)
+![Webb service lane](20261216-1253-webb-buggy.jpg)
+
 ## December 16, 2026 - 12:48 PM Pacific - Strawn maintenance garage
 
 The rear hoist fits a rail rescue frame for 12 shared Caps. It adds 60 maximum HP until respawn. The center hoist toggles a free inspection lamp. The front hoist restores up to 30 HP for 2 Caps and 3 Scrap while wearing the frame.
