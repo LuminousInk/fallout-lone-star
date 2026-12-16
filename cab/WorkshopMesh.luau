@@ -25,9 +25,19 @@ local function pixels(raw, offset)
 	return data
 end
 
-return function()
-	assert(game:GetService("RunService"):IsStudio(), "Workshop mesh is Studio only")
-	local raw = decode(require(game:GetService("ReplicatedStorage"):WaitForChild("WorkshopStock", 10)))
+return function(vendor)
+	local raw
+	if vendor then
+		local packed = decode(vendor)
+		local algorithm = Enum.CompressionAlgorithm.Zstd
+		local size = codec:GetDecompressedBufferSize(packed, algorithm)
+		assert(size > 0 and size <= 2400000, "Invalid merchant data")
+		raw = codec:DecompressBuffer(packed, algorithm)
+		assert(buffer.len(raw) == size, "Truncated merchant data")
+	else
+		assert(game:GetService("RunService"):IsStudio(), "Workshop mesh is Studio only")
+		raw = decode(require(game:GetService("ReplicatedStorage"):WaitForChild("WorkshopStock", 10)))
+	end
 	local nv, nf, ms = buffer.readu16(raw, 0), buffer.readu16(raw, 2), buffer.readu16(raw, 4)
 	local waveMS, waveCount = buffer.readu16(raw, 6), buffer.readu16(raw, 8)
 	local uvStart = 10 + nf * 6

@@ -33,10 +33,18 @@ Run `python scripts/fetch-npcs.py` to restore the following local sources from G
 * [13 Quaternius animals and creatures](creature-sources.json) in `build/creature-scout`. Blender detected deformation in 113 clips. Trial the rat around salvage and the wolf along rural routes. Check style against the human cast before committing to placement.
 * [Four stylized characters](settler-sources.json) in `build/settler-scout`. Blender imported the hazmat, enemy and soldier rigs with 17 actions each. Keep the cowboy with seven actions on hold pending confirmation of the original pack.
 
-Only the rat is wired into this branch. The remaining models are offline candidates.
+Four Rocketbox merchants and the rat are wired into this branch. The remaining models are offline candidates.
 
 ## Cache wildlife
 
 The [Quaternius rat](creature-sources.json) uses its original idle, walk and run motion sampled in Blender. Run the source fetch above and then Blender with `-b --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/bake-workers.py -- --rat`. The client loads one 960-triangle animal near a stocked wilderness crate when a clear terrain path exists. Each player sees local movement. Loot and the shared 90-second cooldown stay on the server.
 
 In Studio, approach Caliche Wrecker Yard with the wilderness map open. Check facing and ground contact. Have a second player collect the scrap while the first stands back. Check the retreat, both map labels, and the reset. Leave the area and return to test a fresh approach. Without editable mesh access, verify that the crate still works.
+
+## Freight merchants
+
+The freight hub order is Luca (Last Exit), Mia (Wattz), Marcus (Sinkhole) and Olivia (Dead Letter). Each counter remains usable without an actor when space, ground support or editable mesh allocation fails. Nearby actors turn toward customers and play 2.4 seconds of the source Talk motion on changes in stock. No audio is included.
+
+After the extra civilian conversion, run the workshop bake, pack and preview scripts for each of `luca_smart`, `mia_smart`, `marcus_formal` and `olivia_smart`. Append `-- --vendor NAME` to the Blender command and `--vendor NAME` to the Python commands. Python requires NumPy, Pillow and zstandard. The packed modules retain both MIT notices. Their combined compressed payload is about 4.2 MB before Base64. Check the client download cost in Studio. Only one merchant is decoded into a mesh at a time.
+
+[Offline cast preview](progress/20261216-0220-freight-merchants.png)

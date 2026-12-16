@@ -4,8 +4,12 @@ import struct
 import numpy as np
 from PIL import Image
 
+import sys
+vendor = sys.argv[-1] if "--vendor" in sys.argv else None
 root = Path(__file__).resolve().parents[1] / "build/rocketbox1216"
-data = (root/"andre-wave.bin").read_bytes()
+if vendor:
+    root = root.parent / "rocketbox-extra" / vendor
+data = (root/("talk.bin" if vendor else "andre-wave.bin")).read_bytes()
 nv,nf,ms,wave_ms,count = struct.unpack_from("<5H",data)
 texture = np.asarray(Image.open(root/"atlas.png"))
 faces = np.frombuffer(data,"<u2",nf*3,10).reshape(-1,3)
@@ -52,6 +56,9 @@ def render(x0,seconds,scale,offset,yaw):
         visible = (w.min(0)>=-1e-8)&(z>depth[iy,ix].ravel())
         J,I = iy.ravel()[visible],ix.ravel()[visible]
         U,V = (uv[ids].T@w[:,visible]).astype(int)
+        keep = texture[V,U,3] >= 128
+        visible[visible] = keep
+        J,I,U,V = J[keep],I[keep],U[keep],V[keep]
         light = .64+.54*np.maximum(0,(normals[ids]@[-.36,.48,-.8])@w[:,visible])
         out[J,I+x0] = np.minimum(255,texture[V,U,:3]*light[:,None])
         depth[J,I] = z[visible]

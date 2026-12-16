@@ -12,7 +12,15 @@ stock = root / "build/rocketbox1216"
 sys.path.insert(0, str(stock / "packages"))
 import zstandard
 
-data = (stock / "Studio/andre_casual.glb").read_bytes()
+roster = ["luca_smart","mia_smart","marcus_formal","olivia_smart"]
+vendor = sys.argv[-1] if "--vendor" in sys.argv else None
+source = stock / "Studio/andre_casual.glb"
+notices = stock
+if vendor:
+    notices = stock.parent / "rocketbox-extra/Studio"
+    source = notices / (vendor+".glb")
+    stock = notices.parent / vendor
+data = source.read_bytes()
 size, = struct.unpack_from("<I", data, 12)
 doc = json.loads(data[20:20+size])
 atlas = Image.new("RGBA", (512,512))
@@ -21,19 +29,38 @@ for mat in doc["materials"]:
     image = doc["images"][doc["textures"][index]["source"]]
     view = doc["bufferViews"][image["bufferView"]]
     start = 28+size+view["byteOffset"]
-    tile = Image.open(io.BytesIO(data[start:start+view["byteLength"]])).convert("RGB")
-    atlas.paste(tile.resize((512,256), Image.Resampling.LANCZOS), (0,256*(mat["name"]=="m007_body")))
+    tile = Image.open(io.BytesIO(data[start:start+view["byteLength"]])).convert("RGBA" if mat["name"].endswith("_opacity") else "RGB")
+    if vendor and mat["name"].endswith("_body"):
+        import numpy as np
+        pixels = np.array(tile, dtype=float)
+        # Fade the cloth and grind ochre dust into the low-frequency creases.
+        rng = np.random.default_rng(roster.index(vendor))
+        grit = np.zeros(pixels.shape[:2])
+        for width, weight in [(10,.26),(42,.17),(144,.08)]:
+            grain = Image.fromarray(rng.random((width,width)).astype("float32"))
+            grit += weight*np.asarray(grain.resize(tile.size, Image.Resampling.BICUBIC))
+        dust = np.clip(grit + rng.normal(0,.045,grit.shape),0,.6)[:,:,None]
+        value = pixels.mean(2,keepdims=True)
+        cloth = pixels*.61 + value*.39
+        cloth *= np.array([[1,.96,.85],[.83,.84,.72],[1,.91,.77],[.88,.96,.86]])[roster.index(vendor)]
+        tile = Image.fromarray(np.clip(cloth*(1-dust)+dust*[128,96,66],0,255).astype("uint8"))
+    kind = mat["name"].split("_")[-1]
+    width = 256 if len(doc["materials"]) == 3 and kind != "body" else 512
+    atlas.paste(tile.resize((width,256), Image.Resampling.LANCZOS), (256*(kind=="opacity"),256*(kind=="body")))
 atlas.save(stock/"atlas.png")
 rgba = atlas.tobytes()
 compressed = zstandard.ZstdCompressor(level=12).compress(rgba)
 assert zstandard.frame_content_size(compressed) == len(rgba)
 assert zstandard.ZstdDecompressor().decompress(compressed) == rgba
-mesh = (stock/"andre-wave.bin").read_bytes()
+mesh = (stock/("talk.bin" if vendor else "andre-wave.bin")).read_bytes()
 nv,nf,ms,wave_ms,count = struct.unpack_from("<5H",mesh)
 assert len(mesh) == 10 + nf*6 + nv*(64+count*6)
 assert ms > 0 and wave_ms > 0 and count > 1
 payload = mesh + compressed
 out = root / "kit/WorkshopStock"
+if vendor:
+    payload = zstandard.ZstdCompressor(level=12).compress(payload)
+    out = root / "cab" / ("VendorStock"+str(roster.index(vendor)+1))
 out.mkdir(exist_ok=True)
 parts = []
 for i in range(0,len(payload),135000):
@@ -41,6 +68,6 @@ for i in range(0,len(payload),135000):
     parts.append('require(script:WaitForChild("'+key+'", 10))')
     encoded = base64.b64encode(payload[i:i+135000])
     (out/(key+".luau")).write_bytes(b'return "' + encoded + b'"\n')
-notice = "\n".join((stock/f).read_text(encoding="utf8") for f in ("LICENSE","microsoft.txt"))
+notice = "\n".join((notices/f).read_text(encoding="utf8") for f in ("LICENSE","microsoft.txt"))
 (out/"init.luau").write_bytes(("--[[\n"+notice+"\n]]\nreturn {"+", ".join(parts)+"}\n").encode())
 print(nv, nf, ms, len(payload), len(parts))

@@ -30,6 +30,9 @@ buffer.writeu8(rgba, 512 * 512 * 4 - 1, 255)
 local chunks = { "A", "B", "C" }
 local codec = {}
 function codec:Base64Decode(src)
+	if buffer.tostring(src) == "merchant" then
+		return buffer.fromstring("packed")
+	end
 	-- Split inside the header and inside the compressed texture.
 	local k = assert(table.find(chunks, buffer.tostring(src)), "decode separately")
 	local split = { 0, 5, imageStart + 2, imageStart + 4 }
@@ -38,10 +41,16 @@ function codec:Base64Decode(src)
 	return dest
 end
 function codec:GetDecompressedBufferSize(src, format)
+	if buffer.tostring(src) == "packed" then
+		return if fail == "vendor size" then 2400001 else buffer.len(raw)
+	end
 	assert(buffer.tostring(src) == "ZSTD" and format == env.Enum.CompressionAlgorithm.Zstd, "decompression header")
 	return if fail == "oversized" then 512 * 512 * 4 + 1 else 512 * 512 * 4
 end
 function codec:DecompressBuffer(src, format)
+	if buffer.tostring(src) == "packed" then
+		return raw
+	end
 	assert(
 		buffer.tostring(src) == "ZSTD" and format == env.Enum.CompressionAlgorithm.Zstd,
 		"wrong atlas or compression"
@@ -193,6 +202,13 @@ assert(
 	image.dead and mesh.dead and template.dead and not actor:frame(1) and not pcall(actor.clone, actor),
 	"released actor"
 )
+fail = "live"
+local merchant = build({ "merchant" })
+merchant:frame(0.2, 0.4)
+merchant:destroy()
+assert(mesh.dead and image.dead and template.dead, "merchant cleanup")
+fail = "vendor size"
+assert(not pcall(build, { "merchant" }), "accepted oversized merchant")
 local function rejects(reason)
 	fail = reason
 	mesh, image, template = nil, nil, nil

@@ -84,9 +84,35 @@ local function dry(g, x, z)
 	return hit and normal.Y > 0.9 and material.Name ~= "Water"
 end
 
+local function vendorPost(g, area, hit)
+	-- Positive local Z points away from the lane. Allow an off-centre
+	-- stance behind the bench when a crate or wash blocks the middle.
+	for _, x in { 0, -1.8, 1.8 } do
+		local point = area * Vector3.new(x, 0, 3.3)
+		local foot, normal, material = g.sample(point.X, point.Z)
+		if not foot or material.Name == "Water" or normal.Y < 0.97 or math.abs(foot.Y - hit.Y) > 0.8 then
+			continue
+		end
+		local pose = CFrame.new(foot) * area.Rotation
+		local supported = true
+		for _, offset in { -0.55, 0.55 } do
+			local shoe = pose * Vector3.new(offset, 0, 0)
+			local contact, _, surface = g.sample(shoe.X, shoe.Z)
+			if not contact or surface.Name == "Water" or math.abs(contact.Y - foot.Y) > 0.15 then
+				supported = false
+				break
+			end
+		end
+		if supported and #workspace:GetPartBoundsInBox(pose * CFrame.new(0, 3.1, 0), Vector3.new(3.6, 6, 3)) == 0 then
+			return pose
+		end
+	end
+	return nil
+end
+
 -- Offset down the shoulder beyond the storm turnout, outside both the
 -- unloading circle and the returning pickup's tailgate. Retry streamed tiles.
-local function counter(root, slots, g, hub)
+local function counter(root, slots, g, hub, remaining)
 	local x, z, radius = Freight.zone(slots, hub)
 	local nx, nz = table.unpack(shoulders[hub])
 	for _, side in { -1, 1 } do
@@ -121,6 +147,13 @@ local function counter(root, slots, g, hub)
 			end
 			local bench = g.put(root, "Bench", px, pz, yaw, 0.94, "solid")
 			bench.Name = "Freight counter " .. hub
+			local post = vendorPost(g, area, hit)
+			if post then
+				bench:SetAttribute("VendorPost", post)
+				bench:SetAttribute("VendorHub", hub)
+				bench:SetAttribute("VendorStock", remaining)
+				bench:AddTag("FreightVendor")
+			end
 			return bench, hit
 		end
 	end
@@ -157,7 +190,7 @@ function Freight.stalls(root, slots, g, prompt, buy)
 			return
 		end
 		if not stand then
-			local bench, position = counter(root, slots, g, hub)
+			local bench, position = counter(root, slots, g, hub, remaining)
 			if not bench then
 				return
 			end
@@ -181,6 +214,9 @@ function Freight.stalls(root, slots, g, prompt, buy)
 		end
 		if stand.remaining == remaining and stand.price == offer.price and stand.label == offer.label then
 			return stand.position
+		end
+		if stand.remaining ~= nil and stand.remaining ~= remaining then
+			stand.bench:SetAttribute("VendorStock", remaining)
 		end
 		stand.remaining, stand.price, stand.label = remaining, offer.price, offer.label
 		stand.key.Enabled = remaining > 0

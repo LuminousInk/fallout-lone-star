@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:20 AM Pacific - Freight merchants
+
+From left to right, Last Exit Market, Wattz Outlet, Sinkhole and Dead Letter Exchange. Offline render from the four Rocketbox meshes and their weathered clothing textures. Check faces, hands and counter placement in Studio.
+
+![Four merchants in their idle poses](20261216-0220-freight-merchants.png)
+
 ## December 16, 2026 - 2:08 AM Pacific - Workshop greeting
 
 Andre turns toward a visitor and plays the premade 2.8-second wave. The next greeting requires a trip beyond 24 studs and a 25-second cooldown. This offline render shows the idle stance, raised hand and face from the Studio trial data. Live actors are unchanged.

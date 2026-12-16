@@ -1,13 +1,17 @@
 local rb, fs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
 local env = table.clone(rb)
 local clock, blocked, wet, ground = 0, true, false, false
+local lowRoof = false
 env.os = {
 	clock = function()
 		return clock
 	end,
 }
 env.workspace = {
-	GetPartBoundsInBox = function()
+	GetPartBoundsInBox = function(_, _, size)
+		if lowRoof and size.Y > 5 then
+			return { "overhang" }
+		end
 		return if blocked then { "warehouse" } else {}
 	end,
 }
@@ -38,6 +42,13 @@ local g = {
 		local item = {
 			x = x,
 			z = z,
+			SetAttribute = function(self, key, value)
+				self[key] = value
+			end,
+			AddTag = function(self, tag)
+				assert(self.VendorStock ~= nil and self.VendorPost and self.VendorHub, "premature vendor tag")
+				self.tag = tag
+			end,
 			FindFirstChildWhichIsA = function()
 				return {}
 			end,
@@ -76,6 +87,11 @@ for hub = 1, 4 do
 	)
 	assert(#poses == hub, "duplicate bench")
 	local x, z, r = Freight.zone(slots, hub)
+	local bench = poses[hub]
+	local vendor = bench.VendorPost
+	assert(bench.tag == "FreightVendor" and bench.VendorHub == hub and bench.VendorStock == 2, "wrong buyer")
+	assert(vendor.Position.Y == 34 and (pos - vendor.Position):Dot(vendor.LookVector) > 3, "vendor behind counter")
+	assert((rb.Vector3.new(x, 34, z) - vendor.Position):Dot(vendor.LookVector) > r, "vendor faces away from lane")
 	local path = route.itinerary(data, { x = x, z = z, kind = "wilderness", hub = hub })
 	local start = path[#path - (if hub == 4 then 2 else 1)]
 	local dx, dz = x - start.x, z - start.z
@@ -93,15 +109,20 @@ for hub = 1, 4 do
 	assert(#calls == 2 * hub and calls[2 * hub][1] == b and calls[2 * hub][2] == hub, "duplicate or wrong hub")
 	clock += 1
 	refresh(hub, offer, 0)
+	assert(bench.VendorStock == 0, "sold out vendor")
 	p.press(a)
 	assert(#calls == 2 * hub and not p.Enabled, "sold out sale")
 	assert(texts[hub].Text:find("Sold out") and texts[hub].Text:find("Deliver to restock"), "missing restock hint")
 	refresh(hub, { label = "Medkit", price = 4 }, 1)
+	assert(bench.VendorStock == 1, "vendor not restocked")
 	assert(p.Enabled and p.ActionText == "Buy / 4 Caps", "stale discount")
 end
 refresh(3, nil, 0)
 prompts[3].press({})
 assert(poses[3].removed and #calls == 8, "old counter charged after restore")
+lowRoof = true
+assert(refresh(3, offer, 2) and not poses[#poses].tag and prompts[#prompts].Enabled, "unsafe vendor or lost counter")
+lowRoof = false
 print(
 	"PASS four roadside stalls, streamed and dry footprints, approach clearance, held price, duplicate, stock and relock"
 )
@@ -120,5 +141,6 @@ local localSites = Freight.stalls({}, slots, g, prompt, buy)
 for hub = 1, 4 do
 	local point = localSites(hub, offer, 2)
 	assert(point, "no supported candidate at buyer " .. hub)
+	assert(poses[#poses].VendorPost, "unsupported vendor at buyer " .. hub)
 end
 print("PASS four heightfield footprints before runtime obstacle checks")
