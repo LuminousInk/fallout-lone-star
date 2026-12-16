@@ -1,0 +1,89 @@
+-- Each stop reuses existing, grounded salvage. Any crew member can finish
+-- a job started by another. These flags last for this server session only.
+local jobs = {
+	mission = { "Mercy Run", { "Crate", -116, 66, "Collect dressings" }, { "Crate", 210, -341, "Restock the convent" } },
+	wattz = { "Back Order", { "Mail", 69, -23, "Check the invoice" }, { "Crate", 135, -22, "Recover the shipment" } },
+	webb = {
+		"Ground Crew",
+		{ "Crate", -43, -43, "Read the flight log" },
+		{ "Crate", -869, -209, "Salvage the recorder" },
+	},
+	phantom = { "Dead Air", { "Crate", -240, 17, "Trace the signal" }, { "Crate", 449, -190, "Retrieve radio parts" } },
+	sinkhole = { "Last Fare", { "Crate", 98, -53, "Find the keys" }, { "Van", -122, 118, "Recover the luggage" } },
+}
+local function find(zone, site, spec)
+	local nearest, limit = nil, 6 ^ 2
+	for _, obj in zone:GetDescendants() do
+		if obj:IsA("Model") and obj.Name == spec[1] then
+			local pos = obj:GetPivot().Position
+			local d = (pos.X - site.x - spec[2]) ^ 2 + (pos.Z - site.z - spec[3]) ^ 2
+			if d < limit then
+				nearest, limit = obj, d
+			end
+		end
+	end
+	return nearest
+end
+return function(zone, site, prompt, grant, survey)
+	local job = jobs[site.key]
+	if not job then
+		return
+	end
+	local a, b = find(zone, site, job[2]), find(zone, site, job[3])
+	if not a or not b then
+		warn("Missing field job location", site.key)
+		return
+	end
+	local stage = 1
+	local function pointTo(model)
+		if survey then
+			survey:SetAttribute("Job_" .. site.key, if model then model:GetPivot().Position else nil)
+		end
+	end
+	pointTo(a)
+	local function mark(model, step)
+		local spec = job[step + 1]
+		local key = prompt(model, job[1], spec[4], function(_, active)
+			if stage ~= step or not active.Enabled then
+				return
+			end
+			stage += 1
+			pointTo(if stage == 2 then b else nil)
+			active.Enabled = false
+			zone:SetAttribute("FieldStep", stage)
+			if step == 2 then
+				grant(8)
+			end
+		end, 12)
+		key.RequiresLineOfSight = true
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "Field job"
+		gui.Size = UDim2.fromOffset(240, 48)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, 6, 0)
+		gui.AlwaysOnTop = true
+		gui.Adornee = key.Parent
+		gui.MaxDistance = if step == 1 then 340 else 1150
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 0.32
+		label.BackgroundColor3 = Color3.fromRGB(31, 35, 31)
+		label.Font = Enum.Font.GothamMedium
+		label.TextSize = 14
+		label.TextColor3 = Color3.fromRGB(255, 221, 151)
+		label.Text = job[1] .. "   " .. step .. "/2\n" .. spec[4] .. (if step == 2 then "  +8 scrap" else "")
+		label.Parent = gui
+		gui.Parent = key.Parent
+		local function refresh()
+			gui.Enabled = stage == step
+			key.Enabled = gui.Enabled
+		end
+		refresh()
+		local link = zone:GetAttributeChangedSignal("FieldStep"):Connect(refresh)
+		gui.Destroying:Once(function()
+			link:Disconnect()
+		end)
+	end
+	zone:SetAttribute("FieldStep", stage)
+	mark(a, 1)
+	mark(b, 2)
+end

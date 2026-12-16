@@ -40,7 +40,8 @@ local breaker = require(script.Parent.Breaker)
 local highway = require(script.Parent.Highway)
 local ranch = require(script.Parent.Ranch)
 local dryJack = require(script.Parent.DryJack)
-local rewardOre
+local rewardOre, installJob
+local survey = Instance.new("StringValue")
 local runway = slots[4]
 table.insert(cfg.roads, {
 	ax = runway.x - 1345,
@@ -251,7 +252,6 @@ local function driveable(model)
 		end
 	end
 end
-local placed = {}
 local function finishMotel(model, g, base, w, d, h, offset)
 	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
@@ -305,45 +305,28 @@ local function buildNear(x, z)
 		)
 	end
 	copper.visit(root, ground, tile, x, z, rewardOre)
-	for index, source in compounds do
-		local site = slots[index]
-		local onStrip = index == 4 and x > site.x - 1770 and x < site.x - 500 and math.abs(z - site.z + 130) < 501
-		if not placed[index] and (onStrip or math.abs(x - site.x) < 825) and math.abs(z - site.z) < 780 then
-			if index == 4 then
-				for cx = math.floor((site.x - 1450) / 128), math.floor((site.x - 570) / 128) do
-					for cz = math.floor((site.z - 310) / 128), math.floor((site.z + 60) / 128) do
-						tile(cx, cz)
-					end
-				end
-			end
-			local east = if index == 7 then 1360 else 570
-			local north = if index == 7 then 556 else 510
-			for cx = math.floor((site.x - 570) / 128), math.floor((site.x + east) / 128) do
-				for cz = math.floor((site.z - north) / 128), math.floor((site.z + 510) / 128) do
-					tile(cx, cz)
-				end
-			end
-			local landmark = require(source)(root, ground, site, surveys[index])
-			kit(landmark, ground, site, surveys[index], task.wait, finishMotel)
-			if index == 4 then
-				require(script.Parent.FieldSignal)(landmark, ground, site)
-			elseif index == 5 then
-				require(script.Parent.ReceivingWalls)(landmark, ground, site)
-			elseif index == 7 then
-				require(script.Parent.Valet)(landmark, ground, site)
-			end
-			if index == 8 then
-				driveable(root.TrackDeck)
-			end
-			if index == 5 then
-				require(script.Parent.OrdoSentries)(landmark, ground, site)
-			end
-			landmark:SetAttribute("District", site.key)
-			placed[index] = true
-			task.wait()
-		end
-	end
 end
+local function assemble(index)
+	local source, site = compounds[index], slots[index]
+	local landmark = require(source)(root, ground, site, surveys[index])
+	kit(landmark, ground, site, surveys[index], task.wait, finishMotel)
+	if index == 4 then
+		require(script.Parent.FieldSignal)(landmark, ground, site)
+	elseif index == 5 then
+		require(script.Parent.ReceivingWalls)(landmark, ground, site)
+	elseif index == 7 then
+		require(script.Parent.Valet)(landmark, ground, site)
+	end
+	if index == 8 then
+		driveable(root.TrackDeck)
+	end
+	if index == 5 then
+		require(script.Parent.OrdoSentries)(landmark, ground, site)
+	end
+	installJob(landmark, site, survey)
+	landmark:SetAttribute("District", site.key)
+end
+local districts = require(script.Parent.MovingCrew)(slots, tile, task.defer, assemble)
 tile(roadside.cx, roadside.cz)
 local home, oil = slots[1], slots[5]
 for _, site in { home, oil, market } do
@@ -418,7 +401,6 @@ end
 travel(home, oil)
 travel(oil, home)
 -- Send a compact survey once. Map markers never depend on streamed instances.
-local survey = Instance.new("StringValue")
 survey.Name = "CountySurvey"
 local rails = {}
 for x = -8192, 8192, 256 do
@@ -435,8 +417,8 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
 survey.Parent = game:GetService("ReplicatedStorage")
-local joinLoop, ore = require(script.Parent.Loop)(root, ground, slots)
-rewardOre = ore
+local joinLoop, ore, job = require(script.Parent.Loop)(root, ground, slots)
+rewardOre, installJob = ore, job
 local function syncObjective()
 	survey:SetAttribute("GovernorStage", root:GetAttribute("GovernorStage"))
 end
@@ -488,6 +470,11 @@ while true do
 	-- Finish near coverage for every crew member before constructing a district.
 	for _, p in centers do
 		buildNear(p.X, p.Z)
+	end
+	if districts(centers) then
+		-- Re-sample every driver before the next batch, skipping skyline work.
+		task.wait()
+		continue
 	end
 	local crew = Players:GetPlayers()
 	local pending = false

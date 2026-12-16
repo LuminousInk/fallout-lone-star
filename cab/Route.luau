@@ -1,73 +1,120 @@
--- A driver follows either Boneyard approach to I-20, then the shared
--- refinery road. Read the survey, including its short curved segments.
+-- Build the shortest-path tree once per selected pin. A bend is never skipped
+-- by the long straightaway lookahead used for the county map.
 local Route = {}
-local function project(r, x, z)
-	local dx, dz = r.bx - r.ax, r.bz - r.az
-	local len = math.sqrt(dx * dx + dz * dz)
-	local t = math.clamp(((x - r.ax) * dx + (z - r.az) * dz) / (len * len), 0, 1)
-	local miss = (x - r.ax - t * dx) ^ 2 + (z - r.az - t * dz) ^ 2
-	return t, len, miss
+local cached
+
+local function nearest(edges, x, z)
+	local best, current, position = 240 ^ 2, nil, nil
+	for _, edge in edges do
+		local dx, dz = x - edge.a.x, z - edge.a.z
+		local s = math.clamp(dx * edge.ux + dz * edge.uz, 0, edge.len)
+		local dist = (dx - edge.ux * s) ^ 2 + (dz - edge.uz * s) ^ 2
+		if dist < best then
+			best, current, position = dist, edge, s
+		end
+	end
+	return current, position, best
+end
+
+local function survey(data, target)
+	local nodes, edges = {}, {}
+	local function node(x, z)
+		for _, n in nodes do
+			if math.abs(n.x - x) < 0.001 and math.abs(n.z - z) < 0.001 then
+				return n
+			end
+		end
+		local n = { x = x, z = z, links = {}, cost = math.huge }
+		table.insert(nodes, n)
+		return n
+	end
+	local function link(a, b)
+		if a == b then
+			return
+		end
+		local dx, dz = b.x - a.x, b.z - a.z
+		local len = math.sqrt(dx * dx + dz * dz)
+		a.links[b], b.links[a] = len, len
+		table.insert(edges, { a = a, b = b, ux = dx / len, uz = dz / len, len = len })
+	end
+	for _, road in data.roads do
+		link(node(road.ax, road.az), node(road.bx, road.bz))
+	end
+	-- The three field roads stop at the yard gates; join only these short
+	-- gaps. Other crossings such as overpasses remain grade-separated.
+	local home = data.districts[1]
+	local hub = node(home.x, home.z)
+	for _, n in nodes do
+		if (n.x - home.x) ^ 2 + (n.z - home.z) ^ 2 <= 70 ^ 2 then
+			link(hub, n)
+			-- Prefer the old east gate on close calls. The southern exit
+			-- crosses both freight tracks and costs one truck length.
+			if n.z > home.z then
+				hub.links[n] += 24
+				n.links[hub] += 24
+			end
+		end
+	end
+	local edge, s = nearest(edges, target.x, target.z)
+	if not edge then
+		return edges
+	end
+	local goal = node(edge.a.x + s * edge.ux, edge.a.z + s * edge.uz)
+	if goal ~= edge.a and goal ~= edge.b then
+		-- Roadside stops split their segment so both directions can approach.
+		table.remove(edges, table.find(edges, edge))
+		edge.a.links[edge.b], edge.b.links[edge.a] = nil, nil
+		link(edge.a, goal)
+		link(goal, edge.b)
+	end
+	goal.cost = 0
+	while true do
+		local best
+		for _, n in nodes do
+			if not n.visited and n.cost < math.huge and (not best or n.cost < best.cost) then
+				best = n
+			end
+		end
+		if not best then
+			break
+		end
+		best.visited = true
+		for neighbor, length in best.links do
+			local cost = best.cost + length
+			if cost < neighbor.cost then
+				neighbor.cost, neighbor.toward = cost, best
+			end
+		end
+	end
+	return edges
 end
 
 function Route.next(data, p, target)
-	local home, loop, oil = data.districts[1], data.districts[8], data.districts[5]
-	local key = target.key
-	local back = key == "roundhouse" or key == "return"
-	local mail = target == data.exchange or key == "exchange"
-	local market = key == "loop"
-	if not (back or mail or market or key == "perdido" or key == "governor") then
+	if target.key == "rustmaw" or (p.X - target.x) ^ 2 + (p.Z - target.z) ^ 2 < 80 ^ 2 then
 		return nil
 	end
-	local x, z = p.X, p.Z
-	if (x - target.x) ^ 2 + (z - target.z) ^ 2 < 80 ^ 2 then
+	if not cached or cached.roads ~= data.roads or cached.x ~= target.x or cached.z ~= target.z then
+		cached = { roads = data.roads, x = target.x, z = target.z, edges = survey(data, target) }
+	end
+	local e, s, miss = nearest(cached.edges, p.X, p.Z)
+	if not e or e.a.cost == math.huge then
 		return nil
 	end
-
-	-- Road segments on this corridor point away from Strawn.
-	local function onRoute(r)
-		local approach = r.ax >= home.x and r.az >= home.z and r.bx <= loop.x and r.bz <= loop.z and r.bz >= r.az
-		local east = r.ax >= loop.x and r.bx <= oil.x and r.az > home.z and r.bz > home.z
-		return (approach or east) and r.bx >= r.ax and (r.bx > r.ax or r.bz > r.az)
-	end
-	local current, t, len
-	local best = 240 ^ 2
-	for _, r in data.roads do
-		if onRoute(r) then
-			local u, length, dist = project(r, x, z)
-			if dist < best then
-				current, t, len, best = r, u, length, dist
-			end
-		end
-	end
-	if not current then
-		return nil
-	end
-	local reverse = back or (market and current.ax >= loop.x) or (mail and x > data.exchange.x)
-	-- Stop at the mouth of sharp turns until the driver is close enough to
-	-- see the next road. Look farther ahead on the straight parts.
-	local remaining = if reverse then t * len else (1 - t) * len
-	if remaining < 18 then
-		-- At I-20 favor the east gate on the return trip. Both coordinates
-		-- matter because the south gate has two segments sharing X.
-		local following
-		for _, r in data.roads do
-			if onRoute(r) then
-				local joins = if reverse
-					then r.bx == current.ax and r.bz == current.az
-					else r.ax == current.bx and r.az == current.bz
-				if joins and (not following or r.ax > following.ax) then
-					following = r
-				end
-			end
-		end
-		current = following
-		if not current then
+	local endPoint = if e.a.cost + s < e.b.cost + e.len - s then e.a else e.b
+	local x, z = e.a.x + s * e.ux, e.a.z + s * e.uz
+	if (x - endPoint.x) ^ 2 + (z - endPoint.z) ^ 2 < 18 ^ 2 and miss < 35 ^ 2 then
+		x, z = endPoint.x, endPoint.z
+		endPoint = endPoint.toward
+		if not endPoint then
 			return nil
 		end
-		t = if reverse then 1 else 0
-		len = math.sqrt((current.bx - current.ax) ^ 2 + (current.bz - current.az) ^ 2)
 	end
-	local ahead = math.clamp(t + (if reverse then -86 else 86) / len, 0, 1)
-	return { x = current.ax + ahead * (current.bx - current.ax), z = current.az + ahead * (current.bz - current.az) }
+	local dx, dz = endPoint.x - x, endPoint.z - z
+	local length = math.sqrt(dx * dx + dz * dz)
+	local lookahead = if miss > 30 ^ 2 then 86 else 320
+	if length <= lookahead then
+		return { x = endPoint.x, z = endPoint.z }
+	end
+	return { x = x + dx * lookahead / length, z = z + dz * lookahead / length }
 end
 return Route

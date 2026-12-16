@@ -140,7 +140,7 @@ local function refresh()
 			flash(string.format("WAVE %d CLEARED   /   Camp %d%%", current, hull), clear, 3)
 		end
 	elseif remaining > 0 and (previous == 0 or wave ~= current) then
-		flash(string.format("WAVE %d   /   Hold Repel to defend the gates", current), alarm, 2)
+		flash(string.format("WAVE %d   /   Equip Echo Pulse, face a mutant and tap twice", current), alarm, 2)
 	elseif remaining > 0 and damage > 0 then
 		flash(string.format("BREACH   /   -%d hull   /   Camp %d%%", damage, hull), alarm, 1.6)
 	end

@@ -18,19 +18,19 @@ local walls, bridges, aprons = {}, {}, {}
 local function put(_, key, x, z, yaw, scale, mode)
 	if mode == "solid" then
 		local size = bank[key]:GetAttribute("Span") * scale
-		table.insert(
-			walls,
-			{
-				name = key,
-				cf = rb.CFrame.new(sample(x, z) + V(0, size.Y / 2, 0)) * rb.CFrame.Angles(0, math.rad(yaw), 0),
-				half = size / 2,
-			}
-		)
+		table.insert(walls, {
+			name = key,
+			cf = rb.CFrame.new(sample(x, z) + V(0, size.Y / 2, 0)) * rb.CFrame.Angles(0, math.rad(yaw), 0),
+			half = size / 2,
+		})
 	end
 end
 local mission = load("fresh/SanSaba.luau")(rb.Instance.new("Folder"), { required = sample, put = put }, site)
+local entries = require("../fresh/DistrictPlan")(load("fresh/MissionBlocks.luau"), site, cfg.roads)
+local kit = load("fresh/DistrictKit.luau")
+kit(mission, { required = sample, put = put }, site, entries)
 for _, p in mission:GetDescendants() do
-	if p:IsA("BasePart") and p.CanCollide then
+	if p:IsA("BasePart") and p.CanCollide and p.CFrame.X > site.x + 80 and p.CFrame.Z < site.z - 50 then
 		if p.Name == "Bridge apron" then
 			table.insert(aprons, p)
 		elseif p.Name == "Drawbridge" then
@@ -84,3 +84,72 @@ for _, bridge in bridges do
 	assert(next(seen) == nil, "crossing blocked")
 	assert(worst < 0.45, "high bridge lip")
 end
+
+-- Trace both routes through the assembled district, following the walkable
+-- top of each plinth or incline. Walls and props cannot serve as steps.
+local floors =
+	{ ["Cloister terrace"] = true, ["Terrace approach"] = true, ["Chapter house"] = true, ["Chapter approach"] = true }
+local function route(label, points)
+	local worst = 0
+	local seen = {}
+	for i = 2, #points do
+		local a, b = points[i - 1], points[i]
+		local v = V(b[1] - a[1], 0, b[2] - a[2])
+		local origin = V(site.x + a[1], 0, site.z + a[2])
+		local side = V(v.Unit.Z, 0, -v.Unit.X)
+		local count = math.ceil(v.Magnitude)
+		local nearby = {}
+		for _, w in walls do
+			if ((origin + v / 2) - w.cf.Position * V(1, 0, 1)).Magnitude < count / 2 + w.half.Magnitude + 6 then
+				table.insert(nearby, w)
+			end
+		end
+		for offset = -2, 2, 1 do
+			local last
+			for j = 0, count do
+				local p = origin + v * (j / count) + side * offset
+				local y = sample(p.X, p.Z).Y
+				for _, w in nearby do
+					if not floors[w.name] then
+						continue
+					end
+					local up = w.cf.UpVector
+					local h = ((w.cf.Position - p):Dot(up) + w.half.Y) / up.Y
+					local q = w.cf:PointToObjectSpace(p + V(0, h, 0))
+					if math.abs(q.X) <= w.half.X and math.abs(q.Z) <= w.half.Z then
+						y = math.max(y, h)
+					end
+				end
+				if last and math.abs(y - last) > worst then
+					worst = math.abs(y - last)
+					if worst > 0.6 then
+						print(label, "lip", p.X - site.x, p.Z - site.z, worst)
+					end
+				end
+				last = y
+				for _, w in nearby do
+					if floors[w.name] then
+						continue
+					end
+					local q = w.cf:PointToObjectSpace(p + V(0, y + 3.5, 0))
+					if
+						math.abs(q.X) < w.half.X
+						and math.abs(q.Z) < w.half.Z
+						and math.abs(q.Y) < w.half.Y + 2.5
+						and not seen[w.name]
+					then
+						print(label, w.name, p.X - site.x, p.Z - site.z)
+						seen[w.name] = true
+					end
+				end
+			end
+		end
+	end
+	print(label, "worst step", worst)
+	assert(next(seen) == nil, label .. " obstructed")
+	assert(worst < 0.8, label .. " large step")
+end
+route("west", { { 199, -306 }, { 237, -297 }, { 264, -282 }, { 305, -282 } })
+route("south", { { 256, -195 }, { 237, -224 }, { 237, -278 }, { 264, -282 }, { 305, -282 } })
+route("chapter", { { 305, -282 }, { 305, -340 }, { 314, -346 }, { 314, -365 } })
+route("font", { { 305, -282 }, { 330, -298 }, { 367, -298 }, { 388, -282 } })

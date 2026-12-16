@@ -4,6 +4,7 @@ local assets = game:GetService("AssetService")
 local tags = game:GetService("CollectionService")
 local codec = game:GetService("EncodingService")
 local records = {}
+local retryAt = setmetatable({}, { __mode = "k" })
 local data = {
 	require(script.Parent.TripoData0),
 	require(script.Parent.TripoData1),
@@ -73,6 +74,7 @@ local function build(anchor, record)
 	skin.Parent = anchor.Parent
 	for _, part in anchor.Parent:GetDescendants() do
 		if part:IsA("BasePart") and part ~= skin then
+			record.hidden[part] = part.LocalTransparencyModifier
 			part.LocalTransparencyModifier = 1
 		end
 	end
@@ -83,6 +85,11 @@ local function release(anchor)
 		return
 	end
 	records[anchor] = nil
+	for part, old in record.hidden do
+		if part.Parent then
+			part.LocalTransparencyModifier = old
+		end
+	end
 	if record.skin then
 		record.skin:Destroy()
 	end
@@ -94,18 +101,48 @@ local function render(anchor)
 	if records[anchor] or not anchor:IsDescendantOf(workspace) then
 		return
 	end
-	local record = {}
+	local record = { hidden = {} }
 	records[anchor] = record
 	task.spawn(function()
 		local ok, err = pcall(build, anchor, record)
 		if not ok and records[anchor] == record then
 			release(anchor)
+			retryAt[anchor] = os.clock() + 30
 			warn("Using contact radio proxy", err)
 		end
 	end)
 end
 tags:GetInstanceRemovedSignal("DepotContact"):Connect(release)
-tags:GetInstanceAddedSignal("DepotContact"):Connect(render)
-for _, anchor in tags:GetTagged("DepotContact") do
-	render(anchor)
+-- Only nearby guides need a live editable source. Never destroy a mesh still
+-- backing a visible skin. Keep the radio proxy usable on budget failure.
+while task.wait(0.5) do
+	local camera = workspace.CurrentCamera
+	if not camera then
+		continue
+	end
+	local nearby = {}
+	for _, anchor in tags:GetTagged("DepotContact") do
+		if not anchor:IsDescendantOf(workspace) or (retryAt[anchor] or 0) > os.clock() then
+			continue
+		end
+		local distance = (camera.CFrame.Position - anchor.Position).Magnitude
+		if distance < (if records[anchor] then 410 else 340) then
+			table.insert(nearby, { anchor = anchor, score = distance - (if records[anchor] then 30 else 0) })
+		end
+	end
+	table.sort(nearby, function(a, b)
+		return a.score < b.score
+	end)
+	local keep = {}
+	for i = 1, math.min(2, #nearby) do
+		keep[nearby[i].anchor] = true
+	end
+	for anchor in records do
+		if not keep[anchor] then
+			release(anchor)
+		end
+	end
+	for anchor in keep do
+		render(anchor)
+	end
 end

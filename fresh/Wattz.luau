@@ -373,11 +373,41 @@ return function(root, g, site)
 	junction(220, 266)
 	-- Passenger-facing factory shop below the final sorting belt. The
 	-- timber-edged loading walk stops short of the buffer on the spur.
-	local floor = slab(185, 403, 144, 62, 2.2)
+	local floor = slab(185, 411.5, 144, 45, 2.2)
 	local function shop(x, y, z)
 		return F(x, floor + y, z)
 	end
-	block("Stock wall", shop(185, 10, 374), 144, 20, 2, plaster, true, stone)
+	-- Recess the receiving ramp into the slab so its foot clears the service road.
+	for _, side in { -1, 1 } do
+		local x = 185 + side * 41
+		local bottom = math.min(ground(x - 31, 372), ground(x, 380.5), ground(x + 31, 372)) - 1
+		block("Stock footing", F(x, (bottom + floor) / 2, 380.5), 62, floor - bottom, 17, plaster, true, stone)
+		block("Stock wall", shop(x, 10, 374), 62, 20, 2, plaster, true, stone)
+		block("Door jamb", shop(185 + side * 10, 6.5, 373), 1, 13, 2, rust, true, steel)
+	end
+	local toe = math.min(ground(176, 363), ground(185, 363), ground(194, 363)) - 0.2
+	local riseIn = floor - toe
+	local slope = shop(185, -riseIn / 2, 376) * A(-math.atan2(riseIn, 26), 0, 0)
+	local receivingLength = math.sqrt(26 ^ 2 + riseIn ^ 2)
+	block(
+		"Receiving ramp",
+		slope * F(0, -0.45, 0),
+		20,
+		0.9,
+		receivingLength + 0.4,
+		iron,
+		true,
+		Enum.Material.DiamondPlate
+	)
+	for _, side in { -1, 1 } do
+		block("Worn stripe", slope * F(side * 8.5, 0.04, 0), 0.55, 0.06, receivingLength, yellow, false)
+	end
+	block("Rolling gate", shop(185, 16.5, 374), 20, 7, 1, rust, true, steel)
+	letter(
+		block("Receiving sign", shop(185, 16.5, 372.7) * A(0, math.pi, 0), 32, 5, 0.5, blue, false),
+		"OUTLET   /   RAIL",
+		trim
+	)
 	for _, x in { 114, 256 } do
 		block("End cap", shop(x, 10, 403), 2, 20, 60, plaster, true, stone)
 	end

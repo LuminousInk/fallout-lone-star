@@ -1,6 +1,7 @@
 --!nonstrict
 local Players = game:GetService("Players")
 local salvageClaim = require(script.Parent.SalvageClaim)
+local pulse = require(script.Parent.Pulse)
 local Round = require(script.Parent.Round)
 local approach = require(script.Parent.Approach)
 local rig = require(script.Parent.Runner)
@@ -102,6 +103,18 @@ return function(root, g, slots)
 		end
 	end
 	status()
+	local function defeated(bot)
+		if not enemies[bot] then
+			return
+		end
+		enemies[bot] = nil
+		bot:Destroy()
+		status()
+		if Round.resolve(state, false) then
+			checkpoint = Round.save(state)
+		end
+		update()
+	end
 	local function wave()
 		if running then
 			return
@@ -125,35 +138,31 @@ return function(root, g, slots)
 			bot:SetAttribute("Approach", lane.name)
 			bot.Parent = root
 			enemies[bot] = {
+				hp = 2,
+				ready = 0,
+				swipe = 0,
+				stun = 0,
 				lane = lane,
 				offset = offset,
 				distance = distance,
 				rest = rest,
 				speed = (6.6 + math.min(3, state.wave * 0.25)) * (1 - rank * 0.052),
 			}
-			prompt(bot, lane.name .. " • Mutant", "Repel", function(_, key)
-				if not enemies[bot] then
-					return
-				end
-				key.Enabled = false
-				enemies[bot] = nil
-				bot:Destroy()
-				status()
-				if Round.resolve(state, false) then
-					checkpoint = Round.save(state)
-				end
-				update()
-			end, 19)
 		end
 		status()
 		update()
 		local elapsed = 0
 		while state.remaining > 0 do
 			local dt = math.min(0.3, task.wait(0.05))
+			local players, now = Players:GetPlayers(), os.clock()
 			for bot, p in enemies do
 				if state.remaining == 0 then
 					break
 				end
+				if now < p.stun then
+					continue
+				end
+				pulse.attack(bot, p, players, now)
 				p.distance -= dt * p.speed
 				local x, z = approach.point(p.lane, p.distance, p.offset)
 				if p.distance < approach.breach then
@@ -232,7 +241,7 @@ return function(root, g, slots)
 			checkpointUI:FireClient(player, "Invalid camp code", code, true)
 			return
 		end
-		state = loaded
+		Round.restore(state, loaded)
 		checkpoint = code
 		rebuild()
 		update()
@@ -252,6 +261,7 @@ return function(root, g, slots)
 	end)
 	return function(player)
 		host = host or player
+		pulse.equip(player, enemies, defeated)
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "Depot"
 		gui.ResetOnSpawn = false
@@ -283,5 +293,7 @@ return function(root, g, slots)
 		gui.Parent = player:WaitForChild("PlayerGui")
 	end, function(box, location, action)
 		prompt(box, location or "Copper Breaks", action or "Recover ore · 4 scrap", salvageClaim(box, grant, 4, 90))
+	end, function(zone, site, survey)
+		require(script.Parent.FieldJobs)(zone, site, prompt, grant, survey)
 	end
 end

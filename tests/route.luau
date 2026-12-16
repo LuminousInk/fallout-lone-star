@@ -1,7 +1,7 @@
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
-local bible =
-	require("@lune/luau").load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
+local luau = require("@lune/luau")
+local bible = luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
 local slots = require("../fresh/Slots")(bible)
 local cfg = require("../fresh/Plan")(slots)
 local data = { districts = slots, roads = cfg.roads, exchange = { x = 2752, z = 1242 } }
@@ -13,7 +13,7 @@ local home, loop, oil = slots[1], slots[8], slots[5]
 local goal = { key = "governor", x = oil.x + 56, z = oil.z - 21 }
 local panel = { key = "return", x = 25, z = -56 }
 local function drive(x, z, target)
-	for _ = 1, 150 do
+	for _ = 1, 90 do
 		local v = at(x, z, target)
 		if not v then
 			assert(
@@ -22,11 +22,35 @@ local function drive(x, z, target)
 			)
 			return
 		end
+		assert((v.x - x) ^ 2 + (v.z - z) ^ 2 > 0.32 ^ 2, "Map trace stalled")
 		x, z = v.x, v.z
 	end
-	error("Route cycle")
+	error("Route too long toward " .. target.x .. "," .. target.z .. " at " .. x .. "," .. z)
+end
+local function site(path)
+	return luau.load(fs.readFile("fresh/" .. path .. ".luau"), { environment = table.clone(rb) })()
+end
+local stops = { site("DryJack"), site("Ranch"), site("Highway"), data.exchange, goal, panel }
+for i = 1, 8 do
+	table.insert(stops, slots[i])
 end
 for _ = 1, 2 do
+	for _, start in stops do
+		for _, target in stops do
+			drive(start.x, start.z, target)
+		end
+	end
+	for _, target in stops do
+		for _, road in data.roads do
+			drive((road.ax + road.bx) / 2, (road.az + road.bz) / 2, target)
+		end
+	end
+	assert(at(0, 0, slots[2]).x < 0, "Mission must exit west")
+	assert(at(0, 0, slots[4]).x < 0, "Webb must exit west")
+	assert(at(0, 0, slots[3]).x > 0, "Wattz must exit east")
+	assert(at(0, 0, slots[7]).x > 0, "Sinkhole must exit east")
+	assert(at(0, 0, { x = -8100, z = -8100 }) == nil, "Off-road destination")
+
 	for _, target in { oil, goal, data.exchange, loop } do
 		assert(at(0, 275, target).x == 0 and at(310, 0, target).z == 0, "Wrong exit")
 		drive(0, 70, target)
@@ -51,4 +75,4 @@ for _ = 1, 2 do
 	end
 	data.roads = reverse
 end
-print("Route: both gates, market, exchange, refinery, governor pickup and delivery")
+print("PASS all county stops both ways, including three gates, governor, ranch, split highway and Dry Jack")

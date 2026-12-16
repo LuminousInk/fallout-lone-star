@@ -4,6 +4,10 @@
 
 [Working branch](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop) · [Phase 1 source snapshot](https://github.com/LuminousInk/fallout-lone-star/tree/05a8ccea674dc41916e442735152f6610a017b70) · [Studio gallery](locations/README.md) · [Field notes](../fresh-notes.md)
 
+## Current handoff
+
+Read the [County Crew notes](../fresh-notes.md#county-crew--technical-handoff) and [active queue](WORK-QUEUE.md) before using the older snapshot below. Echo Pulse replaces the Repel prompt. Five additional districts now have shared jobs. Vehicle recovery, county routes, streamed district scheduling and atmospheric dust changed. These changes have headless evidence only.
+
 ## Progress since the Phase 1 source snapshot
 
 Use the [active work queue](WORK-QUEUE.md) and the current working branch for implementation. The streaming loop now holds terrain rings fixed across yields and samples local terrain coverage for fog. Two new bends take the western mainlines through lower saddles. Wider banks below Phantom resolved a local road grade warning. The headless corridor tests sampled 52 road segments and 2,219 rail spans including the spurs. No sampled water or terrain slopes above 35% remained. These are terrain tests only. Live views, collisions and driving are still open.

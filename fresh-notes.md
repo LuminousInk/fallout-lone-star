@@ -2,7 +2,21 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is West-Gate-02.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is County-Crew-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## County Crew | Technical handoff
+
+The local branch includes the 1dfc5de review plus the subsequent Webb and Wattz move. Before building, the named place and mesh files, both required model banks, all listed scripts, the seven named test files and 94 local gallery JPEGs were found. The local Catalog check passed with all nine keys. The handoff stopped mid-sentence in item 5.
+
+- Defense uses Echo Pulse in the backpack. Face a runner and tap twice or use one close pulse. An unobstructed nearby runner can hurt a player. The server checks visibility and cooldowns. The old Repel prompt was removed.
+- Choose a district on the map. Approaching it switches the guide to the active field job. Mercy Run, Back Order, Ground Crew, Dead Air and Last Fare use two stages, shared between players. Completion awards eight scrap once per server. Job progress is session-only. STR1 camp codes and the nine FLS2 keys remain unchanged.
+- Empty vehicles offer recovery with R or Y. After 60 seconds unattended they can return to their parking spot when everyone is clear and the destination is safe. The GPS road graph covers all active pins.
+- District preparation shares eight tile operations per pass. Only one district assembly runs at a time. Near terrain rings still run first. This is a scheduling change with no measured live timing yet.
+- A loaded camp now updates the existing table in place. The reported HUD freeze was not reproduced. The prior closures shared the same variable, so the claimed explanation was unconfirmed.
+- Dust now adjusts the authored Atmosphere instead of detaching it. Fixed distance fog cannot guarantee a hidden terrain edge with Atmosphere active. Test this from the crane and on fast turns. Only two nearby guide meshes are retained per client. More distant contacts use the radio proxy. The mesh stays alive for as long as its visible skin needs it. Fusion and freight are unchanged.
+- The San Saba cemetery arcade blocked the southern bridge. Moving it and fitting a ramp behind the cloister gave the chapter path a largest sampled step of 0.32 studs. At Wattz, an opening and ramp now connect the outlet to the receiving side.
+
+All 30 headless suites returned success on the County Crew pass, including pulse, field-jobs, recall, route, moving-crew, mission-path and outlet-path. The tests use simulated clients and geometry. They cannot verify live input, replication, mesh budgets, player frame times or visibility. No Roblox release. Keep Studio QA separate.
 
 ## West gate and Mission crossings
 

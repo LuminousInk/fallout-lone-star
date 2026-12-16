@@ -334,6 +334,13 @@ return function(root, g, site)
 	for _, z in { -319, -251 } do
 		local walk = support("Cloister terrace", 315, z, 134, 14, 1, stone)
 		local side = if z == -319 then 1 else -1
+		if z == -319 then
+			-- Continue the path between the two central columns down to the loggia.
+			local lip = V(304.5, walk.Y, -326)
+			local foot = V(304.5, ground(304.5, -340) - 0.18, -340)
+			local ramp = CFrame.lookAt((lip + foot) / 2, foot)
+			block("Chapter approach", ramp * F(0, -0.28, 0), 12, 0.58, (foot - lip).Magnitude + 0.25, stone, true)
+		end
 		for i = 0, 6 do
 			local localX = (i - 3) * 21
 			block("Cloister column", walk * F(localX, 5.75, 0), 2.45, 11.5, 2.45, trim, true)

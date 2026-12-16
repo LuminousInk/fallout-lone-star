@@ -45,9 +45,11 @@ local function drift(camera: Camera, gust: number)
 	dust:Emit(if m == Enum.Material.Sand or m == Enum.Material.Salt then 2 else 1)
 end
 
--- Atmosphere overrides the fixed fog range. Use distance fog in gameplay so
--- distant unloaded terrain and the baked main line disappear into the same dust.
-local sky: Atmosphere? = nil
+-- Keep the authored sky in place. Use denser dust where coverage falls away.
+local sky = lighting:FindFirstChildOfClass("Atmosphere")
+local baseDensity = if sky then sky.Density else 0.36
+local baseHaze = if sky then sky.Haze else 2.2
+local baseColor = if sky then sky.Color else Color3.fromRGB(216, 184, 143)
 local oldStart, oldEnd, oldColor = lighting.FogStart, lighting.FogEnd, lighting.FogColor
 local survey = game:GetService("ReplicatedStorage"):FindFirstChild("Plan") ~= nil
 local player = game:GetService("Players").LocalPlayer
@@ -102,7 +104,7 @@ script.Destroying:Connect(function()
 	end
 	lighting.FogStart, lighting.FogEnd, lighting.FogColor = oldStart, oldEnd, oldColor
 	if sky then
-		sky.Parent = lighting
+		sky.Density, sky.Haze, sky.Color = baseDensity, baseHaze, baseColor
 	end
 end)
 while anchor.Parent do
@@ -115,12 +117,18 @@ while anchor.Parent do
 		local weather = gust * 0.33 + storm * 0.67
 		local fade = math.clamp((700 - camera.CFrame.Y) / 530, 0, 1)
 		if not survey then
+			local far = horizon(camera, weather, t)
 			local atmosphere = lighting:FindFirstChildOfClass("Atmosphere")
 			if atmosphere then
-				sky = atmosphere
-				atmosphere.Parent = nil
+				if sky ~= atmosphere then
+					sky = atmosphere
+					baseDensity, baseHaze, baseColor = atmosphere.Density, atmosphere.Haze, atmosphere.Color
+				end
+				local dustiness = math.clamp((608 - far) / 400, 0, 1)
+				atmosphere.Density = math.min(0.82, baseDensity + 0.29 * dustiness + 0.08 * storm)
+				atmosphere.Haze = math.min(10, baseHaze + 3.5 * dustiness + 1.3 * weather)
+				atmosphere.Color = baseColor:Lerp(Color3.fromRGB(203, 159, 111), weather * 0.6)
 			end
-			local far = horizon(camera, weather, t)
 			lighting.FogColor = Color3.fromRGB(216, 184, 143):Lerp(Color3.fromRGB(186, 140, 94), weather)
 			lighting.FogStart = math.min(far * 0.33, 112 - 54 * weather)
 			lighting.FogEnd = far

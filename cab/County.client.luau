@@ -286,13 +286,17 @@ while gui.Parent do
 		coords.Text = string.format("E %d   /   N %d     •     North ↑", math.round(p.X), math.round(-p.Z))
 		if target then
 			local dx, dz = target.x - p.X, target.z - p.Z
-			if target.key == "loop" then
+			local field = target.key and survey:GetAttribute("Job_" .. target.key)
+			local trackingJob = field and dx * dx + dz * dz < 1050 ^ 2
+			if trackingJob then
+				dx, dz = field.X - p.X, field.Z - p.Z
+			elseif target.key == "loop" then
 				dx += 52
 				dz += 56
 			end
 			local distance = math.round(math.sqrt(dx * dx + dz * dz))
 			local seat = riding
-			local turn = if seat then route.next(data, p, target) else nil
+			local turn = if seat and not trackingJob then route.next(data, p, target) else nil
 			if turn then
 				dx, dz = turn.x - p.X, turn.z - p.Z
 			end
@@ -307,8 +311,9 @@ while gui.Parent do
 					elseif angle < -12 then "LEFT"
 					else "AHEAD"
 			end
-			local title = if target.key == "roundhouse"
-				then "Boneyard"
+			local title = if trackingJob
+				then "Field job"
+				elseif target.key == "roundhouse" then "Boneyard"
 				elseif target.key == "perdido" then "Perdido"
 				elseif target.key == "loop" then "I-20 Market"
 				elseif target.key == "governor" then "Governor"

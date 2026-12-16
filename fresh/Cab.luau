@@ -3,6 +3,8 @@ local input = Instance.new("RemoteEvent")
 input.Name = "CabInput"
 input.Parent = game:GetService("ReplicatedStorage")
 local cars = {}
+local Recall = require(script.Parent.Recall)
+local Players = game:GetService("Players")
 local Run = require(script.Parent.LastExitRun)
 local V, F = Vector3.new, CFrame.new
 input.OnServerEvent:Connect(function(player, gas, turn)
@@ -95,6 +97,7 @@ local function step(car, dt)
 	if car.body:GetAttribute("Obstacle") then
 		car.body:SetAttribute("Obstacle", nil)
 	end
+	Recall.record(car, target, yaw)
 	car.body:PivotTo(target)
 	Run.step(car, p, onDeck, workspace:GetServerTimeNow())
 	car.yaw, car.speed = yaw, speed
@@ -104,6 +107,12 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
 		if car.driver ~= seat.Occupant then
 			Run.cancel(car)
 			car.driver = seat.Occupant
+			car.speed, car.gas, car.turn, car.time = 0, 0, 0, 0
+			car.emptySince = nil
+		end
+		if os.clock() >= car.nextPoll then
+			car.nextPoll = os.clock() + 1
+			Recall.poll(car, Players:GetPlayers(), os.clock())
 		end
 		if not seat.Occupant then
 			car.speed = 0
@@ -144,6 +153,18 @@ return function(body, g, scale, yaw)
 	frame.Size = V(span.X * 0.86, 1, span.Z * 0.88)
 	frame.CFrame = base * F(0, 1.4, 0)
 	frame.Parent = body
+	local seats = {}
+	local home = { cf = base, yaw = math.rad(yaw) }
+	local recovery = Instance.new("ProximityPrompt")
+	recovery.ActionText = "Recover vehicle"
+	recovery.ObjectText = body.Name
+	recovery.KeyboardKeyCode = Enum.KeyCode.R
+	recovery.GamepadKeyCode = Enum.KeyCode.ButtonY
+	recovery.HoldDuration = 1.5
+	recovery.Enabled = false
+	recovery.RequiresLineOfSight = false
+	recovery.MaxActivationDistance = span.Z / 2 + 5
+	recovery.Parent = frame
 	for _, id in { "VehicleSeat", "SeatFR", "SeatRL", "SeatRR" } do
 		local drive = id == "VehicleSeat"
 		local seat = if drive then Instance.new("VehicleSeat") else Instance.new("Seat")
@@ -157,6 +178,7 @@ return function(body, g, scale, yaw)
 		seat.CastShadow = false
 		seat.CFrame = base * F(body:GetAttribute(id) * scale)
 		seat.Parent = body
+		table.insert(seats, seat)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = if drive then "Drive" else "Ride"
 		prompt.ObjectText = body.Name
@@ -178,6 +200,9 @@ return function(body, g, scale, yaw)
 		end)
 		seat:GetPropertyChangedSignal("Occupant"):Connect(function()
 			prompt.Enabled = not seat.Occupant
+			if seat.Occupant then
+				recovery.Enabled = false
+			end
 			local ignore = { body }
 			for _, s in body:GetChildren() do
 				if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then
@@ -190,6 +215,16 @@ return function(body, g, scale, yaw)
 			seat.HeadsUpDisplay = false
 			cars[seat] = {
 				body = body,
+				seats = seats,
+				home = home,
+				last = home,
+				span = span,
+				road = road,
+				cancel = Run.cancel,
+				radius = recovery.MaxActivationDistance,
+				nextPoll = 0,
+				retry = 0,
+				prompt = recovery,
 				g = g,
 				query = query,
 				yaw = math.rad(yaw),
@@ -200,6 +235,12 @@ return function(body, g, scale, yaw)
 				gas = 0,
 				turn = 0,
 			}
+			recovery.Triggered:Connect(function(player)
+				local car = cars[seat]
+				if car and recovery.Enabled and Recall.recover(car, player, Players:GetPlayers(), os.clock()) then
+					recovery.Enabled = false
+				end
+			end)
 			body.Destroying:Once(function()
 				cars[seat] = nil
 			end)

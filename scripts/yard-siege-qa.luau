@@ -10,7 +10,7 @@ local report=game.ReplicatedStorage:WaitForChild("TestAlert")
 local seen={}
 local run=game:GetService("RunService")
 local camera=workspace.CurrentCamera
-local held=nil
+local fired=false
 local animated=false
 run:BindToRenderStep("FieldView",Enum.RenderPriority.Camera.Value+1,function()
  local lane=pl:GetAttribute("Watch")
@@ -44,10 +44,21 @@ while task.wait(.15) do
   if banner.Text:find("WAVE") then report:FireServer(banner.Text) end
  end
  local request=pl:GetAttribute("Target")
- if not request or (held and not held.Parent) then continue end
+ if not request then continue end
+ if request~="Defense" then
+  if fired then continue end
+  local tool=pl.Backpack:FindFirstChild("Echo Pulse")
+  if tool then
+   fired=true
+   pl.Character.Humanoid:EquipTool(tool)
+   task.wait(.5)
+   for _=1,2 do tool:Activate() task.wait(.7) end
+  end
+  continue
+ end
  for _,p in camp:GetDescendants() do
-  if p:IsA("ProximityPrompt") and p.Enabled and p.ObjectText:sub(1,#request)==request and (p.Parent.Position-pl.Character:GetPivot().Position).Magnitude<p.MaxActivationDistance-2 and (not held or p==held) then
-   if request~="Defense" then held=p end
+  if p:IsA("ProximityPrompt") and p.Enabled and p.ObjectText:sub(1,#request)==request and (p.Parent.Position-pl.Character:GetPivot().Position).Magnitude<p.MaxActivationDistance-2 then
+
    p:InputHoldBegin()
    task.wait(p.HoldDuration+.24)
    if p.Parent then p:InputHoldEnd() end
@@ -84,7 +95,8 @@ local ok,result=pcall(function()
   params.FilterType=Enum.RaycastFilterType.Include
   params.FilterDescendantsInstances={workspace.Terrain}
   local hit=workspace:Raycast(Vector3.new(x,400,z),Vector3.new(0,-512,0),params)
-  pl.Character:PivotTo(CFrame.new(hit.Position+Vector3.new(0,4,0)))
+  local base=hit.Position+Vector3.new(0,4,0)
+  pl.Character:PivotTo(CFrame.lookAt(base,base+(if x==150 then Vector3.xAxis else Vector3.zAxis)))
   pl.Character.PrimaryPart.Anchored=true
   pl:SetAttribute("Target",target)
  end
@@ -95,7 +107,7 @@ local ok,result=pcall(function()
  place(crew[2],150,0,nil)
  crew[1]:SetAttribute("Watch","South")
  crew[2]:SetAttribute("Watch","East")
- task.wait(15)
+ task.wait(21)
  crew[1]:SetAttribute("Target","South")
  crew[2]:SetAttribute("Target","East")
  untilTrue(function() return root:GetAttribute("scrap")==2 end,35,"two repels")

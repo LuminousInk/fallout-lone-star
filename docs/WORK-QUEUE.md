@@ -28,6 +28,17 @@ Work down the list without waiting for routine input. Start by checking Git, cur
 - [x] S3c Vary condition and paint on recovered vehicles. Preserve original meshes and keep the aisle open.
 - [x] S3d Exercise the shared salvage cooldown with two simultaneous claims, one stale prompt and a second claim at 90 seconds. Fix any duplicate payout.
 
+## Technical handoff | December 15
+
+- [x] Audit local files omitted from the older archive and check the nine-key Catalog against the current build.
+- [x] Replace prompt-only defense with Echo Pulse and runner contact. Add five shared field jobs with duplicate payout protection.
+- [x] Schedule district tile batches around the crew. Verify all county routes, empty vehicle recovery and in-place camp restore.
+- [x] Limit live guide skins and retain the authored sky. Keep guide proxy fallbacks.
+- [ ] T1 Exercise the actual pulse activation callback with mock characters and blocked sightlines. Test death, respawn and the two-player siege harness without launching Studio.
+- [ ] T2 Simulate guide eviction, fallback, retry and streaming loss. Check map guidance with an unstreamed second objective.
+- [ ] T3 Survey the Phantom junction at (2790,-3240). It connects two road segments in the updated layout. Add a recognizable wayfinding landmark at the bend without changing road height.
+- [ ] Live QA later. Measure four separated clients, terrain seams, Atmosphere, guide memory and wave UI in isolated copies after headless restrictions change.
+
 ## District and gameplay passes
 
 Work through the district table in the completion brief. For each site inspect the approach, repair the largest visual or interaction gap, then run footprint and traversal checks. Defer final trim until layout approval.
@@ -35,8 +46,9 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] D1a Verify Boneyard crane ladder contact with the ground, ladder exit and the clear walk to the water tower.
 - [x] D1b Review Boneyard hillside, sightlines and rail defense gaps, then improve the most exposed approach without blocking its travel lane.
 - [x] D2a Fit both Mission drawbridges to the banks and check the west entrance.
-- [ ] D2b Trace the path from both crossings around the courtyard font to the chapter house, including separate district blocks. Correct obstructions or poor wayfinding.
-- [ ] D3 Wattz outlet, loading platforms and ruined factory approach
+- [x] D2b Trace the path from both crossings around the courtyard font to the chapter house, including separate district blocks. Correct obstructions or poor wayfinding.
+- [x] D3a Open the Wattz receiving wall and fit the service ramp to the dock approach.
+- [ ] D3b Check the Wattz field job and loading approach against the complete DistrictKit, then review ruined factory wayfinding.
 - [ ] D4 Webb runway and bomber wrecks
 - [ ] D5 Perdido pipe network and inner sanctuary
 - [ ] D6 Fort Phantom silhouette and entry

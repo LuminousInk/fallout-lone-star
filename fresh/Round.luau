@@ -36,7 +36,7 @@ function Round.resolve(s: State, breach: boolean)
 	if breach then
 		s.hull = math.max(0, s.hull - 18 + 3 * s.barricades)
 	else
-		s.scrap += 1
+		s.scrap = math.min(999999, s.scrap + 1)
 	end
 	if s.hull == 0 then
 		s.remaining = 0
@@ -79,5 +79,9 @@ function Round.load(code: string): State?
 		return nil
 	end
 	return s
+end
+function Round.restore(current: State, loaded: State)
+	current.scrap, current.wave, current.barricades = loaded.scrap, loaded.wave, loaded.barricades
+	current.hull, current.remaining = loaded.hull, loaded.remaining
 end
 return Round
