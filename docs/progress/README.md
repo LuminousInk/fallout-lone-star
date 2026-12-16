@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:19 AM Pacific - Kit at Strawn
+
+![Kit at rest and waving with her right hand in an offline Blender comparison](20261216-0419-kit-offline.jpg)
+
+Offline Blender 5.3 review of the 14,007-triangle game mesh. Lune applied the [client greeting](../../cab/KitMotion.luau) at one second before rendering the right pose. The watch stays on her left arm. Studio lighting, sleeve creases and hand clearance still need a live check.
+
 ## December 16, 2026 - 3:47 AM Pacific - Freight staff
 
 [Last Exit dispatcher](20261216-0347-dispatcher.png) · [Sinkhole shipping clerk](20261216-0347-clerk.png)

@@ -117,9 +117,9 @@ def sculpt(v,f,col,i,cinematic=False):
              lambda u:.042*np.sin(np.pi*u)**.52,hair,.017)
         disk(.11*sign,.323,.046,.011,(121,65,49),.018)
     def mouth(u):return .213+.026*(2*u-1)**2
-    band(-.335,.335,lambda u:mouth(u)+.017+.006*np.sin(3*np.pi*u),lambda u:.033*np.sin(np.pi*u),
+    band(-.335,.335,lambda u:mouth(u)+.017+.006*np.sin(3*np.pi*u),lambda u:(.05 if cinematic else .033)*np.sin(np.pi*u),
          (148,63,59) if i!=4 else (112,49,77),.015)
-    band(-.335,.335,lambda u:mouth(u)-.018,lambda u:.037*np.sin(np.pi*u),
+    band(-.335,.335,lambda u:mouth(u)-.018,lambda u:(.053 if cinematic else .037)*np.sin(np.pi*u),
          (187,87,83) if i!=4 else (162,64,103),.017)
     band(-.35,.35,mouth,lambda u:.012*np.sin(np.pi*u)**.45,(77,35,34),.024)
     return np.array(verts),np.array(faces),np.array(colors,dtype=np.uint8)

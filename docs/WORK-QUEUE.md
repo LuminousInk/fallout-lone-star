@@ -169,7 +169,9 @@ These are ownership assignments. During an active run, split independent files a
 
 - [ ] 29 Actors · Inspect one source character in Blender. Check normals, eye and mouth surfaces, wrist orientation, thumb side, skin weights and scale before copying fixes to the rest.
   - [x] Replace the duplicate courier at Last Exit and Sinkhole with the [dispatcher and clerk](progress/README.md#december-16-2026---347-am-pacific---freight-staff). Check both and a [medical candidate](rocketbox-body.json) in Blender. Rest-pose checks cover eye and lip surfaces, hands, scale, weights and normals. Side lighting and motion review remain open.
-  - [x] [Inspect Kit and replace the fused right glove](progress/README.md) on a separate local rig. Reimport and verify both poses. Cuffs, shoulders, chest color and neck seam remain open.
+  - [x] [Inspect Kit and replace the fused right glove](progress/README.md) on a separate local rig. Reimport and verify both poses. The earlier rig is retained for comparison.
+  - [x] Rebuild Kit from the Tripo source with paired gloves, a revised face and toned-down chest plate. Wire the [right-hand greeting](progress/20261216-0419-kit-offline.jpg) into the streamed guide. [Motion](../tests/kit-motion.luau) and [cleanup](../tests/guide-budget.luau) tests cover re-entry, rest and stream-out.
+  - [ ] Verify Kit at Strawn under game lighting. Check the sleeve at the elbow, shoulder silhouette, neck and face from both sides, and verify her talk prompt during the wave.
   - [x] [Source ten premade NPCs and check idle deformation offline](progress/README.md). Local files in `build/npc-stock-20261216/Cast`.
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.

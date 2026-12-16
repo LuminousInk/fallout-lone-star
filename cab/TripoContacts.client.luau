@@ -5,8 +5,9 @@ local tags = game:GetService("CollectionService")
 local codec = game:GetService("EncodingService")
 local records = {}
 local retryAt = setmetatable({}, { __mode = "k" })
-local function pigment(raw, offset)
-	return math.sqrt(buffer.readu8(raw, offset) / 255)
+local function pigment(raw, offset, srgb)
+	local value = buffer.readu8(raw, offset) / 255
+	return if srgb then value else math.sqrt(value)
 end
 local function build(anchor, record)
 	local id = anchor:GetAttribute("TripoIndex")
@@ -42,7 +43,7 @@ local function build(anchor, record)
 			) * scale
 		)
 		color[i] =
-			mesh:AddColor(Color3.new(pigment(raw, index + 6), pigment(raw, index + 7), pigment(raw, index + 8)), 1)
+			mesh:AddColor(Color3.new(pigment(raw, index + 6, id == 3), pigment(raw, index + 7, id == 3), pigment(raw, index + 8, id == 3)), 1)
 		index += 9
 		if i % 64 == 0 then
 			budget()
@@ -72,6 +73,25 @@ local function build(anchor, record)
 	skin.CFrame = anchor.CFrame
 	skin:SetAttribute("Triangles", nf)
 	skin.Parent = anchor.Parent
+	if id == 3 then
+		local attach = require(script.Parent.KitMotion)
+		if records[anchor] ~= record then
+			return
+		end
+		local pose = attach(mesh, vertex, raw, scale)
+		local elapsed = 0
+		record.motion = game:GetService("RunService").Heartbeat:Connect(function(dt)
+			elapsed += dt
+			if elapsed < 1 / 20 then
+				return
+			end
+			elapsed %= 1 / 20
+			local camera = workspace.CurrentCamera
+			if camera and records[anchor] == record then
+				pose(os.clock(), (camera.CFrame.Position - anchor.Position).Magnitude)
+			end
+		end)
+	end
 	for _, part in anchor.Parent:GetDescendants() do
 		if part:IsA("BasePart") and part ~= skin then
 			record.hidden[part] = part.LocalTransparencyModifier
@@ -85,6 +105,9 @@ local function release(anchor)
 		return
 	end
 	records[anchor] = nil
+	if record.motion then
+		record.motion:Disconnect()
+	end
 	for part, old in record.hidden do
 		-- Atomic models can be detached before the tag signal arrives.
 		-- Restore the local override even if the proxy currently has no parent.

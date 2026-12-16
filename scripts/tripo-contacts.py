@@ -45,10 +45,36 @@ process.stdout.write(b)
 
 
 if __name__ == "__main__":
-    for i in range(5):
+    import argparse
+    from kit_glove import rebuild
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--only",type=int,choices=range(5))
+    parser.add_argument("--review",type=Path,help="Export unencoded vertex and triangle data for offline pose review")
+    args=parser.parse_args()
+    if args.review and args.only is None:
+        parser.error("--review requires --only")
+    for i in range(5) if args.only is None else [args.only]:
         path=next(Path('../Tripo').glob(f'{i}-*.glb'))
         verts,c,t=load(path)
-        v,f,col=sculpt(*reduce(verts,c,t,i),i)
+        v,f,col=sculpt(*reduce(verts,c,t,i),i,cinematic=i==3)
+        if i==3:
+            # The source baked a light across the front plate. Keep the
+            # mottled relief while returning the leather to mid-tones.
+            x,y,z=v.T
+            def ramp(a,b,val):
+                mix=np.clip((val-a)/(b-a),0,1)
+                return mix*mix*(3-2*mix)
+            chest=ramp(.57,.64,y)*(1-ramp(.775,.805,y))*(1-ramp(.085,.118,np.abs(z)))*ramp(.004,.044,x)
+            neck=ramp(.761,.798,y)*(1-ramp(.837,.861,y))*(1-ramp(.045,.068,np.abs(z)))
+            leather=(.39+.68*col.mean(axis=1)/255)[:,None]*[128,83,52]
+            cloth=(.74+.38*col.mean(axis=1)/255)[:,None]*[62,68,76]
+            tint=col+(leather-col)*chest[:,None]
+            col=np.clip(tint+(cloth-tint)*neck[:,None],0,255).astype(np.uint8)
+            v,f,col,start=rebuild(v,f,col,paired=True)
+            count=(len(v)-start)//2
+            assert np.allclose(v[start:start+count]*[1,1,-1],v[start+count:])
+            ids,rev=np.unique(f,return_inverse=True)
+            v,col,f=v[ids],col[ids],rev.reshape(-1,3)
         # Transform +X front to Roblox -Z. Feet on origin, normalized height.
         v=v[:,[2,1,0]]*[1,1,-1]
         v[:,1]-=v[:,1].min()
@@ -59,6 +85,10 @@ if __name__ == "__main__":
         f=f[np.any(np.cross(b-a,d-a)!=0,axis=1)]
         assert f.min()>=0 and f.max()<len(v) and len(f)<15000
         stream=struct.pack('<HH',len(v),len(f))+packed.tobytes()+f.astype('<u2').tobytes()
+        if args.review:
+            args.review.write_bytes(stream)
+            print(path,len(v),len(f),"triangles")
+            continue
         b64=base64.b64encode(stream).decode()
         print(path,len(v),len(f),len(b64))
         Path(f'cab/TripoData{i}.luau').write_text(f'-- {path.name}\nreturn "{b64}"\n',newline="\n")

@@ -74,7 +74,11 @@ local function allocation(skin)
 		end,
 	}
 end
+local beat, poses = nil, 0
 local services = {
+	RunService = { Heartbeat = signal(function(callback)
+		beat = callback
+	end) },
 	CollectionService = {
 		GetTagged = function()
 			return anchors
@@ -129,7 +133,16 @@ env.Content = {
 -- Guide 3 has no source and guide 4 raises an error while loading.
 local sources = env.script.Parent
 sources.TripoData0, sources.TripoData1, sources.TripoData2, sources.TripoData4 = 0, 1, 2, 4
+sources.KitMotion = "greet"
 env.require = function(module)
+	if module == "greet" then
+		return function()
+			return function(time, distance)
+				assert(time == now and distance == 120, "wrong camera or time")
+				poses += 1
+			end
+		end
+	end
 	assert(module ~= nil, "missing source")
 	assert(module ~= 4, "broken source")
 	return "stub"
@@ -211,7 +224,13 @@ sources.TripoData3 = 3
 tickAt(67, 0)
 proxy(4, true)
 assert(live == 2 and skins == 2, "late source failed to recover")
+beat(0.02)
+beat(0.02)
+assert(poses == 0, "unthrottled gesture")
+beat(0.02)
+assert(poses == 1, "Kit not animated")
 destroy()
+assert(not beat, "motion not disconnected")
 proxy(1, false)
 proxy(4, false)
 tickAt(68, 0)
