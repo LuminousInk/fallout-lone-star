@@ -69,6 +69,14 @@ return function(pacts)
 	local function marked(mask, i)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
+	-- Append-only STR11..14 suffix order. The ids are SPECIAL indices,
+	-- independent of the map's saved slot order.
+	local channels = {
+		{ field = "phantomPlan", id = 2 },
+		{ field = "perdidoPlan", id = 5 },
+		{ field = "loopPlan", id = 6 },
+		{ field = "sinkholePlan", id = 7 },
+	}
 	function E.new()
 		local t = {
 			activeJobs = 0,
@@ -81,11 +89,11 @@ return function(pacts)
 			wattzOrders = 0,
 			wattzTicket = false,
 			webbPlan = 0,
-			phantomPlan = 0,
-			perdidoPlan = 0,
-			loopPlan = 0,
 			webbWaiting = 0,
 		}
+		for _, channel in channels do
+			t[channel.field] = 0
+		end
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -290,27 +298,19 @@ return function(pacts)
 		t.webbWaiting -= count
 		t.population += count
 	end
-	function E.allocateLoop(t, plan)
-		if t.loopPlan ~= 0 or not marked(t.cleared, 6) or (plan ~= 1 and plan ~= 2) then
-			return false
+	local function allocator(channel)
+		return function(t, plan)
+			if t[channel.field] ~= 0 or not marked(t.cleared, channel.id) or (plan ~= 1 and plan ~= 2) then
+				return false
+			end
+			t[channel.field] = plan
+			return true
 		end
-		t.loopPlan = plan
-		return true
 	end
-	function E.allocatePerdido(t, plan)
-		if t.perdidoPlan ~= 0 or not marked(t.cleared, 5) or (plan ~= 1 and plan ~= 2) then
-			return false
-		end
-		t.perdidoPlan = plan
-		return true
-	end
-	function E.allocatePhantom(t, plan)
-		if t.phantomPlan ~= 0 or not marked(t.cleared, 2) or (plan ~= 1 and plan ~= 2) then
-			return false
-		end
-		t.phantomPlan = plan
-		return true
-	end
+	E.allocatePhantom = allocator(channels[1])
+	E.allocatePerdido = allocator(channels[2])
+	E.allocateLoop = allocator(channels[3])
+	E.allocateSinkhole = allocator(channels[4])
 	function E.allocateWebb(t, plan)
 		if t.webbPlan ~= 0 or not marked(t.cleared, 1) or (plan ~= 1 and plan ~= 2) then
 			return false
@@ -348,6 +348,11 @@ return function(pacts)
 		return (if t.wattzTicket then 5 else 2) + t.wattzOrders
 	end
 	local function healthy(t)
+		for _, channel in channels do
+			if t[channel.field] ~= 0 and not marked(t.cleared, channel.id) then
+				return false
+			end
+		end
 		if
 			t.population < 1
 			or t.population > math.min(t.housing, t.water)
@@ -359,9 +364,6 @@ return function(pacts)
 			or (t.injured == 0) ~= (t.recovery == 0)
 			or (t.dressingPlan ~= 0 and not marked(t.cleared, 3))
 			or (t.dressingPlan == 1 and t.recovery > 45)
-			or (t.loopPlan ~= 0 and not marked(t.cleared, 6))
-			or (t.perdidoPlan ~= 0 and not marked(t.cleared, 5))
-			or (t.phantomPlan ~= 0 and not marked(t.cleared, 2))
 			or (t.webbPlan ~= 0 and not marked(t.cleared, 1))
 			or (t.webbWaiting > 0 and t.population < math.min(t.housing, t.water))
 			or (t.wattzPlan ~= 0 and not marked(t.cleared, 4))
@@ -404,7 +406,10 @@ return function(pacts)
 			-- applicable one, retaining older codes byte for byte.
 			-- 1..3 record rescue with zero, one or two waiting. 4 is fleet salvage.
 			local webb = if t.webbPlan == 1 then 1 + t.webbWaiting elseif t.webbPlan == 2 then 4 else 0
-			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb, t.phantomPlan, t.perdidoPlan, t.loopPlan }
+			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb }
+			for _, channel in channels do
+				table.insert(extra, t[channel.field])
+			end
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
 				if value ~= 0 then
@@ -438,18 +443,17 @@ return function(pacts)
 				return nil
 			end
 			local town = E.new()
-			if tonumber(version) > 13 or version == "1" then
+			if tonumber(version) > 10 + #channels or version == "1" then
 				return nil
 			end
 			-- STR11 onward appends one channel per decision. Empty earlier
 			-- channels are allowed only if a later decision needs the space.
-			local channels = { "phantomPlan", "perdidoPlan", "loopPlan" }
 			for i = tonumber(version) - 10, 1, -1 do
 				local choice = tonumber(table.remove(nums))
 				if not choice or choice > 2 or (choice == 0 and i == tonumber(version) - 10) then
 					return nil
 				end
-				town[channels[i]] = choice
+				town[channels[i].field] = choice
 			end
 			if tonumber(version) >= 10 then
 				local webb = tonumber(table.remove(nums))
@@ -551,9 +555,9 @@ return function(pacts)
 			t.wattzOrders = saved.town.wattzOrders or 0
 			t.wattzTicket = saved.town.wattzTicket or false
 			t.webbPlan = saved.town.webbPlan or 0
-			t.phantomPlan = saved.town.phantomPlan or 0
-			t.perdidoPlan = saved.town.perdidoPlan or 0
-			t.loopPlan = saved.town.loopPlan or 0
+			for _, channel in channels do
+				t[channel.field] = saved.town[channel.field] or 0
+			end
 			t.webbWaiting = saved.town.webbWaiting or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
@@ -648,6 +652,9 @@ return function(pacts)
 		local lane = if not manual and t.loopPlan == 1 then 1.2 else 1
 		local travel = math.ceil(dist * 2 / (45 * deal.speed * (if t.engine == 1 then 1.12 else 1) * lane))
 		local premium = if deal.priority and (cargo or 1) == 1 then 8 else 0
+		if cargo == 2 and t.sinkholePlan == 1 then
+			premium += 4
+		end
 		return value * E.units(t, manual, cargo) + premium, travel + (if manual then 0 else deal.delay or 0)
 	end
 	local function close(t)
@@ -1015,7 +1022,8 @@ return function(pacts)
 		t.sold = bit32.band(t.sold, 255)
 		local e = pacts.effects(t.allies)
 		t.xp = math.min(7, t.xp + 2)
-		t.population = math.min(t.population + e.arrivals, t.housing, t.water)
+		local cistern = if t.sinkholePlan == 2 then 1 else 0
+		t.population = math.min(t.population + e.arrivals + cistern, t.housing, t.water)
 		local aid = 0
 		for i, crew in pacts.list do
 			if E.trust(t, i) == 3 and pacts.standing(t.allies, crew.key) ~= "rival" then

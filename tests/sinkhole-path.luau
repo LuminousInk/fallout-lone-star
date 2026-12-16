@@ -20,6 +20,9 @@ local ground = require("./helpers/job-ground")(bank, sample)
 local walls = {}
 local props = {}
 local function put(parent, key, x, z, yaw, scale, mode)
+	if parent.Name == "Valet water desk" then
+		return ground.put(parent, key, x, z, yaw, scale, mode)
+	end
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	if key == "NewsRack" then
 		item.glass = bank.NewsRack.glass:Clone()
@@ -54,11 +57,15 @@ local g = {
 	end,
 	put = put,
 }
-local changed
+local changed, waterChanged
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
-	assert(key == "FieldStep", "unexpected desk signal")
+	assert(key == "FieldStep" or key == "SinkholePlan", "unexpected desk signal")
 	return {
 		Connect = function(_, fn)
+			if key == "SinkholePlan" then
+				waterChanged = fn
+				return {}
+			end
 			changed = fn
 			return {
 				Disconnect = function()
@@ -553,7 +560,7 @@ local function use(step, name, stop)
 	local prompt = assert(prompts[step], "missing Last Fare prompt")
 	local key = prompt.key
 	local part = key.Parent
-	assert(key.Enabled and key.RequiresLineOfSight and part.Parent.Name == name, "inactive " .. name)
+	assert(key.Enabled and not key.RequiresLineOfSight and part.Parent.Name == name, "inactive " .. name)
 	local floor = sample(site.x + stop[1], site.z + stop[2])
 	local eye = floor + V(0, 4.5, 0)
 	local goal = part.CFrame.Position
@@ -636,8 +643,59 @@ for j = 0, 100 do
 	assert(floor - sample(center.X, center.Z).Y > 10, "tram catches terrain")
 end
 print("PASS Pruitt Express dispatch, two supported cases and overhead clearance")
+local function checkDesk(district, role, news, office)
+	local desk = district["Valet water desk"]
+	waterChanged()
+	assert(
+		district["Valet water desk"] == desk and #desk:GetChildren() == 5 and desk[role],
+		"missing or duplicate crew"
+	)
+	assert(district.glass.Paint.TextLabel.Text:find(news, 1, true), "wrong water headline")
+	assert(district["Water office"].Paint.TextLabel.Text:find(office, 1, true), "wrong water allocation")
+	for _, asset in desk:GetChildren() do
+		local at = asset:GetPivot().Position
+		assert(math.abs(at.Y - sample(at.X, at.Z).Y) < 0.01 and at.Y > waterline, "ungrounded " .. asset.Name)
+		for _, part in asset:GetChildren() do
+			assert(not part.CanCollide and not part.CanTouch and not part.CanQuery, "solid desk prop")
+			local r = part.Size.Magnitude / 2
+			assert(
+				part.CFrame.Z - site.z + r < 97 and part.CFrame.X - site.x + r < -108,
+				"encroaching on claim or path"
+			)
+			for _, w in blockers do
+				local d = w.cf:PointToObjectSpace(part.CFrame.Position)
+				local h = w.size / 2
+				assert(
+					math.abs(d.X) > h.X + r or math.abs(d.Y) > h.Y + r or math.abs(d.Z) > h.Z + r,
+					asset.Name .. " hits " .. w.name
+				)
+			end
+		end
+	end
+	return desk
+end
+local baseline = #model:GetDescendants()
+local headline = model.glass.Paint.TextLabel.Text
+model:SetAttribute("SinkholePlan", 1)
+waterChanged()
+local contract = checkDesk(model, "Shipping clerk", "+4 CAPS", "WATER CONTRACT")
+model:SetAttribute("SinkholePlan", 2)
+waterChanged()
+local cistern = checkDesk(model, "Public tank", "+1 RESIDENT PER WIN", "OPEN CISTERN")
+assert(not contract.Parent and checkBay(model, "OPEN") == open, "stale water contract")
+model:SetAttribute("SinkholePlan", 0)
+waterChanged()
+assert(
+	not cistern.Parent and #model:GetDescendants() == baseline and model.glass.Paint.TextLabel.Text == headline,
+	"stale cistern"
+)
 local restored = load("fresh/Sinkhole.luau")(rb.Instance.new("Folder"), g, site)
+restored:SetAttribute("SinkholePlan", 2)
+waterChanged()
+assert(not restored:FindFirstChild("Valet water desk"), "crew arrived before handoff")
 restored:SetAttribute("FieldStep", 3)
 changed()
+checkDesk(restored, "Traveler", "WITH A BED AND WATER", "OPEN CISTERN")
+print("PASS water contract and open cistern, grounded crews, clear claim aisle, reset and late restore")
 assert(checkBay(restored, "OPEN") == open and not changed, "saved buyer did not reopen")
 print("PASS freight sign and light on handoff and direct restore")

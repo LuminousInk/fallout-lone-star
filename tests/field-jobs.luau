@@ -118,7 +118,7 @@ local function run(i, name, saved, delayed, initialPlan)
 	kit(model, g, site, entries)
 	local zone = {}
 	local changes = 0
-	local planKey = if i == 3 then "WattzPlan" elseif i == 4 then "WebbPlan" elseif i == 6 then "PhantomPlan" else nil
+	local planKey = ({ [3] = "WattzPlan", [4] = "WebbPlan", [6] = "PhantomPlan", [7] = "SinkholePlan" })[i]
 	local countKey = if i == 3 then "WattzOrders" elseif i == 4 then "WebbWaiting" else nil
 	local expectedCount
 	function zone:GetDescendants()
@@ -191,6 +191,9 @@ local function run(i, name, saved, delayed, initialPlan)
 	end
 	function commerce.bindPhantom(callback)
 		bindDecision("phantom", callback, nil)
+	end
+	function commerce.bindSinkhole(callback)
+		bindDecision("sinkhole", callback, nil)
 	end
 	function commerce.beginJob(key)
 		assert(key == site.key and model:GetAttribute("FieldStep") == 2, "wrong job started")
@@ -366,16 +369,16 @@ local function run(i, name, saved, delayed, initialPlan)
 						"missing decision directions"
 					)
 				end
-				if i == 6 then
+				if not countKey then
 					assert(
 						not model:GetAttribute("WattzOrders") and not model:GetAttribute("WebbWaiting"),
-						"unexpected relay counter"
+						"unexpected district counter"
 					)
 					if plan == 0 then
-						assert(
-							captions[2].Text:find("Caravan relay or siege warning", 1, true),
-							"wrong relay directions"
-						)
+						local title = if i == 6
+							then "Caravan relay or siege warning"
+							else "Water contract or open cistern"
+						assert(captions[2].Text:find(title, 1, true), "wrong decision title")
 					end
 				end
 				actions[2](guest)
@@ -434,8 +437,6 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		run(i, name, stage)
 	end
 	run(i, name, 3, true)
-	if i == 2 or i == 3 or i == 4 or i == 6 then
-		run(i, name, 3, false, if i == 4 then 1 else 2)
-	end
+	run(i, name, 3, false, if i == 4 then 1 else 2)
 	print("PASS", name, "disconnect, handoff, reload and single payout")
 end

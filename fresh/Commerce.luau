@@ -149,6 +149,13 @@ return function(root, g, slots, state, prompt, update, roads)
 				"Webb / Fleet kits 14 caps / Swaps 3 caps",
 			},
 		},
+		sinkholePlan = {
+			id = 7,
+			name = "Last Fare",
+			prefix = "sinkhole",
+			choose = E.allocateSinkhole,
+			results = { "Water contract / +4 caps on new water loads", "Open cistern / +1 resident per win if housed and supplied" },
+		},
 		loopPlan = {
 			id = 6,
 			name = "Last Exit",
@@ -205,6 +212,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.bindDressings(apply)
 		decisions.dressings.apply, decisions.dressings.plan = apply, nil
 		refreshDistrict(decisions.dressings)
+	end
+	function api.bindSinkhole(apply)
+		decisions.sinkholePlan.apply, decisions.sinkholePlan.plan = apply, nil
+		refreshDistrict(decisions.sinkholePlan)
 	end
 	function api.bindLoop(apply)
 		decisions.loopPlan.apply, decisions.loopPlan.plan = apply, nil
@@ -427,7 +438,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("overdrive", bonus.overdrive)
 		-- Stock, ETA and injuries update every second. Reprice only when a
 		-- buyer, route, contract, engine or crew assignment changes.
-		local key = town.loopPlan * 1000000000
+		local key = town.sinkholePlan * 10000000000
+			+ town.loopPlan * 1000000000
 			+ town.phantomPlan * 100000000
 			+ town.wattzOrders * 10000000
 			+ town.allies * 1000

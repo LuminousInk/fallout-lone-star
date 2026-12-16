@@ -403,7 +403,17 @@ row(1, function()
 	)
 end, function()
 	local detail = string.format("%d unassigned  ·  %d injured  ·  Costs in scrap", unassigned(), get("injured"))
-	return if get("webbPlan") == 1 and get("webbWaiting") > 0 then detail .. "\n" .. rescueStatus() else detail
+	if get("webbPlan") == 1 and get("webbWaiting") > 0 then
+		detail ..= "\n" .. rescueStatus()
+	end
+	if get("sinkholePlan") == 2 then
+		local room = math.max(0, math.min(get("housing"), get("water")) - get("population"))
+		detail ..= string.format(
+			"\nOpen cistern · +1 per win alongside allies · Room for %d with beds and water",
+			room
+		)
+	end
+	return detail
 end, {
 	{
 		function()
@@ -874,6 +884,9 @@ row(2, function()
 end, function()
 	if cargo == 1 and get("engine") == 2 then
 		return "Hauler pickup needs 2 goods · Quotes include both. Caravan needs 1."
+	elseif cargo == 2 and get("sinkholePlan") == 1 then
+		local buyout = if get("buyout") == true then "Wattz +50%, then " else ""
+		return "New water quotes include " .. buyout .. "+4 caps per shipment · 1 scrap per drum"
 	elseif cargo == 2 and get("buyout") == true then
 		return "Water buyout · +50% in quotes · 1 scrap per drum"
 	end
@@ -1213,6 +1226,19 @@ decision({
 	options = { "Freight", "Circuit" },
 	buttons = { "Freight lane", "Race circuit" },
 	effects = loopEffects,
+})
+decision({
+	index = 7,
+	key = "sinkhole",
+	action = "sinkholePlan",
+	title = "Last Fare",
+	committed = "Sinkhole decision locked",
+	options = { "Contract", "Cistern" },
+	buttons = { "Water contract", "Open cistern" },
+	effects = {
+		"Water contract · +4 caps per new water shipment after all multipliers, including any Wattz buyout.",
+		"Open cistern · One extra resident per win alongside allied arrivals, if beds and water permit.",
+	},
 })
 for i, faction in factions do
 	local function state()

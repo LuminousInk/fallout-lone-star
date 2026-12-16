@@ -12,6 +12,7 @@ local jobs = {
 	sinkhole = { "Last Fare", { "Crate", 98, -53, "Find the keys" }, { "Van", -122, 118, "Recover the luggage" } },
 }
 local decisions = {
+	sinkhole = { bind = "bindSinkhole", plan = "SinkholePlan", title = "Water contract or open cistern" },
 	phantom = { bind = "bindPhantom", plan = "PhantomPlan", title = "Caravan relay or siege warning" },
 	mission = { bind = "bindDressings", plan = "DressingPlan", title = "Allocate dressings" },
 	wattz = { bind = "bindWattz", plan = "WattzPlan", count = "WattzOrders", title = "Production line or freight" },

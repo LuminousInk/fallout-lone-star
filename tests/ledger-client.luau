@@ -733,6 +733,43 @@ find("Allies").Activated.fire()
 find("Race circuit · +10% top speed for player drivers with any kit or stock vehicle.")
 lane.Activated.fire()
 assert(#actions == 48, "Last Exit revote")
+local contract, cistern = find("Water contract"), find("Open cistern")
+assert(not contract.Parent.Visible, "Last Fare unlocked before clearance")
+update({ cleared = 127, sinkholePlan = 0, sinkholeVote = 0, sinkholeVotes = 0 })
+find("Last Fare · Undecided · 0/2 votes")
+contract.Activated.fire()
+update({ sinkholeVote = 1, sinkholeVotes = 1 })
+find("Last Fare · Contract · 1/2 votes")
+update({ sinkholeVote = 0 })
+find("Last Fare · Tied 1–1 · 2 needed")
+cistern.Activated.fire()
+assert(
+	actions[49][1] == "sinkholePlan"
+		and actions[49][2] == 1
+		and actions[50][1] == "sinkholePlan"
+		and actions[50][2] == 2,
+	"Last Fare choices"
+)
+update({ sinkholePlan = 1, buyout = false, auto2_1 = 10, manual2_1 = 15 })
+assert(not contract.Parent.Visible, "Last Fare vote reopened")
+find("Trade").Activated.fire()
+find("Water").Activated.fire()
+find("New water quotes include +4 caps per shipment · 1 scrap per drum")
+find("Last Exit Market   ·   Caravan 10 caps / 107s  ·  Pickup 15 caps")
+update({ buyout = true, auto2_1 = 13, manual2_1 = 20 })
+find("New water quotes include Wattz +50%, then +4 caps per shipment · 1 scrap per drum")
+find("Last Exit Market   ·   Caravan 13 caps / 107s  ·  Pickup 20 caps")
+update({ sinkholePlan = 2, population = 6, housing = 6, water = 9, webbPlan = 1, webbWaiting = 1 })
+find("Water buyout · +50% in quotes · 1 scrap per drum")
+find("Work").Activated.fire()
+local roster = contains("Open cistern · +1 per win alongside allies · Room for 0")
+assert(roster and roster.Text:find("W19"), "cistern hid rescue requirements")
+update({ population = 7, housing = 12, water = 9, webbWaiting = 0 })
+assert(roster.Text:find("Room for 2"), "cistern ignored water limit")
+find("Allies").Activated.fire()
+find("Open cistern · One extra resident per win alongside allied arrivals, if beds and water permit.")
+contract.Activated.fire()
+assert(#actions == 50, "Last Fare revote")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -744,5 +781,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, Phantom, Perdido, Last Exit, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, Phantom, Perdido, Last Exit, Last Fare, controller, checkpoint and teardown"
 )

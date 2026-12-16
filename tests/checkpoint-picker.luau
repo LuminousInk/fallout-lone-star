@@ -142,7 +142,11 @@ assert(e.beginJob(town, 7), "pending Sinkhole")
 assert(e.allocateLoop(town, 2), "Last Exit race fixture")
 run.wave = 39
 states[13] = codec.save(run)
-local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38, 39 }
+e.clear(town, 7)
+assert(e.allocateSinkhole(town, 1), "Sinkhole contract fixture")
+run.wave = 40
+states[14] = codec.save(run)
+local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38, 39, 40 }
 for version, code in states do
 	assert(code:match("^STR(%d+)%-") == tostring(version), "wrong fixture version")
 	local other = if version == 6 then 5 else 6
@@ -160,6 +164,9 @@ for version, code in states do
 	assert(saved and saved.wave == waves[version], "wave preview disagrees with codec")
 	codec.restore(run, saved)
 	assert(codec.save(run) == code, "mixed-version restore drift")
+	if version == 13 then
+		assert(e.jobStage(town, 7) == 2 and town.sinkholePlan == 0, "pending Last Fare")
+	end
 end
 assert(
 	e.layout(town) == 4112
@@ -172,9 +179,10 @@ assert(
 		and e.jobStage(town, 5) == 3
 		and e.jobStage(town, 6) == 3
 		and town.loopPlan == 2
-		and e.jobStage(town, 7) == 2
+		and e.jobStage(town, 7) == 3
+		and town.sinkholePlan == 1
 		and town.rapport ~= 0
 		and town.sold ~= 0,
-	"STR13 lost prior fields"
+	"STR14 lost prior fields"
 )
-print("PASS STR1-STR13 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
+print("PASS STR1-STR14 latest and backup waves, interrupted siege and restored plot, shop, trust and job")

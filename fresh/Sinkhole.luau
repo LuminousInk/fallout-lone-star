@@ -499,7 +499,7 @@ return function(root, g, site)
 		part("Float rod", at(x, 16, 33), 0.22, 8, 0.22, brass, steel)
 	end
 	local rate = part("Water office", at(891, 11, 33), 22, 4.2, 0.65, jade, steel)
-	lettering(rate, Enum.NormalId.Front, "PRUITT   /   WATER RIGHTS", cream)
+	local office = lettering(rate, Enum.NormalId.Front, "PRUITT   /   WATER RIGHTS", cream)
 	for i, x in { 883, 885, 895 } do
 		part("Waybill", at(x, 4.04, 33) * A(0, i * 0.21, 0), 1.45, 0.08, 2, cream, Enum.Material.SmoothPlastic)
 	end
@@ -510,6 +510,53 @@ return function(root, g, site)
 	front.Parent.MaxDistance = 60
 	front.BackgroundTransparency = 0
 	front.BackgroundColor3 = cream
+	-- Use the west end of the canopy. The counter, van and freight lane stay clear.
+	local headline = front.Text
+	local assignment, group
+	local function waterRights()
+		local plan = club:GetAttribute("SinkholePlan")
+		if club:GetAttribute("FieldStep") ~= 3 or (plan ~= 1 and plan ~= 2) then
+			plan = 0
+		end
+		if assignment == plan then
+			return
+		end
+		assignment = plan
+		if group then
+			group:Destroy()
+			group = nil
+		end
+		if plan == 0 then
+			office.Text = "PRUITT   /   WATER RIGHTS"
+			front.Text = headline
+			return
+		end
+		group = Instance.new("Folder")
+		group.Name = "Valet water desk"
+		local function place(id, role, x, z, yaw, scale)
+			local asset = g.put(group, id, site.x + x, site.z + z, yaw, scale, "upright")
+			asset.Name = role
+		end
+		if plan == 1 then
+			office.Text = "WATER CONTRACT   /   +4 CAPS PER SHIPMENT"
+			front.Text = "BRAZOS POST\nWATER CONTRACT\n+4 CAPS PER\nWATER SHIPMENT"
+			place("Mail", "Waybills", -113, 91, -64, 0.96)
+			place("Crate", "Water shipment", -126, 91, 8, 1.04)
+			place("Crate", "Sealed cases", -121, 90, -7, 0.86)
+			place("Scrapper", "Shipping clerk", -116, 92, 108, 1)
+			place("Scrapper", "Freight porter", -123, 95, -148, 0.97)
+		else
+			office.Text = "OPEN CISTERN   /   BEDS AND WATER REQUIRED"
+			front.Text = "BRAZOS POST\nCISTERN OPEN\n+1 RESIDENT PER WIN\nWITH A BED AND WATER"
+			place("Cistern", "Public tank", -126, 91, -8, 0.92)
+			place("Hydrant", "Draw point", -121, 92, 8, 0.96)
+			place("Scrapper", "Attendant", -119, 89, -34, 1)
+			place("Scrapper", "Traveler", -118, 94, -124, 0.96)
+			place("Scrapper", "Arrival", -114, 93, -105, 1.02)
+		end
+		group.Parent = club
+	end
+	club:GetAttributeChangedSignal("SinkholePlan"):Connect(waterRights)
 	-- The valet sends bags straight to the steamer. The far sheave clamps to
 	-- the south hanger of the first hull frame, just outside the curved rail.
 	local function baggageLine(roof)
@@ -628,6 +675,7 @@ return function(root, g, site)
 					marquee.Text = "←   LAST FARE   /   CHECK THE VAN"
 				elseif stage == 3 then
 					link:Disconnect()
+					waterRights()
 					freight.Text = "FREIGHT OPEN"
 					freight.TextColor3 = aqua
 					strip.Color = aqua

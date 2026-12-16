@@ -81,6 +81,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] Dead Air majority vote assigns Phantom to caravan traffic (+1 safety up to 4) or advance warnings (all lanes visible 8 seconds earlier relative to deployment). [Relay tests](../tests/phantom-decision.luau) and [courier or lookout](../tests/phantom-path.luau).
   - [x] After fitting the Governor, route Perdido output to the workshop (one Scrap saved per paid shift) or No. 6 (one less hull damage per breach, two with the paid reactor, minimum damage one). [Decision](../tests/perdido-decision.luau), [handoff](../tests/governor.luau) and [refinery crews](../tests/ordo-path.luau).
   - [x] After Last Exit opens, vote for the freight lane (+20% automated caravan driving speed) or race circuit (+10% top speed on all four vehicles). [Shipment timing](../tests/loop-decision.luau), [fleet handling](../tests/driver-swap.luau) and [crew placement](../tests/comanche-path.luau).
+  - [x] Last Fare opens a vote on a water contract (+4 Caps per new water shipment after the Wattz buyout if active) or a public cistern (+1 resident per win with free beds and water). [All 128 district combinations](../tests/sinkhole-decision.luau), [voting](../tests/commerce-host.luau) and [water desk](../tests/sinkhole-path.luau).
+  - [ ] Visit the Sinkhole canopy in Studio. Check access to the van and freight lane for both crews and compare the ledger quote with a delivered water shipment.
   - [ ] Drive the interchange in Studio after each choice. Check sightlines at the start, pit lane and unloading stripe, then compare dashboard speeds and dispatch times.
   - [ ] Verify the Governor handoff in Studio with one player at the refinery and another at Strawn. Compare signs, crew placement, queue prices and hull loss on both paths.
   - [ ] Visit Phantom after both decisions in Studio. Confirm the courier and patrol clear the route and the first siege countdown remains visible for all players.
@@ -88,7 +90,7 @@ These are ownership assignments. During an active run, split independent files a
   - [ ] Visit Dock 03 after both outcomes in Studio. Check the scale, operator, order count and pickup access. Compare the two choices in a timed run.
   - [ ] Check clinic signs, cot placement, voting on mobile and post-siege staffing during an isolated Studio run.
 
-| District | Decision to prototype | Visible return visit |
+| District | Crew decision | Visible return visit |
 |---|---|---|
 | San Saba | Reserve dressings for camp or stock the ward | Updated clinic signs or a staffed ward and occupied cot |
 | Wattz | Repair the production line or take three priority orders | Operator and line controls or a shrinking queue at Dock 03 |
@@ -96,7 +98,7 @@ These are ownership assignments. During an active run, split independent files a
 | Phantom | Relay caravan calls or warn the camp | Freight courier or tower lookout with radio patrol |
 | Perdido | Feed the works or divert output to No. 6 | Scrap sorters and cheaper shifts or guarded fuel reserve and hull protection |
 | Interchange | Open a trade lane or keep the circuit running | Freight loaders and faster caravans or a race crew and faster player vehicles |
-| Sinkhole | Honor a water contract or open the cistern | Sale margin or new arrivals |
+| Sinkhole | Honor a water contract or open the cistern | Freight clerks and sealed cases or a public tank and travelers |
 
 - [ ] 27 Writing · Test first meeting, unfinished work, success, rival, alliance, loss and recovery lines. Remove directions to missing props. Vary repeat visits without hiding objectives.
 - [ ] 28 Integration · After the loop works, prototype character/class and founding group selection. Raiders, settlers, religious community, traders and soldiers need different starts. Leave the opening cutscene until the story and routes settle.
