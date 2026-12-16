@@ -95,6 +95,7 @@ local all = run(definitions .. registry .. "return stops")
 local selected = {
 	["Dry Jack"] = true,
 	["Saddle Junction"] = true,
+	["Saddle divide"] = true,
 	["Last shift bus"] = true,
 	["Starlite Drive-In"] = true,
 	["Last well"] = true,
@@ -106,7 +107,7 @@ for _, site in all do
 		table.insert(stops, site)
 	end
 end
-assert(#stops == 6, "missing route stops")
+assert(#stops == 7, "missing route stops")
 local nextJob
 local function defer(fn, i)
 	assert(not nextJob, "parallel assembly")
@@ -318,5 +319,5 @@ local function sweep(path)
 	assert(least < 100, "no roadside geometry tested")
 	return math.floor(least * 10) / 10
 end
-print("PASS scripted trip and return, four players, both driver seats, six stops, shared salvage")
+print("PASS scripted trip and return, four players, both driver seats, seven stops, shared salvage")
 print("Pickup margins in studs, Starlite / Wattz fork / Lease 17", sweep(trip), sweep(fork), sweep(oil))

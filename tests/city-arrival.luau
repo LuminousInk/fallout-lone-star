@@ -225,4 +225,4 @@ local function arrival(index, name, westX, westZ, eastX, eastZ)
 end
 
 arrival(7, "Sinkhole", -413, 67, 1200, 19)
-arrival(3, "Wattz", -458, 641, 604, 307)
+arrival(3, "Wattz", -458, 608, 604, 307)

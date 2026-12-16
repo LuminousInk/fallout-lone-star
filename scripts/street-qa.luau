@@ -68,10 +68,10 @@ local ok,result=pcall(function()
  -- The first frames cover the new streets. Each shot waits for the block
  -- containing its landmark as well as the district itself.
  visit(8,-159,-375,7,-249,-477,14,"Gate Street",-197,-386)
- visit(3,-557,608,7,-403,608,13,"Company bus",-458,641)
+ visit(3,-557,608,7,-403,608,13,"Company bus",-458,624)
  visit(3,248,545,7,371,542,13,"Freight market",358,497)
  visit(5,-658,127,7,-546,110,12,"Lease 17 shift change",-548,101)
- visit(7,1200,19,7,1052,0,43,"East flats",1153,19)
+ visit(7,1200,19,7,1052,0,43,"East flats",1153,25)
  visit(7,617,-279,192,430,0,64,"Shaft 92 storm",144,-435)
  visit(8,73,-18,6,96,-100,12)
  visit(2,-49,113,6,-95,21,12)

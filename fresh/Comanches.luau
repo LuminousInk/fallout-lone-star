@@ -506,7 +506,8 @@ return function(root, g, site)
 	support(V(87, (entry + exitHeight) * 0.5, 192))
 	-- Drivers from Strawn leave the highway at the old interstate fork.
 	-- The crew reused crosswalk hardware where the spur crosses the drag strip.
-	local fork = F(-187, ground(-187, -307), -307) * A(0, -math.pi + math.atan(1106 / 1440), 0)
+	-- Angle the frame between the diagonal approach and the straight return from the pits.
+	local fork = F(-187, ground(-187, -307), -307) * A(0, -math.pi + math.rad(17), 0)
 	for _, side in { -1, 1 } do
 		local leg = fork * F(12 * side, 0, 0)
 		local foot = ground(leg.X, leg.Z) - 1.2
@@ -517,6 +518,12 @@ return function(root, g, site)
 		make("Club colors", fork * F(0, 21, 1), 34, 10, 0.8, red, false, steel),
 		"ASPHALT COMANCHES\nSERVICE   /   RUN >>",
 		69,
+		ivory
+	)
+	legend(
+		make("Strawn turn", fork * F(0, 21, -1) * A(0, math.pi, 0), 34, 10, 0.8, oil, false, steel),
+		"<<  STRAWN\nEAST GATE",
+		91,
 		ivory
 	)
 	local function salvage(key, x, z, yaw, tint)

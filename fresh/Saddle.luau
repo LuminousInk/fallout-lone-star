@@ -3,29 +3,30 @@ local V, F = Vector3.new, CFrame.new
 local face = require(script.Parent.Signs).face
 local iron = Color3.fromRGB(98, 72, 52)
 local oxide = Enum.Material.CorrodedMetal
+local function steel(model, name, cf, size, color)
+	local part = Instance.new("Part")
+	part.Name, part.CFrame, part.Size = name, cf, size
+	part.Anchored, part.CanTouch = true, false
+	part.CanCollide, part.CanQuery, part.CastShadow = false, false, false
+	part.Color, part.Material = color, oxide
+	part.Parent = model
+	return part
+end
 local function sign(model, ground)
 	local frame = CFrame.lookAt(V(1094, 0, -3819), V(19, 0, -4519))
-	local function steel(name, cf, size, color)
-		local part = Instance.new("Part")
-		part.Name, part.CFrame, part.Size = name, cf, size
-		part.Anchored, part.CanTouch = true, false
-		part.CanCollide, part.CanQuery, part.CastShadow = false, false, false
-		part.Color, part.Material = color, oxide
-		part.Parent = model
-		return part
-	end
 	local cap = ground.required(1094, -3819).Y + 19
+	local sill = cap - 11.8
 	for _, x in { -9, 9 } do
 		local point = frame * V(x, 0, 0)
 		local base = ground.required(point.X, point.Z).Y - 1
-		steel("Standard", frame * F(x, (base + cap) / 2, 0), V(0.85, cap - base, 0.85), iron)
+		steel(model, "Standard", frame * F(x, (base + sill) / 2, 0), V(0.85, sill - base, 0.85), iron)
 	end
-	local cf = frame * F(0, cap - 6, -0.76)
-	local board = steel("Saddle turn", cf, V(29, 12, 0.85), Color3.fromRGB(36, 71, 65))
+	local cf = frame * F(0, cap - 6, 0)
+	local board = steel(model, "Saddle turn", cf, V(29, 12, 0.85), Color3.fromRGB(36, 71, 65))
 	board.Material = Enum.Material.Metal
 	face(board, Enum.NormalId.Front, "STARLITE  \u{2196}", "WATTZ  \u{2198}")
-	face(board, Enum.NormalId.Back, "PHANTOM  \u{2191}", "\u{2190}  WATTZ")
-	steel("Rust cap", cf * F(0, 6.04, 0), V(30, 0.4, 1.4), iron)
+	face(board, Enum.NormalId.Back, "PHANTOM  \u{2191}", "VIA DRY JACK")
+	steel(model, "Rust cap", cf * F(0, 6.04, 0), V(30, 0.4, 1.4), iron)
 	ground.put(model, "Stripped", 1084, -3825, 123, 0.88, "solid")
 	ground.put(model, "Snag", 1105, -3827, -32, 1.55, "scatter")
 	ground.put(model, "Talus", 1102, -3824, -8, 0.54, "scatter")
@@ -39,6 +40,27 @@ local function sign(model, ground)
 	ground.put(model, "Brush", 1084, -3816, 0, 1.3, "scatter")
 	ground.put(model, "Brush", 1069, -3820, 67, 1.8, "scatter")
 	ground.put(model, "Litter", 1091, -3811, 17, 0.8, "scatter")
+end
+
+-- At the divide the two returning roads share a view of the old west
+-- sign, but need different turns. Hang a blade between recovered poles,
+-- edge-on to arrivals from Dry Jack. Keep both faces clear of the uprights.
+local function divide(model, ground)
+	local cf = F(1258, 0, -3641) * CFrame.Angles(0, math.rad(-45), 0)
+	local top = math.huge
+	for _, side in { -1, 1 } do
+		local p = cf * V(20.5 * side, 0, 0)
+		local _, base, size = ground.put(model, "Pole", p.X, p.Z, -45, 1, "upright")
+		top = math.min(top, base.Y + size.Y)
+	end
+	local center = cf * F(0, top - 15, 0)
+	local plate = steel(model, "Return fork", center, V(30, 13, 0.82), Color3.fromRGB(37, 69, 64))
+	plate.Material = Enum.Material.Metal
+	for _, dy in { -6.52, 6.52 } do
+		steel(model, "Clamp", center * F(0, dy, 0), V(42.5, 0.65, 1.2), iron)
+	end
+	face(plate, Enum.NormalId.Front, "DRY JACK  ↗", "←  WATTZ")
+	face(plate, Enum.NormalId.Back, "↖  DRY JACK", "STARLITE  →")
 end
 
 local function lastShift(model, ground)
@@ -82,7 +104,7 @@ local function lastShift(model, ground)
 		end
 		return pins
 	end
-	local west, east = pole(1953, -3424, 73, 1), pole(2026, -3414, 80, 0.91)
+	local west, east = pole(1960, -3445, 73, 1), pole(2025, -3433, 80, 0.91)
 	for i, pin in west do
 		local line = Instance.new("Beam")
 		line.Name = "Last shift phone line"
@@ -213,7 +235,8 @@ local function scene(x, z, w, d, build, name)
 end
 return {
 	scene(1084, -3817, 32, 19, sign, "Saddle Junction"),
-	scene(1992, -3405, 48, 28, lastShift, "Last shift bus"),
+	scene(1258, -3641, 21, 21, divide, "Saddle divide"),
+	scene(1992, -3416, 48, 37, lastShift, "Last shift bus"),
 	scene(3264, 832, 61, 59, oilRow, "Lease 17 housing"),
 	scene(3136, 832, 61, 59, lastWell, "Last well"),
 }

@@ -266,16 +266,79 @@ local function trace(x, z)
 end
 trace(1140, 0)
 assert(reached["1520/0"] and reached["1196/-182"] and reached["1204/125"], "missing street link to bridge")
-local toll = model["East bank sign"]
-assert(toll.CFrame.LookVector.X < -0.99, "reversed east bank sign")
-local inbound
-for _, gui in toll:GetChildren() do
-	if gui:IsA("SurfaceGui") and gui.Face == rb.Enum.NormalId.Back then
-		inbound = gui.TextLabel.Text
+-- Trace to the painted face, not the center of the panel. A post can obscure
+-- a word even when the center and both ends of the board are in the clear.
+local blockers = table.clone(props)
+for _, p in model:GetDescendants() do
+	if p:IsA("BasePart") then
+		table.insert(blockers, { name = p.Name, cf = p.CFrame, size = p.Size })
 	end
 end
-assert(inbound and inbound:find("VALET"), "no direction from east street")
-print("PASS east flats, dry landing, service crossing, intake guard opening and valet directions")
+local function intersects(w, eye, ray)
+	local o = w.cf:PointToObjectSpace(eye)
+	local d = w.cf:VectorToObjectSpace(ray)
+	local near, far = 0, 1
+	for _, axis in { "X", "Y", "Z" } do
+		local r = w.size[axis] / 2
+		if math.abs(d[axis]) < 1e-5 then
+			if math.abs(o[axis]) > r then
+				return false
+			end
+		else
+			local a, b = (-r - o[axis]) / d[axis], (r - o[axis]) / d[axis]
+			near, far = math.max(near, math.min(a, b)), math.min(far, math.max(a, b))
+			if near > far then
+				return false
+			end
+		end
+	end
+	return true
+end
+local function readSign(name, x, z, face, cue)
+	local sign = model[name]
+	local floor = if x >= 1140 then sample(site.x + x, site.z + z).Y else deck
+	local eye = V(site.x + x, floor + 4.5, site.z + z)
+	local offset = eye - sign.CFrame.Position
+	local side = if face == rb.Enum.NormalId.Back then 1 else -1
+	assert(-side * sign.CFrame.LookVector:Dot(offset.Unit) > 0.5, name .. " faces away")
+	local paint
+	for _, gui in sign:GetChildren() do
+		if gui:IsA("SurfaceGui") and gui.Face == face then
+			paint = gui
+		end
+	end
+	assert(paint and paint.TextLabel.Text:find(cue, 1, true) and offset.Magnitude < paint.MaxDistance, name)
+	for _, u in { -0.4, -0.275, 0, 0.275, 0.4 } do
+		local goal = sign.CFrame:PointToWorldSpace(V(sign.Size.X * u, 0, side * sign.Size.Z / 2))
+		local ray = goal - eye
+		for step = 1, ray.Magnitude, 3 do
+			local p = eye + ray.Unit * step
+			assert(p.Y > sample(p.X, p.Z).Y, name .. " behind terrain")
+		end
+		for _, w in blockers do
+			if
+				w.cf == sign.CFrame
+				or math.abs(w.cf.X - (eye.X + goal.X) / 2) > (math.abs(ray.X) + w.size.Magnitude) / 2
+			then
+				continue
+			end
+			assert(not intersects(w, eye, ray), name .. " hidden at " .. x .. " by " .. w.name)
+		end
+	end
+end
+local front, back = rb.Enum.NormalId.Front, rb.Enum.NormalId.Back
+readSign("East bank sign", 1275, 4, back, "VALET")
+readSign("East bank sign", 1200, 19, back, "VALET")
+readSign("East bank sign", 1044, 0, back, "SALOON")
+readSign("East bank sign", 914, 0, front, "FLATS")
+for _, z in { -24, 24 } do
+	readSign("Water fork", 914, z, back, "NINETY TWO")
+end
+readSign("Saloon stairs", 440, 0, back, "←  BAR")
+readSign("Saloon stairs", 306, 0, front, "UPPER DECK")
+readSign("Boarding gate", 416, 0, back, "VALET")
+readSign("Boarding gate", 178, 0, back, "KEYS")
+print("PASS east street turn, service crossing, both registry paths, saloon stairs and valet sightlines")
 
 print("PASS both upper ramps, bar, hatch and water circuit")
 local exits = 0

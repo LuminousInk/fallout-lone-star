@@ -137,8 +137,8 @@ return function(b)
 	path(1275, 4, 1374, -12, 9)
 	path(1374, -12, 1462, 8, 9)
 	path(1462, 8, 1520, 0, 8)
-	-- The old water kiosk still marks the landing in the green haze.
-	put("HeaderTank", 1153, 19, 4, 1.39, "building")
+	-- Keep the tank beside the landing, clear of the view from the street turn.
+	put("HeaderTank", 1153, 25, 4, 1.39, "building")
 	put("Cistern", 1142, 18, 11, 1.04, "building")
 	put("Hydrant", 1162, 17, 33, 1.12, "solid")
 	put("Drum", 1166, 21, -12, 0.97, "solid")

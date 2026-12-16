@@ -394,7 +394,8 @@ return function(root, g, site)
 		guard(944, 1044, side * 6, 0, brass)
 		part("Crossing beam", at(998, -2.3, side * 5.2), 94, 2, 1, rust, metal, true)
 	end
-	local toll = part("East bank sign", at(944, 12, 0) * A(0, pi / 2, 0), 22, 4, 0.75, wine, steel, true)
+	-- Both painted faces must stand proud of the two 1.3-stud toll posts.
+	local toll = part("East bank sign", at(944, 12, 0) * A(0, pi / 2, 0), 22, 4, 1.6, wine, steel, true)
 	lettering(toll, Enum.NormalId.Back, "VALET   /   VIA SALOON", cream)
 	lettering(toll, Enum.NormalId.Front, "EAST BANK   /   FLATS", cream)
 	part("Service crossing", at(998, -0.81, 0), 93, 1.5, 13, ink, metal, true)
@@ -454,8 +455,10 @@ return function(root, g, site)
 	cargo("Scrapper", 428, 17, -14, 0, 0.92, "upright")
 	cargo("Drum", 454, 17, -14, 34, 0.95)
 	cargo("Crate", 459, 17, -14, 12, 0.83)
-	local route = part("Saloon stairs", at(360.9, 10, 32) * A(0, pi / 2, 0), 13, 3.1, 0.6, wine, steel)
+	-- Project the board inboard from the first column so both gangways see it.
+	local route = part("Saloon stairs", at(362, 10, 24.8) * A(0, pi / 2, 0), 13, 3.1, 0.6, wine, steel)
 	lettering(route, Enum.NormalId.Front, "BAR   /   UPPER DECK", cream)
+	lettering(route, Enum.NormalId.Back, "←  BAR   /   VALET  ↑", cream)
 	-- Shaft 91 still produces water. Follow the overhead header from the
 	-- intake standpipe to a pair of pressure vessels at the north wall.
 	local function header(a, b)

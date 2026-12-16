@@ -29,6 +29,7 @@ local expected = {
 	HeaderTank = 18929036939,
 	Horsehead = 15192621369,
 	Bus = 9215374244,
+	Pole = 6370681139,
 	Litter = 8561543679,
 	Couch = 16703737576,
 	FireDrum = 11090194940,
@@ -38,14 +39,18 @@ local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
 assert(#bank.Tenement:GetChildren() == 2, "separated pipework")
-local used = {}
+local used, props = {}, {}
 local root = rb.Instance.new("Folder")
 for _, site in scenes do
 	local g = { required = sample }
-	function g.put(parent, key, x, z, angle, scale)
+	function g.put(parent, key, x, z, angle, scale, mode)
 		local obj = bank[key]:Clone()
 		local cf = F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(angle), 0)
 		local span = obj:GetAttribute("Span") * scale
+		if site.name == "Last shift bus" or site.name == "Saddle divide" then
+			local sink = if mode == "upright" then 0 elseif key == "Bus" then 0.49 else 0.22
+			table.insert(props, { name = key, half = span * 0.5, cf = cf * F(0, span.Y / 2 - sink, 0) })
+		end
 		if expected[key] then
 			assert(tonumber(obj:GetAttribute("StoreId")) == expected[key], key)
 			used[key] = true
@@ -94,3 +99,145 @@ for _, origin in { V(125, 0, -4400), V(2798, 0, -3248) } do
 end
 assert(least > 0, "sign eclipsed by ridge " .. least)
 print("PASS saddle, housing and well, two sightlines, minimum ground gap", least)
+
+-- Trace the two return lanes over the streamed four-stud grid. The old
+-- reverse panel showed a turn to Wattz even when arriving FROM Wattz.
+local grids = {}
+local function gridHeight(p)
+	local x, z = p.X, p.Z
+	local ox, oz = math.floor(x / 128) * 128, math.floor(z / 128) * 128
+	local id = ox * 100000 + oz
+	if not grids[id] then
+		grids[id] = noise.SampleChunkGrid(ox, oz, 32, 4, cfg.seed, cfg.craters, cfg.roads, cfg.pads, cfg.biomes)
+	end
+	local grid = grids[id]
+	local u, v = (x - ox) / 4 + 0.5, (z - oz) / 4 + 0.5
+	local i, j = math.floor(u), math.floor(v)
+	local a, b = u - i, v - j
+	local k = i * grid.cols + j + 1
+	local h = grid.heights
+	return (h[k] * (1 - b) + h[k + 1] * b) * (1 - a) + (h[k + grid.cols] * (1 - b) + h[k + grid.cols + 1] * b) * a
+end
+local function visible(eye, target, except)
+	for i = 1, 149 do
+		local p = eye:Lerp(target, i / 150)
+		if p.Y <= gridHeight(p) then
+			return false, "ridge"
+		end
+	end
+	for _, obj in props do
+		if obj.name == except or (obj.cf.Position - target).Magnitude > 120 then
+			continue
+		end
+		local start = obj.cf:PointToObjectSpace(eye)
+		local delta = obj.cf:VectorToObjectSpace(target - eye)
+		local near, far = 0, 1
+		for _, axis in { "X", "Y", "Z" } do
+			local d, v, w = delta[axis], start[axis], obj.half[axis]
+			if math.abs(d) < 1e-6 then
+				if math.abs(v) > w then
+					far = -1
+				end
+			else
+				local a, b = (-w - v) / d, (w - v) / d
+				near, far = math.max(near, math.min(a, b)), math.min(far, math.max(a, b))
+			end
+		end
+		if near <= far then
+			return false, obj.name
+		end
+	end
+	return true
+end
+local function legends(panel, face)
+	for _, gui in panel:GetChildren() do
+		if gui.Face == face then
+			local text = {}
+			for _, item in gui:GetChildren() do
+				if item.Name == "Legend" then
+					table.insert(text, item.Text)
+				end
+			end
+			return table.concat(text, " ")
+		end
+	end
+	error("missing return face")
+end
+-- Include the full mesh bounds near the turn and the last shift poles.
+local clearance = math.huge
+for _, prop in props do
+	if prop.name == "Pole" then
+		for _, j in { -1, 1 } do
+			for _, k in { -1, 1 } do
+				local p = prop.cf * V(j * prop.half.X, 0, k * prop.half.Z)
+				for _, r in cfg.roads do
+					local a = V(r.ax, p.Y, r.az)
+					local d = V(r.bx, p.Y, r.bz) - a
+					local nearest = a + d * math.clamp((p - a):Dot(d) / d:Dot(d), 0, 1)
+					clearance = math.min(clearance, (p - nearest).Magnitude - r.halfWidth - r.shoulder)
+				end
+			end
+		end
+	end
+end
+assert(clearance > 10, "pole crowds the shoulder " .. clearance)
+print("PASS phone line and fork uprights, narrowest shoulder gap", clearance)
+local fork = root["Saddle divide"]["Return fork"]
+local function road(i)
+	local r = cfg.roads[i]
+	assert(r.ax == turn.X and r.az == turn.Z, "Saddle Junction moved")
+	return (V(r.bx, 0, r.bz) - turn).Unit
+end
+local function driver(origin, dir, offset)
+	local p = origin + dir:Cross(V(0, 1, 0)) * offset
+	return p + V(0, gridHeight(p) + 4, 0)
+end
+local towardFilm = road(35)
+for _, leg in { 31, 35 } do
+	local dir = road(leg)
+	local front = leg == 35
+	local normal = fork.CFrame.LookVector * (if front then 1 else -1)
+	local text = legends(fork, if front then rb.Enum.NormalId.Front else rb.Enum.NormalId.Back)
+	assert(text:find("DRY JACK") and text:find(if front then "←  WATTZ" else "STARLITE  →"), text)
+	for dist = 140, 420, 20 do
+		for _, offset in { -5, 5 } do
+			local eye = driver(turn + dir * dist, dir, offset)
+			local delta = eye - fork.CFrame.Position
+			assert(
+				delta.Magnitude < 460 and normal:Dot(delta.Unit) > 0.53 and dir:Dot(delta.Unit) > 0.79,
+				"return board angle"
+			)
+			for _, dx in { -10, 0, 10 } do
+				local ok, hit = visible(eye, fork.CFrame * V(dx, -4, 0))
+				assert(ok, tostring(hit) .. " covers the return fork at " .. dist)
+			end
+		end
+	end
+end
+assert(not legends(board, rb.Enum.NormalId.Back):find("WATTZ"), "conflicting instruction on old sign")
+local bus
+for _, obj in props do
+	if obj.name == "Bus" then
+		bus = obj
+	end
+end
+local center = turn + towardFilm * (bus.cf.Position - turn):Dot(towardFilm)
+local fewest = 3
+for _, direction in { -1, 1 } do
+	for d = 100, 450, 10 do
+		local eye = driver(center + towardFilm * direction * d, towardFilm, -5 * direction)
+		local seen = 0
+		local why
+		for _, z in { -13, 0, 13 } do
+			local ok, hit = visible(eye, bus.cf * V(0, 3, z), "Bus")
+			if ok then
+				seen += 1
+			else
+				why = hit
+			end
+		end
+		fewest = math.min(fewest, seen)
+		assert(seen >= 2, string.format("%s hides the bus from %d", tostring(why), direction * d))
+	end
+end
+print("PASS Saddle divide from Wattz and Starlite at 140–420 studs, last shift roof targets visible", fewest, "of 3")

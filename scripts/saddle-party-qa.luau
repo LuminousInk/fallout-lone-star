@@ -30,6 +30,13 @@ bridge.OnClientEvent:Connect(function(site)
   assert(not key.Enabled and root:GetAttribute("scrap")==4)
  elseif site=="Saddle Junction" then
   assert(zone:FindFirstChild("Saddle turn") and zone:FindFirstChild("Stripped"))
+  local divide=assert(root:WaitForChild("Saddle divide",45),"fork missing")
+  local plate=assert(divide:FindFirstChild("Return fork"),"no return signs")
+  local faces={}
+  for _,panel in plate:GetChildren() do
+   if panel:IsA("SurfaceGui") then faces[panel.Face]=true end
+  end
+  assert(faces[Enum.NormalId.Front] and faces[Enum.NormalId.Back],"missing approach face")
  else
   assert(zone:FindFirstChild("Bus") and zone:FindFirstChild("Couch") and zone:FindFirstChildWhichIsA("Fire",true))
  end

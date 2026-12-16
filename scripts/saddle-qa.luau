@@ -75,6 +75,7 @@ for _, name in
 	{
 		"FireDrum",
 		"Bus",
+		"Pole",
 		"Litter",
 		"Couch",
 		"Cargo",

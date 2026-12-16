@@ -497,3 +497,37 @@ assert(
 	"crate missing at Repairs"
 )
 print("PASS Back Order handoff, returning passenger, both reader faces, clerk replies, dispatch and single payment")
+
+-- After dispatch the waypoint clears. Follow the sorter lane back to the
+-- gatehouse turn, then look down company street from the market approach.
+local function returnView(x, z, goal, key, target)
+	local eye = sample(site.x + x, site.z + z) + V(0, 5, 0)
+	sight(eye, goal, key, target)
+	for i = 1, (goal - eye).Magnitude do
+		local point = eye + (goal - eye).Unit * i
+		assert(sample(point.X, point.Z).Y < point.Y, "terrain hides " .. key)
+	end
+end
+local bus
+for _, item in walls do
+	if item.name == "Bus" then
+		bus = item
+		break
+	end
+end
+assert(bus, "missing company bus")
+for _, stop in { { -176, 622 }, { -275, 616 }, { -394, 608 } } do
+	for _, endZ in { -0.4, 0, 0.4 } do
+		returnView(stop[1], stop[2], bus.cf * V(0, 0, bus.size.Z * endZ), "company bus", bus)
+	end
+end
+local exit = model["Gatehouse directions"]
+local text = exit.Reverse.TextLabel.Text
+assert(exit.Reverse.Face == rb.Enum.NormalId.Front and exit.CFrame.LookVector.Z < -0.99, "reversed gatehouse sign")
+assert(text:find("OUTLET ↑") and text:find("HIGHWAY >>"), "wrong gatehouse directions")
+for _, z in { 128, 182, 232 } do
+	for _, side in { -0.45, 0, 0.45 } do
+		returnView(53, z, exit.CFrame * V(exit.Size.X * side, 0, -exit.Size.Z / 2), "gatehouse directions")
+	end
+end
+print("PASS return from dispatch to highway turn and last shift bus from market crossing")

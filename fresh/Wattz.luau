@@ -334,6 +334,10 @@ return function(root, g, site)
 	link(-333, -363, -322, 25)
 	link(-322, 25, -322, 266)
 	link(-322, 266, 444, 266)
+	-- The sorter roof hides the outlet until the gatehouse turn. Use the
+	-- north face of the crossing belt for the return from the loading bays.
+	local exit = block("Gatehouse directions", F(53, datum, 258.75), 36, 6, 0.5, blue, false)
+	letter(exit, "OUTLET ↑      HIGHWAY >>", trim, Enum.NormalId.Front)
 	link(170, 266, 170, -370)
 	link(170, -202, 94, -202)
 	link(170, -86, 140, -86)

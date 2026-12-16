@@ -33,6 +33,10 @@ The two supplied patches are `server_streaming_scheduler_compound_orchestrator.m
 - [x] Fit pumpjack motor bases and wellheads to rough ground. Follow the painted trails at Perdido and route the southeast climb around the ledge. Keep terrain and building elevations independent of paths.
 - [x] Check the return from the west bridge at San Saba, the archive at Fort Phantom and the taxiway at Webb. Reorient or add directions at the hard-to-see turns.
 
+### Return directions
+
+- [x] W5 Review the Wattz fork, the last shift bus and both return lanes on Route 5. Separate the directions from Wattz and Starlite. Check reverse landmarks through Comanches, the company town and the East Bank. See [field notes](../fresh-notes.md#return-directions--december-15) and [headless results](wayfinding-verification.txt).
+
 ### Next in order
 
 - [ ] **Street views.** In an isolated local copy after the current play session, capture the six new views from `scripts/street-qa.luau`. Check street visibility from both entrances, the green plume and foliage motion. Update the gallery with real captures.
@@ -131,5 +135,6 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] W2 Inspect the Dry Jack to Starlite trip via the saddle and its two turnouts for existing traffic, roadside scenery and sightlines. Use a distinct environmental story where the drive feels empty. Keep road centers open.
 - [x] W3 Review the Split Crown approach on road 49 and landmark visibility from the I-20 turn. Check nearby reward spacing before adding more stops.
 - [x] W4 Trace the playable opening from first spawn through both mailboxes and the dispatch terminal. Check overlapping controls and signs, including a late join during a siege.
-- [ ] W5 Review long sightlines between stops. Survey where a returning driver loses the next landmark or turn, including the last shift bus and the Wattz fork. Prioritize confirmed gaps and existing landmarks before adding props.
+- [ ] W6 Continue the Route 5 survey south from the saddle to the junction at (1850, 626). Check the actual turn onto the Wattz freight road in both directions, and the long interval between landmarks. Reuse existing structures or kit pieces where a cue is missing. Leave the road elevation alone.
+- [ ] G4 Exercise the live Pump Watch callbacks with simulated players during a governor handoff. The refinery walk currently sets the override attribute directly. Check the actual shutdown, departure and return during delayed callbacks and the result of two players using the same terminal.
 - [ ] Complete the live co-op matrix, including host recovery after a lost boss fight and a fresh win, driving the Dry Jack to Starlite route, inspecting the oilfield climb and profiling slower hardware. Keep private beta release separate. Leave class choice and story intro for later.

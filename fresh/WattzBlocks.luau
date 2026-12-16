@@ -157,7 +157,8 @@ return function(b)
 		{ -665, 636, 181, 1.13 },
 		{ -630, 638, 175, 1.32 },
 		{ -596, 634, 181, 0.86 },
-		{ -376, 638, 178, 1.23 },
+		-- Set the corner back so the bus stays in view from the county crossing.
+		{ -376, 645, 178, 1.23 },
 		{ -343, 640, 175, 0.98 },
 	})
 	put("Shop", -699, 636, 180, 1.29, "building")
@@ -168,7 +169,7 @@ return function(b)
 	put("Shop", -498, 635, 3, 1.09, "building")
 	put("StreetSignal", -574, 649, 88, 1, "upright")
 	put("Lamp", -541, 620, -93, 0.85, "upright")
-	put("Bus", -458, 641, 96, 1, "solid")
+	put("Bus", -458, 624, 92, 1, "solid")
 	put("Stop", -423, 632, -5, 0.91, "solid")
 	put("Litter", -407, 638, 10, 0.8)
 	put("Mail", -406, 631, 6, 0.9, "solid")

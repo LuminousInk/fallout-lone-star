@@ -2,7 +2,17 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-recovery-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-wayfinding-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Return directions | December 15
+
+[All 80 headless checks passed](docs/wayfinding-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Saddle Junction.** The old board showed the same instructions to both returning drivers. From Wattz that meant a misleading turn back toward Wattz. The new sign between the approaches at (1258, −3641) uses a pair of City Props Pack telephone poles. From Wattz, take the left fork for Dry Jack and the right for Starlite. From Starlite, keep right for Dry Jack or turn left for Wattz. The original west board confirms the road to Phantom via Dry Jack.
+
+**Last shift bus.** The bounding boxes of its phone poles obscured all three sampled points on the roof from some angles. Both poles now stand nearer the highway. At least two roof targets cleared the terrain and prop bounds from both directions at 100–450 studs. The new sign cleared both approaches at 140–420 studs, and the poles left at least 11 studs beyond the shoulder. The scripted four-player drive loaded all seven stops. These checks use sampled terrain and model bounds. Real mesh visibility, dusk, fog and truck handling need Studio.
+
+**Districts.** The reverse of the Comanches club sign points to Strawn. Wattz’s belt carries exit directions from dispatch. The company bus and corner building moved to keep the bus visible from the market crossing. At Shaft 92, the tank now clears the view from the East Bank turn. A tenement screens the distant ridge until the alley. Check the directions on the back of the saloon stair sign when returning to the valet.
 
 ## Camp recovery and oilfield paths | December 15
 
@@ -25,13 +35,13 @@ The city pass places 226 exterior housing stacks and 148 other kit objects in 59
 | Destination | Homes | First places to inspect |
 | --- | ---: | --- |
 | Comanches | 60 | Enter from Strawn at (1278, 995). Look back across the shop boulevard and uphill terraces from the cloverleaf. |
-| Wattz | 60 | Follow the rail spur to the company town. Visit the bus at (5046, 289) and the freight market at (5862, 200). |
+| Wattz | 60 | Follow the rail spur to the company town. Visit the bus at (5046, 272) and the freight market at (5862, 200). |
 | Devil’s Sinkhole | 94 | Enter from the west at (720, 5580). The steamer crosses a 684-stud impact bowl centered at (1150, 5580). Both bridges have rescue ladders. Check the eastern street at (1920, 5599). |
 | Perdido | 12 | Find the shift bus and canteen south of the Lease 17 road near (3484, 965). |
 
 Shaft 92's green haze, luminous mist and drifting particles are visual effects. A player at Strawn keeps normal weather. WindShake moves nearby brush, and spr eases the color change. The original water channel continues east through the fault. Bridge footings now use submerged rock heights.
 
-The scripted county trip cleared both pickups and all six stops, with 8.1 studs of minimum clearance in the Dry Jack to Starlite sweep. The shared campaign exercised two host changes, a carrier rejoin, one eight-scrap governor reward and manual restore. **Save camp after the governor delivery to keep the scrap in your code.** The automatic checkpoint comes at wave clear. STR1 holds scrap, wave, fences and hull. Power and active jobs belong to the server session.
+The earlier Shaft City trip cleared both pickups and all six original stops, with 8.1 studs of minimum clearance in the Dry Jack to Starlite sweep. The shared campaign exercised two host changes, a carrier rejoin, one eight-scrap governor reward and manual restore. **Save camp after the governor delivery to keep the scrap in your code.** The automatic checkpoint comes at wave clear. STR1 holds scrap, wave, fences and hull. Power and active jobs belong to the server session.
 
 **Street approaches.** Follow Gate Street past the bus exchange to the Strawn fork. At Wattz, use the market path around the raised track buffer to the outlet. At Sinkhole, enter the alley from the east ridge at (2240, 5580), follow the street to the water tank and take the service crossing over the flooded shelf. Walk around the intake registry to reach the saloon and the valet. Vehicles stay on the west bank.
 

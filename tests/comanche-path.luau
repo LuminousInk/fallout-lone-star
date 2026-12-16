@@ -468,8 +468,15 @@ end
 read("<<  RACE RAMP", 75, -13)
 read("<<  RACE RAMP", -95, -13)
 read("04  CROWN  >>", -75, 248)
-read("<<  REJOIN", -312, 318)
+-- Both pit crews lead back to the same junction. Stay north past the
+-- race start and follow the reverse face of the club sign toward Strawn.
+for _, x in { -396, -338, -312, -268 } do
+	read("<<  REJOIN", x, 318)
+end
 read("I-20  >>", -230, 161)
+for _, z in { -13, -75, -150, -210 } do
+	read("<<  STRAWN", -243, z)
+end
 read("<<  RACE START", -243, 15)
 visible(model["Trial rules"], -243, -52)
 visible(model["Trial rules"], -243, 8)
