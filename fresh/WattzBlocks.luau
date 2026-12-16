@@ -248,7 +248,7 @@ return function(b)
 		{ 32, 506, 3, 0.91 },
 		{ 63, 508, -2, 1.11 },
 		{ 103, 509, 2, 1.13 },
-		{ 138, 509, -2, 1.14 },
+		-- Keep the west freight counter and the walk up from the truck bay open.
 		{ 240, 511, -4, 1.29 },
 		{ 281, 505, -13, 1.48 },
 		{ 433, 501, 3, 1.03 },

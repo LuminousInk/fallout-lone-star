@@ -72,6 +72,12 @@ local function buy(player, hub, ...)
 	assert(select("#", ...) == 0, "price came from prompt")
 	table.insert(calls, { player, hub })
 end
+local streets = luau.load(fs.readFile("fresh/CityBlocks.luau"), { environment = env })()(rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1])
+for i, name in { [3] = "Wattz", [7] = "Sinkhole", [8] = "Comanches" } do
+	local entries = require("../fresh/DistrictPlan")(require("../fresh/" .. name .. "Blocks"), slots[i], {})
+	streets.split(slots[i], entries)
+end
+g.streetReserved = streets.reserved
 local refresh = Freight.stalls({}, slots, g, prompt, buy)
 local offer = { label = "Medkit", price = 6 }
 refresh(1, offer, 2)
@@ -91,6 +97,7 @@ for hub = 1, 4 do
 	assert(#poses == hub, "duplicate bench")
 	local x, z, r = Freight.zone(slots, hub)
 	local bench = poses[hub]
+	assert(not streets.reserved(bench.x, bench.z, 9), "street streams over counter " .. hub)
 	local vendor = bench.VendorPost
 	assert(bench.tag == "FreightVendor" and bench.VendorHub == hub and bench.VendorStock == 2, "wrong buyer")
 	assert(vendor.Position.Y == 34 and (pos - vendor.Position):Dot(vendor.LookVector) > 3, "vendor behind counter")

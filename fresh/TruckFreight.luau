@@ -202,6 +202,9 @@ local function counter(root, slots, g, hub, remaining)
 			if hub == 1 and px > x and pz < z then
 				px += 20
 			end
+			if g.streetReserved and g.streetReserved(px, pz, 9) then
+				continue
+			end
 			local hit, normal, material = g.sample(px, pz)
 			if not hit or normal.Y < 0.97 or material.Name == "Water" then
 				continue

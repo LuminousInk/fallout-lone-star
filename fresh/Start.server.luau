@@ -326,6 +326,8 @@ stopAt(ranch, function()
 end)
 copper.register(stops, root, ground, salvage)
 streets.register(stops, root, ground)
+-- Freight can arrive before any of the nearby homes stream in.
+ground.streetReserved = streets.reserved
 local dispatchers = require(script.Parent.DistrictTalk)
 local pacts = require(script.Parent.Pacts)
 local replicated = game:GetService("ReplicatedStorage")
