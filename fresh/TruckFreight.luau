@@ -166,6 +166,11 @@ local function counter(root, slots, g, hub, remaining)
 		for _, along in { 25, -25, 38, -38 } do
 			local px = x + side * nx * (radius + 5) + along * nz
 			local pz = z + side * nz * (radius + 5) - along * nx
+			-- Trucks from Strawn sweep across the northwest corner before
+			-- aligning with the unload bay. Keep both fallback benches out.
+			if hub == 1 and px < x and pz < z then
+				continue
+			end
 			local hit, normal, material = g.sample(px, pz)
 			if not hit or normal.Y < 0.97 or material.Name == "Water" then
 				continue

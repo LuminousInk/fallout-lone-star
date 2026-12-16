@@ -100,6 +100,13 @@ for hub = 1, 4 do
 	local dx, dz = x - start.x, z - start.z
 	local length = math.sqrt(dx * dx + dz * dz)
 	local px, pz = poses[hub].x - x, poses[hub].z - z
+	if hub == 1 then
+		-- Actual loaded cab center at the interchange and its diagonal to the bay.
+		local approach = rb.Vector3.new(-35.26, 0, -32.30)
+		local benchPoint = rb.Vector3.new(px, 0, pz)
+		local closest = approach * math.clamp(benchPoint:Dot(approach) / approach:Dot(approach), 0, 1)
+		assert((benchPoint - closest).Magnitude > 16, "counter blocks loaded pickup at Last Exit")
+	end
 	assert(math.abs(px * dz - pz * dx) / length > r + 4, "in approach lane")
 	assert(math.abs(px * dx + pz * dz) / length > 24, "overlap with storm marker or unloading")
 	local base = texts[hub].Text
