@@ -17,14 +17,19 @@ local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
 local walls, clerks, stock = {}, {}, {}
+local salvage = {}
 local place = require("./helpers/job-ground")(bank, sample).put
 local function put(parent, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	-- Move the actual prompt and talk meshes with their collision boxes.
 	local prop
-	if key == "Mail" or key == "Crate" or key == "Scrapper" then
+	local inYard = x > site.x - 310 and x < site.x - 255 and z > site.z + 102 and z < site.z + 165
+	if key == "Mail" or key == "Crate" or key == "Scrapper" or inYard then
 		prop = place(parent, key, x, z, yaw, scale, mode)
 		stock[prop] = item
+		if inYard then
+			table.insert(salvage, item)
+		end
 	end
 	function item:PivotTo(cf)
 		if prop then
@@ -183,6 +188,26 @@ end
 
 local dock = spur.points[#spur.points]
 assert(dock[1] >= site.x + 185 and dock[2] == site.z + 472, "spur no longer aligned with outlet")
+-- Check the tilted kit footprints against the hillside at both ends.
+local packed, donor = 0, false
+for _, item in salvage do
+	if item.name == "Cargo" then
+		packed += 1
+	elseif item.name == "Stripped" then
+		donor = true
+	end
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			local foot = item.cf * (V(x, -1, z) * item.size / 2)
+			local gap = foot.Y - sample(foot.X, foot.Z).Y
+			assert(gap < 0.15 and gap > -0.65, item.name .. " off grade by " .. gap)
+		end
+	end
+end
+assert(donor and packed >= 2, "missing donor or packed salvage")
+path("Reclamation truck turn", { { -309, 90 }, { -250, 90 }, { -242, 177 } }, 6, true)
+path("West sorter approach", { { -320, 177 }, { -242, 177 } }, 6, true)
+path("Donor to packed parts", { { -278, 90 }, { -278, 177 } }, 4)
 path("East housing to freight market", { { 604, 307 }, { 606, 519 }, { 361, 552 }, { 186, 540 } }, 3, true)
 path(
 	"Company housing via the bus stop",

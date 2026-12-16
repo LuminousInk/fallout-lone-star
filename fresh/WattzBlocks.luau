@@ -34,6 +34,14 @@ return function(b)
 	path(-405, -141, -405, 97, 15)
 	path(-250, 94, -240, 199, 13)
 	put("Van", -386, 106, 78, 0.97, "solid")
+	-- Strip donors below the belt. Packed parts wait across the work
+	-- aisle on the uphill side, within reach of the sorter trucks.
+	put("Stripped", -294, 131, -14, 1, "solid")
+	put("Tire", -286, 126, 42, 0.76)
+	put("OilBarrel", -289, 142, -6, 0.81, "solid")
+	put("Litter", -286, 135, 23, 0.72)
+	put("Cargo", -266, 132, -5, 1.16, "solid")
+	put("Cargo", -267, 142, 79, 0.92, "solid")
 	put("Snag", -474, -93, 8, 1.46)
 	put("Shale", 239, -20, 21, 0.32)
 	-- Twin truck circles in front of the main shutter. Dirt follows the grade.

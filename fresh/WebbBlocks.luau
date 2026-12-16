@@ -64,6 +64,12 @@ return function(b)
 	b.hall("custom", 177, 80, 44, 34, 18, 0)
 	b.path(136, 188, 136, -18, 20)
 	b.path(143, 80, 177, 80, 9)
+
+	-- Last water stop for the foam rigs. The relief case matches the
+	-- Highway 180 shelter, on the pullout side of the Bell Ranch bend.
+	b.prop("HeaderTank", 170, 381, 31, 1, "building")
+	b.prop("Cargo", 166, 372, 14, 0.85, "solid")
+
 	-- Wind-trapped brush and wrecks cluster beside broken service routes.
 	for _, p in
 		{

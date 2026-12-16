@@ -64,6 +64,13 @@ return function(b)
 	b.path(242, -286, 201, -49, 16)
 	b.wall(173, -416, 421, -417, 7)
 
+	-- Continue the van's fence around a salvage stall on the flat shelf
+	-- east of the garage. Leave the loading side open to the motel road.
+	b.prop("Fence", 151.5, -128.2, -5, 1.36, "solid")
+	b.prop("Cargo", 149, -123, 86, 1, "solid")
+	b.prop("Husk", 156, -112, 14, 1.1, "solid")
+	b.prop("Tire", 149, -115, 32, 0.74, "scatter")
+
 	-- An observation shack marks the rocky edge beyond the market.
 	b.hall("diner", 144, 272, 80, 48, 17, -12)
 	b.hall("warehouse", 80, 384, 96, 64, 23, 172)

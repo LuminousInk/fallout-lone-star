@@ -16,21 +16,7 @@ local noise = read(service.world.WastelandNoise)
 local site = read(folder.MawMill)
 local bank = place:GetService("ServerStorage").Salvage
 assert(slots[9].key == "rustmaw" and #cfg.pads == 0, "legacy slot or terrain pads")
-local tiles = {}
-local function sample(x, z)
-	local a, b = math.floor(x / 128) * 128, math.floor(z / 128) * 128
-	local k = a * 32768 + b
-	if not tiles[k] then
-		tiles[k] = noise.SampleChunkGrid(a, b, 32, 4, cfg.seed, cfg.craters, cfg.roads, {}, cfg.biomes)
-	end
-	local grid = tiles[k]
-	local u, v = (x - a) / 4 + 0.5, (z - b) / 4 + 0.5
-	local i, j = math.floor(u), math.floor(v)
-	local r, s = u - i, v - j
-	local w, t = grid.cols, grid.heights
-	local cell = i * w + j + 1
-	return V(x, (t[cell] * (1 - s) + t[cell + 1] * s) * (1 - r) + (t[cell + w] * (1 - s) + t[cell + w + 1] * s) * r, z)
-end
+local sample = require("./helpers/terrain-grid")(noise, cfg)
 local function height(pos)
 	return sample(pos.X, pos.Z).Y
 end
@@ -128,6 +114,7 @@ end
 print("PASS Rust-Maw wheel and chimney above the skyline from the entry bench, trestle feet and shared chain salvage")
 
 -- Exercise the shipped crest and crossing with the same terrain grid.
+env.game = place
 env.script = { Parent = { Signs = read(folder.Signs) } }
 env.require = function(value)
 	return value
@@ -270,5 +257,51 @@ print(
 		"PASS Chainwalk deck and both approaches, %.1f studs under cage, %.1f pickup margin, both weigh-station directions",
 		bottom,
 		clearance
+	)
+)
+
+-- Walk from the north toe past the winch, then across the transfer ramp.
+local deck, ramp, cue = crossing["Loading floor"], crossing.Ramp, crossing["Winch return"]
+local lipY = deck.CFrame.Y + deck.Size.Y / 2
+local function walk(pos)
+	for _, obj in obstacles do
+		local q = obj.CFrame:PointToObjectSpace(pos + V(0, 3, 0)):Abs() - obj.Size * 0.5
+		assert(q.X > 1.55 or q.Z > 1.55 or q.Y > 2.85, "crew path blocked by " .. obj.Name)
+	end
+end
+local pathToWinch =
+	{ sample(-5440, -5637), sample(-5446, -5643), sample(-5469, -5643), sample(-5473, -5630), sample(-5474, -5625) }
+for i = 2, #pathToWinch do
+	local a, b = pathToWinch[i - 1], pathToWinch[i]
+	for j = 0, 20 do
+		local p = a:Lerp(b, j / 20)
+		walk(sample(p.X, p.Z))
+	end
+end
+assert((pathToWinch[4] - winch.WorldPivot.Position).Magnitude < 11, "crew cannot reach winch")
+local endA = ramp.CFrame * V(0, ramp.Size.Y / 2, ramp.Size.Z / 2)
+local endB = ramp.CFrame * V(0, ramp.Size.Y / 2, -ramp.Size.Z / 2)
+assert(
+	math.abs(endA.Y - height(endA)) < 0.5 and math.abs(endB.Y - lipY) < 0.22 and ramp.CFrame.UpVector.Y > 0.96,
+	"landing step"
+)
+for j = 0, 28 do
+	walk(endA:Lerp(endB, j / 28))
+	walk(endB + V(0, 0, j * 0.8))
+end
+local view = V(-5474, lipY + 5, -5595)
+assert(
+	cue.Route.Face == rb.Enum.NormalId.Back and (view - cue.CFrame.Position):Dot(cue.CFrame.LookVector) < 0,
+	"return cue reversed"
+)
+local drop = lipY - height(deck.CFrame.Position)
+assert(
+	drop > 25 and crossing["Hook block"].CFrame.Y > height(crossing["Hook block"].CFrame.Position) + 10,
+	"cliff freight buried"
+)
+print(
+	string.format(
+		"PASS Chainwalk loading camp %.1f studs above pit shelf, walk from bridge to winch and freight deck, return cue",
+		drop
 	)
 )

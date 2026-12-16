@@ -46,6 +46,7 @@ local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineW
 -- separately so an arrival never queues an entire mine at once.
 table.insert(pullouts, require(script.Parent.MawGate))
 table.insert(pullouts, require(script.Parent.MawMill))
+table.insert(pullouts, require(script.Parent.LimeWorks))
 for _, scene in require(script.Parent.MawCrossing) do
 	table.insert(pullouts, scene)
 end

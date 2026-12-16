@@ -5,8 +5,8 @@ local rgb, mat = Color3.fromRGB, Enum.Material
 local face = require(script.Parent.Signs).face
 local tar, red, rust = rgb(48, 44, 38), rgb(143, 54, 31), rgb(121, 81, 54)
 local yellow, teal = rgb(200, 138, 49), rgb(44, 88, 85)
-local function part(root, name, cf, size, color, solid, material)
-	local p = Instance.new("Part")
+local function part(root, name, cf, size, color, solid, material, sheet)
+	local p = if sheet then sheet:Clone() else Instance.new("Part")
 	p.Name, p.CFrame, p.Size = name, cf, size
 	p.Anchored, p.CanTouch = true, false
 	p.CanCollide, p.CanQuery = solid == true, solid == true
@@ -95,6 +95,65 @@ local function cage(root, mid)
 	end
 end
 
+-- The cable crew dropped a cut-open freight box on a stayed platform.
+-- The two uprights bite into the cliff. No posts rise from the haul lane.
+local function loadingCamp(root, g)
+	local sheet = game:GetService("ServerStorage").Salvage.Tin.ScrapSheet
+	local toe = g.required(-5474, -5625)
+	local y = toe.Y + 0.8
+	local function at(x, h, z)
+		return V(-5474 + x, y + h, -5616 + z)
+	end
+	local function panel(name, x, h, z, size, color, solid, material, tin)
+		return part(root, name, F(at(x, h, z)), size, color, solid, material, if tin then sheet else nil)
+	end
+	bar(root, "Ramp", toe - V(0, 0.55, 0), at(0, -0.44, 0), 8, 0.9, rust, true, mat.DiamondPlate)
+	panel("Loading floor", 0, -0.5, 13, V(30, 1, 26), rust, true, mat.DiamondPlate)
+	for _, sign in { -1, 1 } do
+		local x = sign * 14
+		local top = at(x, 23, 1)
+		post(root, g, top, top.Y, 1.55)
+		bar(root, "Stringer", at(x, -1.4, -3), at(x, -1.4, 26), 1.7, 2, tar, true)
+		bar(root, "Suspender", top, at(x, -1, 25), 0.38, 0.38, tar)
+		bar(root, "Knee", at(x, -9, 1), at(x, -1, 14), 1.15, 1.15, red)
+		bar(root, "Guardrail", at(x, 3, 1), at(x, 3, 25), 0.65, 1, yellow, true)
+		panel("Corner", x, 1.75, 25, V(0.8, 3.5, 0.8), red, true)
+		panel("Landing gate", sign * 9, 3, 0, V(10, 1, 0.65), yellow, true)
+	end
+	panel("Lip rail", 0, 3, 25, V(28, 1, 0.65), yellow, true)
+	panel("Crane rail", 0, 22, 1, V(30, 1.6, 1.4), red)
+	-- The missing road-side wall exposes the packing shelves and the way home.
+	panel("Freight wall", -12, 5.5, 13, V(0.52, 11, 20), teal, true, nil, true)
+	for _, z in { 3.25, 22.75 } do
+		local cf = F(at(-8, 5.5, z)) * A(0, math.pi / 2, 0)
+		part(root, "Container end", cf, V(0.5, 11, 8), red, true, nil, sheet)
+		panel("Corner casting", -4, 5.5, z, V(0.72, 11, 0.7), rust, true)
+	end
+	panel("Canopy", -8, 11.35, 13, V(9, 0.72, 21), teal, true)
+	panel("Work bench", -10, 3.5, 14, V(3.9, 0.5, 10), rust, true, mat.WoodPlanks)
+	for _, z in { 10, 18 } do
+		panel("Bench bracket", -10, 1.7, z, V(3, 3.4, 0.55), tar, true)
+	end
+	local function freight(key, x, h, z, angle, scale)
+		local p = at(x, h, z)
+		local cargo = g.put(root, key, p.X, p.Z, angle, scale, "solid")
+		cargo:PivotTo(F(p) * A(0, math.rad(angle), 0))
+	end
+	freight("Crate", -9.9, 3.75, 16, -4, 0.76)
+	freight("Drum", -9, 0, 6, 18, 0.88)
+	-- The crane stands idle over the eastern lip.
+	panel("Boom", 10, 15, 13, V(1.6, 1.7, 31), yellow)
+	bar(root, "Tie", at(10, 22, 1), at(10, 15, 28), 0.53, 0.53, tar)
+	panel("Jack", 10, 7.5, 9, V(1.45, 15, 1.45), red, true)
+	bar(root, "Strut", at(10, 7, 9), at(10, 15, 20), 1, 1, rust)
+	panel("Return wheel", 10, 15, 28, V(2.1, 4, 4), tar).Shape = Enum.PartType.Cylinder
+	panel("Drop line", 10, 4, 29.6, V(0.26, 22, 0.26), tar)
+	panel("Hook block", 10, -8, 29.6, V(2.8, 3, 2.3), yellow)
+	local cue = panel("Winch return", 3.5, 10, 1, V(11, 5.3, 0.45), teal)
+	panel("Hanger", 3.5, 17, 1, V(0.62, 10, 0.5), rust)
+	face(cue, Enum.NormalId.Back, "WINCH   →", "BRIDGE TO GATE")
+end
+
 function site.build(parent, g, salvage)
 	local root = Instance.new("Model")
 	root.Name = site.name
@@ -175,6 +234,7 @@ function site.build(parent, g, salvage)
 	put("Bin", -42, -5633, -9, 0.85, "building")
 	put("Drum", -26, -5624, 18, 0.94)
 	local box = put("Cargo", -23, -5631, -27, 0.84)
+	loadingCamp(root, g)
 	salvage(box, "Chainwalk", "Strip the winch / 4 scrap")
 	root.Parent = parent
 	return root

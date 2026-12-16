@@ -395,6 +395,14 @@ local function truck(x, z, angle)
 		end
 	end
 end
+-- Turn off the motel road to load salvage alongside the service van.
+for i = 0, 24 do
+	local a = i * math.pi / 48
+	truck(177 + 38 * math.cos(a), -133 + 38 * math.sin(a), -a)
+end
+for x = 177, 159, -1 do
+	truck(x, -95, -math.pi / 2)
+end
 local slope = (road.bx - road.ax) / (road.bz - road.az)
 local north = (freight.bx - freight.ax) / (freight.bz - freight.az)
 -- Sweep the same pickup in each direction, out to the edge of the asphalt.

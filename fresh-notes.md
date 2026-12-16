@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-chainwalk-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-limeworks-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Red Dog Lime and the cable camp | December 15
+
+[23 headless results](docs/limeworks-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Webb to Shaft 92.** Leave the new relief tank at Webb and head past Bell Ranch. At 3,100 studs into the 5,309-stud road, look south for the two Red Dog kilns and the diagonal belt climbing into the taller one. Walk in from the shoulder to the crate beside the shed. The roller salvage uses the common four-scrap reward and 90-second crew cooldown. The terrain leaves the upper roof visible from both approaches out to 500 studs. The nearest solid geometry in the works is 49.8 studs from the road centerline.
+
+**Rust-Maw.** Cross Chainwalk and turn west past the winch. The short ramp leads into a cut-open freight box and packing bench beside the crane. The loading deck hangs 37.4 studs above the shelf at its center. The first walking check caught the edge of the ramp. Lowering the deck by 0.75 studs cleared the step without cutting into the cliff. Look back toward the hanging sign for the winch, then take the bridge south for the weigh gate. The block and cage are stationary.
+
+**Other districts.** A fenced strip stall sits behind the Comanches service van. At Wattz, the car shell and loose parts face two packed cases across the sorter aisle. The pickup turns and Bell Ranch tank approaches passed offline. Both builds retain the nine ordered regions and read one another's STR1 saves.
+
+**For the isolated playtest.** Sight along the Webb road from (-1508, 4663) toward the works at (-1357, 4823), then reverse from (-1138, 4816). On the north rim try walking past the winch to (-5474, -5625) and onto the loading deck. Check actual visibility through dust, the salvage prompt for two players and the return across the cable span. No Studio captures or physics run in this pass.
 
 ## Chainwalk and the west road | December 15
 

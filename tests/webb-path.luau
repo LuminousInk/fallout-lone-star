@@ -17,11 +17,17 @@ local function ground(x, z)
 		V(0, 1, 0),
 		rb.Enum.Material.Ground
 end
--- Use Ground.put for the job crates so the prompt follows the kit mesh,
--- including its local offset, the wreck's scale and the slope at each stop.
+-- Use Ground.put for the job crates and the water stop, including the
+-- original mesh offsets, scaled geometry, foundations and local slope.
 local place = require("./helpers/job-ground")(bank, ground).put
 local walls, dressing = {}, {}
+local waterStop = {}
 local function put(parent, key, x, z, yaw, scale, mode)
+	if z > site.z + 300 and (key == "HeaderTank" or key == "Cargo") then
+		local item, cf, size = place(parent, key, x, z, yaw, scale, mode)
+		waterStop[key] = { cf = cf, size = size, item = item }
+		return item
+	end
 	if key == "Crate" then
 		return place(parent, key, x, z, yaw, scale, mode)
 	end
@@ -149,23 +155,41 @@ fs.writeFile(
 assert(support == 3 and tip == 3 and margin > 6, "wreck geometry")
 assert(next(blocked) == nil, "Ground Crew blocked")
 
--- The Bell Ranch road crosses the airfield diagonally south of the tower.
-local along = V(197, 0, 370).Unit
-local across = V(-along.Z, 0, along.X)
-local gap = math.huge
-for _, w in walls do
-	local localAt = w.cf.Position - V(site.x, 0, site.z)
-	local station = localAt:Dot(along)
-	if station > 0 and station < 400 then
-		local edge = math.abs(localAt:Dot(across)) - extent(w.cf, w.size, across)
-		if edge < 15 then
-			print("Road overlap", w.name, edge)
+-- Include both shoulders through the turn, even for parts whose centers
+-- lie beyond the end of a segment. The pickup needs 13 studs on each side.
+local gap, links = math.huge, 0
+for _, r in cfg.roads do
+	if (r.ax == site.x and r.az == site.z and r.bz > site.z) or (r.ax == site.x + 197 and r.az == site.z + 370) then
+		links += 1
+		local span = V(r.bx - r.ax, 0, r.bz - r.az)
+		local along = span.Unit
+		local across = V(-along.Z, 0, along.X)
+		for _, w in walls do
+			local offset = w.cf.Position - V(r.ax, 0, r.az)
+			local station, reach = offset:Dot(along), extent(w.cf, w.size, along)
+			if station + reach >= 0 and station - reach <= span.Magnitude then
+				local edge = math.abs(offset:Dot(across)) - extent(w.cf, w.size, across)
+				assert(edge >= 15, w.name .. " blocks Bell Ranch shoulder")
+				gap = math.min(gap, edge)
+			end
 		end
-		gap = math.min(gap, edge)
 	end
 end
+assert(links == 2, "missing Webb exit or continuation")
 print("Closest solid to road centerline", gap)
-assert(gap >= 15, "blocked Bell Ranch access")
+local footing = model.Footing
+assert(
+	(footing.CFrame * V(0, footing.Size.Y / 2, 0) - waterStop.HeaderTank.cf.Position).Magnitude < 0.01,
+	"tank detached"
+)
+for _, base in { { cf = footing.CFrame * F(0, -footing.Size.Y / 2, 0), size = footing.Size }, waterStop.Cargo } do
+	for _, i in { -1, 1 } do
+		for _, j in { -1, 1 } do
+			local p = base.cf * V(i * base.size.X / 2, 0, j * base.size.Z / 2)
+			assert(p.Y <= ground(p.X, p.Z).Y, "water stop corner floats")
+		end
+	end
+end
 
 local floors = { ["Rescue pad"] = true, ["Rescue ramp"] = true, ["Aid pad"] = true, ["Triage threshold"] = true }
 local function clearance(x, z, y, height)
@@ -460,7 +484,7 @@ end
 local function ray(source, target, skip)
 	local delta = target - source
 	for _, w in sightBlocks do
-		if w.part == skip then
+		if w.part == skip or (w.part and w.part.Parent == skip) then
 			continue
 		end
 		local o = w.cf:PointToObjectSpace(source)
@@ -491,6 +515,13 @@ local function ray(source, target, skip)
 	end
 	return true, "clear"
 end
+-- The raised reservoir should break the skyline from either approach.
+local tank = waterStop.HeaderTank
+for _, approach in { eye(141, 265), eye(280, 456) } do
+	local visible, why = ray(approach, tank.cf * V(0, tank.size.Y * 0.85, 0), tank.item)
+	assert(visible, "Webb water stop hidden by " .. why)
+end
+print("PASS grounded Webb water stop and both Bell Ranch approach sightlines")
 local function checkRead(x, z, panel, side, deck)
 	local src = if deck then V(site.x + x, deck + 5, site.z + z) else eye(x, z)
 	local pose = panel.CFrame
