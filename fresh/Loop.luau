@@ -4,6 +4,7 @@ local salvageClaim = require(script.Parent.SalvageClaim)
 local pulse = require(script.Parent.Pulse)
 local Round = require(script.Parent.Round)
 local approach = require(script.Parent.Approach)
+local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
 local V = Vector3.new
 return function(root, g, slots)
@@ -89,17 +90,29 @@ return function(root, g, slots)
 	local console = g.put(root, "Pump", -13, 71, 0, 2.5, "upright")
 	local enemies = {}
 	local running = false
+	local queue, clock = {}, 0
 	local function status()
+		root:SetAttribute("Incoming", #queue)
 		for _, lane in approach.lanes do
-			local n, eta = 0, math.huge
-			for _, p in enemies do
-				if p.lane == lane then
-					n += 1
-					eta = math.min(eta, (p.distance - approach.breach) / p.speed)
-				end
-			end
+			local n, eta, active = horde.forecast(lane, approach.breach, enemies, queue, clock)
 			root:SetAttribute(lane.name, n)
-			root:SetAttribute(lane.name .. "ETA", if n == 0 then 0 else math.max(1, math.ceil(eta)))
+			root:SetAttribute(lane.name .. "ETA", eta)
+			root:SetAttribute(lane.name .. "Active", active)
+		end
+	end
+	local function deploy()
+		while queue[1] and queue[1].at <= clock do
+			local p = table.remove(queue, 1)
+			local lane = p.lane
+			local x, z = approach.point(lane, p.distance, p.offset)
+			local bot, basis = g.put(nil, "Mutant", x, z, math.deg(math.atan2(-lane.x, -lane.z)), p.scale, "upright")
+			p.rest = rig(bot, basis, p.index * 2.37, p.scale, p.role)
+			bot:SetAttribute("Approach", lane.name)
+			bot:SetAttribute("Role", p.role)
+			bot:SetAttribute("Clan", p.clan)
+			bot:SetAttribute("Vitality", p.hp)
+			enemies[bot] = p
+			bot.Parent = root
 		end
 	end
 	status()
@@ -120,14 +133,25 @@ return function(root, g, slots)
 			update()
 		end
 	)
+	local function callClan(hp)
+		local clan = horde.call(queue, hp, clock)
+		if clan then
+			root:SetAttribute("Horn", clan)
+			status()
+		end
+	end
 	local function defeated(bot)
 		if not enemies[bot] then
 			return
 		end
+		local role = enemies[bot].role
+		if role == "Bullhorn" then
+			callClan(0)
+		end
 		enemies[bot] = nil
 		bot:Destroy()
 		status()
-		if Round.resolve(state, false) then
+		if Round.resolve(state, false, role) then
 			saveWave()
 		end
 		update()
@@ -143,40 +167,29 @@ return function(root, g, slots)
 		end
 		local damage = 0
 		root:SetAttribute("WaveDamage", 0)
+		root:SetAttribute("Horn", "")
 		running = true
 		defense.Enabled = false
-		local count = state.remaining
-		for i = 1, count do
-			local lane = approach.lanes[(i - 1) % 3 + 1]
-			local rank = math.floor((i - 1) / 3)
-			local offset = ({ 0, -6, 6, 3 })[rank + 1]
-			local distance = lane.range + rank * 5
-			local x, z = approach.point(lane, distance, offset)
-			local bot, basis = g.put(nil, "Mutant", x, z, math.deg(math.atan2(-lane.x, -lane.z)), 1.23, "upright")
-			local rest = rig(bot, basis, i * 2.37)
-			bot:SetAttribute("Approach", lane.name)
-			bot.Parent = root
-			enemies[bot] = {
-				hp = 2,
-				ready = 0,
-				swipe = 0,
-				stun = 0,
-				lane = lane,
-				offset = offset,
-				distance = distance,
-				rest = rest,
-				speed = (6.6 + math.min(3, state.wave * 0.25)) * (1 - rank * 0.052),
-			}
-		end
+		clock = 0
+		queue = horde.plan(approach, state.wave, party, state.remaining)
+		deploy()
 		status()
 		update()
 		local elapsed = 0
 		while state.remaining > 0 do
 			local dt = math.min(0.3, task.wait(0.05))
+			if state.remaining == 0 then
+				break
+			end
+			clock += dt
+			deploy()
 			local players, now = Players:GetPlayers(), os.clock()
 			for bot, p in enemies do
 				if state.remaining == 0 then
 					break
+				end
+				if p.role == "Bullhorn" then
+					callClan(p.hp)
 				end
 				if now < p.stun then
 					continue
@@ -187,10 +200,10 @@ return function(root, g, slots)
 				if p.distance < approach.breach then
 					enemies[bot] = nil
 					bot:Destroy()
-					damage += math.min(state.hull, 18 - 3 * state.barricades)
+					damage += Round.damage(state, p.role)
 					root:SetAttribute("WaveDamage", damage)
 					status()
-					if Round.resolve(state, true) then
+					if Round.resolve(state, true, p.role) then
 						saveWave()
 					end
 					update()
@@ -210,6 +223,7 @@ return function(root, g, slots)
 			bot:Destroy()
 		end
 		table.clear(enemies)
+		table.clear(queue)
 		status()
 		running = false
 		defense.Enabled = true

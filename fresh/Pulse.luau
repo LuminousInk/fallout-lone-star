@@ -99,6 +99,7 @@ function Pulse.equip(player, enemies, resolve)
 			if state.hp == 0 then
 				resolve(target)
 			else
+				target:SetAttribute("Vitality", state.hp)
 				state.stun = now + 0.45
 			end
 		end)

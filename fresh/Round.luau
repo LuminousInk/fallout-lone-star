@@ -29,15 +29,21 @@ function Round.begin(s: State, n: number)
 	s.remaining = math.min(12, 2 + n + math.floor(s.wave / 2))
 	return true
 end
-function Round.resolve(s: State, breach: boolean)
+-- Keep the same compact camp save. Role bonuses apply only while resolving a wave.
+local pressure: { [string]: number } = { Wrecker = 7, Colossus = 10, Bullhorn = 18 }
+local salvage: { [string]: number } = { Brute = 2, Wrecker = 2, Colossus = 4, Bullhorn = 8 }
+function Round.damage(s: State, role: string?)
+	return math.min(s.hull, 18 + (pressure[role or ""] or 0) - 3 * s.barricades)
+end
+function Round.resolve(s: State, breach: boolean, role: string?)
 	if s.remaining <= 0 then
 		return false
 	end
 	s.remaining -= 1
 	if breach then
-		s.hull = math.max(0, s.hull - 18 + 3 * s.barricades)
+		s.hull -= Round.damage(s, role)
 	else
-		s.scrap = math.min(999999, s.scrap + 1)
+		s.scrap = math.min(999999, s.scrap + (salvage[role or ""] or 1))
 	end
 	if s.hull == 0 then
 		s.remaining = 0

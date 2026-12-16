@@ -14,6 +14,7 @@ local function signal()
 	}
 end
 local prompts = {}
+local remote
 local function create(kind)
 	local obj = {
 		Triggered = signal(),
@@ -25,6 +26,7 @@ local function create(kind)
 	if kind == "ProximityPrompt" then
 		table.insert(prompts, obj)
 	elseif kind == "RemoteEvent" then
+		remote = obj
 		function obj:FireClient(player, message, code)
 			player.message, player.code = message, code
 		end
@@ -95,9 +97,11 @@ local function put(_, id, x, z, yaw, scale)
 	return model, cf
 end
 local skip = { install = noop }
+local currentEnemies, resolve
 local m = {
 	Round = require("../fresh/Round"),
 	Approach = require("../fresh/Approach"),
+	Horde = require("../fresh/Horde"),
 	LastExitRun = skip,
 	Governor = skip,
 	Roadside = skip,
@@ -105,7 +109,12 @@ local m = {
 	Runner = function()
 		return F()
 	end,
-	Pulse = { equip = noop, attack = noop },
+	Pulse = {
+		equip = function(_, e, done)
+			currentEnemies, resolve = e, done
+		end,
+		attack = noop,
+	},
 	SalvageClaim = function()
 		return noop
 	end,
@@ -129,11 +138,15 @@ env.home, env.oil = slots[1], slots[5]
 local src = fs.readFile("fresh/Start.server.luau")
 load(assert(src:match("local dispatch = require.-travel%(home, oil%)"), "dispatch install"))
 local paused = false
+local onFrame
 env.task = {
 	wait = function()
 		if not paused then
 			paused = true
 			coroutine.yield()
+		end
+		if onFrame then
+			onFrame()
 		end
 		return 0.3
 	end,
@@ -190,6 +203,7 @@ local siege = coroutine.create(function()
 end)
 assert(coroutine.resume(siege))
 assert(not wave.Enabled and root.remaining == 3, "wave prompt")
+assert(root.Incoming == 2 and root.SouthActive == 1 and root.EastActive == 0, "solo advance")
 local guest = actor()
 join(guest)
 assert(env.hud.Text:find("MUTANTS 3"), "late HUD")
@@ -198,5 +212,44 @@ assert(guest.message:find("host"), "guest restore")
 use(host, save)
 assert(host.message:find("wave"), "midwave save")
 assert(coroutine.resume(siege))
+assert(root.Incoming == 0 and root.WaveDamage == 54 and root.hull == 46, "lost queued attackers")
 assert(wave.Enabled and root.remaining == 0, "wave reset")
+-- A second wave without interference overruns the camp. Nothing may leak
+-- into the fresh first wave, even if reinforcements are still due.
+use(host, wave)
+assert(
+	root.wave == 0 and root.hull == 100 and root.remaining == 0 and root.Incoming == 0 and next(currentEnemies) == nil,
+	"overrun cleanup"
+)
+use(host, restore)
+assert(host.code == "STR1-0-1-0-46", "automatic checkpoint lost")
+remote.OnServerEvent.fire(host, "STR1-0-49-4-100")
+assert(root.wave == 49, "late checkpoint")
+local calls = {}
+local awarded, total, frames = 0, 0, 0
+onFrame = function()
+	frames += 1
+	assert(frames < 600, "stalled wave")
+	if root.Horn ~= "" then
+		calls[root.Horn] = true
+	end
+	for bot, stats in currentEnemies do
+		if bot.Role == "Bullhorn" and stats.hp > 4 then
+			stats.hp -= 4
+		else
+			local before = root.scrap
+			resolve(bot)
+			resolve(bot)
+			total += 1
+			awarded += root.scrap - before
+		end
+	end
+end
+use(host, wave)
+assert(calls["Tank Rats"] and calls.Stampede and calls["Dog Boys"], "missing boss horn")
+assert(total == 12 and root.wave == 50 and root.remaining == 0 and root.hull == 100, "boss completion")
+assert(root.scrap == awarded and awarded > 12 and next(currentEnemies) == nil and wave.Enabled, "cleanup and rewards")
+use(host, restore)
+assert(host.code == "STR1-" .. awarded .. "-50-4-100", "boss checkpoint")
+print("PASS production wave 50, clan dispatch, solo loss, duplicate callbacks and auto checkpoint", awarded)
 print("PASS opening controls, seated guards, dispatch, late siege join and wave unlock")

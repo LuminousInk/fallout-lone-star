@@ -16,7 +16,7 @@ local function animate(dt)
 		end
 		local delta = (pos - r.last).Magnitude
 		r.last = pos
-		r.target += delta * 0.93
+		r.target += math.min(delta, 4) * 0.93 / r.scale
 		r.step += (r.target - r.step) * (1 - math.exp(-18 * dt))
 		local t = r.step
 		local swing = math.sin(t)
@@ -64,7 +64,14 @@ local function add(model)
 		}
 	end
 	local seed = model:GetAttribute("Stride") or 0
-	rigs[model] = { step = seed, target = seed, last = model:GetPivot().Position, joints = j, sides = sides }
+	rigs[model] = {
+		scale = model:GetAttribute("StrideScale") or 1,
+		step = seed,
+		target = seed,
+		last = model:GetPivot().Position,
+		joints = j,
+		sides = sides,
+	}
 	if not tickLink then
 		tickLink = run.PreSimulation:Connect(animate)
 	end

@@ -86,8 +86,11 @@ local function player()
 				actor.Health -= n
 			end,
 		}
-		local char =
-			{ Head = { Position = pos }, HumanoidRootPart = { CFrame = rb.CFrame.lookAt(pos, pos + facing) }, Humanoid = hum }
+		local char = {
+			Head = { Position = pos },
+			HumanoidRootPart = { CFrame = rb.CFrame.lookAt(pos, pos + facing) },
+			Humanoid = hum,
+		}
 		function char.FindFirstChild(actor, name)
 			return actor[name]
 		end
@@ -115,7 +118,12 @@ local south = V(0, 4, 150)
 local fire, h = a:spawn(south, V(0, 0, 1))
 local east = b:spawn(V(150, 4, 0), V(1, 0, 0))
 local function mutant(pos)
-	local bot = { UpperTorso = { Position = pos } }
+	local bot = {
+		UpperTorso = { Position = pos },
+		SetAttribute = function(self, k, v)
+			self[k] = v
+		end,
+	}
 	enemies[bot] = { hp = 2, swipe = 0, stun = 0, ready = 0 }
 	return bot
 end

@@ -1,0 +1,104 @@
+-- A wave owns a finite roster. Queued attackers count toward the camp total
+-- but cost no models or terrain queries until their group enters the field.
+local Horde = {}
+local profiles = {
+	Scrapper = { hp = 2, scale = 1.23, pace = 1, clan = "Ironhides" },
+	Runner = { hp = 1, scale = 1.12, pace = 1.25, clan = "Dog Boys" },
+	Brute = { hp = 4, scale = 1.46, pace = 0.88, clan = "Tank Rats" },
+	Wrecker = { hp = 3, scale = 1.34, pace = 0.97, clan = "Stampede" },
+	Colossus = { hp = 8, scale = 1.86, pace = 0.75, clan = "Tank Rats" },
+	Bullhorn = { hp = 16, scale = 2.15, pace = 0.67, clan = "Boss" },
+}
+local clans = { "Brute", "Wrecker", "Runner" }
+local offsets = { 0, -6, 6, 3 }
+local function before(a, b)
+	return if a.at == b.at then a.index < b.index else a.at < b.at
+end
+-- Bullhorn calls the last rank in clan order. A missed threshold only delays
+-- the reserve until the boss reaches the gate. No extra reward slots are made.
+function Horde.call(queue, hp, clock)
+	local changed
+	for _, p in queue do
+		if p.threshold and hp <= p.threshold then
+			p.at = math.min(p.at, clock)
+			p.threshold = nil
+			changed = p.clan
+		end
+	end
+	if changed then
+		table.sort(queue, before)
+	end
+	return changed
+end
+function Horde.plan(approach, wave, party, total)
+	local roster = {}
+	local pace = 6.6 + math.min(3, wave * 0.25)
+	local lead = (wave - 1) % 3
+	local gap = if party == 1 then 9 elseif party == 2 then 5 else 0
+	for i = 1, total do
+		local rank = math.floor((i - 1) / 3)
+		local slot = (i - 1) % 3
+		local lane = approach.lanes[(slot + lead) % 3 + 1]
+		local reserve = wave == 50 and rank == 3
+		local role = "Scrapper"
+		if reserve then
+			role = clans[slot + 1]
+		elseif wave == 50 and i == 1 then
+			role = "Bullhorn"
+		elseif wave ~= 50 and wave % 5 == 0 and i == total then
+			role = "Colossus"
+		elseif wave >= 4 and slot == 2 and rank % 2 == 1 then
+			role = "Wrecker"
+		elseif wave >= 3 and slot == 0 and rank % 2 == 1 then
+			role = "Brute"
+		elseif wave >= 2 and slot == 1 and rank % 2 == 0 then
+			role = "Runner"
+		end
+		local profile = profiles[role]
+		local speed = pace * profile.pace
+		local distance = lane.range + rank * 5
+		-- Space the predicted breaches, accounting for faster runners and the
+		-- shorter southern route, rather than making every gate arrive together.
+		local travel = (distance - approach.breach) / speed
+		local target = (approach.lanes[1].range - approach.breach) / pace
+			+ slot * gap
+			+ rank * (if party == 1 then 5 else 3)
+		local at = if reserve then 41 + slot else math.max(rank * 2, target - travel)
+		table.insert(roster, {
+			index = i,
+			threshold = if reserve then 12 - slot * 4 else nil,
+			clan = profile.clan,
+			lane = lane,
+			offset = offsets[rank + 1],
+			distance = distance,
+			role = role,
+			hp = profile.hp,
+			scale = profile.scale,
+			speed = speed,
+			at = at,
+			ready = 0,
+			stun = 0,
+			swipe = 0,
+		})
+	end
+	table.sort(roster, before)
+	return roster
+end
+function Horde.forecast(lane, breach, enemies, queue, elapsed)
+	local total, eta, active = 0, math.huge, 0
+	for _, p in enemies do
+		if p.lane == lane then
+			total += 1
+			active += 1
+			eta = math.min(eta, (p.distance - breach) / p.speed)
+		end
+	end
+	for _, p in queue do
+		if p.lane == lane then
+			total += 1
+			eta = math.min(eta, math.max(0, p.at - elapsed) + (p.distance - breach) / p.speed)
+		end
+	end
+	return total, if total == 0 then 0 else math.max(1, math.ceil(eta)), active
+end
+return Horde

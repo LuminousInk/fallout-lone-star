@@ -47,12 +47,12 @@ end
 
 -- One marker per active approach. Follow the front rank as the crew repels it.
 local markers = {}
-local function showFront(side, part, count)
+local function showFront(side, part, model)
 	local marker = markers[side]
 	if not marker then
 		marker = Instance.new("BillboardGui")
 		marker.Name = "Front_" .. side
-		marker.Size = UDim2.fromOffset(92, 20)
+		marker.Size = UDim2.fromOffset(156, 22)
 		marker.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
 		marker.MaxDistance = 510
 		marker.AlwaysOnTop = true
@@ -70,7 +70,12 @@ local function showFront(side, part, count)
 		markers[side] = marker
 	end
 	marker.Adornee = part
-	marker.Readout.Text = string.upper(side) .. "  x" .. count
+	local role = model:GetAttribute("Role") or "Scrapper"
+	local hp = model:GetAttribute("Vitality") or 2
+	marker.Readout.Text = string.upper(side .. "  /  " .. role) .. "  " .. hp
+	marker.Readout.BackgroundColor3 = if role == "Bullhorn" or role == "Colossus"
+		then Color3.fromRGB(87, 42, 89)
+		else alarm
 	marker.Enabled = true
 end
 
@@ -85,7 +90,7 @@ local function approaches()
 		local p = model:GetPivot().Position
 		local distance = math.abs(if side == "South" then p.Z else p.X)
 		if not fronts[side] or distance < fronts[side].distance then
-			fronts[side] = { part = part, distance = distance }
+			fronts[side] = { part = part, distance = distance, model = model }
 		end
 	end
 
@@ -97,14 +102,21 @@ local function approaches()
 		if count > 0 then
 			local front = fronts[side]
 			if front then
-				showFront(side, front.part, count)
+				showFront(side, front.part, front.model)
 			end
 			local eta = math.ceil(camp:GetAttribute(side .. "ETA") or 0)
+			local pending = camp:GetAttribute(side .. "Active") == 0
 			local warning = eta <= 8
 			urgent = urgent or warning
 			table.insert(
 				lanes,
-				string.format("%s x%d %s%ds", string.upper(side), count, if warning then "!" else "", eta)
+				string.format(
+					"%s x%d %s%ds",
+					string.upper(side),
+					count,
+					if pending then "+" elseif warning then "!" else "",
+					eta
+				)
 			)
 		end
 	end
@@ -112,8 +124,9 @@ local function approaches()
 end
 
 local lost = camp:GetAttribute("WaveDamage") or 0
-local previous = camp:GetAttribute("remaining") or 0
+local previous = 0
 local wave = camp:GetAttribute("wave")
+local horn = ""
 local expires = 0
 local active = false
 local function flash(message, color, duration)
@@ -131,6 +144,7 @@ local function refresh()
 	end
 	local total = camp:GetAttribute("WaveDamage") or 0
 	local damage = total - lost
+	local call = camp:GetAttribute("Horn") or ""
 	if previous > 0 and remaining == 0 then
 		if current == 0 then
 			flash("CAMP OVERRUN   /   Defenses reset", alarm, 4)
@@ -140,11 +154,13 @@ local function refresh()
 			flash(string.format("WAVE %d CLEARED   /   Camp %d%%", current, hull), clear, 3)
 		end
 	elseif remaining > 0 and (previous == 0 or wave ~= current) then
-		flash(string.format("WAVE %d   /   Equip Echo Pulse, face a mutant and tap twice", current), alarm, 2)
+		flash(string.format("WAVE %d   /   IRONHIDES   /   Equip Echo Pulse", current), alarm, 2)
+	elseif remaining > 0 and call ~= horn and call ~= "" then
+		flash("BULLHORN   /   " .. string.upper(call) .. " INBOUND", alarm, 2)
 	elseif remaining > 0 and damage > 0 then
 		flash(string.format("BREACH   /   -%d hull   /   Camp %d%%", damage, hull), alarm, 1.6)
 	end
-	previous, lost, wave = remaining, total, current
+	previous, lost, wave, horn = remaining, total, current, call
 	local now = os.clock()
 	local showing = remaining > 0 or now < expires
 	local map = gui:FindFirstChild("CountyMap")
