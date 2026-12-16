@@ -155,8 +155,13 @@ assert(homes == 12, "incomplete shift housing")
 load("fresh/DistrictKit.luau")(model, g, site, core)
 load("fresh/CrackingUnit.luau").build(root, g, site)
 load("fresh/ReceivingWalls.luau")(model, g, site)
+local buggy, parkedBuggy
 for _, row in load("fresh/Scenes.luau").oil do
-	put(root, row[1], site.x + row[2], site.z + row[3], row[4], row[5], row[6])
+	local item = put(root, row[1], site.x + row[2], site.z + row[3], row[4], row[5], row[6])
+	if row[1] == "Buggy" then
+		assert(not buggy, "duplicate refinery buggy")
+		buggy, parkedBuggy = row, item
+	end
 end
 put(root, "Crate", site.x + 56, site.z - 21, -7, 1, "solid")
 env.script = { Parent = { Signs = load("fresh/Signs.luau") } }
@@ -176,13 +181,16 @@ for _, part in root:GetDescendants() do
 		table.insert(walls, { name = part.Name, cf = part.CFrame, size = part.Size })
 	end
 end
-local function path(a, b, w, floorAt)
+local function path(a, b, w, floorAt, vehicle)
 	local start = V(site.x + a[1], 0, site.z + a[2])
 	local delta = V(b[1] - a[1], 0, b[2] - a[2])
 	local axis = delta.Unit
 	local span = V(-axis.Z, 0, axis.X)
 	local nearby = {}
 	for _, wall in walls do
+		if wall == vehicle then
+			continue
+		end
 		local dist = (wall.cf.Position - start)
 		local r = wall.size.Magnitude / 2 + w
 		if math.abs(dist:Dot(span)) <= r and dist:Dot(axis) >= -r and dist:Dot(axis) <= delta.Magnitude + r then
@@ -258,6 +266,13 @@ path({ housing.x - site.x, housing.z - site.z }, { nextX - site.x, nextZ - site.
 -- Walk off the highway to the cut-out, then west along the jack footing.
 path({ -432, roadZ(-432) }, { -432, -30 }, 3, roadSurface)
 path({ -432, -30 }, { -486, -30 }, 3, roadSurface)
+-- Sweep the parked buggy and the first 56 studs of its departure.
+assert(buggy, "missing refinery buggy")
+local heading = rb.CFrame.Angles(0, math.rad(buggy[4]), 0).LookVector
+local function axlePoint(along)
+	return { buggy[2] + heading.X * along, buggy[3] + heading.Z * along }
+end
+path(axlePoint(-9), axlePoint(56), 6, roadSurface, parkedBuggy)
 local spool = model["Removed spool"]
 for _, side in { -1, 1 } do
 	local endPoint = spool.CFrame * V(side * spool.Size.X / 2, 0, 0)
