@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:17 AM Pacific - Field staff
+
+After a district decision, approach the staff member marked District relief. K or D-pad left opens that crew's relief row. A contribution costs one camp good. A repair costs two trust. Rival pacts still suspend aid.
+
+![Webb recorder examiner with the pilot uniform](20261216-0317-pilot.jpg)
+
+![Wattz operator with helmet, radio and work vest](20261216-0317-operator.jpg)
+
+Offline fittings from the exported mesh and animations. Inspect the H3 recorder, dock console, helmet clearance and prompt visibility in Studio. The original rig remains in use outside the close viewing range or if mesh creation fails.
+
 ## December 16, 2026 - 3:08 AM Pacific - Garage mechanic
 
 The mechanic stands beside the upgrade bench. His label shows the installed fleet kit and he gestures when it changes nearby. The garage recommends a kit based on available cargo and reports delivery and siege restrictions. A purchase from an outdated quote leaves the shared balance untouched.

@@ -6,6 +6,23 @@ local player = game:GetService("Players").LocalPlayer
 local storage = game:GetService("ReplicatedStorage")
 local tag = "DistrictStaff"
 local turn = CFrame.Angles
+local Look = require(script.Parent.DistrictLook)
+-- One featured post per district outcome. Keep specialized patient,
+-- marshal and cargo motions on their existing rigs.
+local stock = {
+	["Recorder examiner"] = "PilotStock",
+	["Fleet mechanic"] = "MechanicStock",
+	Courier = "CourierStock",
+	["Radio operator"] = "OperatorStock",
+	["Ward medic"] = "MedicStock",
+	["Dock operator"] = "OperatorStock",
+	Sorter = "MechanicStock",
+	["Tank operator"] = "OperatorStock",
+	Dispatcher = "CourierStock",
+	["Tire hand"] = "MechanicStock",
+	["Shipping clerk"] = "CourierStock",
+	Attendant = "MedicStock",
+}
 local profiles = {
 	["Ward medic"] = "care",
 	["Ward patient"] = "rest",
@@ -62,6 +79,7 @@ local function bind(model)
 	end
 	return {
 		kind = kind,
+		stock = stock[model:GetAttribute("DistrictRole")],
 		joints = joints,
 		basis = basis,
 		gaze = 0,
@@ -73,6 +91,8 @@ local function bind(model)
 end
 
 local function reset(actor)
+	Look.release(actor)
+	actor.greeting, actor.facing = nil, nil
 	for _, j in actor.joints do
 		if j.limb.Parent then
 			j.limb.CFrame = j.rest
@@ -87,7 +107,7 @@ local function move(j, parent, rotation)
 	return delta
 end
 
-local function pose(actor, model, time, dt, visitor, riding, ledger)
+local function pose(actor, model, time, dt, visitor, riding, ledger, distance)
 	local kind = actor.kind
 	if kind == "console" and model:GetAttribute("PriorityOrders") == 0 then
 		kind = "wait"
@@ -138,6 +158,7 @@ local function pose(actor, model, time, dt, visitor, riding, ledger)
 	else
 		elbowL, nod, twist = 0.32 + 0.13 * sweep, 0.14, 0.12 * sweep
 	end
+	local hostile = false
 	if kind ~= "rest" then
 		scan = scan * (1 - actor.attention) + actor.gaze
 		nod *= 1 - actor.attention
@@ -147,6 +168,7 @@ local function pose(actor, model, time, dt, visitor, riding, ledger)
 			actor.greeting = nil
 		elseif ledger and actor.faction and localPos.Magnitude < 16 and localPos.Z > 0 then
 			if ledger:GetAttribute("feud" .. actor.faction) then
+				hostile = true
 				scan = if localPos.X >= 0 then -0.72 else 0.72
 				nod = 0.14
 				actor.greeting = nil
@@ -156,7 +178,26 @@ local function pose(actor, model, time, dt, visitor, riding, ledger)
 				if age < 1 then
 					nod += 0.32 * math.sin(age * math.pi) ^ 2
 				end
+			else
+				actor.greeting = nil
 			end
+		end
+	end
+	if actor.stock then
+		local facing = if hostile then scan else actor.gaze
+		actor.facing = (actor.facing or 0) + (facing - (actor.facing or 0)) * blend
+		local age = actor.greeting and time - actor.greeting
+		-- Staff signal at intervals while working. Exhausted Wattz orders
+		-- switch the operator to wait, and rivals get no helpful gesture.
+		if not hostile and not attentive and kind ~= "wait" then
+			age = t % 7
+		end
+		Look.update(actor, model, actor.stock, time, distance, actor.facing, age)
+		if actor.look and actor.look.part then
+			-- Skip the eight hidden limb writes. Resume the authored pose
+			-- immediately when the cosmetic mesh releases or fails.
+			actor.active = true
+			return
 		end
 	end
 	local j = actor.joints
@@ -187,12 +228,9 @@ local function step(dt)
 	local visitor = root and human and human.Health > 0 and root.Position
 	local riding = human and human.SeatPart and human.SeatPart:IsA("VehicleSeat")
 	for model, actor in staff do
-		if
-			camera
-			and model:IsDescendantOf(workspace)
-			and (actor.basis.Position - camera.CFrame.Position).Magnitude < 140
-		then
-			pose(actor, model, time, elapsed, visitor, riding, ledger)
+		local distance = if camera then (actor.basis.Position - camera.CFrame.Position).Magnitude else math.huge
+		if distance < 140 and model:IsDescendantOf(workspace) then
+			pose(actor, model, time, elapsed, visitor, riding, ledger, distance)
 		elseif actor.active then
 			reset(actor)
 		end

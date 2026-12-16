@@ -15,6 +15,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local api = { codec = E.codec(town, Round) }
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
+	local atReliefPost = require(parent.DistrictRelief)(root, prompt, event)
 	local stations = {}
 	local team, resetTransfers = Workforce(root, g, sites, E.layout, function(model, stage)
 		stations[stage] = { model = model, point = model:GetPivot().Position }
@@ -893,6 +894,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				or h.Sit
 				or (
 					(char:GetPivot().Position - deskPoint).Magnitude > 16
+					and not ((action == "sendAid" or action == "callAid") and atReliefPost(player, index))
 					and not (
 						(action == "engine" or action == "fitKit")
 						and (char:GetPivot().Position - garagePoint).Magnitude <= 12

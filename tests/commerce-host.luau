@@ -82,6 +82,11 @@ local modules = {
 	Enterprise = require("../fresh/Enterprise"),
 	Pacts = require("../fresh/Pacts"),
 	Workforce = visual,
+	DistrictRelief = function()
+		return function(player, index)
+			return player.post ~= nil and player.post == index
+		end
+	end,
 	Caravan = visual,
 	TruckFreight = {
 		zone = require("../fresh/TruckFreight").zone,
@@ -409,6 +414,32 @@ local function reload(code)
 end
 
 reload(stock)
+do
+	local deskPivot = partner.Character.GetPivot
+	partner.Character.GetPivot = station(nil, nil, 740, 920).GetPivot
+	partner.post = 2
+	request(partner, "sendAid", 6)
+	assert(attrs.goods == 1 and attrs.trust6 == 1, "wrong district accepted relief")
+	partner.post = 6
+	advance(1)
+	request(partner, "munitions")
+	assert(attrs.goods == 1 and attrs.ammo == 3, "field post unlocked workshop")
+	advance(1)
+	request(partner, "sendAid", 6)
+	assert(attrs.goods == 0 and attrs.trust6 == 2, "field contribution")
+	partner.post = nil
+	advance(1)
+	request(partner, "callAid", 6)
+	assert(attrs.trust6 == 2 and state.hull == 90, "repair from stale post")
+	partner.post = 6
+	advance(1)
+	request(partner, "callAid", 6)
+	request(follower, "callAid", 6)
+	assert(attrs.trust6 == 0 and state.hull == 100, "field repair or shared balance")
+	partner.post, partner.Character.GetPivot = nil, deskPivot
+	reload(stock)
+	print("PASS local relief, district mismatch, camp permissions, stale post and concurrent request")
+end
 local regular, truckPrice = attrs.auto1_1, attrs.manual1_1
 request(partner, "sendAid", 6)
 assert(

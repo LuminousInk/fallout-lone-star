@@ -75,7 +75,21 @@ env.game = {
 	end,
 }
 env.workspace = world
-env.script = { Destroying = shutdown }
+local appearances = {}
+local look = {
+	update = function(a, model, stock, time, distance, yaw, age)
+		assert(a.basis == model.WorldPivot and distance < 140, "appearance origin")
+		appearances[model] = { stock = stock, yaw = yaw, age = age }
+	end,
+	release = function(a)
+		appearances[a.joints.Head.limb.Parent] = nil
+	end,
+}
+env.require = function(m)
+	assert(m == look, "unexpected dependency")
+	return m
+end
+env.script = { Destroying = shutdown, Parent = { DistrictLook = look } }
 luau.load(fs.readFile("cab/DistrictStaff.client.luau"), { environment = env })()
 local function close(a, b)
 	return a.Position:FuzzyEq(b.Position, 0.004) and a.UpVector:FuzzyEq(b.UpVector, 0.003)
@@ -146,8 +160,16 @@ for _, name in roles do
 		assert(hand.CFrame.Y < base.Y + 3, "operator continued after last order")
 	end
 	assert(moving, "no pose for " .. name)
+	if name == "Ward patient" or name == "Marshal" then
+		assert(not appearances[m], "special animation replaced")
+	elseif name == "Recorder examiner" then
+		assert(appearances[m].stock == "PilotStock", "missing pilot")
+	elseif name == "Dock operator" then
+		assert(appearances[m].stock == "OperatorStock" and appearances[m].age == nil, "dock shift continued")
+	end
 	camera.CFrame = F.identity
 	pulse.fire(0.1)
+	assert(not appearances[m], "appearance retained out of range")
 	for _, limb in m:GetChildren() do
 		assert(close(limb.CFrame, original(m, limb.Name)), "stale distant pose " .. name)
 	end
@@ -169,6 +191,7 @@ local function facing()
 	return base:VectorToObjectSpace(clerk.Head.CFrame.LookVector)
 end
 local greeted = facing()
+assert(appearances[clerk].stock == "CourierStock" and appearances[clerk].age < 1, "missed greeting")
 assert(greeted.X > 0.2 and greeted.Y < -0.2, "missing trusted greeting")
 for _ = 1, 20 do
 	pulse.fire(0.1)
@@ -177,7 +200,12 @@ assert(math.abs(facing().Y) < 0.06, "repeating greeting")
 ledger:SetAttribute("feud7", true)
 pulse.fire(0.1)
 assert(facing().X < -0.45, "rival still greeted")
+for _ = 1, 5 do
+	pulse.fire(0.1)
+end
+assert(appearances[clerk].age == nil and appearances[clerk].yaw < 0, "rival gesture")
 remove.fire(clerk)
+assert(not appearances[clerk], "stale appearance")
 add.fire(initial)
 pulse.fire(0.1)
 shutdown.fire()

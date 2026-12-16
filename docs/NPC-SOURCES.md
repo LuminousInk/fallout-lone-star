@@ -88,3 +88,7 @@ Use the visiting medic build steps with `--vendor Delivery_Male_01`. The Luca sm
 ### Maintenance garage
 
 Follow the medic pipeline with `--vendor Construction_Male_04`. The mechanic keeps the original helmet and tools on separate regions of the atlas. The body uses a weathered finish. The Luca smart outfit rig supplies the two motion clips. Keep both notices in MechanicStock. Blender and Python share the donor and material layout in `scripts/workshop_atlas.py`.
+
+### District staff
+
+Follow the visiting medic steps with `--vendor Pilot_Female_01` and `--vendor Construction_Female_01`. Both use the Mia motion donor. Retain the license notices in PilotStock and OperatorStock. The client also reuses the medic, mechanic and courier. The original models carry the interaction prompts. Up close, a greeting pose and turn replace the original limb animation. These are shared two-clip performances. Detailed tool handling remains on the fallback rigs.

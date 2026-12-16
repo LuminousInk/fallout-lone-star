@@ -912,6 +912,30 @@ end
 update({ shiftShort = 0, militia = 1, population = 3 })
 guard.Activated.fire()
 assert(not guard.Parent.Visible and #actions == 56, "unavailable or stale transfer")
+-- Field visits take precedence over an open pact vote. Each refresh leaves
+-- the reader at the selected district, without spending or voting.
+mode = "Gamepad1"
+update({ active = 0, cleared = 127, goods = 1, ballot = 7, hull = 85, feud1 = false })
+for i in pacts.list do
+	update({ ["trust" .. i] = 2, ["feud" .. i] = false })
+	event.OnClientEvent.fire("", true, 3, i)
+	local title = find(attrs["crewName" .. i] .. " / Trust 2/3")
+	assert(list.Visible and list.CanvasPosition.Y == title.Parent.Position.Y.Offset, "wrong relief district")
+	assert(services.GuiService.SelectedObject == find("Allies") and #actions == 56, "unsafe field focus")
+	assert(find("Desk").Text:find("Local relief only"), "missing field notice")
+	find("Other district").Activated.fire()
+	assert(#actions == 56, "another district offered relief")
+end
+find("1 good for +1 trust").Activated.fire()
+assert(actions[57][1] == "sendAid" and actions[57][2] == 7, "wrong field relief recipient")
+event.OnClientEvent.fire("Field receipt")
+press(rb.Enum.KeyCode.ButtonB)
+assert(not panel.Visible and not find("Notice").Visible, "stale receipt")
+press(rb.Enum.KeyCode.DPadUp)
+assert(find("Desk").Text:find("Desk within") and list.CanvasPosition.Y == details.Parent.Position.Y.Offset, "vote focus after visit")
+event.OnClientEvent.fire("", true, 3, 1)
+event.OnClientEvent.fire("", true, 1)
+assert(find("WorkPage").Visible and find("Desk").Text:find("Desk within"), "field context at camp")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()

@@ -100,7 +100,8 @@ local function flag(key, index)
 	return bit32.band(get(key), bit32.lshift(1, index - 1)) ~= 0
 end
 local tabs, pages, refreshers, layouts = {}, {}, {}, {}
-local pactRows = {}
+local pactRows, reliefRows = {}, {}
+local fieldCrew
 local current = 1
 local notice
 local function refresh()
@@ -122,7 +123,8 @@ local function refresh()
 	if get("away") > 0 then
 		status ..= "   ·   " .. get("away") .. " away"
 	end
-	footer.Text = notice or ("Desk within 16 studs   /   E -41   N -74" .. status)
+	footer.Text = notice or (if fieldCrew then "Local relief only / Other services at Strawn"
+		else "Desk within 16 studs   /   E -41   N -74" .. status)
 	for _, update in refreshers[current] do
 		update()
 	end
@@ -148,13 +150,19 @@ local function showPage(index)
 	refresh()
 	-- Jump on entry only. Countdown refreshes must not fight a player
 	-- scrolling back to read the district decisions or compare rivals.
-	local pendingPact = index == 3 and pactRows[get("ballot")]
-	if pendingPact then
-		pages[3].CanvasPosition = Vector2.new(0, pendingPact.Position.Y.Offset)
+	local focus = index == 3 and (reliefRows[fieldCrew] or pactRows[get("ballot")])
+	if focus then
+		pages[3].CanvasPosition = Vector2.new(0, focus.Position.Y.Offset)
+	end
+end
+local function clearField()
+	if fieldCrew then
+		fieldCrew, notice = nil, nil
 	end
 end
 local function setOpen(open)
 	if not open then
+		clearField()
 		clearSite()
 	end
 	panel.Visible = open
@@ -1449,6 +1457,9 @@ end
 row(3, "District relief", "First job earns 1 trust. At 3, crews repair 1 hull after each win. Rival pacts suspend aid.")
 for i, faction in factions do
 	local function blocked()
+		if fieldCrew and fieldCrew ~= i then
+			return "Other district"
+		end
 		if not flag("cleared", i) then
 			return "Clear district"
 		end
@@ -1468,7 +1479,7 @@ for i, faction in factions do
 		return blocked()
 			or (if get("trust" .. i) < 2 then "Need 2 trust" elseif get("hull") >= 100 then "Hull full" else nil)
 	end
-	row(
+	reliefRows[i] = row(
 		3,
 		function()
 			return (event:GetAttribute("crewName" .. i) or faction[1]) .. " / Trust " .. get("trust" .. i) .. "/3"
@@ -1524,6 +1535,7 @@ local function syncVisibility()
 end
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
 	if not panel.Visible then
+		clearField()
 		clearSite()
 	end
 	toggle.Visible = not panel.Visible
@@ -1548,13 +1560,16 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 	revision += 1
 	local token = revision
 	notice = if message and message ~= "" then message else nil
-	if open and (not panel.Visible or page == 2 or page == 1) and not syncVisibility() then
+	if open and (not panel.Visible or page == 2 or page == 1 or page == 3) and not syncVisibility() then
+		fieldCrew = if page == 3 and reliefRows[sponsor] then sponsor else nil
 		-- A buyer can suggest a cargo type. Only the player can book a trip.
 		local suggested = page == 2 and sponsor and sponsor == get("visitor") and get("orderCargo")
 		if suggested and products[suggested] then
 			cargo = suggested
 		end
-		if page == 1 then
+		if fieldCrew then
+			current = 3
+		elseif page == 1 then
 			current = 1
 		elseif page == 2 then
 			current = 2

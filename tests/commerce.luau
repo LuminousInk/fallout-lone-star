@@ -59,6 +59,9 @@ local modules = {
 		end,
 	},
 	Caravan = noop,
+	DistrictRelief = function()
+		return noop
+	end,
 	Round = Round,
 	Enterprise = Enterprise,
 	Pacts = Pacts,
