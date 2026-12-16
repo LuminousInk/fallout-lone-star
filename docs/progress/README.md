@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 5:25 AM Pacific - Loaded delivery
+
+Studio solo run on `7516fea`. To stage a fresh shipment, the tester used Studio transport to unlock the market and return to Strawn. The loaded pickup drove the full route with [scripted throttle and steering](../../scripts/last-exit-drive-qa.luau). No transport or obstacle edits occurred during the drive.
+
+![Loaded pickup facing the outbound lane beside the maintenance garage](20261216-0523-load.jpg)
+
+The pickup covered 2,687 studs in 86 seconds. The counter appeared east of the approach and the truck reached the pad without hitting the bench. Two sale requests against the same load left a single 15-Cap payout. The driver’s tall hat was hidden inside the cab and returned on exit.
+
+![Shipment parked in front of the open Last Exit sign](20261216-0525-delivery.jpg)
+
 ## December 16, 2026 - 5:08 AM Pacific - Last Exit by road
 
 In Studio on `d580e04`, the starter buggy covered 2,258 studs in 64 seconds. The [drive test](../../scripts/last-exit-drive-qa.luau) read the game’s route and set seat steering and throttle each frame. It used the live vehicle controls and stopped about three studs from the parking target. The first fence was absent on this drive.
