@@ -608,5 +608,22 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		end
 	end, function(zone, site, survey)
 		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey, commerce)
+	end, function(stove)
+		local function eat(amount, player)
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 or hum.Health >= hum.MaxHealth then
+				return false
+			end
+			hum.Health = math.min(hum.MaxHealth, hum.Health + amount)
+			return true
+		end
+		local key = prompt(stove, "Road kitchen", "Share a meal / +20 HP", salvageClaim(stove, eat, 20, 120, function(empty)
+			local light = stove:FindFirstChild("Embers", true)
+			if light then
+				light.Enabled = not empty
+			end
+		end), 8, 1)
+		key.RequiresLineOfSight = true
 	end
 end

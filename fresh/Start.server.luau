@@ -465,9 +465,9 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
 survey.Parent = game:GetService("ReplicatedStorage")
-local joinLoop, ore, job = require(script.Parent.Loop)(root, ground, slots, require(script.Parent.Commerce), highways, survey)
+local joinLoop, ore, job, kitchen = require(script.Parent.Loop)(root, ground, slots, require(script.Parent.Commerce), highways, survey)
 rewardOre, installJob = ore, job
-connectSalvage(ore)
+connectSalvage(ore, kitchen)
 local function syncObjective()
 	survey:SetAttribute("GovernorStage", root:GetAttribute("GovernorStage"))
 end

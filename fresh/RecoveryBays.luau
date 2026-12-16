@@ -33,6 +33,39 @@ return function(slots, park, dress)
 							local u, v = point(d + forward, side * across)
 							dress(name, u, v, yaw + angle * side)
 						end
+						-- The open side of the shack faces the road. Leave space around
+						-- the entrance for the player, and keep the parking strip clear.
+						local face = if side == 1 then 0 else 180
+						if a[1] == 4 or a[1] == 6 or a[1] == 9 then
+							prop("PatchHut", -23, 88, face)
+							prop("ViceBench", -40, 76, face + 12)
+							prop("HeaderTank", -44, 98, -8)
+							prop("Crates", -12, 67, 27)
+							prop("Tin", -10, 102, 37)
+							prop("Fence", -27, 106, 10)
+							prop("Fence", -37, 104, 16)
+							prop("Stripped", -57, 60, 75)
+						elseif a[1] == 3 or a[1] == 8 then
+							prop("ViceBench", 26, 86, face + 8)
+							prop("Trailer", -37, 86, 92)
+							prop("Wreck", -49, 54, -36)
+							prop("Tire", -31, 50, 15)
+							prop("Cargo", -18, 85, -16)
+							prop("AirUnit", 8, 101, 36)
+							prop("Tin", 19, 104, 53)
+						else
+							prop("PatchHut", 32, 95, face + 13)
+							prop("Stop", -29, 88, 90)
+							prop("Bench", -26, 75, 92)
+							prop("Mail", -45, 73, 91)
+							prop("Van", -56, 49, 46)
+							prop("Locker", 9, 87, 14)
+						end
+						prop("Cookfire", 0, 84, face - 14)
+						prop("Chair", -8, 81, 83)
+						prop("Chair", 8, 79, -69)
+						prop("Drum", 4, 95, 71)
+						prop("Litter", -9, 94, -18)
 						prop("Lamp", -17, 46, 90)
 						prop("Workbench", 0, 56, 90)
 						prop("Toolbox", -9, 55, 75)

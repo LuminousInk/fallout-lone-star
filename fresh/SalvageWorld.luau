@@ -9,7 +9,11 @@ local corridors = require(script.Parent.SalvageCorridors)
 local V, F = Vector3.new, CFrame
 local rgb = Color3.fromRGB
 
+local campTypes = { PatchHut = true, Cookfire = true, ViceBench = true }
 local scale = {
+	PatchHut = 1.12,
+	ViceBench = 0.81,
+	Cookfire = 0.85,
 	Buggy = 0.87,
 	Pickup = 0.82,
 	Flatbed = 0.86,
@@ -180,7 +184,7 @@ local function fit(ground, entry)
 		return nil
 	end
 	local up = if upright then Vector3.yAxis else (axis * V(-dx / (1.56 * s.X), 1, -dz / (1.6 * s.Z))).Unit
-	if up.Y < 0.85 then
+	if up.Y < (if campTypes[entry.name] then 0.975 else 0.85) then
 		return nil
 	end
 	local right = axis.LookVector:Cross(up).Unit
@@ -192,7 +196,7 @@ local function fit(ground, entry)
 			local y = cf:PointToObjectSpace(pt).Y
 			deepest, crest = math.min(y, deepest), math.max(crest, y)
 		end
-		if crest - deepest > math.clamp(s.Y * 0.35, 0.65, 4) then
+		if crest - deepest > (if campTypes[entry.name] then 1.25 else math.clamp(s.Y * 0.35, 0.65, 4)) then
 			return nil
 		end
 		sink -= deepest * 0.77
@@ -210,6 +214,7 @@ end
 return function(root, ground, slots, cfg, rail, blocked, cab)
 	local storage = game:GetService("ServerStorage")
 	local bank = storage:FindFirstChild("RoadStock")
+	local camps = storage:FindFirstChild("CampStock")
 	if not bank then
 		return function() end, function(_, _, prior)
 			return prior
@@ -253,7 +258,10 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		return false
 	end
 	local function add(name, x, z, yaw, extra, bay)
-		local source = if legacy[name] then storage.Salvage:FindFirstChild(legacy[name]) else bank:FindFirstChild(name)
+		local source = if campTypes[name]
+			then camps and camps:FindFirstChild(name)
+			elseif legacy[name] then storage.Salvage:FindFirstChild(legacy[name])
+			else bank:FindFirstChild(name)
 		if not source then
 			return false
 		end
@@ -362,18 +370,24 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	params.MaxParts = 1
 	-- Spawn tiles can finish before the crew economy starts. Drain those
 	-- caches once, then attach new ones as exploration streams more tiles.
-	local ready, waiting = nil, {}
+	local ready, kitchen, waiting = nil, nil, {}
 	local function bindCache(model)
+		if model.Name == "Cookfire" then
+			if kitchen then
+				kitchen(model)
+			end
+			return
+		end
 		local label = if model.Name == "Toolbox" then "Mechanic's tools" else "Freight salvage"
 		ready(model, label, "Strip parts / 4 scrap", function(empty)
 			model:SetAttribute("Stripped", empty)
 		end)
 	end
-	local function connect(grant)
+	local function connect(grant, meal)
 		if ready then
 			return
 		end
-		ready = grant
+		ready, kitchen = grant, meal
 		for _, model in waiting do
 			if model.Parent then
 				bindCache(model)
@@ -430,6 +444,17 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 				plank.Color = if i % 2 == 0 then rgb(96, 69, 49) else rgb(123, 94, 67)
 			end
 		end
+		if e.name == "PatchHut" then
+			-- Preserve the missing front wall. A solid hull would block entry.
+			for _, part in model:GetChildren() do
+				part.CanCollide = true
+				part.CanQuery = true
+				if part.Material == Enum.Material.CorrodedMetal then
+					local p = part.Position
+					part.Color = part.Color:Lerp(if p.X + p.Z > 0 then rgb(82, 95, 91) else rgb(143, 78, 50), 0.48)
+				end
+			end
+		end
 		if e.name == "Billboard" then
 			sign(model, e.x, e.z, slots)
 		end
@@ -446,7 +471,22 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		model:PivotTo(basis)
 		model.Parent = folder
-		if (e.name == "Crates" or e.name == "Toolbox" or e.name == "Cargo") and e.x * e.x + e.z * e.z > 300 * 300 then
+		if e.name == "Cookfire" then
+			local anchor = model:FindFirstChildWhichIsA("BasePart")
+			local point = Instance.new("Attachment")
+			point.Position = anchor.CFrame:PointToObjectSpace(basis * V(0, 1.6, 0))
+			point.Parent = anchor
+			local glow = Instance.new("PointLight")
+			glow.Name = "Embers"
+			glow.Color = rgb(255, 141, 56)
+			glow.Range = 12
+			glow.Brightness = 2
+			glow.Parent = point
+		end
+		if
+			(e.name == "Cookfire" or e.name == "Crates" or e.name == "Toolbox" or e.name == "Cargo")
+			and e.x * e.x + e.z * e.z > 300 * 300
+		then
 			if ready then
 				bindCache(model)
 			else
