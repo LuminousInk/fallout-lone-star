@@ -72,9 +72,10 @@ function Porter.update(p, stop, working, now)
 		return if p.box then 4 else 1
 	end
 	local goal = stop or 0
-	if goal < p.index or (p.nextIndex and p.nextIndex < p.index) then
+	-- A co-op assist can settle the batch before the parcel reaches its
+	-- bench. Unload on arrival, then start the return trip empty.
+	if not p.nextIndex and goal < p.index then
 		p.loaded = false
-		Porter.clear(p)
 	end
 	-- The press is the junction between home, the sorter and the packing table.
 	-- Finish the current segment even when a second player skips a stage.

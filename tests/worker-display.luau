@@ -304,6 +304,23 @@ assert(advance(3, true, 4) == 4 and p.box, "no processed cargo")
 assert(advance(3, true, 40) == 3 and not p.box and p.cf.Position:FuzzyEq(nodes[3].Position, 0.001), "packing delivery")
 assert(advance(nil, false, 60) == 1 and not p.box and p.cf.Position:FuzzyEq(home.Position, 0.001), "did not return")
 assert(p.cf.LookVector:Dot(home.LookVector) > 0.999, "lost home heading")
+-- Players can complete the batch ahead of the porter, with or without
+-- another batch queued. Keep an in-flight parcel until it reaches the table.
+for _, goal in { 1, 0 } do
+	advance(1, true, 30)
+	advance(2, true, 30)
+	advance(3, true, 10)
+	local carried = assert(p.box, "expected a parcel en route to packing")
+	local nextGoal = if goal == 1 then 1 else nil
+	assert(advance(nextGoal, goal == 1, 1) == 4 and p.box == carried, "parcel vanished mid-aisle")
+	for _ = 1, 40 do
+		advance(nextGoal, goal == 1, 1)
+		if not p.box then break end
+	end
+	assert(not p.box and p.cf.Position:FuzzyEq(nodes[3].Position, 0.001), "wrong parcel drop point")
+	advance(nextGoal, goal == 1, 65)
+	assert(not p.box and p.index == goal, "parcel returned with porter")
+end
 advance(1, true, 30)
 advance(2, true, 2)
 porter.clear(p)

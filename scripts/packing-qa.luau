@@ -13,8 +13,55 @@ local channel = game.ReplicatedStorage:WaitForChild("PackingCheck")
 local event = game.ReplicatedStorage:WaitForChild("CampLedger")
 event.OnClientEvent:Connect(function(_, open, page, destination)
 	if open and page == 1 and destination == "cover" then
+		local panel = player.PlayerGui.CampLedger.Panel
+		task.wait(0.25)
+		if not panel.Visible then
+			channel:FireServer("error", "Work did not open")
+			return
+		end
+		panel.Visible = false
 		channel:FireServer("cover", true)
 	end
+end)
+local carried, close, last, distance, peak = 0, 0, nil, 0, 0
+local firstBatch, delivered, interrupted = 0, 0, false
+local monitor = game:GetService("RunService").PostSimulation:Connect(function()
+	local workforce = camp:FindFirstChild("Workforce")
+	local workshop = workforce and workforce:FindFirstChild("Workshop")
+	local box = workshop and workshop:FindFirstChild("Work in progress", true)
+	if not box then
+		if last then
+			local worker = workshop and workshop:FindFirstChild("Scrapper")
+			local press = worker and worker:GetAttribute("Aisle2")
+			local tableEnd = worker and worker:GetAttribute("Aisle3")
+			if not press or not tableEnd or math.min((last - press.Position).Magnitude, (last - tableEnd.Position).Magnitude) > 0.73 then
+				interrupted = true
+			else
+				delivered += 1
+			end
+		end
+		last = nil
+		return
+	end
+	local part = box.Parent
+	local pivot = part:GetPivot()
+	local grip = pivot:PointToObjectSpace(box.Position)
+	if math.abs(grip.X) > 0.23 or grip.Y < 2.35 or grip.Y > 2.81 or math.abs(grip.Z - 1.5) > 0.1 then
+		channel:FireServer("error", "Parcel outside baked carry grips " .. tostring(grip))
+		return
+	end
+	local plate = workshop:FindFirstChild("ResidentPlate", true)
+	if plate and plate.Adornee == part and plate.TextLabel.Text:find("Carrying", 1, true) then
+		close += 1
+	end
+	if last then
+		local step = (last - pivot.Position).Magnitude
+		distance += step
+		peak = math.max(peak, step)
+	end
+	carried += 1
+	if event:GetAttribute("goods") == 0 then firstBatch += 1 end
+	last = pivot.Position
 end)
 local visible, using = {}, false
 local prompts = game:GetService("ProximityPromptService")
@@ -37,7 +84,11 @@ channel.OnClientEvent:Connect(function(name, data)
 			if event:GetAttribute("goods") == 2 and event:GetAttribute("ammo") == 6
 				and event:GetAttribute("shift") == 0 and event:GetAttribute("shiftQueued") == 0
 				and event:GetAttribute("scrap") == 0 and not event:GetAttribute("shiftAssist") then
-				channel:FireServer("settled", true)
+				monitor:Disconnect()
+				channel:FireServer("settled", string.format("%d deliveries, %d assisted frames, %d total, %d labelled, %.1f studs, %.2f peak", delivered, firstBatch, carried, close, distance, peak))
+				if interrupted or delivered < 2 or firstBatch == 0 or distance < 6 or peak > 0.72 or close == 0 or camp.Workforce:FindFirstChild("Work in progress", true) then
+					channel:FireServer("error", "Carry check " .. carried .. "/" .. close .. "/" .. distance .. "/" .. peak .. " delivered=" .. delivered .. " interrupted=" .. tostring(interrupted))
+				end
 				return
 			end
 			task.wait(0.1)
@@ -242,7 +293,9 @@ local ok, result = pcall(function()
 	for _, key in keys do assert(not key.Enabled, "Idle station still active") end
 	channel:FireAllClients("inspect")
 	waitFor(8, function() return replies[a].settled and replies[b].settled end, "Ledger disagreement")
-	return "Two clients, 4 scrap, paid pause/resume, overlapping sort, press, pack, automatic repeat, 2 goods and 6 ammo"
+	task.wait(0.3)
+	assert(not failure, tostring(failure))
+	return "2 goods, 6 ammo. A " .. replies[a].settled .. " B " .. replies[b].settled
 end)
 link:Disconnect()
 studio:EndTest(game:GetService("HttpService"):JSONEncode({ ok = ok, result = tostring(result) }))
