@@ -26,6 +26,10 @@ env.game = {
 									end,
 									ScaleTo = function(self, s)
 										self.scale = s
+										for _, part in copy:GetChildren() do
+											part.CFrame = part.CFrame.Rotation + part.CFrame.Position * s
+											part.Size *= s
+										end
 									end,
 									GetChildren = function()
 										return copy:GetChildren()
@@ -55,6 +59,33 @@ env.RaycastParams = {
 }
 
 local ground = luau.load(source, { environment = env })()
+for _, key in { "Buggy", "Pickup" } do
+	local scale = if key == "Buggy" then 0.87 else 0.82
+	normal = V(0.22, 1, 0.12).Unit
+	local clone, cf = ground.put({}, key, 32, 96, 23, scale, "solid")
+	local count, wheels = 0, {}
+	for _, part in clone:GetChildren() do
+		if part.Name == "tire" then
+			local p = part.CFrame.Position
+			local localY = p.Y - part.Size.Y / 2
+			assert(math.abs(localY) < 0.001, key .. " tire clearance " .. localY)
+			local contact = cf * V(p.X, localY, p.Z)
+			assert(math.abs(normal:Dot(contact - V(32, 1, 96))) < 0.001, key .. " parked tire not on slope")
+			local corner = (if p.X < 0 then "L" else "R") .. (if p.Z < 0 then "F" else "R")
+			wheels[corner] = p.Y
+			count += 1
+		end
+	end
+	assert(count == 4, "missing tires")
+	for _, part in clone:GetChildren() do
+		local corner = part.Name:match("^(%u%u)_wheel")
+		if corner then
+			assert(math.abs(part.CFrame.Y - wheels[corner]) < 0.01, key .. " detached " .. part.Name)
+		end
+	end
+end
+normal = rb.Vector3.yAxis
+print("PASS imported tire, wheel and trim contact at buggy and pickup fleet scale")
 for _, key in { "Van", "Sedan", "Taxi", "Pickup", "Buggy", "Oxide", "Stripped", "Husk" } do
 	local originals = bank[key]:GetChildren()
 	local function paint(x)

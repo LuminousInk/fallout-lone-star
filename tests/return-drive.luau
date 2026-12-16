@@ -195,7 +195,7 @@ local function returnTrip(p)
 	end
 	error("did not reach workshop")
 end
-for _, p in { V(-517, 0, 0), V(514, 0, 0), V(0, 0, 386) } do
+for _, p in { V(-517, 0, 0), V(514, 0, 0), V(0, 0, 386), V(185, 0, 493), V(-167, 0, 467) } do
 	returnTrip(p)
 end
 for i = 2, 9 do

@@ -127,6 +127,21 @@ end
 
 -- Sunburn and oxide on stripped bodies. The derelicts never use fleet paint.
 local shells = { Oxide = true, Stripped = true, Husk = true }
+-- The imported buggy's front axle sits 0.401 studs above the rear tire
+-- datum. Move the wheel, trim and tire together on the clone before scaling.
+local function settleBuggy(parts)
+	local drop = 0
+	for _, p in parts do
+		if p.Name == "tire" and p.CFrame.Z < 0 then
+			drop = math.max(drop, p.CFrame.Y - p.Size.Y * 0.5)
+		end
+	end
+	for _, p in parts do
+		if (p.Name == "tire" and p.CFrame.Z < 0) or p.Name:match("^[LR]F_wheel") then
+			p.CFrame -= V(0, drop, 0)
+		end
+	end
+end
 local function put(parent, key, x, z, yaw, scale, mode)
 	local source = stock[key]
 	local size = source:GetAttribute("Span") * scale
@@ -134,6 +149,9 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	local basis = F(pos) * CFrame.Angles(0, math.rad(yaw), 0)
 	local model = source:Clone()
 	model.WorldPivot = F()
+	if key == "Buggy" then
+		settleBuggy(model:GetChildren())
+	end
 	if scale ~= 1 then
 		model:ScaleTo(scale)
 	end
@@ -164,7 +182,10 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		foot.Parent = parent
 	elseif mode ~= "upright" then
 		local sink = math.min(0.22, size.Y * 0.045)
-		if key == "Litter" then
+		if fleet[key] then
+			-- Match the road-contact pivot used by Cab on its first driving step.
+			sink = 0
+		elseif key == "Litter" then
 			-- A single decal carrier. Keep it just above the voxel skin.
 			sink = -0.08
 		elseif shells[key] or key == "Bus" or key == "Hulk" or key == "Wreck" then

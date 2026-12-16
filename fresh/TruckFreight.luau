@@ -171,6 +171,11 @@ local function counter(root, slots, g, hub, remaining)
 			if hub == 1 and px < x and pz < z then
 				continue
 			end
+			-- The parked buggy faces east. Leave room for the first turn
+			-- back toward the interchange before it crosses the north lane.
+			if hub == 1 and px > x and pz < z then
+				px += 20
+			end
 			local hit, normal, material = g.sample(px, pz)
 			if not hit or normal.Y < 0.97 or material.Name == "Water" then
 				continue

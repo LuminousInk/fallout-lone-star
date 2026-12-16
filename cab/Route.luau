@@ -328,6 +328,10 @@ function Route.arrival(p, riding, trading)
 			end
 			return mark(77, 21, "East parking", true)
 		end
+		-- Line up before crossing the container barricades at Z 280.
+		if z > 330 then
+			return mark(0, 318, "South approach")
+		end
 		if z > 230 then
 			return mark(0, 224, "South gate")
 		end

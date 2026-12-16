@@ -104,6 +104,7 @@ for hub = 1, 4 do
 		-- Actual loaded cab center at the interchange and its diagonal to the bay.
 		local approach = rb.Vector3.new(-35.26, 0, -32.30)
 		local benchPoint = rb.Vector3.new(px, 0, pz)
+		assert((benchPoint - rb.Vector3.new(19.54, 0, -17.40)).Magnitude > 16, "counter blocks buggy turn home")
 		local closest = approach * math.clamp(benchPoint:Dot(approach) / approach:Dot(approach), 0, 1)
 		assert((benchPoint - closest).Magnitude > 16, "counter blocks loaded pickup at Last Exit")
 	end
