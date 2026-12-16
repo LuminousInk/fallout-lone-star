@@ -1040,6 +1040,14 @@ return function(pacts)
 			if not rate[cargo] then
 				return false
 			elseif cargo == 1 and t.goods < units then
+				if t.shift > 0 then
+					local stage, _, blocked = E.line(t)
+					if blocked then
+						return false, stage .. " paused / " .. blocked
+					elseif t.goods + t.batch >= units then
+						return false, stage .. " / Goods ready in " .. t.shift .. "s"
+					end
+				end
 				return false, if units == 2 then "Hauler needs 2 goods" else "Refine scrap first"
 			elseif cargo == 2 and (t.water <= t.population or state.scrap == 0) then
 				return false, "Need spare water capacity and 1 scrap"

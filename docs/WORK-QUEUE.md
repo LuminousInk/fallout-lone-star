@@ -63,6 +63,8 @@ These are ownership assignments. During an active run, split independent files a
 - [x] 11 Writing + Integration · Give each district a named speaker. Keep directions available and react to alliances and rivals after the errand.
   - [x] [Studio solo recovery](progress/README.md) on `2d4eec9` through a breached first night, injury, work, trade, medkit purchase and local restore. Transport skipped the highway. Some actions used client requests.
 - [ ] 12 Integration · Play a fresh solo camp through salvage, first fence, assignment, shipment, purchase and a defended night. Record time to each decision and where a player waits with nothing to do.
+  - [x] Studio solo on `b65cce3`, recorded in seconds since the first crate, including test setup. **0–9** three salvage holds and southwest fence. **131** Last Exit relay restored after a 64-second drive. **321** workshop started back at camp. **336** two workers and caravan dispatched. **350** one worker returned to watch. **441** the shipment paid 9 Caps and a 6-Cap medkit left 3. Defended night one with 88 hull. Used scripted walking, driving, aiming and ledger requests. The driver reversed at the counter and finished on foot after hitting the south containers. The 104-second shipment leaves time for an escort, scavenging or building.
+  - [x] [Fresh solo defense](../scripts/first-night-qa.luau) on `1e81a56` at 05:57 Pacific. Six shots, three downs in 58.5s, 100 hull, 3 Scrap and 2 XP. The test follows the remaining attackers so militia finishes count too.
 
 ### 2 · Make returning worth the trip
 

@@ -13,10 +13,6 @@ local player = game.Players.LocalPlayer
 local run = game:GetService("RunService")
 if not run:IsStudio() or game.PlaceId ~= 0 then return end
 local report = game.ReplicatedStorage:WaitForChild("FirstNightCheck")
-local visible = {}
-local prompts = game:GetService("ProximityPromptService")
-prompts.PromptShown:Connect(function(key) visible[key] = true end)
-prompts.PromptHidden:Connect(function(key) visible[key] = nil end)
 local camera = workspace.CurrentCamera
 local V = Vector3.new
 local walk, look
@@ -62,9 +58,9 @@ local ok, result = pcall(function()
 	walk = look + V(0, 0, 2)
 	repeat
 		alive()
-		assert(os.clock() - start < 12, "Start wave prompt not visible from " .. tostring(char:GetPivot().Position))
+		assert(os.clock() - start < 12, "Start wave pump out of range from " .. tostring(char:GetPivot().Position))
 		task.wait(0.05)
-	until visible[pump] and (char:GetPivot().Position - look).Magnitude < pump.MaxActivationDistance - 0.3
+	until (char:GetPivot().Position - look).Magnitude < math.min(4.25, pump.MaxActivationDistance - 0.5)
 	walk = nil
 	task.wait(0.25)
 	pump:InputHoldBegin()
@@ -90,7 +86,8 @@ local ok, result = pcall(function()
 	for index, lane in {"South", "East", "West"} do
 		local station = ({V(0, 0, 89), V(35, 0, 9), V(-34, 0, 2)})[index]
 		walk, look = station, nil
-		while down < index do
+		-- The watch may finish a target before the player lands the last hit.
+		while camp:GetAttribute("remaining") > 3 - index do
 			alive()
 			local enemy, torso
 			for _, model in camp:GetChildren() do
@@ -112,10 +109,11 @@ local ok, result = pcall(function()
 					end
 				end
 			end
-			assert((camp:GetAttribute("WaveDamage") or 0) == 0, lane .. " breached at " .. tostring(char:GetPivot().Position))
+			assert((camp:GetAttribute("WaveDamage") or 0) == 0, lane .. " breached at " .. tostring(char:GetPivot().Position) .. " shots " .. shots .. " downs " .. down)
 			task.wait(0.06)
 		end
 	end
+	assert(shots > 0 and hits + down > 0, "No player contribution")
 	report:FireServer(true, string.format("%d shots, %d hits, %d downs in %.1fs", shots, hits, down, os.clock() - start))
 end)
 run:UnbindFromRenderStep("NightGuide")

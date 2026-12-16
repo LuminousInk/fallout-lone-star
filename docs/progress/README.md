@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:01 to 6:03 AM Pacific - Back to Strawn
+
+Studio solo on `1e81a56`. The [buggy](../../scripts/last-exit-drive-qa.luau) left the southwest fence behind, reached Last Exit in 63.9 seconds and returned by the east gate in 64.2 seconds. The counter remained open 20 studs east of its old position. Steering used the route module directly. The visible map still points to Last Exit.
+
+![Buggy at the east shoulder of the turntable after the return run](20261216-0601-east-parking.jpg)
+
+The driver walked to the ledger. Moving a worker to the watch paused packing at two seconds. Returning the worker let packing finish, then one load left with the caravan.
+
+![Workshop crew at the Strawn ledger across from the mailboxes](20261216-0603-work.jpg)
+
 ## December 16, 2026 - 5:37 to 5:43 AM Pacific - Fleet comparison
 
 Studio solo on `eb6cdb5`. Each run began with a local 36-Cap checkpoint. The tester moved the avatar to the garage, bought one kit for 24 Caps and boarded the starter buggy. [Scripted driving](../../scripts/last-exit-drive-qa.luau) followed GPS from the yard to Last Exit without moving the vehicle by hand. The first attempt stayed parked with the checkpoint panel open. Times below start with menus closed.
