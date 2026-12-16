@@ -31,7 +31,8 @@ return function(slots, park, dress)
 					if count == 1 then
 						local function prop(name, forward, across, angle)
 							local u, v = point(d + forward, side * across)
-							dress(name, u, v, yaw + angle * side)
+							local unique = name == "PatchHut" or name == "Cookfire"
+							dress(name, u, v, yaw + angle * side, if unique then site.key .. "/" .. name else nil)
 						end
 						-- The open side of the shack faces the road. Leave space around
 						-- the entrance for the player, and keep the parking strip clear.
@@ -71,6 +72,16 @@ return function(slots, park, dress)
 						prop("Toolbox", -9, 55, 75)
 						prop("Tire", 10, 51, 19)
 						prop("Fence", -20, 58, 90)
+						-- Use one kitchen per site. These rear positions avoid existing
+						-- district footprints, and still leave the drive lane clear.
+						prop("Cookfire", 40, 72, face + 17)
+						prop("Cookfire", -31, 120, face)
+						prop("Cookfire", 23, 124, face - 25)
+						if a[1] ~= 3 and a[1] ~= 8 then
+							prop("PatchHut", -64, 99, face + 7)
+							prop("PatchHut", 58, 104, face - 7)
+							prop("PatchHut", 0, 137, face)
+						end
 						if a[5] == "Pickup" then
 							prop("Cargo", 15, 63, 81)
 							prop("Crate", 21, 58, 11)

@@ -38,3 +38,14 @@ Use authorized Creator Store originals from the source table above. Put the orig
 | [Frank Horrigan](jpg/118901277308879.jpg) | 21 | Reference only |
 
 The second placement pass proposes 136 roadside props and 87 district props. It gives existing scenes first choice of space. Terrain and collision checks can reduce the final count.
+
+## Road kitchens and repair shelters
+
+Run `lune run scripts/camp-stock` with the original Studio exports stored in the same private directory. The runtime uses `kit/CampStock.rbxm` alongside RoadStock. It skips these additions when the kit is absent.
+
+| Source | Geometry selected |
+|---|---|
+| [8152603685](jpg/8152603685.jpg) | 70 native wood and corroded metal parts from the open shack |
+| [1246570062](jpg/1246570062.jpg) | 31 parts from the cooking station and 11 from the workbench |
+
+The importer removes third-party effects, decals, scripts and linked meshes from this kit. The game supplies the kitchen light and the shared meal cooldown.

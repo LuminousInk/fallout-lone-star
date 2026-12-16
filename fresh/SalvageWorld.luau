@@ -357,8 +357,8 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	if cab then
 		recoveryBays(slots, function(name, x, z, yaw, bay)
 			return add(name, x, z, yaw, true, bay)
-		end, function(name, x, z, yaw)
-			return add(name, x, z, yaw, true)
+		end, function(name, x, z, yaw, siteKey)
+			return add(name, x, z, yaw, true, siteKey)
 		end)
 	end
 	for _, p in scraps do
@@ -424,6 +424,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			end
 			return
 		end
+		if e.bay then
+			deployed[e.bay] = true
+		end
 		local model = e.source:Clone()
 		model.Name = e.name
 		model.WorldPivot = F.new()
@@ -435,6 +438,19 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			for _, panel in model:GetChildren() do
 				if panel.Size.Magnitude > 3 and panel.Transparency < 0.3 then
 					panel.Color = panel.Color:Lerp(tint, if e.name == "Trailer" then 0.48 else 0.22)
+				end
+			end
+		end
+		if e.name == "Drum" or e.name == "Tin" or e.name == "Workbench" then
+			local tint = if e.name == "Tin"
+				then rgb(102, 103, 86)
+				elseif e.name == "Workbench" then rgb(113, 53, 37)
+				else rgb(144, 98, 45)
+			for _, part in model:GetChildren() do
+				part.Color = part.Color:Lerp(tint, 0.73)
+				part.Reflectance = 0
+				if part.Size.Magnitude > 2 then
+					part.Material = Enum.Material.CorrodedMetal
 				end
 			end
 		end
