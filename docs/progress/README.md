@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:08 PM Pacific - Prairie outcrops
+
+Solo Studio on 5d09d0d. Sampled within 430 studs of each stop. Five large boulders appeared near San Saba and eleven by Flight 27. The synthetic scatter check covers 884 tiles, including shoulder clearance and per-tile limits. The terrain height function is unchanged in this pass.
+
+![Limestone near the oil road](20261216-1507-saba-ledge.jpg)
+![Flight 27 approach](20261216-1508-flight-rocks.jpg)
+
 ## December 16, 2026 - 3 PM Pacific - Last Exit dispatch
 
 Solo Studio on 521b954. The rooftop now carries a dispatch shed, canvas shade, radio mast and salvaged stock. A first review exposed a local coordinate error. The separate Comanche route test now checks all eight prop bases against the roof and passed after correction. This is scenery, with no new rooftop interaction or stair access.
