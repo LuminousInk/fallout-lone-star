@@ -53,6 +53,24 @@ if vendor in PROFESSIONS:
         modifier, = [m for m in obj.modifiers if m.type == 'ARMATURE']
         modifier.object = rig
     print("Matched 80 joints for", vendor)
+if crew:
+    # Reduce the rest mesh before sampling, keeping a common topology and
+    # joint weights through every clip. Reserve more detail for the face.
+    total = sum(len(o.data.loop_triangles) for o in meshes)
+    for obj in meshes:
+        bpy.context.view_layer.objects.active = obj
+        region = obj.vertex_groups.new(name="Clothing")
+        for v in obj.data.vertices:
+            z = (obj.matrix_world @ v.co).z
+            region.add([v.index], .15 if z > 1.46 else 1.0, 'REPLACE')
+        reduce = obj.modifiers.new(name="Workshop budget", type="DECIMATE")
+        reduce.ratio = min(1, 1900 / total)
+        reduce.vertex_group = region.name
+        reduce.vertex_group_factor = .8
+        reduce.use_collapse_triangulate = True
+        bpy.ops.object.modifier_move_to_index(modifier=reduce.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=reduce.name)
+        obj.data.calc_loop_triangles()
 rig.animation_data.use_nla = False
 indices, faces = {}, []
 tiles = layout(m.name for obj in meshes for m in obj.data.materials if not m.name.endswith("_pistol"))

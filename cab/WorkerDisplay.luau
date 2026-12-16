@@ -4,7 +4,7 @@ local Porter = require(script.Parent.Porter)
 local display = {}
 local retryAt = {}
 -- Distance travelled by one 1.2 second walk cycle at workshop scale.
-local stride = { PorterStock = 3.633, PressStock = 4.513, BenchStock = 3.682, StoresStock = 4.597 }
+local stride = { PorterStock = 3.633, PressStock = 4.519, BenchStock = 3.681, StoresStock = 4.600 }
 
 local function clear(record)
 	if record.porter then

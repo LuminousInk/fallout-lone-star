@@ -96,10 +96,15 @@ if vendor:
     out = root / "cab" / (CREW[vendor] if crew else profession or "VendorStock"+str(roster.index(vendor)+1))
 out.mkdir(exist_ok=True)
 parts = []
-for i in range(0,len(payload),135000):
+chunk = 135000
+if crew:
+    count = 9 if vendor == "Construction_Female_01" else 8
+    chunk = (len(payload)+count-1)//count
+    assert chunk <= 135000
+for i in range(0,len(payload),chunk):
     key = "Part"+str(len(parts)+1)
     parts.append('require(script:WaitForChild("'+key+'", 10))')
-    encoded = base64.b64encode(payload[i:i+135000])
+    encoded = base64.b64encode(payload[i:i+chunk])
     (out/(key+".luau")).write_bytes(b'return "' + encoded + b'"\n')
 notice = "\n".join((notices/f).read_text(encoding="utf8") for f in ("LICENSE","microsoft.txt"))
 (out/"init.luau").write_bytes(("--[[\n"+notice+"\n]]\nreturn {"+", ".join(parts)+"}\n").encode())
