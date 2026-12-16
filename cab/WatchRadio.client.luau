@@ -32,6 +32,30 @@ local function distance(model, root)
 	return (root.Position - torso.Position).Magnitude
 end
 
+local function readable(camera, char, model)
+	if not camera then
+		return false
+	end
+	local pos = model.UpperTorso.Position
+	local eye = camera.CFrame.Position
+	local top = pos + Vector3.new(0, 5, 0)
+	local point, visible = camera:WorldToViewportPoint(top)
+	local width = camera.ViewportSize.X
+	-- Allow room for the entire 288 x 60 plate, its offset and the top HUD.
+	local margin = math.min(144, width * 0.45)
+	if
+		not visible
+		or point.X < margin
+		or point.X > width - margin
+		or point.Y < 77 + camera.ViewportSize.Y * 0.11
+		or (pos - eye).Magnitude >= 28
+	then
+		return false
+	end
+	sight.FilterDescendantsInstances = { char, model }
+	return not workspace:Raycast(eye, top - eye, sight) and not workspace:Raycast(eye, pos - eye, sight)
+end
+
 local function tickRadio(dt)
 	elapsed += dt
 	if elapsed < 0.25 then
@@ -58,10 +82,24 @@ local function tickRadio(dt)
 	end
 	if active then
 		local age = now - active.start
-		if active.loss ~= loss or active.driver ~= driver or age >= 8 or distance(active.model, root) > 25 then
+		if
+			active.loss ~= loss
+			or active.driver ~= driver
+			or age >= 8
+			or distance(active.model, root) > 25
+			or not readable(workspace.CurrentCamera, char, active.model)
+		then
 			stop()
 		elseif age >= 4 and not active.reply then
 			active.reply = true
+			-- A glance past a post must not spend the player's one exchange.
+			if loss then
+				losses[active.faction] = loss
+			elseif driver then
+				trips[active.faction] = driver
+			else
+				heard[active.faction] = true
+			end
 			active.board:show("Strawn radio", active.pair[2])
 		end
 		return
@@ -78,17 +116,8 @@ local function tickRadio(dt)
 		local i = model:GetAttribute("WatchFaction")
 		local d = distance(model, root)
 		if d < range and lines[i] and model:GetAttribute("WatchName") then
-			local pos = model.UpperTorso.Position
-			local top = pos + Vector3.new(0, 3, 0)
-			local _, visible = camera:WorldToViewportPoint(top)
-			if visible and (pos - camera.CFrame.Position).Magnitude < 28 then
-				-- Do not consume the one local exchange through a wall.
-				sight.FilterDescendantsInstances = { char, model }
-				-- A low barrier can leave the caption exposed above a hidden speaker.
-				local eye = camera.CFrame.Position
-				if not workspace:Raycast(eye, top - eye, sight) and not workspace:Raycast(eye, pos - eye, sight) then
-					nearest, faction, range = model, i, d
-				end
+			if readable(camera, char, model) then
+				nearest, faction, range = model, i, d
 			end
 		end
 	end
@@ -105,17 +134,14 @@ local function tickRadio(dt)
 	end
 	local pair = lines[faction].idle
 	if loss then
-		losses[faction] = loss
 		pair = lines[faction].loss
 	elseif driver then
-		trips[faction] = driver
 		local trip = lines[faction].trip
 		pair = { trip[1]:gsub("{driver}", driver), (trip[2]:gsub("{driver}", driver)) }
-	else
-		heard[faction] = true
 	end
 	board:show(nearest:GetAttribute("WatchName"), pair[1])
-	active = { model = nearest, start = now, board = board, pair = pair, loss = loss, driver = driver }
+	active =
+		{ faction = faction, model = nearest, start = now, board = board, pair = pair, loss = loss, driver = driver }
 	quietUntil = now + 12
 end
 

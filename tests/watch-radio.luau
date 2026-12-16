@@ -30,17 +30,20 @@ local function signal()
 	return s
 end
 local pulse, added, removed, stop = signal(), signal(), signal(), signal()
+local point = rb.Vector3.new(640, 360, 1)
 local now, visible = 100, true
 local pivot = { Position = rb.Vector3.zero }
 local human = { Health = 100 }
-local player = { Character = {
-	FindFirstChild = function()
-		return pivot
-	end,
-	FindFirstChildOfClass = function()
-		return human
-	end,
-} }
+local player = {
+	Character = {
+		FindFirstChild = function()
+			return pivot
+		end,
+		FindFirstChildOfClass = function()
+			return human
+		end,
+	},
+}
 local ledger = {
 	active = 0,
 	GetAttribute = function(self, k)
@@ -48,21 +51,24 @@ local ledger = {
 	end,
 }
 local obstructed = false
-env.RaycastParams = { new = function()
-	return {}
-end }
+env.RaycastParams = {
+	new = function()
+		return {}
+	end,
+}
 env.workspace = {
 	Raycast = function(_, _, direction, params)
 		assert(params.FilterDescendantsInstances[1] == player.Character and params.RespectCanCollide, "sight filters")
-		return if obstructed == true or (obstructed == 'low' and direction.Y == 0) then {} else nil
+		return if obstructed == true or (obstructed == "low" and direction.Y == 0) then {} else nil
 	end,
 	GetServerTimeNow = function()
 		return now
 	end,
 	CurrentCamera = {
+		ViewportSize = rb.Vector2.new(1280, 720),
 		CFrame = rb.CFrame.identity,
 		WorldToViewportPoint = function()
-			return nil, visible
+			return point, visible
 		end,
 	},
 }
@@ -138,6 +144,10 @@ visible = false
 step(1)
 assert(not board, "offscreen cue consumed")
 visible = true
+point = rb.Vector3.new(80, 320, 1)
+step(1)
+assert(not board, "clipped caption consumed")
+point = rb.Vector3.new(640, 320, 1)
 obstructed = true
 step(1)
 assert(not board, "exchange consumed behind closed wall")
@@ -147,6 +157,12 @@ assert(not board, "caption visible above barrier but guard hidden")
 obstructed = false
 step(1)
 assert(board.model == a and board.name == a.WatchName and board.text == lines[1].idle[1], "nearest guard")
+obstructed = true
+step(2)
+assert(not board, "walked behind wall")
+obstructed = false
+step(12)
+assert(board and board.text == lines[1].idle[1], "interrupted exchange spent")
 step(4)
 assert(board.name == "Strawn radio" and board.text == lines[1].idle[2], "dispatcher")
 step(4)
@@ -154,7 +170,7 @@ assert(not board, "expired exchange")
 removed.fire(a)
 added.fire(a)
 step(15)
-assert(shows == 2, "replayed on stream")
+assert(shows == 3, "replayed on stream")
 ledger.eta = 95
 step(1)
 assert(not board, "named an absent driver without a moving caravan")
