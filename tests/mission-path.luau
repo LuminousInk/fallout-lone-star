@@ -313,6 +313,8 @@ route("west", { { 199, -306 }, { 237, -297 }, { 264, -282 }, { 305, -282 } })
 route("cemetery", { { 33, 8 }, { 117, 21 }, { 177, -5 }, { 248, -36 }, { 256, -101 }, { 256, -115 } })
 route("south", { { 256, -195 }, { 237, -224 }, { 237, -278 }, { 264, -282 }, { 305, -282 } })
 route("wash court", { { 237, -278 }, { 262.5, -277 }, { 262.5, -254 } })
+local washRamp = { { 256, -195 }, { 262.5, -230 }, { 262.5, -254 } }
+route("causeway to wash court", washRamp)
 route("south to west gate", { { 237, -278 }, { 237, -297 }, { 214, -302 }, { 199, -306 } })
 route("chapter", { { 305, -282 }, { 305, -340 }, { 314, -346 }, { 314, -365 } })
 route("font", { { 305, -282 }, { 330, -298 }, { 367, -298 }, { 388, -282 } })
@@ -576,6 +578,7 @@ for i = #courier, 1, -1 do
 	table.insert(home, courier[i])
 end
 route("delivery to clinic", home)
+route("wash court to causeway", { washRamp[3], washRamp[2], washRamp[1] })
 print("PASS Mercy Run courier left, late visitor delivered, both orderlies and signs updated, one eight-scrap payment")
 local parcels = 0
 local supports = {}

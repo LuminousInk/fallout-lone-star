@@ -45,6 +45,9 @@ local function restorePower(yard)
 end
 
 function Governor.install(root, g, slots, prompt, grant)
+	if root:GetAttribute("GovernorStage") ~= nil then
+		return
+	end
 	local yard = workspace.Boneyard
 	local oil = slots[5]
 	local crate = g.put(root, "Crate", oil.x + 56, oil.z - 21, -7, 1, "solid")
@@ -55,33 +58,39 @@ function Governor.install(root, g, slots, prompt, grant)
 	panel:PivotTo(basis + Vector3.new(0, math.max(0, top - basis.Position.Y), 0))
 	local cargo = marker(crate, "Perdido • Governor crate")
 	local status = marker(panel, "No. 6 • Governor missing")
-	root:SetAttribute("GovernorStage", "recover")
-	local deliver
-	local pickup = prompt(crate, "Governor crate", "Recover governor", function(_, key)
-		if root:GetAttribute("GovernorStage") ~= "recover" then
-			return
+	-- Consume the active prompt before any effects can invoke another callback.
+	local function claim(key, stage)
+		if not key.Enabled or not key.Parent or root:GetAttribute("GovernorStage") ~= stage then
+			return false
 		end
 		key.Enabled = false
+		return true
+	end
+	local deliver
+	local pickup = prompt(crate, "Governor crate", "Recover governor", function(_, key)
+		if not claim(key, "recover") then
+			return
+		end
 		cargo.Text = "Governor sent to Strawn"
 		status.Text = "No. 6 • Fit governor here"
 		deliver.Enabled = true
 		root:SetAttribute("GovernorStage", "deliver")
 	end)
 	deliver = prompt(panel, "No. 6 control", "Fit governor for 8 scrap", function(_, key)
-		if root:GetAttribute("GovernorStage") ~= "deliver" then
+		if not claim(key, "deliver") then
 			return
 		end
-		key.Enabled = false
-		root:SetAttribute("GovernorStage", "online")
 		restorePower(yard)
-		grant(8)
 		status.Text = "No. 6 • Reactor online"
 		status.TextColor3 = teal
 		cargo.Text = "Strawn power restored"
 		cargo.TextColor3 = teal
+		grant(8)
+		root:SetAttribute("GovernorStage", "online")
 	end)
 	pickup.HoldDuration = 0.8
 	deliver.HoldDuration = 1.25
 	deliver.Enabled = false
+	root:SetAttribute("GovernorStage", "recover")
 end
 return Governor

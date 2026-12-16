@@ -112,13 +112,14 @@ for _, w in walls do
 	table.insert(obstacles, w)
 end
 print("Wreck supports", support, "tips", tip, "minimum wing margin", margin)
-local route = { { 0, 0 }, { -43, -37 }, { -82, -37 }, { -82, -130 }, { -865, -130 }, { -865, -196 } }
+local route = { { 0, 0 }, { -43, -35 }, { -82, -35 }, { -82, -130 }, { -865, -130 }, { -865, -196 } }
 local blocked = {}
 for i = 2, #route do
 	local a, b = route[i - 1], route[i]
 	local step = V(b[1] - a[1], 0, b[2] - a[2])
 	local lateral = V(step.Unit.Z, 0, -step.Unit.X)
 	local start = V(site.x + a[1], 0, site.z + a[2])
+	local radius = if i <= 3 then 4 else 2
 	local near = {}
 	for _, w in obstacles do
 		local v = w.cf.Position - start
@@ -129,11 +130,15 @@ for i = 2, #route do
 	for j = 0, step.Magnitude do
 		local at = start + step.Unit * j
 		local y = ground(at.X, at.Z).Y
+		if i <= 3 then
+			local surface = noise.SampleColumn(at.X, at.Z, cfg.seed, cfg.craters, cfg.roads, {}, cfg.biomes)
+			assert(surface.roadMask == 1 or surface.dirtRoadMask == 1, "gap in flight log approach")
+		end
 		for _, w in near do
 			if (w.cf.Position - at).Magnitude > w.size.Magnitude / 2 + math.abs(y) + 12 then
 				continue
 			end
-			for k = -2, 2 do
+			for k = -radius, radius do
 				local q = w.cf:PointToObjectSpace(at + lateral * k + V(0, y + 3.5, 0))
 				if
 					math.abs(q.X) < w.size.X / 2
@@ -553,7 +558,10 @@ local function approach(step, stop)
 	visit(player, step)
 	local parent = key.Parent
 	assert(parent.Name == "CargoCrate4x4" and labels[step].Adornee == parent, "wrong Ground Crew attachment")
-	assert(math.abs(key.position.X - src.X) < 0.1 and math.abs(key.position.Z - src.Z + 6) < 0.1, "wrong crate")
+	assert(
+		math.abs(key.position.X - src.X) < 0.1 and math.abs(key.position.Z - src.Z + (if step == 1 then 8 else 6)) < 0.1,
+		"wrong crate"
+	)
 	local target = parent.CFrame.Position
 	assert((player.position - target).Magnitude <= key.MaxActivationDistance, "out of Ground Crew range")
 	local visible, why = ray(src, target, parent)
@@ -561,6 +569,12 @@ local function approach(step, stop)
 	return player
 end
 local logReader = approach(1, route[2])
+for _, dx in { -2, 2 } do
+	local src = eye(route[2][1] + dx, route[2][2])
+	local target = keys[1].Parent
+	assert((src - target.CFrame.Position).Magnitude <= keys[1].MaxActivationDistance, "outside log range")
+	assert(ray(src, target.CFrame.Position, target), "flight log hidden from crew")
+end
 keys[1].trigger(logReader, keys[1])
 logReader.position = nil
 local relief = approach(2, route[#route])

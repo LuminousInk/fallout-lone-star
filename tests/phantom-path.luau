@@ -142,6 +142,7 @@ walk({
 })
 walk({ { -170, 32 }, { -140, -53 }, { -232, -111 }, { -350, -130 }, { -346, -144 }, { -352, -196 } })
 walk({ { -229, 35 }, { -229, 16 }, { -224, -29 } })
+walk({ { 378, 0 }, { 331, -35 }, { 315, -99 } })
 walk({ { 300, -18 }, { 331, -35 }, { 315, -99 } })
 walk({ { 560, 269 }, { 364, 175 }, { 364, 146 } })
 walk({ { -530, 372 }, { -260, 183 }, { -138, 97 }, { -114, 20 }, { -111, 11 } })
@@ -198,6 +199,7 @@ for _, approach in { { 282, 135 }, { 341, 83 }, entry[2] } do
 	)
 end
 -- Check the archive turn and relay return as well as the highway approaches.
+assert(readSign(328, -48, 378, 0).Text == "TAPE ARCHIVE", "archive entrance from east fork")
 local east = { readSign(386, -15, 376, 24), readSign(386, -15, 402, -90), readSign(386, -15, 300, -18) }
 local west = {
 	readSign(-137, 50, -55, 6),

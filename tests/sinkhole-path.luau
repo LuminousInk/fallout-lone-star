@@ -292,7 +292,7 @@ local function intersects(w, eye, ray)
 end
 local function readSign(name, x, z, face, cue)
 	local sign = model[name]
-	local floor = if x >= 1140 then sample(site.x + x, site.z + z).Y else deck
+	local floor = if x >= 1140 or x < 35 then sample(site.x + x, site.z + z).Y else deck
 	local eye = V(site.x + x, floor + 4.5, site.z + z)
 	local offset = eye - sign.CFrame.Position
 	local side = if face == rb.Enum.NormalId.Back then 1 else -1
@@ -478,6 +478,21 @@ print("PASS Webb highway lanes and west junction pickup sightlines in both direc
 approach(0, 0, 27, -15)
 approach(-85, 106, -85, 97)
 approach(9, 24, 35, 0)
+-- Sweep the painted 16-stud lane through the receiving turn to the buyer.
+local bx, bz, bayRadius = require("../fresh/TruckFreight").zone(slots, 3)
+local berth = V(bx - site.x, 0, bz - site.z)
+local bend = V(-64, 0, 104)
+local inbound = V(9, 0, 24)
+local along = (bend - inbound).Unit
+local across = V(along.Z, 0, -along.X)
+assert((berth - bend).Magnitude < bayRadius, "valet turn outside freight zone")
+for lane = -6, 6, 3 do
+	local a, b = inbound + across * lane, bend + across * lane
+	approach(a.X, a.Z, b.X, b.Z)
+end
+readSign("Freight bay", 0, 0, front, "FREIGHT")
+readSign("Freight bay", -25, 61, front, "FREIGHT")
+print("PASS freight turn clearance and incoming bay sign from junction and approach")
 local gate = model["Boarding gate"]
 assert(gate.CFrame.LookVector.X < -0.99 and gate.CFrame.Y - gate.Size.Y / 2 > deck + 9, "boarding gate clearance")
 local tram = model["Pruitt Express"]

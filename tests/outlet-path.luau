@@ -558,6 +558,27 @@ local function returnView(x, z, goal, key, target)
 		assert(sample(point.X, point.Z).Y < point.Y, "terrain hides " .. key)
 	end
 end
+local bx, bz, bayRadius = require("../fresh/TruckFreight").zone(slots, 2)
+local px, pz = bx - site.x, bz - site.z
+path("Loaded pickup to buyer", { { -195, 690 }, { -176, 622 }, { 24, 540 }, { 186, 540 }, { px, pz } }, 6, true)
+local function driverView(name, x, z)
+	local signBoard = model[name]
+	local eye = sample(site.x + x, site.z + z) + V(0, 5, 0)
+	assert(
+		signBoard.Enamel.Face == rb.Enum.NormalId.Back and not signBoard.CanQuery and not signBoard.CanCollide,
+		"delivery sign orientation or collision"
+	)
+	assert((signBoard.CFrame.Position - eye).Unit:Dot(signBoard.CFrame.LookVector) > 0.5, name .. " edge on")
+	for _, side in { -0.45, 0, 0.45 } do
+		returnView(x, z, signBoard.CFrame * V(signBoard.Size.X * side, 0, signBoard.Size.Z / 2), name)
+	end
+end
+driverView("Market turn", -195, 690)
+driverView("Market turn", -181, 640)
+driverView("Market delivery", 65, 540)
+driverView("Market delivery", 155, 540)
+driverView("Market delivery", px, pz)
+assert((186 - px) ^ 2 + (540 - pz) ^ 2 <= bayRadius ^ 2, "market turn outside buyer zone")
 local bus
 for _, item in walls do
 	if item.name == "Bus" then

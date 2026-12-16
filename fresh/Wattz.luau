@@ -608,6 +608,19 @@ return function(root, g, site)
 	end
 	letter(block("Marquee", shop(186, 32, 426), 108, 14, 2, blue, true), "WATTZ   FACTORY OUTLET", trim)
 	block("Lower pinstripe", shop(186, 25.5, 427), 108, 0.8, 0.4, yellow, false)
+	-- Freight stops on the market side of the tracks, before the passenger walk.
+	local function tradeSign(name, x, z, yaw, text, overhang)
+		local frame = F(x, 0, z) * A(0, math.rad(yaw), 0)
+		local base = ground(x, z)
+		block("Trade upright", frame * F(0, base + 7, 0), 1.4, 17, 1.4, rust, false, steel)
+		local arm = frame * F(overhang, base + 13, 0)
+		block("Trade beam", arm, 21, 1.2, 1.4, iron, false, steel)
+		local face = arm * F(0, 0, 0.92)
+		letter(block(name, face, 22, 5, 0.5, blue, false), text, trim)
+		block("Trade stripe", face * F(0, -2.3, 0.25), 22, 0.4, 0.1, yellow, false)
+	end
+	tradeSign("Market turn", -132, 582, -16, "WATTZ OUTLET  >>", 0)
+	tradeSign("Market delivery", 199, 523, -90, "OUTLET  /  DELIVERIES", 9)
 	for _, x in { 137, 233 } do
 		block("Rail platform", shop(x, -0.65, 446), 48, 1.3, 24, plaster, true, stone)
 		for _, dx in { -19, 19 } do

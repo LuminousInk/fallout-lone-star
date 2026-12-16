@@ -49,108 +49,203 @@ function Pulse.attack(bot, state, players, now)
 		end
 	end
 end
+-- Both pieces of equipment share one player clock, even across a quick swap.
+-- A second contact in the glove arc can interrupt a runner, never a third.
+local function sweep(enemies, char, axis)
+	local first, second
+	local nearest, other = math.huge, math.huge
+	for bot, unit in enemies do
+		local delta = bot.UpperTorso.Position - char.Head.Position
+		local d = delta.Magnitude
+		if unit.hp <= 0 or d < 0.001 or d > 9 then
+			continue
+		end
+		local dot = axis:Dot(delta.Unit)
+		local score = d + 3 * (1 - dot)
+		if dot >= 0.55 and score < other and clear(char, bot) then
+			if score < nearest then
+				second, other = first, nearest
+				first, nearest = bot, score
+			else
+				second, other = bot, score
+			end
+		end
+	end
+	return first, second
+end
+
+local function focus(enemies, char, aim)
+	local target, distance, best = nil, 0, math.huge
+	local axis = aim or char.HumanoidRootPart.CFrame.LookVector
+	for bot, unit in enemies do
+		local delta = bot.UpperTorso.Position - char.Head.Position
+		local d = delta.Magnitude
+		if unit.hp <= 0 or d > 82 or d < 0.001 then
+			continue
+		end
+		local facing = axis:Dot(delta.Unit)
+		-- Explicit activation in the yard drill uses the avatar's facing.
+		local score = d + 35 * (1 - facing)
+		local inside = d < 7 or facing > 0.74
+		if aim then
+			local lateral = axis:Cross(delta).Magnitude
+			inside = facing > 0 and lateral <= 3 * (unit.scale or 1) + d * 0.05
+			score = lateral + d * 0.018
+		end
+		if inside and score < best and clear(char, bot) then
+			target, distance, best = bot, d, score
+		end
+	end
+	return target, distance
+end
+
+-- The owner receives reliable results. A lost cosmetic burst never changes a hit.
+local burst
+local function impact(target, state, now, melee, resolve)
+	burst:FireAllClients(target.UpperTorso.Position, state.hp == 0, melee)
+	if state.hp == 0 then
+		resolve(target)
+	else
+		target:SetAttribute("Vitality", state.hp)
+		state.stun = math.max(state.stun, now + (if melee then 0.7 else 0.45))
+	end
+end
+
+-- The warm brass orbit and the blue cuff must be readable on other avatars.
+-- Each assembly has a single hand attachment and no gameplay collision.
+local function makeGear(tool, melee)
+	local V, frame, rgb = Vector3.new, CFrame.new, Color3.fromRGB
+	local steel, brass, oxide = rgb(54, 55, 51), rgb(180, 123, 60), rgb(125, 64, 44)
+	local handle
+	local function piece(name, size, offset, color, shape, glow)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.Color = color
+		part.Shape = shape or Enum.PartType.Block
+		part.Material = if glow then Enum.Material.Neon else Enum.Material.Metal
+		part.Massless = true
+		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+		part.CFrame = offset
+		if handle then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0, weld.Part1 = handle, part
+			weld.Parent = part
+		else
+			handle = part
+		end
+		part.Parent = tool
+	end
+	local drum = Enum.PartType.Cylinder
+	local cross = CFrame.Angles(0, math.pi / 2, 0)
+	if melee then
+		piece("Handle", V(1.04, 1.02, 1.08), frame(), steel)
+		piece("Cuff", V(0.4, 1.37, 1.37), frame(0, 0, 0.45) * cross, oxide, drum)
+		piece("Arc", V(0.12, 1.4, 1.4), frame(0, 0, 0.27) * cross, rgb(99, 218, 209), drum, true)
+		piece("Plate", V(1.12, 0.25, 0.91), frame(0, 0.51, -0.21), brass)
+		for i = -1, 1 do
+			piece("Pad", V(0.31, 0.64, 0.32), frame(i * 0.38, 0.04, -0.58), oxide)
+		end
+	else
+		piece("Handle", V(0.45, 1.06, 0.5), frame(), steel)
+		piece("Cradle", V(0.62, 0.28, 1.39), frame(0, 0.54, -0.33), oxide)
+		piece("Core", V(0.72, 0.72, 0.72), frame(0, 0.93, -0.56), rgb(255, 178, 66), Enum.PartType.Ball, true)
+		for _, side in { -1, 1 } do
+			piece("Orbit", V(0.14, 0.91, 0.91), frame(0.35 * side, 0.93, -0.56), brass, drum)
+			piece("Hub", V(0.16, 0.39, 0.39), frame(0.44 * side, 0.93, -0.56), steel, drum)
+		end
+	end
+end
+
 function Pulse.equip(player, enemies, resolve, boost)
+	if not burst then
+		burst = Instance.new("UnreliableRemoteEvent")
+		burst.Name = "WaveImpact"
+		burst.Parent = game:GetService("ReplicatedStorage")
+	end
 	local ready = 0
-	local active
+	local tools = {}
+	local function remove()
+		for _, tool in tools do
+			tool:Destroy()
+		end
+		table.clear(tools)
+	end
 	local function give(char)
 		local pack = player:WaitForChild("Backpack", 10)
 		if not pack or player.Character ~= char then
 			return
 		end
-		if active then
-			active:Destroy()
+		remove()
+		local function issue(melee)
+			local tool = Instance.new("Tool")
+			table.insert(tools, tool)
+			local cadence = if melee then 0.84 else interval
+			tool.Name = if melee then "Flux Glove" else "Echo Pulse"
+			tool.ToolTip = if melee
+				then "Hold click, RT or SWEEP. Stagger two nearby mutants."
+				else "Hold click, RT or PULSE to repeat. Double effect up close."
+			tool.RequiresHandle = true
+			tool.CanBeDropped = false
+			tool.ManualActivationOnly = true
+			tool:SetAttribute("Interval", cadence)
+			makeGear(tool, melee)
+			local channel = Instance.new("RemoteEvent")
+			channel.Name = "Echo"
+			channel.Parent = tool
+			local function cast(aim)
+				local now = os.clock()
+				if now < ready or tool.Parent ~= char or alive(player) ~= char then
+					return
+				end
+				ready = now + cadence
+				local target, distance, second
+				if melee then
+					target, second = sweep(enemies, char, aim or char.HumanoidRootPart.CFrame.LookVector)
+					tool.Grip = CFrame.new(0.28, 0.08, 0.68) * CFrame.Angles(-0.25, 0.64, -0.16)
+					game:GetService("TweenService"):Create(tool, TweenInfo.new(0.31), { Grip = CFrame.identity }):Play()
+				else
+					target, distance = focus(enemies, char, aim)
+				end
+				if not target then
+					channel:FireClient(player, "Miss")
+					return
+				end
+				local state = enemies[target]
+				if melee then
+					state.hp = math.max(0, state.hp - 3)
+				elseif not Pulse.hit(state, now, distance, true, player) then
+					channel:FireClient(player, "Miss")
+					return
+				elseif state.hp > 0 and boost and boost() then
+					state.hp = math.max(0, state.hp - 1)
+				end
+				channel:FireClient(player, if state.hp == 0 then "Down" else "Hit", state.hp, if second then 2 else 1)
+				impact(target, state, now, melee, resolve)
+				if second and enemies[second] then
+					local other = enemies[second]
+					other.hp = math.max(0, other.hp - 1)
+					impact(second, other, now, true, resolve)
+				end
+			end
+			channel.OnServerEvent:Connect(function(sender, direction)
+				if
+					sender == player
+					and typeof(direction) == "Vector3"
+					and math.abs(direction.Magnitude - 1) < 0.001
+				then
+					cast(direction.Unit)
+				end
+			end)
+			tool.Activated:Connect(function()
+				cast(nil)
+			end)
+			tool.Parent = pack
 		end
-		local tool = Instance.new("Tool")
-		active = tool
-		tool.Name = "Echo Pulse"
-		tool.ToolTip = "Hold click, RT or PULSE to repeat. Double effect up close."
-		tool.RequiresHandle = false
-		tool.CanBeDropped = false
-		tool.ManualActivationOnly = true
-		tool:SetAttribute("Interval", interval)
-		local channel = Instance.new("RemoteEvent")
-		channel.Name = "Echo"
-		channel.Parent = tool
-		local function cast(aim)
-			local now = os.clock()
-			if now < ready or active ~= tool or tool.Parent ~= char or alive(player) ~= char then
-				return
-			end
-			ready = now + interval
-			local target, distance, best = nil, 0, math.huge
-			local axis = aim or char.HumanoidRootPart.CFrame.LookVector
-			for bot, unit in enemies do
-				local delta = bot.UpperTorso.Position - char.Head.Position
-				local d = delta.Magnitude
-				if unit.hp <= 0 or d > 82 or d < 0.001 then
-					continue
-				end
-				local facing = axis:Dot(delta.Unit)
-				-- A small allowance for moving actors. Explicit Tool:Activate() still
-				-- uses the character's facing for the two-tap yard drill.
-				local score = d + 35 * (1 - facing)
-				local inside = d < 7 or facing > 0.74
-				if aim then
-					local lateral = axis:Cross(delta).Magnitude
-					inside = facing > 0 and lateral <= 3 * (unit.scale or 1) + d * 0.05
-					score = lateral + d * 0.018
-				end
-				if inside and score < best and clear(char, bot) then
-					target, distance, best = bot, d, score
-				end
-			end
-			if not target then
-				channel:FireClient(player, "Miss")
-				return
-			end
-			local state = enemies[target]
-			if not Pulse.hit(state, now, distance, true, player) then
-				channel:FireClient(player, "Miss")
-				return
-			end
-			if state.hp > 0 and boost and boost() then
-				state.hp = math.max(0, state.hp - 1)
-			end
-			channel:FireClient(player, if state.hp == 0 then "Down" else "Hit", state.hp)
-			local ring = Instance.new("Part")
-			ring.Name = "Echo"
-			ring.Shape = Enum.PartType.Ball
-			ring.Size = Vector3.one * 2
-			ring.Anchored = true
-			ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = false, false, false, false
-			ring.Material = Enum.Material.Neon
-			ring.Color = if state.hp == 0 then Color3.fromRGB(116, 245, 200) else Color3.fromRGB(255, 195, 99)
-			ring.Transparency = 0.45
-			ring.CFrame = CFrame.new(target.UpperTorso.Position)
-			ring.Parent = workspace
-			game:GetService("TweenService")
-				:Create(ring, TweenInfo.new(0.25), { Size = Vector3.one * 8, Transparency = 1 })
-				:Play()
-			game:GetService("Debris"):AddItem(ring, 0.3)
-			if state.hp == 0 then
-				resolve(target)
-			else
-				target:SetAttribute("Vitality", state.hp)
-				state.stun = now + 0.45
-			end
-		end
-		channel.OnServerEvent:Connect(function(sender, direction)
-			-- Only accept the equipped owner's unit direction. This also rejects NaN.
-			if sender == player and typeof(direction) == "Vector3" and math.abs(direction.Magnitude - 1) < 0.001 then
-				cast(direction.Unit)
-			end
-		end)
-		tool.Activated:Connect(function()
-			cast(nil)
-		end)
-		tool.Parent = pack
+		issue(false)
+		issue(true)
 	end
-	player.CharacterRemoving:Connect(function()
-		if active then
-			active:Destroy()
-			active = nil
-		end
-	end)
+	player.CharacterRemoving:Connect(remove)
 	player.CharacterAdded:Connect(give)
 	if player.Character then
 		task.spawn(give, player.Character)

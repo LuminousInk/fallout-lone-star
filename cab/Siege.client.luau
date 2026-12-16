@@ -167,7 +167,7 @@ local function refresh()
 		if position and position.X ^ 2 + position.Z ^ 2 > 550 ^ 2 then
 			flash(string.format("WAVE %d   /   Open map to defend Boneyard", current), alarm, 3)
 		else
-			flash(string.format("WAVE %d   /   IRONHIDES   /   Equip Echo Pulse", current), alarm, 2)
+			flash(string.format("WAVE %d   /   IRONHIDES   /   Echo Pulse or Flux Glove", current), alarm, 2)
 		end
 	elseif remaining > 0 and call ~= horn and call ~= "" then
 		flash("BULLHORN   /   " .. string.upper(call) .. " INBOUND", alarm, 2)

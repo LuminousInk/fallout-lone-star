@@ -96,6 +96,25 @@ assert(crown.Text:find("RAWLS   /   24.0 SEC", 1, true), "missing club record")
 local trial = model["Trial rules"].Paint.Lettering
 assert(trial.Text:find("BEAT RAWLS   24.0 SEC", 1, true), "initial target")
 local bridge = load("fresh/Flyover.luau").build(root, g, site)
+-- Include the market stalls, stranded taxi and fencing when parking.
+local market = load("fresh/Market.luau")
+market.install(
+	root,
+	{
+		put = function(parent, id, ...)
+			if id == "Sign" then
+				return bank.Sign:Clone()
+			end
+			if id ~= "Scrapper" then
+				return put(parent, id, ...)
+			end
+		end,
+	},
+	site,
+	function()
+		return {}
+	end
+)
 local roads = {}
 local bayDecks = 0
 for _, part in root:GetDescendants() do
@@ -434,6 +453,52 @@ for x = 177, 159, -1 do
 end
 local slope = (road.bx - road.ax) / (road.bz - road.az)
 local north = (freight.bx - freight.ax) / (freight.bz - freight.az)
+local bx, bz, reach = load("fresh/TruckFreight.luau").zone(slots, 1)
+local bay = V(bx - site.x, 0, bz - site.z)
+local marketRoute = load("cab/Route.luau").itinerary(
+	{ districts = slots, roads = cfg.roads },
+	{ kind = "wilderness", hub = 1, x = bx, z = bz }
+)
+local function stop(back)
+	local node = marketRoute[#marketRoute - back]
+	return V(node.x - site.x, 0, node.z - site.z)
+end
+local junction, turn = stop(2), stop(1)
+assert(junction == V(0, 0, 0) and (turn - V(40, 0, -5)).Magnitude < 1 and stop(0) == bay, "market turn changed")
+-- Both freight pickups fit the clearance envelope used for the race.
+local span = bank.Pickup:GetAttribute("Span") * 0.88
+assert(span.X <= 12 and span.Z <= 26 and span.Y <= 10.5, "pickup exceeds clearance envelope")
+-- Round the GPS corners with a common tangent at the midpoint.
+local function curve(a, b, c)
+	local last
+	for i = 0, 64 do
+		local t = i / 64
+		local p, q = a:Lerp(b, t), b:Lerp(c, t)
+		local at = p:Lerp(q, t)
+		local y = sample(site.x + at.X, site.z + at.Z).Y
+		if last then
+			assert(math.abs(y - last.y) <= 0.35 * (at - last.point).Magnitude, "market grade")
+		end
+		last = { y = y, point = at }
+		truck(at.X, at.Z, math.atan2(q.X - p.X, q.Z - p.Z))
+	end
+end
+for _, gradient in { slope, north } do
+	curve(V(-43 * gradient, 0, -43), junction, turn / 2)
+end
+curve(turn / 2, turn, bay)
+local stripe = model["Unload line"].CFrame
+local center = stripe.Position - V(site.x, stripe.Position.Y, site.z + 14)
+assert((center - bay).Magnitude + 13 < reach, "paint outside freight zone")
+-- Walk down the driver's side, between the signs and up to the trader.
+for z = 32, 65 do
+	local x = if z < 47 then 55 elseif z < 56 then 55 - (z - 47) else 46 - (z - 56)
+	for side = -2, 2 do
+		clearance(sample(site.x + x + side, site.z + z), 7.5)
+	end
+end
+assert(next(hits) == nil, "buyer approach obstructed")
+print("PASS Last Exit freight turn, unload bay and market aisle")
 -- Sweep the same pickup in each direction, out to the edge of the asphalt.
 local angle = math.atan(north)
 for _, side in { -1, 1 } do
@@ -530,6 +595,9 @@ end
 for _, z in { -210, -150, -95 } do
 	visible(header, z * north, z)
 	visible(model["Service turn"], z * north, z)
+end
+for _, p in { junction, turn, bay } do
+	read("LAST EXIT MARKET\nFREIGHT  /  UNLOAD", p.X, p.Z)
 end
 read("WATTZ\nFREIGHT RD", 75, -13)
 for _, z in { 0, -85, -160 } do

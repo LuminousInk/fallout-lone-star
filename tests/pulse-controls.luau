@@ -17,7 +17,8 @@ local function event()
 	return e
 end
 local now, shots = 0, 0
-local action, feedback, screen, point, streak
+local caption = "PULSE"
+local action, feedback, screen, point, streak, reserve
 local input = {
 	PreferredInput = E.PreferredInput.KeyboardAndMouse,
 	WindowFocusReleased = event(),
@@ -31,7 +32,20 @@ local input = {
 }
 local render = event()
 local actors = {}
+local ledger = { Name = "CampLedger", ammo = 3, pulse = 0 }
+local changes = { pulse = event(), ammo = event() }
+function ledger:GetAttributeChangedSignal(key)
+	return changes[key]
+end
+function ledger:GetAttribute(key)
+	return self[key]
+end
 local services = {
+	ReplicatedStorage = {
+		FindFirstChild = function()
+			return ledger
+		end,
+	},
 	CollectionService = {
 		GetTagged = function(_, tag)
 			assert(tag == "FieldRunner", "unexpected actor type")
@@ -49,7 +63,7 @@ local services = {
 			action = nil
 		end,
 		SetTitle = function(_, _, title)
-			assert(title == "PULSE", "touch label")
+			assert(title == caption, "touch label")
 		end,
 		SetPosition = function() end,
 	},
@@ -71,6 +85,9 @@ end
 char.FindFirstChildOfClass = char.FindFirstChild
 local tool = {
 	Name = "Echo Pulse",
+	FindFirstChild = function()
+		return nil
+	end,
 	Parent = char,
 	Unequipped = event(),
 	IsA = function(_, kind)
@@ -138,7 +155,7 @@ env.Instance = {
 		if kind == "Part" then
 			streak = obj
 		elseif kind == "TextLabel" then
-			feedback = obj
+			reserve, feedback = feedback, obj
 		elseif kind == "ScreenGui" then
 			screen = obj
 		end
@@ -152,6 +169,13 @@ assert(screen.Enabled and shots == 1 and point == P(91, 61), "mouse pointer")
 assert(streak.Parent == env.workspace.CurrentCamera and not streak.CanQuery, "missing local effect")
 channel.OnClientEvent.fire("Hit", 2)
 assert(feedback.Text == "HIT   2 HP", "hit text")
+assert(reserve.Text == "", "boost shown before upgrade")
+ledger.pulse = 1
+changes.pulse.fire()
+assert(reserve.Text == "BOOST  /  3 SHARED", "upgrade did not replicate")
+ledger.ammo = 0
+changes.ammo.fire()
+assert(reserve.Text == "BASE PULSE  /  0 AMMO", "empty workshop")
 now = 0.3
 render.fire()
 assert(shots == 1 and not streak.Parent, "cadence or stuck effect")
@@ -196,7 +220,32 @@ assert(
 	not action and not screen.Enabled and not render.fire and not channel.OnClientEvent.fire,
 	"stale equipped listeners"
 )
+local glove = table.clone(tool)
+glove.Name = "Flux Glove"
+glove.Unequipped = event()
+glove.GetAttribute = function()
+	return 0.84
+end
+assert(not changes.pulse.fire and not changes.ammo.fire, "stale ammo listeners")
+caption = "SWEEP"
+char.ChildAdded.fire(glove)
+actors = { runner(-5) }
+-- The actual close runner needs to be within nine studs of the avatar.
+char.Head.Position = V(12, 4, 0)
+expected = V(0, 0, -5)
+action(nil, E.UserInputState.Begin)
+assert(reserve.Text == "" and shots == 4 and not streak.Parent, "melee emitted ranged trail")
+channel.OnClientEvent.fire("Hit", 1, 2)
+assert(feedback.Text == "HIT   1 HP  /  x2", "multi-contact feedback")
+now += 0.6
+render.fire()
+assert(shots == 4, "glove used pulse interval")
+now += 0.3
+render.fire()
+assert(shots == 5, "held sweep stalled")
+caption = "PULSE"
 char.ChildAdded.fire(tool)
+assert(screen.Enabled and not glove.Unequipped.fire, "swap retained old listeners")
 char.Humanoid.Health = 0
 render.fire()
 assert(
@@ -205,4 +254,6 @@ assert(
 )
 player.CharacterRemoving.fire()
 assert(not char.ChildAdded.fire, "stale character observer")
-print("PASS desktop pointer, touch and controller hold, feedback, focus loss, unequip and death cleanup")
+print(
+	"PASS desktop pointer, touch and controller hold, melee sweep, swap, feedback, focus loss, unequip and death cleanup"
+)

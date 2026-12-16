@@ -29,6 +29,17 @@ for _, direction in { Vector2.xAxis, -Vector2.xAxis, Vector2.yAxis, -Vector2.yAx
 	tickMark.Parent = sight
 	arms[tickMark] = direction
 end
+local reserve = Instance.new("TextLabel")
+reserve.Name = "Reserve"
+reserve.AnchorPoint = Vector2.new(0.5, 1)
+reserve.Position = UDim2.fromOffset(0, -22)
+reserve.Size = UDim2.fromOffset(185, 18)
+reserve.Font = Enum.Font.GothamBold
+reserve.TextSize = 12
+reserve.TextStrokeTransparency = 0.2
+reserve.BackgroundTransparency = 1
+reserve.Text = ""
+reserve.Parent = sight
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0.5, 0)
 label.Position = UDim2.fromOffset(0, 23)
@@ -39,7 +50,7 @@ label.TextSize = 14
 label.TextStrokeTransparency = 0.22
 label.Parent = sight
 
-local function project(ray, eye, params)
+local function project(ray, eye, params, reach)
 	-- Streamed runners are non-queryable. Using the wall *behind* a close
 	-- runner for parallax correction would point below it in third person.
 	local segment = ray.Direction * (82 + (ray.Origin - eye).Magnitude)
@@ -49,7 +60,7 @@ local function project(ray, eye, params)
 	local best = math.huge
 	for _, runner in tags:GetTagged("FieldRunner") do
 		local body = runner:FindFirstChild("UpperTorso")
-		if not body or (body.Position - eye).Magnitude > 82 then
+		if not body or (body.Position - eye).Magnitude > reach then
 			continue
 		end
 		local delta = body.Position - ray.Origin
@@ -97,7 +108,8 @@ local function unequip()
 	screen.Enabled = false
 end
 local function equip(tool)
-	if not tool:IsA("Tool") or tool.Name ~= "Echo Pulse" or tool == equipped then
+	local melee = tool.Name == "Flux Glove"
+	if not tool:IsA("Tool") or (not melee and tool.Name ~= "Echo Pulse") or tool == equipped then
 		return
 	end
 	local char = player.Character
@@ -110,7 +122,35 @@ local function equip(tool)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { char }
-	local interval = tool:GetAttribute("Interval") + 0.04
+	local interval = (tool:GetAttribute("Interval") or (if melee then 0.84 else 0.42)) + 0.04
+	-- Keep the labels horizontal through a glove swing.
+	reserve.Text = ""
+	if not melee then
+		local storage = game:GetService("ReplicatedStorage")
+		local function watchCamp(ledger)
+			if ledger.Name ~= "CampLedger" then
+				return
+			end
+			local function read()
+				local ammo = ledger:GetAttribute("ammo") or 0
+				reserve.TextColor3 = if ammo > 0 then mint else amber
+				reserve.Text = if ledger:GetAttribute("pulse") ~= 1
+					then ""
+					elseif ammo > 0 then "BOOST  /  " .. ammo .. " SHARED"
+					else "BASE PULSE  /  0 AMMO"
+			end
+			for _, key in { "ammo", "pulse" } do
+				table.insert(listeners, ledger:GetAttributeChangedSignal(key):Connect(read))
+			end
+			read()
+		end
+		local ledger = storage:FindFirstChild("CampLedger")
+		if ledger then
+			watchCamp(ledger)
+		else
+			table.insert(listeners, storage.ChildAdded:Connect(watchCamp))
+		end
+	end
 	local held, nextCast, expires = false, 0, 0
 	local tint = paper
 	local origin, path, launched = Vector3.zero, Vector3.zero, -1
@@ -139,21 +179,25 @@ local function equip(tool)
 		if held and now >= nextCast then
 			-- Project the pointer from the camera, then correct third-person parallax.
 			local ray = camera:ViewportPointToRay(point.X, point.Y)
-			local delta = project(ray, head.Position, params)
+			local delta = project(ray, head.Position, params, if melee then 9 else 82)
 			if delta.Magnitude > 0.01 then
 				channel:FireServer(delta.Unit)
-				origin = head.Position - Vector3.yAxis * 0.74
-				local travel = delta.Unit * math.min(82, delta.Magnitude)
-				local wall = workspace:Raycast(head.Position, travel, params)
-				if wall and (wall.Position - head.Position).Magnitude < travel.Magnitude then
-					travel = wall.Position - head.Position
+				launched = now
+				if not melee then
+					local core = tool:FindFirstChild("Core")
+					origin = if core then core.Position else head.Position - Vector3.yAxis * 0.74
+					local travel = delta.Unit * math.min(82, delta.Magnitude)
+					local wall = workspace:Raycast(head.Position, travel, params)
+					if wall and (wall.Position - head.Position).Magnitude < travel.Magnitude then
+						travel = wall.Position - head.Position
+					end
+					path = head.Position + travel - origin
 				end
-				path, launched = head.Position + travel - origin, now
 			end
 			nextCast = now + interval
 		end
 		local age = (now - launched) / 0.13
-		if age < 1 and path.Magnitude > 1 then
+		if not melee and age < 1 and path.Magnitude > 1 then
 			local tip = origin + path * math.min(1, age + 0.23)
 			local tail = origin + path * age
 			streak.Size = Vector3.new(0.095, 0.095, (tip - tail).Magnitude)
@@ -168,8 +212,12 @@ local function equip(tool)
 			tint = paper
 		end
 		local radius = 10 + 7 * math.max(0, (nextCast - now) / interval) ^ 3
+		local turn = if melee then 45 - 65 * math.max(0, 1 - age / 2.4) ^ 2 else 0
+		local angle = math.rad(turn)
+		local c, s = math.cos(angle) * radius, math.sin(angle) * radius
 		for part, direction in arms do
-			part.Position = UDim2.fromOffset(direction.X * radius, direction.Y * radius)
+			part.Rotation = turn
+			part.Position = UDim2.fromOffset(direction.X * c - direction.Y * s, direction.X * s + direction.Y * c)
 			part.BackgroundColor3 = tint
 		end
 	end
@@ -191,13 +239,16 @@ local function equip(tool)
 	end
 	table.insert(
 		listeners,
-		channel.OnClientEvent:Connect(function(result, hp)
+		channel.OnClientEvent:Connect(function(result, hp, count)
 			if result == "Miss" then
 				return
 			end
 			local down = result == "Down"
 			tint = if down then mint else amber
 			label.Text = if down then "DOWN" else string.format("HIT   %d HP", hp)
+			if count == 2 then
+				label.Text ..= "  /  x2"
+			end
 			label.TextColor3 = tint
 			expires = os.clock() + (if down then 0.68 else 0.34)
 		end)
@@ -207,7 +258,7 @@ local function equip(tool)
 	table.insert(listeners, input.TextBoxFocused:Connect(release))
 	table.insert(listeners, run.RenderStepped:Connect(update))
 	actions:BindAction(action, trigger, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
-	actions:SetTitle(action, "PULSE")
+	actions:SetTitle(action, if melee then "SWEEP" else "PULSE")
 	actions:SetPosition(action, UDim2.new(1, -145, 1, -165))
 end
 local function detach()
@@ -220,7 +271,7 @@ end
 local function attach(character)
 	detach()
 	watch = character.ChildAdded:Connect(equip)
-	local tool = character:FindFirstChild("Echo Pulse")
+	local tool = character:FindFirstChild("Echo Pulse") or character:FindFirstChild("Flux Glove")
 	if tool then
 		equip(tool)
 	end

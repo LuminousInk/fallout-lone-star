@@ -582,8 +582,12 @@ return function(root, g, site)
 		for _, s in { -1, 1 } do
 			for _, u in { -1, 1 } do
 				-- Inset the southeast support clear of the diagonal valet approach.
-				local inset = if x < 0 and s == 1 and u == 1 then 17 else 4
-				pier(x + s * (w / 2 - inset), z + u * (d / 2 - 4), floor + height, 2, 2)
+				local dx, dz = w / 2 - 4, d / 2 - 4
+				if x < 0 and s == 1 and u == 1 then
+					dx -= 13
+					dz -= 7
+				end
+				pier(x + s * dx, z + u * dz, floor + height, 2, 2)
 			end
 		end
 		part("Toll roof", F(x, floor + height, z), w, 2, d, jade, steel, true)
@@ -592,6 +596,11 @@ return function(root, g, site)
 		part("Glass", F(x, floor + 11, z), w * 0.37, 5, d * 0.59, ink, steel, true)
 		local sign = part("Route", F(x, floor + height - 1, z + d / 2), w, 5, 1, ink, steel, true)
 		if x < 0 then
+			-- Hang the freight blade from the open end of the valet roof.
+			local edge = F(x + w / 2 - 5, floor + height - 3, z + 8) * A(0, -pi / 3, 0)
+			local blade = part("Freight bay", edge, 20, 4.5, 0.8, ink, metal)
+			lettering(blade, Enum.NormalId.Front, "FREIGHT", aqua)
+			part("Bay light", edge * F(0, -2.3, 0), 20, 0.25, 0.85, aqua, light)
 			local marquee = lettering(sign, Enum.NormalId.Back, "SYNDICATE  /  VALET", pink)
 			local dispatch = baggageLine(floor + height + 1)
 			-- The shuttered claim window is fitted by Valet before the job starts.

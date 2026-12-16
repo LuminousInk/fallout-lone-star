@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-watch-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-field-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Field equipment and freight | December 15
+
+[36 headless results](docs/field-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Backpack.** Equip Echo Pulse for ranged attacks or Flux Glove for a close sweep. Hold the mouse button, RT or the touch action to repeat. Both tools check the equipped character, line of sight and a shared cooldown on the server. Other players can act at the same time. Echo's paid upgrade uses a shared charge when the first hit leaves a target alive. Its sight shows the remaining supply. The glove spends no ammo and can stagger up to two visible mutants within nine studs. A second target takes one point of damage. Impacts use up to eight local effects near each camera.
+
+**Trading.** Choose Freight on the map after loading a pickup. At Wattz follow the outlet signs from the highway around the rail spur. At Sinkhole use the illuminated valet entrance. Caravan prices and travel times use the same bends. Last Exit has a striped unloading bay and a walking route to the trader.
+
+**Field jobs.** The east fork at Phantom leads to the tape archive. Webb has a footpath from the county fork to H3 via the flight log. San Saba's wash court now connects to the causeway over a fitted ramp. At Perdido a teammate can complete the Governor handoff back at Strawn after the collector leaves. The same player can still complete both steps alone.
+
+**Isolated QA.** Run scripts/yard-siege-qa.luau in a disposable Studio copy with one, two and four clients. The fourth player uses the glove. With one finish per player the remaining two attackers should deal 34 hull damage before two points of repairs, leaving 68 hull and one injury. Each client reports average FPS and 95th percentile frame time while the wave runs. Both embedded scripts compile and the headless model matches the expected outcome. Studio hand placement, animation, frame times and co-op play are unverified.
 
 ## Camp watch | December 15
 

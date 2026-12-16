@@ -173,8 +173,26 @@ print("PASS siege return from eight districts and three approaches, stocked camp
 local freight = read(modules.TruckFreight)
 for i = 1, 4 do
 	local x, z = freight.zone(slots, i)
-	local target = { x = x, z = z, kind = "wilderness" }
+	local target = { x = x, z = z, kind = "wilderness", hub = i }
 	local trip, dist = route.itinerary(data, target)
+	local turns = {}
+	local function expect(index, x0, z0)
+		local site = slots[index]
+		table.insert(turns, V(site.x + x0, 0, site.z + z0))
+	end
+	if i == 2 then
+		expect(3, -195, 690)
+		expect(3, -176, 622)
+		expect(3, 24, 540)
+		expect(3, 186, 540)
+	elseif i == 3 then
+		expect(7, 0, 0)
+		expect(7, 9, 24)
+	end
+	for j, expected in turns do
+		assert((flat(trip[#trip - #turns + j - 1]) - expected).Magnitude < 0.1, "caravan missed market turn " .. j)
+	end
+	local nextTurn = 1
 	assert(trip and dist > 0 and flat(trip[1]).Magnitude > 70, "caravan starts on turntable")
 	for j = 2, #trip do
 		local a, b = flat(trip[j - 1]), flat(trip[j])
@@ -189,11 +207,15 @@ for i = 1, 4 do
 			break
 		end
 		local point = flat(q)
+		if turns[nextTurn] and (point - turns[nextTurn]).Magnitude < 0.1 then
+			nextTurn += 1
+		end
 		if p.Magnitude < 535 then
 			sweep(p, point, true)
 		end
 		p = point
 	end
 	assert((p - flat(target)).Magnitude < 1, "buyer not reached")
+	assert(nextTurn > #turns, "pickup skipped buyer " .. i .. " turn " .. nextTurn)
 end
-print("PASS four freight routes from west pickup through the occupied Boneyard")
+print("PASS four freight routes through the occupied Boneyard and shared market turns for pickup and caravan")

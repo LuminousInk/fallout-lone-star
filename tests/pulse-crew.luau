@@ -47,11 +47,21 @@ env.Instance = {
 					self.Parent = nil
 				end,
 			}
+		elseif class == "UnreliableRemoteEvent" then
+			return {
+				FireAllClients = function(_, position, down, melee)
+					assert(
+						typeof(position) == "Vector3" and type(down) == "boolean" and type(melee) == "boolean",
+						"impact payload"
+					)
+					flashes += 1
+				end,
+			}
 		elseif class == "RemoteEvent" then
 			return {
 				OnServerEvent = signal(),
-				FireClient = function(self, owner, result, hp)
-					self.owner, self.result, self.hp = owner, result, hp
+				FireClient = function(self, owner, result, hp, count)
+					self.owner, self.result, self.hp, self.count = owner, result, hp, count
 				end,
 			}
 		end
@@ -59,17 +69,19 @@ env.Instance = {
 	end,
 }
 env.game = {
-	GetService = function()
+	GetService = function(_, service)
+		if service == "ReplicatedStorage" then
+			return {}
+		end
+		assert(service == "TweenService", "unexpected service")
 		return {
-			Create = function()
+			Create = function(_, item, _, goal)
+				assert(item.Name == "Flux Glove" and goal.Grip == rb.CFrame.identity, "unexpected swing")
 				return {
 					Play = function()
-						flashes += 1
+						item.Grip = goal.Grip
 					end,
 				}
-			end,
-			AddItem = function(_, ring)
-				assert(not ring.CanCollide and not ring.CanQuery and not ring.CanTouch, "visual blocks next pulse")
 			end,
 		}
 	end,
@@ -88,15 +100,18 @@ assert(round.begin(state, 2) and state.remaining == 4, "two-player first wave")
 local function defeat(bot)
 	assert(enemies[bot], "duplicate kill")
 	enemies[bot] = nil
-	round.resolve(state, false)
+	round.resolve(state, false, bot.role)
 end
-local function player()
+local function player(boost)
 	local p = { CharacterAdded = signal(), CharacterRemoving = signal() }
 	local pack = {}
 	function p:WaitForChild()
 		return pack
 	end
-	pulse.equip(p, enemies, defeat)
+	pulse.equip(p, enemies, defeat, function()
+		p.boostCalls = (p.boostCalls or 0) + 1
+		return if boost then boost() else false
+	end)
 	function p:spawn(pos, facing)
 		local hum = {
 			Health = 100,
@@ -115,13 +130,21 @@ local function player()
 		char.FindFirstChildOfClass = char.FindFirstChild
 		self.Character = char
 		local last = env.Instance.new
-		local tool
+		local tool, glove
 		env.Instance.new = function(kind)
 			local obj = last(kind)
 			if kind == "Tool" then
-				tool = obj
+				if tool then
+					glove = obj
+				else
+					tool = obj
+				end
 			elseif kind == "RemoteEvent" then
-				self.channel = obj
+				if glove then
+					self.sweep = obj
+				else
+					self.channel = obj
+				end
 			end
 			return obj
 		end
@@ -129,6 +152,11 @@ local function player()
 		env.Instance.new = last
 		assert(tool and tool.Parent == pack and tool.Name == "Echo Pulse", "missing respawn tool")
 		assert(self.channel.Parent == tool and tool.ManualActivationOnly and tool.Interval > 0, "client binding")
+		assert(
+			glove and glove.Name == "Flux Glove" and glove.Parent == pack and self.sweep.Parent == glove,
+			"missing melee equipment"
+		)
+		self.glove = glove
 		self.tool = tool
 		tool.Parent = char
 		return tool.Activated.fire, hum
@@ -235,3 +263,96 @@ assert(not a.tool.Parent, "old tool retained after removal")
 request(a, V(0, 0, 1))
 assert(enemies[near].hp == 2, "removed character still active")
 print("PASS aim, malformed directions, teammate finish, ownership, cooldown, confirmation and cleanup")
+
+table.clear(enemies)
+state = round.new()
+assert(round.begin(state, 4) and state.remaining == 6, "four defenders")
+now += 1
+a:spawn(south, V(0, 0, 1))
+local gauntlet = a.glove
+local use = a.sweep.OnServerEvent.fire
+local axis = V(0, 0, 1)
+local primary = mutant(south + axis * 4)
+local side = mutant(south + V(3, 0, 5))
+local third = mutant(south + V(-4, 0, 6))
+local behind = mutant(south - axis * 3)
+local distant = mutant(south + axis * 10)
+enemies[primary].hp = 4
+local calls = a.boostCalls
+use(a, axis)
+a.tool.Parent = nil
+gauntlet.Parent = a.Character
+use(b, axis)
+use(a, V(0 / 0, 0, 0))
+assert(not a.sweep.result, "unauthorized sweep")
+blocked = true
+use(a, axis)
+assert(a.sweep.result == "Miss" and enemies[primary].hp == 4, "through wall")
+blocked = false
+now += 1
+use(a, axis)
+assert(enemies[primary].hp == 1 and enemies[side].hp == 1 and enemies[side].stun > now, "no sweep")
+assert(enemies[third].hp == 2 and enemies[behind].hp == 2 and enemies[distant].hp == 2, "out of arc or extra contact")
+assert(a.sweep.count == 2 and a.boostCalls == calls, "glove used shared pulse ammo")
+gauntlet.Parent = nil
+a.tool.Parent = a.Character
+now += 0.5
+a.channel.OnServerEvent.fire(a, axis)
+assert(enemies[primary].hp == 1, "swap bypassed glove cooldown")
+a.tool.Parent = nil
+gauntlet.Parent = a.Character
+now += 0.4
+use(a, axis)
+assert(
+	not enemies[primary] and not enemies[side] and state.scrap == 2 and state.remaining == 4,
+	"double payout or lost contact"
+)
+assert(a.sweep.result == "Down" and a.sweep.count == 2 and enemies[third].hp == 2, "sweep finish")
+a.CharacterRemoving.fire()
+assert(not gauntlet.Parent, "glove retained on character removal")
+print("PASS glove sweep, occlusion, stagger, range, effect cap, cooldown, shared rewards and cleanup")
+
+-- Combine two glove players and two Pulse players in one boss tick. The last
+-- reserve charge belongs to the team and the boss pays out just once.
+table.clear(enemies)
+state = round.new()
+state.wave = 49
+assert(round.begin(state, 4), "boss wave unavailable")
+local boss = mutant(south + axis * 6)
+local bossStats = require("../fresh/Horde").plan(approach, 50, 4, state.remaining)[1]
+assert(bossStats.role == "Bullhorn", "boss not at the front")
+boss.role = bossStats.role
+enemies[boss].hp = bossStats.hp
+local shared = 1
+local function boost()
+	if shared == 0 then
+		return false
+	end
+	shared -= 1
+	return true
+end
+local crew = {}
+for i = 1, 4 do
+	local member = player(boost)
+	member:spawn(south + V(i - 2, 0, 0), axis)
+	if i <= 2 then
+		member.tool.Parent = nil
+		member.glove.Parent = member.Character
+	end
+	crew[i] = member
+end
+local function combined()
+	now += 1
+	for i, member in crew do
+		local skill = if i <= 2 then member.sweep else member.channel
+		skill.OnServerEvent.fire(member, (boss.UpperTorso.Position - member.Character.Head.Position).Unit)
+	end
+end
+local before = state.remaining
+combined()
+assert(enemies[boss].hp == bossStats.hp - 11 and shared == 0, "last boost spent twice or hits suppressed")
+assert(not crew[1].boostCalls and not crew[2].boostCalls and crew[4].channel.hp == 5, "wrong reserve or result")
+combined()
+assert(not enemies[boss] and state.remaining == before - 1 and state.scrap == 8, "boss resolved more than once")
+assert(crew[2].sweep.result == "Down" and crew[3].channel.result == "Miss", "stale contact")
+print("PASS four simulated defenders, both tools, one shared boost and one Bullhorn payout")

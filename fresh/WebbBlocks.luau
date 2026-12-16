@@ -5,6 +5,10 @@ return function(b)
 	b.path(-290, -130, -101, -129, 46)
 	b.path(-95, -129, 85, -131, 48)
 	b.path(-457, -39, -81, -39, 16)
+	-- Foot traffic from the county fork rounds the flight log crates
+	-- on the south side before joining the H3 apron.
+	b.path(0, 0, -43, -35, 10)
+	b.path(-43, -35, -82, -35, 10)
 	for _, x in { -416, -256, -82 } do
 		b.path(x, -130, x, -21, 22)
 	end

@@ -1,5 +1,5 @@
 -- Disposable Studio copy only. Move test players to interception points, use real prompts.
-local clientCount = 2
+local clientCount = 2 -- set to 4 for the mixed Pulse and Glove run
 local test = game:GetService("StudioTestService")
 local client = Instance.new("LocalScript")
 client.Name = "SiegeTest"
@@ -13,9 +13,15 @@ local run=game:GetService("RunService")
 local camera=workspace.CurrentCamera
 local fired=false
 local animated=false
-run:BindToRenderStep("FieldView",Enum.RenderPriority.Camera.Value+1,function()
+local frames={}
+local elapsed=0
+run:BindToRenderStep("FieldView",Enum.RenderPriority.Camera.Value+1,function(dt)
  local lane=pl:GetAttribute("Watch")
  if not lane then return end
+ if (camp:GetAttribute("remaining") or 0)>0 and dt>0 then
+  elapsed+=dt
+  table.insert(frames,dt)
+ end
  local front,dist=nil,math.huge
  for _,actor in camp:GetChildren() do
   if actor:GetAttribute("Approach")==lane and actor:IsA("Model") and actor:FindFirstChildWhichIsA("BasePart") then
@@ -43,21 +49,31 @@ while task.wait(.15) do
  if banner.Visible and not seen[banner.Text] then
   seen[banner.Text]=true
   if banner.Text:find("WAVE") then report:FireServer(banner.Text) end
+  if banner.Text:find("ENDED") or banner.Text:find("CLEARED") then
+   run:UnbindFromRenderStep("FieldView")
+   if #frames>0 then
+    table.sort(frames)
+    report:FireServer("FRAME_SAMPLE",#frames,#frames/elapsed,1000*frames[math.ceil(0.95*#frames)])
+   end
+  end
  end
  local request=pl:GetAttribute("Target")
  if not request then continue end
  if request~="Defense" then
   if fired then continue end
   -- Lane release times vary with party size. Wait for the actual front.
+  local melee=pl:GetAttribute("Glove")==true
+  -- Leave the leading south actor to the first player, then meet rank two.
+  local radius=if melee then 28 else 68
   local near=nil
   for _,actor in camp:GetChildren() do
-   if actor:GetAttribute("Approach")==request and (actor:GetPivot().Position-pl.Character:GetPivot().Position).Magnitude<=68 then
+   if actor:GetAttribute("Approach")==request and (actor:GetPivot().Position-pl.Character:GetPivot().Position).Magnitude<=radius then
     near=actor
     break
    end
   end
   if not near then continue end
-  local tool=pl.Backpack:FindFirstChild("Echo Pulse")
+  local tool=pl.Backpack:FindFirstChild(if melee then "Flux Glove" else "Echo Pulse")
   if tool then
    fired=true
    pl.Character.Humanoid:EquipTool(tool)
@@ -65,12 +81,18 @@ while task.wait(.15) do
    -- Exercise both the explicit activation path and the aimed client request.
    local screen=pl.PlayerGui:WaitForChild("EchoSight",5)
    assert(screen and screen.Enabled,"no sight")
-   local label=screen:FindFirstChildWhichIsA("TextLabel",true)
+   local label=assert(screen:FindFirstChild("TextLabel",true),"missing hit confirmation")
+   assert(tool:FindFirstChild("Handle") and not tool.Handle.Anchored,"missing hand attachment")
    local outcome=label:GetPropertyChangedSignal("Text"):Connect(function()
-    if label.Text=="DOWN" then report:FireServer("ECHO_DOWN") end
+    if label.Text:find("^DOWN") then report:FireServer(if melee then "GLOVE_DOWN" else "ECHO_DOWN") end
    end)
-   for _=1,2 do
-    if request=="South" then
+   if melee then
+    local deadline=os.clock()+15
+    repeat task.wait() until not near.Parent or (near.UpperTorso.Position-pl.Character.Head.Position).Magnitude<=8.5 or os.clock()>deadline
+    assert(near.Parent and os.clock()<=deadline,"runner did not reach glove")
+   end
+   for _=1,(if melee then 1 else 2) do
+    if not melee and request=="South" then
      tool:Activate()
     elseif near.Parent and near:FindFirstChild("UpperTorso") then
      tool.Echo:FireServer((near.UpperTorso.Position-pl.Character.Head.Position).Unit)
@@ -101,13 +123,18 @@ local server = Instance.new("Script")
 server.Source = [==[
 local players=game.Players
 local count=script:GetAttribute("CrewSize")
-local repels=math.min(count,3)
+local repels=count
 local reports={}
 local animated={}
 local downs={}
-game.ReplicatedStorage.TestAlert.OnServerEvent:Connect(function(pl,text)
+local samples={}
+game.ReplicatedStorage.TestAlert.OnServerEvent:Connect(function(pl,text,n,fps,p95)
+ if text=="FRAME_SAMPLE" then
+  samples[pl]=string.format("%s %d frames %.1f fps p95 %.1fms",pl.Name,n,fps,p95)
+  return
+ end
  print("SIEGE_UI",pl.Name,text)
- if text=="ECHO_DOWN" then downs[pl]=true end
+ if text=="ECHO_DOWN" or text=="GLOVE_DOWN" then downs[pl]=text end
  if text=="STRIDE" then animated[pl]=true end
  if text:find("ENDED") or text:find("CLEARED") then reports[pl]=true end
 end)
@@ -142,29 +169,39 @@ local ok,result=pcall(function()
  print("SIEGE_STARTED")
  for i,pl in crew do
   local lane=({"South","East","West","South"})[i]
-  place(pl,({0,150,-150,0})[i],({150,0,0,115})[i],nil)
+  place(pl,({0,150,-150,6})[i],({150,0,0,171})[i],nil)
+  pl:SetAttribute("Glove",i==4)
   pl:SetAttribute("Watch",lane)
-  if i<=repels then pl:SetAttribute("Target",lane) end
+  pl:SetAttribute("Target",lane)
  end
  untilTrue(function() return root:GetAttribute("scrap")==repels end,46,"front rank repels")
  print("SIEGE_REPELLED")
  untilTrue(function() return root:GetAttribute("remaining")==0 end,85,"wave timeout")
  task.wait(2)
  local score=string.format("wave %d, scrap %d, hull %d",root:GetAttribute("wave"),root:GetAttribute("scrap"),root:GetAttribute("hull"))
- local lost=(2+count-repels)*18
- assert(root:GetAttribute("scrap")==repels and root:GetAttribute("hull")==100-lost and root:GetAttribute("wave")==1,score)
+ -- A fresh camp has one militia member, no ammo and no pacts.
+ -- Both unopposed Scrappers breach. The second breach idles the worker.
+ local ledger=game.ReplicatedStorage.CampLedger
+ local breaches=2+count-repels
+ local lost=breaches*17
+ assert(ledger:GetAttribute("stops")==0 and ledger:GetAttribute("savedHull")==breaches,"watch mitigation")
+ assert(ledger:GetAttribute("repair")==2 and ledger:GetAttribute("injured")==1,"repair or injury")
+ assert(root:GetAttribute("scrap")==repels and root:GetAttribute("hull")==100-lost+2 and root:GetAttribute("wave")==1,score)
  assert(not root:FindFirstChild("Mutant"),"Mutant left after wave")
+ local frames={}
  for i,pl in crew do
-  if i<=repels then assert(downs[pl],"missing down indicator for "..pl.Name) end
+  assert(downs[pl]==(if i==4 then "GLOVE_DOWN" else "ECHO_DOWN"),"missing finish for "..pl.Name)
+  assert(samples[pl],"missing frame sample for "..pl.Name)
+  table.insert(frames,samples[pl])
   assert(reports[pl],score.." missing HUD for "..pl.Name)
   assert(animated[pl],"missing gait for "..pl.Name)
  end
  assert(root:GetAttribute("WaveDamage")==lost and root:GetAttribute("South")==0 and root:GetAttribute("West")==0 and root:GetAttribute("East")==0,"lane totals")
- return score.." / "..count.." HUDs + strides / "..repels.." confirmed Echo finishes"
+ return score.." / "..count.." HUDs + strides / "..repels.." confirmed finishes / "..table.concat(frames," / ")
 end)
 game:GetService("StudioTestService"):EndTest(game:GetService("HttpService"):JSONEncode({ok=ok,result=tostring(result)}))
 ]==]
-server:SetAttribute("CrewSize",clientCount)
+server:SetAttribute("CrewSize", clientCount)
 server.Parent = game.ServerScriptService
 local ok, result = pcall(function()
 	return test:ExecuteMultiplayerTestAsync(clientCount, "Siege")

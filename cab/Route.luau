@@ -3,6 +3,13 @@
 local Route = {}
 local cached
 
+-- Use the marked truck lanes for freight only. Offsets start at county graph
+-- junctions. No district street or rail crossing changes the terrain survey.
+local approaches = {
+	[2] = { key = "wattz", turns = { { -195, 690 }, { -176, 622 }, { 24, 540 }, { 186, 540 } } },
+	[3] = { key = "sinkhole", turns = { { 0, 0 }, { 9, 24 } } },
+}
+
 local function nearest(edges, x, z, limit)
 	local best, current, position = limit or 240 ^ 2, nil, nil
 	for _, edge in edges do
@@ -79,6 +86,28 @@ local function survey(data, target)
 			end
 		end
 	end
+	local lane = approaches[target.hub]
+	if lane then
+		for _, site in data.districts do
+			if site.key ~= lane.key then
+				continue
+			end
+			local previous
+			for _, turn in lane.turns do
+				local n = node(site.x + turn[1], site.z + turn[2])
+				if previous then
+					link(previous, n)
+				elseif not next(n.links) then
+					break
+				end
+				previous = n
+			end
+			if previous then
+				link(previous, node(target.x, target.z))
+			end
+			break
+		end
+	end
 	local edge, s, gap = nearest(edges, target.x, target.z, if target.kind == "wilderness" then math.huge else nil)
 	if not edge then
 		return edges
@@ -123,6 +152,9 @@ function Route.itinerary(data, target)
 	local function stop(x, z)
 		local prev = points[#points]
 		if prev then
+			if math.abs(prev.x - x) < 0.001 and math.abs(prev.z - z) < 0.001 then
+				return
+			end
 			distance += math.sqrt((x - prev.x) ^ 2 + (z - prev.z) ^ 2)
 		end
 		table.insert(points, { x = x, z = z, at = distance })
@@ -185,12 +217,22 @@ function Route.next(data, p, target)
 	if
 		not cached
 		or cached.wild ~= wild
+		or cached.buyer ~= target.hub
 		or cached.roads ~= data.roads
 		or cached.x ~= target.x
 		or cached.z ~= target.z
 	then
 		local edges, gap, hub = survey(data, target)
-		cached = { hub = hub, roads = data.roads, x = target.x, z = target.z, edges = edges, gap = gap, wild = wild }
+		cached = {
+			buyer = target.hub,
+			hub = hub,
+			roads = data.roads,
+			x = target.x,
+			z = target.z,
+			edges = edges,
+			gap = gap,
+			wild = wild,
+		}
 	end
 	-- Once inside the road-to-stop distance, stay on the last bearing even
 	-- while passing other segments. Otherwise the GPS sends the driver back.

@@ -27,7 +27,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	for i = 1, 4 do
 		local x, z, r = Freight.zone(slots, i)
-		local path, length = Route.itinerary(data, { x = x, z = z, kind = "wilderness" })
+		local path, length = Route.itinerary(data, { x = x, z = z, kind = "wilderness", hub = i })
 		assert(path and length > 0, "Missing freight road " .. i)
 		paths[i], distances[i] = path, length
 		set("place" .. i, string.format("E %d  N %d   /   %d studs", x, -z, r))

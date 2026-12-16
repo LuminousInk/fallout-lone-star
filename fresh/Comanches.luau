@@ -261,6 +261,16 @@ return function(root, g, site)
 		make("Drag strip", cf, w, 0.68, d, c, false, Enum.Material.Asphalt)
 		return cf
 	end
+	-- The painted stop line leaves the aisle to the taxi and trader open.
+	for i = 0, 3 do
+		local strip = road(45, 20 + 8 * i, 20, 8, oil)
+		for _, side in { -8, 8 } do
+			make("Freight stripe", strip * F(side, 0.38, 0), 0.6, 0.1, 7.6, gold, false)
+		end
+		if i == 3 then
+			make("Unload line", strip * F(0, 0.38, 2), 16, 0.1, 1, ivory, false)
+		end
+	end
 	for i = 0, 17 do
 		local x = -501 + i * 22
 		if i ~= 11 then
@@ -570,13 +580,13 @@ return function(root, g, site)
 	end
 	portal(-145, 72, low + (high - low) * 53 / 148, -quarter, 18, "LAST EXIT  /  START")
 	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, deckWidth / 2 - 0.5, "FINISH")
-	local function marker(x, z, yaw, label, paint, reverse)
+	local function marker(x, z, yaw, label, paint, reverse, textSize)
 		local frame = F(x, ground(x, z), z) * A(0, yaw, 0)
 		make("Pit marker post", frame * F(0, 5, 0), 0.85, 12, 0.85, iron, true, steel)
 		local function mount(cf, text, color)
 			local h = if text:find("\n") then 8 else 5
 			local board = make("Directions", cf * F(0, 9, 0.55), 22, h, 0.45, color, false)
-			legend(board, text, 86, ivory)
+			legend(board, text, textSize or 86, ivory)
 		end
 		mount(frame, label, paint)
 		if reverse then
@@ -585,6 +595,7 @@ return function(root, g, site)
 	end
 	-- The shop roof hides the service mast from the north freight road.
 	marker(28, -214, math.pi - math.atan(230 / 814), "I-20 LOOP\nPIT ROW", red, "WATTZ\nFREIGHT RD")
+	marker(63, 46, -3 * math.pi / 4, "LAST EXIT MARKET\nFREIGHT  /  UNLOAD", red, nil, 60)
 	-- Follow the diner shoulder south, then pass the open third bay.
 	marker(-73, 175, quarter, "<<  PIT ROW", red)
 	marker(-69, 325, math.pi, "03  LIFT    >>\n04  CROWN  >>", red)
