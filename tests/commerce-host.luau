@@ -249,7 +249,11 @@ local function verify(code)
 	local saved = assert(ledger.codec.load(code), "invalid snapshot")
 	assert(Round.save(saved) == Round.save(state), "incorrect round restore")
 	for key, value in saved.town do
-		assert(attrs[key] == value, key .. " diverged from checkpoint")
+		if key == "roster" then
+			assert(value == 0 and attrs.roster == nil, "STR2 roster leaked to client")
+		else
+			assert(attrs[key] == value, key .. " diverged from checkpoint")
+		end
 	end
 end
 ledger.clear("loop")

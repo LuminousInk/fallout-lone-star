@@ -128,7 +128,7 @@ local function rig(model, basis, role, seed)
 	model:AddTag("CampCrew")
 end
 
--- Names are session cosmetics. Saves own the counts, including absent drivers.
+-- Append only. STR15 stores one-based positions in this list.
 local names = {
 	"Marisol", "Dalton", "Imani", "Teodoro", "Wren", "Cyrus",
 	"Lucinda", "Amos", "Pilar", "Ellis", "Nadine", "Tobias",
@@ -160,7 +160,11 @@ local function roster(active)
 		end
 		-- Put new arrivals behind the last person released at the desk.
 		for i = population + 1, town.population do
-			table.insert(free, 1, { name = names[i] })
+			local id = i
+			if population == 0 and (town.roster or 0) ~= 0 then
+				id = math.floor(town.roster / 16 ^ (town.population - i)) % 16
+			end
+			table.insert(free, 1, { id = id, name = names[id] })
 		end
 		population = town.population
 		local available = math.max(0, population - town.injured)
@@ -198,7 +202,30 @@ local function roster(active)
 			end
 		end
 	end
-	return posts, assign, reset
+	local function snapshot(town)
+		-- A siege win can auto-save before the next display refresh.
+		assign(town, workspace:GetServerTimeNow(), false)
+		local order, index, changed = 0, 0, false
+		local function append(resident)
+			index += 1
+			order = order * 16 + resident.id
+			changed = changed or resident.id ~= index
+		end
+		-- Restore consumes this order from the top of the free stack.
+		for _, resident in patients do
+			append(resident)
+		end
+		for _, role in roles do
+			for i = 1, counts[role] do
+				append(posts[role.posts[i]])
+			end
+		end
+		for i = #free, 1, -1 do
+			append(free[i])
+		end
+		return if changed then order else 0
+	end
+	return posts, assign, reset, snapshot
 end
 
 return function(root, g, sites, layout, register)
@@ -211,7 +238,7 @@ return function(root, g, sites, layout, register)
 		local floor = g.required(point[1], point[2])
 		approaches[i] = CFrame.new(floor) * CFrame.Angles(0, math.rad(point[3]), 0)
 	end
-	local residents, assign, resetRoster = roster(active)
+	local residents, assign, resetRoster, snapshot = roster(active)
 	local lineEpoch = 0
 	local now = 0
 	-- Each post owns its contents, including any separate Ground.put footing.
@@ -495,5 +522,5 @@ return function(root, g, sites, layout, register)
 			end
 		end
 	end
-	return update, resetTransfers
+	return update, resetTransfers, snapshot
 end

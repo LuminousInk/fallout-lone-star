@@ -12,14 +12,14 @@ local Route = require(game:GetService("StarterPlayer").StarterPlayerScripts.Cab.
 
 return function(root, g, slots, state, prompt, update, roads)
 	local town = E.new()
-	local api = { codec = E.codec(town, Round) }
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
 	local atReliefPost = require(parent.DistrictRelief)(root, prompt, event)
 	local stations = {}
-	local team, resetTransfers = Workforce(root, g, sites, E.layout, function(model, stage)
+	local team, resetTransfers, snapshotRoster = Workforce(root, g, sites, E.layout, function(model, stage)
 		stations[stage] = { model = model, point = model:GetPivot().Position }
 	end)
+	local api = { codec = E.codec(town, Round, snapshotRoster) }
 	local display, detour = Freight.install(root, slots, g, prompt)
 	local desk = g.put(root, "Mail", -41, 74, 0, 1.6, "upright")
 	local deskPoint = desk:GetPivot().Position
@@ -414,7 +414,9 @@ return function(root, g, slots, state, prompt, update, roads)
 		local bonus = Pacts.effects(town.allies)
 		town.robots = bonus.robots
 		for name, value in town do
-			set(name, value)
+			if name ~= "roster" then
+				set(name, value)
+			end
 		end
 		local pricingChanged = lastAllies ~= town.allies or lastRapport ~= town.rapport
 		if lastAllies ~= town.allies then

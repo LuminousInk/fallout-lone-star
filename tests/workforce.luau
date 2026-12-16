@@ -132,7 +132,7 @@ end
 local function required(x, z)
 	return rb.Vector3.new(x, terrain.SampleColumn(x, z, 2294, {}, {}, {}, {}).height, z)
 end
-local update, resetTransfers = install(root, { put = put, required = required }, sites, require("../fresh/Enterprise")(pacts).layout, register)
+local update, resetTransfers, snapshot = install(root, { put = put, required = required }, sites, require("../fresh/Enterprise")(pacts).layout, register)
 local function checkLine(stage, paused)
 	for _, name in { "Sorting", "Processing", "Packing" } do
 		local station = line[name]
@@ -800,3 +800,73 @@ assert(not camp.Driver.Scrapper:GetAttribute("WalkFrom"), "pre-restore post leak
 roster(3)
 print("PASS resident names, injury, bedside treatment, cover, reassignment and caravan return")
 print("PASS lead driver, caravan return and checkpoint transfer isolation")
+
+-- Exercise the same snapshot hook the party checkpoint uses, including a
+-- victory that changes the head count before the next visible crew update.
+local round = require("../fresh/Round")
+local party, state = enterprise.new(), round.new()
+local codes = enterprise.codec(party, round, snapshot)
+resetTransfers()
+update(party)
+local legacy = codes.save(state)
+assert(legacy == round.save(state), "untouched crew upgraded legacy code")
+local originalCrew = roster(3)
+local firstGuard = camp.Militia.Scrapper:GetAttribute("ResidentName")
+local originalWorker = camp.Workshop.Scrapper:GetAttribute("ResidentName")
+local originalDriver = camp.Driver.Scrapper:GetAttribute("ResidentName")
+party.workers, party.militia = 0, 2
+update(party)
+party.drivers, party.workers = 0, 1
+update(party)
+party.militia, party.drivers = 1, 1
+update(party)
+assert(roster(3)[originalDriver] == "Workshop", "driver never reached workshop")
+enterprise.breach(party, 1)
+party.housing, party.water, party.population = 6, 6, 4
+local saved = codes.save(state)
+assert(saved:match("^STR15%-"), "pre-refresh roster missing")
+local function resume(code)
+	codes.restore(state, assert(codes.load(code), "bad crew save"))
+	resetTransfers()
+	update(party)
+	assert(codes.save(state) == code, "crew order drift")
+end
+resume(legacy)
+for name, job in originalCrew do
+	assert(roster(3)[name] == job, "legacy reset leaked a reassignment")
+end
+resume(saved)
+local restored = roster(3)
+assert(restored[firstGuard] == "Militia" and restored[originalWorker] == "Driver", "restored wrong posts")
+assert(restored[originalDriver] == "Recovery", "lost the injured worker")
+party.injured, party.recovery, party.workers = 0, 0, 1
+update(party, false, nil, false, nil, true)
+assert(roster(3)[originalDriver] == "Workshop", "treated a different resident after reload")
+party.workers = 2
+update(party)
+local crew = roster(4)
+for name, job in crew do
+	if not originalCrew[name] then
+		assert(job == "Workshop", "new arrival lost free place")
+	end
+end
+print("PASS live crew snapshot before refresh, returning patients, new arrivals and legacy reset")
+
+enterprise.clear(party, 6)
+party.goods = 1
+assert(enterprise.work(party, state, "dispatch", 1, { 2800, 4100, 5800, 3050 }), "dispatch failed")
+update(party)
+local payment = party.payout
+local trip = codes.save(state)
+resume(legacy)
+resume(trip)
+assert(not camp:FindFirstChild("Driver") and party.eta > 0, "driver returned early")
+for _ = 1, party.eta do
+	enterprise.step(party)
+end
+update(party)
+assert(party.caps == payment and roster(4)[originalWorker] == "Driver", "wrong driver or payment")
+resume(codes.save(state))
+enterprise.step(party)
+assert(party.caps == payment, "duplicate delivery after restore")
+print("PASS absent caravan driver, correct return and single settlement across reload")

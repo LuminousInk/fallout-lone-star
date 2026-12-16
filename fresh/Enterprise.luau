@@ -79,6 +79,7 @@ return function(pacts)
 	}
 	function E.new()
 		local t = {
+			roster = 0,
 			activeJobs = 0,
 			rapport = 0,
 			sold = 0,
@@ -436,9 +437,25 @@ return function(pacts)
 	-- STR1 and STR2 keep their exact encodings. Only a pending handoff needs
 	-- STR3, which adds a single active job mask after all the STR2 fields.
 	-- Do not serialize votes, references to players, or process clock times.
-	function E.codec(t, round)
+	-- One nibble per resident, up to 48 bits. Check uniqueness before
+	-- allowing a code to replace the crew. Default order needs no suffix.
+	local function validRoster(order, population)
+		local seen, changed = {}, false
+		for i = population, 1, -1 do
+			local id = order % 16
+			if id == 0 or id > population or seen[id] then
+				return false
+			end
+			seen[id] = true
+			changed = changed or id ~= i
+			order = math.floor(order / 16)
+		end
+		return changed and order == 0
+	end
+	function E.codec(t, round, currentRoster)
 		local function save(s)
 			local core = round.save(s)
+			local order = if currentRoster then currentRoster(t) else t.roster
 			local default = E.new()
 			local suffix = {}
 			local changed = false
@@ -453,6 +470,9 @@ return function(pacts)
 			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb }
 			for _, channel in channels do
 				table.insert(extra, t[channel.field])
+			end
+			if order and order ~= 0 then
+				table.insert(extra, string.format("%.0f", order))
 			end
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
@@ -487,12 +507,18 @@ return function(pacts)
 				return nil
 			end
 			local town = E.new()
-			if tonumber(version) > 10 + #channels or version == "1" then
+			if version == "15" then
+				local order = table.remove(nums)
+				if #order > 15 or not order:match("^[1-9]%d*$") then
+					return nil
+				end
+				town.roster = tonumber(order)
+			elseif tonumber(version) > 10 + #channels or version == "1" then
 				return nil
 			end
 			-- STR11 onward appends one channel per decision. Empty earlier
 			-- channels are allowed only if a later decision needs the space.
-			for i = tonumber(version) - 10, 1, -1 do
+			for i = math.min(tonumber(version) - 10, #channels), 1, -1 do
 				local choice = tonumber(table.remove(nums))
 				if not choice or choice > 2 or (choice == 0 and i == tonumber(version) - 10) then
 					return nil
@@ -583,6 +609,9 @@ return function(pacts)
 					return nil
 				end
 			end
+			if town.roster ~= 0 and not validRoster(town.roster, town.population) then
+				return nil
+			end
 			if bit32.btest(town.activeJobs, town.cleared) or not healthy(town) or not validLayout(town) then
 				return nil
 			end
@@ -592,6 +621,7 @@ return function(pacts)
 		local function restore(state, saved)
 			round.restore(state, saved)
 			t.detourDay = nil
+			t.roster = saved.town.roster or 0
 			t.plots = saved.town.plots or 0
 			t.reserve = saved.town.reserve or 0
 			t.dressingPlan = saved.town.dressingPlan or 0

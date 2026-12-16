@@ -117,3 +117,39 @@ send(a, retry)
 restore.use(a)
 assert(state.wave == 5 and a.code == retry and not a.backup, "retry did not retire after recovery")
 print("PASS best pre-loss checkpoint retained across repeated overruns and host succession")
+
+-- An autosave with different workers must supersede the original host's
+-- manual checkpoint, even if the three assignment counts never changed.
+local enterprise = require("../fresh/Enterprise")(require("../fresh/Pacts"))
+local town, camp = enterprise.new(), round.new()
+local codec = enterprise.codec(town, round)
+local host, successor, guest = actor(), actor(), actor()
+local party = { PlayerRemoving = signal() }
+local channel = { OnServerEvent = signal(), FireClient = remote.FireClient }
+local desk, mailbox = {}, actor().Character
+local restored = 0
+local register, autosave = install(party, camp, channel, prompt, desk, mailbox, function()
+	restored += 1
+end, codec)
+register(host)
+register(successor)
+register(guest)
+desk.use(host)
+local original = host.code
+camp.wave, town.roster = 2, 801
+autosave()
+local latest = codec.save(camp)
+assert(latest:match("^STR15%-") and latest:match("%-801$"), "roster missing from checkpoint")
+camp.wave, town.roster = 0, 0
+party.PlayerRemoving.fire(host)
+register(host)
+mailbox.use(successor)
+assert(successor.code == latest and not guest.code, "successor lost private roster checkpoint")
+channel.OnServerEvent.fire(host, original)
+assert(restored == 0, "rejoined host replaced the roster")
+channel.OnServerEvent.fire(successor, successor.code)
+assert(restored == 1 and town.roster == 801 and camp.wave == 2, "successor failed to restore roster")
+party.PlayerRemoving.fire(successor)
+mailbox.use(guest)
+assert(guest.code == latest, "restored roster changed on second handover")
+print("PASS STR15 resident order and latest autosave across two host handovers")

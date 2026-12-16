@@ -146,10 +146,15 @@ e.clear(town, 7)
 assert(e.allocateSinkhole(town, 1), "Sinkhole contract fixture")
 run.wave = 40
 states[14] = codec.save(run)
-local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38, 39, 40 }
+run.wave = 41
+assert(town.population == 3, "roster fixture count")
+town.roster = 0x321
+states[15] = codec.save(run)
+assert(states[15]:match("%-801$"), "resident order missing")
+local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41 }
 for version, code in states do
 	assert(code:match("^STR(%d+)%-") == tostring(version), "wrong fixture version")
-	local other = if version == 6 then 5 else 6
+	local other = if version == 6 then 15 else 6
 	open("Restore", code, true, states[other])
 	assert(swap.Text:find("Wave " .. waves[other] .. "$"), "backup preview " .. version)
 	swap.Activated.fire()
@@ -182,7 +187,8 @@ assert(
 		and e.jobStage(town, 7) == 3
 		and town.sinkholePlan == 1
 		and town.rapport ~= 0
-		and town.sold ~= 0,
-	"STR14 lost prior fields"
+		and town.sold ~= 0
+		and town.roster == 0x321,
+	"STR15 lost prior fields"
 )
-print("PASS STR1-STR14 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
+print("PASS STR1-STR15 latest and backup waves, interrupted siege and restored plot, shop, trust, job and roster")
