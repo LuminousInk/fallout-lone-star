@@ -34,6 +34,7 @@ local surveys = {}
 local highways = table.clone(cfg.roads)
 local copper = require(script.Parent.CopperBreaks)
 copper.paint(cfg.roads)
+local mile = require(script.Parent.Mile47)
 local rewardOre
 local runway = slots[4]
 table.insert(cfg.roads, {
@@ -68,7 +69,7 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
-	if copper.reserved(x, z, radius) then
+	if mile.reserved(x, z, radius) or copper.reserved(x, z, radius) then
 		return true
 	end
 	for _, branch in spurs do
@@ -242,7 +243,13 @@ local function finishMotel(model, g, base, w, d, h, offset)
 	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
 end
+local stopBuilt = false
 local function buildNear(x, z)
+	if not stopBuilt and math.abs(x - mile.x) < 700 and math.abs(z - mile.z) < 700 then
+		stopBuilt = true
+		tile(math.floor(mile.x / 128), math.floor(mile.z / 128))
+		mile.build(root, ground, rewardOre)
+	end
 	copper.visit(root, ground, tile, x, z, rewardOre)
 	for index, source in compounds do
 		local site = slots[index]

@@ -2,9 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-Open Receiving-Walk-03.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+Open Mile-47-02.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
+
+## Mile 47
+
+Follow the main tracks east from Strawn toward the Perdido spur. Look north for the broken windmill at (3392, 294). The line office has a suspended timetable and a lit dispatch desk. Salvage wire from the crate between the porch and the pickup for four shared scrap. The crate resets after 90 seconds. This is a streamed stop, with no additional save slot. Use scripts/mile47-qa.luau in an isolated Studio copy for the two-client claim and doorway test.
 
 ## Receiving walk 03
 

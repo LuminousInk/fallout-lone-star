@@ -4,7 +4,7 @@
 
 Roblox Studio playtests, December 15, 2026. The new survey covers the Boneyard and all seven faction locations, including both Webb wrecks. Open a picture for the full frame. The gallery combines several builds, so older angles may differ from the current place. Rust-Maw is reserved and has no built location to photograph.
 
-[The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
+[The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Mile 47](#mile-47) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
 
 ## Co-op beta
 
@@ -65,6 +65,15 @@ Hangars, runway and abandoned airframes.
 | [![Hangar](Apron-Hangar.jpg)](Apron-Hangar.jpg) | [![Workshop](Apron-Workshop.jpg)](Apron-Workshop.jpg) |
 | [![Webb Airfield — Guide WebbEast](Guide-WebbEast.jpg)](Guide-WebbEast.jpg) | [![Webb Airfield — Guide WebbWest](Guide-WebbWest.jpg)](Guide-WebbWest.jpg) |
 | [![Webb Airfield — Studio Webb](Studio-Webb.jpg)](Studio-Webb.jpg) | [![Webb Airfield — Studio Hangar](Studio-Hangar.jpg)](Studio-Hangar.jpg) |
+
+## Mile 47
+
+East of Strawn, the telegraph office marks the north shoulder of the main line. Look for the salvage crate beside the truck.
+
+| Trackside | Line office |
+|---|---|
+| [![Mile 47 from the tracks](Mile02-Approach.jpg)](Mile02-Approach.jpg) | [![Ticket window](Mile02-Office.jpg)](Mile02-Office.jpg) |
+| [![Wind pump](Mile02-Wind.jpg)](Mile02-Wind.jpg) | [![Last orders](Mile02-Desk.jpg)](Mile02-Desk.jpg) |
 
 ## Perdido Refinery
 
