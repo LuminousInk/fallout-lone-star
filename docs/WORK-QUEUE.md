@@ -132,7 +132,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] Simulate three starts. Water pays 6 Caps after 104 production ticks. Gate and factory pay 9 after 116. Travel and menus excluded.
   - [x] Keep the agreed Caps and return time visible on the county map and ledger. Notify the crew at unloading. A new dust delay applies only to a future dispatch.
   - [x] Track loaded pickups independently of buyer directions. Show the driver or return timer and reject stale sale and cancellation requests after a load changes.
-  - [ ] In Studio, disconnect the driver and have another player recover the delivery. Verify both pickup homes, blocked returns and GPS after recall.
+  - [x] [Studio driver handoff](../scripts/freight-change-qa.luau) on `5afdc63`. The host left seated in the loaded Strawn pickup. The guest took the same manifest and unloaded one good back to stock, with 0 Caps.
+  - [ ] Verify the other pickup home, blocked returns and GPS after recall.
   - [x] Show goods, water and ore in both pickup beds and on the automated caravan. Check [clearance and swaps](../tests/truck-freight.luau), [same-ETA restore](../tests/caravan.luau) and [full stores](../tests/garage.luau).
   - [ ] Inspect the three loads from road level and check the map on a phone during turnaround.
   - [x] Offer first trade on days 1–3 without overriding siege alerts or active jobs. Guide crews from the defense pump to the desk, then to the workshop, staffing, Last Exit taxi or fastest open goods buyer. The [desk shortcut](../tests/ledger-client.luau) only changes navigation. Players approve spending separately.
