@@ -153,7 +153,7 @@ return function(root, ground, cfg, slots, reserved)
 	plan("Pickup", -838, -159, 14, 53)
 	plan("Drum", -859, -166, 2, 0)
 	plan("Drum", -861, -161, 2, 0)
-	local vehicles = { "Van", "Taxi", "Sedan", "Pickup", "Sedan" }
+	local vehicles = { "Van", "Taxi", "Sedan", "Pickup", "Hulk" }
 	for _, road in cfg.roads do
 		local dx, dz = road.bx - road.ax, road.bz - road.az
 		local length = math.sqrt(dx * dx + dz * dz)
@@ -185,7 +185,14 @@ return function(root, ground, cfg, slots, reserved)
 					yaw + rng:NextInteger(61, 110)
 				)
 			end
-			add(vehicles[rng:NextInteger(1, #vehicles)], 0, 38, 14, yaw + rng:NextInteger(-41, 41))
+			-- Keep the seed and the clearance of the original five roadside slots.
+			local vehicle = vehicles[rng:NextInteger(1, #vehicles)]
+			local angle = yaw + rng:NextInteger(-41, 41)
+			if vehicle == "Sedan" and side > 0 then
+				-- This shell is modelled lengthwise along X.
+				vehicle, angle = "Wreck", angle + 90
+			end
+			add(vehicle, 0, 38, 14, angle)
 			for i = 1, rng:NextInteger(1, 3) do
 				add("Drum", 18 + i * 4, 32 + rng:NextInteger(-4, 5), 2, 0)
 			end

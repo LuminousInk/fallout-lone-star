@@ -103,7 +103,13 @@ for _, scene in scenes do
 end
 print("PASS", n, "ground transforms on synthetic slope")
 
-for _, name in { "Rock", "Talus", "Outcrop", "Shale" } do
+for _, name in { "Rock", "Talus", "Outcrop", "Shale", "Scree", "Gravel" } do
+	g.put({}, name, 40, 57, 0, 1, "scatter")
+	for _, mesh in placed:GetChildren() do
+		if mesh:IsA("MeshPart") and not mesh:FindFirstChildOfClass("SurfaceAppearance") then
+			assert(mesh.TextureID ~= "rbxassetid://6341664856", name .. " pale atlas on placed copy")
+		end
+	end
 	local texture = "rbxassetid://123456"
 	for _, mesh in bank[name]:GetChildren() do
 		if mesh:IsA("MeshPart") then

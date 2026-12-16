@@ -1,6 +1,10 @@
 --!nonstrict
 local player = game:GetService("Players").LocalPlayer
-local event = game:GetService("ReplicatedStorage"):WaitForChild("DepotCheckpoint")
+local event = game:GetService("ReplicatedStorage"):WaitForChild("DepotCheckpoint", 90)
+if not event then
+	warn("Strawn startup timed out waiting for DepotCheckpoint")
+	return
+end
 local gui = Instance.new("ScreenGui")
 gui.Name = "Checkpoints"
 gui.ResetOnSpawn = false

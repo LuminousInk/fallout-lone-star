@@ -11,6 +11,7 @@ local slots = require(script.Parent.Slots)(require(services.Bible))
 local cfg = require(script.Parent.Plan)(slots)
 local root = Instance.new("Folder")
 root.Name = "Strawn"
+root:SetAttribute("Arrival", "Surveying the Boneyard")
 root.Parent = workspace
 terrain.ConfigureAtmosphereAndPalette()
 local market = slots[8]
@@ -39,6 +40,9 @@ local starlite = require(script.Parent.PhantomBend)
 local rescue = require(script.Parent.Rescue)
 local crownApproach = require(script.Parent.CrownApproach)
 local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineWorks), crownApproach }
+for _, scene in require(script.Parent.Saddle) do
+	table.insert(pullouts, scene)
+end
 local wilderness = require(script.Parent.WildernessStops)
 local fieldPins = {}
 for _, stop in wilderness do
@@ -341,8 +345,12 @@ local home, oil = slots[1], slots[5]
 for _, site in { home, oil, market } do
 	for r = 0, if site == home then 4 else 1 do
 		around(site.x, site.z, r)
+		if site == home then
+			root:SetAttribute("Arrival", "Laying track   /   " .. (r + 1) .. " of 5")
+		end
 	end
 end
+root:SetAttribute("Arrival", "Opening the county roads")
 driveable(require(script.Parent.Flyover).build(root, ground, market))
 require(script.Parent.CrackingUnit).build(root, ground, oil)
 local signPlan = table.clone(cfg)
@@ -361,6 +369,7 @@ for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 	end
 end
 require(script.Parent.FieldEdges)(root, ground)
+root:SetAttribute("Arrival", "Calling the yard crew")
 require(script.Parent.TripoActors)(root, ground, slots)
 local V = Vector3.new
 local function at(site, x, z)
@@ -408,7 +417,7 @@ for x = -8192, 8192, 256 do
 end
 local roadsidePins = {}
 for _, stop in pullouts do
-	if stop ~= crownApproach and stop.kind ~= "wilderness" then
+	if stop ~= crownApproach and stop.kind ~= "wilderness" and stop.kind ~= "scenery" then
 		table.insert(roadsidePins, { name = stop.name, x = stop.x, z = stop.z })
 	end
 end
@@ -433,6 +442,7 @@ local function syncObjective()
 end
 root:GetAttributeChangedSignal("GovernorStage"):Connect(syncObjective)
 syncObjective()
+root:SetAttribute("Arrival", "Boarding at Strawn")
 root:SetAttribute("Ready", true)
 local crewSpawn = require(script.Parent.CrewSpawn)
 local joined = {}

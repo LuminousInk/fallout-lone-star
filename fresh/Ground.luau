@@ -92,7 +92,11 @@ local function finishStone(p, key, pos, surface)
 		elseif pale then rgb(145, 124, 97)
 		else rgb(128, 93, 71)
 	local dust = if key == "Gravel" or key == "Scree" then 0.28 else 0.1
-	if key == "Shale" and p:IsA("MeshPart") and not p:FindFirstChildOfClass("SurfaceAppearance") then
+	if
+		p:IsA("MeshPart")
+		and (key == "Shale" or p.TextureID == "rbxassetid://6341664856")
+		and not p:FindFirstChildOfClass("SurfaceAppearance")
+	then
 		p.TextureID = ""
 	end
 	p.Material = if dark then mat.Basalt elseif slate then mat.Slate elseif pale then mat.Limestone else mat.Sandstone
@@ -147,7 +151,12 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		foot.Parent = parent
 	elseif mode ~= "upright" then
 		local sink = math.min(0.22, size.Y * 0.045)
-		if key == "Pole" or key == "Snag" or key == "Oak" then
+		if key == "Litter" then
+			-- A single decal carrier. Keep it just above the voxel skin.
+			sink = -0.08
+		elseif key == "Bus" or key == "Hulk" or key == "Wreck" then
+			sink = if key == "Bus" then 0.49 else 0.33
+		elseif key == "Pole" or key == "Snag" or key == "Oak" then
 			normal = V(0, 1, 0):Lerp(normal, 0.12).Unit
 			sink = 0.4
 		elseif key == "Shale" or key == "Outcrop" or key == "Talus" then
@@ -175,6 +184,15 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		elseif key == "Brush" then
 			local damp = math.clamp(0.4 + moisture(x, z, surface) + math.noise(x / 17, z / 17, 4.8) * 0.22, 0, 1)
 			p.Color = rgb(190, 144, 88):Lerp(rgb(115, 117, 74), damp)
+		local finish = p:FindFirstChildOfClass("SurfaceAppearance")
+			if finish then
+				finish.Color = p.Color
+			end
+		elseif key == "Couch" and p.Name == "Fabric" then
+			if p:IsA("UnionOperation") then
+				p.UsePartColor = true
+			end
+			p.Color = rgb(133, 81, 59)
 		elseif key == "Crate" then
 			local finish = p:FindFirstChildOfClass("SurfaceAppearance")
 			if finish then

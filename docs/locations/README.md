@@ -6,6 +6,16 @@ Roblox Studio playtests, December 15, 2026. The new survey covers the Boneyard a
 
 [The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Mile 47](#mile-47) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
 
+## County roads
+
+December 15, 2026. Local Studio Edit captures with the road generator, placed assets and the client dust effect running against the review camera. Open each image for the full viewport. These views do not show the live beta.
+
+| Dry Jack to Starlite | Stops along the road |
+|---|---|
+| [![Last shift bus and telephone lines](Saddle-Bus.png)](Saddle-Bus.png) | [![Barrel fire and old couch](Saddle-Fire.png)](Saddle-Fire.png) |
+| [![Saddle Junction toward Wattz](Saddle-Junction.png)](Saddle-Junction.png) | [![Caliche Wrecker Yard](Saddle-Caliche.png)](Saddle-Caliche.png) |
+| [![Wreck on the oil lease](Saddle-Lease.png)](Saddle-Lease.png) | [Creator Store sources](../DEPOT-SOURCES.md) · [Verification output](../roadside-verification.txt) |
+
 ## Co-op beta
 
 Stationary Tripo guides, derailed freight and abandoned oil leases.

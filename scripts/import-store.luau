@@ -3,18 +3,37 @@ local fs = require("@lune/fs")
 local rb = require("@lune/roblox")
 local V = rb.Vector3.new
 local manifest = require("@lune/serde").decode("json", fs.readFile("build/store.json"))
+-- Acquired in the Creator Store and exported unparented from an isolated
+-- Studio session. Only these inspected, script-free sources are eligible.
+local localStock = {
+	[8561543679] = true,
+	[16703737576] = true,
+	[8764267622] = true,
+	[11090194940] = true,
+	[9215374244] = true,
+	[8027653806] = true,
+	[9213436305] = true,
+}
 local all = {}
 local out = rb.Instance.new("Folder")
 out.Name = "Salvage"
 local function take(name, id, index, path)
-	local info = manifest[tostring(id)]
-	assert(info.fiatProduct.isFree and info.fiatProduct.published and info.creator.id == 1)
+	if localStock[id] and not all[id] then
+		local roots = rb.deserializeModel(fs.readFile(".private/creator-store-20261215/" .. id .. ".rbxm"))
+		assert(#roots == 1 and roots[1]:IsA("Model"), name)
+		for _, instance in roots[1]:GetDescendants() do
+			assert(not instance:IsA("LuaSourceContainer"), "Unexpected store script in " .. name)
+		end
+		all[id] = roots
+	end
 	if not all[id] then
+		local info = manifest[tostring(id)]
+		assert(info.fiatProduct.isFree and info.fiatProduct.published and info.creator.id == 1)
 		all[id] = rb.deserializeModel(fs.readFile("build/creator/" .. id .. ".rbxm"))
 	end
 	local m = all[id][index or 1]
 	for _, key in path or {} do
-		m = assert(m:FindFirstChild(key), key)
+		m = assert(m:FindFirstChild(key, localStock[id] == true), key)
 	end
 	local model = rb.Instance.new("Model")
 	model.Name = name
@@ -26,7 +45,7 @@ local function take(name, id, index, path)
 	for _, p in list do
 		if
 			not (p:IsA("Part") or p:IsA("MeshPart") or p:IsA("WedgePart") or p:IsA("UnionOperation"))
-			or p.Transparency >= 1
+			or (p.Transparency >= 1 and name ~= "Litter")
 		then
 			continue
 		end
@@ -88,6 +107,13 @@ local function take(name, id, index, path)
 	model:SetAttribute("Span", span)
 	print(name, #model:GetChildren(), math.round(span.X), math.round(span.Y), math.round(span.Z))
 end
+take("Litter", 8561543679)
+take("FireDrum", 11090194940)
+take("Wreck", 8027653806)
+take("Bus", 9215374244)
+take("Hulk", 9213436305)
+take("Couch", 16703737576, 1, { "Old Couch" })
+take("Cargo", 8764267622, 1, { "Military Crate" })
 take("Mutant", 3924238625)
 take("Saloon", 286794498)
 take("Pickup", 6418225759, 2)

@@ -3,7 +3,11 @@ local route = require(script.Parent.Route)
 local players = game:GetService("Players")
 local input = game:GetService("UserInputService")
 local player = players.LocalPlayer
-local survey = game:GetService("ReplicatedStorage"):WaitForChild("CountySurvey")
+local survey = game:GetService("ReplicatedStorage"):WaitForChild("CountySurvey", 90)
+if not survey then
+	warn("Strawn startup timed out waiting for CountySurvey")
+	return
+end
 local data = game:GetService("HttpService"):JSONDecode(survey.Value)
 local ink = Color3.fromRGB(32, 37, 34)
 local paper = Color3.fromRGB(231, 211, 163)

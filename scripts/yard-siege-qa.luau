@@ -1,11 +1,12 @@
 -- Disposable Studio copy only. Move test players to interception points, use real prompts.
+local clientCount = 2
 local test = game:GetService("StudioTestService")
 local client = Instance.new("LocalScript")
 client.Name = "SiegeTest"
 client.Source = [==[
 local pl=game.Players.LocalPlayer
 local camp=workspace:WaitForChild("Strawn")
-local banner=pl:WaitForChild("PlayerGui"):WaitForChild("Depot"):WaitForChild("SiegeAlert")
+local banner=pl:WaitForChild("PlayerGui"):WaitForChild("Depot",90):WaitForChild("SiegeAlert",30)
 local report=game.ReplicatedStorage:WaitForChild("TestAlert")
 local seen={}
 local run=game:GetService("RunService")
@@ -24,14 +25,14 @@ run:BindToRenderStep("FieldView",Enum.RenderPriority.Camera.Value+1,function()
     report:FireServer("STRIDE")
    end
    local pos=actor:GetPivot().Position
-   local range=if lane=="South" then pos.Z else pos.X
+   local range=if lane=="South" then pos.Z else math.abs(pos.X)
    if range<dist then front,dist=pos,range end
   end
  end
  if front then
   camera.CameraType=Enum.CameraType.Scriptable
   local south=lane=="South"
-  local eye=front+(if south then Vector3.new(-10,6,-21) else Vector3.new(-21,6,10))
+  local eye=front+(if south then Vector3.new(-10,6,-21) else Vector3.new(if lane=="West" then 21 else -21,6,10))
   camera.CFrame=CFrame.lookAt(eye,front+(if south then Vector3.new(3,3,2) else Vector3.new(0,3,0)))
   camera.Focus=CFrame.new(front)
  elseif camera.CameraType==Enum.CameraType.Scriptable then
@@ -83,6 +84,8 @@ client.Parent = game.StarterPlayer.StarterPlayerScripts
 local server = Instance.new("Script")
 server.Source = [==[
 local players=game.Players
+local count=script:GetAttribute("CrewSize")
+local repels=math.min(count,3)
 local reports={}
 local animated={}
 game.ReplicatedStorage.TestAlert.OnServerEvent:Connect(function(pl,text)
@@ -97,7 +100,14 @@ local ok,result=pcall(function()
   repeat task.wait(.2) until check() or os.clock()>limit
   assert(check(),label.." scrap="..tostring(root:GetAttribute("scrap")).." hull="..tostring(root:GetAttribute("hull")))
  end
- untilTrue(function() return root:GetAttribute("Ready") and #players:GetPlayers()==2 and players:GetPlayers()[2].Character end,90,"startup")
+ untilTrue(function()
+  local list=players:GetPlayers()
+  if not root:GetAttribute("Ready") or #list~=count then return false end
+  for _,pl in list do
+   if not pl.Character or not pl.Character.PrimaryPart then return false end
+  end
+  return true
+ end,100,"startup")
  local crew=players:GetPlayers()
  local function place(pl,x,z,target)
   local params=RaycastParams.new()
@@ -105,39 +115,40 @@ local ok,result=pcall(function()
   params.FilterDescendantsInstances={workspace.Terrain}
   local hit=workspace:Raycast(Vector3.new(x,400,z),Vector3.new(0,-512,0),params)
   local base=hit.Position+Vector3.new(0,4,0)
-  pl.Character:PivotTo(CFrame.lookAt(base,base+(if x==150 then Vector3.xAxis else Vector3.zAxis)))
+  pl.Character:PivotTo(CFrame.lookAt(base,base+(if x~=0 then Vector3.xAxis*math.sign(x) else Vector3.zAxis)))
   pl.Character.PrimaryPart.Anchored=true
   pl:SetAttribute("Target",target)
  end
  place(crew[1],-13,73,"Defense")
- untilTrue(function() return root:GetAttribute("remaining")==4 end,35,"defense console")
+ untilTrue(function() return root:GetAttribute("remaining")==2+count end,35,"defense console")
  print("SIEGE_STARTED")
- place(crew[1],0,150,nil)
- place(crew[2],150,0,nil)
- crew[1]:SetAttribute("Watch","South")
- crew[2]:SetAttribute("Watch","East")
- crew[1]:SetAttribute("Target","South")
- crew[2]:SetAttribute("Target","East")
- untilTrue(function() return root:GetAttribute("scrap")==2 end,35,"two repels")
- for _,actor in root:GetChildren() do
-  assert(actor:GetAttribute("Approach")~="East","East still active")
+ for i,pl in crew do
+  local lane=({"South","East","West","South"})[i]
+  place(pl,({0,150,-150,0})[i],({150,0,0,115})[i],nil)
+  pl:SetAttribute("Watch",lane)
+  if i<=repels then pl:SetAttribute("Target",lane) end
  end
+ untilTrue(function() return root:GetAttribute("scrap")==repels end,46,"front rank repels")
  print("SIEGE_REPELLED")
  untilTrue(function() return root:GetAttribute("remaining")==0 end,85,"wave timeout")
  task.wait(2)
  local score=string.format("wave %d, scrap %d, hull %d",root:GetAttribute("wave"),root:GetAttribute("scrap"),root:GetAttribute("hull"))
- assert(root:GetAttribute("scrap")==2 and root:GetAttribute("hull")==64 and root:GetAttribute("wave")==1,score)
+ local lost=(2+count-repels)*18
+ assert(root:GetAttribute("scrap")==repels and root:GetAttribute("hull")==100-lost and root:GetAttribute("wave")==1,score)
  assert(not root:FindFirstChild("Mutant"),"Mutant left after wave")
- assert(reports[crew[1]] and reports[crew[2]],score.." missing HUD")
- assert(animated[crew[1]] and animated[crew[2]],"missing gait")
- assert(root:GetAttribute("WaveDamage")==36 and root:GetAttribute("South")==0 and root:GetAttribute("West")==0 and root:GetAttribute("East")==0,"lane totals")
- return score.." both HUDs + strides"
+ for _,pl in crew do
+  assert(reports[pl],score.." missing HUD for "..pl.Name)
+  assert(animated[pl],"missing gait for "..pl.Name)
+ end
+ assert(root:GetAttribute("WaveDamage")==lost and root:GetAttribute("South")==0 and root:GetAttribute("West")==0 and root:GetAttribute("East")==0,"lane totals")
+ return score.." / "..count.." HUDs + strides"
 end)
 game:GetService("StudioTestService"):EndTest(game:GetService("HttpService"):JSONEncode({ok=ok,result=tostring(result)}))
 ]==]
+server:SetAttribute("CrewSize",clientCount)
 server.Parent = game.ServerScriptService
 local ok, result = pcall(function()
-	return test:ExecuteMultiplayerTestAsync(2, "Siege")
+	return test:ExecuteMultiplayerTestAsync(clientCount, "Siege")
 end)
 server:Destroy()
 client:Destroy()

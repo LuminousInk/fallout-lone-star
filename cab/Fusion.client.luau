@@ -55,7 +55,10 @@ local function build()
 	return part
 end
 local yard = workspace:WaitForChild("Boneyard")
-yard:WaitForChild("Locomotive_No_6")
+-- A streamed train can be absent until the player reaches the yard.
+while not yard:FindFirstChild("Locomotive_No_6") do
+	yard.ChildAdded:Wait()
+end
 local ok, skin = pcall(build)
 if not ok then
 	if mesh then

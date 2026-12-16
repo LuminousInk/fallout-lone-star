@@ -1,0 +1,143 @@
+-- The late shift never made the last showing. Two independent one-tile scenes.
+local V, F = Vector3.new, CFrame.new
+local face = require(script.Parent.Signs).face
+local iron = Color3.fromRGB(98, 72, 52)
+local oxide = Enum.Material.CorrodedMetal
+local function sign(model, ground)
+	local frame = CFrame.lookAt(V(1094, 0, -3819), V(19, 0, -4519))
+	local function steel(name, cf, size, color)
+		local part = Instance.new("Part")
+		part.Name, part.CFrame, part.Size = name, cf, size
+		part.Anchored, part.CanTouch = true, false
+		part.CanCollide, part.CanQuery, part.CastShadow = false, false, false
+		part.Color, part.Material = color, oxide
+		part.Parent = model
+		return part
+	end
+	local cap = ground.required(1094, -3819).Y + 19
+	for _, x in { -9, 9 } do
+		local point = frame * V(x, 0, 0)
+		local base = ground.required(point.X, point.Z).Y - 1
+		steel("Standard", frame * F(x, (base + cap) / 2, 0), V(0.85, cap - base, 0.85), iron)
+	end
+	local cf = frame * F(0, cap - 6, -0.76)
+	local board = steel("Saddle turn", cf, V(29, 12, 0.85), Color3.fromRGB(36, 71, 65))
+	board.Material = Enum.Material.Metal
+	face(board, Enum.NormalId.Front, "STARLITE  \u{2196}", "WATTZ  \u{2198}")
+	face(board, Enum.NormalId.Back, "PHANTOM  \u{2191}", "\u{2190}  WATTZ")
+	steel("Rust cap", cf * F(0, 6.04, 0), V(30, 0.4, 1.4), iron)
+	ground.put(model, "Hulk", 1084, -3825, 123, 0.9, "solid")
+	ground.put(model, "Snag", 1105, -3827, -32, 1.55, "scatter")
+	ground.put(model, "Talus", 1102, -3824, -8, 0.54, "scatter")
+	ground.put(model, "Branch", 1066, -3827, 79, 0.8, "scatter")
+	ground.put(model, "Scree", 1078, -3815, 52, 0.79, "scatter")
+	ground.put(model, "Gravel", 1089, -3814, 45, 1.28, "scatter")
+	ground.put(model, "Fence", 1065, -3823, -28, 1.25, "solid")
+	ground.put(model, "Fence", 1073, -3818, -46, 1, "solid")
+	ground.put(model, "Drum", 1068, -3824, 17, 0.85, "solid")
+	ground.put(model, "Brush", 1087, -3815, 12, 2.6, "scatter")
+	ground.put(model, "Brush", 1084, -3816, 0, 1.3, "scatter")
+	ground.put(model, "Brush", 1069, -3820, 67, 1.8, "scatter")
+	ground.put(model, "Litter", 1091, -3811, 17, 0.8, "scatter")
+end
+
+local function lastShift(model, ground)
+	local function put(key, x, z, yaw, scale, mode)
+		return ground.put(model, key, x, z, yaw, scale, mode or "solid")
+	end
+	put("Bus", 1982, -3410, 74, 1)
+	put("Wreck", 2019, -3399, -32, 0.96)
+	put("Couch", 1973, -3392, 188, 0.86)
+	put("Cargo", 1992, -3392, -14, 0.77)
+	put("Litter", 1984, -3396, -11, 0.92, "scatter")
+	-- The stranded crew used the bus and two short fence panels as a windbreak.
+	put("Fence", 1966, -3393, 75, 1.05)
+	put("Fence", 1966, -3401, 100, 1)
+	put("StreetBarrel", 1969, -3398, 18, 0.94)
+	put("NewsRack", 2001, -3398, -35, 0.9)
+	put("Drum", 1997, -3395, 27, 0.8)
+	put("Litter", 2009, -3397, 53, 0.76, "scatter")
+	put("Gravel", 1979, -3391, -32, 0.9, "scatter")
+	put("Scree", 1995, -3387, 60, 0.88, "scatter")
+	put("Scree", 2023, -3393, -20, 0.94, "scatter")
+	put("Branch", 1964, -3388, 61, 0.76, "scatter")
+	put("Snag", 1953, -3401, 12, 1.55, "scatter")
+	put("Talus", 1957, -3398, 71, 0.57, "scatter")
+	put("Brush", 1960, -3419, 40, 2.4, "scatter")
+	put("Brush", 1970, -3387, 12, 2.15, "scatter")
+	put("Brush", 1968, -3386, 75, 1.3, "scatter")
+	put("Brush", 1997, -3392, 8, 2.9, "scatter")
+	put("Brush", 1999, -3390, 24, 1.55, "scatter")
+	put("Brush", 2016, -3393, 11, 2.5, "scatter")
+	-- Two surviving telephone lines sag between the porcelain end pins.
+	local function pole(x, z, yaw, scale)
+		local mast = put("Pole", x, z, yaw, scale)
+		local beam = mast:FindFirstChildWhichIsA("BasePart")
+		local pins = {}
+		for _, endX in { -6, 6 } do
+			local pin = Instance.new("Attachment")
+			pin.CFrame = F(endX * scale, beam.Size.Y / 2 - 2.25 * scale, 0.73 * scale)
+			pin.Parent = beam
+			table.insert(pins, pin)
+		end
+		return pins
+	end
+	local west, east = pole(1953, -3424, 73, 1), pole(2026, -3414, 80, 0.91)
+	for i, pin in west do
+		local line = Instance.new("Beam")
+		line.Name = "Last shift phone line"
+		line.Attachment0, line.Attachment1 = pin, east[i]
+		line.Width0, line.Width1 = 0.13, 0.13
+		-- The end tangents follow the span, even on sloping terrain.
+		local a, b = pin.Parent.CFrame, east[i].Parent.CFrame
+		local span = (b * east[i].CFrame).Position - (a * pin.CFrame).Position
+		local dip = Vector3.yAxis * (7 + i * 2)
+		local down, up = span / 3 - dip, span / 3 + dip
+		local function tangent(attachment, base, direction)
+			local axis = base:VectorToObjectSpace(direction.Unit)
+			local normal = axis:Cross(Vector3.yAxis).Unit
+			attachment.CFrame = CFrame.fromMatrix(attachment.CFrame.Position, axis, normal:Cross(axis), normal)
+		end
+		tangent(pin, a, down)
+		tangent(east[i], b, up)
+		line.CurveSize0, line.CurveSize1 = down.Magnitude, up.Magnitude
+		line.Segments = 22
+		line.FaceCamera, line.LightInfluence, line.LightEmission = true, 1, 0
+		line.Color = ColorSequence.new(Color3.fromRGB(48, 40, 34))
+		line.Transparency = NumberSequence.new(0)
+		line.Parent = pin
+	end
+	local drum, base, span = put("FireDrum", 1980, -3390, 0, 0.75)
+	-- The original light and effects are stripped at import. A low fire
+	-- marks this campsite from the road without a shadow-casting light.
+	local rim = Instance.new("Attachment")
+	local part = drum:FindFirstChildWhichIsA("BasePart")
+	rim.CFrame = part.CFrame:ToObjectSpace(base * F(0, span.Y - 0.65, 0))
+	rim.Parent = part
+	local fire = Instance.new("Fire")
+	fire.Size, fire.Heat = 4.1, 4
+	fire.Parent = rim
+end
+
+local function scene(x, z, w, d, build, name)
+	return {
+		x = x,
+		z = z,
+		kind = "scenery",
+		reserved = function(px, pz, r)
+			return math.abs(px - x) <= w + r and math.abs(pz - z) <= d + r
+		end,
+		build = function(root, ground)
+			local model = Instance.new("Model")
+			model.Name = name
+			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			build(model, ground)
+			model.Parent = root
+			return model
+		end,
+	}
+end
+return {
+	scene(1084, -3817, 32, 19, sign, "Saddle Junction"),
+	scene(1992, -3405, 48, 28, lastShift, "Last shift bus"),
+}

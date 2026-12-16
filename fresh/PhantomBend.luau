@@ -44,8 +44,8 @@ function site.build(root, g, sign)
 		local board = metal("Route", cf * F(0, 0, -1), 19, 8, 1, Color3.fromRGB(40, 76, 67), false)
 		sign(board, Enum.NormalId.Front, title, detail)
 	end
-	guide(cap, 64, "WATTZ  →", "VIA I-20 ROAD")
-	guide(cap - 8.4, 154, "←  PHANTOM", "VIA DRY JACK")
+	guide(cap, 64, "WATTZ  ↩", "BACK TO SADDLE")
+	guide(cap - 8.4, 154, "←  PHANTOM", "PAST DRY JACK")
 	local function place(key, x, z, yaw, scale, mode)
 		g.put(zone, key, x, z, yaw, scale, mode or "solid")
 	end

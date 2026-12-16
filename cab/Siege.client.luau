@@ -2,7 +2,11 @@
 -- Boneyard has streamed out. Bearings use visible attackers, never inferred kills.
 local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 local camp = workspace:WaitForChild("Strawn")
-local depot = gui:WaitForChild("Depot")
+local depot = gui:WaitForChild("Depot", 90)
+if not depot then
+	warn("Strawn startup timed out waiting for Depot")
+	return
+end
 local banner = Instance.new("TextLabel")
 banner.Name = "SiegeAlert"
 banner.AnchorPoint = Vector2.new(0.5, 0)

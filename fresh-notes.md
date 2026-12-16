@@ -2,7 +2,17 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/local-play.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-roadside.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## County roads | December 15
+
+The junction at (1094, -3819) directs crews between Starlite, Wattz and Phantom. Follow the road east to the last shift bus at (1982, -3410). The two landmarks load once on approach. They add no fast travel, map pins or save keys. The wrecks also appear at Caliche and in the roadside vehicle rotation. See the [screenshots](docs/locations/README.md#county-roads) and [66 headless results](docs/roadside-verification.txt).
+
+In an isolated Studio copy the closest shoulder gaps were 11.88 studs at the sign and 29.40 at the bus. All 27 content requests for the seven new sources succeeded. The Caliche headless footprint check measured 10.1 studs. These are clearance and loading checks, not vehicle handling or frame-rate measurements.
+
+On the current build, two local Studio clients each loaded their map and a different roadside landmark. Simultaneous claims at the Phantom Wash crate yielded four shared scrap once. The test moved characters directly between sites.
+
+The first wave was exercised on earlier local builds with one, two and four scripted players. The runs ended with 64, 64 and 46 hull respectively. Remaining work includes boss pressure, recovery and hardware profiling.
 
 ## Headless handoff for isolated co-op QA
 
