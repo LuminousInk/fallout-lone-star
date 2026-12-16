@@ -5,19 +5,19 @@ local tags = game:GetService("CollectionService")
 local codec = game:GetService("EncodingService")
 local records = {}
 local retryAt = setmetatable({}, { __mode = "k" })
-local data = {
-	require(script.Parent.TripoData0),
-	require(script.Parent.TripoData1),
-	require(script.Parent.TripoData2),
-	require(script.Parent.TripoData3),
-	require(script.Parent.TripoData4),
-}
 local function pigment(raw, offset)
 	return math.sqrt(buffer.readu8(raw, offset) / 255)
 end
 local function build(anchor, record)
 	local id = anchor:GetAttribute("TripoIndex")
-	local raw = codec:Base64Decode(buffer.fromstring(data[id + 1]))
+	-- Each guide loads inside its own protected build. A missing module must
+	-- only affect that radio proxy. A yield during require can evict the guide.
+	assert(type(id) == "number" and id % 1 == 0 and id >= 0 and id < 5, "Invalid contact index")
+	local data = require(script.Parent["TripoData" .. id])
+	if records[anchor] ~= record then
+		return
+	end
+	local raw = codec:Base64Decode(buffer.fromstring(data))
 	local nv, nf = buffer.readu16(raw, 0), buffer.readu16(raw, 2)
 	assert(nf < 15000 and buffer.len(raw) == 4 + 9 * nv + 6 * nf, "Invalid contact mesh")
 	local mesh = assert(assets:CreateEditableMesh(), "No editable mesh budget")

@@ -44,7 +44,7 @@ local function build()
 		mesh = fixed
 	end
 	local part = asset:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
-	part.Name = "No 6 â€¢ Fusion"
+	part.Name = "No 6 • Fusion"
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false

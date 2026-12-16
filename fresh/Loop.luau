@@ -78,7 +78,7 @@ return function(root, g, slots)
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
-	prompt(station, "Workshop", "Build fence Ãƒâ€šÃ‚Â· 3 scrap", function()
+	prompt(station, "Workshop", "Build fence / 3 scrap", function()
 		if Round.build(state) then
 			rebuild()
 			update()
@@ -237,7 +237,7 @@ return function(root, g, slots)
 		label.Parent = gui
 		local function refresh()
 			label.Text = string.format(
-				"SCRAP %d    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    FENCES %d/4    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    CAMP %d%%    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    WAVE %d    ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢    MUTANTS %d",
+				"SCRAP %d    /    FENCES %d/4    /    CAMP %d%%    /    WAVE %d    /    MUTANTS %d",
 				state.scrap,
 				state.barricades,
 				state.hull,
@@ -255,7 +255,7 @@ return function(root, g, slots)
 		prompt(
 			box,
 			location or "Copper Breaks",
-			action or "Recover ore Ãƒâ€šÃ‚Â· 4 scrap",
+			action or "Recover ore / 4 scrap",
 			salvageClaim(box, grant, 4, 90)
 		)
 	end, function(zone, site, survey)

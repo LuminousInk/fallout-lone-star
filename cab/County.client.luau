@@ -102,7 +102,7 @@ for _, branch in data.spurs or {} do
 end
 local names = { "Boneyard", "San Saba", "Wattz", "Webb", "Perdido", "Phantom", "Sinkhole", "I-20", "Rust-Maw" }
 local offsets = {
-	{ -90, -38 },
+	{ 8, -38 },
 	{ -104, -19 },
 	{ 8, -36 },
 	{ -96, 4 },
@@ -119,6 +119,8 @@ local offsets = {
 	{ 8, 3 },
 	{ 8, -12 },
 	{ 8, -14 },
+	{ -104, 3 }, -- West Mail
+	{ -104, -15 }, -- Bitter Well
 }
 -- Reuse the highlighted path while the crew moves. Only redraw on a new
 -- selection or after moving about one map pixel.
@@ -188,6 +190,9 @@ pin(data.dryJack, 11, true)
 pin(data.ranch, 12, true)
 pin(data.highway, 13, true)
 pin(data.starlite, 14, true)
+for i, site in data.pullouts or {} do
+	pin(site, 14 + i, true)
+end
 label(panel, 10, 568, 580, 25, "GOLD  Select a stop     GREY  Planned     CYAN  You", paper, false)
 local coords = label(panel, 10, 595, 580, 24, "", blue, false)
 local dot = rect(panel, 0, 0, 10, 10, blue, 8)

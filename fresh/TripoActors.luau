@@ -58,6 +58,23 @@ local contacts = {
 		"Save your camp at the mailboxes before setting out. Keep the checkpoint code.",
 	},
 }
+local function advice(root, id, line)
+	local stage = root:GetAttribute("GovernorStage")
+	if id == 0 then
+		if stage == "online" then
+			return "No. 6 is running again. Listen for the shift bell at the refinery."
+		elseif stage == "deliver" then
+			return "Your crew sent the governor ahead. Ride back to Strawn and fit it at No. 6."
+		end
+	elseif id == 1 and (root:GetAttribute("remaining") or 0) > 0 then
+		return "The wave is underway. Watch the south, east and west approaches."
+	elseif id == 3 and (root:GetAttribute("barricades") or 0) >= 4 then
+		return "All four fences are up. Keep your scrap for camp repairs."
+	elseif id == 4 and (root:GetAttribute("remaining") or 0) > 0 then
+		return "The mailboxes are locked during a wave. Hold the camp to save your progress."
+	end
+	return line
+end
 return function(root, ground, slots)
 	for _, record in contacts do
 		local id, district, x, z, tx, tz, height, name, line = table.unpack(record)
@@ -93,8 +110,12 @@ return function(root, ground, slots)
 		prompt.Parent = anchor
 		prompt.Triggered:Connect(function(player)
 			local char = player.Character
+			local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+			if not humanoid or humanoid.Health <= 0 or not prompt.Enabled then
+				return
+			end
 			local gui = player:FindFirstChildOfClass("PlayerGui")
-			if not char or not gui or (char:GetPivot().Position - anchor.Position).Magnitude > 10 then
+			if not gui or (char:GetPivot().Position - anchor.CFrame.Position).Magnitude > prompt.MaxActivationDistance + 2 then
 				return
 			end
 			local prior = gui:FindFirstChild("DepotConversation")
@@ -116,7 +137,7 @@ return function(root, ground, slots)
 			text.TextSize = 16
 			text.Font = Enum.Font.GothamMedium
 			text.TextWrapped = true
-			text.Text = name .. "\n" .. line
+			text.Text = name .. "\n" .. advice(root, id, line)
 			text.Parent = board
 			board.Parent = gui
 			game:GetService("Debris"):AddItem(board, 7)

@@ -37,6 +37,7 @@ copper.paint(cfg.roads)
 local mile = require(script.Parent.Mile47)
 local starlite = require(script.Parent.PhantomBend)
 local rescue = require(script.Parent.Rescue)
+local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineWorks) }
 local breaker = require(script.Parent.Breaker)
 local highway = require(script.Parent.Highway)
 local ranch = require(script.Parent.Ranch)
@@ -76,6 +77,11 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
+	for _, stop in pullouts do
+		if stop.reserved(x, z, radius) then
+			return true
+		end
+	end
 	if
 		starlite.reserved(x, z, radius)
 		or rescue.reserved(x, z, radius)
@@ -260,12 +266,20 @@ local function finishMotel(model, g, base, w, d, h, offset)
 end
 local starliteBuilt = false
 local rescueBuilt = false
+local visited = {}
 local breakerBuilt = false
 local highwayBuilt = false
 local ranchBuilt = false
 local dryBuilt = false
 local stopBuilt = false
 local function buildNear(x, z)
+	for _, stop in pullouts do
+		if not visited[stop] and math.abs(x - stop.x) < 700 and math.abs(z - stop.z) < 700 then
+			visited[stop] = true
+			tile(math.floor(stop.x / 128), math.floor(stop.z / 128))
+			stop.build(root, ground, rewardOre)
+		end
+	end
 	if not stopBuilt and math.abs(x - mile.x) < 700 and math.abs(z - mile.z) < 700 then
 		stopBuilt = true
 		tile(math.floor(mile.x / 128), math.floor(mile.z / 128))
@@ -404,7 +418,12 @@ local rails = {}
 for x = -8192, 8192, 256 do
 	table.insert(rails, { x, mainline(x) })
 end
+local roadsidePins = {}
+for i, stop in pullouts do
+	roadsidePins[i] = { name = stop.name, x = stop.x, z = stop.z }
+end
 survey.Value = game:GetService("HttpService"):JSONEncode({
+	pullouts = roadsidePins,
 	districts = slots,
 	roads = highways,
 	rails = rails,

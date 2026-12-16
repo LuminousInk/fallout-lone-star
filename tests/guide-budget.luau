@@ -7,7 +7,7 @@ local now, live, skins, attempts, warnings = 0, 0, 0, 0, 0
 local denied, onCreate, remove, destroy = false, nil, nil, nil
 local camera = { CFrame = rb.CFrame.new() }
 local anchors = {}
-for i, x in { 40, 110, 250 } do
+for i, x in { 40, 110, 250, 120, 150 } do
 	local part = {
 		LocalTransparencyModifier = i / 10,
 		Parent = true,
@@ -25,7 +25,7 @@ for i, x in { 40, 110, 250 } do
 		Parent = parent,
 		Position = V(x, 0, 0),
 		CFrame = rb.CFrame.new(x, 0, 0),
-		online = true,
+		online = i <= 3,
 		proxy = part,
 		IsDescendantOf = function(self)
 			return self.online
@@ -126,7 +126,12 @@ env.Content = {
 		return m
 	end,
 }
-env.require = function()
+-- Guide 3 has no source and guide 4 raises an error while loading.
+local sources = env.script.Parent
+sources.TripoData0, sources.TripoData1, sources.TripoData2, sources.TripoData4 = 0, 1, 2, 4
+env.require = function(module)
+	assert(module ~= nil, "missing source")
+	assert(module ~= 4, "broken source")
 	return "stub"
 end
 env.os = {
@@ -194,8 +199,21 @@ onCreate = nil
 anchors[1].online = true
 tickAt(36, 0)
 proxy(1, true)
+anchors[4].online, anchors[5].online = true, true
+tickAt(37, 0)
+tickAt(38, 0)
+tickAt(66, 0)
+assert(warnings == 3 and live == 1 and skins == 1, "isolated source failures")
+proxy(1, true)
+proxy(4, false)
+proxy(5, false)
+sources.TripoData3 = 3
+tickAt(67, 0)
+proxy(4, true)
+assert(live == 2 and skins == 2, "late source failed to recover")
 destroy()
 proxy(1, false)
-tickAt(37, 0)
+proxy(4, false)
+tickAt(68, 0)
 assert(not remove and live == 0 and skins == 0, "client teardown")
-print("PASS guide cap, eviction, retry, detached proxy, delayed skin and teardown")
+print("PASS guide cap, eviction, retry, detached proxy, delayed skin, missing and broken sources, teardown")

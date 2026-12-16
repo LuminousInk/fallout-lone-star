@@ -27,10 +27,25 @@ local function drive(x, z, target)
 	end
 	error("Route too long toward " .. target.x .. "," .. target.z .. " at " .. x .. "," .. z)
 end
-local function site(path)
-	return luau.load(fs.readFile("fresh/" .. path .. ".luau"), { environment = table.clone(rb) })()
+local env = table.clone(rb)
+env.script = { Parent = { Signs = {} } }
+env.require = function(m)
+	return m
 end
-local stops = { site("DryJack"), site("Ranch"), site("Highway"), site("PhantomBend"), data.exchange, goal, panel }
+local function site(path)
+	return luau.load(fs.readFile("fresh/" .. path .. ".luau"), { environment = env })()
+end
+local stops = {
+	site("WestMail"),
+	site("BrineWorks"),
+	site("DryJack"),
+	site("Ranch"),
+	site("Highway"),
+	site("PhantomBend"),
+	data.exchange,
+	goal,
+	panel,
+}
 for i = 1, 8 do
 	table.insert(stops, slots[i])
 end

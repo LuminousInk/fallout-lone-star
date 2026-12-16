@@ -38,8 +38,11 @@ def label(x,z,name,offset):
     d.ellipse((a-6,b-6,a+6,b+6),fill="#ffd04c",outline=ink,width=2)
     d.rectangle((u-6,v-3,u+w+6,v+22),fill=ink)
     d.text((u,v),name,font=f,fill=cream)
-for site,name,off in zip(data["slots"],["Boneyard","San Saba","Wattz","Webb","Perdido","Fort Phantom","Sinkhole","I-20 Loop","Rust Maw"],[(12,-48),(10,-36),(-47,-51),(12,12),(18,8),(14,-40),(20,14),(-74,26),(-70,-43)]):
+for site,name,off in zip(data["slots"],["Boneyard","San Saba","Wattz","Webb","Perdido","Fort Phantom","Sinkhole","I-20 Loop","Rust Maw (planned)"],[(12,-48),(10,-36),(-47,-51),(12,12),(18,8),(14,-40),(20,14),(-74,26),(-70,-43)]):
     label(site["x"],site["z"],name,off)
+label(-1994,-854,"West Mail",(-112,10))
+label(-4170,-3256,"Bitter Well",(-128,-2))
+label(2752,1242,"Dead Letter Exchange",(15,19))
 label(3392,294,"Mile 47",(22,-60))
 label(2848,-3240,"Starlite Drive-In",(22,-24))
 label(448,-4440,"Dry Jack",(19,-48))

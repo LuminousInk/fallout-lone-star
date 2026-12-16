@@ -65,5 +65,9 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] G2c Check saved camp codes across old and new builds with exactly nine keys.
 - [x] G3a Test host departure, reconnect order, restore requests and driver swaps. Recheck passenger state before station transfer.
 - [x] G3b Exercise map directions for the eight active districts, five road stops and both governor stops in both directions. Rust Maw remains a planned marker.
-- [ ] G3c Exercise helper prompts, guide fallbacks, missing assets and streaming re-entry. Keep separate Kit rig experiments out of the runtime until visually checked.
+- [x] G3c Exercise helper prompts, guide fallbacks, missing assets and streaming re-entry. Keep separate Kit rig experiments out of the runtime until visually checked.
+- [x] W1 Break up the two longest remaining western road segments. Survey clearances, place West Mail and Bitter Well, add map destinations and verify routing.
+- [ ] W2 Inspect the Dry Jack to Starlite interval on road 26 for existing traffic, roadside scenery and sightlines. Use a distinct environmental story where the drive feels empty. Keep road centers open.
+- [ ] W3 Review the Split Crown approach on road 49 and landmark visibility from the I-20 turn. Check nearby reward spacing before adding more stops.
+- [ ] W4 Trace the playable opening from first spawn through both mailboxes and the dispatch terminal. Check overlapping controls and signs, including a late join during a siege.
 - [ ] QA later. Run the full 1/2/4 player matrix, travel and hardware profiling on isolated Studio copies once headless restrictions change. Keep private beta release separate. Leave class choice and story intro for later.
