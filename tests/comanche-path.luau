@@ -65,9 +65,9 @@ rb.implementMethod("Model", "GetPropertyChangedSignal", function(_, key)
 end)
 local model = load("fresh/Comanches.luau")(root, g, site, entries)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
-local function checkClocks(text)
+local function checkClocks(text, district)
 	local count = 0
-	for _, panel in model:GetChildren() do
+	for _, panel in (district or model):GetChildren() do
 		if panel.Name == "Lap clock" then
 			count += 1
 			assert(panel.Paint.Lettering.Text:find(text, 1, true), "lap display is stale")
@@ -78,6 +78,8 @@ end
 checkClocks("OPEN")
 local crown = model["Tin Crown"].Paint.Lettering
 assert(crown.Text:find("RAWLS   /   24.0 SEC", 1, true), "missing club record")
+local trial = model["Trial rules"].Paint.Lettering
+assert(trial.Text:find("BEAT RAWLS   24.0 SEC", 1, true), "initial target")
 local bridge = load("fresh/Flyover.luau").build(root, g, site)
 local roads = {}
 for _, part in root:GetDescendants() do
@@ -209,9 +211,10 @@ local car = {
 			self[k] = v
 		end,
 	},
-	speed = 26,
+	speed = 24,
 }
 car.body.CFrame = rb.CFrame.lookAt(V(0, 0, 0), V(1, 0, 0))
+local centerline = {}
 local time = 0
 local function trace(x, z, sx, sz, onTrack)
 	for d = -6, 6, 3 do
@@ -223,10 +226,13 @@ local function trace(x, z, sx, sz, onTrack)
 		end
 		clearance(point)
 		if d == 0 then
+			if onTrack then
+				table.insert(centerline, point)
+			end
 			run.step(car, point, covered, time)
 		end
 	end
-	time += 1 / 26
+	time += 1 / car.speed
 end
 for x = -205, 154 do
 	trace(x, 72, 0, 1, x >= -150)
@@ -259,13 +265,33 @@ assert(award == 5, "race reward " .. award)
 assert(type(update) == "function", "scoreboard subscription missing")
 update()
 checkClocks(string.format("%.1f SEC", root:GetAttribute("LastExitBest")))
--- A displayed tie stays with Rawls. A faster run must update all three boards.
-for _, case in { { 23.98, "RAWLS   /   24.0 SEC" }, { 23.95, "CREW   /   23.9 SEC" }, { 23.93, "CREW   /   23.9 SEC" } } do
-	root:SetAttribute("LastExitBest", case[1])
-	update()
-	assert(crown.Text:find(case[2], 1, true), "wrong Tin Crown holder")
-	checkClocks(string.format("%.1f SEC", case[1]))
+assert(root:GetAttribute("LastExitBest") > 24 and crown.Text:find("RAWLS"), "slow lap took the crown")
+
+-- A faster entrant crosses the deck while the first car returns via Bay 04.
+-- Reuse the measured asphalt trace, including the two narrow timing gates.
+local function race(driver, start)
+	for i, point in centerline do
+		run.step(driver, point, true, start + i / driver.speed)
+	end
 end
+local entrant = {
+	speed = 28,
+	body = { GetPivot = car.body.GetPivot, SetAttribute = car.body.SetAttribute, CFrame = car.body.CFrame },
+}
+race(entrant, time)
+local best = root:GetAttribute("LastExitBest")
+assert(best < 24 and award == 5 and entrant.body.RunText:find("Best"), "second driver record or cooldown")
+update()
+local crewTime = string.format("%.1f SEC", best)
+local function checkRecord(district)
+	checkClocks(crewTime, district)
+	local plate = district["Tin Crown"].Paint.Lettering
+	local sign = district["Trial rules"].Paint.Lettering
+	assert(plate.Text:find("CREW   /   " .. crewTime, 1, true), "Bay 04 crown does not match the entrant")
+	assert(sign.Text:find("BEAT CREW   " .. crewTime, 1, true), "start still challenges Rawls")
+	assert(sign.Text:find("90 SEC", 1, true), "missing shared payout interval")
+end
+checkRecord(model)
 local route = {
 	{ 17, 192 },
 	{ -54, 192 },
@@ -292,6 +318,24 @@ for i = 2, #route do
 		trace(a[1] + dx * j / dist, a[2] + dz * j / dist, -dz / dist, dx / dist, false)
 	end
 end
+-- The original driver beats Rawls but falls short of the new crew record.
+-- A late observer can read every board without seeing a lap or an event.
+car.speed = 26
+race(car, time)
+assert(root:GetAttribute("LastExitBest") == best and award == 5, "returning driver replaced the record")
+assert(car.body.RunText:find(string.format("Best %.1fs", best), 1, true), "wrong record in the returning car")
+local late = root["Asphalt Comanches"]:Clone()
+checkRecord(late)
+late:Destroy()
+-- Isolate the rounding boundary. Rawls keeps a displayed tie.
+for _, case in { { 23.98, "RAWLS", "24.0 SEC" }, { 23.95, "CREW", "23.9 SEC" }, { 23.93, "CREW", "23.9 SEC" } } do
+	root:SetAttribute("LastExitBest", case[1])
+	update()
+	assert(crown.Text:find(case[2] .. "   /   " .. case[3], 1, true), "wrong Tin Crown holder")
+	assert(trial.Text:find("BEAT " .. case[2] .. "   " .. case[3], 1, true), "wrong target after rounding")
+	checkClocks(case[3])
+end
+print("PASS two drivers, returning car, one award and four shared signs for a late observer", crewTime)
 -- Trace the newly opened aprons and the 12-stud pickup corridors through the bay doors.
 local function visit(x, z0, z1, half)
 	local last = {}

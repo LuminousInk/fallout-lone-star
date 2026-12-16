@@ -6,25 +6,31 @@ return function(layout, site, roads)
 		for _, r in
 			{ { 67, -76, 119, -75, 19 }, { 56, -67, 26, -53, 9 }, { 93, -72, 95, -14, 11 }, { 117, -48, 148, -38, 9 } }
 		do
-			table.insert(
-				roads,
-				{
-					ax = site.x + r[1],
-					az = site.z + r[2],
-					bx = site.x + r[3],
-					bz = site.z + r[4],
-					halfWidth = r[5],
-					shoulder = 3,
-					elevationA = 0,
-					elevationB = 0,
-				}
-			)
+			table.insert(roads, {
+				ax = site.x + r[1],
+				az = site.z + r[2],
+				bx = site.x + r[3],
+				bz = site.z + r[4],
+				halfWidth = r[5],
+				shoulder = 3,
+				elevationA = 0,
+				elevationB = 0,
+			})
 		end
 	end
+	local city = false
 	local function add(kind, ...)
-		table.insert(entries, { kind, ... })
+		local entry = { kind, ... }
+		if city then
+			assert(kind == "prop", "City blocks use the premade kit")
+			entry.city = true
+		end
+		table.insert(entries, entry)
 	end
 	layout({
+		city = function()
+			city = true
+		end,
 		hall = function(...)
 			add("hall", ...)
 		end,

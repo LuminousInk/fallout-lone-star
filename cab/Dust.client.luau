@@ -64,6 +64,15 @@ local function smooth(x: number): number
 end
 
 local Horizon = require(script.Parent.Horizon)
+local fallout, clearStorm =
+	require(script.Parent.ShaftStorm).install(lighting, workspace.Terrain, require(script.Parent.Parent.Spring))
+local windModule = script.Parent.Parent.WindShake
+local wind = require(windModule)
+wind.RenderDistance = 132
+wind.MaxRefreshRate = 1 / 30
+windModule:SetAttribute("WindDirection", Vector3.new(1, 0, 0.15))
+wind:Init()
+local windBand = -1
 local filter = RaycastParams.new()
 filter.FilterType = Enum.RaycastFilterType.Include
 filter.FilterDescendantsInstances = { workspace.Terrain }
@@ -98,6 +107,8 @@ local function horizon(camera: Camera, weather: number, t: number): number
 end
 
 script.Destroying:Connect(function()
+	wind:Cleanup()
+	clearStorm()
 	anchor:Destroy()
 	if rays then
 		rays.Intensity = originalIntensity
@@ -117,7 +128,16 @@ while anchor.Parent do
 		local weather = gust * 0.33 + storm * 0.67
 		local fade = math.clamp((700 - camera.CFrame.Y) / 530, 0, 1)
 		if not survey then
-			local far = horizon(camera, weather, t)
+			local county = workspace:FindFirstChild("Strawn")
+			local eye = if county then county:GetAttribute("StormEye") else nil
+			local rad = fallout(if typeof(eye) == "Vector3" then eye else nil, camera.CFrame, t)
+			local band = math.round(6 * math.max(weather, rad))
+			if band ~= windBand then
+				windBand = band
+				windModule:SetAttribute("WindPower", 0.18 + band * 0.09)
+				windModule:SetAttribute("WindSpeed", 9 + band * 3)
+			end
+			local far = horizon(camera, math.max(weather, rad * 0.62), t)
 			local atmosphere = lighting:FindFirstChildOfClass("Atmosphere")
 			if atmosphere then
 				if sky ~= atmosphere then
@@ -125,11 +145,14 @@ while anchor.Parent do
 					baseDensity, baseHaze, baseColor = atmosphere.Density, atmosphere.Haze, atmosphere.Color
 				end
 				local dustiness = math.clamp((608 - far) / 400, 0, 1)
-				atmosphere.Density = math.min(0.82, baseDensity + 0.29 * dustiness + 0.08 * storm)
-				atmosphere.Haze = math.min(10, baseHaze + 3.5 * dustiness + 1.3 * weather)
-				atmosphere.Color = baseColor:Lerp(Color3.fromRGB(203, 159, 111), weather * 0.6)
+				atmosphere.Density = math.min(0.82, baseDensity + 0.29 * dustiness + 0.08 * storm + rad * 0.055)
+				atmosphere.Haze = math.min(10, baseHaze + 3.5 * dustiness + 1.3 * weather + rad * 1.6)
+				atmosphere.Color =
+					baseColor:Lerp(Color3.fromRGB(203, 159, 111), weather * 0.6):Lerp(Color3.fromRGB(151, 199, 98), rad)
 			end
-			lighting.FogColor = Color3.fromRGB(216, 184, 143):Lerp(Color3.fromRGB(186, 140, 94), weather)
+			lighting.FogColor = Color3.fromRGB(216, 184, 143)
+				:Lerp(Color3.fromRGB(186, 140, 94), weather)
+				:Lerp(Color3.fromRGB(124, 179, 77), rad)
 			lighting.FogStart = math.min(far * 0.33, 112 - 54 * weather)
 			lighting.FogEnd = far
 			if not rays then
@@ -141,7 +164,7 @@ while anchor.Parent do
 			if rays then
 				local sun = camera.CFrame.LookVector:Dot(lighting:GetSunDirection())
 				glare += (smooth((sun - 0.66) / 0.31) - glare) * 0.35
-				rays.Intensity = originalIntensity * (1 - 0.74 * glare) * (1 - 0.8 * storm)
+				rays.Intensity = originalIntensity * (1 - 0.74 * glare) * (1 - 0.8 * storm) * (1 - rad * 0.82)
 			end
 		end
 		if fade > 0 and t >= nextSheet then

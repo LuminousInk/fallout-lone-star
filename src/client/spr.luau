@@ -89,7 +89,7 @@ do
 	LinearSpring.__index = LinearSpring
 
 	function LinearSpring.new<T>(dampingRatio: number, frequency: number, pos: T, rawGoal: T, typedat)
-		local linearPos = typedat.toIntermediate(pos)
+		local linearPos: {number} = typedat.toIntermediate(pos)
 		return setmetatable(
 			{
 				d = dampingRatio,
@@ -629,7 +629,7 @@ local typeMetadata = {
 			}
 		end,
 
-		fromIntermediate = function(value: {})
+		fromIntermediate = function(value: {number})
 			return ColorSequence.new(
 				luvToRgb{value[1], value[2], value[3]},
 				luvToRgb{value[4], value[5], value[6]}
@@ -647,7 +647,7 @@ local typeMetadata = {
 type PropertyOverride = {
 	[string]: {
 		class: string,
-		get: (any)->(),
+		get: (any)->any,
 		set: (any, any)->(),
 	}
 }

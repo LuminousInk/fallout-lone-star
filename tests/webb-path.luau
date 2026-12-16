@@ -310,27 +310,148 @@ local function checkTray(x, z)
 	assert(math.abs(at.Y - ground(at.X, site.z + z).Y - 3.89) < 0.01, "recorder off tray")
 	assert((model["Recorder sleeve"].CFrame.Position - (at * V(-0.82, 0, 0))).Magnitude < 0.01, "loose sleeve")
 end
-checkTray(-856, -207)
-for stage = 1, 3 do
-	model:SetAttribute("FieldStep", stage)
-	notify()
-	local destination = if stage == 2 then "W 19 WEST" else "H3 EAST"
+-- Exercise the shared job against the same crate placements used for the
+-- clearance sweep. Lune supplies no live property signals or players.
+local routeJob = require("../cab/Route").job
+local crates, observers, keys, labels = {}, {}, {}, {}
+rb.implementMethod("Model", "GetPivot", function(self)
+	return self.WorldPivot
+end)
+for _, w in walls do
+	if w.name == "Crate" then
+		local crate = bank.Crate:Clone()
+		crate.WorldPivot = w.cf * F(0, -w.size.Y / 2, 0)
+		table.insert(crates, crate)
+	end
+end
+local zone = {}
+function zone:GetDescendants()
+	return crates
+end
+function zone:SetAttribute(key, value)
+	model:SetAttribute(key, value)
+	if notify then
+		notify()
+	end
+	for _, refresh in observers do
+		refresh()
+	end
+end
+function zone:GetAttributeChangedSignal(key)
+	assert(key == "FieldStep", "unexpected job signal")
+	return {
+		Connect = function(_, fn)
+			table.insert(observers, fn)
+			return {}
+		end,
+	}
+end
+local jobsEnv = table.clone(rb)
+jobsEnv.Instance = {
+	new = function(class)
+		local ui = { Destroying = { Once = function() end } }
+		if class == "BillboardGui" then
+			table.insert(labels, ui)
+		end
+		return ui
+	end,
+}
+local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
+local survey = rb.Instance.new("StringValue")
+local payout, grants = 0, 0
+install(zone, site, function(crate, job, action, trigger, range)
+	assert(job == "Ground Crew" and range == 12, "prompt mismatch")
+	local key = {
+		Parent = crate:FindFirstChildWhichIsA("BasePart"),
+		position = crate:GetPivot().Position,
+		action = action,
+		trigger = trigger,
+	}
+	table.insert(keys, key)
+	return key
+end, function(amount)
+	payout += amount
+	grants += 1
+end, survey)
+assert(
+	#keys == 2 and #labels == 2 and keys[1].action:find("flight log") and keys[2].action:find("recorder"),
+	"missing job"
+)
+local h3, wreck
+for _, panel in model:GetChildren() do
+	if panel.Name == "Ground crew" then
+		if panel.CFrame.X < site.x - 600 then
+			wreck = face(panel, rb.Enum.NormalId.Back)
+		else
+			h3 = face(panel, rb.Enum.NormalId.Back)
+		end
+	end
+end
+local taxi = face(model["H3 turnoff"], rb.Enum.NormalId.Front)
+local clinicStatus = model["Charter ledger"].SurfaceGui.TextLabel
+local function visit(player, step)
+	local destination = if step == 2 then "W 19 WEST" else "H3 EAST"
 	assert(orders.Text:find(destination) and turn.Text:find(destination), "conflicting shelter directions")
-	if stage == 2 then
-		for _, p in model:GetChildren() do
-			if p.Name == "Ground crew" and p.CFrame.X - site.x > -100 then
-				assert(p.SurfaceGui.TextLabel.Text:find("WEST"), "missing recovery direction")
+	for _, panel in model:GetChildren() do
+		if panel.Name == "Search marker" then
+			local outbound = face(panel, rb.Enum.NormalId.Front).Text
+			local inbound = face(panel, rb.Enum.NormalId.Back).Text
+			if step == 2 then
+				local atWreck = panel.CFrame.X < site.x - 800
+				assert(outbound:find(if atWreck then "RIGHT" else "WEST"), "bad westbound bearing")
+				assert(inbound:find(if atWreck then "LEFT" else "TURN BACK"), "bad eastbound bearing")
+			else
+				assert(inbound:find("EAST") and not outbound:find("W 19"), "runway still sends players to the wreck")
 			end
 		end
 	end
-	if stage < 3 then
+	assert(model:GetAttribute("FieldStep") == step, "wrong shared step")
+	local pin = routeJob(survey, player.position, site)
+	assert(pin == (if step < 3 then keys[step].position else nil), "wrong route on arrival")
+	for i, key in keys do
+		assert(
+			key.Enabled == (step == i) and labels[i].Enabled == key.Enabled and key.RequiresLineOfSight,
+			"prompt out of sync"
+		)
+	end
+	if step == 1 then
+		assert(
+			wreck.Text:find("LOG") and wreck.Text:find("EAST") and h3.Text:find("FLIGHT LOG"),
+			"wreck offers locked recovery"
+		)
+	elseif step == 2 then
+		assert(h3.Text:find("WEST") and wreck.Text:find("PICKUP"), "missing recovery direction")
+		assert(taxi.Text:find("WEST") and clinicStatus.Text:find("WEST"), "stale taxiway or clinic clue")
+	else
+		assert(
+			h3.Text:find("RECOVERED") and wreck.Text:find("TAPE AT H3") and taxi.Text:find("H3"),
+			"stale transfer notice"
+		)
+		assert(clinicStatus.Text:find("RECORDER AT H3") and not notify, "clinic or transfer listener stale")
+	end
+	if step < 3 then
 		checkTray(-856, -207)
+	else
+		checkTray(-43, -48)
 	end
 end
-checkTray(-43, -48)
-assert(not notify, "transfer listener left active")
-assert(model["Charter ledger"].SurfaceGui.TextLabel.Text:find("RECORDER AT H3"), "clinic board stale")
-print("PASS W 19 transfer and clinic notification")
+local logReader = { position = keys[1].position }
+visit(logReader, 1)
+keys[1].trigger(logReader, keys[1])
+logReader.position = nil
+local relief = { position = keys[2].position }
+visit(relief, 2)
+assert(payout == 0, "paid before recovery")
+keys[2].trigger(relief, keys[2])
+visit(relief, 3)
+-- A delayed prompt from the returning crew member cannot pay a second time.
+logReader = { position = keys[2].position }
+local stale = table.clone(keys[2])
+stale.Enabled = true
+stale.trigger(logReader, stale)
+visit(logReader, 3)
+assert(grants == 1 and payout == 8, "reward mismatch")
+print("PASS Ground Crew log reader leaves, late pickup, shared signs, recorder at H3 and one payout on return")
 
 -- Trace sign sightlines, including the foam bay and the flight-line wind mast.
 local function eye(x, z)
@@ -419,8 +540,13 @@ for _, panel in model:GetChildren() do
 			checkRead(0, 0, panel)
 			checkRead(-35, -31, panel)
 		end
+	elseif panel.Name == "Search marker" then
+		local x = panel.CFrame.X - site.x
+		checkRead(x + 96, -130, panel, rb.Enum.NormalId.Front)
+		checkRead(x - 96, -130, panel, rb.Enum.NormalId.Back)
 	end
 end
+checkRead(181, 80, model["Charter ledger"], rb.Enum.NormalId.Front, clinic)
 for _, x in { -310, -230, -178 } do
 	checkRead(x, -130, model["H3 turnoff"])
 end

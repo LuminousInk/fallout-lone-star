@@ -23,7 +23,7 @@ local function sample(x, z)
 	local h = tile.heights
 	local dx, dz = h[i + w] - h[i - w], h[i + 1] - h[i - 1]
 	local wet = tile.riverMask[i] == 2
-		or (x >= ravine.x and x <= ravine.x + 1152 and math.abs(z - ravine.z) < 210 and h[i] < -28)
+		or (x >= ravine.x and x <= ravine.x + 1152 and math.abs(z - ravine.z) < cfg.shaft.radius * 1.15 and h[i] < -28)
 	return h[i], math.sqrt(dx * dx + dz * dz) / 8, wet
 end
 local failures = {}

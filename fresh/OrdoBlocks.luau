@@ -128,4 +128,43 @@ return function(b)
 	do
 		b.prop(table.unpack(p))
 	end
+
+	-- The night shift bus never made it back to Lease 17. Its stop is
+	-- opposite the canteen, between the boiler court and the settling tanks.
+	b.city()
+	b.path(-672, 59, -666, 128, 12)
+	b.path(-666, 128, -546, 119, 14)
+	b.path(-546, 119, -462, 106, 12)
+	b.path(-462, 106, -463, 41, 10)
+	b.path(-638, 126, -638, 191, 7)
+	-- Leave the highway side of the stop open to the western pipe rack.
+	local put = b.prop
+	put("Tenement", -695, 104, -6, 0.89, "building")
+	put("Tenement", -699, 140, 82, 1.18, "building")
+	put("Tenement", -689, 176, 159, 1.1, "building")
+	put("Tenement", -657, 166, 178, 0.79, "building")
+	put("Tenement", -620, 93, 7, 0.94, "building")
+	put("Tenement", -588, 93, 4, 1.22, "building")
+	put("Tenement", -519, 82, 6, 0.88, "building")
+	put("Tenement", -486, 81, 1, 0.86, "building")
+	put("Tenement", -612, 158, 177, 1.3, "building")
+	put("Tenement", -578, 153, 182, 0.96, "building")
+	put("Tenement", -538, 154, 189, 1.19, "building")
+	put("Tenement", -505, 146, 178, 0.83, "building")
+	put("Shop", -549, 80, 6, 1.04, "building")
+	put("Stop", -559, 135, 185, 0.64, "solid")
+	put("Bus", -548, 101, 96, 0.81, "solid")
+	put("Pole", -648, 103, 8, 1.05, "upright")
+	put("StreetBarrel", -645, 108, 26, 0.91, "solid")
+	put("Litter", -650, 112, 13, 0.59, "scatter")
+	put("Stripped", -485, 128, 99, 0.81, "solid")
+	put("Tire", -504, 127, 13, 0.73, "scatter")
+	-- A broken steam plant feeds a pair of water tanks behind the homes.
+	put("Boiler", -665, 205, -23, 0.78, "solid")
+	put("OilBarrel", -649, 196, 27, 0.86, "solid")
+	put("OilBarrel", -655, 189, 6, 0.81, "solid")
+	put("Valve", -651, 189, 17, 1.1, "scatter")
+	put("HeaderTank", -622, 194, 12, 1.47, "building")
+	put("Cistern", -611, 185, -12, 1.06, "solid")
+	put("Tin", -629, 188, 14, 0.81, "scatter")
 end

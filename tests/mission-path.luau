@@ -15,10 +15,22 @@ local function sample(x, z)
 end
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
 local walls, bridges, aprons = {}, {}, {}
-local function put(_, key, x, z, yaw, scale, mode)
+rb.implementMethod("Model", "GetPivot", function(self)
+	return self.WorldPivot
+end)
+local function put(parent, key, x, z, yaw, scale, mode)
 	local size = bank[key]:GetAttribute("Span") * scale
 	local item = { name = key, half = size / 2, scale = scale }
+	-- Retain the actual kit models used to discover prompts and speakers.
+	local prop
+	if key == "Crate" or key == "Scrapper" then
+		prop = bank[key]:Clone()
+		prop.Parent = parent
+	end
 	function item:PivotTo(cf)
+		if prop then
+			prop.WorldPivot = cf
+		end
 		self.cf = cf * rb.CFrame.new(0, self.half.Y, 0)
 	end
 	item:PivotTo(rb.CFrame.new(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
@@ -27,15 +39,17 @@ local function put(_, key, x, z, yaw, scale, mode)
 	end
 	return item, item.cf * rb.CFrame.new(0, -size.Y / 2, 0), size
 end
-local restock
+-- Lune has no replicated attribute signals. Drive San Saba and both
+-- production prompt listeners from the same shared FieldStep change.
+local listeners = {}
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	assert(key == "FieldStep", "unexpected mission observer")
 	return {
 		Connect = function(_, fn)
-			restock = fn
+			listeners[fn] = true
 			return {
 				Disconnect = function()
-					restock = nil
+					listeners[fn] = nil
 				end,
 			}
 		end,
@@ -66,16 +80,105 @@ returnSigns()
 assert(contains("Mercy fork", "← CLINIC    WEST BRIDGE →"), "chapel fork")
 assert(contains("South gate", "WEST GATE") and contains("South gate", "WASH COURT"), "south bridge directions")
 assert(not mission:FindFirstChild("Clean dressings"), "premature delivery")
-mission:SetAttribute("FieldStep", 2)
-restock()
+local restock = assert(next(listeners), "ward has no field job observer")
+local zone = {}
+function zone:GetDescendants()
+	return mission:GetDescendants()
+end
+function zone:GetAttributeChangedSignal(key)
+	return mission:GetAttributeChangedSignal(key)
+end
+function zone:SetAttribute(key, value)
+	mission:SetAttribute(key, value)
+	for fn in listeners do
+		fn()
+	end
+end
+local survey = rb.Instance.new("StringValue")
+local routeJob = require("../cab/Route").job
+local controls = {}
+local function prompt(model, title, action, fn, radius)
+	assert(title == "Mercy Run" and radius == 12, "wrong mission")
+	local button = { Parent = model:FindFirstChildWhichIsA("BasePart") }
+	controls[action] = {
+		button = button,
+		use = function(player)
+			fn(player, button)
+		end,
+	}
+	return button
+end
+local rewards = {}
+local jobsEnv = table.clone(rb)
+jobsEnv.Instance = {
+	new = function()
+		return { Destroying = { Once = function() end } }
+	end,
+}
+local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
+install(zone, site, prompt, function(scrap)
+	table.insert(rewards, scrap)
+end, survey)
+local replies = {}
+env.script = { Parent = {
+	Talk = function(_, _, _, reply)
+		table.insert(replies, reply)
+	end,
+} }
+env.require = function(id)
+	return id
+end
+load("fresh/DistrictTalk.luau")(mission.Parent, mission, site.key)
+local function visit(position, expected, direction)
+	local waypoint = routeJob(survey, position, site)
+	assert(waypoint == expected, "visitor has stale directions")
+	assert(#replies == 2, "missing orderly")
+	for _, reply in replies do
+		assert(reply():find(direction, 1, true), "stale orderly directions")
+	end
+end
+local collect, deliver = controls["Collect dressings"], controls["Restock the convent"]
+local clinic = sample(site.x - 116, site.z + 66)
+local gate = sample(site.x + 210, site.z - 341)
+local sash = mission["Receiving band"]
+assert(collect.button.Enabled and not deliver.button.Enabled and sash.Transparency == 1, "handoff offered early")
+local carrier = rb.Instance.new("Player")
+visit(clinic, clinic, "clinic past the well")
+collect.use(carrier)
+carrier:Destroy()
+local visitor = rb.Instance.new("Player")
+visit(clinic, gate, "inside the west gate")
+assert(not collect.button.Enabled and deliver.button.Enabled and #rewards == 0, "bad handoff")
 assert(mission["Mercy band"].Transparency == 1 and not mission:FindFirstChild("Clean dressings"), "collection state")
+assert(
+	contains("Clinic threshold", "DELIVER AT WEST GATE") and contains("Mercy fork", "WEST GATE →"),
+	"visitor sent back to empty clinic"
+)
 assert(contains("Ward direction", "LEFT INSIDE") and contains("Gate tally", "CRATE ON RIGHT"), "delivery directions")
 assert(contains("Hospice board", "LEAVE DRESSINGS AT WEST GATE"), "ward diverts courier")
-mission:SetAttribute("FieldStep", 3)
-restock()
-assert(contains("Clinic threshold", "WARD SUPPLIED"), "clinic still invites new deliveries")
+local chest = deliver.button.Parent.Parent:GetPivot()
+local sashOffset = chest:PointToObjectSpace(sash.CFrame.Position)
+local chestSize = bank.Crate:GetAttribute("Span") * 1.15
+assert(sash.Transparency == 0 and not sash.CanCollide and not sash.CanQuery and not sash.CanTouch, "handoff mark")
+assert((sashOffset - V(0, chestSize.Y / 2, chestSize.Z / 2)).Magnitude < 0.05, "mark detached from delivery chest")
+deliver.use(visitor)
+assert(not collect.button.Enabled and not deliver.button.Enabled, "job offered twice")
+local returning = rb.Instance.new("Player")
+visit(gate, nil, "Three beds")
+deliver.use(returning)
+assert(#rewards == 1 and rewards[1] == 8, "repeated Mercy Run payment")
+assert(
+	contains("Clinic threshold", "WARD SUPPLIED") and contains("Hospice board", "ALL BEDS"),
+	"ward signs out of sync"
+)
+assert(
+	not mission:FindFirstChild("Receiving band") and contains("Mercy fork", "WEST BRIDGE →"),
+	"empty delivery chest still marked"
+)
 returnSigns()
-assert(restock == nil, "ward listener still active")
+assert(mission:GetAttribute("FieldStep") == 3, "incomplete job")
+assert(not listeners[restock], "ward observer still active")
+print("PASS Mercy Run courier left, late visitor delivered, both orderlies and signs updated, one eight-scrap payment")
 local parcels = 0
 local supports = {}
 for _, wall in walls do

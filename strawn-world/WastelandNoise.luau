@@ -21,6 +21,7 @@ export type Crater = {
 	depth: number,
 	escapeAngle1: number?,
 	escapeAngle2: number?,
+	faultBowl: boolean?,
 }
 
 export type FoundationPad = {
@@ -64,6 +65,7 @@ export type BiomeZone = {
 	z: number,
 	bx: number?,
 	bz: number?,
+	poolRadius: number?,
 	radius: number,
 	depth: number,
 }
@@ -428,7 +430,21 @@ local function applyCraters(wx: number, wz: number, baseH: number, craters: { Cr
 			local rampMask = (1 - smoothstep(0.04, 0.48, math.min(diff1, diff2) + breach))
 				* smoothstep(0.24, 0.89, rNorm)
 
-			if rNorm < 1.0 then
+			if c.faultBowl then
+				-- Break the north and south scarps into a flooded bowl. The original
+				-- fault runs straight through it. Preserve its deeper channels
+				-- instead of subtracting twice and cutting through the voxel floor.
+				local shear = math.noise(wx / 53, wz / 70, 4.35)
+				local bowlBed = -c.depth + 48 * rNorm ^ 2 + 6 * shear
+				local wall = smoothstep(0.70, 1.08, rNorm + 0.063 * shear)
+				h -= math.max(0, h - bowlBed) * (1 - wall)
+				local crown = smoothstep(0.87, 1.09, rNorm) * (1 - smoothstep(1.09, 1.38, rNorm))
+				local gap = smoothstep(0.10, 0.79, math.min(diff1, diff2) + breach)
+				h += crown * gap * (19 + shear * 12)
+				if rNorm < 1.03 + shear * 0.09 then
+					scorched = 1
+				end
+			elseif rNorm < 1.0 then
 				local bowl = (rNorm * rNorm - 1) * c.depth
 				local rampGrade = (rNorm - 1) * (c.depth * 0.56)
 				h += bowl + (rampGrade - bowl) * rampMask
@@ -542,20 +558,13 @@ local function copperBreaks(x: number, z: number, h: number): number
 	local rise = math.max(0, bed - h)
 	local height = h + rise * shoulder
 	local bank = math.abs(u) + 7 * math.sin(z / 33)
-	local cut = 1 - (
-			0.27 * smoothstep(11, 38, bank)
-			+ 0.45 * smoothstep(34, 42, bank)
-			+ 0.28 * smoothstep(42, 57, bank)
-		)
+	local cut = 1
+		- (0.27 * smoothstep(11, 38, bank) + 0.45 * smoothstep(34, 42, bank) + 0.28 * smoothstep(42, 57, bank))
 	height -= cut * shoulder * math.max(0, bed - 4 - 2.7 * math.noise(x / 19, z / 32, 1.12) - z * 0.009)
 	local function stack(dx: number, dz: number, rx: number, rz: number, peak: number)
 		local r = math.sqrt(((x - dx + fracture) / rx) ^ 2 + ((v - dz) / rz) ^ 2)
-		return peak * (
-				1
-				- 0.35 * smoothstep(0.13, 0.85, r)
-				- 0.43 * smoothstep(0.41, 0.53, r)
-				- 0.22 * smoothstep(0.58, 1, r)
-			)
+		return peak
+			* (1 - 0.35 * smoothstep(0.13, 0.85, r) - 0.43 * smoothstep(0.41, 0.53, r) - 0.22 * smoothstep(0.58, 1, r))
 	end
 	return height
 		+ math.max(

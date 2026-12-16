@@ -18,6 +18,12 @@
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
+        "WindShake": {
+          "$path": "vendor/WindShake"
+        },
+        "Spring": {
+          "$path": "src/client/spr.luau"
+        },
         "Cab": {
           "$path": "cab"
         }

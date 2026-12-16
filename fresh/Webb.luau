@@ -106,7 +106,7 @@ return function(root, g, site)
 	-- The 312th reuse four dead runway lamps as reversible search markers.
 	-- Space them within sight of the next station even in blowing dust.
 	local markers = {}
-	local reliefExit
+	local reliefExit, hangarTurn
 	for j = 0, 58 do
 		local x = -1363 + j * 24
 		if j == 0 or j == 58 then
@@ -142,7 +142,8 @@ return function(root, g, site)
 					local y = math.min(h(x, z - 1.5), h(x, z + 4), h(x, z + 9.5))
 					local frame = F(site.x + x, y + 2, site.z + z + 4) * A(0, pi / 2, 0)
 					local turn = box("H3 turnoff", frame, 11, 4.5, 1.5, stripe, true)
-					stencil(turn, Enum.NormalId.Front, "H3  >>", 240).TextColor3 = iron
+					hangarTurn = stencil(turn, Enum.NormalId.Front, "H3  >>", 240)
+					hangarTurn.TextColor3 = iron
 				else
 					box("Edge light", F(site.x + x, h(x, z) + 0.35, site.z + z), 1.4, 1.15, 1.4, stripe, false)
 				end
@@ -489,7 +490,7 @@ return function(root, g, site)
 	local flag = box("Charter banner", aid * F(0, 11, -12), 35, 4.4, 0.45, rescue, false, fabric)
 	stencil(flag, Enum.NormalId.Front, "312th HELLFIGHTERS   /   AID")
 	local ledger = box("Charter ledger", aid * F(16.4, 7, 0) * A(0, pi / 2, 0), 14, 6, 0.45, iron, false, worn)
-	stencil(ledger, Enum.NormalId.Front, "MUTUAL AID   /   W 19\n6 HOME   /   2 MISSING")
+	local clinicNotice = stencil(ledger, Enum.NormalId.Front, "MUTUAL AID   /   W 19\n6 HOME   /   2 MISSING")
 	for _, x in { -7, 3 } do
 		for _, z in { 4, 11 } do
 			box("Cot foot", aid * F(x, 1, z), 3.7, 2, 0.45, iron, true, worn)
@@ -593,7 +594,7 @@ return function(root, g, site)
 	-- Transfer the recorder itself from the recovery tray to the log desk.
 	-- Both trays sit on existing posts, clear of the crew's approach.
 	local trays, boards = {}, {}
-	for i, mark in { { -43, -48, "H3   /   FLIGHT LOG" }, { -856, -207, "W 19   /   RECOVERY" } } do
+	for i, mark in { { -43, -48, "H3   /   FLIGHT LOG" }, { -856, -207, "LOG FIRST  /  H3 EAST" } } do
 		local x, z, text = mark[1], mark[2], mark[3]
 		local post = F(site.x + x, h(x, z), site.z + z)
 		box("Marker post", post * F(0, 3, 0), 0.55, 7.5, 0.55, rust, false, steel)
@@ -624,16 +625,19 @@ return function(root, g, site)
 		if step == 2 then
 			shelterBoard.Text = "SEARCH   /   W 19 WEST"
 			reliefExit.Text = "W 19 WEST  >>"
+			hangarTurn.Text = "W 19 WEST\nTURN BACK"
+			clinicNotice.Text = "W 19 WEST   /   SEARCH\n6 HOME   /   2 MISSING"
 			boards[1].Text = "W 19   /   WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"
 		elseif step == 3 then
 			shelterBoard.Text = "W 19 TAPE   /   H3 EAST"
 			reliefExit.Text = "<<  H3 EAST"
+			hangarTurn.Text = "H3  >>"
 			recorder.CFrame = trays[1] * F(0, 0.84, 0)
 			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
 			boards[1].Text = "W 19   /   RECOVERED"
-			boards[2].Text = "H3   /   EAST 820"
-			ledger.SurfaceGui.TextLabel.Text = "MUTUAL AID   /   W 19\nRECORDER AT H3"
+			boards[2].Text = "TAPE AT H3  /  EAST"
+			clinicNotice.Text = "MUTUAL AID   /   W 19\nRECORDER AT H3"
 			listener:Disconnect()
 		end
 	end

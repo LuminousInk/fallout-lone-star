@@ -31,7 +31,28 @@ local function put(_, key, x, z, yaw, scale, mode)
 end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
-local onOverride
+local onOverride, onStage, teardown
+root:SetAttribute("GovernorStage", "recover")
+rb.implementMethod("Folder", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "GovernorStage", "unexpected depot signal")
+	return {
+		Connect = function(_, fn)
+			onStage = fn
+			return {
+				Disconnect = function()
+					onStage = nil
+				end,
+			}
+		end,
+	}
+end)
+rb.implementProperty("Model", "Destroying", function()
+	return {
+		Once = function(_, fn)
+			teardown = teardown or fn
+		end,
+	}
+end)
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	assert(key == "PumpWatchOffline", "unexpected watch signal")
 	return {
@@ -46,11 +67,8 @@ local model = load("fresh/Ordo.luau")(root, g, site)
 rb.implementProperty("ProximityPrompt", "Triggered", function()
 	return { Connect = function() end }
 end)
-rb.implementProperty("Model", "Destroying", function()
-	return { Once = function() end }
-end)
 env.game = { GetService = function() end }
-env.task = { spawn = function() end }
+env.task = { spawn = function() end, wait = function() end }
 env.RaycastParams = {
 	new = function()
 		return {}
@@ -58,7 +76,24 @@ env.RaycastParams = {
 }
 load("fresh/OrdoSentries.luau")(model, g, site)
 local entries = require("../fresh/DistrictPlan")(load("fresh/OrdoBlocks.luau"), site, cfg.roads)
-load("fresh/DistrictKit.luau")(model, g, site, entries)
+-- The shift housing streams separately from the refinery. A returning
+-- worker can reach it before the chapter opens.
+local streets = load("fresh/CityBlocks.luau")(bank)
+local core = streets.split(site, entries)
+local cells = {}
+streets.register(cells, root, g)
+for _, cell in cells do
+	cell.run()
+end
+local homes = 0
+for _, item in walls do
+	if item.name == "Tenement" then
+		homes += 1
+		assert(streets.reserved(item.cf.X, item.cf.Z, 0), "pumpjack on housing lot")
+	end
+end
+assert(homes == 12, "incomplete shift housing")
+load("fresh/DistrictKit.luau")(model, g, site, core)
 load("fresh/CrackingUnit.luau").build(root, g, site)
 load("fresh/ReceivingWalls.luau")(model, g, site)
 for _, row in load("fresh/Scenes.luau").oil do
@@ -160,6 +195,12 @@ local function roadZ(x)
 	return x * (west.az - site.z) / (west.ax - site.x)
 end
 path({ housing.x - site.x, housing.z - site.z }, { nextX - site.x, nextZ - site.z }, 3, roadSurface)
+path({ -672, roadZ(-672) }, { -666, 128 }, 5, roadSurface)
+path({ -666, 128 }, { -546, 119 }, 6, roadSurface)
+path({ -546, 119 }, { -462, 106 }, 5, roadSurface)
+path({ -462, 106 }, { -463, roadZ(-463) }, 4, roadSurface)
+path({ -638, 126 }, { -638, 191 }, 3, roadSurface)
+print("PASS shift bus stop, boiler court and both exits to the Lease 17 highway")
 path({ -65, roadZ(-65) }, { -65, -6 }, 3)
 local pier = model["Receiving pier"]
 local fixtures = 0
@@ -313,6 +354,7 @@ local needle = model["Valve 9 hand"]
 local status = model["Watch register"].SurfaceGui.TextLabel
 local initial = needle.CFrame
 assert(status.Text:find("ACTIVE"), "watch active")
+model:SetAttribute("PumpWatchOffline", true)
 onOverride()
 assert(words.Text:find("AT REST") and not words.Text:find("OVERRIDE"), "stale Lease 17 directions")
 assert(timecard.Text:find("CLOCKED OUT") and not lamp.Enabled, "shift failed to close")
@@ -341,3 +383,23 @@ assert(
 	"missing upper works"
 )
 print("PASS elevated return lines, high point", highest)
+
+-- A second player's shipment reroutes both physical boards. The watch
+-- remains independent, even if the terminal was bypassed on an earlier trip.
+root:SetAttribute("GovernorStage", "deliver")
+onStage()
+assert(duty.Text:find("STRAWN RAIL") and words.Text:find("RAIL TO STRAWN"), "missing return trip")
+assert(words.Text:find("AT REST") and duty.Text:find("VIGIL"), "watch reset by shipment")
+teardown()
+assert(not onStage, "stale refinery listener")
+local late = load("fresh/Ordo.luau")(root, g, site)
+local arrival = late["Shift directions"].SurfaceGui.TextLabel
+local turn = late["Lease turn"].SurfaceGui.TextLabel
+assert(arrival.Text:find("STRAWN RAIL") and turn.Text:find("RAIL TO STRAWN"), "late arrival sent to empty crate")
+assert(arrival.Text:find("OVERRIDE"), "new watch lost its override")
+root:SetAttribute("GovernorStage", "online")
+onStage()
+late:SetAttribute("PumpWatchOffline", true)
+onOverride()
+assert(arrival.Text:find("ONLINE") and turn.Text:find("ONLINE") and turn.Text:find("AT REST"), "stale late override")
+print("PASS shared shipment, late return, reactor online and sign cleanup")

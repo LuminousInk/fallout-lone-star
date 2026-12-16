@@ -40,17 +40,19 @@ return function(slots)
 			-- Route 5 crosses the saddle, then joins the relocated Wattz freight road.
 			local wash = { x = 125, z = -4400 }
 			local saddle = { x = 1200, z = -3700 }
-			for _, turn in {
-				-- Clear the reserve barracks through the existing east gate.
-				{ x = -1150, z = -5131 },
-				{ x = -1010, z = -4940 },
-				{ x = -820, z = -4480 },
-				wash,
-				saddle,
-				{ x = 1890, z = -1024 },
-				{ x = 2112, z = -304 },
-				{ x = 1850, z = 626 },
-			} do
+			for _, turn in
+				{
+					-- Clear the reserve barracks through the existing east gate.
+					{ x = -1150, z = -5131 },
+					{ x = -1010, z = -4940 },
+					{ x = -820, z = -4480 },
+					wash,
+					saddle,
+					{ x = 1890, z = -1024 },
+					{ x = 2112, z = -304 },
+					{ x = 1850, z = 626 },
+				}
+			do
 				link(a, turn)
 				a = turn
 			end
@@ -112,11 +114,22 @@ return function(slots)
 		end
 		link(prev, b)
 	end
+	-- A second impact punched through both walls of the drowned fault.
+	local shaft = {
+		x = slots[7].x + 430,
+		z = slots[7].z,
+		radius = 342,
+		depth = 65,
+		escapeAngle1 = 0,
+		escapeAngle2 = math.pi,
+		faultBowl = true,
+	}
 	local plan = {
 		seed = 2294,
 		pads = pads,
 		roads = roads,
-		craters = {},
+		craters = { shaft },
+		shaft = shaft,
 		biomes = {
 			-- Independent rock formations beyond the seven settlements.
 			cuesta(2, -380, -201, -342, 144, 159, 76),
@@ -132,7 +145,15 @@ return function(slots)
 			cuesta(7, 1100, 265, 1547, 433, 138, 88),
 			cuesta(8, 338, 194, 484, 424, 138, 51),
 			{ kind = "TarBasin", x = oil.x + 170, z = oil.z - 46, radius = 94, depth = 9 },
-			{ kind = "Ravine", x = slots[7].x + 72, z = slots[7].z, bx = slots[7].x + 1152, radius = 182, depth = 55 },
+			{
+				kind = "Ravine",
+				x = slots[7].x + 72,
+				z = slots[7].z,
+				bx = slots[7].x + 1152,
+				radius = 182,
+				depth = 55,
+				poolRadius = shaft.radius,
+			},
 		},
 	}
 	-- Drainage-cut earthworks. End gaps and bridges are intentional.

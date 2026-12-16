@@ -219,7 +219,7 @@ local function poolAt(cfg: WorldTerrainConfig, x: number, z: number): (Wasteland
 			and zone.bx
 			and x + edge >= zone.x
 			and x <= zone.bx
-			and math.abs(z + edge / 2 - zone.z) <= zone.radius * 1.35 + edge / 2
+			and math.abs(z + edge / 2 - zone.z) <= (zone.poolRadius or zone.radius) * 1.35 + edge / 2
 		then
 			return zone, -28
 		end
@@ -324,7 +324,7 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 					if karst and roadM == 0 and dirtM == 0 and padM == 0 then
 						local ravine = karst.kind == "Ravine" and karst.bx and wx >= karst.x and wx <= karst.bx
 						local dist2 = if ravine then (wz - karst.z) ^ 2 else (wx - karst.x) ^ 2 + (wz - karst.z) ^ 2
-						if dist2 < (karst.radius * 1.15) ^ 2 then
+						if dist2 < ((karst.poolRadius or karst.radius) * 1.15) ^ 2 then
 							flooded = h < waterline and (karst.kind == "Ravine" or dist2 < (karst.radius * 0.78) ^ 2)
 							if h < waterline + 2 then
 								margin = if slope > 0.38 then Enum.Material.Slate else Enum.Material.Mud

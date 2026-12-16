@@ -607,11 +607,7 @@ return function(root, g, site)
 	end
 	local notice = F(at(0, lintel, -25.3))
 	inscription(part("Chapter name", notice, V(21, 4, 0.6), oxide, false), "ORDO MACHINA", porcelain)
-	local duty = inscription(
-		part("Shift directions", notice * F(0, -4, 0), V(21, 4, 0.6), green, false),
-		"<  OVERRIDE     GOVERNOR  >",
-		porcelain
-	)
+	local duty = inscription(part("Shift directions", notice * F(0, -4, 0), V(21, 4, 0.6), green, false), "", porcelain)
 	put("NewsRack", -6, -23, 8, 1, "solid")
 	-- The time office faces dispatch. Drivers from Lease 17 must turn before
 	-- they reach it. Reuse the chapter's yellow maintenance route to the watch.
@@ -621,8 +617,30 @@ return function(root, g, site)
 		local enamel = part(name, post * F(0, 11, 0.62), V(width, height, 0.5), brass, false)
 		return inscription(enamel, words, iron)
 	end
-	local lease =
-		shiftBoard("Lease turn", -56, -21, -1.23, 17, 9, "← SHIFT OVERRIDE\n← MACHINE CHOIR\n   GOVERNOR ↑")
+	local lease = shiftBoard("Lease turn", -56, -21, -1.23, 17, 9, "")
+	-- The governor can leave on the train while the chapter is still
+	-- streaming. Its destination and the watch state change independently.
+	local function directions()
+		local stage = root:GetAttribute("GovernorStage")
+		local offline = model:GetAttribute("PumpWatchOffline")
+		local desk, junction = "GOVERNOR  >", "GOVERNOR ↑"
+		if stage == "deliver" then
+			desk, junction = "STRAWN RAIL ↘", "RAIL TO STRAWN ↑"
+		elseif stage == "online" then
+			desk, junction = "NO. 6 ONLINE", "NO. 6 ONLINE"
+		end
+		duty.Text = (if offline then "< VIGIL     " else "< OVERRIDE    ") .. desk
+		lease.Text = (if offline then "← WATCH AT REST" else "← SHIFT OVERRIDE")
+			.. "\n← MACHINE CHOIR\n"
+			.. junction
+	end
+	directions()
+	if root:GetAttribute("GovernorStage") then
+		local changed = root:GetAttributeChangedSignal("GovernorStage"):Connect(directions)
+		model.Destroying:Once(function()
+			changed:Disconnect()
+		end)
+	end
 	shiftBoard("Watch fork", -62, -93, 0, 24, 4, "← CHOIR 09    VALVE 9 →")
 	for z = -16, -76, -15 do
 		local a, b = ground(-65, z - 3), ground(-65, z + 3)
@@ -659,8 +677,7 @@ return function(root, g, site)
 		needle.CFrame = dial * A(0, 0, 1.19) * F(0, 1.5, 1.8)
 		state.Text = "09   /   WATCH AT REST"
 		state.TextColor3 = porcelain
-		duty.Text = "<  VIGIL         GOVERNOR  >"
-		lease.Text = "← WATCH AT REST\n← MACHINE CHOIR\n   GOVERNOR ↑"
+		directions()
 	end)
 
 	-- The surviving checklist hangs open on an old drum lid facing the nave.

@@ -124,4 +124,166 @@ return function(b)
 	put("Brush", 229, 136, 11, 1.9)
 	put("Brush", 232, 148, 39, 1.6)
 	put("Brush", 228, 145, 68, 2.2)
+
+	b.city()
+	-- Region 6 company town. Each stack is a complete multi-storey facade
+	-- with its own footing. The mill, interchange road and rail beds stay put.
+	local function homes(row)
+		for _, plot in row do
+			put("Tenement", plot[1], plot[2], plot[3], plot[4], "building")
+		end
+	end
+
+	-- The last shift bus stopped outside the old company store. Drivers
+	-- from Perdido pass the backs of the houses before seeing the factory.
+	-- Two uneven rows face a service alley, split by the crossing at -558.
+	path(-715, 607, -394, 608, 13)
+	path(-394, 608, -176, 622, 13)
+	path(-558, 685, -558, 421, 17)
+	homes({
+		{ -694, 573, 4, 1.37 },
+		{ -660, 571, -2, 1.08 },
+		{ -624, 569, -3, 1.53 },
+		{ -589, 575, 3, 0.89 },
+		{ -521, 575, -5, 1.39 },
+		{ -487, 577, 3, 0.93 },
+		{ -436, 576, 87, 1.28 },
+		{ -402, 579, -2, 1.14 },
+		{ -355, 584, -4, 1.06 },
+		{ -319, 585, -2, 1.08 },
+		{ -283, 590, 4, 0.92 },
+		{ -665, 636, 181, 1.13 },
+		{ -630, 638, 175, 1.32 },
+		{ -596, 634, 181, 0.86 },
+		{ -376, 638, 178, 1.23 },
+		{ -343, 640, 175, 0.98 },
+	})
+	put("Shop", -699, 636, 180, 1.29, "building")
+	put("Pole", -683, 624, 88, 0.9, "upright")
+	put("HeaderTank", -464, 573, 10, 1.22, "building")
+	put("Cistern", -463, 584, -2, 1.18, "solid")
+	put("Shop", -528, 636, 2, 1.41, "building")
+	put("Shop", -498, 635, 3, 1.09, "building")
+	put("StreetSignal", -574, 649, 88, 1, "upright")
+	put("Lamp", -541, 620, -93, 0.85, "upright")
+	put("Bus", -458, 641, 96, 1, "solid")
+	put("Stop", -423, 632, -5, 0.91, "solid")
+	put("Litter", -407, 638, 10, 0.8)
+	put("Mail", -406, 631, 6, 0.9, "solid")
+	put("Masonry", -301, 644, -9, 0.85, "solid")
+	put("Husk", -277, 645, 52, 1.09, "solid")
+	put("Tire", -286, 631, 46, 0.71)
+	put("Snag", -257, 637, 0, 1.65)
+
+	-- Behind the reclamation fence the tenements stop at the foot of the
+	-- shale bluff. Leave a crooked walk through to the sorter service road.
+	path(-558, 421, -598, 328, 14)
+	path(-598, 328, -573, 178, 13)
+	path(-573, 178, -468, 177, 13)
+	homes({
+		{ -525, 413, -88, 1.21 },
+		{ -536, 377, -73, 1.3 },
+		{ -550, 345, -69, 0.94 },
+		{ -558, 303, -95, 1.62 },
+		{ -552, 259, -101, 1.44 },
+		{ -538, 221, -88, 1.15 },
+		{ -612, 246, 78, 0.84 },
+		{ -624, 275, 83, 1.14 },
+		{ -636, 311, 84, 1.43 },
+		{ -652, 348, -13, 1.21 },
+		{ -691, 356, 12, 1.16 },
+		{ -626, 386, 117, 1.56 },
+		{ -608, 423, 111, 1.05 },
+	})
+	put("HeaderTank", -519, 282, -13, 1.4, "building")
+	put("DryElm", -676, 389, 19, 1.12)
+	put("Bench", -605, 358, 115, 1.04, "solid")
+	put("FireDrum", -605, 366, 8, 0.71, "solid")
+	put("Masonry", -657, 424, -24, 0.96, "solid")
+	put("Fence", -664, 400, 21, 1.2, "solid")
+	put("Pole", -562, 230, 18, 1.13, "upright")
+	put("Oxide", -558, 198, 92, 0.91, "solid")
+	put("Litter", -544, 192, -18, 0.61)
+
+	-- Gatehouse row hugs the county approach below the elevated belt.
+	-- Break the row at the belt itself to leave the support piers exposed.
+	homes({
+		{ 9, 167, -72, 0.99 },
+		{ 1, 204, -76, 1.29 },
+		{ -14, 310, -78, 1.16 },
+		{ -22, 355, -68, 1.51 },
+		{ -31, 397, -80, 1.25 },
+		{ -46, 432, -74, 1.07 },
+	})
+	put("Shop", 7, 236, 105, 1.1, "building")
+	put("Lamp", -30, 288, 91, 0.92, "upright")
+	put("StreetBarrel", -46, 379, -18, 1, "solid")
+	put("Stripped", -67, 416, -14, 0.94, "solid")
+
+	-- After the spur ends, the outlet gives way to a night market. A clear
+	-- walk from the platform faces the gap between two banks of flats.
+	-- The shop glass is on local -Z, so the two fronts face across the lane.
+	path(185, 458, 186, 540, 12)
+	path(24, 540, 186, 540, 13)
+	path(186, 540, 361, 552, 16)
+	path(361, 552, 606, 519, 15)
+	homes({
+		{ 32, 506, 3, 0.91 },
+		{ 63, 508, -2, 1.11 },
+		{ 103, 509, 2, 1.13 },
+		{ 138, 509, -2, 1.14 },
+		{ 240, 511, -4, 1.29 },
+		{ 281, 505, -13, 1.48 },
+		{ 433, 501, 3, 1.03 },
+		{ 468, 497, 9, 1.31 },
+		{ 501, 491, 6, 0.95 },
+		{ 217, 572, -170, 1.01 },
+		{ 250, 575, 175, 1.19 },
+		{ 286, 579, 176, 1.34 },
+		{ 322, 589, 177, 1.11 },
+		{ 420, 582, 191, 1.55 },
+		{ 460, 576, 182, 1.14 },
+		{ 491, 568, 186, 0.85 },
+		{ 525, 564, 186, 1.39 },
+	})
+	put("Shop", 330, 497, 184, 1.29, "building")
+	put("Shop", 358, 497, 178, 1.41, "building")
+	put("Shop", 388, 496, 174, 1.31, "building")
+	put("Shop", 353, 589, 6, 1.33, "building")
+	put("Shop", 381, 588, 6, 1.04, "building")
+	put("Cistern", 310, 517, -12, 1.14, "solid")
+	put("StreetBarrel", 321, 518, 44, 0.83, "solid")
+	put("Crate", 397, 517, -17, 1.35, "solid")
+	put("Crate", 402, 522, 9, 1.02, "solid")
+	put("Bench", 347, 567, 180, 1.2, "solid")
+	put("Pole", 364, 570, 0, 1, "upright")
+	put("Lamp", 190, 568, 92, 1, "upright")
+	put("FireDrum", 339, 568, 13, 0.87, "solid")
+	put("Litter", 328, 568, 98, 0.92)
+	put("Tumble", 357, 527, 39, 0.72)
+	put("StreetSignal", 206, 525, 0, 1, "upright")
+	put("Husk", 207, 510, 81, 0.94, "solid")
+
+	-- Smaller block above the drowned eastern bank. The lane runs back
+	-- into the factory through the breach north of the last warehouse.
+	path(606, 519, 604, 307, 14)
+	path(604, 307, 533, 171, 13)
+	path(533, 171, 478, 152, 13)
+	homes({
+		{ 559, 309, 92, 1.22 },
+		{ 560, 347, 99, 1.39 },
+		{ 563, 389, 88, 1.51 },
+		{ 569, 433, 84, 1.13 },
+		{ 642, 431, -87, 1.56 },
+		{ 647, 391, -79, 1.1 },
+		{ 651, 356, -96, 1.24 },
+		{ 642, 285, -43, 0.95 },
+	})
+	put("DryElm", 633, 319, 25, 1.2)
+	put("HeaderTank", 671, 302, 20, 1.4, "building")
+	put("Cistern", 680, 293, -28, 1.25, "solid")
+	put("Boiler", 645, 483, -18, 0.97, "solid")
+	put("OilBarrel", 624, 475, 0, 1, "solid")
+	put("StreetBarrel", 629, 468, 15, 1, "solid")
+	put("Stripped", 622, 366, 7, 0.93, "solid")
 end

@@ -18,7 +18,12 @@ local function nearby(index, site, centers)
 		local x, z = p.X - site.x, p.Z - site.z
 		if
 			math.abs(z) < 780
-			and (math.abs(x) < 825 or (index == 4 and x > -1770 and x < -500 and math.abs(z + 130) < 501))
+			and (
+				math.abs(x) < 825
+				or (index == 4 and x > -1770 and x < -500 and math.abs(z + 130) < 501)
+				-- Load the steamer across the fault for visitors from the east intake.
+				or (index == 7 and x >= 825 and x < 1610)
+			)
 		then
 			return true
 		end

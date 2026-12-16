@@ -16,10 +16,24 @@ local V, F = rb.Vector3.new, rb.CFrame.new
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
-local walls, clerks = {}, {}
-local function put(_, key, x, z, yaw, scale, mode)
+local walls, clerks, stock = {}, {}, {}
+rb.implementMethod("Model", "GetPivot", function(self)
+	return self.WorldPivot
+end)
+local function put(parent, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
+	-- Keep the real models for the job and clerk installers. Use the same
+	-- scaled collision boxes as the other kit items for route checks.
+	local prop
+	if key == "Mail" or key == "Crate" or key == "Scrapper" then
+		prop = bank[key]:Clone()
+		stock[prop] = item
+		prop.Parent = parent
+	end
 	function item:PivotTo(cf)
+		if prop then
+			prop.WorldPivot = cf
+		end
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 		if key == "Scrapper" then
 			clerks[self] = cf * (bank.Scrapper.UpperTorso.CFrame.Position * scale)
@@ -31,14 +45,17 @@ local function put(_, key, x, z, yaw, scale, mode)
 	end
 	return item
 end
-local orderChanged
+local listeners = {}
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "FieldStep", "unexpected outlet listener")
 	return {
 		Connect = function(_, update)
-			if key == "FieldStep" then
-				orderChanged = update
-			end
-			return { Disconnect = function() end }
+			listeners[update] = true
+			return {
+				Disconnect = function()
+					listeners[update] = nil
+				end,
+			}
 		end,
 	}
 end)
@@ -53,7 +70,7 @@ local kit = load("fresh/DistrictKit.luau")
 kit(model, { required = sample, put = put }, site, entries)
 local walk = {}
 for _, p in model:GetDescendants() do
-	if not p:IsA("BasePart") or not p.CanCollide then
+	if not p:IsA("BasePart") or not p.CanCollide or stock[p.Parent] then
 		continue
 	end
 	local item = { name = p.Name, size = p.Size, cf = p.CFrame }
@@ -326,10 +343,102 @@ for _, cx in { 48, 112 } do
 	end
 	print("PASS pickup swivel", cx, "minimum margin", nearest)
 end
-for step, status in { "HOLD", "RELEASED", "AT REPAIRS" } do
-	model:SetAttribute("FieldStep", step)
-	orderChanged()
-	local text = panel.Enamel.TextLabel.Text
-	assert(text:find(status, 1, true) and text == model["Freight reader"].Enamel.TextLabel.Text, "stale pickup sign")
+-- A new passenger approaching from the market sees the gate before either
+-- counter. Exercise the production callbacks, including the shipment move.
+local zone = {}
+function zone:GetDescendants()
+	return model:GetDescendants()
 end
-print("PASS aisle and freight scale agree through dispatch")
+function zone:GetAttributeChangedSignal(key)
+	return model:GetAttributeChangedSignal(key)
+end
+function zone:SetAttribute(key, value)
+	model:SetAttribute(key, value)
+	for update in listeners do
+		update()
+	end
+end
+local controls, rewards, replies = {}, {}, {}
+local function prompt(prop, job, action, run, reach)
+	assert(job == "Back Order" and reach == 12 and stock[prop], action)
+	local button = { Parent = prop:FindFirstChildWhichIsA("BasePart") }
+	controls[action] = {
+		model = prop,
+		button = button,
+		use = function(player)
+			run(player, button)
+		end,
+	}
+	return button
+end
+local survey = rb.Instance.new("StringValue")
+local routeJob = require("../cab/Route").job
+local jobsEnv = table.clone(rb)
+jobsEnv.Instance = {
+	new = function()
+		return { Destroying = { Once = function() end } }
+	end,
+}
+local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
+install(zone, site, prompt, function(amount)
+	table.insert(rewards, amount)
+end, survey)
+env.script = {
+	Parent = {
+		Talk = function(part, _, _, reply)
+			assert(clerks[stock[part.Parent]], "speaker outside the outlet")
+			table.insert(replies, reply)
+		end,
+	},
+}
+env.require = function(module)
+	return module
+end
+assert(load("fresh/DistrictTalk.luau")(model.Parent, model, site.key) == 2, "missing clerk")
+local ticket, order = controls["Check the invoice"], controls["Recover the shipment"]
+local reader = model["Freight reader"]
+local arrival = V(site.x + 185, floor + 5, site.z + 446)
+for _, x in { -8, 0, 8 } do
+	sight(arrival, gate.CFrame * V(x, 0, gate.Size.Z / 2 + 0.02), "gate from platform")
+end
+assert(reader.Reverse.Face == rb.Enum.NormalId.Front, "wrong face for the apron")
+local apronEye = V(site.x + 135, model:GetAttribute("DeckY") + 5, site.z + 1)
+sight(apronEye, reader.CFrame.Position, "freight reader from apron")
+local function visit(step, target, route, status, advice)
+	assert(model:GetAttribute("FieldStep") == step, "wrong crew stage")
+	assert(ticket.button.Enabled == (step == 1) and order.button.Enabled == (step == 2), "wrong active prompt")
+	assert(
+		routeJob(survey, arrival, site) == (if target then target.model:GetPivot().Position else nil),
+		"stale waypoint"
+	)
+	assert(gate.Enamel.TextLabel.Text:find(route, 1, true), "passenger directed to the wrong dock after step " .. step)
+	local text = panel.Enamel.TextLabel.Text
+	assert(text:find(status, 1, true) and text == reader.Enamel.TextLabel.Text, "stale pickup sign")
+	assert(text == reader.Reverse.TextLabel.Text, "apron and picking aisle disagree")
+	for _, reply in replies do
+		assert(reply():find(advice, 1, true), "stale clerk instructions")
+	end
+end
+local first = rb.Instance.new("Player")
+order.use(first)
+visit(1, ticket, "<<   DOCK 01", "HOLD", "mail slot")
+ticket.use(first)
+first:Destroy()
+local second = rb.Instance.new("Player")
+ticket.use(second)
+visit(2, order, "<<   DOCK 03\nVIA RAMP 01", "RELEASED", "receiving")
+assert(#rewards == 0, "reward before collection")
+local crate = order.model
+local bed = model["Freight scale"]
+assert((crate:GetPivot().Position - bed.CFrame.Position - V(0, bed.Size.Y / 2, 0)).Magnitude < 0.02, "crate off scale")
+order.use(second)
+second:Destroy()
+local returning = rb.Instance.new("Player")
+order.use(returning)
+visit(3, nil, "REPAIRS   >>", "AT REPAIRS", "Repairs")
+assert(#rewards == 1 and rewards[1] == 8, "repeat Back Order reward")
+assert(
+	(crate:GetPivot().Position - V(site.x + 226, floor + 4.35, site.z + 404)).Magnitude < 0.02,
+	"crate missing at Repairs"
+)
+print("PASS Back Order handoff, returning passenger, both reader faces, clerk replies, dispatch and single payment")

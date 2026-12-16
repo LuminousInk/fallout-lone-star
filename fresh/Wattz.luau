@@ -213,9 +213,10 @@ return function(root, g, site)
 		block("Scale curb", scaleFrame * F(side * 3.6, 1, 0), 0.78, 0.4, 6.5, yellow, false)
 	end
 	local reader = block("Freight reader", scaleFrame * F(0, 12, 0), 10, 2.5, 1.6, iron, false)
-	letter(reader, "PICKUP", trim, Enum.NormalId.Front)
-	local readout = letter(reader, "061   /   HOLD", yellow)
+	local readout = letter(reader, aisle.Text, yellow)
+	local apron = letter(reader, aisle.Text, yellow, Enum.NormalId.Front)
 	readout.Parent.LightInfluence = 0
+	apron.Parent.LightInfluence = 0
 	local scan = block("Scan strip", scaleFrame * F(0, 10.65, 0), 6, 0.2, 1, yellow, false, Enum.Material.Neon)
 	local clamp = block("Freight clamp", scaleFrame * F(0, 6.35, 0), 6.5, 0.65, 1.6, yellow, false)
 	local shipment = put("Crate", 135, -20, -3, 1.17, "solid")
@@ -467,7 +468,7 @@ return function(root, g, site)
 	end
 	local gate = block("Rolling gate", shop(185, 16.5, 374), 20, 7, 1, rust, true, steel)
 	-- Northbound shoppers see the inside face before the apron branches.
-	letter(gate, "<<   DOCK 01", trim)
+	local direction = letter(gate, "<<   DOCK 01", trim)
 	letter(
 		block("Receiving sign", shop(185, 16.5, 372.7) * A(0, math.pi, 0), 32, 5, 0.5, blue, false),
 		"OUTLET   /   RAIL",
@@ -565,12 +566,16 @@ return function(root, g, site)
 			label.Text = messages[step]
 		end
 		if step == 2 then
+			-- The approach from the platform still uses the west ramp.
+			-- A late passenger needs the pickup bay, not a second invoice.
+			direction.Text = "<<   DOCK 03\nVIA RAMP 01"
 			clamp.CFrame = F(site.x, 0, site.z) * scaleFrame * F(0, 10.2, 0)
 			scan.Color = rgb(122, 216, 167)
 			readout.TextColor3 = scan.Color
 			readout.Text = "061   /   RELEASED"
 		elseif step == 3 then
 			orderChanged:Disconnect()
+			direction.Text = "REPAIRS   >>"
 			-- FieldJobs disables the prompt before dispatch. Move the actual
 			-- consignment onto the empty end of the outlet counter.
 			shipment:PivotTo(F(site.x, 0, site.z) * shop(226, 4.35, 404))
@@ -583,8 +588,10 @@ return function(root, g, site)
 			terms.Text = "REPAIRS   /   OPEN"
 			repairLight.Enabled = true
 		end
-		aisle.Text = readout.Text
-		aisle.TextColor3 = readout.TextColor3
+		for _, label in { aisle, apron } do
+			label.Text = readout.Text
+			label.TextColor3 = readout.TextColor3
+		end
 	end)
 	-- The technicians sleep behind reclamation. Half a shipment props up
 	-- their shelter while the prewar showroom still advertises new stock.

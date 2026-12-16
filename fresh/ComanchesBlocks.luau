@@ -109,4 +109,142 @@ return function(b)
 	do
 		b.prop(table.unpack(p))
 	end
+
+	-- Gate Street follows the diagonal into Strawn. The two short fronts
+	-- frame the club sign. A missing corner opens onto the old bus exchange.
+	local function homes(row)
+		for _, h in row do
+			b.prop("Tenement", h[1], h[2], h[3], h[4], "building")
+		end
+	end
+	b.city()
+	homes({
+		{ -454, -522, 130, 1.12 },
+		{ -436, -495, 126, 0.87 },
+		{ -417, -470, 132, 1.09 },
+		{ -378, -427, 130, 1.39 },
+		{ -351, -400, 124, 1.02 },
+		{ -329, -364, 126, 1.32 },
+		{ -304, -337, 127, 0.96 },
+		{ -367, -552, -54, 0.91 },
+		{ -344, -524, -52, 1.27 },
+		{ -322, -493, -51, 1.43 },
+		{ -280, -448, -56, 0.99 },
+		{ -264, -420, -55, 1.11 },
+		{ -242, -392, -50, 1.19 },
+		{ -173, -439, -128, 1.32 },
+		{ -202, -473, -144, 1.28 },
+		{ -230, -494, -139, 0.87 },
+	})
+	b.path(-338, -441, -266, -496, 12)
+	b.path(-266, -496, -155, -370, 14)
+	b.prop("Bus", -197, -386, 41, 0.96, "solid")
+	b.prop("Stop", -149, -401, -140, 0.87, "solid")
+	b.prop("Litter", -129, -388, -27, 1.09, "scatter")
+	b.prop("NewsRack", -137, -394, -136, 1, "solid")
+	b.prop("Hydrant", -264, -522, -48, 1.13, "solid")
+	b.prop("DryElm", -266, -510, 13, 0.8, "scatter")
+	b.prop("Oxide", -356, -503, -42, 1.11, "solid")
+	b.prop("Lamp", -382, -456, 129, 0.85, "upright")
+	b.prop("Lamp", -299, -454, -54, 0.78, "upright")
+
+	-- The strip ends at a crooked lane between tire shops and crew housing.
+	-- Tenants watch the launches from the roofs above the west service bays.
+	homes({
+		{ -539, -142, 90, 1.03 },
+		{ -537, -107, 84, 1.21 },
+		{ -538, -69, 91, 1.39 },
+		{ -538, -37, 78, 0.78 },
+		{ -538, 27, 91, 1.55 },
+		{ -539, 68, 97, 1.33 },
+		{ -540, 102, 95, 0.86 },
+		{ -543, 138, 88, 1.29 },
+		{ -604, -96, 90, 1.42 },
+		{ -605, -55, 79, 1.09 },
+		{ -606, 30, 82, 1.25 },
+		{ -610, 75, 92, 1.61 },
+		{ -611, 118, 86, 1.22 },
+		{ -608, 154, 88, 1.01 },
+	})
+	b.path(-459, -13, -574, -9, 15)
+	b.path(-568, -145, -577, 193, 13)
+	b.path(-577, 193, -416, 191, 13)
+	b.prop("Shop", -610, -9, 90, 1.24, "building")
+	b.prop("HeaderTank", -615, -137, -15, 1.37, "building")
+	b.prop("Stripped", -592, 1, -3, 0.96, "solid")
+	b.prop("Tire", -591, -17, 8, 0.78, "scatter")
+	b.prop("Tire", -589, -23, 26, 0.62, "scatter")
+	b.prop("OilBarrel", -592, -30, 10, 0.92, "solid")
+	b.prop("FireDrum", -558, -46, 8, 0.81, "solid")
+	b.prop("Bench", -591, -123, 93, 0.92, "solid")
+	b.prop("Cistern", -632, 143, 51, 1.09, "solid")
+	b.prop("Husk", -560, 111, -12, 1.2, "solid")
+	b.prop("Pole", -510, 9, 80, 0.9, "upright")
+	b.prop("Pole", -563, 164, 92, 1.02, "upright")
+	b.prop("Masonry", -534, 169, -28, 0.68, "solid")
+
+	-- The eastbound boulevard narrows beside a collapsed frontage. Side
+	-- streets run behind the shops to the base of the banked turn.
+	homes({
+		{ 269, -86, 7, 1.39 },
+		{ 319, -84, 18, 1.44 },
+		{ 355, -96, 12, 1.16 },
+		{ 440, -104, 9, 1.24 },
+		{ 480, -113, 6, 1.48 },
+		{ 513, -115, 8, 0.82 },
+		{ 542, -119, 3, 1.05 },
+		{ 484, -150, -172, 0.87 },
+		{ 519, -155, -167, 1.35 },
+		{ 256, 13, -169, 1.02 },
+		{ 289, 8, -173, 1.19 },
+		{ 322, 4, -168, 0.9 },
+		{ 418, -4, -174, 1.13 },
+		{ 453, -14, -172, 1.21 },
+		{ 492, -15, -167, 1.44 },
+		{ 537, -22, -175, 1.57 },
+	})
+	b.path(405, -87, 393, -52, 14)
+	b.path(393, -52, 382, 36, 14)
+	b.path(382, 36, 263, 53, 11)
+	b.prop("Shop", 360, 6, -167, 1.14, "building")
+	b.prop("Shop", 416, 33, -91, 0.87, "building")
+	b.prop("Masonry", 561, -150, 18, 0.88, "solid")
+	b.prop("Husk", 369, -142, 71, 1.18, "solid")
+	b.prop("OilBarrel", 408, 17, 67, 0.97, "solid")
+	b.prop("Litter", 407, 50, -15, 1.08, "scatter")
+	b.prop("Pole", 430, -79, -9, 0.93, "upright")
+	b.prop("Bin", 364, 23, 18, 0.54, "solid")
+	b.prop("Bench", 345, 26, 4, 1, "solid")
+	b.prop("Couch", 288, 32, 12, 0.99, "solid")
+	b.prop("Lamp", 279, -61, 7, 0.87, "upright")
+
+	-- The uphill blocks pick out natural ledges over the cloverleaf. Leave
+	-- the steeper spillways between them bare and keep the diner alley open.
+	homes({
+		{ 241, 280, -91, 0.83 },
+		{ 266, 322, -74, 1.08 },
+		{ 286, 356, -63, 0.96 },
+		{ 299, 393, -87, 1.15 },
+		{ 328, 430, -71, 1 },
+		{ 282, 202, -90, 0.78 },
+		{ 288, 225, -90, 0.82 },
+		{ 308, 167, -22, 0.91 },
+		{ 336, 141, -91, 0.76 },
+		{ 354, 280, -90, 0.82 },
+		{ 379, 247, -45, 0.76 },
+		{ 438, 312, -112, 0.79 },
+		{ 420, 350, -115, 0.76 },
+		{ 407, 263, -115, 0.76 },
+	})
+	b.path(195, 325, 219, 316, 9)
+	b.path(219, 316, 240, 335, 10)
+	b.path(240, 335, 238, 353, 8)
+	b.path(238, 353, 264, 397, 8)
+	b.path(264, 397, 281, 448, 8)
+	b.prop("Cistern", 238, 304, 16, 0.91, "solid")
+	b.prop("Tin", 244, 306, -38, 0.89, "solid")
+	b.prop("DryElm", 219, 373, 116, 1.05, "scatter")
+	b.prop("Husk", 261, 355, 7, 0.76, "solid")
+	b.prop("Brush", 267, 362, -8, 1.95, "scatter")
+	b.prop("Pole", 211, 301, -45, 0.89, "upright")
 end

@@ -170,7 +170,7 @@ return function(root, g, site)
 	-- The wider north path goes to the ruined chapel. Mark the narrow
 	-- stretcher trail where it breaks east, on the inside of its shoulder.
 	local marker = support("Procession marker", 58, -69.4, 1.15, 1.15, 8, base)
-	plaque(
+	local fork = plaque(
 		"Mercy fork",
 		marker * F(0, -2.2, 0) * A(0, math.atan2(-4, 34), 0) * F(0, 0, 0.79),
 		15,
@@ -451,7 +451,20 @@ return function(root, g, site)
 	cross(watch * F(0, 22, 0), 1.2)
 	local _, receiving, boxSize = put("Crate", 210, -341, 17, 1.15, "solid")
 	-- A reserve bundle stays on the delivery chest, in view of the courier.
-	table.insert(deliveries, F(-site.x, 0, -site.z) * receiving * F(0, boxSize.Y, 0))
+	local box = F(-site.x, 0, -site.z) * receiving
+	table.insert(deliveries, box * F(0, boxSize.Y, 0))
+	-- Repeat the clinic's linen mark on the side facing the returning crew.
+	local sash = block(
+		"Receiving band",
+		box * F(0, boxSize.Y / 2, boxSize.Z / 2 + 0.03),
+		1.05,
+		boxSize.Y,
+		0.08,
+		trim,
+		false,
+		Enum.Material.Fabric
+	)
+	sash.Transparency = 1
 	put("Drum", 216, -339, 21, 1)
 	put("Bench", 231, -185, 178, 1, "solid")
 	put("Snag", 423, -368, 62, 1.3)
@@ -541,7 +554,11 @@ return function(root, g, site)
 			band.Transparency = 1
 		end
 		if stage == 2 then
-			clinic.Text = "DELIVERY IN TRANSIT"
+			-- A new visitor can deliver even if the player who collected the
+			-- dressings has left. Direct both arrivals to the shared chest.
+			clinic.Text = "DELIVER AT WEST GATE"
+			fork.Text = "DRESSINGS   /   WEST GATE →"
+			sash.Transparency = 0
 			-- A courier coming in over the bridge and one coming from the
 			-- wash court see opposite sides of the same gate.
 			ward.Text = "CRATE   /   LEFT INSIDE"
@@ -550,6 +567,8 @@ return function(root, g, site)
 		elseif stage == 3 then
 			link:Disconnect()
 			clinic.Text = "WARD SUPPLIED"
+			fork.Text = "← CLINIC    WEST BRIDGE →"
+			sash:Destroy()
 			ward.Text = "WARD   /   LEFT"
 			tally.Text = homeward
 			wardStatus.Text = "CLEAN DRESSINGS    /    ALL BEDS"

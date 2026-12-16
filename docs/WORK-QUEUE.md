@@ -15,11 +15,20 @@ The two supplied patches are `server_streaming_scheduler_compound_orchestrator.m
 - [x] **Atmosphere, Route 5 and survey.** Preserve authored sky and moving dust. Connect the Phantom road to the freight junction. Keep wilderness pins separate from FLS2, and keep hills unchanged under roads, rails and foundations. See `road-profile`, `saddle`, `wilderness-map`, `store-slice` and `fresh`.
 - [x] **Foundation patch.** Check slope-fitted footings, rock normals, salvage color, retaining supports, broken landings, roof shadows, conveyor piers, pipe clamps, weathered domes and the long pickup route. See `ground-fit`, `structure-support`, `industrial-support`, `cracking-unit`, `comanche-path` and the district tests.
 
+### City and campaign pass
+
+[All 77 headless checks passed](shaft-city-verification.txt) on the second Shaft City build. In-game checks are still pending.
+
+- [x] **County drive.** Trace Dry Jack to Starlite through both Saddle Junction turns with a moving driver, a second driver approaching Lease 17 and two distant players. Report any missed near tiles, duplicated stops or blocked vehicle turns. Separate the scripted route from actual vehicle physics.
+- [x] **Shared campaign.** Run the full opening, salvage, build, wave, dispatch, governor return, checkpoint and host change in one session. Check what persists on rejoin and document camp code limits.
+- [x] **Faction follow-up.** Keep the seven districts independent. Test arrival during a job, completion by a second player, departure and return. Check the physical signs, directions and rewards agree. Keep the shared integration build separate.
+- [x] **City blocks.** Place the two inspected favela kits and street props at Comanches, Wattz, Shaft 92 and the smaller Perdido shift settlement. Check foundations, highway margins, local streets, streaming and reserved lots.
+- [x] **Shaft 92.** Open a flooded impact bowl beneath the steamer and preserve both rescue ladders. Extend the bridge seats down to rock. Add a local green storm, vents over the water and wind response.
+
 ### Next in order
 
-- [ ] **County drive.** Trace Dry Jack to Starlite through both Saddle Junction turns with a moving driver, a second driver approaching Lease 17 and two distant players. Report any missed near tiles, duplicated stops or blocked vehicle turns. Separate the scripted route from actual vehicle physics.
-- [ ] **Shared campaign.** Run the full opening, salvage, build, wave, dispatch, governor return, checkpoint and host change in one session. Check what persists on rejoin and document camp code limits.
-- [ ] **Faction follow-up.** Keep the seven districts independent. Test arrival during a job, completion by a second player, departure and return. Check the physical signs, directions and rewards agree. Keep the shared integration build separate.
+- [ ] **Street approaches.** Trace routes from the new residential edges to each district job, including the east side of the impact basin. Compare arriving by road and on foot. Keep the existing housing and job landmarks visible. Check for a missing path before adding more structures.
+- [ ] **Co-op arrival.** Simulate a player entering a district before its housing, another arriving from the opposite side and the crew leaving mid-build. Review how quickly the objective, critical terrain and distant streets appear. Keep the build headless until the current play session is over.
 - [ ] **Isolated Studio.** Drive and walk the routes. Inspect signs and ladder exits, look for terrain gaps during a storm, check guide faces and hands, exercise real phone and controller input, measure frame times and memory on four separated clients. Keep publishing separate.
 
 ## Factions and Ironhides, December 15

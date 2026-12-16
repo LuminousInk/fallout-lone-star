@@ -156,7 +156,7 @@ end
 local step = scheduler(slots, write, defer, assemble)
 local function center(i)
 	local s = slots[i]
-	return { X = s.x - (if i == 4 then 1650 else 0), Z = s.z }
+	return { X = s.x + (if i == 4 then -1650 elseif i == 7 then 1210 else 0), Z = s.z }
 end
 for _, i in { 2, 4, 5, 7 } do
 	table.insert(centers, center(i))

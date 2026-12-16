@@ -153,12 +153,14 @@ return function(root, g, site, entries)
 			line.BorderSizePixel = 0
 			line.Text = text
 			line.Parent = face
+			return line
 		end
 		stamp(0, 96, heading, chalk, red)
+		local last
 		for i, text in rows do
-			stamp(96 + (i - 1) * 81, 81, text, chalk, if i % 2 == 0 then dark else enamel)
+			last = stamp(96 + (i - 1) * 81, 81, text, chalk, if i % 2 == 0 then dark else enamel)
 		end
-		return face
+		return face, last
 	end
 	local indicators = {}
 	local function clerk(cf, gear)
@@ -217,7 +219,7 @@ return function(root, g, site, entries)
 		part("Red field", fly * F(4.5, -3, 0), V(9, 6, 0.32), red, oxide)
 		part("Buckled edge", fly * F(9, -3, 0) * A(0.06, 0.62, 0) * F(1.9, 0, 0), V(3.8, 6, 0.32), red, oxide)
 	end
-	local relayStatus, transcript
+	local relayStatus, transcript, warrant
 	local function vault(e)
 		local _, _, sx, sz, w, d, h, yaw, name = table.unpack(e)
 		local origin = F(site.x + sx, 0, site.z + sz) * A(0, math.rad(yaw), 0)
@@ -379,12 +381,13 @@ return function(root, g, site, entries)
 				end
 			end
 			local ledger = part("Briefing board", cf * F(0, 10, -d / 2 + 6.6), V(34, 13, 1), enamel, metal, true)
-			register(ledger, "TEXAS REPUBLIC RANGERS", {
+			local _, current = register(ledger, "TEXAS REPUBLIC RANGERS", {
 				"COLE   /   COUNTY WARRANTS",
 				"042   RUST-MAW      OPEN",
 				"043   WEST ROAD     SERVED",
-				"044   BIG EAR       PENDING",
+				"044   WEST RELAY    TRACE",
 			})
+			warrant = current
 			clerk(cf * F(0, 0, -18), false)
 			furnish(cf, "Mail", -13, -19, 5, 1.3, "solid")
 			furnish(cf, "Mail", 13, -19, -8, 1.3, "solid")
@@ -592,7 +595,7 @@ return function(root, g, site, entries)
 	local westFork = fork(-146, 49, -56)
 	marker(345, 117, 28, "TEXAS RANGERS")
 	local eastFork = fork(386, -15, -34)
-	local parts = marker(443, -205, -14, "02   PARTS")
+	local parts = marker(443, -205, -14, "01 RELAY   W")
 	-- All players see the repair, even if only one approaches the second crate.
 	local restored = Color3.fromRGB(156, 226, 175)
 	local function updateRelay()
@@ -612,8 +615,17 @@ return function(root, g, site, entries)
 		if transcript then
 			transcript.Enabled = powered
 		end
+		-- Cole's active warrant follows the crew. The dated Band 4 log
+		-- remains the original record of Austin falling silent.
+		if warrant then
+			warrant.Text = if powered
+				then "044   AUSTIN        FILED"
+				elseif stage == 2 then "044   BIG EAR       PARTS"
+				else "044   WEST RELAY    TRACE"
+			warrant.TextColor3 = if powered then restored else chalk
+		end
 		relay.Text = if powered then "BAND 4 LIVE" elseif stage == 2 then "BIG EAR   E" else "01   RELAY"
-		parts.Text = if powered then "BAND 4 LIVE" else "02   PARTS"
+		parts.Text = if powered then "BAND 4 LIVE" elseif stage == 2 then "02   PARTS" else "01 RELAY   W"
 		if relayStatus then
 			relayStatus.Text = if powered
 				then "BAND 4   ON AIR"

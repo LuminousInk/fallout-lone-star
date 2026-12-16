@@ -27,9 +27,6 @@ env.game = {
 								local copy = original:Clone()
 								placed = copy
 								return {
-									AddTag = function(self, tag)
-										self.tag = tag
-									end,
 									ScaleTo = function(self, s)
 										self.scale = s
 									end,
@@ -95,7 +92,9 @@ for _, scene in scenes do
 				else normal
 			assert(cf.UpVector:Dot(target) > 0.999, name .. " slope alignment")
 			if name == "Brush" then
-				assert(o.tag == "WindShake", "Missing wind tag")
+				local leaf = placed:FindFirstChildWhichIsA("BasePart")
+				assert(leaf:HasTag("WindShake") and not leaf.CanCollide, "Missing wind mesh tag")
+				assert((leaf.CFrame * leaf.PivotOffset).Position.Magnitude < 0.01, "Floating wind pivot")
 			end
 		end
 		n += 1

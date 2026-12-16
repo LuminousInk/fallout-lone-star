@@ -2,7 +2,26 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-crossroads-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-shaft-city-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Shaft City | December 15
+
+[77 headless checks passed](docs/shaft-city-verification.txt) · [Work queue](docs/WORK-QUEUE.md#city-and-campaign-pass) · [Kit and weather packages](docs/COUNTY-SALVAGE.md#city-blocks-and-weather--december-15)
+
+The city pass places 226 exterior housing stacks and 144 other kit objects in 59 blocks that can load independently. Homes keep their paired wall and pipe meshes, with varied scale, orientation and sun fading. A 25-point terrain survey supports each stack. Streets change the surface material without cutting the hillside. The map stays 16,384 studs across with the same nine FLS2 keys.
+
+| Destination | Homes | First places to inspect |
+| --- | ---: | --- |
+| Comanches | 60 | Enter from Strawn at (1278, 995). Look back across the shop boulevard and uphill terraces from the cloverleaf. |
+| Wattz | 60 | Follow the rail spur to the company town. Visit the bus at (5046, 289) and the freight market at (5862, 200). |
+| Devil’s Sinkhole | 94 | Enter from the west at (720, 5580). The steamer crosses a 684-stud impact bowl centered at (1150, 5580). Both bridges have rescue ladders. Check the eastern street at (1920, 5599). |
+| Perdido | 12 | Find the shift bus and canteen south of the Lease 17 road near (3484, 965). |
+
+Shaft 92's green haze, luminous mist and drifting particles are visual effects. A player at Strawn keeps normal weather. WindShake moves nearby brush, and spr eases the color change. The original water channel continues east through the fault. Bridge footings now use submerged rock heights.
+
+The scripted county trip cleared both pickups and all six stops, with 8.1 studs of minimum clearance in the Dry Jack to Starlite sweep. The shared campaign exercised two host changes, a carrier rejoin, one eight-scrap governor reward and manual restore. **Save camp after the governor delivery to keep the scrap in your code.** The automatic checkpoint comes at wave clear. STR1 holds scrap, wave, fences and hull. Power and active jobs belong to the server session.
+
+The latest streets and storm still need Studio captures, real driving, climbing, camera visibility, package motion and four-client profiling. The gallery shows earlier builds.
 
 ## Crossroads | December 15
 

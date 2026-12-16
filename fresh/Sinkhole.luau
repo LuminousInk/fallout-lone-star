@@ -57,7 +57,9 @@ return function(root, g, site)
 		return part("Stay", CFrame.lookAt((a + b) * 0.5, b), w, w, (a - b).Magnitude + 0.25, color, metal)
 	end
 	local function pier(x, z, top, w, d)
-		local bottom = y(x, z) - 2
+		-- The flooded crater now reaches the cable seats. Extend each pier
+		-- through the water surface to the actual rock under the shaft.
+		local bottom = (if g.bed then g.bed(site.x + x, site.z + z) else y(x, z)) - 2
 		assert(top > bottom, "Cable seat below ground")
 		part("Anchorage", F(x, (top + bottom) * 0.5, z), w, top - bottom, d, ink, Enum.Material.Concrete, true)
 	end

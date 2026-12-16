@@ -11,6 +11,7 @@ local slots = require(script.Parent.Slots)(require(services.Bible))
 local cfg = require(script.Parent.Plan)(slots)
 local root = Instance.new("Folder")
 root.Name = "Strawn"
+root:SetAttribute("StormEye", Vector3.new(cfg.shaft.x, -28, cfg.shaft.z))
 root:SetAttribute("Arrival", "Surveying the Boneyard")
 root.Parent = workspace
 terrain.ConfigureAtmosphereAndPalette()
@@ -66,10 +67,12 @@ table.insert(cfg.roads, {
 	elevationA = 0,
 	elevationB = 0,
 })
+local streets = require(script.Parent.CityBlocks)(game:GetService("ServerStorage").Salvage)
 local occupied = {}
 for index, name in layouts do
 	local site = slots[index]
 	local entries = plan(require(script.Parent[name .. "Blocks"]), site, cfg.roads)
+	entries = streets.split(site, entries)
 	surveys[index] = entries
 	local areas = {}
 	for _, e in entries do
@@ -88,6 +91,9 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
+	if streets.reserved(x, z, radius) then
+		return true
+	end
 	for _, stop in pullouts do
 		if stop.reserved(x, z, radius) then
 			return true
@@ -296,6 +302,7 @@ stopAt(ranch, function()
 	ranch.build(root, ground, salvage, require(script.Parent.RanchHouse), require(script.Parent.WindPump), face)
 end)
 copper.register(stops, root, ground, salvage)
+streets.register(stops, root, ground)
 local dispatchers = require(script.Parent.DistrictTalk)
 local function assemble(index)
 	local source, site = compounds[index], slots[index]

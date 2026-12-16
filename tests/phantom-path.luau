@@ -17,9 +17,17 @@ local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
 local walls = {}
-local function put(_, key, x, z, yaw, scale, mode)
+local function put(parent, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
+	local prop
+	if key == "Crate" or key == "Scrapper" then
+		prop = bank[key]:Clone()
+		prop.Parent = parent
+	end
 	function item:PivotTo(cf)
+		if prop then
+			prop.WorldPivot = cf
+		end
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
@@ -31,7 +39,10 @@ end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/PhantomBlocks.luau"), site, cfg.roads)
-local observer
+local listeners = {}
+rb.implementMethod("Model", "GetPivot", function(self)
+	return self.WorldPivot
+end)
 -- Lune has no Model:PivotTo implementation. Move the array as one rigid body.
 rb.implementMethod("Model", "PivotTo", function(self, target)
 	local pivot = self.WorldPivot
@@ -44,7 +55,12 @@ rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	assert(key == "FieldStep", "unexpected relay trigger")
 	return {
 		Connect = function(_, fn)
-			observer = fn
+			listeners[fn] = true
+			return {
+				Disconnect = function()
+					listeners[fn] = nil
+				end,
+			}
 		end,
 	}
 end)
@@ -221,12 +237,36 @@ end
 assert(readSign(345, 117, 415, 199).Text == "TEXAS RANGERS", "Route 5 checkpoint")
 local east = { readSign(386, -15, 376, 24), readSign(386, -15, 402, -90) }
 local west = { readSign(-146, 49, -219, 155), readSign(-146, 49, -111, 11), readSign(-146, 49, -229, 35) }
+local signalPost = readSign(-250, 18, -229, 35)
+local partsPost = readSign(443, -205, 402, -160)
+local warrant
+for _, line in model["Briefing board"]["Ranger record"]:GetChildren() do
+	if line.Text:sub(1, 3) == "044" then
+		warrant = line
+	end
+end
+assert(warrant, "missing warrant 044")
 
 local function relay(stage, status, expected)
-	if stage then
-		model:SetAttribute("FieldStep", stage)
-		observer()
-	end
+	assert(model:GetAttribute("FieldStep") == stage, "shared step")
+	assert(
+		signalPost.Text == (if stage == 3 then "BAND 4 LIVE" elseif stage == 2 then "BIG EAR   E" else "01   RELAY"),
+		"relay directions"
+	)
+	assert(
+		partsPost.Text == (if stage == 3 then "BAND 4 LIVE" elseif stage == 2 then "02   PARTS" else "01 RELAY   W"),
+		"early parts diversion"
+	)
+	assert(
+		warrant.Text
+			== (
+				if stage == 3
+					then "044   AUSTIN        FILED"
+					elseif stage == 2 then "044   BIG EAR       PARTS"
+					else "044   WEST RELAY    TRACE"
+			),
+		"stale warrant"
+	)
 	for _, label in east do
 		assert(
 			label.Text == (if stage == 3 then "ARCHIVE   W" elseif stage == 2 then "02 BIG EAR   N" else "01 RELAY   W"),
@@ -277,8 +317,91 @@ local function relay(stage, status, expected)
 	)
 end
 relay(nil, "KEEP THE DISH HOT", 0)
+
+-- Lune does not replicate attribute changes. Feed both prompt listeners
+-- and the dish, signs and log from the real shared job's SetAttribute.
+local zone = {}
+function zone:GetDescendants()
+	return model:GetDescendants()
+end
+function zone:GetAttributeChangedSignal(key)
+	return model:GetAttributeChangedSignal(key)
+end
+function zone:SetAttribute(key, value)
+	model:SetAttribute(key, value)
+	for fn in listeners do
+		fn()
+	end
+end
+local replies = {}
+env.script = {
+	Parent = {
+		Talk = function(_, name, _, reply)
+			assert(name == "Ranger operator", "wrong speaker")
+			table.insert(replies, reply)
+		end,
+	},
+}
+env.require = function(m)
+	return m
+end
+local dispatch = load("fresh/DistrictTalk.luau")
+assert(dispatch(root, model, site.key) == 3, "missing operator")
+local survey = rb.Instance.new("StringValue")
+local route = require("../cab/Route").job
+local function visit(expected, cue)
+	for _, approach in { points[1], points[#points], entry[1] } do
+		local mark = route(survey, V(site.x + approach[1], 0, site.z + approach[2]), site)
+		assert(if expected then mark and (mark - expected).Magnitude < 0.01 else not mark, "map disagrees with route")
+	end
+	for _, reply in replies do
+		assert(reply():find(cue, 1, true), "stale Ranger advice")
+	end
+end
+local controls, rewards = {}, {}
+local function prompt(crate, title, action, fn, radius)
+	assert(title == "Dead Air" and radius == 12, "wrong contract")
+	local button = { Parent = crate:FindFirstChildWhichIsA("BasePart") }
+	controls[action] = {
+		button = button,
+		use = function(player)
+			fn(player, button)
+		end,
+	}
+	return button
+end
+local jobsEnv = table.clone(rb)
+jobsEnv.Instance = {
+	new = function()
+		return { Destroying = { Once = function() end } }
+	end,
+}
+local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
+install(zone, site, prompt, function(amount)
+	table.insert(rewards, amount)
+end, survey)
+local trace, parts = controls["Trace the signal"], controls["Retrieve radio parts"]
+local scout = rb.Instance.new("Player")
 relay(1, "KEEP THE DISH HOT", 0)
+visit(sample(site.x - 240, site.z + 17), "signal crate")
+assert(trace.button.Enabled and not parts.button.Enabled, "wrong starting prompt")
+parts.use(scout)
+assert(#rewards == 0 and model:GetAttribute("FieldStep") == 1, "paid before trace")
+trace.use(scout)
+scout:Destroy()
+local visitor = rb.Instance.new("Player")
 relay(2, "AWAITING PARTS", 0)
+visit(sample(site.x + 449, site.z - 190), "radio parts")
+assert(not trace.button.Enabled and parts.button.Enabled and #rewards == 0, "handoff failed")
+parts.use(visitor)
+visitor:Destroy()
+local returning = rb.Instance.new("Player")
+visit(nil, "Austin")
+assert(not trace.button.Enabled and not parts.button.Enabled, "stale prompt")
+parts.use(returning)
+trace.use(returning)
+assert(#rewards == 1 and rewards[1] == 8, "duplicate payout")
 relay(3, "BAND 4   ON AIR", 4)
+zone:SetAttribute("FieldStep", 1)
 relay(1, "KEEP THE DISH HOT", 0)
-print("PASS Band 4 dials, Big Ear orientation, Austin tape, job signs and reset")
+print("PASS Dead Air handoff, shared GPS, Cole warrant, operators, Big Ear, Austin tape and one 8 scrap award")

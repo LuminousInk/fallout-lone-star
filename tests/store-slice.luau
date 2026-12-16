@@ -58,7 +58,10 @@ assert(#slots == #regions, "Save slot count changed")
 for i, slot in slots do
 	assert(slot.key == regions[i].key, "Region key moved")
 end
-assert(#plan.pads == 0 and #plan.craters == 16, "Expected impact field and no graded building pads")
+assert(
+	#plan.pads == 0 and #plan.craters == 17 and plan.shaft.faultBowl and table.find(plan.craters, plan.shaft),
+	"Expected impact field and no graded building pads"
+)
 local grids = {}
 local cells, roadPixels = 0, 0
 local function get(x, z)

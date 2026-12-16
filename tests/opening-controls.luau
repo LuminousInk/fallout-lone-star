@@ -4,6 +4,8 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local V, F = rb.Vector3.new, rb.CFrame.new
 local env = table.clone(rb)
+local yard = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
+env.workspace = { Boneyard = yard }
 local seconds = 0
 env.os = {
 	clock = function()
@@ -22,6 +24,9 @@ end
 local prompts = {}
 local remote
 local function create(kind)
+	if kind == "Attachment" or kind == "PointLight" then
+		return rb.Instance.new(kind)
+	end
 	local obj = {
 		Triggered = signal(),
 		Enabled = true,
@@ -30,6 +35,9 @@ local function create(kind)
 		Destroying = signal(),
 	}
 	if kind == "ProximityPrompt" then
+		function obj:IsDescendantOf(model)
+			return self.Parent.Parent == model
+		end
 		table.insert(prompts, obj)
 	elseif kind == "RemoteEvent" then
 		remote = obj
@@ -52,9 +60,13 @@ env.game = {
 		return if key == "Players" then players else {}
 	end,
 }
-local function actor()
+local function actor(userId)
 	local char = {
 		Health = 100,
+		Died = signal(),
+		WaitForChild = function(self)
+			return self
+		end,
 		GetPivot = function(self)
 			return F(self.Position)
 		end,
@@ -66,8 +78,14 @@ local function actor()
 		end,
 	}
 	local player = {
+		UserId = userId or #crew + 1,
 		Parent = players,
-		Character = char,
+		CharacterAdded = signal(),
+		LoadCharacterAsync = function(self)
+			char.Position = env.spawnPoint
+			self.Character = char
+			self.CharacterAdded.fire(char)
+		end,
 		WaitForChild = function()
 			return {}
 		end,
@@ -79,17 +97,38 @@ end
 local function set(self, k, v)
 	self[k] = v
 end
-local root = { AttributeChanged = signal(), SetAttribute = set }
+local stageChanged = signal()
+local root = { AttributeChanged = signal() }
+function root:GetAttribute(k)
+	return self[k]
+end
+function root:SetAttribute(k, v)
+	self[k] = v
+	if k == "GovernorStage" and stageChanged.fire then
+		stageChanged.fire()
+	end
+end
+function root:GetAttributeChangedSignal(k)
+	assert(k == "GovernorStage", "unexpected map signal")
+	return stageChanged
+end
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
 local cfg
 local noise = require("../strawn-world/WastelandNoise")
 local function ground(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
-local function put(_, id, x, z, yaw, scale)
+local function put(parent, id, x, z, yaw, scale)
 	local cf = F(ground(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0)
 	local part = bank[id]:FindFirstChildWhichIsA("BasePart")
 	local model = {
+		Parent = parent,
+		IsDescendantOf = function(self, world)
+			return world == env.workspace and self.Parent == root
+		end,
+		PivotTo = function(_, transform)
+			cf = transform
+		end,
 		GetPivot = function()
 			return cf
 		end,
@@ -98,7 +137,7 @@ local function put(_, id, x, z, yaw, scale)
 		LowerTorso = {},
 	}
 	function model:FindFirstChildWhichIsA()
-		return { Position = cf * (part.CFrame.Position * scale) }
+		return { Position = cf * (part.CFrame.Position * scale), Parent = self }
 	end
 	return model, cf
 end
@@ -109,7 +148,6 @@ local m = {
 	Approach = require("../fresh/Approach"),
 	Horde = require("../fresh/Horde"),
 	LastExitRun = skip,
-	Governor = skip,
 	Roadside = skip,
 	Market = skip,
 	Runner = function()
@@ -121,9 +159,6 @@ local m = {
 		end,
 		attack = noop,
 	},
-	SalvageClaim = function()
-		return noop
-	end,
 }
 env.require = function(module)
 	return module
@@ -134,6 +169,7 @@ local function load(src)
 end
 m.CampCheckpoint = load(fs.readFile("fresh/CampCheckpoint.luau"))
 m.RailDispatch = load(fs.readFile("fresh/RailDispatch.luau"))
+m.Governor = load(fs.readFile("fresh/Governor.luau"))
 local slots = require("../fresh/Slots")(load(fs.readFile("src/shared/WorldBibleCatalog.luau")))
 cfg = require("../fresh/Plan")(slots)
 env.root, env.ground, env.at, env.V =
@@ -142,12 +178,25 @@ env.root, env.ground, env.at, env.V =
 	end, V
 env.home, env.oil = slots[1], slots[5]
 local src = fs.readFile("fresh/Start.server.luau")
-load(assert(src:match("local dispatch = require.-travel%(home, oil%)"), "dispatch install"))
+load(assert(src:match("local dispatch = require.-travel%(oil, home%)"), "dispatch install"))
 local paused = false
 local onFrame
+local cooldowns = {}
+local function advance(dt)
+	seconds += dt
+	for i = #cooldowns, 1, -1 do
+		if seconds >= cooldowns[i].ready then
+			table.remove(cooldowns, i).finish()
+		end
+	end
+end
 env.task = {
+	delay = function(delaySeconds, fn)
+		assert(delaySeconds == 30, "expected the crate cooldown")
+		table.insert(cooldowns, { ready = seconds + delaySeconds, finish = fn })
+	end,
 	wait = function()
-		seconds += 0.3
+		advance(0.3)
 		if not paused then
 			paused = true
 			coroutine.yield()
@@ -158,7 +207,20 @@ env.task = {
 		return 0.3
 	end,
 }
-local join = load(fs.readFile("fresh/Loop.luau"))(root, env.ground, slots)
+m.SalvageClaim = load(fs.readFile("fresh/SalvageClaim.luau"))
+local spawnCrew = load(fs.readFile("fresh/CrewSpawn.luau"))
+local joinLoop = load(fs.readFile("fresh/Loop.luau"))(root, env.ground, slots)
+env.survey = { SetAttribute = set }
+load(assert(src:match("(local function syncObjective%(%).-\nsyncObjective%(%))"), "map updates"))
+local function join(player)
+	joinLoop(player)
+	spawnCrew(player, players)
+end
+local function leave(player)
+	table.remove(crew, assert(table.find(crew, player), "missing player"))
+	player.Parent = nil
+	players.PlayerRemoving.fire(player)
+end
 local function key(name)
 	for _, p in prompts do
 		if p.ActionText == name or p.ObjectText == name then
@@ -169,6 +231,7 @@ local function key(name)
 end
 local spawnX, spawnZ = src:match("spawnPoint.Position = at%(home, ([-%d]+), ([-%d]+)%)")
 local spawn = env.at(env.home, tonumber(spawnX), tonumber(spawnZ)) + V(0, 3, 0)
+env.spawnPoint = spawn
 local function reach(pos, expected)
 	local nearby = {}
 	for _, p in prompts do
@@ -187,6 +250,7 @@ local function use(player, p)
 end
 local host = actor()
 join(host)
+assert(host.Character.Position == spawn, "spawn")
 reach(spawn, nil)
 local save, restore, ride, wave = key("Save camp"), key("Restore camp"), key("Rail dispatch"), key("Start wave")
 for _, p in { save, restore, ride, wave, key("Workshop") } do
@@ -203,6 +267,95 @@ use(host, save)
 assert(host.code == "STR1-0-0-0-100", "save")
 use(host, restore)
 assert(host.message:find("Paste"), "restore")
+
+-- One continuous game with the camp, dispatch and governor handlers.
+-- Lune supplies test doubles for players, transit, combat and services.
+local function campaign()
+	local opening = host.code
+	local partner = actor()
+	join(partner)
+	local boxes = {}
+	for _, p in prompts do
+		if p.ActionText == "Collect scrap" and (p.Parent.Position - spawn).Magnitude < 100 then
+			table.insert(boxes, p)
+		end
+	end
+	assert(#boxes == 3, "home salvage")
+	use(host, boxes[1])
+	use(partner, boxes[1])
+	assert(root.scrap == 2 and not boxes[1].Enabled, "shared claim")
+	use(partner, boxes[2])
+	use(partner, key("Workshop"))
+	assert(root.scrap == 1 and root.barricades == 1, "shared workshop")
+	paused = true
+	onFrame = function()
+		assert(seconds < 90, "stalled opening")
+		for bot in currentEnemies do
+			resolve(bot)
+		end
+	end
+	use(host, wave)
+	paused, onFrame = false, nil
+	assert(root.scrap == 5 and root.wave == 1 and root.remaining == 0, "first wave payout")
+	local back = key("Ride to " .. env.home.name)
+	local pickup, panel = key("Governor crate"), key("No. 6 control")
+	assert(env.survey.GovernorStage == "recover" and not panel.Enabled, "premature governor")
+	for _, member in { host, partner } do
+		use(member, ride)
+		assert(member.Character.Position == env.at(env.oil, 0, 12) + V(0, 4, 0), "wrong refinery landing")
+	end
+	use(host, pickup)
+	use(partner, pickup)
+	assert(not pickup.Enabled and panel.Enabled and env.survey.GovernorStage == "deliver", "crew relay")
+	leave(host)
+	local returning = actor(host.UserId)
+	join(returning)
+	assert(env.hud.Text:find("SCRAP 5") and env.hud.Text:find("FENCES 1/4"), "late camp")
+	assert(env.survey.GovernorStage == "deliver" and panel.Enabled, "carrier loss erased objective")
+	use(returning, save)
+	assert(returning.message:find("host"), "returning player displaced host")
+	use(partner, back)
+	assert(partner.Character.Position == spawn + V(0, 1, 0), "wrong depot landing")
+	use(partner, panel)
+	use(returning, panel)
+	assert(root.scrap == 13 and env.survey.GovernorStage == "online" and not panel.Enabled, "duplicate payout")
+	local function feeds()
+		local count = 0
+		for _, part in yard.Locomotive_No_6.Spine:GetChildren() do
+			if part.Name == "Governor feed" and part:FindFirstChildOfClass("PointLight") then
+				count += 1
+			end
+		end
+		return count
+	end
+	assert(feeds() == 3, "generator power")
+	use(partner, restore)
+	assert(partner.code == "STR1-5-1-1-100", "last wave checkpoint")
+	use(partner, save)
+	local powered = partner.code
+	assert(powered == "STR1-13-1-1-100", "save after generator reward")
+	-- A code restores shared supplies and defenses. The current server
+	-- retains its powered yard and does not pay for the same relay again.
+	use(partner, restore)
+	remote.OnServerEvent.fire(partner, opening)
+	assert(root.wave == 0 and root.barricades == 0 and root.scrap == 0, "old camp")
+	use(returning, panel)
+	assert(root.scrap == 0 and env.survey.GovernorStage == "online" and feeds() == 3, "objective replay")
+	advance(1)
+	remote.OnServerEvent.fire(partner, powered)
+	assert(root.wave == 1 and root.barricades == 1 and root.scrap == 13, "manual checkpoint")
+	leave(partner)
+	host = returning
+	use(host, restore)
+	assert(host.code == powered, "rejoined player did not inherit checkpoint")
+	remote.OnServerEvent.fire(host, opening)
+	advance(30)
+	assert(root.scrap == 0 and boxes[1].Enabled and boxes[2].Enabled, "ready for next sortie")
+	print(
+		"PASS shared campaign, salvage, fence, wave, both dispatches, carrier rejoin, two host changes, one 8-scrap relay and manual restore"
+	)
+end
+campaign()
 use(host, ride)
 assert((host.Character.Position - spawn).Magnitude > 100, "dispatch")
 local siege = coroutine.create(function()
@@ -243,7 +396,7 @@ assert(
 )
 
 local function loadCamp(code)
-	seconds += 1
+	advance(1)
 	use(host, restore)
 	remote.OnServerEvent.fire(host, code)
 	assert(host.message == "Camp restored" and root.WaveDamage == 0 and root.Horn == "", "stale wave after restore")
@@ -259,7 +412,7 @@ use(guest, shop)
 assert(root.hull == 25 and root.barricades == 1 and root.scrap == 8, "crew bought fence on duplicate repair")
 for _, party in { 1, 2, 4 } do
 	while #crew > party do
-		players.PlayerRemoving.fire(table.remove(crew))
+		leave(crew[#crew])
 	end
 	while #crew < party do
 		join(actor())

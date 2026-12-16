@@ -35,7 +35,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
 	table.insert(props, item)
-	if mode == "solid" then
+	if mode == "solid" or mode == "building" then
 		table.insert(walls, item)
 	end
 	return item
@@ -43,6 +43,9 @@ end
 -- Ground.required hits the ravine water surface before its bed.
 local waterline = -28
 local g = {
+	bed = function(x, z)
+		return sample(x, z).Y
+	end,
 	required = function(x, z)
 		return V(x, math.max(waterline, sample(x, z).Y), z)
 	end,
@@ -86,6 +89,19 @@ env.game = {
 	end,
 }
 local model = load("fresh/Sinkhole.luau")(rb.Instance.new("Workspace"), g, site)
+local vesselProps = #props
+local submerged = 0
+for _, obj in model:GetChildren() do
+	if obj.Name == "Anchorage" then
+		local center = obj.CFrame.Position
+		local rock = sample(center.X, center.Z).Y
+		assert(center.Y - obj.Size.Y / 2 < rock, "bridge anchored to water surface")
+		if rock < waterline - 4 then
+			submerged += 1
+		end
+	end
+end
+assert(submerged >= 4, "missing flooded footings")
 local entries = require("../fresh/DistrictPlan")(load("fresh/SinkholeBlocks.luau"), site, cfg.roads)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
 for _, p in model:GetDescendants() do
@@ -230,7 +246,9 @@ assert(exits == 2, "missing rescue landing")
 print("PASS submerged rescue ladders, climb clearance and both returns to the bridge")
 
 local clerks, spouts = 0, 0
-for _, item in props do
+-- Inspect cargo installed by Shaft 92 separately from street-level props.
+for i = 1, vesselProps do
+	local item = props[i]
 	local x, z = item.cf.X - site.x, item.cf.Z - site.z
 	local base = item.cf.Y - item.size.Y / 2
 	if x > 300 then

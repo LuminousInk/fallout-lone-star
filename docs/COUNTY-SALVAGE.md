@@ -38,3 +38,14 @@ No third-party plugin was installed. The project already has Rojo, Luau analysis
 - [Rojo 7](https://create.roblox.com/store/asset/6415005344) could speed up live source edits in a disposable place. Reproducible builds here use the command line.
 - [Tag Editor](https://create.roblox.com/store/asset/948084095) is useful when authoring tagged props by hand. The game already adds FieldRunner and CountyDeck in code.
 - [Network Debugger](https://create.roblox.com/store/asset/424469275) was last updated in 2016. Prefer the Studio simulator for the first pass.
+
+## City blocks and weather | December 15
+
+The housing uses the sanitized wall and plumbing pair from [Favela Realista](https://create.roblox.com/store/asset/127967694779150) and equipment from [Casa Favela](https://create.roblox.com/store/asset/115112553794888). The two-part housing model spans about 25.4 × 33.9 × 27.4 studs at unit scale. Streets reuse the imported city props, shop fronts, derelicts, tanker equipment and vegetation. The block loader takes objects from the local kit only. All housing is exterior scenery.
+
+| Package | Integration |
+| --- | --- |
+| [WindShake](https://github.com/boatbomber/WindShake/tree/c2161ba08c1974fbb7716cb83b643097ba72f896) · [MIT license](../licenses/windshake.txt) | Pinned source under `vendor/WindShake`. Rojo maps the entry module, settings and spatial index to StarterPlayerScripts. Nearby brush responds to local storm intensity. Local changes cover a missing camera, per-object cleanup, type annotations and formatting. |
+| [spr](https://github.com/Fraktality/spr) · [MIT license](../licenses/spr.txt) | Reuse the existing `src/client/spr.luau` for the Shaft 92 color transition, with three local type annotations corrected. |
+
+Both packages ship with the build. No Studio plugin installation, in-game HTTP download or new account permission is required by these integrations. The headless checks cover source mapping, mesh tags, placement, weather math and cleanup with simulated services. Check actual motion, rendering and frame times in an isolated client.

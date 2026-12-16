@@ -127,7 +127,7 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		local shutter = model["Repair shutter"]
 		local gap = model["Repair header"].CFrame.Position.Y - shutter.CFrame.Position.Y
 		assert((shutter.Size.Y < 1 and gap < 2.5) == open, "shutter out of sync")
-		assert(model:FindFirstChild("Repair light",true).Enabled == open, "repair light out of sync")
+		assert(model:FindFirstChild("Repair light", true).Enabled == open, "repair light out of sync")
 		local title = model["Repair header"].Enamel.TextLabel.Text
 		assert(title == (if open then "REPAIRS   /   OPEN" else "WAITING FOR PARTS"), "repair status")
 	end
@@ -141,6 +141,9 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	actions[1]("guest")
 	assert(assert(survey:GetAttribute("Job_" .. site.key), "second waypoint") ~= first, "stale waypoint")
 	order("PICK UP AT DOCK 03")
+	if site.key == "sinkhole" then
+		assert(model["North fares"].Paint.TextLabel.Text:find("VAN AT VALET"), "late crew sent back to the keys")
+	end
 	if site.key == "mission" then
 		assert(
 			model["Mercy band"].Transparency == 1 and not model:FindFirstChild("Clean dressings"),
@@ -159,6 +162,9 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	actions[2]("stale")
 	assert(reward == 8, "repeat via stale prompt")
 	order("DISPATCHED")
+	if site.key == "sinkhole" then
+		assert(model["North fares"].Paint.TextLabel.Text:find("VAULT 39"), "stale valet directions after return")
+	end
 	if site.key == "mission" then
 		local stock = 0
 		for _, obj in model:GetChildren() do

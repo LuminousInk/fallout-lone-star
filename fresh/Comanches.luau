@@ -404,26 +404,26 @@ return function(root, g, site)
 	crown:PivotTo(F(site.x, 0, site.z) * rack * F(0, 12.3, 0) * A(0, quarter, 0))
 	local plate = make("Tin Crown", rack * F(0, 6.75, 5.9), 34, 10, 0.9, oil, false)
 	local champion = legend(plate, "", 80, gold)
+	local approach = F(-216, ground(-216, 48), 48) * A(0, -quarter - 0.93, 0)
+	make("Trial post", approach * F(0, 6, 0), 1.4, 15, 1.4, iron, true, steel)
+	local trial = legend(make("Trial rules", approach * F(0, 11, 1.05), 26, 10, 0.75, red, true, steel), "", 67, ivory)
 	local function update()
 		local seconds = root:GetAttribute("LastExitBest")
-		local text = if seconds
-			then string.format("LAST EXIT   /   BEST\n%.1f SEC", seconds)
-			else "LAST EXIT   /   BEST\nOPEN   --.-"
+		local result = if seconds then string.format("%.1f", seconds) else nil
+		local text = "LAST EXIT   /   BEST\n" .. (if result then result .. " SEC" else "OPEN   --.-")
 		for _, clock in clocks do
 			clock.Text = text
 		end
 		-- Score to the same precision as the timing boards. Rawls keeps ties.
 		-- 23.95 can print as 23.9 even when multiplying by ten rounds to 240.
-		local crew = seconds and (tonumber(string.format("%.1f", seconds)) or clubTime) < clubTime
-		champion.Text = string.format(
-			"TIN CROWN\n%s   /   %.1f SEC",
-			if crew then "CREW" else "RAWLS",
-			if crew then seconds else clubTime
-		)
+		local crew = result and (tonumber(result) or clubTime) < clubTime
+		local holder = if crew then "CREW" else "RAWLS"
+		local target = if crew then result else string.format("%.1f", clubTime)
+		champion.Text = string.format("TIN CROWN\n%s   /   %s SEC", holder, target)
+		trial.Text = string.format("I-20   /   TIN CROWN\nBEAT %s   %s SEC\n5 SCRAP   /   90 SEC", holder, target)
 		plate.Color = if crew then red else oil
 		champion.TextColor3 = if crew then ivory else gold
 	end
-	update()
 	-- The motel's old drive-in screen faces south toward the arriving traffic.
 	local screen = footing(308, -372, 132, 12, 0.2)
 	for i = -2, 2 do
@@ -548,14 +548,6 @@ return function(root, g, site)
 			make("Timing stripe", frame * F(i * 3, 13.55, 1.2), 3, 0.7, 0.35, if i % 2 == 0 then ivory else iron, false)
 		end
 	end
-	local approach = F(-216, ground(-216, 48), 48) * A(0, -quarter - 0.93, 0)
-	make("Trial post", approach * F(0, 6, 0), 1.4, 15, 1.4, iron, true, steel)
-	legend(
-		make("Trial rules", approach * F(0, 11, 1.05), 26, 10, 0.75, red, true, steel),
-		string.format("I-20 RUN   /   5 SCRAP\nTIN CROWN\nBEAT RAWLS   %.1f SEC", clubTime),
-		69,
-		ivory
-	)
 	portal(-145, 72, low + (high - low) * 53 / 148, -quarter, 18, "LAST EXIT  /  START")
 	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, deckWidth / 2 - 0.5, "FINISH")
 	-- Follow the diner shoulder south, then pass the open third bay.
@@ -571,6 +563,7 @@ return function(root, g, site)
 	marker(-241, 339, -quarter, "<<  REJOIN", oil)
 	marker(-259, 58, 0, "I-20  >>", oil)
 	marker(-257, 87, math.pi, "<<  RACE START", red)
+	update()
 	deck.Parent = root
 	shop.Parent = root
 	local scoreboard = root:GetAttributeChangedSignal("LastExitBest"):Connect(update)

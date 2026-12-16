@@ -4,6 +4,15 @@ local V, F = Vector3.new, CFrame.new
 local ground = RaycastParams.new()
 ground.FilterType = Enum.RaycastFilterType.Include
 ground.FilterDescendantsInstances = { workspace.Terrain }
+local belowWater = RaycastParams.new()
+belowWater.FilterType = Enum.RaycastFilterType.Include
+belowWater.FilterDescendantsInstances = { workspace.Terrain }
+belowWater.IgnoreWater = true
+local function bed(x, z)
+	local hit = workspace:Raycast(V(x, 400, z), V(0, -512, 0), belowWater)
+	assert(hit, "Missing submerged terrain")
+	return hit.Position.Y
+end
 local function sample(x, z)
 	local hit = workspace:Raycast(V(x, 400, z), V(0, -512, 0), ground)
 	if hit then
@@ -130,9 +139,11 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	end
 	if mode == "building" then
 		local low, high = pos.Y, pos.Y
-		for i = -1, 1 do
-			for j = -1, 1 do
-				local p = basis * V(i * size.X * 0.49, 0, j * size.Z * 0.49)
+		-- Wider housing spans can cross a narrow shelf between the corners.
+		local steps = if key == "Tenement" then 2 else 1
+		for i = -steps, steps do
+			for j = -steps, steps do
+				local p = basis * V(i * size.X * 0.49 / steps, 0, j * size.Z * 0.49 / steps)
 				local y = required(p.X, p.Z).Y
 				low, high = math.min(low, y), math.max(high, y)
 			end
@@ -177,7 +188,11 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		p.CanCollide = solid
 		p.CanQuery = solid
 		p.CastShadow = mode ~= "scatter" and p.Size.Magnitude >= 5
-		if vehicle then
+		if key == "Tenement" then
+			-- Preserve the two original atlases. Vary sun bleaching by address.
+			local mix = finishSeed(x, z, yaw) % 101 / 100
+			p.Color = rgb(190, 190, 177):Lerp(rgb(255, 235, 207), mix)
+		elseif vehicle then
 			weather(p, key, variant)
 		elseif shells[key] then
 			local mix = finishSeed(x, z, yaw) % 100 / 100
@@ -202,9 +217,12 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		elseif stone[key] then
 			finishStone(p, key, pos, surface)
 		elseif key == "Brush" then
+			-- The package needs the actual leaf mesh, with its pivot at soil level.
+			p.PivotOffset = F(p.CFrame:PointToObjectSpace(Vector3.zero))
+			p:AddTag("WindShake")
 			local damp = math.clamp(0.4 + moisture(x, z, surface) + math.noise(x / 17, z / 17, 4.8) * 0.22, 0, 1)
 			p.Color = rgb(190, 144, 88):Lerp(rgb(115, 117, 74), damp)
-		local finish = p:FindFirstChildOfClass("SurfaceAppearance")
+			local finish = p:FindFirstChildOfClass("SurfaceAppearance")
 			if finish then
 				finish.Color = p.Color
 			end
@@ -224,9 +242,6 @@ local function put(parent, key, x, z, yaw, scale, mode)
 			p.Color = if p.Size.Magnitude < 4.5 then rgb(77, 67, 55) else oxide
 			p.Material = Enum.Material.CorrodedMetal
 		end
-	end
-	if key == "Brush" then
-		model:AddTag("WindShake")
 	end
 	model:PivotTo(basis)
 	model.Parent = parent
@@ -449,4 +464,4 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 		end
 	end
 end
-return { put = put, sample = sample, required = required, dress = dress }
+return { put = put, sample = sample, required = required, dress = dress, bed = bed }
