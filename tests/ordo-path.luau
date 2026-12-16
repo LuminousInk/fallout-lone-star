@@ -1,0 +1,95 @@
+-- Exercise the two entrances and the west loading bay using the actual district and spur.
+local rb = require("@lune/roblox")
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local env = table.clone(rb)
+local function load(path)
+	return luau.load(fs.readFile(path), { environment = env })()
+end
+local slots = require("../fresh/Slots")(load("src/shared/WorldBibleCatalog.luau"))
+local cfg = require("../fresh/Plan")(slots)
+local site = slots[5]
+local noise = require("../strawn-world/WastelandNoise")
+local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
+local V, F = rb.Vector3.new, rb.CFrame.new
+local function sample(x, z)
+	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
+end
+local walls = {}
+local function put(_, key, x, z, yaw, scale, mode)
+	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
+	function item:PivotTo(cf)
+		self.cf = cf * F(0, self.size.Y / 2, 0)
+	end
+	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
+	if mode == "solid" or mode == "building" then
+		table.insert(walls, item)
+	end
+	return item
+end
+local g = { required = sample, put = put }
+local root = rb.Instance.new("Folder")
+local model = load("fresh/Ordo.luau")(root, g, site)
+local entries = require("../fresh/DistrictPlan")(load("fresh/OrdoBlocks.luau"), site, cfg.roads)
+load("fresh/DistrictKit.luau")(model, g, site, entries)
+load("fresh/CrackingUnit.luau").build(root, g, site)
+load("fresh/ReceivingWalls.luau")(model, g, site)
+for _, row in load("fresh/Scenes.luau").oil do
+	put(root, row[1], site.x + row[2], site.z + row[3], row[4], row[5], row[6])
+end
+put(root, "Crate", site.x + 56, site.z - 21, -7, 1, "solid")
+for _, part in root:GetDescendants() do
+	if part:IsA("BasePart") and part.CanCollide then
+		table.insert(walls, { name = part.Name, cf = part.CFrame, size = part.Size })
+	end
+end
+local function path(a, b, w)
+	local start = V(site.x + a[1], 0, site.z + a[2])
+	local delta = V(b[1] - a[1], 0, b[2] - a[2])
+	local axis = delta.Unit
+	local span = V(-axis.Z, 0, axis.X)
+	local nearby = {}
+	for _, wall in walls do
+		local dist = (wall.cf.Position - start)
+		local r = wall.size.Magnitude / 2 + w
+		if math.abs(dist:Dot(span)) <= r and dist:Dot(axis) >= -r and dist:Dot(axis) <= delta.Magnitude + r then
+			table.insert(nearby, wall)
+		end
+	end
+	local hits = {}
+	local peak = 0
+	for side = -w, w do
+		local prev
+		for i = 0, math.ceil(delta.Magnitude) do
+			local p = start + delta * (i / math.ceil(delta.Magnitude)) + side * span
+			local at = sample(p.X, p.Z)
+			if prev then
+				peak = math.max(peak, math.abs(prev - at.Y))
+			end
+			prev = at.Y
+			for _, wall in nearby do
+				local d = wall.cf:PointToObjectSpace(at + V(0, 3.5, 0))
+				local h = wall.size / 2
+				if math.abs(d.X) < h.X and math.abs(d.Y) < h.Y + 2.5 and math.abs(d.Z) < h.Z then
+					if not hits[wall] then
+						print(wall.name, wall.cf.Position - V(site.x, 0, site.z), i, side)
+						hits[wall] = true
+					end
+				end
+			end
+		end
+	end
+	assert(next(hits) == nil, "blocked path")
+	assert(peak < 0.45, "high walking step")
+end
+path({ 50, -5 }, { 50, -111 }, 4)
+path({ 50, -111 }, { 64, -164 }, 7)
+path({ 64, -164 }, { 72, -185 }, 7)
+path({ 72, -185 }, { 72, -235 }, 7)
+path({ 72, -235 }, { 66, -269 }, 7)
+path({ 0, 0 }, { 50, 2 }, 4)
+path({ 50, 2 }, { 50, -5 }, 4)
+path({ 66, -269 }, { 0, -269 }, 4)
+path({ 0, 0 }, { -65, -6 }, 3)
+path({ -65, -6 }, { -65, -84 }, 3)
+print("PASS governor approach, override approach, shift bell aisle and north works")

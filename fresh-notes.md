@@ -2,7 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is County-Crew-03.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is County-Crew-04.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Webb to Perdido
+
+[Webb flight line plan](docs/webb-route.png) shows the sampled route from the flight log to W 19. An attached wing projected 0.48 studs inside the marked strip. Moving that wreck 13 studs north leaves 12.54 studs of clearance. W 08 has its detached tip on the other bank. The two fuselages and separated tail have ground contact in the sampled terrain. The recorder moved clear of the recovery van. Run `lune run tests/webb-path` then `py scripts/webb-route.py` to regenerate the plan.
+
+At Perdido the gauge works blocked the processional route. The revised aisle passes a shift bell on paired risers. The governor and override approaches were checked against the district kit, cracking unit, receiving walls and stock footprints. Moving NPCs and live vehicle handling are still unverified. County-Crew-04 completed 35 headless suites.
 
 ## Starlite and the Wattz counter
 

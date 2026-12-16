@@ -332,6 +332,22 @@ return function(root, g, site)
 	end
 	-- Two abandoned airframes. The buried keel follows the surveyed pitch
 	-- and roll. The severed tail rests independently on the far bank.
+	local function stencil(panel, face, text)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.CanvasSize = Vector2.new(680, 194)
+		gui.MaxDistance = 260
+		gui.LightInfluence = 0.64
+		gui.Parent = panel
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.Highway
+		label.TextColor3 = chalk
+		label.TextScaled = true
+		label.Text = text
+		label.Parent = gui
+	end
 	local function wreck(x, z, yaw, broken)
 		local function frame(px, pz, angle, sink)
 			local orientation = A(0, angle, 0)
@@ -394,13 +410,34 @@ return function(root, g, site)
 			local fin = aft * F(15, 7, side * 16) * A(0, 0, -0.22)
 			box("Twin fin", fin, 10, 15, 1.5, skin, true, alloy)
 			box("Fin flash", fin * F(0, 4.5, 0), 10.2, 2, 1.7, rescue, false)
+			local panel = box("Tail number", fin * F(0, 1, side * 0.78), 8, 3, 0.12, iron, false)
+			stencil(
+				panel,
+				if side > 0 then Enum.NormalId.Back else Enum.NormalId.Front,
+				if broken then "W  08" else "W  19"
+			)
 		end
 	end
-	wreck(-800, -223, 0.19, false)
+	wreck(-800, -236, 0.19, false)
 	wreck(-1130, -25, pi - 0.23, true)
+	-- The missing starboard tip rests off the taxi surface. Its two broken
+	-- spars point back toward the second hull.
+	local tip = F(site.x - 1097, h(-1097, -69) + 0.5, site.z - 69) * A(0.08, -0.63, -0.09)
+	box("Sheared tip", tip, 9, 1.4, 7, rescue, true, Enum.Material.CorrodedMetal)
+	for _, side in { -1, 1 } do
+		box("Torn spar", tip * F(2.7 * side, 0, 5), 0.7, 0.8, 5, iron, false, steel)
+	end
+	-- Match the tail code to the log and recovery station.
+	for _, mark in { { -43, -48, "W 19   /   WEST" }, { -856, -207, "W 19   /   RECOVERY" } } do
+		local x, z, text = mark[1], mark[2], mark[3]
+		local post = F(site.x + x, h(x, z), site.z + z)
+		box("Marker post", post * F(0, 3, 0), 0.55, 7.5, 0.55, rust, false, steel)
+		local panel = box("Ground crew", post * F(0, 6, 0.45), 11, 3.2, 0.42, iron, false, steel)
+		stencil(panel, Enum.NormalId.Back, text)
+	end
 	place("Van", -875, -218, 48, 0.93, "solid")
 	place("Drum", -865, -211, 17, 1)
-	place("Crate", -869, -209, 24, 1.3, "solid")
+	place("Crate", -865, -202, 24, 1.3, "solid")
 	place("Snag", -1174, 7, 68, 1.2)
 	place("Brush", -1167, 4, 51, 1.7)
 	local van = place("Van", 84, 78, 14, 1.05, "solid")

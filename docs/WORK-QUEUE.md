@@ -49,10 +49,12 @@ Work through the district table in the completion brief. For each site inspect t
 - [x] D2b Trace the path from both crossings around the courtyard font to the chapter house, including separate district blocks. Correct obstructions or poor wayfinding.
 - [x] D3a Open the Wattz receiving wall and fit the service ramp to the dock approach.
 - [x] D3b Check the Wattz field job and loading approach against the complete DistrictKit, then review ruined factory wayfinding.
-- [ ] D4a Trace Ground Crew between the hangar log and the bomber recorder using streamed Webb geometry. Check access and add clues.
-- [ ] D4b Check wreck supports, wing silhouettes and ground clearance alongside the runway. Keep the entire strip open.
-- [ ] D5 Perdido pipe network and inner sanctuary
-- [ ] D6 Fort Phantom silhouette and entry
+- [x] D4a Trace Ground Crew between the hangar log and the bomber recorder using streamed Webb geometry. Check access and add clues.
+- [x] D4b Check wreck supports, wing silhouettes and ground clearance alongside the runway. Keep the entire strip open.
+- [x] D5a Clear the Perdido processional aisle and verify walking access to the override and governor.
+- [ ] D5b Review overhead pipe density around the sanctuary, improve the industrial skyline and preserve the new walking route.
+- [ ] D6a Assemble Fort Phantom with its kit, trace the two Dead Air stops and verify the listening post entry.
+- [ ] D6b Strengthen the waterfront silhouette and add wayfinding for the radio crew.
 - [ ] D7 Sinkhole ravine and crossings
 - [ ] D8 Comanche interchange ramps and garage circuit
 

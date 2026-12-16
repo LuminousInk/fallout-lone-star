@@ -339,6 +339,28 @@ return function(root, g, site)
 		part("Tarnished cog", F(at(x, base.Y + 8, -125)) * A(0, pi / 2, 0), V(0.5, 9, 9), brass, false, true)
 		part("Oculus", F(at(x, base.Y + 8, -124.6)) * A(0, pi / 2, 0), V(0.5, 5, 5), iron, false, true)
 	end
+	-- A decommissioned return header now carries the chapter's shift bell.
+	-- Each riser seats on its own footing above the grade of the old works.
+	local crown = math.max(ground(60, -185), ground(84, -185)) + 24
+	for _, x in { 60, 84 } do
+		local foot = ground(x, -185)
+		local pedestal = F(at(x, foot, -185))
+		drum(pedestal, "Bell footing", -1, 3, 5, ash, true, Enum.Material.Concrete)
+		pipe(at(x, foot + 1, -185), at(x, crown, -185), 2.6, green)
+		drum(pedestal, "Register flange", 3, 1, 3.8, oxide, false)
+		drum(pedestal, "Header flange", crown - foot - 3, 0.7, 3.6, brass, false)
+	end
+	pipe(at(60, crown, -185), at(84, crown, -185), 2.6, green)
+	local bell = F(at(72, crown, -185))
+	drum(bell, "Belfry spindle", -4, 4, 1.2, iron, false)
+	drum(bell, "Shift bell", -8, 5, 5, brass, false)
+	drum(bell, "Bell skirt", -9, 1.3, 7, brass, false)
+	drum(bell, "Clapper", -10, 1.5, 1.5, iron, false)
+	for _, side in { -1, 1 } do
+		local banner = bell * F(7 * side, -7, 0)
+		part("Processional cloth", banner, V(4.5, 13, 0.3), oxide, false, false, Enum.Material.Fabric)
+		part("Porcelain stripe", banner * F(0, -4, 0), V(4.6, 0.8, 0.4), porcelain, false)
+	end
 	-- Recovery lines crowd the low corner of the plant. The aisle to the
 	-- override stays open below the overhead return pipes.
 	local condenser = block("Reclaimer", -105, -69, 31, 44, 27, iron)

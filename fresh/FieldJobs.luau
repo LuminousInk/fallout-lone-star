@@ -6,7 +6,7 @@ local jobs = {
 	webb = {
 		"Ground Crew",
 		{ "Crate", -43, -43, "Read the flight log" },
-		{ "Crate", -869, -209, "Salvage the recorder" },
+		{ "Crate", -865, -202, "Recover W 19 recorder" },
 	},
 	phantom = { "Dead Air", { "Crate", -240, 17, "Trace the signal" }, { "Crate", 449, -190, "Retrieve radio parts" } },
 	sinkhole = { "Last Fare", { "Crate", 98, -53, "Find the keys" }, { "Van", -122, 118, "Recover the luggage" } },
