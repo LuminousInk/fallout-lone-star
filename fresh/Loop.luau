@@ -461,7 +461,9 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			rebuild()
 		end
 	end
-	defense = prompt(console, "Defense", "Start wave", wave, 6)
+	-- Use the tracked hold so a full release can start the siege even if
+	-- Triggered never arrives. Both events consume the same attempt.
+	defense = prompt(console, "Defense", "Start wave", wave, 6, 0.32)
 	if commerce then
 		commerce.trackPump(defense, function(party, warning)
 			return horde.briefing(approach, Round, state, party, warning)

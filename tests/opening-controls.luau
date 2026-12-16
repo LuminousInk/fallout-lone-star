@@ -493,8 +493,17 @@ end
 campaign()
 use(host, ride)
 assert((host.Character.Position - spawn).Magnitude > 100, "dispatch")
+host.Character.Position = wave.Parent.Position
+wave.PromptButtonHoldBegan.fire(host)
+seconds += 0.10
+wave.PromptButtonHoldEnded.fire(host)
+seconds += 0.30
+wave.Triggered.fire(host)
+assert(wave.Enabled and root.remaining == 0 and root.wave == 0, "cancelled pump started siege")
 local siege = coroutine.create(function()
-	use(host, wave)
+	wave.PromptButtonHoldBegan.fire(host)
+	seconds += wave.HoldDuration + 0.01
+	wave.PromptButtonHoldEnded.fire(host)
 end)
 assert(coroutine.resume(siege))
 assert(not wave.Enabled and root.remaining == 3, "wave prompt")
@@ -510,6 +519,8 @@ assert(coroutine.resume(siege))
 assert(root.Incoming == 0 and root.WaveDamage == 54 and root.hull == 46, "lost queued attackers")
 assert(root.OpeningScrap and openingMarker.Enabled and hint.Text == "Scrap for first shift", "no salvage after breaches")
 assert(wave.Enabled and root.remaining == 0, "wave reset")
+wave.Triggered.fire(host)
+assert(wave.Enabled and root.wave == 1 and root.remaining == 0, "duplicate pump event started another siege")
 -- A second wave without interference overruns the camp. Nothing may leak
 -- into the fresh first wave, even if reinforcements are still due.
 use(host, wave)
