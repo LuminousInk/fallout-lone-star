@@ -46,17 +46,28 @@ function StreamPass.focus(players)
 	return centers
 end
 
-local function fill(tile, p, first, last, distant, quota)
-	local x, z = math.floor(p.X / 128), math.floor(p.Z / 128)
-	local function visit(i, j)
-		if tile(x + i, z + j, distant) then
-			quota -= 1
-		end
-		return quota == 0
+-- The terrain writer only promotes cells (empty -> terrain -> dressed).
+-- Keep a cursor per occupied center, so waiting for a district or a slower
+-- teammate never scans the full 19 x 19 square again. Drop departed centers.
+local offsets = {}
+local limit = {}
+for r = 1, 9 do
+	for j = -r, r - 1 do
+		table.insert(offsets, { j, -r })
+		table.insert(offsets, { r, j })
+		table.insert(offsets, { -j, r })
+		table.insert(offsets, { -r, -j })
 	end
-	for r = first, last do
-		for j = -r, r - 1 do
-			if visit(j, -r) or visit(r, j) or visit(-j, r) or visit(-r, -j) then
+	limit[r] = #offsets
+end
+
+local function fill(tile, cell, r, distant, quota)
+	while cell.next <= limit[r] do
+		local delta = offsets[cell.next]
+		cell.next += 1
+		if tile(cell.x + delta[1], cell.z + delta[2], distant) then
+			quota -= 1
+			if quota == 0 then
 				return true
 			end
 		end
@@ -64,25 +75,45 @@ local function fill(tile, p, first, last, distant, quota)
 	return false
 end
 
+-- Different worlds and disposable writers must never share coverage.
+local previous = setmetatable({}, { __mode = "k" })
 function StreamPass.step(centers, tile, districts)
+	local old = previous[tile]
+	local cells = {}
 	for _, p in centers do
-		tile(math.floor(p.X / 128), math.floor(p.Z / 128), false)
+		local x, z = math.floor(p.X / 128), math.floor(p.Z / 128)
+		local cell
+		if old then
+			for _, prior in old do
+				if prior.x == x and prior.z == z then
+					cell = prior
+					break
+				end
+			end
+		end
+		if not cell then
+			tile(x, z, false)
+			cell = { x = x, z = z, next = 1 }
+		end
+		table.insert(cells, cell)
 	end
-	for _, p in centers do
-		fill(tile, p, 1, 1, false, 8)
+	previous[tile] = cells
+	for _, cell in cells do
+		fill(tile, cell, 1, false, 8)
 	end
+	-- Keep passing the actual player positions. A threshold can lie between
+	-- two points in the same 128-stud tile.
 	local pending = districts(centers)
 	local horizons = {}
-	for _, p in centers do
-		if fill(tile, p, 2, 5, false, 4) then
+	for _, cell in cells do
+		if fill(tile, cell, 5, false, 4) then
 			pending = true
-		else
-			table.insert(horizons, p)
+		elseif cell.next <= limit[9] then
+			table.insert(horizons, cell)
 		end
 	end
-	-- A distant driver must not starve a settled player's horizon.
-	for _, p in horizons do
-		pending = fill(tile, p, 6, 9, true, 6) or pending
+	for _, cell in horizons do
+		pending = fill(tile, cell, 9, true, 6) or pending
 	end
 	return pending
 end

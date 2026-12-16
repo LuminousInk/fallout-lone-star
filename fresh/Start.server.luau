@@ -214,7 +214,15 @@ local transmission, powerReserved = require(script.Parent.Transmission)(root, gr
 local wrecks, freightReserved = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
 local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, freightReserved)
 local built = {}
+local writeChunk = terrain.NewChunkWriter(cfg)
 local budget = os.clock()
+local writes = 0
+local function yieldIfNeeded()
+	if writes >= 4 or os.clock() - budget >= 0.008 then
+		task.wait()
+		budget, writes = os.clock(), 0
+	end
+end
 local function tile(x, z, distant)
 	if x < -64 or x >= 64 or z < -64 or z >= 64 then
 		return false
@@ -225,23 +233,20 @@ local function tile(x, z, distant)
 		return false
 	end
 	if not built[key] then
-		local c = table.clone(cfg)
-		c.minChunkX, c.maxChunkX, c.minChunkZ, c.maxChunkZ = x, x, z, z
-		terrain.BuildRegion(c)
+		writeChunk(x, z)
+		writes += 1
 		-- WriteVoxels may return before the collision surface can be queried.
 		-- Wait only on fresh tiles where the first probe misses.
 		local px, pz = x * 128 + 64, z * 128 + 64
 		if not ground.sample(px, pz) then
 			task.wait()
+			budget, writes = os.clock(), 0
 		end
 		seatRail(x, z)
 		built[key] = 1
 	end
 	if distant then
-		if os.clock() - budget >= 0.008 then
-			task.wait()
-			budget = os.clock()
-		end
+		yieldIfNeeded()
 		return true
 	end
 	built[key] = 2
@@ -250,10 +255,7 @@ local function tile(x, z, distant)
 		wrecks(x, z)
 		ground.dress(root, x, z, mainline, cfg.roads, oilPatch(x, z))
 	end
-	if os.clock() - budget >= 0.008 then
-		task.wait()
-		budget = os.clock()
-	end
+	yieldIfNeeded()
 	return true
 end
 local function around(x, z, r)

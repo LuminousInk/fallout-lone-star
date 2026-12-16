@@ -1,0 +1,114 @@
+$ lune run tests/store-slice build/lone-star-rings-01.rbxl
+Shed foundation range 4.099282253263188 4.431192272474194
+Shed foundation range 23.818824542130237 24.265681304335466
+Shop foundation range 15.345385176237773 17.239088702510713
+PASS 64 models 708 parts 72 scene placements 19652 unchanged heights 1125 road samples, 1-4 player round logic, 9 slot keys
+PASS store-slice (exit 0)
+
+$ lune run tests/ground-fit build/lone-star-rings-01.rbxl
+PASS 72 ground transforms on synthetic slope
+PASS rock texture preservation and shale fallback
+PASS ground-fit (exit 0)
+
+$ lune run tests/district-size build/lone-star-rings-01.rbxl
+Mission 33 950 845 759081 129123 44
+Wattz 34 976 855 772063 219746 60
+Webb 29 1005 833 655673 148130 23
+Ordo 34 996 779 683578 114837 15
+Phantom 15 1004 786 709174 88973 38
+Sinkhole 27 1277 638 653708 91677 28
+Comanches 27 1010 824 663194 97114 21
+PASS district-size (exit 0)
+
+$ lune run tests/road-profile build/lone-star-rings-01.rbxl
+Route 5 to freight junction, peak grade 0.09454499028223853
+Longitudinal grade on three tracks 0.31739667922246273 60 segments
+PASS road-profile (exit 0)
+
+$ lune run tests/field-passes build/lone-star-rings-01.rbxl
+PASS Mile 47 north saddle, 348 studs, maximum grade 0.281
+PASS Trinity gravel reach, 1088 studs, maximum grade 0.106
+PASS Devil's Sinkhole west approach, 328 studs, maximum grade 0.118
+PASS Devil's Sinkhole east approach, 336 studs, maximum grade 0.127
+PASS North crater west exit, 416 studs, maximum grade 0.227
+PASS North crater east exit, 416 studs, maximum grade 0.194
+PASS Copper Breaks west winch, 100 studs, maximum grade 0.126
+PASS Copper Breaks east winch, 108 studs, maximum grade 0.138
+PASS field-passes (exit 0)
+
+$ lune run tests/relay-rim build/lone-star-rings-01.rbxl
+PASS Mile 47 station and rails unchanged, northern rise 157.8 studs
+PASS relay-rim (exit 0)
+
+$ lune run tests/combat-rules build/lone-star-rings-01.rbxl
+PASS 200 co-op waves, salvage, mid-wave reloads, breach and recovery at 0-4 barricades
+PASS combat-rules (exit 0)
+
+$ lune run tests/wilderness-stops build/lone-star-rings-01.rbxl
+PASS Copper Breaks Adit 235.6 studs clear of the nearest road shoulder
+PASS Palo Pinto Ranch 25.6 studs clear of the nearest road shoulder
+PASS Starlight Diner 383.2 studs clear of the nearest road shoulder
+PASS Phantom Wash Bypass 83.7 studs clear of the nearest road shoulder
+PASS Caliche Wrecker Yard 10.1 studs clear of the nearest road shoulder
+PASS wilderness-stops (exit 0)
+
+$ lune run tests/moving-crew build/lone-star-rings-01.rbxl
+PASS moving crew, 1-4 players and seat priority, 11x11 near and 19x19 skyline
+PASS bounded district preparation, shared visits, paused construction, both outlying footprints and one assembler
+PASS warm four-player rings skip 1444 tile probes per sweep, district checks stay live and moving crews promote horizons
+PASS moving-crew (exit 0)
+
+$ lune run tests/county-drive build/lone-star-rings-01.rbxl
+PASS scripted trip and return, four players, both driver seats, fifteen stops, shared salvage
+Pickup margins in studs, Starlite / Wattz fork / I-20 / Lease 17 / Webb 8.1 16.7 28.7 49.4 17.5
+PASS county-drive (exit 0)
+
+$ lune run tests/city-arrival build/lone-star-rings-01.rbxl
+PASS Sinkhole sweeps: west 14, east 6, left after 5, returned 8, terrain 14, assembly 15, job 26, all streets 46
+PASS Wattz sweeps: west 5, east 3, left after 4, returned 7, terrain 11, assembly 11, job 31, all streets 46
+PASS city-arrival (exit 0)
+
+$ lune run tests/maw-stream build/lone-star-rings-01.rbxl
+PASS four approaches, both Chainwalk landings, near terrain before placement, one builder, four shared claims, no re-entry payout until reset
+PASS maw-stream (exit 0)
+
+$ lune run tests/roadside-stream build/lone-star-rings-01.rbxl
+PASS Copper Breaks + four markers, 3 district builds, driver priority, pause, shared quota and one reward 68
+PASS roadside-stream (exit 0)
+
+$ lune run tests/horizon build/lone-star-rings-01.rbxl
+PASS horizon limits, storm timing, coverage loss and gradual recovery
+PASS horizon (exit 0)
+
+$ lune run tests/guide-budget build/lone-star-rings-01.rbxl
+PASS guide cap, eviction, retry, detached proxy, delayed skin, missing and broken sources, teardown
+PASS guide-budget (exit 0)
+
+$ lune run tests/freight-budget build/lone-star-rings-01.rbxl
+PASS freight shares one template per active style and releases after removal, allocation failure and teardown
+PASS freight-budget (exit 0)
+
+$ lune run tests/camp-compat build/lone-star-rings-01.rbxl build/lone-star-relay-01.rbxl
+PASS nine ordered region keys in both builds, STR1 both directions, capped wave readable by baseline
+PASS camp-compat (exit 0)
+
+$ lune run tests/opening-controls build/lone-star-rings-01.rbxl
+PASS shared campaign, salvage, fence, wave, both dispatches, carrier rejoin, two host changes, one 8-scrap relay and manual restore
+PASS waves 5 and 25 1 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 1 players, restart, pre-loss restore, peak attackers before breach 9 first breach seconds 38 salvage 23
+PASS waves 5 and 25 2 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 2 players, restart, pre-loss restore, peak attackers before breach 9 first breach seconds 35 salvage 23
+PASS waves 5 and 25 4 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 4 players, restart, pre-loss restore, peak attackers before breach 9 first breach seconds 29 salvage 23
+PASS opening controls, seated guards, dispatch, late join, overrun, patch, victory and checkpoint
+PASS roadside crusher prompt, seated guard, single payout and visual reset
+PASS opening-controls (exit 0)
+
+$ lune run tests/fresh build/lone-star-rings-01.rbxl
+96 tiles original / fresh seconds 1.149859799988917 0.6042803000018466
+PASS slots, seams, voxel buffers 18
+PASS fresh (exit 0)
+
+$ lune run tests/voxel-stream build/lone-star-rings-01.rbxl build/terrain-before-ef5eab5.luau
+PASS 40 writes 1026048 matching cells 15984 water 40960 partial 4800 reused rows versus 64128 fresh
+PASS voxel-stream (exit 0)

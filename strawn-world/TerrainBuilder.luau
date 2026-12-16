@@ -243,20 +243,38 @@ local function poolAt(cfg: WorldTerrainConfig, x: number, z: number): (Wasteland
 	return nil, MIN_Y_STUDS
 end
 
--- 2. High-Speed Chunked WriteVoxels Builder (uses 1-pass PaddedChunkGrid)
-function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: number, elapsedSeconds: number }
-	local t0 = os.clock()
-	local lastYield = t0
-	local sizeY = 0
-	local chunksBuilt = 0
-
-	-- Pre-allocate reusable 3D voxel tables once to eliminate GC churn across chunks!
+-- Each writer owns its voxel rows. When a lower tile follows a ridge, the
+-- unused rows stay out of WriteVoxels but remain available for the next hill.
+local function buffers()
 	local materials: { { { Enum.Material } } } = {}
 	local occupancies: { { { number } } } = {}
-	for vx = 1, CHUNK_VOXELS do
-		materials[vx] = {}
-		occupancies[vx] = {}
+	local deep: { { number } } = {}
+	local freeMaterials: { { Enum.Material } } = {}
+	local freeOccupancies: { { number } } = {}
+	for x = 1, CHUNK_VOXELS do
+		materials[x], occupancies[x] = {}, {}
+		deep[x] = table.create(CHUNK_VOXELS, 0)
 	end
+	return {
+		materials = materials,
+		occupancies = occupancies,
+		deep = deep,
+		freeMaterials = freeMaterials,
+		freeOccupancies = freeOccupancies,
+	}
+end
+
+local function below(y: number, rows: number): number
+	return math.clamp(math.ceil((y - MIN_Y_STUDS) / VOXEL_SIZE + 0.5) - 1, 0, rows)
+end
+
+local function build(cfg: WorldTerrainConfig, scratch: typeof(buffers()), streaming: boolean)
+	local t0 = os.clock()
+	local lastYield = t0
+	local chunksBuilt = 0
+	local materials, occupancies = scratch.materials, scratch.occupancies
+	local freeMaterials, freeOccupancies = scratch.freeMaterials, scratch.freeOccupancies
+	local sizeY = #materials[1]
 	for cx = cfg.minChunkX, cfg.maxChunkX do
 		for cz = cfg.minChunkZ, cfg.maxChunkZ do
 			local startX = cx * CHUNK_VOXELS * VOXEL_SIZE
@@ -283,10 +301,12 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 			local rows = math.ceil((peak - MIN_Y_STUDS) / VOXEL_SIZE)
 			for x = 1, CHUNK_VOXELS do
 				for y = sizeY + 1, rows do
-					materials[x][y] = table.create(CHUNK_VOXELS, Enum.Material.Air)
-					occupancies[x][y] = table.create(CHUNK_VOXELS, 0)
+					materials[x][y] = table.remove(freeMaterials) or table.create(CHUNK_VOXELS, Enum.Material.Air)
+					occupancies[x][y] = table.remove(freeOccupancies) or table.create(CHUNK_VOXELS, 0)
 				end
 				for y = rows + 1, sizeY do
+					table.insert(freeMaterials, materials[x][y])
+					table.insert(freeOccupancies, occupancies[x][y])
 					materials[x][y] = nil
 					occupancies[x][y] = nil
 				end
@@ -295,6 +315,7 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 
 			-- Track active Y bounds in this chunk to skip empty sky voxels
 			for vx = 1, CHUNK_VOXELS do
+				local column, fill, depth = materials[vx], occupancies[vx], scratch.deep[vx]
 				local wx = startX + (vx - 0.5) * VOXEL_SIZE
 				local gx = vx -- gx in [1 .. CHUNK_VOXELS] inside 0-indexed [0 .. cols-1]
 				for vz = 1, CHUNK_VOXELS do
@@ -341,44 +362,53 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 
 					-- Only sheer faces vary with voxel Y. Reuse other surfaces down the column.
 					local surface: Enum.Material? = margin
-					for vy = 1, sizeY do
+					-- The first 12 studs below a surface can vary. Deeper cells
+					-- are always full rock. Only fill rock where the column grew.
+					local stone = below(h - 12, sizeY)
+					local solid = math.clamp(math.ceil((h - MIN_Y_STUDS) / VOXEL_SIZE), 0, sizeY)
+					for vy = depth[vz] + 1, stone do
+						column[vy][vz] = Enum.Material.Rock
+						fill[vy][vz] = 1
+					end
+					depth[vz] = stone
+					for vy = stone + 1, solid do
 						local wy = MIN_Y_STUDS + (vy - 0.5) * VOXEL_SIZE
-						local occ = math.clamp((h - wy) / VOXEL_SIZE + 0.5, 0, 1)
-						if occ > 0 then
-							occupancies[vx][vy][vz] = occ
-							if (h - wy) > 12 then
-								materials[vx][vy][vz] = Enum.Material.Rock
-							elseif surface then
-								materials[vx][vy][vz] = surface
-							else
-								materials[vx][vy][vz] = pickSurfaceMaterial(
-									wx,
-									wy,
-									wz,
-									h,
-									slope,
-									scorched,
-									roadM,
-									dirtM,
-									padM,
-									tarM,
-									riverM,
-									grid.saltMask[centerIdx],
-									sWarp,
-									cfg.seed
-								)
-								if slope <= 1.15 then
-									surface = materials[vx][vy][vz]
-								end
-							end
-						elseif flooded and wy < (if riverM == 2 then -20 else waterline) then
-							-- Never replace even a partially occupied solid voxel.
-							occupancies[vx][vy][vz] = 1
-							materials[vx][vy][vz] = Enum.Material.Water
+						fill[vy][vz] = math.clamp((h - wy) / VOXEL_SIZE + 0.5, 0, 1)
+						if surface then
+							column[vy][vz] = surface
 						else
-							occupancies[vx][vy][vz] = 0
-							materials[vx][vy][vz] = Enum.Material.Air
+							column[vy][vz] = pickSurfaceMaterial(
+								wx,
+								wy,
+								wz,
+								h,
+								slope,
+								scorched,
+								roadM,
+								dirtM,
+								padM,
+								tarM,
+								riverM,
+								grid.saltMask[centerIdx],
+								sWarp,
+								cfg.seed
+							)
+							if slope <= 1.15 then
+								surface = column[vy][vz]
+							end
 						end
+					end
+					local top = solid
+					if flooded then
+						top = math.max(solid, below(if riverM == 2 then -20 else waterline, sizeY))
+						for vy = solid + 1, top do
+							column[vy][vz] = Enum.Material.Water
+							fill[vy][vz] = 1
+						end
+					end
+					for vy = top + 1, sizeY do
+						column[vy][vz] = Enum.Material.Air
+						fill[vy][vz] = 0
 					end
 				end
 			end
@@ -395,7 +425,7 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 			workspace.Terrain:WriteVoxels(region, VOXEL_SIZE, materials, occupancies)
 			chunksBuilt += 1
 
-			if os.clock() - lastYield >= FRAME_BUDGET_SEC then
+			if not streaming and (chunksBuilt % 4 == 0 or os.clock() - lastYield >= FRAME_BUDGET_SEC) then
 				task.wait()
 				lastYield = os.clock()
 			end
@@ -406,6 +436,21 @@ function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: num
 		chunksBuilt = chunksBuilt,
 		elapsedSeconds = os.clock() - t0,
 	}
+end
+
+function TerrainBuilder.BuildRegion(cfg: WorldTerrainConfig): { chunksBuilt: number, elapsedSeconds: number }
+	return build(cfg, buffers(), false)
+end
+
+-- One caller writes the live terrain and budgets time across terrain and props.
+-- Other region builds cannot resize or modify the streaming writer's arrays.
+function TerrainBuilder.NewChunkWriter(cfg: WorldTerrainConfig)
+	local bounds = table.clone(cfg)
+	local scratch = buffers()
+	return function(x: number, z: number)
+		bounds.minChunkX, bounds.maxChunkX, bounds.minChunkZ, bounds.maxChunkZ = x, x, z, z
+		build(bounds, scratch, true)
+	end
 end
 
 -- 3. Universal Ground Elevation Helper (replaces hardcoded Y=0 across Frontier/Combat/Vehicles!)

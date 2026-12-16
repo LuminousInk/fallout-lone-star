@@ -24,8 +24,9 @@ for count = 1, 4 do
 			end
 		end
 	end
-	local writes, far = 0, 0
+	local writes, far, probes = 0, 0, 0
 	local function tile(x, z, distant)
+		probes += 1
 		local k = key(x, z)
 		if loaded[k] then
 			return false
@@ -70,6 +71,17 @@ for count = 1, 4 do
 		end
 	end
 	complete(9)
+	assert(probes == count * 361, "duplicate tile scan during ring fill")
+	local settled = probes
+	local checks = 0
+	for i = 1, 10 do
+		local active = stream.step(focus, tile, function()
+			checks += 1
+			return i < 10
+		end)
+		assert(active == (i < 10), "district readiness was cached")
+	end
+	assert(probes == settled and checks == 10, "stationary tiles reprobed or district stalled")
 	assert(reads == count, "coverage or repeated reads")
 	assert(stream.focus(crew)[1].X == 257, "stale moving driver")
 end
@@ -199,4 +211,54 @@ end
 assert(not step(centers), "built district requeued")
 print(
 	"PASS bounded district preparation, shared visits, paused construction, both outlying footprints and one assembler"
+)
+
+-- A moving player promotes a previous horizon while the stationary driver
+-- remains covered. Both players can cross district boundaries inside a tile.
+local map, probes = {}, 0
+local function writer(x, z, distant)
+	local k = key(x, z)
+	local level = if distant then 1 else 2
+	probes += 1
+	if (map[k] or 0) >= level then
+		return false
+	end
+	map[k] = level
+	return true
+end
+local a, b = { X = 0, Z = 0 }, { X = 4096, Z = 0 }
+local function settle()
+	for _ = 1, 80 do
+		if not stream.step({ a, b }, writer, function()
+			return false
+		end) then
+			return
+		end
+	end
+	error("driver never finished streaming")
+end
+settle()
+assert(map[key(6, 0)] == 1 and probes == 722, "bad starting ring")
+a.X = 128
+b.X += 70
+local before = probes
+local observed
+stream.step({ b, a }, writer, function(points)
+	observed = points[1].X
+	return false
+end)
+assert(observed == 4166, "stale within-tile district position")
+settle()
+assert(
+	map[key(6, 0)] == 2 and map[key(10, 0)] == 1 and probes - before == 361,
+	"missed promotion or repeated stationary ring"
+)
+stream.step({}, writer, function()
+	return false
+end)
+before = probes
+settle()
+assert(probes - before == 722, "departed players retained cursor state")
+print(
+	"PASS warm four-player rings skip 1444 tile probes per sweep, district checks stay live and moving crews promote horizons"
 )

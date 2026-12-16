@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-relay-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-rings-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Terrain streaming | December 15
+
+[20 headless results](docs/rings-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+Strawn now uses one set of reusable voxel rows across tile writes. The writer returns excess rows to its own pool on descent and reuses them on the next rise. The server yields after at most four writes or once the terrain and prop pass reaches its eight millisecond budget. A single expensive tile can still overrun the budget.
+
+Each occupied center remembers how much of its 19 by 19 terrain square is ready. The inner 11 by 11 receives scenery. A new player position can still activate a district within the same tile. Four stationary players in separate cells skipped 1,444 repeat terrain checks per sweep in the headless test. The scheduler discards a center when its last occupant leaves.
+
+**Comparison with ef5eab5.** The test alternated between 20 sampled locations, then visited them in reverse order. Material and occupancy matched in all 1,026,048 cells across 40 writes. The streaming arrays used 4,800 distinct rows compared with 64,128 rows allocated by separate calls. To reproduce the comparison, export strawn-world/TerrainBuilder.luau from ef5eab5 into build/terrain-before-ef5eab5.luau, then run the voxel-stream command in the results.
+
+**Timing scope.** Lune voxel-array fill only, warmed grids, 5 alternating batches of 24 tiles, median milliseconds per tile 99.705 -> 47.297. Both versions used the same precomputed noise grids and a mock terrain sink. These measurements exclude Roblox voxel writes, replication, rendering, hitch duration and actual frame rate.
 
 ## Portable district progress | December 15
 
