@@ -23,6 +23,9 @@ local place = require("./helpers/job-ground")(bank, ground).put
 local walls, dressing = {}, {}
 local waterStop = {}
 local function put(parent, key, x, z, yaw, scale, mode)
+	if parent.Name == "H3 detail" then
+		return place(parent, key, x, z, yaw, scale, mode)
+	end
 	if z > site.z + 300 and (key == "HeaderTank" or key == "Cargo") then
 		local item, cf, size = place(parent, key, x, z, yaw, scale, mode)
 		waterStop[key] = { cf = cf, size = size, item = item }
@@ -46,7 +49,15 @@ end
 local g = { required = ground, put = put }
 local entries = require("../fresh/DistrictPlan")(load("fresh/WebbBlocks"), site, cfg.roads)
 local notify
+local branch = {}
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	if key == "WebbPlan" or key == "WebbWaiting" then
+		return {
+			Connect = function(_, fn)
+				branch[key] = fn
+			end,
+		}
+	end
 	assert(key == "FieldStep", "unexpected district event")
 	return {
 		Connect = function(_, handler)
@@ -385,6 +396,12 @@ function zone:GetDescendants()
 end
 function zone:SetAttribute(key, value)
 	model:SetAttribute(key, value)
+	if key ~= "FieldStep" then
+		if branch[key] then
+			branch[key]()
+		end
+		return
+	end
 	if notify then
 		notify()
 	end
@@ -473,7 +490,7 @@ local function visit(player, step)
 	assert(pin == (if step < 3 then keys[step].position else nil), "wrong route on arrival")
 	for i, key in keys do
 		assert(
-			key.Enabled == (step == i) and labels[i].Enabled == key.Enabled and key.RequiresLineOfSight,
+			key.Enabled == (step == i) and labels[i].Enabled == key.Enabled and key.RequiresLineOfSight == false,
 			"prompt out of sync"
 		)
 	end
@@ -667,10 +684,72 @@ for distance = 0, 400, 4 do
 end
 print("PASS inbound San Saba convoy clearance")
 
+-- Mid-session choices and a restore with waiting survivors already set.
+local baseline = #model:GetDescendants()
+local function checkBay(scene, remaining)
+	local detail = scene["H3 detail"]
+	assert(#detail:GetChildren() == (if remaining then 2 + remaining else 3), "stale hangar staff")
+	local slab = scene["Alert floor"]
+	for _, m in detail:GetChildren() do
+		local p = m:GetPivot()
+		local q = slab.CFrame:PointToObjectSpace(p.Position)
+		assert(math.abs(q.Y - slab.Size.Y / 2) < 0.01, "ungrounded H3 equipment")
+		for _, part in m:GetDescendants() do
+			if part:IsA("BasePart") then
+				assert(not part.CanTouch and not part.CanQuery and not part.CanCollide, "new H3 blocker")
+				local pt = slab.CFrame:PointToObjectSpace(part.CFrame.Position)
+				assert(
+					pt.X - extent(part.CFrame, part.Size, V(1, 0, 0)) > 19
+						and pt.Z - extent(part.CFrame, part.Size, V(0, 0, 1)) > -21,
+					"occupied marked route"
+				)
+			end
+		end
+	end
+end
+zone:SetAttribute("WebbWaiting", 2)
+zone:SetAttribute("WebbPlan", 1)
+checkBay(model, 2)
+local rescue = model["H3 detail"]
+local firstPerson = rescue["Evacuee 1"]
+assert(clinicStatus.Text:find("2 WAITING") and h3.Text:find("2 FOUND"), "missing survivor count")
+local supported = false
+for _, p in model:GetChildren() do
+	if p.Name == "Bench top" then
+		local offset = p.CFrame:PointToObjectSpace(recorder.CFrame.Position)
+		if
+			math.abs(offset.X) < 0.01
+			and math.abs(offset.Z) < 0.01
+			and math.abs(offset.Y - (p.Size.Y + recorder.Size.Y) / 2) < 0.01
+		then
+			supported = true
+		end
+	end
+end
+assert(supported, "recorder not on bench")
+zone:SetAttribute("WebbWaiting", 1)
+zone:SetAttribute("WebbWaiting", 1)
+checkBay(model, 1)
+assert(rescue["Evacuee 1"] == firstPerson and dispatch.Text:find("1 WAITING"), "survivor replaced")
+zone:SetAttribute("WebbWaiting", 0)
+checkBay(model, 0)
+assert(not firstPerson.Parent and clinicStatus.Text:find("2 AT STRAWN"), "departed survivor still waiting")
+zone:SetAttribute("WebbPlan", 2)
+checkBay(model, nil)
+checkTray(-43, -48)
+assert(not rescue.Parent and dispatch.Text:find("REFIT 3") and clinicStatus.Text:find("MISSING"), "salvage mismatch")
+zone:SetAttribute("WebbPlan", 0)
+assert(#model:GetDescendants() == baseline and clinicStatus.Text:find("RECORDER AT H3"), "hangar details leaked")
+print("PASS H3 investigation, waiting survivors, equipment, aisle clearance and reset")
+
 -- A completed save can skip the search step entirely on district reload.
 local restored = load("fresh/Webb")(rb.Instance.new("Folder"), g, site)
+restored:SetAttribute("WebbWaiting", 1)
+restored:SetAttribute("WebbPlan", 1)
+assert(not restored:FindFirstChild("H3 detail"), "premature recovery")
 restored:SetAttribute("FieldStep", 3)
 notify()
+checkBay(restored, 1)
 local lit = restored["Observation glass"]
 assert(lit.Material == rb.Enum.Material.Neon and lit.Color == glass.Color and not notify, "tower failed to restore")
 print("PASS Webb tower from both roads, live recovery and completed save")

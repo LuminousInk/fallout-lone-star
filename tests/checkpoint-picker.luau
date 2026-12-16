@@ -124,9 +124,13 @@ states[8] = codec.save(run)
 assert(e.allocateWattz(town, 2), "Wattz orders fixture")
 run.wave = 35
 states[9] = codec.save(run)
-local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35 }
+e.clear(town, 1)
+assert(e.allocateWebb(town, 1), "Webb rescue fixture")
+run.wave = 36
+states[10] = codec.save(run)
+local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36 }
 for version, code in states do
-	assert(code:sub(1, 4) == "STR" .. version, "wrong fixture version")
+	assert(code:match("^STR(%d+)%-") == tostring(version), "wrong fixture version")
 	local other = if version == 6 then 5 else 6
 	open("Restore", code, true, states[other])
 	assert(swap.Text:find("Wave " .. waves[other] .. "$"), "backup preview " .. version)
@@ -146,11 +150,12 @@ end
 assert(
 	e.layout(town) == 4112
 		and town.dressingPlan == 2
+		and town.webbPlan == 1
 		and town.wattzOrders == 3
 		and town.reserve == 3
 		and town.activeJobs ~= 0
 		and town.rapport ~= 0
 		and town.sold ~= 0,
-	"STR9 lost prior fields"
+	"STR10 lost prior fields"
 )
-print("PASS STR1-STR9 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
+print("PASS STR1-STR10 latest and backup waves, interrupted siege and restored plot, shop, trust and job")

@@ -80,6 +80,8 @@ return function(pacts)
 			wattzPlan = 0,
 			wattzOrders = 0,
 			wattzTicket = false,
+			webbPlan = 0,
+			webbWaiting = 0,
 		}
 		for _, name in fields do
 			t[name] = 0
@@ -275,6 +277,33 @@ return function(pacts)
 		end
 		return true
 	end
+	-- Rescue seats are reserved for the two missing airfield hands. They
+	-- stay at Webb until both a bed and water are available at Strawn.
+	local function settleWebb(t)
+		if t.webbPlan ~= 1 or t.webbWaiting == 0 then
+			return
+		end
+		local count = math.min(t.webbWaiting, math.min(t.housing, t.water) - t.population)
+		t.webbWaiting -= count
+		t.population += count
+	end
+	function E.allocateWebb(t, plan)
+		if t.webbPlan ~= 0 or not marked(t.cleared, 1) or (plan ~= 1 and plan ~= 2) then
+			return false
+		end
+		t.webbPlan = plan
+		if plan == 1 then
+			t.webbWaiting = 2
+			settleWebb(t)
+		end
+		return true
+	end
+	function E.kitCost(t)
+		if t.webbPlan == 2 then
+			return if t.engine == 0 then 14 else 3
+		end
+		return if t.engine == 0 then 24 else 6
+	end
 	function E.allocateWattz(t, plan)
 		if t.wattzPlan ~= 0 or not marked(t.cleared, 4) or (plan ~= 1 and plan ~= 2) then
 			return false
@@ -306,6 +335,8 @@ return function(pacts)
 			or (t.injured == 0) ~= (t.recovery == 0)
 			or (t.dressingPlan ~= 0 and not marked(t.cleared, 3))
 			or (t.dressingPlan == 1 and t.recovery > 45)
+			or (t.webbPlan ~= 0 and not marked(t.cleared, 1))
+			or (t.webbWaiting > 0 and t.population < math.min(t.housing, t.water))
 			or (t.wattzPlan ~= 0 and not marked(t.cleared, 4))
 			or (t.wattzTicket and (t.freight ~= 2 or t.cargo ~= 1 or t.payout <= 8))
 			or (t.wattzPlan == 2 and t.wattzOrders > 0 and t.wattzOrders < 3 and t.freight == 2 and t.cargo == 1 and not t.wattzTicket)
@@ -344,7 +375,9 @@ return function(pacts)
 			end
 			-- Each optional field adds one version. Emit through the last
 			-- applicable one, retaining older codes byte for byte.
-			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t) }
+			-- 1..3 record rescue with zero, one or two waiting. 4 is fleet salvage.
+			local webb = if t.webbPlan == 1 then 1 + t.webbWaiting elseif t.webbPlan == 2 then 4 else 0
+			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb }
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
 				if value ~= 0 then
@@ -368,7 +401,7 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local version, core, suffix = code:match("^STR([23456789])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([1-9]%d?)%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
@@ -378,14 +411,25 @@ return function(pacts)
 				return nil
 			end
 			local town = E.new()
-			if version == "9" then
-				local deal = tonumber(table.remove(nums))
-				if not deal or deal < 1 or deal > 8 then
+			if tonumber(version) > 10 or version == "1" then
+				return nil
+			end
+			if version == "10" then
+				local webb = tonumber(table.remove(nums))
+				if not webb or webb < 1 or webb > 4 then
 					return nil
 				end
-				town.wattzPlan = if deal == 1 then 1 else 2
+				town.webbPlan = if webb == 4 then 2 else 1
+				town.webbWaiting = if webb == 4 then 0 else webb - 1
+			end
+			if tonumber(version) >= 9 then
+				local deal = tonumber(table.remove(nums))
+				if not deal or (deal == 0 and version == "9") or deal > 8 then
+					return nil
+				end
+				town.wattzPlan = math.min(deal, 2)
 				town.wattzTicket = deal >= 6
-				town.wattzOrders = if deal == 1 then 0 elseif deal >= 6 then deal - 5 else deal - 2
+				town.wattzOrders = if deal < 2 then 0 elseif deal >= 6 then deal - 5 else deal - 2
 			end
 			if tonumber(version) >= 8 then
 				local plan = tonumber(table.remove(nums))
@@ -469,6 +513,8 @@ return function(pacts)
 			t.wattzPlan = saved.town.wattzPlan or 0
 			t.wattzOrders = saved.town.wattzOrders or 0
 			t.wattzTicket = saved.town.wattzTicket or false
+			t.webbPlan = saved.town.webbPlan or 0
+			t.webbWaiting = saved.town.webbWaiting or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
 			t.activeJobs = saved.town.activeJobs
@@ -671,7 +717,7 @@ return function(pacts)
 			if target == t.engine or (action == "engine" and t.engine ~= 0) then
 				return false, "Kit already installed"
 			end
-			local cost = if t.engine == 0 then 24 else 6
+			local cost = E.kitCost(t)
 			if t.caps < cost then
 				return false, "Need " .. cost .. " caps"
 			end
@@ -821,6 +867,7 @@ return function(pacts)
 				local mask = E.layout(t) + 2 ^ (to - 1)
 				t[action] += 3
 				setLayout(t, mask)
+				settleWebb(t)
 			end
 			state.scrap -= cost
 		elseif action == "munitions" then
@@ -906,6 +953,9 @@ return function(pacts)
 		t.recovery = if t.dressingPlan == 1 then 45 else 75
 	end
 	function E.victory(t, s)
+		if t.webbPlan == 1 and t.webbWaiting > 0 then
+			s.scrap = math.min(999999, s.scrap + t.webbWaiting)
+		end
 		if t.dressingPlan == 2 and t.injured > 0 then
 			t.injured -= 1
 			if t.injured == 0 then

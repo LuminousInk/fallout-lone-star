@@ -635,6 +635,86 @@ return function(root, g, site)
 	local recorder = box("W19 recorder", trays[2] * F(0, 0.84, 0), 2.9, 1.46, 1.65, Color3.fromRGB(238, 92, 18), false)
 	local sleeve = box("Recorder sleeve", recorder.CFrame * F(-0.82, 0, 0), 0.36, 1.51, 1.7, chalk, false)
 	stencil(recorder, Enum.NormalId.Back, "   W 19")
+	-- The log desk holds the tape until the crew moves it to the east test
+	-- bench. Leave the yellow lanes and the driver-to-dispatch aisle free.
+	local bay, choice
+	local waiting = {}
+	local function showPlan()
+		local plan = model:GetAttribute("WebbPlan")
+		if plan ~= 1 and plan ~= 2 then
+			plan = 0
+		end
+		local count = if plan == 1 then math.clamp(math.floor(model:GetAttribute("WebbWaiting") or 0), 0, 2) else 0
+		if choice == plan and #waiting == count then
+			return
+		end
+		local function stage(key, name, x, z, yaw, scale, tint)
+			local pose = base * F(x, 0, z) * A(0, math.rad(yaw), 0)
+			local prop = g.put(bay, key, pose.X, pose.Z, yaw, scale, "upright")
+			prop.Name = name
+			prop:PivotTo(pose)
+			if tint then
+				prop.UpperTorso.Color = tint
+			end
+			return prop
+		end
+		if choice ~= plan then
+			if bay then
+				bay:Destroy()
+			end
+			table.clear(waiting)
+			choice, bay = plan, nil
+			if plan ~= 0 then
+				bay = Instance.new("Folder")
+				bay.Name = "H3 detail"
+				if plan == 1 then
+					stage("Scrapper", "Recorder examiner", 48, -18, 0, 0.95, chalk)
+					stage("Meter", "Test console", 45, -18, 90, 1.25)
+				else
+					stage("Scrapper", "Fleet mechanic", 35, 2, -90, 0.98, olive)
+					stage("Van", "Service van", 28, 2, 4, 0.9)
+					stage("Tire", "Spare", 35, 7, 0, 0.81)
+				end
+				bay.Parent = model
+			end
+			-- Top of the bench is 4.3 studs above the slab.
+			recorder.CFrame = if plan == 1 then base * F(48, 5.03, -9) * A(0, pi, 0) else trays[1] * F(0, 0.84, 0)
+			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
+		end
+		for i = 2, count + 1, -1 do
+			if waiting[i] then
+				waiting[i]:Destroy()
+				waiting[i] = nil
+			end
+		end
+		for i = 1, count do
+			if not waiting[i] then
+				waiting[i] = stage(
+					"Scrapper",
+					"Evacuee " .. i,
+					24 + i * 4,
+					-9,
+					-120,
+					0.88 + 0.06 * i,
+					if i == 1 then rescue else ash
+				)
+			end
+		end
+		if plan == 1 then
+			boards[1].Text = "W 19   /   2 FOUND\nH3 EAST BENCH"
+			local status = if count > 0 then count .. " WAITING   /   BEDS & WATER" else "2 AT STRAWN"
+			apronCue.Text = "W 19   /   2 FOUND\n" .. status
+			clinicNotice.Text = "6 HOME   /   2 FOUND\n" .. status
+		elseif plan == 2 then
+			boards[1].Text = "W 19   /   PARTS SALVAGED"
+			apronCue.Text = "FLEET PARTS   /   STRAWN\n14 CAPS   /   REFIT 3"
+			clinicNotice.Text = "W 19   /   PARTS SALVAGED\n6 HOME   /   2 MISSING"
+		else
+			boards[1].Text = "W 19   /   RECOVERED"
+			apronCue.Text = "<<  W 19 TAPE"
+			clinicNotice.Text = "MUTUAL AID   /   W 19\nRECORDER AT H3"
+		end
+	end
 	local listener
 	local function dispatchRecorder()
 		local step = model:GetAttribute("FieldStep")
@@ -668,12 +748,10 @@ return function(root, g, site)
 			shelterBoard.Text = "W 19 TAPE   /   H3 EAST"
 			reliefExit.Text = "<<  H3 EAST"
 			hangarTurn.Text = "H3  >>"
-			apronCue.Text = "<<  W 19 TAPE"
-			recorder.CFrame = trays[1] * F(0, 0.84, 0)
-			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
-			boards[1].Text = "W 19   /   RECOVERED"
 			boards[2].Text = "SOUTH TO RUNWAY\nTAPE AT H3 EAST"
-			clinicNotice.Text = "MUTUAL AID   /   W 19\nRECORDER AT H3"
+			model:GetAttributeChangedSignal("WebbPlan"):Connect(showPlan)
+			model:GetAttributeChangedSignal("WebbWaiting"):Connect(showPlan)
+			showPlan()
 			listener:Disconnect()
 		end
 	end

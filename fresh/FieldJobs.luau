@@ -11,6 +11,11 @@ local jobs = {
 	phantom = { "Dead Air", { "Crate", -240, 17, "Trace the signal" }, { "Crate", 449, -190, "Retrieve radio parts" } },
 	sinkhole = { "Last Fare", { "Crate", 98, -53, "Find the keys" }, { "Van", -122, 118, "Recover the luggage" } },
 }
+local decisions = {
+	mission = { bind = "bindDressings", plan = "DressingPlan", title = "Allocate dressings" },
+	wattz = { bind = "bindWattz", plan = "WattzPlan", count = "WattzOrders", title = "Production line or freight" },
+	webb = { bind = "bindWebb", plan = "WebbPlan", count = "WebbWaiting", title = "W19 rescue or fleet parts" },
+}
 local function find(zone, site, spec)
 	local nearest, limit = nil, 6 ^ 2
 	for _, obj in zone:GetDescendants() do
@@ -35,7 +40,8 @@ return function(zone, site, prompt, grant, survey, commerce)
 		return
 	end
 	local stage = 1
-	local decision, orders
+	local choice = decisions[site.key]
+	local decision, count
 	local cues = {}
 	local function pointTo(model)
 		if survey then
@@ -92,14 +98,13 @@ return function(zone, site, prompt, grant, survey, commerce)
 		gui.Parent = key.Parent
 		local function refresh()
 			-- Keep the completed job closed. Its delivery board becomes a
-			-- local direction only until the crew decides where the shipment goes.
+			-- local direction only until the crew chooses a plan.
 			local pending = step == 2 and stage == 3 and decision == 0
 			key.Enabled = stage == step
 			gui.Enabled = key.Enabled or pending
 			if pending then
 				gui.MaxDistance = 48
-				local title = if site.key == "wattz" then "Production line or freight" else "Allocate dressings"
-				label.Text = title .. "\nStrawn ledger / Allies"
+				label.Text = choice.title .. "\nStrawn ledger / Allies"
 			end
 		end
 		refresh()
@@ -110,25 +115,19 @@ return function(zone, site, prompt, grant, survey, commerce)
 	mark(b, 2)
 	if commerce then
 		commerce.bindJob(site.key, apply)
-		local function decide(attribute, plan)
-			if decision ~= plan then
-				decision = plan
-				zone:SetAttribute(attribute, plan)
-				cues[2]()
-			end
-		end
-		if site.key == "mission" and commerce.bindDressings then
-			commerce.bindDressings(function(plan)
-				decide("DressingPlan", plan)
-			end)
-		elseif site.key == "wattz" and commerce.bindWattz then
-			commerce.bindWattz(function(plan, remaining)
-				-- Stock changes on delivery even while the plan stays the same.
-				if orders ~= remaining then
-					orders = remaining
-					zone:SetAttribute("WattzOrders", remaining)
+		if choice and commerce[choice.bind] then
+			commerce[choice.bind](function(plan, remaining)
+				-- A shipment or rescue may progress without changing the plan.
+				-- Observers of a newly restored plan need the updated count first.
+				if choice.count and count ~= remaining then
+					count = remaining
+					zone:SetAttribute(choice.count, remaining)
 				end
-				decide("WattzPlan", plan)
+				if decision ~= plan then
+					decision = plan
+					zone:SetAttribute(choice.plan, plan)
+					cues[2]()
+				end
 			end)
 		end
 	end

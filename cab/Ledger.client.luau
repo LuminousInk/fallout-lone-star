@@ -365,6 +365,30 @@ local function siteAction()
 	end
 	return action, "Build · " .. cost .. " scrap"
 end
+local function rescueStatus()
+	local waiting = get("webbWaiting")
+	if waiting == 0 then
+		return "W19 · Both survivors joined Strawn"
+	end
+	local people = get("population")
+	local beds = math.max(0, people + waiting - get("housing"))
+	local water = math.max(0, people + waiting - get("water"))
+	local needs = {}
+	if beds > 0 then
+		table.insert(needs, beds .. (if beds == 1 then " bed" else " beds"))
+	end
+	if water > 0 then
+		table.insert(needs, water .. " water")
+	end
+	local status = string.format("W19 · %d waiting · +%d scrap per win", waiting, waiting)
+	if people == 12 then
+		return status .. " · Camp full"
+	end
+	if #needs > 0 then
+		status ..= " · Need " .. table.concat(needs, " and ")
+	end
+	return status .. (if people + waiting > 12 then " · Camp limit 12" else " · Automatic arrival")
+end
 local function unassigned()
 	return math.max(0, get("population") - get("injured") - get("workers") - get("militia") - get("drivers"))
 end
@@ -378,7 +402,8 @@ row(1, function()
 		water
 	)
 end, function()
-	return string.format("%d unassigned  ·  %d injured  ·  Costs in scrap", unassigned(), get("injured"))
+	local detail = string.format("%d unassigned  ·  %d injured  ·  Costs in scrap", unassigned(), get("injured"))
+	return if get("webbPlan") == 1 and get("webbWaiting") > 0 then detail .. "\n" .. rescueStatus() else detail
 end, {
 	{
 		function()
@@ -755,10 +780,13 @@ end, {
 })
 
 local kits = { [0] = "Stock", [1] = "Engine", [2] = "Hauler", [3] = "Suspension" }
+local function kitCost()
+	return event:GetAttribute("kitCost") or (if get("engine") == 0 then 24 else 6)
+end
 local function kitButton(index)
 	local function quote()
 		local active = get("engine")
-		local price = if active == 0 then 24 else 6
+		local price = kitCost()
 		local name = kits[index]
 		if active == index then
 			return nil, name .. " · Fitted"
@@ -791,7 +819,8 @@ row(
 			then " · Finish the siege"
 			elseif get("freight") > 0 then " · Finish delivery"
 			else ""
-		return "Fleet · " .. kits[get("engine")] .. " fitted" .. lock
+		local discount = if get("webbPlan") == 2 then " · Webb parts" else ""
+		return "Fleet · " .. kits[get("engine")] .. " fitted" .. discount .. lock
 	end,
 	"Engine 51 · +12% caravan speed. Hauler 40 · load 2 goods for twice the pickup price. Suspension 45 · better on rough ground.",
 	{
@@ -863,11 +892,11 @@ local function afterPurchase(price)
 	if left < 0 then
 		return "Need " .. -left .. " more caps"
 	end
-	local fleet = if get("engine") == 0 then 24 else 6
+	local fleet = kitCost()
 	local function gap(goal, name)
 		return if left >= goal then name .. " covered" else (goal - left) .. " short of " .. name
 	end
-	local result = left .. " caps left · " .. gap(fleet, if fleet == 24 then "fleet kit" else "fleet swap")
+	local result = left .. " caps left · " .. gap(fleet, if get("engine") == 0 then "fleet kit" else "fleet swap")
 	if get("reactor") == 0 then
 		result ..= " · " .. gap(48, "reactor")
 	end
@@ -1091,6 +1120,20 @@ local function decision(spec)
 		end
 	)
 end
+decision({
+	index = 1,
+	key = "webb",
+	action = "webbPlan",
+	title = "Ground Crew",
+	committed = "Webb decision locked",
+	options = { "W19", "Parts" },
+	buttons = { "Investigate W19", "Fleet parts" },
+	effects = {
+		"Investigate W19 · Rescue 2 people. Each earns 1 scrap per win while waiting at Webb and joins automatically with a spare bed and water. Camp limit 12.",
+		"Salvage parts · Fleet kits cost 14 instead of 24 caps. Swaps cost 3 instead of 6.",
+	},
+	status = { [1] = rescueStatus },
+})
 decision({
 	index = 3,
 	key = "dressing",

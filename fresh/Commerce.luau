@@ -138,6 +138,17 @@ return function(root, g, slots, state, prompt, update, roads)
 	-- District decisions have independent timers, including when the crew
 	-- is also voting on an alliance. Only the winning plans enter a save.
 	local decisions = {
+		webbPlan = {
+			id = 1,
+			name = "Ground Crew",
+			prefix = "webb",
+			choose = E.allocateWebb,
+			counter = "webbWaiting",
+			results = {
+				"Webb / Two survivors located / Check beds and water",
+				"Webb / Fleet kits 14 caps / Swaps 3 caps",
+			},
+		},
 		dressings = {
 			id = 3,
 			name = "Mercy Run",
@@ -150,6 +161,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			name = "Back Order",
 			prefix = "wattz",
 			choose = E.allocateWattz,
+			counter = "wattzOrders",
 			results = {
 				"Wattz line repaired / New shifts shortened",
 				"Wattz / Next 3 goods shipments earn 8 extra caps each",
@@ -163,7 +175,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	local function refreshDistrict(decision)
 		local plan = town[decision.field]
-		local remaining = if decision.id == 4 then town.wattzOrders else nil
+		local remaining = if decision.counter then town[decision.counter] else nil
 		if decision.apply and (decision.plan ~= plan or decision.remaining ~= remaining) then
 			decision.plan, decision.remaining = plan, remaining
 			decision.apply(plan, remaining)
@@ -172,6 +184,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.bindDressings(apply)
 		decisions.dressings.apply, decisions.dressings.plan = apply, nil
 		refreshDistrict(decisions.dressings)
+	end
+	function api.bindWebb(apply)
+		decisions.webbPlan.apply, decisions.webbPlan.plan = apply, nil
+		refreshDistrict(decisions.webbPlan)
 	end
 	function api.bindWattz(apply)
 		decisions.wattzPlan.apply, decisions.wattzPlan.plan = apply, nil
@@ -339,6 +355,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("saleBonus", math.round(100 * bonus.price) - 100)
 		set("escort", bonus.escort)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
+		set("kitCost", E.kitCost(town))
+		refreshDistrict(decisions.webbPlan)
 		set("shiftTime", E.shiftSeconds(town, bonus))
 		refreshDistrict(decisions.wattzPlan)
 		local cost, batch, blocker = E.previewShift(town, state, bonus)
@@ -524,8 +542,11 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	function api.won()
 		support = 0
-		local before, population, injured = state.hull, town.population, town.injured
+		local before, population, injured, scrap = state.hull, town.population, town.injured, state.scrap
 		E.victory(town, state)
+		if state.scrap > scrap then
+			event:FireAllClients("Webb salvage / +" .. (state.scrap - scrap) .. " scrap")
+		end
 		if town.injured < injured then
 			event:FireAllClients("San Saba ward / 1 resident recovered / Assign at desk")
 		end

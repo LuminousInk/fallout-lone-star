@@ -613,6 +613,41 @@ assert(
 	offer.Text:find("Priority freight complete") and not offer.Text:find("Included in quotes."),
 	"spent priority still quoted"
 )
+find("Allies").Activated.fire()
+local rescue, parts = find("Investigate W19"), find("Fleet parts")
+assert(not rescue.Parent.Visible, "Webb choice before clearance")
+update({ cleared = 13, webbPlan = 0, webbVote = 0, webbVotes = 0 })
+find("Ground Crew · Undecided · 0/2 votes")
+rescue.Activated.fire()
+update({ webbVote = 1, webbVotes = 1 })
+find("Ground Crew · W19 · 1/2 votes")
+parts.Activated.fire()
+assert(
+	actions[37][1] == "webbPlan" and actions[37][2] == 1 and actions[38][1] == "webbPlan" and actions[38][2] == 2,
+	"Webb options"
+)
+update({ webbPlan = 1, webbWaiting = 2, population = 3, housing = 3, water = 6 })
+assert(not parts.Parent.Visible and contains("W19 · 2 waiting · +2 scrap per win · Need 2 beds"), "Webb waiting")
+find("Work").Activated.fire()
+update({ webbWaiting = 1, population = 4, housing = 6, water = 4 })
+assert(contains("W19 · 1 waiting · +1 scrap per win · Need 1 water"), "work roster arrival")
+find("Allies").Activated.fire()
+update({ population = 12, housing = 12, water = 12 })
+find("W19 · 1 waiting · +1 scrap per win · Camp full")
+update({ webbWaiting = 0 })
+find("W19 · Both survivors joined Strawn")
+update({ webbPlan = 2, engine = 0, kitCost = 14, caps = 13, active = 0, freight = 0 })
+find("Trade").Activated.fire()
+find("Fleet · Stock fitted · Webb parts")
+find("Hauler · 14 caps\nNeed 1 more").Activated.fire()
+assert(#actions == 38 and contains("4 caps left · 10 short of fleet kit"), "discounted savings gap")
+update({ caps = 14 })
+find("Engine · 14 caps").Activated.fire()
+assert(actions[39][1] == "engine" and not actions[39][2], "discounted engine")
+update({ engine = 1, kitCost = 3, caps = 12 })
+assert(contains("3 caps left · fleet swap covered"), "swap savings")
+find("Suspension · 3 caps").Activated.fire()
+assert(actions[40][1] == "fitKit" and actions[40][2] == 3, "discounted suspension swap")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -624,5 +659,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, controller, checkpoint and teardown"
 )

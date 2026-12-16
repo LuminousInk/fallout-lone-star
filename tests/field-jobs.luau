@@ -118,14 +118,16 @@ local function run(i, name, saved, delayed, initialPlan)
 	kit(model, g, site, entries)
 	local zone = {}
 	local changes = 0
-	local expectedOrders
+	local planKey = if i == 3 then "WattzPlan" elseif i == 4 then "WebbPlan" else nil
+	local countKey = if i == 3 then "WattzOrders" else "WebbWaiting"
+	local expectedCount
 	function zone:GetDescendants()
 		return model:GetDescendants()
 	end
 	function zone:SetAttribute(key, value)
 		changes += 1
-		if key == "WattzPlan" then
-			assert(model:GetAttribute("WattzOrders") == expectedOrders, "orders came after plan")
+		if key == planKey then
+			assert(model:GetAttribute(countKey) == expectedCount, "count came after plan")
 		end
 		model:SetAttribute(key, value)
 		for _, fn in listeners[key] or {} do
@@ -151,7 +153,7 @@ local function run(i, name, saved, delayed, initialPlan)
 		return key
 	end
 	local reward, starts = 0, 0
-	local restore, dressings, wattz
+	local restore, dressings, choose
 	local commerce = {}
 	function commerce.bindJob(key, apply)
 		assert(key == site.key and #keys == 2 and not restore, "job bound incorrectly")
@@ -167,15 +169,21 @@ local function run(i, name, saved, delayed, initialPlan)
 			callback(initialPlan or 0)
 		end
 	end
-	function commerce.bindWattz(callback)
-		assert(site.key == "wattz" and restore and not wattz, "wrong order or district for Wattz")
-		wattz = function(plan, remaining)
-			expectedOrders = remaining
+	local function bindDecision(key, callback, initialCount)
+		assert(site.key == key and restore and not choose, "wrong order or district for " .. key)
+		choose = function(plan, remaining)
+			expectedCount = remaining
 			callback(plan, remaining)
 		end
 		if not delayed then
-			wattz(initialPlan or 0, if initialPlan == 2 then 3 else 0)
+			choose(initialPlan or 0, initialCount)
 		end
+	end
+	function commerce.bindWattz(callback)
+		bindDecision("wattz", callback, if initialPlan == 2 then 3 else 0)
+	end
+	function commerce.bindWebb(callback)
+		bindDecision("webb", callback, if initialPlan == 1 then 2 else 0)
 	end
 	function commerce.beginJob(key)
 		assert(key == site.key and model:GetAttribute("FieldStep") == 2, "wrong job started")
@@ -214,7 +222,7 @@ local function run(i, name, saved, delayed, initialPlan)
 		for step = 1, 2 do
 			local pending = step == 2
 				and stage == 3
-				and (model:GetAttribute("DressingPlan") == 0 or model:GetAttribute("WattzPlan") == 0)
+				and (model:GetAttribute("DressingPlan") == 0 or (planKey ~= nil and model:GetAttribute(planKey) == 0))
 			assert(
 				keys[step].Enabled == (step == stage) and billboards[step].Enabled == (step == stage or pending),
 				"wrong cue"
@@ -313,45 +321,45 @@ local function run(i, name, saved, delayed, initialPlan)
 	if not initialPlan or site.key ~= "wattz" then
 		order("DISPATCHED")
 	end
-	if site.key == "wattz" then
+	if planKey then
 		if saved then
-			assert(wattz and #billboards == 2 and #keys == 2, "missing or extra Wattz interaction")
+			assert(choose and #billboards == 2 and #keys == 2, "missing or extra district interaction")
 			if delayed then
 				assert(not billboards[2].Enabled, "requested plan before load")
-				wattz(0, 0)
+				choose(0, 0)
 			end
-			assert(billboards[2].Enabled == ((initialPlan or 0) == 0), "initial Wattz cue")
+			assert(billboards[2].Enabled == ((initialPlan or 0) == 0), "initial district cue")
 			assert(
-				model:GetAttribute("WattzPlan") == (initialPlan or 0)
-					and model:GetAttribute("WattzOrders") == expectedOrders,
-				"initial Wattz state"
+				model:GetAttribute(planKey) == (initialPlan or 0) and model:GetAttribute(countKey) == expectedCount,
+				"initial district state"
 			)
 			local total = reward
-			for _, state in { { 2, 3 }, { 2, 2 }, { 2, 1 }, { 2, 0 }, { 1, 0 }, { 0, 0 }, { 2, 2 }, { 0, 0 } } do
+			local states = if i == 3
+				then { { 2, 3 }, { 2, 2 }, { 2, 1 }, { 2, 0 }, { 1, 0 }, { 0, 0 }, { 2, 2 }, { 0, 0 } }
+				else { { 1, 2 }, { 1, 1 }, { 1, 0 }, { 2, 0 }, { 0, 0 }, { 1, 2 }, { 0, 0 } }
+			for _, state in states do
 				local plan, left = table.unpack(state)
-				wattz(plan, left)
+				choose(plan, left)
 				local before = changes
-				wattz(plan, left)
+				choose(plan, left)
 				assert(
-					changes == before
-						and model:GetAttribute("WattzPlan") == plan
-						and model:GetAttribute("WattzOrders") == left,
-					"Wattz state replayed or lost"
+					changes == before and model:GetAttribute(planKey) == plan and model:GetAttribute(countKey) == left,
+					"district state replayed or lost"
 				)
-				assert(not keys[2].Enabled and billboards[2].Enabled == (plan == 0), "wrong Wattz cue")
+				assert(not keys[2].Enabled and billboards[2].Enabled == (plan == 0), "wrong district cue")
 				if plan == 0 then
 					assert(
 						billboards[2].Adornee == keys[2].Parent
 							and billboards[2].MaxDistance == 48
 							and captions[2].Text:find("Strawn ledger / Allies", 1, true),
-						"missing crate directions"
+						"missing decision directions"
 					)
 				end
 				actions[2](guest)
 				assert(reward == total and model:GetAttribute("FieldStep") == 3, "order replayed payout")
 			end
 		else
-			assert(not billboards[2].Enabled and not model:GetAttribute("WattzPlan"), "unavailable Wattz decision")
+			assert(not billboards[2].Enabled and not model:GetAttribute(planKey), "unavailable district decision")
 		end
 	end
 	if site.key == "sinkhole" then
@@ -403,8 +411,8 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		run(i, name, stage)
 	end
 	run(i, name, 3, true)
-	if i == 2 or i == 3 then
-		run(i, name, 3, false, 2)
+	if i == 2 or i == 3 or i == 4 then
+		run(i, name, 3, false, if i == 4 then 1 else 2)
 	end
 	print("PASS", name, "disconnect, handoff, reload and single payout")
 end
