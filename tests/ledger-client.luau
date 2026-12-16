@@ -148,6 +148,7 @@ local pacts = require("../fresh/Pacts")
 local function preview(order)
 	local data = { allies = order, day = 4, xp = 7, cleared = 127 }
 	for i in pacts.list do
+		attrs["crewName" .. i] = pacts.list[i].stat .. "   " .. pacts.list[i].name
 		local reason, note = pacts.preview(order, i)
 		attrs["pactBlock" .. i] = reason
 		attrs["pactNote" .. i] = note
@@ -155,12 +156,13 @@ local function preview(order)
 	update(data)
 end
 preview(0)
+find("S   Apron Hands Local 9 / 312th Hellfighters")
 find(
-	"Wattz · +1 robot, +10% sales, +10% defense\nLocks out 312th Hellfighters · Sign Sinkhole later for +50% water sales"
+	"Wattz · +1 robot, +10% sales, +10% defense\nLocks out Apron Hands Local 9 · Sign Sinkhole later for +50% water sales"
 )
-find("Sinkhole · +2 arrivals, +25% sales, +8% defense\nLocks out Wattz Region 6")
+find("Sinkhole · +2 arrivals, +25% sales, +8% defense\nLocks out Wattz Winders")
 preview(7)
-find("Locked by Devil's Sinkhole Syndicate").Activated.fire()
+find("Locked by Wet Line").Activated.fire()
 assert(#actions == 2, "locked pact sent")
 preview(425)
 find("Sinkhole · +2 arrivals, +25% sales, +8% defense\nLast ally slot · Water buyout · +50% water sales")
@@ -294,6 +296,16 @@ find("Release · −2 goods, −1 ammo")
 update({ releaseYield = 3 })
 find("Release · Same batch").Activated.fire()
 assert(#actions == 12 and actions[12][1] == "workers" and actions[12][2] == -1, "release preview changed request")
+update({ shift = 0, shiftCost = 4 })
+find("3 batches · ≤12 scrap").Activated.fire()
+assert(actions[13][1] == "queue3" and actions[13][2] == 2, "wrong order ceiling")
+update({ shift = 5, shiftCost = 0, shiftQueued = 2, shiftLimit = 4 })
+find("2 queued · up to 4 scrap each on start")
+find("Cancel repeats").Activated.fire()
+assert(actions[14][1] == "stopQueue" and actions[14][2] == nil, "missing cancel")
+update({ shiftQueued = 0 })
+find("Batch paid").Activated.fire()
+assert(#actions == 14, "already canceled")
 find("Allies").Activated.fire()
 playerGui.Checkpoints = {
 	Enabled = true,

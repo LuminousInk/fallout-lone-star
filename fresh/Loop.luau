@@ -23,6 +23,7 @@ return function(root, g, slots, installCommerce, roads)
 		end
 		return math.ceil((25 - state.hull) / 4)
 	end
+	local surveyed
 	local function update()
 		if commerce then
 			commerce.sync()
@@ -32,6 +33,13 @@ return function(root, g, slots, installCommerce, roads)
 			-- remains the only way to repair the camp above a quarter hull.
 			local patch = patchCost()
 			local gate = gates[state.barricades + 1]
+			-- Publish only the next terrain sample. Preview never reserves a site
+			-- or moves the actual build away from these gate coordinates.
+			if surveyed ~= gate then
+				local point = if gate then g.required(gate[1], gate[2]) else nil
+				workshop:SetAttribute("FenceSite", point)
+				surveyed = gate
+			end
 			workshop.Enabled = gate ~= nil
 			workshop.ObjectText = string.format("Workshop %d/%d", state.barricades, #gates)
 			if gate then
@@ -171,6 +179,7 @@ return function(root, g, slots, installCommerce, roads)
 			update()
 		end
 	end, 6)
+	workshop.Name = "WorkshopFence"
 	-- Separate buttons prevent two simultaneous repairs from buying a fence.
 	emergency = prompt(station, "Emergency repair", "Patch hull", function()
 		local cost = patchCost()

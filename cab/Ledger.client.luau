@@ -435,9 +435,44 @@ end, {
 	},
 })
 
+local function orderButton(count)
+	local function order()
+		if get("shift") > 0 then
+			if count == 2 and get("shiftQueued") > 0 then
+				return "stopQueue", "Cancel repeats"
+			end
+			return nil, if count == 2 then "No repeats" else "Batch paid"
+		end
+		local cost = get("shiftCost")
+		if cost <= 0 then
+			return nil, "Unavailable"
+		end
+		return "queue" .. count, string.format("%d batches · ≤%d scrap", count, cost * count)
+	end
+	return {
+		function()
+			return (order())
+		end,
+		function()
+			return if get("shift") == 0 then get("shiftCost") / 2 else nil
+		end,
+		function()
+			local _, caption = order()
+			return caption
+		end,
+	}
+end
+row(1, function()
+	local queued = get("shiftQueued")
+	if queued > 0 then
+		return string.format("%d queued · up to %d scrap each on start", queued, get("shiftLimit"))
+	end
+	return if get("shift") > 0 then "Final batch · No more charges" else "Repeat orders · Pay as each batch starts"
+end, nil, { orderButton(2), orderButton(3) })
+
 local function overdrive()
 	if get("overdrive") ~= true then
-		return nil, "Gate overdrive · Hellfighters + Ordo"
+		return nil, "Gate overdrive · Apron Hands + Tarcoat"
 	elseif get("active") == 0 then
 		return nil, "Gate overdrive · available during siege"
 	elseif get("fueled") == true then
@@ -647,13 +682,17 @@ for i, faction in factions do
 		end
 		return "propose", if i == 7 and allied(4) then "Propose · Water buyout" else "Propose pact"
 	end
-	row(3, faction[1], function()
+	row(3, function()
+		local crew = event:GetAttribute("crewName" .. i)
+		-- Keep the charter searchable when the local crew uses a different name.
+		return if crew then crew .. " / " .. faction[1]:sub(5) else faction[1]
+	end, function()
 		if i == 2 and allied(2) and allied(7) then
-			return "Rangers + Sinkhole · daily jackpot at safety 3/4 or higher"
+			return "Wire Law + Wet Line · daily jackpot at safety 3/4 or higher"
 		elseif i == 7 and allied(4) and allied(7) then
 			return "Wattz buyout · +50% on all water exports"
 		elseif i == 1 and allied(1) and allied(5) then
-			return "Hellfighters + Ordo · fuel the watch once per siege"
+			return "Apron Hands + Tarcoat · fuel the watch once per siege"
 		end
 		local note = event:GetAttribute("pactNote" .. i)
 		return if note and note ~= "" then faction[2] .. "\n" .. note else faction[2]

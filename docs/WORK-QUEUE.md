@@ -41,8 +41,11 @@ These are ownership assignments. During an active run, split independent files a
   - [ ] Inspect dust at the buyer in Studio. Extend the event to a physical detour with a repair opportunity and a visible return to normal traffic.
 - [x] 15 Workforce · Expose beds, water and injured workers together. Move a settler between watch, workshop and caravan and show the lost output before confirmation.
 - [ ] 16 Actors · Walk named workers to real posts. Use carrying, tool, lookout and rest motions. Stop activity on injury and clean up when a district unloads.
+  - [x] Animate the upper body at watch, workshop and driver posts. Test shift transitions, camera distance and cleanup with [workforce](../tests/workforce.luau). Walking and whole-body activity remain open.
 - [ ] 17 Exploration · Choose a build site for housing, water or salvage storage. Preview grounded footprint, cost and access. Reject overlaps, restore supported pieces and allow recovery from a poor choice.
+  - [x] Preview the next fence at its sampled site while the workshop prompt is visible. Check keyboard, touch, controller and restore in [opening-controls](../tests/opening-controls.luau). Free placement remains open.
 - [ ] 18 Workforce · Connect sorting, processing and packing with a small batch queue. Show stock, blocked output and labor demand. Pause safely when a worker leaves. Restore without replaying output.
+  - [x] Queue up to three production batches. Charge at start, allow cancellation of unpaid repeats and clear unpaid orders on restore. Check the [server ledger](../tests/commerce-host.luau). Separate processing stations remain open.
 - [ ] 19 Exploration · At the garage choose hauling capacity, suspension or speed. Show handling and load differences on the same route, persist the installed kit and inspect its visible fittings.
 - [ ] 20 Workforce · Give shops local stock, restock conditions and posted buy prices. Test buying supplies before a siege versus saving for vehicle or reactor upgrades.
 - [ ] 21 Integration · Compare three solo starts with different job orders. Tune first income, travel gaps, loss recovery and the second night's pressure from those runs.
@@ -50,6 +53,7 @@ These are ownership assignments. During an active run, split independent files a
 ### 3 · Factions remember
 
 - [ ] 22 Writing · Reconcile [name candidates](NAMES.md) with map scale, signs and spoken directions. Migrate display text across map, prompts, ledger, subtitles and signs together. Keep old aliases searchable.
+  - [x] Use the seven local crew names in the ledger, ballots and opposition messages. Keep charter names alongside them. Use district names on GPS and preserve short map labels.
 - [ ] 23 Integration · Persist reputation independently of alliance status. Explain each change, preview thresholds and provide recovery through work. Round-trip old saves before introducing new fields.
 - [ ] 24 Workforce · Tie standing to contracts, visitors and prices. Preserve exclusions, SPECIAL ordering, four-ally limit and Wattz-first water buyout. Verify reversed order too.
 - [ ] 25 Actors + Writing · Give each allied crew a recognizable camp station, short ambient exchange and a reaction to a failed defense.

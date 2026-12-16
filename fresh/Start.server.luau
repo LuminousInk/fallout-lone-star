@@ -326,6 +326,10 @@ streets.register(stops, root, ground)
 local dispatchers = require(script.Parent.DistrictTalk)
 local pacts = require(script.Parent.Pacts)
 local replicated = game:GetService("ReplicatedStorage")
+local districtNames = {}
+for _, faction in pacts.list do
+	districtNames[faction.key] = faction.district
+end
 local function standing(key)
 	local ledger = replicated:FindFirstChild("CampLedger")
 	return pacts.standing(ledger and ledger:GetAttribute("allies") or 0, key)
@@ -442,6 +446,7 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	pullouts = roadsidePins,
 	wilderness = fieldPins,
 	districts = slots,
+	districtNames = districtNames,
 	roads = highways,
 	rails = rails,
 	spurs = spurs,

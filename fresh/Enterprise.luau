@@ -402,6 +402,10 @@ return function(pacts)
 			if blocker then
 				return false, blocker
 			end
+			-- Repeat orders carry a ceiling in hands, never a client price.
+			if index ~= nil and cost > 2 * index then
+				return false, "Workshop cost rose above the order limit"
+			end
 			state.scrap -= cost
 			t.batch = batch
 			t.shift = math.ceil(12 / bonus.production)

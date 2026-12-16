@@ -1,13 +1,31 @@
 -- Decimal digits record signing order in SPECIAL order, independent of Slots.
 local Pacts = {}
 Pacts.list = {
-	{ key = "webb", name = "312th Hellfighters", stat = "S" },
-	{ key = "phantom", name = "Texas Republic Rangers", stat = "P" },
-	{ key = "mission", name = "Order of the Lead Rosary", stat = "E" },
-	{ key = "wattz", name = "Wattz Region 6", stat = "C" },
-	{ key = "perdido", name = "Ordo Machina", stat = "I" },
-	{ key = "loop", name = "Asphalt Comanches", stat = "A" },
-	{ key = "sinkhole", name = "Devil's Sinkhole Syndicate", stat = "L" },
+	{ key = "webb", name = "Apron Hands Local 9", charter = "312th Hellfighters", district = "Webb Field", stat = "S" },
+	{
+		key = "phantom",
+		name = "Wire Law",
+		charter = "Texas Republic Rangers",
+		district = "Phantom Crossing",
+		stat = "P",
+	},
+	{
+		key = "mission",
+		name = "Gauze Sisters",
+		charter = "Order of the Lead Rosary",
+		district = "San Saba Flats",
+		stat = "E",
+	},
+	{ key = "wattz", name = "Wattz Winders", charter = "Wattz Region 6", district = "Wattz Quarter", stat = "C" },
+	{ key = "perdido", name = "Tarcoat Guild", charter = "Ordo Machina", district = "Perdido Burn Row", stat = "I" },
+	{ key = "loop", name = "Shoulder Runners", charter = "Asphalt Comanches", district = "Last Exit", stat = "A" },
+	{
+		key = "sinkhole",
+		name = "Wet Line",
+		charter = "Devil's Sinkhole Syndicate",
+		district = "Sinkhole Ward",
+		stat = "L",
+	},
 }
 
 local rival = { 4, 6, 5, 1, 3, 2 }

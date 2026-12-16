@@ -59,6 +59,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local jobIds = { exchange = 8 }
 	for i, faction in Pacts.list do
 		jobIds[faction.key] = i
+		set("crewName" .. i, faction.stat .. "   " .. faction.name)
 	end
 	local function clearBallot()
 		proposer = nil
@@ -128,6 +129,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		stops, savedHull, repaired, arrivals = 0, 0, 0, 0
 	end
 	set("ammoPerGood", E.ammoPerGood)
+	-- Pending repeats are session-only. Only the paid shift belongs in a save.
+	local pending, handLimit = 0, 0
 	local fleet = -1
 	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies
 	function api.sync()
@@ -161,6 +164,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
 		set("shiftTime", math.ceil(12 / bonus.production))
 		local cost, batch, blocker = E.previewShift(town, state, bonus)
+		set("shiftQueued", pending)
+		set("shiftLimit", if pending > 0 then 2 * handLimit else 0)
 		set("shiftCost", cost)
 		set("shiftYield", batch)
 		set("shiftBlock", blocker)
@@ -261,6 +266,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.restored()
+		pending, handLimit = 0, 0
 		resetReport()
 		clearBallot()
 		tally()
@@ -412,7 +418,25 @@ return function(root, g, slots, state, prompt, update, roads)
 			tell("Visit the desk at Strawn  /  E -41  N -74")
 			return
 		end
-		if action == "propose" or action == "vote" then
+		if action == "queue2" or action == "queue3" then
+			if not index or index < 1 then
+				return
+			end
+			local balance = state.scrap
+			local ok, reason = E.work(town, state, "refine", index)
+			if not ok then
+				tell(reason)
+				return
+			end
+			pending = if action == "queue2" then 1 else 2
+			handLimit = (balance - state.scrap) / 2
+		elseif action == "stopQueue" then
+			if pending == 0 then
+				return
+			end
+			pending, handLimit = 0, 0
+			tell("Queue canceled · paid batch continues")
+		elseif action == "propose" or action == "vote" then
 			if not Pacts.list[index] then
 				return
 			end
@@ -501,14 +525,28 @@ return function(root, g, slots, state, prompt, update, roads)
 			if town.eta > 0 or town.shift > 0 or town.recovery > 0 or town.allies ~= before then
 				local returning = town.recovery == 1
 				local goods, ammo = town.goods, town.ammo
+				local finished = town.shift == 1
 				local paid = E.step(town)
-				api.sync()
+				local stopped
+				if finished and pending > 0 then
+					local ok, reason = E.work(town, state, "refine", handLimit)
+					pending = if ok then pending - 1 else 0
+					if not ok then
+						stopped = reason
+					end
+					update()
+				else
+					api.sync()
+				end
 				if returning then
 					event:FireAllClients("Residents recovered  /  Assign at desk")
 				elseif town.goods > goods then
 					event:FireAllClients(
 						string.format("Workshop  /  +%d goods  /  +%d ammo", town.goods - goods, town.ammo - ammo)
 					)
+				end
+				if stopped then
+					event:FireAllClients("Queue stopped · " .. stopped)
 				end
 				if paid then
 					event:FireAllClients("Caravan home  /  +" .. paid .. " caps")

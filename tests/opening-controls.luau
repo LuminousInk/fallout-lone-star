@@ -35,6 +35,28 @@ local function create(kind)
 		Destroying = signal(),
 	}
 	if kind == "ProximityPrompt" then
+		local changed = {}
+		function obj:SetAttribute(k, v)
+			self[k] = v
+			if changed[k] then
+				changed[k]()
+			end
+		end
+		function obj:GetAttribute(k)
+			return self[k]
+		end
+		function obj:GetAttributeChangedSignal(k)
+			return {
+				Connect = function(_, fn)
+					changed[k] = fn
+					return {
+						Disconnect = function()
+							changed[k] = nil
+						end,
+					}
+				end,
+			}
+		end
 		function obj:IsDescendantOf(model)
 			return self.Parent.Parent == model
 		end
@@ -257,6 +279,7 @@ assert(host.Character.Position == spawn, "spawn")
 reach(spawn, nil)
 local save, restore, ride, wave = key("Save camp"), key("Restore camp"), key("Rail dispatch"), key("Start wave")
 local fence = key("Workshop 0/4")
+assert(fence.FenceSite == ground(-15, 120), "first surveyed site")
 assert(fence.ActionText == "SW fence / 3 scrap short", "missing initial building requirements")
 for _, p in { save, restore, ride, wave, fence } do
 	local point = p.Parent.Position
@@ -301,6 +324,7 @@ local function campaign()
 	use(partner, boxes[2])
 	assert(fence.ActionText == "SW fence / 3 scrap", "incorrect ready price")
 	use(partner, fence)
+	assert(fence.FenceSite == ground(122, -15), "stale survey after build")
 	assert(fence.ObjectText == "Workshop 1/4" and fence.ActionText == "East fence / 2 scrap short", "stale gate")
 	assert(root.scrap == 1 and root.barricades == 1, "shared workshop")
 	paused = true
@@ -443,11 +467,60 @@ local function loadCamp(code)
 	remote.OnServerEvent.fire(host, code)
 	assert(host.message == "Camp restored" and root.WaveDamage == 0 and root.Horn == "", "stale wave after restore")
 end
+-- Drive actual input hooks with the same prompt the server updates.
+local shown, hidden, marker = signal(), signal(), nil
+local services = {
+	RunService = { Heartbeat = signal() },
+	UserInputService = {},
+	Players = { LocalPlayer = host },
+	ReplicatedStorage = { WaitForChild = noop },
+	ProximityPromptService = { PromptShown = shown, PromptHidden = hidden },
+}
+local ui = table.clone(rb)
+ui.game = {
+	GetService = function(_, name)
+		return services[name]
+	end,
+}
+ui.Instance = {
+	new = function(kind)
+		local obj = {
+			Destroy = function(self)
+				self.destroyed = true
+			end,
+		}
+		if kind == "BillboardGui" then
+			marker = obj
+		end
+		return obj
+	end,
+}
+luau.load(fs.readFile("cab/Input.client.luau"), { environment = ui })()
+shown.fire(shop)
+assert(not marker, "unrelated prompt showed fence")
+for _, input in { "Touch", "Gamepad", "Keyboard" } do
+	shown.fire(fence, input)
+	assert(marker.Enabled and not marker.destroyed, "missing " .. input .. " preview")
+	hidden.fire(fence)
+	assert(marker.destroyed, "out of range preview")
+end
+shown.fire(fence)
+local function previewAt(x, z)
+	assert(
+		marker.Enabled
+			and not marker.destroyed
+			and (marker.StudsOffsetWorldSpace + fence.Parent.Position - V(x, 4, z)).Magnitude < 0.001,
+		"preview mismatch"
+	)
+end
 loadCamp("STR1-6-49-2-90")
+previewAt(-122, 15)
 assert(fence.ActionText == "West fence / 3 scrap" and fence.ObjectText == "Workshop 2/4", "restore gate")
 use(host, fence)
+previewAt(15, 120)
 assert(fence.ActionText == "SE fence / 3 scrap" and root.scrap == 3, "last gate")
 use(guest, fence)
+assert(marker.destroyed and not fence.FenceSite, "completed preview persisted")
 assert(not fence.Enabled and fence.ObjectText == "Workshop 4/4" and root.scrap == 0, "completed fence")
 loadCamp("STR1-0-49-4-24")
 assert(shop.Enabled and shop.ActionText:find("1 scrap"), "overpriced patch")

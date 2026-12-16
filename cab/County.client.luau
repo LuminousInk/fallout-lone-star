@@ -118,7 +118,9 @@ local function refreshCaravan()
 	local hub = ledger and ledger:GetAttribute("dustHub")
 	if not wild and buyers[hub] then
 		local delay = ledger:GetAttribute("delay" .. hub) or 0
-		legend.Text = "DUST / " .. buyers[hub] .. (if delay > 0 then " / New caravan +" .. delay .. "s" else " / Escorted")
+		legend.Text = "DUST / "
+			.. buyers[hub]
+			.. (if delay > 0 then " / New caravan +" .. delay .. "s" else " / Escorted")
 	else
 		legend.Text = if wild then "GOLD  Select    Final leg off road" else "GOLD  Select stop    CYAN  Your route"
 	end
@@ -271,7 +273,8 @@ local function pin(site, i, live, fieldPin)
 		label(panel, pos.X + offset[1], pos.Y + offset[2], if fieldPin or i == 10 then 210 else 94, 30, title, c, live)
 	local group = if fieldPin then groups.wilderness else groups.county
 	if fixed then
-		local edge = Vector2.new(math.clamp(pos.X, fixed[1], fixed[1] + 210), math.clamp(pos.Y, fixed[2], fixed[2] + 30))
+		local edge =
+			Vector2.new(math.clamp(pos.X, fixed[1], fixed[1] + 210), math.clamp(pos.Y, fixed[2], fixed[2] + 30))
 		local lead = line(pos, edge, 1, c, 4)
 		lead.Visible = false
 		table.insert(group, lead)
@@ -511,6 +514,11 @@ while gui.Parent do
 				elseif target == delivery then "Freight · " .. delivery.name
 				elseif trackingJob then survey:GetAttribute("InProgress_" .. target.key) or "Field job"
 				elseif target.key == "roundhouse" then "Boneyard"
+				elseif
+					target.key
+					and data.districtNames
+					and data.districtNames[target.key]
+				then data.districtNames[target.key]
 				elseif target.key == "perdido" then "Perdido"
 				elseif target.key == "loop" then "I-20 Market"
 				elseif target.key == "rustmaw" then "Rust-Maw gate"

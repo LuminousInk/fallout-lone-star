@@ -103,7 +103,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 			)
 		end
 	end
-	return model, nil, size
+	return model, rb.CFrame.identity, size
 end
 local update = install(root, { put = put })
 local town =
@@ -122,6 +122,70 @@ local function caption(slot)
 end
 update(town)
 local press, worker = camp.Press, camp.Workshop
+local added, removed, updateFrame = {}, {}, nil
+function added:Connect(fn)
+	self.fire = fn
+end
+removed.Connect = added.Connect
+local actors = { worker.Scrapper, camp.Militia.Scrapper, camp.Driver.Scrapper }
+for _, actor in actors do
+	assert(actor:HasTag("CampCrew") and not actor:HasTag("FieldRunner"), "mixed animation ownership")
+	local n = 0
+	for _, joint in actor:GetDescendants() do
+		if joint:IsA("Motor6D") then
+			n += 1
+			local a, b = joint.Part0.CFrame * joint.C0, joint.Part1.CFrame * joint.C1
+			assert(a.Position:FuzzyEq(b.Position, 0.001) and not joint.Part1.Anchored, "arm detached")
+		end
+	end
+	assert(n == 7 and actor.UpperTorso.Anchored and actor.LeftFoot.Anchored and actor.RightFoot.Anchored, "crew rig")
+end
+local services = {
+	CollectionService = {
+		GetInstanceAddedSignal = function()
+			return added
+		end,
+		GetInstanceRemovedSignal = function()
+			return removed
+		end,
+		GetTagged = function(_, tag)
+			assert(tag == "CampCrew")
+			return actors
+		end,
+	},
+	RunService = {
+		PreSimulation = {
+			Connect = function(_, fn)
+				assert(not updateFrame, "multiple frame callbacks")
+				updateFrame = fn
+				return {
+					Disconnect = function()
+						updateFrame = nil
+					end,
+				}
+			end,
+		},
+	},
+}
+env.game = {
+	GetService = function(_, key)
+		return services[key]
+	end,
+}
+env.workspace = { CurrentCamera = { CFrame = rb.CFrame.identity } }
+load(fs.readFile("cab/CampMotion.client.luau"), { environment = env })()
+local function frame()
+	for _ = 1, 60 do
+		updateFrame(1 / 60)
+	end
+	return worker.Scrapper.LeftUpperArm.LeftUpperArmPost.Transform.UpVector.Z
+end
+assert(frame() < -0.3, "worker did not raise hands")
+local look = actors[2].Head.HeadPost.Transform
+env.workspace.CurrentCamera.CFrame = rb.CFrame.new(400, 0, 0)
+frame()
+assert(look == actors[2].Head.HeadPost.Transform, "animated distant crew")
+env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
 assert(caption(press) == "Batch 5  /  3s" and not camp:FindFirstChild("Warehouse"), "premature output")
 local loaded = changes
 enterprise.step(town)
@@ -130,6 +194,11 @@ assert(changes == loaded and camp.Press == press and caption(press) == "Batch 5 
 enterprise.step(town)
 enterprise.step(town)
 update(town)
+assert(math.abs(frame()) < 0.12, "hands did not return to rest")
+for _, actor in actors do
+	removed.fire(actor)
+end
+assert(not updateFrame, "animation callback leak")
 assert(not camp:FindFirstChild("Press") and camp.Workshop == worker, "shift failed to stop")
 assert(caption(camp.Warehouse) == "5 goods" and town.ammo == 15, "incorrect output")
 local warehouse = camp.Warehouse

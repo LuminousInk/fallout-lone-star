@@ -72,6 +72,31 @@ local function tag(model, text, height)
 	return label
 end
 
+-- Only the seven moving links are unanchored. The chest, pelvis and both
+-- feet keep their sampled transforms. The runner animator never owns this tag.
+local function rig(model, basis, role, seed)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local function attach(parent, child, fraction)
+		local a, b = model[parent], model[child]
+		local pivot = basis.Rotation + b.CFrame.Position + basis.UpVector * b.Size.Y * fraction
+		local motor = Instance.new("Motor6D")
+		motor.Name = child .. "Post"
+		motor.Part0, motor.Part1 = a, b
+		motor.C0, motor.C1 = a.CFrame:ToObjectSpace(pivot), b.CFrame:ToObjectSpace(pivot)
+		motor.Parent = b
+		b.Anchored = false
+	end
+	attach("UpperTorso", "Head", -0.39)
+	for _, side in { "Left", "Right" } do
+		attach("UpperTorso", side .. "UpperArm", 0.39)
+		attach(side .. "UpperArm", side .. "LowerArm", 0.41)
+		attach(side .. "LowerArm", side .. "Hand", 0.36)
+	end
+	model:SetAttribute("PostRole", role)
+	model:SetAttribute("PostSeed", seed)
+	model:AddTag("CampCrew")
+end
+
 return function(root, g)
 	local camp = Instance.new("Folder")
 	camp.Name = "Workforce"
@@ -96,8 +121,9 @@ return function(root, g)
 		end
 		local slot = Instance.new("Folder")
 		slot.Name = name
-		local model, _, size = g.put(slot, key, post[1], post[2], post[3], scale, mode)
+		local model, basis, size = g.put(slot, key, post[1], post[2], post[3], scale, mode)
 		if color then
+			rig(model, basis, name, post[1] * 0.57 + post[2] * 0.31)
 			for _, limb in { "UpperTorso", "LeftUpperArm", "RightUpperArm" } do
 				model[limb].Color = color
 			end
@@ -110,6 +136,7 @@ return function(root, g)
 	end
 
 	return function(town, relief)
+		local seconds = town.shift or 0
 		local available = math.max(0, town.population - town.injured)
 		for _, role in roles do
 			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
@@ -119,11 +146,17 @@ return function(root, g)
 			end
 			for i, post in role.posts do
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
+				if role.field == "workers" and active[post] then
+					local worker = active[post].Scrapper
+					if worker:GetAttribute("Working") ~= (seconds > 0) then
+						worker:SetAttribute("Working", seconds > 0)
+					end
+				end
 			end
 		end
 		-- The ledger calls us on each paid shift tick, including checkpoint restore.
 		-- These are display props, never new salvage or a second source of stock.
-		local seconds, goods = town.shift or 0, town.goods or 0
+		local goods = town.goods or 0
 		local batch = town.batch or 0
 		set(
 			production,
