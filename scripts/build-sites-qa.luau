@@ -39,6 +39,9 @@ mailbox.OnClientEvent:Connect(function(message, code, editable, _, cloud)
 	else
 		channel:FireServer("error", message)
 	end
+	-- Simulate dismissing the checkpoint after reading its contents.
+	-- County suppresses world input for as long as this window is open.
+	gui.Enabled = false
 end)
 local ledger = game.ReplicatedStorage:WaitForChild("CampLedger")
 ledger.OnClientEvent:Connect(function(message)
@@ -47,6 +50,45 @@ ledger.OnClientEvent:Connect(function(message)
 	end
 end)
 channel.OnClientEvent:Connect(function(name, action, index)
+	if name == "survey" or name == "cycle" or name == "build" then
+		local fence = camp:FindFirstChild("WorkshopFence", true)
+		local limit = os.clock() + 6
+		repeat
+			task.wait()
+			if not fence then fence = camp:FindFirstChild("WorkshopFence", true) end
+			if not fence then continue end
+			local camera, point = workspace.CurrentCamera, fence.Parent.Position
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = CFrame.lookAt(point + Vector3.new(0, 5, 8), point)
+			camera.Focus = CFrame.new(point)
+			local marker = fence.Parent:FindFirstChild("Next barricade")
+			if not marker or not marker.Enabled or not visible[fence] then continue end
+			if name == "survey" then
+				local at = marker.StudsOffsetWorldSpace + fence.Parent.Position - Vector3.new(0, 4, 0)
+				if (at - action).Magnitude < 0.1 and marker.TextLabel.Text:find(index, 1, true) then
+					channel:FireServer("survey")
+					return
+				end
+				continue
+			end
+			local target = fence
+			if name == "cycle" then
+				for _, key in fence.Parent:GetChildren() do
+					if key:IsA("ProximityPrompt") and key.ObjectText == "Fence site" then target = key end
+				end
+				if target == fence or not visible[target] or target.GamepadKeyCode ~= Enum.KeyCode.ButtonR1 then continue end
+			end
+			local fired = false
+			local link = target.Triggered:Connect(function() fired = true end)
+			target:InputHoldBegin()
+			repeat task.wait() until fired or os.clock() >= limit
+			target:InputHoldEnd()
+			link:Disconnect()
+			if fired then channel:FireServer(name) return end
+		until os.clock() >= limit
+		channel:FireServer("error", player.Name .. " failed " .. name .. " / " .. tostring(fence and fence.ActionText))
+		return
+	end
 	if name == "request" then
 		ledger:FireServer(action, index)
 		return
@@ -103,7 +145,16 @@ channel.OnClientEvent:Connect(function(name, action, index)
 			end
 		end
 	until os.clock() > limit
-	channel:FireServer("error", "No usable prompt for " .. name)
+	local nearby = { "enabled=" .. tostring(prompts.Enabled), "focus=" .. tostring(game:GetService("UserInputService"):GetFocusedTextBox()), "scrap=" .. tostring(camp:GetAttribute("scrap")) }
+	for _, k in camp:GetDescendants() do
+		if k:IsA("ProximityPrompt") and k.ActionText == name then
+			table.insert(nearby, "target=" .. tostring(k.Parent.Position) .. "/" .. tostring(k.Enabled))
+		end
+	end
+	for key in visible do
+		table.insert(nearby, key.ActionText)
+	end
+	channel:FireServer("error", "No usable prompt for " .. name .. " at " .. tostring(player.Character:GetPivot().Position) .. " visible " .. table.concat(nearby, ", "))
 end)
 repeat task.wait(0.2) until camp:GetAttribute("Ready") and player.Character and player.Character.PrimaryPart
 channel:FireServer("ready")
@@ -204,6 +255,52 @@ local ok, result = pcall(function()
 	local ledger = game.ReplicatedStorage.CampLedger
 	local sites = require(game.ServerScriptService.Strawn.BuildSites)
 	local ground = require(game.ServerScriptService.Strawn.Ground)
+	local fence = assert(camp:FindFirstChild("WorkshopFence", true), "Missing fence prompt")
+	local point = fence.Parent.Position
+	for i, p in crew do
+		p.Character.PrimaryPart.Anchored = true
+		p.Character:PivotTo(CFrame.new(point + Vector3.new(i * 4 - 6, 1, -2)))
+	end
+	local function survey(x, z, bonus)
+		local position = ground.required(x, z)
+		for _, p in crew do
+			replies[p] = nil
+			channel:FireClient(p, "survey", position, bonus)
+		end
+		waitFor(9, function()
+			return replies[host] and replies[host].kind == "survey" and replies[guest] and replies[guest].kind == "survey"
+		end, "Both survey markers")
+	end
+	local function act(p, verb)
+		replies[p] = nil
+		channel:FireClient(p, verb)
+	end
+	survey(-15, 120, "South -1")
+	local began, moved = false, false
+	local started = fence.PromptButtonHoldBegan:Connect(function(p)
+		if p == host then began = true end
+	end)
+	local changed = fence:GetAttributeChangedSignal("FenceSite"):Connect(function() moved = began end)
+	act(guest, "cycle")
+	task.wait(0.14)
+	act(host, "build")
+	waitFor(9, function()
+		return replies[host] and replies[host].kind == "build" and replies[guest] and replies[guest].kind == "cycle"
+	end, "Concurrent holds")
+	started:Disconnect()
+	changed:Disconnect()
+	assert(moved and scrap() == 15, "Survey move did not interrupt purchase")
+	for _, gate in {{122, -15, "East -2"}, {-122, 15, "West -2"}, {15, 120, "South -1"}, {-15, 120, "South -1"}} do
+		survey(table.unpack(gate))
+		act(guest, "cycle")
+		waitFor(9, function() return replies[guest] and replies[guest].kind == "cycle" end, "Cycle")
+	end
+	survey(122, -15, "East -2")
+	act(host, "build")
+	waitFor(9, function() return scrap() == 12 and camp:GetAttribute("fenceMask") == 2 end, "One east fence")
+	survey(-15, 120, "South -1")
+	restore(nil)
+	assert(scrap() == 15 and camp:GetAttribute("fenceMask") == nil and camp:GetAttribute("barricades") == 0, "Restore retained custom fence")
 	local desk
 	for _, p in camp:GetDescendants() do
 		if p:IsA("ProximityPrompt") and p.ObjectText == "Camp ledger" then desk = p.Parent.Position end
@@ -299,7 +396,7 @@ local ok, result = pcall(function()
 	inspect(moved, "moved")
 	restore(snapshot)
 	inspect(original, "reloaded")
-	return "Two clients, cabin/cistern/locker " .. table.concat(original, ",") .. " moved to " ..
+	return "Two clients, four fence previews, cancelled hold, east build, reset, cabin/cistern/locker " .. table.concat(original, ",") .. " moved to " ..
 		table.concat(moved, ",") .. ", restored with five reserve scrap"
 end)
 studio:EndTest(game:GetService("HttpService"):JSONEncode({ ok = ok, result = tostring(result) }))
