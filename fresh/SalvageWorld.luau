@@ -1,7 +1,7 @@
 -- One authored survey per server. Only visit a cell after its smooth terrain exists.
 local routes = require(script.Parent.SalvageRoutes)
 local districts = require(script.Parent.SalvageDistricts)
-local V, F = Vector3.new, CFrame.new
+local V, F = Vector3.new, CFrame
 local rgb = Color3.fromRGB
 
 local scale = {
@@ -102,7 +102,7 @@ local function fit(ground, entry)
 	if upright and high - low > 3 then
 		return nil
 	end
-	local up = if upright then V.yAxis else (axis * V(-dx / (1.56 * s.X), 1, -dz / (1.6 * s.Z))).Unit
+	local up = if upright then Vector3.yAxis else (axis * V(-dx / (1.56 * s.X), 1, -dz / (1.6 * s.Z))).Unit
 	if up.Y < 0.85 then
 		return nil
 	end
@@ -134,20 +134,39 @@ return function(root, ground, slots, cfg, rail, blocked)
 	local storage = game:GetService("ServerStorage")
 	local bank = storage:FindFirstChild("RoadStock")
 	if not bank then
-		return function() end
+		return function() end, function(_, _, prior)
+			return prior
+		end
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "County salvage"
 	folder.Parent = root
-	local cells = {}
+	local cells, footprints, roadside = {}, {}, {}
 	local accepted = 0
-	local function add(name, x, z, yaw)
+	-- Reserve just the oriented footprint. Neighbouring cells can place scrub
+	-- over a cell boundary, so register every candidate in the adjacent cells.
+	local function occupied(x, z, r)
+		local near = footprints[math.floor(x / 128) * 128 + math.floor(z / 128)]
+		if near then
+			for _, b in near do
+				local u, v = x - b.x, z - b.z
+				if math.abs(u * b.c - v * b.s) < b.w + r and math.abs(u * b.s + v * b.c) < b.d + r then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	local function add(name, x, z, yaw, extra)
 		local source = if legacy[name] then storage.Salvage:FindFirstChild(legacy[name]) else bank:FindFirstChild(name)
 		if not source then
 			return false
 		end
 		local size = source:GetAttribute("Span") * (scale[name] or 1)
 		local radius = 0.5 * math.sqrt(size.X ^ 2 + size.Z ^ 2)
+		if extra and occupied(x, z, radius + 0.4) then
+			return false
+		end
 		if math.abs(z - rail(x)) < 14 + radius or blocked(x, z, radius) then
 			return false
 		end
@@ -162,11 +181,62 @@ return function(root, ground, slots, cfg, rail, blocked)
 		local key = math.floor(x / 128) * 128 + math.floor(z / 128)
 		cells[key] = cells[key] or {}
 		table.insert(cells[key], { source = source, name = name, x = x, z = z, yaw = yaw, size = size })
+		local angle = math.rad(yaw)
+		local bounds = { x = x, z = z, w = size.X * 0.5, d = size.Z * 0.5, c = math.cos(angle), s = math.sin(angle) }
+		for i = -1, 1 do
+			for j = -1, 1 do
+				local cell = key + i * 128 + j
+				footprints[cell] = footprints[cell] or {}
+				table.insert(footprints[cell], bounds)
+			end
+		end
 		accepted += 1
 		return true
 	end
-	routes(add, slots)
+	routes(function(name, x, z, yaw)
+		local ok = add(name, x, z, yaw)
+		if ok and (solid[name] or name == "Billboard") then
+			table.insert(roadside, { name = name, x = x, z = z, yaw = yaw })
+		end
+		return ok
+	end, slots)
 	districts(add, slots)
+	-- Small clusters at the load doors, axle and service aisle. Leave
+	-- crew camps and road clearance alone. Never displace a main prop.
+	for _, v in roadside do
+		local n = math.floor(math.abs(v.x * 13 + v.z * 19))
+		local side = if n % 2 == 0 then 1 else -1
+		local cf = F.new(v.x, 0, v.z) * F.Angles(0, math.rad(v.yaw), 0)
+		local function loose(name, x, z, angle)
+			local pt = cf * V(side * x, 0, z)
+			add(name, pt.X, pt.Z, v.yaw + side * angle, true)
+		end
+		if v.name == "Steam" or v.name == "Passenger" then
+			loose("BenchSeat", 12, -12, 26)
+			loose("Crates", 12, 15, 17)
+			loose("Toolbox", 10, 8, 61)
+			loose("Barrels", 14, 19, 13)
+			loose("Fence", -13, -5, 82)
+		elseif v.name == "Trailer" then
+			loose("Crates", 1, 17, 11)
+			loose("Crates", 5, 19, 43)
+			if n % 3 ~= 0 then
+				loose("Tires", 7, 11, 32)
+			end
+		elseif v.name == "Flatbed" then
+			loose("Toolbox", 6, 3, 18)
+			if n % 3 == 0 then
+				loose("Generator", 10, 7, 85)
+			else
+				loose("Tires", 8, 8, -11)
+			end
+		elseif v.name == "Billboard" then
+			loose("Fence", 5, 7, -5)
+			loose("Barrels", 8, 11, 19)
+		elseif n % 3 ~= 1 then
+			loose("Toolbox", 6, -2, 36)
+		end
+	end
 	folder:SetAttribute("Surveyed", accepted)
 	local params = OverlapParams.new()
 	params.RespectCanCollide = true
@@ -186,6 +256,15 @@ return function(root, ground, slots, cfg, rail, blocked)
 		model.WorldPivot = F.new()
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model:ScaleTo(scale[e.name] or 1)
+		if e.name == "Trailer" or e.name == "Flatbed" or e.name == "Jeep" then
+			local paint = { rgb(118, 76, 48), rgb(77, 84, 68), rgb(112, 95, 80), rgb(96, 65, 46) }
+			local tint = paint[1 + math.floor(math.abs(e.x + e.z)) % #paint]
+			for _, panel in model:GetChildren() do
+				if panel.Size.Magnitude > 3 and panel.Transparency < 0.3 then
+					panel.Color = panel.Color:Lerp(tint, if e.name == "Trailer" then 0.48 else 0.22)
+				end
+			end
+		end
 		if e.name == "Billboard" then
 			sign(model, e.x, e.z, slots)
 		end
@@ -203,7 +282,7 @@ return function(root, ground, slots, cfg, rail, blocked)
 		model:PivotTo(basis)
 		model.Parent = folder
 	end
-	return function(cx, cz)
+	local function visit(cx, cz)
 		local key = cx * 128 + cz
 		local entries = cells[key]
 		if not entries then
@@ -219,4 +298,19 @@ return function(root, ground, slots, cfg, rail, blocked)
 			end
 		end)
 	end
+	local function protect(cx, cz, prior)
+		if not footprints[cx * 128 + cz] then
+			return prior
+		end
+		return function(x, z, r)
+			if occupied(x, z, r) then
+				return true
+			end
+			if prior then
+				return prior(x, z, r)
+			end
+			return false
+		end
+	end
+	return visit, protect
 end

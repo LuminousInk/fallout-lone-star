@@ -224,7 +224,7 @@ local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network
 local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
 local wrecks, freightReserved = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
 local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, freightReserved)
-local dressSalvage = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved)
+local dressSalvage, protectSalvage = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved)
 local built = {}
 local writeChunk = terrain.NewChunkWriter(cfg)
 local budget = os.clock()
@@ -266,7 +266,7 @@ local function tile(x, z, distant)
 	transmission(x, z)
 	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
 		wrecks(x, z)
-		ground.dress(root, x, z, mainline, cfg.roads, oilPatch(x, z))
+		ground.dress(root, x, z, mainline, cfg.roads, protectSalvage(x, z, oilPatch(x, z)))
 	end
 	yieldIfNeeded()
 	return true
