@@ -10,6 +10,9 @@ local scenes = {
 		{ "Litter", -18, 32, 23 },
 		{ "Husk", 38, 42, -16 },
 		{ "Tire", 29, 58, 5 },
+		{ "Lamp", -46, 46, 92 },
+		{ "Bin", -30, 43, 15 },
+		{ "Crates", 50, 57, -26 },
 	},
 	{
 		{ "Stripped", -19, 32, -8 },
@@ -19,6 +22,9 @@ local scenes = {
 		{ "Tin", 17, 57, -38 },
 		{ "StreetBarrel", 21, 54, 16 },
 		{ "Litter", 4, 25, 71 },
+		{ "Tires", -14, 54, 11 },
+		{ "Toolbox", -4, 43, 19 },
+		{ "Fence", 31, 58, 4 },
 	},
 	{
 		{ "Boiler", 0, 65, 12 },
@@ -29,6 +35,9 @@ local scenes = {
 		{ "Drum", 3, 42, 3 },
 		{ "Drum", -2, 43, 6 },
 		{ "Crate", -24, 40, 17 },
+		{ "Generator", -31, 53, 18 },
+		{ "Fence", -10, 74, 6 },
+		{ "Toolbox", 19, 33, 29 },
 	},
 	{
 		{ "Taxi", -6, 37, 12 },
@@ -38,6 +47,9 @@ local scenes = {
 		{ "NewsRack", -29, 30, 59 },
 		{ "Masonry", -42, 56, 18 },
 		{ "Litter", -23, 43, 13 },
+		{ "Lamp", 40, 36, 85 },
+		{ "Bench", -29, 48, 88 },
+		{ "Mail", -36, 36, 71 },
 	},
 	{
 		{ "Shed", 0, 58, 7 },
@@ -48,6 +60,9 @@ local scenes = {
 		{ "Bin", 17, 63, 11 },
 		{ "Tin", 29, 65, -11 },
 		{ "Crate", 2, 39, 2 },
+		{ "Workbench", 17, 54, 5 },
+		{ "Toolbox", 10, 51, 25 },
+		{ "Fence", -31, 62, 75 },
 	},
 	{
 		{ "Van", 0, 32, 179 },
@@ -57,6 +72,9 @@ local scenes = {
 		{ "Crate", 23, 39, -7 },
 		{ "Litter", -12, 46, 34 },
 		{ "Drum", -4, 48, 1 },
+		{ "Cargo", -18, 58, 24 },
+		{ "Tires", 8, 54, 12 },
+		{ "Fence", 29, 65, -4 },
 	},
 }
 local freight = {
@@ -67,6 +85,9 @@ local freight = {
 		{ "Litter", -1, 72, 22 },
 		{ "Van", 49, 66, 18 },
 		{ "Tire", 37, 54, 4 },
+		{ "Lamp", -28, 64, 92 },
+		{ "Toolbox", 53, 53, 1 },
+		{ "Tires", 64, 65, 27 },
 	},
 	{
 		{ "HeaderTank", 0, 49, 0 },
@@ -75,6 +96,9 @@ local freight = {
 		{ "Drum", 21, 37, 9 },
 		{ "Drum", 26, 35, 8 },
 		{ "Tin", -11, 54, 85 },
+		{ "Van", -30, 48, 78 },
+		{ "Valve", 8, 36, -6 },
+		{ "Toolbox", -14, 39, 6 },
 	},
 	{
 		{ "Masonry", 5, 61, 8 },
@@ -83,6 +107,9 @@ local freight = {
 		{ "Hulk", -27, 59, 26 },
 		{ "Crate", -13, 47, 28 },
 		{ "Tin", -20, 41, 32 },
+		{ "Lamp", 18, 48, 86 },
+		{ "Flatbed", 58, 59, 82 },
+		{ "Tires", -37, 42, 12 },
 	},
 }
 return function(place, roads, rail)
@@ -117,6 +144,13 @@ return function(place, roads, rail)
 			{ "Bench", -3468, 462, 7 },
 			{ "Couch", -3485, 479, 65 },
 			{ "Wreck", -3499, 498, 13 },
+			-- Scrap sorting beside the wreck, outside the buggy approach.
+			{ "Tires", -3513, 504, 27 },
+			{ "ViceBench", -3516, 493, -12 },
+			{ "Toolbox", -3511, 488, 25 },
+			{ "Lamp", -3509, 483, 83 },
+			{ "Fence", -3523, 501, 79 },
+			{ "Fence", -3525, 491, 81 },
 			{ "Bin", -3503, 479, -12 },
 			{ "Masonry", -3324, 480, 17 },
 			{ "Hulk", -3317, 450, 61 },
