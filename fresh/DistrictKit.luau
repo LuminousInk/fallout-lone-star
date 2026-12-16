@@ -37,6 +37,9 @@ return function(root, g, site, entries, yieldWork, finishMotel)
 		building.Parent = root
 	end
 	local function box(name, cf, w, h, d, color, m, solid, shape)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true

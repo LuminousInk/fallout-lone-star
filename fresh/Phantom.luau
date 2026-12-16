@@ -10,10 +10,14 @@ local red = Color3.fromRGB(158, 60, 37)
 return function(root, g, site, entries)
 	local post = Instance.new("Model")
 	post.Name = "Fort Phantom"
+	post.Parent = root
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
 	local function part(name, cf, size, paint, material, solid, shape, parent)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true
@@ -671,6 +675,5 @@ return function(root, g, site, entries)
 	end
 	post:GetAttributeChangedSignal("FieldStep"):Connect(updateRelay)
 	updateRelay()
-	post.Parent = root
 	return post
 end

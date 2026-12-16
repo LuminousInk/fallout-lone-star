@@ -276,7 +276,7 @@ local function driveable(model)
 	end
 end
 local function finishMotel(model, g, base, w, d, h, offset)
-	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
+	require(script.Parent.MotorCourt)(model, base, w, d, h, offset, g.checkpoint)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
 end
 -- Build each stop once, after all its ground exists. The queue is kept
@@ -316,23 +316,28 @@ end)
 copper.register(stops, root, ground, salvage)
 streets.register(stops, root, ground)
 local dispatchers = require(script.Parent.DistrictTalk)
+local buildSlice = require(script.Parent.BuildSlice)
 local function assemble(index)
 	local source, site = compounds[index], slots[index]
-	local landmark = require(source)(root, ground, site, surveys[index])
-	kit(landmark, ground, site, surveys[index], task.wait, finishMotel)
+	-- Add geometry incrementally. Only the completed district gets its jobs,
+	-- map marker and ready attribute. TrackDeck also stays private until complete.
+	local g, finish = buildSlice(ground, task.wait)
+	local landmark = require(source)(root, g, site, surveys[index])
+	kit(landmark, g, site, surveys[index], nil, finishMotel)
 	if index == 4 then
-		require(script.Parent.FieldSignal)(landmark, ground, site)
+		require(script.Parent.FieldSignal)(landmark, g, site)
 	elseif index == 5 then
-		require(script.Parent.ReceivingWalls)(landmark, ground, site)
+		require(script.Parent.ReceivingWalls)(landmark, g, site)
 	elseif index == 7 then
-		require(script.Parent.Valet)(landmark, ground, site)
+		require(script.Parent.Valet)(landmark, g, site)
 	end
 	if index == 8 then
 		driveable(root.TrackDeck)
 	end
 	if index == 5 then
-		require(script.Parent.OrdoSentries)(landmark, ground, site)
+		require(script.Parent.OrdoSentries)(landmark, g, site)
 	end
+	finish()
 	installJob(landmark, site, survey)
 	dispatchers(root, landmark, site.key)
 	landmark:SetAttribute("District", site.key)

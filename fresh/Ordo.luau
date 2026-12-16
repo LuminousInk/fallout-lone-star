@@ -11,10 +11,14 @@ local green = Color3.fromRGB(83, 109, 99)
 return function(root, g, site)
 	local model = Instance.new("Model")
 	model.Name = "Ordo Machina - Poseidon Works"
+	model.Parent = root
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
 	local function part(name, cf, size, color, solid, cylinder, material)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		if cylinder then
@@ -545,7 +549,6 @@ return function(root, g, site)
 		drum(torch, "Plasma glass", 20, 7, 2, Color3.fromRGB(74, 191, 142), false, Enum.Material.Neon)
 		drum(torch, "Cell cap", 27, 3, 3, brass, false)
 	end
-	model.Parent = root
 	local function put(name, dx, dz, yaw, scale, mode)
 		return g.put(model, name, site.x + dx, site.z + dz, yaw, scale, mode)
 	end

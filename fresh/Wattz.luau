@@ -27,6 +27,7 @@ end
 return function(root, g, site)
 	local zone = Instance.new("Model")
 	zone.Name = "Wattz Sales Center"
+	zone.Parent = root
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -34,6 +35,9 @@ return function(root, g, site)
 		return g.put(zone, key, site.x + x, site.z + z, yaw, scale, mode)
 	end
 	local function block(name, cf, w, h, d, paint, solid, mat, cylinder)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true
@@ -698,6 +702,5 @@ return function(root, g, site)
 	shell(356, 52, 6, 128, 38, 1)
 	shell(360, -262, 4, 96, 34, -1)
 	require(script.Parent.FreightSign)(site, zone, ground)
-	zone.Parent = root
 	return zone
 end

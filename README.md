@@ -12,10 +12,11 @@ This branch contains the 1–4 player rebuild. Start at the Boneyard in Strawn. 
 
 ## Progress and workplan
 
-**December 15, 2026** · [Rebuild 338adab](https://github.com/LuminousInk/fallout-lone-star/commit/338adab) · [37 gameplay and world checks](docs/pairs-verification.txt) · [9 Gemini follow-up checks](docs/gemini-verification.txt)
+**December 16, 2026** · [District loading results](docs/slices-verification.txt) · [Previous build 338adab](https://github.com/LuminousInk/fallout-lone-star/commit/338adab) · [37 gameplay and world checks](docs/pairs-verification.txt) · [9 Gemini follow-up checks](docs/gemini-verification.txt)
 
 Checked items passed their headless checks. The [screenshot log](docs/progress/) labels the two Rust-Maw previews as offline renders. The [Studio gallery](docs/locations/) covers earlier builds.
 
+- [x] **District loading** now spreads construction over multiple frames and checks both players when they share a terrain tile. [Before and after](fresh-notes.md#district-loading--december-16)
 - [x] **Terrain streaming** prioritizes occupied vehicles and players, prepares districts in batches and extends the horizon to nine rings.
 - [x] **Foundations and Route 5** include supported landings, folded ramps, roof shadows, conveyor and pipe supports, and a connected route to the relocated Wattz outlet.
 - [x] **Faction jobs** change all seven districts visibly. Camp codes restore completed jobs and unfinished handoffs.

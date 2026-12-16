@@ -19,12 +19,15 @@ local function enamel(board, text, color, font)
 	label.TextColor3 = color
 	label.Parent = gui
 end
-return function(model, base, w, d, h, siteX)
+return function(model, base, w, d, h, siteX, checkpoint)
 	local west = siteX < 0
 	local mid, front = h / 2, d / 2
 	local side = if west then -1 else 1
 	local paint = if west then rgb(46, 92, 87) else rgb(145, 54, 32)
 	local function panel(name, cf, size, color, material, solid)
+		if checkpoint then
+			checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true

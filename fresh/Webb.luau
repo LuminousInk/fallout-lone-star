@@ -15,6 +15,7 @@ local ribbed = Enum.Material.DiamondPlate
 return function(root, g, site)
 	local model = Instance.new("Model")
 	model.Name = "Webb Airfield / Hangar 3"
+	model.Parent = root
 	local function h(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -22,6 +23,9 @@ return function(root, g, site)
 		return g.put(model, key, site.x + dx, site.z + dz, yaw, scale, mode)
 	end
 	local function box(name, cf, w, t, d, color, solid, material, round)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = if name == "Gable infill" then Instance.new("WedgePart") else Instance.new("Part")
 		p.Name = name
 		if round then
@@ -427,7 +431,6 @@ return function(root, g, site)
 	box("Rescue fascia", depot * F(14, 15, -19), 30, 4, 1, iron, true)
 	box("Cross", depot * F(14, 15, -19.6), 3.3, 1, 0.2, chalk, false)
 	box("Cross", depot * F(14, 15, -19.6), 1, 3.3, 0.2, chalk, false)
-	model.Parent = root
 	-- Two abandoned airframes. The buried keel follows the surveyed pitch
 	-- and roll. The severed tail rests independently on the far bank.
 	-- Reclaim the old east-facing control tower for the incoming convoy.

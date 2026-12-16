@@ -22,13 +22,16 @@ function StreamPass.stopAt(stops, site, run, bounds)
 end
 
 function StreamPass.focus(players)
-	local centers, seen = {}, {}
+	local centers = {}
 	local function add(p)
-		local key = math.floor(p.X / 128) .. "/" .. math.floor(p.Z / 128)
-		if not seen[key] then
-			seen[key] = true
-			table.insert(centers, p)
+		-- A doorway can be in range of one visitor but outside another's
+		-- range even when they share terrain. Keep distinct world positions.
+		for _, other in centers do
+			if p.X == other.X and p.Z == other.Z then
+				return
+			end
 		end
+		table.insert(centers, p)
 	end
 	for _, player in players do
 		local char = player.Character
@@ -75,6 +78,15 @@ local function fill(tile, cell, r, distant, quota)
 	return false
 end
 
+-- At most two foci per player. Avoid making string keys every sweep.
+local function findCell(cells, x, z)
+	for _, c in cells do
+		if c.x == x and c.z == z then
+			return c
+		end
+	end
+	return nil
+end
 -- Different worlds and disposable writers must never share coverage.
 local previous = setmetatable({}, { __mode = "k" })
 function StreamPass.step(centers, tile, districts)
@@ -82,15 +94,10 @@ function StreamPass.step(centers, tile, districts)
 	local cells = {}
 	for _, p in centers do
 		local x, z = math.floor(p.X / 128), math.floor(p.Z / 128)
-		local cell
-		if old then
-			for _, prior in old do
-				if prior.x == x and prior.z == z then
-					cell = prior
-					break
-				end
-			end
+		if findCell(cells, x, z) then
+			continue
 		end
+		local cell = old and findCell(old, x, z)
 		if not cell then
 			tile(x, z, false)
 			cell = { x = x, z = z, next = 1 }

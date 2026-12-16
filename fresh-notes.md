@@ -2,7 +2,26 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-pairs-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-slices-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## District loading | December 16
+
+[Headless results](docs/slices-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+A player just outside the Starlight Diner approach could prevent a closer teammate in the same 128-stud tile from loading the stop. The server now keeps each distinct visitor and occupied chassis position for location checks. They share a single terrain budget per tile. The reproduction passed with the players in either order and with the chassis center across the threshold.
+
+The seven district builders now add geometry in small groups. The builder checks elapsed time before each main part, ground query or prop and pauses at four milliseconds or 96 units of work. A prop costs eight units to account for copying and fitting the model. Individual operations can still exceed the time allowance. Jobs open when assembly finishes.
+
+| Peak work between pauses | Previous build | Current build |
+| --- | ---: | ---: |
+| New Sinkhole parts | 909 | 96 |
+| New Wattz parts | 901 | 84 |
+| Wattz objects added to the scene | 1,378 | 93 |
+| Perdido objects added to the scene | 1,148 | 147 |
+
+The comparison used the two packaged sets of district builders, the same rolling test surface and a fixed clock. Position, orientation, size and collision matched for 10,668 parts across all seven landmarks and their building kits. Separate street lots and NPCs were outside this comparison. A second test exercised cold arrivals at Wattz and Sinkhole with the job prompts held until assembly finished.
+
+Live frame times, replication and the view while a district loads still need an isolated Studio session. Watch for a gap between a structure becoming visible and its job becoming available.
 
 ## Trade routes and the gate watch | December 15
 

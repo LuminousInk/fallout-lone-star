@@ -19,6 +19,7 @@ local slots = require("../fresh/Slots")(load(fs.readFile("src/shared/WorldBibleC
 local cfg = require("../fresh/Plan")(slots)
 local noise = require("../strawn-world/WastelandNoise")
 local scheduler, districtKit = read("MovingCrew"), read("DistrictKit")
+local buildSlice = read("BuildSlice")
 env.script = { Parent = { FreightSign = read("FreightSign") } }
 env.require = function(module)
 	return module
@@ -98,16 +99,18 @@ local function arrival(index, name, westX, westZ, eastX, eastZ)
 	local function assemble(i)
 		assert(i == index and terrainReady, "district before full footprint")
 		districtStart = sweep
-		local district = buildDistrict(root, ground, site, core)
-		districtKit(district, ground, site, core, env.task.wait)
+		local g, finish = buildSlice(ground, env.task.wait, env.os.clock)
+		local district = buildDistrict(root, g, site, core)
+		districtKit(district, g, site, core)
 		if valet then
 			for _, part in district:GetChildren() do
 				if part.Name == "Glass" then
 					part.Position = part.CFrame.Position
 				end
 			end
-			valet(district, ground, site)
+			valet(district, g, site)
 		end
+		finish()
 		install(district, site, prompt, nil, survey)
 		assert(survey:GetAttribute("Job_" .. site.key) and prompts[1].Enabled and not prompts[2].Enabled, "missing job")
 		objective = sweep
@@ -166,6 +169,9 @@ local function arrival(index, name, westX, westZ, eastX, eastZ)
 			assert(ok, tostring(err))
 			if coroutine.status(builder) == "dead" then
 				builder = nil
+			elseif districtStart and not objective then
+				assert(#prompts == 0 and not survey:GetAttribute("Job_" .. site.key), "partial job exposed")
+				assert(not ground.checkpoint, "district blocked shared terrain queries")
 			end
 		end
 		return pending

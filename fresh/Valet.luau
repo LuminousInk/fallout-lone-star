@@ -23,6 +23,9 @@ return function(club, g, site)
 		if pane.Name ~= "Glass" or not pane:IsA("BasePart") then
 			continue
 		end
+		if g.checkpoint then
+			g.checkpoint(9)
+		end
 		local width = pane.Size.X
 		local face = pane.CFrame * F(0, 0, pane.Size.Z / 2)
 		local claim = pane.Position.X < site.x

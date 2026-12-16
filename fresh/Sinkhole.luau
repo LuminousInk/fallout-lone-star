@@ -28,11 +28,15 @@ end
 return function(root, g, site)
 	local club = Instance.new("Model")
 	club.Name = "Shaft 92"
+	club.Parent = root
 	local origin = F(site.x, 0, site.z)
 	local function y(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
 	local function part(name, cf, w, h, d, c, m, solid, round)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		if round then
@@ -653,6 +657,5 @@ return function(root, g, site)
 			end
 		end
 	end
-	club.Parent = root
 	return club
 end

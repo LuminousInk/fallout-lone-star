@@ -7,6 +7,9 @@ return function(model, g, base, w, d, h, siteX)
 	local x = -w * 0.26
 	local tint = if west then rgb(54, 90, 86) else rgb(139, 66, 39)
 	local function piece(name, u, y, z, size, color, surface, solid)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true

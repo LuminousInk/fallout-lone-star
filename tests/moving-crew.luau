@@ -129,6 +129,52 @@ local rb = require("@lune/roblox")
 local bible = luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
 local slots = require("../fresh/Slots")(bible)
 local scheduler = require("../fresh/MovingCrew")
+-- A street's approach can start halfway through a tile. Terrain shares one
+-- quota, but the location check must still see every character and chassis.
+do
+	local function rider(x, seatX)
+		local human = { Health = 100 }
+		if seatX then
+			human.SeatPart = { Occupant = human, AssemblyRootPart = { Position = { X = seatX, Z = 960 } } }
+		end
+		return {
+			Character = {
+				FindFirstChildOfClass = function()
+					return human
+				end,
+				GetPivot = function()
+					return { Position = { X = x, Z = 960 } }
+				end,
+			},
+		}
+	end
+	local outside, inside = rider(-4802), rider(-4750)
+	for _, people in { { outside, inside }, { inside, outside }, { rider(-4774, -4770) } } do
+		local stops, done = {}, 0
+		stream.stopAt(stops, { name = "Starlight Diner", kind = "wilderness", x = -4352, z = 960 }, function()
+			done += 1
+		end)
+		local loaded, count = {}, 0
+		local function tile(x, z)
+			local k = key(x, z)
+			if loaded[k] then
+				return false
+			end
+			loaded[k] = true
+			count += 1
+			return true
+		end
+		local dispatch = scheduler(slots, tile, function(fn, i)
+			fn(i)
+		end, nil, stops)
+		stream.step(stream.focus(people), tile, dispatch)
+		assert(done == 1, "nearer diner visitor hidden by shared terrain tile")
+		assert(count == 14, "one occupied tile received duplicate terrain quotas")
+		stream.step(stream.focus(people), tile, dispatch)
+		assert(done == 1 and count == 18, "duplicate diner or doubled work on next pass")
+	end
+end
+print("PASS both player orders and occupied chassis at a shared tile threshold")
 local centers = {}
 local built = {}
 local assembled = {}

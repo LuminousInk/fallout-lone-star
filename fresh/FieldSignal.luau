@@ -10,6 +10,9 @@ return function(model, g, site)
 		return
 	end
 	local function piece(name, cf, size, color, material, round)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true

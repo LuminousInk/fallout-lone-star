@@ -32,6 +32,7 @@ end
 return function(root, g, site)
 	local shop = Instance.new("Model")
 	shop.Name = "Asphalt Comanches"
+	shop.Parent = root
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -39,6 +40,9 @@ return function(root, g, site)
 		return g.put(shop, id, site.x + x, site.z + z, yaw, scale, mode)
 	end
 	local function make(name, cf, w, h, d, c, solid, material, round)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true
@@ -627,7 +631,6 @@ return function(root, g, site)
 	marker(-257, 87, math.pi, "<<  RACE START", red)
 	update()
 	deck.Parent = root
-	shop.Parent = root
 	local scoreboard = root:GetAttributeChangedSignal("LastExitBest"):Connect(update)
 	shop:GetPropertyChangedSignal("Parent"):Once(function()
 		scoreboard:Disconnect()

@@ -8,6 +8,7 @@ local half = math.pi / 2
 return function(root, g, site)
 	local zone = Instance.new("Model")
 	zone.Name = "Mission San Saba"
+	zone.Parent = root
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
@@ -15,6 +16,9 @@ return function(root, g, site)
 		return g.put(zone, key, site.x + x, site.z + z, yaw, scale, mode)
 	end
 	local function block(name, cf, w, h, d, c, solid, mat, shape)
+		if g.checkpoint then
+			g.checkpoint()
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Size = V(w, h, d)
@@ -636,6 +640,5 @@ return function(root, g, site)
 			end
 		end
 	end)
-	zone.Parent = root
 	return zone
 end

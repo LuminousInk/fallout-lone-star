@@ -7,7 +7,11 @@ local tar, rust, enamel = rgb(49, 48, 43), rgb(134, 66, 39), rgb(76, 101, 93)
 return function(parent, ground, site)
 	local services = Instance.new("Model")
 	services.Name = "Receiving steam and power"
+	services.Parent = parent
 	local function trim(name, frame, size, color, material, round)
+		if ground.checkpoint then
+			ground.checkpoint()
+		end
 		local part = Instance.new("Part")
 		part.Name = name
 		part.Anchored = true
@@ -149,5 +153,4 @@ return function(parent, ground, site)
 	light.Brightness = 2
 	light.Color = ivory
 	light.Parent = tube
-	services.Parent = parent
 end
