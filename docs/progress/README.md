@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 8:58 AM Pacific - New lead porter
+
+Local Studio on `474cb25`. The same staged carry and camera angles as the 8:52 entry, with a premade Rocketbox construction worker. The two-client packing run then recorded four deliveries on each client, with a carrying label in all 212 sampled frames per client. Both players received the same ledger totals of two goods and six ammo.
+
+| Side | Front |
+|---|---|
+| ![Boots and right hand](20261216-0858-porter-side.jpg) | ![Left hand and hardhat](20261216-0858-porter-front.jpg) |
+
 ## December 16, 2026 - 8:52 AM Pacific - Workshop grip
 
 Local Studio on `510b0f5`. The client staged sorting, press and packing cues, then paused the walking clip between the press and packing table for these close-ups. The crate rests on both hands in this pose. The hardhat worker still looks more stylized than the nearby residents.

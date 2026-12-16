@@ -67,7 +67,9 @@ Run `scripts/bake-workers.py -- --drone` through Blender to regenerate FactoryDr
 
 ### Workshop loads
 
-Both Quaternius workshop bakes include Walk_Carry as clip four. Rebuild with Blender and `scripts/bake-workers.py` without flags. The script prints grip coordinates at 5.5 studs tall. The first workshop hand uses the male clip and the corresponding ten grip transforms in `cab/Porter.luau`. A scaled copy of the existing packing crate follows the grip. No inventory or prompts travel with it. Drivers, drones and animals still use the three-clip format.
+Secondary workshop hands still use the Quaternius clips. The lead uses Rocketbox Construction_Male_07 with the luca_smart skeleton. The profession bake verifies the extra neutral bone has zero positive weights, maps 80 bind positions and uses [two-arm reach](../scripts/porter_pose.py) to fit the existing crate. The 8,058-triangle mesh includes 10 poses each for idle, walk, sorting and carry. The grip center is stored in WorkerDisplay, relative to the boot pivot.
+
+Rebuild the [profession](#profession-rigs) and extra civilian inputs first. Run Blender with `-b --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/bake-workshop.py -- --vendor Construction_Male_07`, then `py scripts/pack-workshop.py --vendor Construction_Male_07`. The packed module includes the MIT notices. Use [packing QA](../scripts/packing-qa.luau) in a disposable local Studio place to check both clients.
 
 ## Profession rigs
 
