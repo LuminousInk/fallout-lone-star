@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:21 PM Pacific - Eight bends with buildings
+
+Solo Studio on 165903f. Scripted travel loaded tagged warehouses on road segments 13, 14, 29 and 56 and tagged walkups on 32 (two), 33 (two), 37 and 41. The Webb warehouse returned, Wattz gained a brick walkup and the oil depot streamed at (3540, 750), west of the pipe rack. This checks one loading order. Entry and clearance still need a walking pass.
+
+![Oil road depot](20261216-1421-oil-shelf.jpg)
+![Wattz walkup](20261216-1421-wattz-door.jpg)
+
 ## December 16, 2026 - 2:17 PM Pacific - Short highway bends
 
 Solo Studio, scripted visits to eight highway bends between 690 and 1,210 studs long. The first pass on f598c77 showed three warehouses and three walkups. On a0c47da, five walkups and two warehouses appeared within 170 studs of the surveyed lots. Webb's second bend lost its warehouse. Wattz and the oil road still lacked a main building after switching shoulders. All three need another placement pass. The survey comparison retained all 454 original long-road proposals with an accepting test callback.
