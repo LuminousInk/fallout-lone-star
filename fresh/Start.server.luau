@@ -4,6 +4,7 @@ local services = script.Parent.Parent
 local Players = game:GetService("Players")
 Players.CharacterAutoLoads = false
 local terrain = require(services.world.TerrainBuilder)
+local geology = require(services.world.WastelandNoise)
 local ground = require(script.Parent.Ground)
 local scenes = require(script.Parent.Scenes)
 local cab = require(script.Parent.Cab)
@@ -41,6 +42,10 @@ local starlite = require(script.Parent.PhantomBend)
 local rescue = require(script.Parent.Rescue)
 local crownApproach = require(script.Parent.CrownApproach)
 local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineWorks), crownApproach }
+-- Slot nine is the original road junction. Stream its two landmarks
+-- separately so an arrival never queues an entire mine at once.
+table.insert(pullouts, require(script.Parent.MawGate))
+table.insert(pullouts, require(script.Parent.MawMill))
 for _, scene in require(script.Parent.Saddle) do
 	table.insert(pullouts, scene)
 end
@@ -91,6 +96,13 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
+	if
+		math.abs(x + 5650) < 800 + radius
+		and math.abs(z + 5140) < 730 + radius
+		and geology.HaulClearance(x, z, radius)
+	then
+		return true
+	end
 	if streets.reserved(x, z, radius) then
 		return true
 	end
@@ -280,7 +292,7 @@ end
 for _, stop in pullouts do
 	stopAt(stop, function()
 		stop.build(root, ground, salvage)
-	end)
+	end, stop.bounds)
 end
 stopAt(mile, function()
 	mile.build(root, ground, salvage)

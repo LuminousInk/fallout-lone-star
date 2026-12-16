@@ -46,7 +46,7 @@ local stops = {
 	goal,
 	panel,
 }
-for i = 1, 8 do
+for i = 1, #slots do
 	table.insert(stops, slots[i])
 end
 for _ = 1, 2 do
@@ -81,7 +81,7 @@ for _ = 1, 2 do
 	assert(at(0, 200, panel).z < 200 and at(300, 0, panel).x < 300, "Home gate")
 	assert(at(1620, 1440, goal).x > 1620 and at(1620, 1440, panel).x < 1620, "Crossing")
 	assert(
-		at(1620, 1440, loop) == nil and at(300, 0, slots[9]) == nil and at(-5000, 1000, goal) == nil,
+		at(1620, 1440, loop) == nil and at(slots[9].x, slots[9].z, slots[9]) == nil and at(-5000, 1000, goal) == nil,
 		"Direct bearing"
 	)
 	local reverse = {}
@@ -90,4 +90,6 @@ for _ = 1, 2 do
 	end
 	data.roads = reverse
 end
-print("PASS all county stops both ways, including three gates, governor, ranch, split highway and Dry Jack")
+print(
+	"PASS all county stops both ways, including Rust-Maw and three gates, governor, ranch, split highway and Dry Jack"
+)

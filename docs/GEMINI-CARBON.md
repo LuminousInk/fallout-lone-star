@@ -77,7 +77,7 @@ The [Roblox beta](https://www.roblox.com/games/97625740054613) was last confirme
 | Fort Phantom (−1710, −5400) | Occupied fortifications, shoreline infrastructure and clear paths between the gate, watch positions and interiors. |
 | Devil’s Sinkhole (720, 5580) | Retain a ravine between opposing ridges. Check bridge approaches, Shaft 92, saloon, upper ramps and exits from below. |
 | Asphalt Comanches (1620, 1440) | Ruined interchange and race ramps anchored by a retro service stop, garages, motels and market. Test the longer pickup with manual steering on Last Exit Run. |
-| Rust Maw (−5040, −4680) | Preserve this ninth legacy anchor. Verify its current content and intended role against the bible before treating it as a new faction build. |
+| Rust Maw (−5040, −4680) | The ninth legacy anchor is the highway entrance to the Ironhides’ strip mine. The pit, mill and gate stream separately from the seven settlement builds. Follow [the mine pass](../fresh-notes.md#rust-maw--december-15) for upper ledges and later raid work. |
 
 ### 4 · Playable co-op loop
 

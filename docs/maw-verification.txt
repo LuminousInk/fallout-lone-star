@@ -1,0 +1,107 @@
+$ lune run tests/store-slice build/lone-star-maw-02.rbxl
+Shed foundation range 4.099282253263188 4.431192272474194
+Shed foundation range 23.818824542130237 24.265681304335466
+Shop foundation range 15.345385176237773 17.239088702510713
+PASS 64 models 708 parts 72 scene placements 19652 unchanged heights 1125 road samples, 1-4 player round logic, 9 slot keys
+PASS store-slice (exit 0)
+
+$ lune run tests/ground-fit build/lone-star-maw-02.rbxl
+PASS 72 ground transforms on synthetic slope
+PASS rock texture preservation and shale fallback
+PASS ground-fit (exit 0)
+
+$ lune run tests/district-size build/lone-star-maw-02.rbxl
+Mission 33 950 845 759081 129123 44
+Wattz 34 976 855 772063 219746 60
+Webb 29 1005 833 655673 148130 23
+Ordo 34 996 779 683578 114837 15
+Phantom 15 1004 786 709174 88973 38
+Sinkhole 27 1277 638 653708 91677 28
+Comanches 27 1010 824 663194 97114 21
+PASS district-size (exit 0)
+
+$ lune run tests/road-profile build/lone-star-maw-02.rbxl
+Route 5 to freight junction, peak grade 0.09454499028223853
+Longitudinal grade on three tracks 0.31739667922246273 60 segments
+PASS road-profile (exit 0)
+
+$ lune run tests/field-passes build/lone-star-maw-02.rbxl
+PASS Mile 47 north saddle, 348 studs, maximum grade 0.281
+PASS Trinity gravel reach, 1088 studs, maximum grade 0.106
+PASS Devil's Sinkhole west approach, 328 studs, maximum grade 0.118
+PASS Devil's Sinkhole east approach, 336 studs, maximum grade 0.127
+PASS North crater west exit, 416 studs, maximum grade 0.227
+PASS North crater east exit, 416 studs, maximum grade 0.194
+PASS Copper Breaks west winch, 100 studs, maximum grade 0.126
+PASS Copper Breaks east winch, 108 studs, maximum grade 0.138
+PASS field-passes (exit 0)
+
+$ lune run tests/relay-rim build/lone-star-maw-02.rbxl
+PASS Mile 47 station and rails unchanged, northern rise 157.8 studs
+PASS relay-rim (exit 0)
+
+$ lune run tests/combat-rules build/lone-star-maw-02.rbxl
+PASS 200 co-op waves, salvage, mid-wave reloads, breach and recovery at 0-4 barricades
+PASS combat-rules (exit 0)
+
+$ lune run tests/wilderness-stops build/lone-star-maw-02.rbxl
+PASS Copper Breaks Adit 235.6 studs clear of the nearest road shoulder
+PASS Palo Pinto Ranch 25.6 studs clear of the nearest road shoulder
+PASS Starlight Diner 383.2 studs clear of the nearest road shoulder
+PASS Phantom Wash Bypass 83.7 studs clear of the nearest road shoulder
+PASS Caliche Wrecker Yard 10.1 studs clear of the nearest road shoulder
+PASS wilderness-stops (exit 0)
+
+$ lune run tests/maw build/lone-star-maw-02.rbxl
+PASS four haul turns, west rim to floor 151.7 studs, peak axle grade 0.309 and cross slope 0.098
+PASS Rust-Maw wheel and chimney above the skyline from the entry bench, trestle feet and shared chain salvage
+PASS maw (exit 0)
+
+$ lune run tests/maw-gate build/lone-star-maw-02.rbxl
+PASS Rust-Maw pickup lane, terrain supports, freight stacks, watch ramp and bridge
+PASS maw-gate (exit 0)
+
+$ lune run tests/route build/lone-star-maw-02.rbxl
+PASS all county stops both ways, including Rust-Maw and three gates, governor, ranch, split highway and Dry Jack
+PASS route (exit 0)
+
+$ lune run tests/county-drive build/lone-star-maw-02.rbxl
+PASS scripted trip and return, four players, both driver seats, fifteen stops, shared salvage
+Pickup margins in studs, Starlite / Wattz fork / I-20 / Lease 17 / Webb 8.1 16.7 28.7 49.4 17.5
+PASS county-drive (exit 0)
+
+$ lune run tests/wilderness-map build/lone-star-maw-02.rbxl
+PASS wilderness layer, five selectable labels and GPS from every road midpoint
+PASS county map siege return, late join, optional resumption and concurrent completion
+PASS wilderness-map (exit 0)
+
+$ lune run tests/moving-crew build/lone-star-maw-02.rbxl
+PASS moving crew, 1-4 players and seat priority, 11x11 near and 19x19 skyline
+PASS bounded district preparation, shared visits, paused construction, both outlying footprints and one assembler
+PASS moving-crew (exit 0)
+
+$ lune run tests/saddle build/lone-star-maw-02.rbxl
+PASS saddle, housing and well, two sightlines, minimum ground gap 4.2220882177352905
+PASS phone line, Twin Tanks and freight approaches, narrowest shoulder gap 10.143461227416992
+PASS Skyway visible from both approaches, Webb road peak axle grade 0.229 and cross slope 0.301
+PASS Saddle divide from Wattz and Starlite at 140–420 studs, last shift roof targets visible 2 of 3
+PASS freight directions from Route 5, I-20 and Wattz across both lanes
+PASS Twin Tanks skyline, both approaches from 100 to 440 studs
+PASS road 37 rail crowns 0.107 to 0.139 studs above asphalt, highest ballast -0.309
+PASS road 44 rail crowns 0.069 to 0.161 studs above asphalt, highest ballast -0.287
+PASS road 37 rail crowns 0.094 to 0.114 studs above asphalt, highest ballast -0.310
+PASS road 39 rail crowns 0.012 to 0.341 studs above asphalt, highest ballast -0.074
+PASS road 12 rail crowns 0.023 to 0.171 studs above asphalt, highest ballast -0.217
+PASS both crossing warnings, road 12 maximum pickup axle height difference 3.465758604317024
+PASS road 33 rail crowns 0.072 to 0.158 studs above asphalt, highest ballast -0.301
+PASS both crossing warnings, road 33 maximum pickup axle height difference 0.8410492140732186
+PASS saddle (exit 0)
+
+$ lune run tests/camp-compat build/lone-star-maw-02.rbxl build/lone-star-skyway-01.rbxl
+PASS nine ordered region keys in both builds, STR1 both directions, capped wave readable by baseline
+PASS camp-compat (exit 0)
+
+$ lune run tests/fresh build/lone-star-maw-02.rbxl
+96 tiles original / fresh seconds 1.0901216000056593 0.6081770000018878
+PASS slots, seams, voxel buffers 18
+PASS fresh (exit 0)

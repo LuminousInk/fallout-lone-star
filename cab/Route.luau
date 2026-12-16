@@ -123,7 +123,7 @@ end
 function Route.next(data, p, target)
 	local wild = target.kind == "wilderness"
 	local distance = (p.X - target.x) ^ 2 + (p.Z - target.z) ^ 2
-	if target.key == "rustmaw" or distance < (if wild then 1 else 80 ^ 2) then
+	if distance < (if wild then 1 else 80 ^ 2) then
 		return nil
 	end
 	if

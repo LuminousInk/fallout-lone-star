@@ -580,6 +580,57 @@ local function copperBreaks(x: number, z: number, h: number): number
 		)
 end
 
+-- Rust-Maw lies northwest of the legacy highway junction. One continuous
+-- shale bench winds through four revolutions. The two ragged cuts above it
+-- stop short of the southeast rim. Never read a road, lot or building here.
+local mouth = math.atan2(460 / 0.91, 610)
+local function bench(x: number, z: number): (number, number, number, number)
+	local dx, dz = x + 5650, (z + 5140) / 0.91
+	local radius = math.sqrt(dx * dx + dz * dz)
+	local angle = math.atan2(dz, dx) - mouth
+	local turn = (radius - 114) / 94
+	local phase = (turn - angle / (2 * math.pi)) % 1
+	return radius, angle, turn, phase
+end
+
+local function haulWay(radius: number, angle: number, phase: number, margin: number): boolean
+	local width = 14 + margin
+	if
+		radius >= 470 - margin
+		and radius <= 796 + margin
+		and math.cos(angle) > 0
+		and math.abs(math.sin(angle) * radius) < width
+	then
+		return true
+	end
+	return radius >= 105 - margin and radius <= 497 + margin and math.min(phase, 1 - phase) * 94 < width
+end
+
+-- Share the exact turn spacing with vehicle and debris placement.
+function WastelandNoise.HaulClearance(x: number, z: number, margin: number): boolean
+	local radius, angle, _, phase = bench(x, z)
+	return haulWay(radius, angle, phase, margin + 5)
+end
+
+local function mine(x: number, z: number, original: number): (number, number)
+	local radius, angle, turn, phase = bench(x, z)
+	local track = if haulWay(radius, angle, phase, 0) then 1 else 0
+	if radius >= 705 then
+		return original, track
+	end
+	local flake = math.noise(x / 58, z / 55, 4.25)
+	local fault = math.noise(x / 182, z / 157, 7.97)
+	local bite = math.clamp(flake * 0.12 + fault * 0.11, -0.135, 0.135)
+	local ledge = turn + 0.96 * (smoothstep(0.36, 0.64, phase + bite) - phase)
+	local floor = -46 + 1.7 * flake + 2.5 * fault
+	local h = floor + 23 * math.clamp(ledge, 0, 4) * smoothstep(88, 125, radius)
+	local crown = smoothstep(0.15, 1.18, 1 - math.cos(angle)) * smoothstep(490, 542, radius)
+	local lip = radius + fault * 52 + flake * 24
+	h += crown * (53 * smoothstep(506, 543, lip) + 42 * smoothstep(566, 596, lip) + 15 * fault)
+	local blend = smoothstep(492, 705, radius)
+	return h + (original - h) * blend, track
+end
+
 function WastelandNoise.SampleColumn(
 	worldX: number,
 	worldZ: number,
@@ -607,6 +658,11 @@ function WastelandNoise.SampleColumn(
 	local scorched = 0
 	h, scorched = applyCraters(worldX, worldZ, h, craters)
 	h = copperBreaks(worldX + 1430, worldZ - 760, h)
+	if math.abs(worldX + 5650) < 770 and math.abs(worldZ + 5140) < 701 then
+		local track
+		h, track = mine(worldX, worldZ, h)
+		dirtRoadMask = math.max(dirtRoadMask, track)
+	end
 
 	return {
 		height = h,

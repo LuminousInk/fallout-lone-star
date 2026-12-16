@@ -132,7 +132,7 @@ local function pickSurfaceMaterial(
 	elseif riverMask > 0 then
 		local gravelBar = math.noise(wx * 0.045 + seed, wz * 0.045 + seed)
 		return if gravelBar > 0.18 then Enum.Material.Rock else Enum.Material.Mud
-	elseif (saltMask == 1 or height < -6) and slope <= 0.24 then
+	elseif (saltMask == 1 or (height < -6 and WastelandNoise.Zone(wx, wz) ~= "iron")) and slope <= 0.24 then
 		return Enum.Material.Salt
 	else
 		-- Mix regional beds with the same weathered ground at the edges of outcrops.

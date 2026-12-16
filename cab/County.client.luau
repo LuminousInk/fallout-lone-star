@@ -198,7 +198,7 @@ local function pin(site, i, live, wild)
 	end
 end
 for i, site in data.districts do
-	pin(site, i, i ~= 9)
+	pin(site, i, true)
 end
 pin(data.exchange, 10, true)
 pin(data.dryJack, 11, true)
@@ -208,7 +208,7 @@ pin(data.starlite, 14, true)
 for i, site in data.pullouts or {} do
 	pin(site, 14 + i, true)
 end
-local legend = label(panel, 10, 564, 400, 30, "GOLD  Select    GREY  Planned    CYAN  You", paper, false)
+local legend = label(panel, 10, 564, 400, 30, "GOLD  Select stop    CYAN  Your route", paper, false)
 if data.wilderness and #data.wilderness > 0 then
 	for i, site in data.wilderness do
 		pin(site, i, true, true)
@@ -218,9 +218,7 @@ if data.wilderness and #data.wilderness > 0 then
 	layer.Activated:Connect(function()
 		wild = not wild
 		layer.Text = if wild then "SHOW COUNTY" else "SHOW WILDERNESS"
-		legend.Text = if wild
-			then "GOLD  Select    Final leg off road"
-			else "GOLD  Select    GREY  Planned    CYAN  You"
+		legend.Text = if wild then "GOLD  Select    Final leg off road" else "GOLD  Select stop    CYAN  Your route"
 		for _, widget in groups.county do
 			widget.Visible = not wild
 		end
@@ -399,6 +397,7 @@ while gui.Parent do
 				elseif target.key == "roundhouse" then "Boneyard"
 				elseif target.key == "perdido" then "Perdido"
 				elseif target.key == "loop" then "I-20 Market"
+				elseif target.key == "rustmaw" then "Rust-Maw gate"
 				elseif target.key == "governor" then "Governor"
 				elseif target.key == "return" then "No. 6"
 				elseif target == data.exchange then "Exchange"

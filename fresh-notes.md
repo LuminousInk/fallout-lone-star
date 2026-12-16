@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-skyway-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-maw-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Rust-Maw | December 15
+
+[17 headless results](docs/maw-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**How to get there.** Select Rust-Maw on the county map. The original ninth marker at (−5040, −4680) is still the highway junction. Head northwest under the stacked freight boxes. The steel ramp on the mine side reaches the solar watch post. Continue to the lip and turn right to descend the haul road. Look for the hoist chain crate by the shed northwest of the furnace. It pays the crew four scrap on a shared 90-second cooldown.
+
+**Shape and scale.** The new reference and the world book both call for a working strip mine. The pit center is northwest of the gate at (−5650, −5140). The four-turn shale bench descends around a twelve-bucket excavator, an elevated conveyor and a 169-stud slag stack. Two higher cuts rise behind them. The sampled west wall rises 151.7 studs from the pit floor. This is smooth voxel terrain with no building pads. The county roads and save coordinates stayed put. The gate and mill use separate streaming jobs with local terrain bounds.
+
+**What was checked.** The first build exposed a short gap in the debris exclusion near the junction. The second closes it. The terrain sweep reported peak longitudinal grade 0.309 and cross slope 0.098 across the entry and spiral. The gate test checked supports, lane clearance and both ends of the ramp. The mill test checked wheel and stack sightlines against terrain, grounded trestles and duplicate salvage claims. The map routed both ways and the Skyway and Maw builds read each other’s camp codes. All nine region keys matched. Compilation, Selene, Luau analysis and formatting passed.
+
+**What remains.** The high crossing, lift and further cliff settlements are still planned. The Ironhide raid encounter is separate. Physical steering at the transition onto the bench, streaming across the pit and smoke visibility need isolated Studio play. No live release.
 
 ## Skyway Motel and a call home | December 15
 
@@ -320,7 +332,7 @@ The west bank valet and ticket windows now have shutters and salvaged props. Rou
 
 ## Brazos Scorch | Terrain survey
 
-Open Freight-Atlas.html locally to pan and zoom across all 16,384 by 16,384 studs. Toggle rail, biome colors, site anchors and planned roads separately. The cursor estimates bed elevation from an 8-stud grid. Rust-Maw is a reserved site. The geographic labels are working names.
+Open Freight-Atlas.html locally to pan and zoom across all 16,384 by 16,384 studs. Toggle rail, biome colors, site anchors and planned roads separately. The cursor estimates bed elevation from an 8-stud grid. That atlas predates the Rust-Maw mine. The geographic labels are working names.
 
 In Studio open Ordo-Terrain.rbxl and press Play. The inspection camera starts above the southern ravine. Use WASD to pan, Q and E for height, and 1 through 9 to jump between save anchors. Tiles build outward from the camera during Play. This file has no buildings or road surfacing. The separate gameplay build streams terrain near players.
 
@@ -366,7 +378,7 @@ Studio views were captured during the build. The factory outlet and station clos
 
 ## Gameplay review
 
-Open Lone-Star-Beta-06.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. Rust-Maw is still planned. The older map and Tripo source files are separate.
+Open Lone-Star-Beta-06.rbxl in Roblox Studio and press Play. The server builds the terrain around the active districts and the roadside stop at runtime. The editor opens above the untextured Boneyard. Press Play for the terrain, vehicles, interactive props and waves. The nine legacy district keys stay in order. Strawn and the seven faction sites have architecture. That beta predates the Rust-Maw mine. The older map and Tripo source files are separate.
 
 Collect scrap at the cargo crates. Visit the black robot to spend three scrap on a fence. The nearby defense console starts a wave. Walk up to mutants and hold the Repel prompt before they reach camp. The rail dispatch prompt near spawn takes you between Strawn and Perdido. Sit in a pickup or the buggy via the Drive prompt, steer with WASD and jump to leave. Three other seats are available in each.
 
