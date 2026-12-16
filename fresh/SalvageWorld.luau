@@ -50,14 +50,30 @@ local function sign(model, x, z, slots)
 	if not board then
 		return
 	end
-	board.Color = text[3]
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+	-- The sign has two parallel panels separated by an open frame.
+	local panels = {}
+	local middle = V(0, 0, 0)
+	for _, panel in model:GetChildren() do
+		if panel.Size.X > 16 and panel.Size.Y > 8 then
+			table.insert(panels, panel)
+			middle += panel.Position
+		end
+	end
+	if #panels == 0 then
+		return
+	end
+	middle /= #panels
+	for _, panel in panels do
+		panel.Color = text[3]
+		local face = if (panel.Position - middle):Dot(panel.CFrame.LookVector) > 0
+			then Enum.NormalId.Front
+			else Enum.NormalId.Back
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
 		gui.CanvasSize = Vector2.new(600, 300)
 		gui.LightInfluence = 0.94
 		gui.MaxDistance = 500
-		gui.Parent = board
+		gui.Parent = panel
 		for i, word in { text[1], text[2] } do
 			local label = Instance.new("TextLabel")
 			label.Size = UDim2.fromScale(0.92, if i == 1 then 0.58 else 0.24)
@@ -263,6 +279,12 @@ return function(root, ground, slots, cfg, rail, blocked)
 				if panel.Size.Magnitude > 3 and panel.Transparency < 0.3 then
 					panel.Color = panel.Color:Lerp(tint, if e.name == "Trailer" then 0.48 else 0.22)
 				end
+			end
+		end
+		if e.name == "Fence" then
+			for i, plank in model:GetChildren() do
+				plank.Material = Enum.Material.WoodPlanks
+				plank.Color = if i % 2 == 0 then rgb(96, 69, 49) else rgb(123, 94, 67)
 			end
 		end
 		if e.name == "Billboard" then
