@@ -15,10 +15,11 @@ Preserve attribution with any shipped assets. Local source folder is `build/npc-
 
 ## Rocketbox civilians
 
-Seven original casual outfits from [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models), based on [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox). Retain both MIT notices with the files. Models are local only. Use the Studio subfolder to avoid simultaneous outfit layers.
+Seven original casual outfits from [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models), based on [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox). Retain both MIT notices with the files. Source GLBs stay local. The compressed Studio sample includes both MIT notices. Use the Studio subfolder to avoid simultaneous outfit layers.
 
 To reproduce, download the seven filenames in [the Blender report](civilians.json) from the pinned models directory into `build/rocketbox1216`. Verify each source SHA-256 against the report. Copy the repository LICENSE and THIRD_PARTY_NOTICES.md and the [Microsoft license](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md) into the output directory alongside the GLBs.
 
 1. Run `python scripts/pack-civilians.py` with Pillow. This keeps the source animation tracks and facial shapes, strips alternative clothes and converts WebP to PNG up to 1024 px.
 2. Run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/check-civilians.py`. This checks the converted GLBs in `build/rocketbox1216/Studio` for rig binding, readable textures, 13 clips and nonzero movement of both hand bones in Idle, Walk and Talk. Travel is measured in rig space from the first frame to the furthest of three samples.
-3. Trial Andre at the workshop first. He has the smallest mesh. Verify foot contact, wrist orientation, face shading and animation playback in isolated Studio before switching any camp actors.
+3. Run Blender as above with `scripts/bake-workshop.py`, then `python scripts/pack-workshop.py` with Pillow and zstandard. The workshop uses Andre's 6,722 triangles with ten interpolated idle poses. Its packed data stays in ServerStorage outside Studio.
+4. In isolated Studio, approach within 90 studs, check the face and wrists, use the workshop prompts, then back away beyond 120 studs. Verify foot contact and restoration of the original model. [Offline rendered pose](progress/20261216-0151-andre-offline.png).

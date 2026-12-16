@@ -173,6 +173,14 @@ return function(root, g, slots, installCommerce, roads)
 		end
 	end
 	local station = g.put(root, "Scrapper", -28, 81, 180, 1, "upright")
+	if station.AddTag and game:GetService("RunService"):IsStudio() then
+		local bank = game:GetService("ServerStorage"):FindFirstChild("WorkshopStock")
+		if bank then
+			bank.Parent = game:GetService("ReplicatedStorage")
+		end
+		station.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		station:AddTag("WorkshopActor")
+	end
 	workshop = prompt(station, "Workshop", "Build fence", function()
 		if Round.build(state) then
 			rebuild()

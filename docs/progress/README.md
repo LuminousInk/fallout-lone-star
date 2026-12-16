@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 1:51 AM Pacific - Workshop civilian
+
+Offline front view rendered directly from Andre's packed triangles, UVs and 512 px atlas. The [Studio trial](../NPC-SOURCES.md#rocketbox-civilians) keeps the workshop prompts on the original model. Verify scale, face, hands and motion in Studio.
+
+![Andre wearing denim at the first sampled idle pose](20261216-0151-andre-offline.png)
+
 ## December 16, 2026 · 1:27 AM Pacific · Workshop animation trial
 
 Offline Blender render from the [two Quaternius workers](../NPC-SOURCES.md) after geometry reduction and pose sampling. Each row shows idle, stride and pickup. The test build uses the original camp rig when mesh creation fails. The large heads and simplified limbs clash with the landscape, so the swap runs only in Studio pending art review.
