@@ -174,6 +174,11 @@ assert(actions[4][1] == "vote" and actions[4][2] == 7, "pact vote")
 find("Trade").Activated.fire()
 update({ market = 1, place1 = "Last Exit", safety1 = 3, jackpot1 = true, buyout = true })
 find("Last Exit  ·  Safety 3/4 · Jackpot +50%")
+update({ dustHub = 1, delay1 = 20, safety1 = 1, jackpot1 = false })
+find("Last Exit  ·  Safety 1/4 · Dust +20s by caravan. Drive or reach safety 2.")
+update({ delay1 = 0, safety1 = 2 })
+find("Last Exit  ·  Safety 2/4 · Dust · Escort clears delay")
+update({ dustHub = 0, safety1 = 3, jackpot1 = true })
 find("Water").Activated.fire()
 find("Water buyout · +50% in quotes · 1 scrap per drum")
 find("Work").Activated.fire()
@@ -249,6 +254,46 @@ assert(#actions == 10, "conversion sent without stock or capacity")
 update({ ammo = 993 })
 find("1 good  →  6 ammo").Activated.fire()
 assert(#actions == 11 and actions[11][1] == "munitions" and actions[11][2] == nil, "conversion payload")
+update({
+	active = 0,
+	population = 3,
+	housing = 6,
+	water = 3,
+	injured = 0,
+	workers = 1,
+	drivers = 1,
+	militia = 1,
+	robots = 0,
+	turret = 0,
+	onWatch = 0,
+	escort = 0,
+	shiftYield = 1,
+	shiftCost = 2,
+	releaseYield = 0,
+})
+find("Residents 3/3  ·  6 beds  ·  3 water")
+find("Need water").Activated.fire()
+find("Release · Stop workshop")
+find("Release · Stop watch")
+find("Release · Stop caravans")
+update({
+	water = 6,
+	population = 5,
+	workers = 2,
+	injured = 1,
+	turret = 1,
+	shiftCost = 4,
+	shiftYield = 3,
+	releaseYield = 1,
+	ammo = 995,
+})
+find("Residents 5/6  ·  6 beds  ·  6 water")
+find("0 unassigned  ·  1 injured  ·  Costs in scrap")
+find("Release · −1 guard")
+find("Release · −2 goods, −1 ammo")
+update({ releaseYield = 3 })
+find("Release · Same batch").Activated.fire()
+assert(#actions == 12 and actions[12][1] == "workers" and actions[12][2] == -1, "release preview changed request")
 find("Allies").Activated.fire()
 playerGui.Checkpoints = {
 	Enabled = true,

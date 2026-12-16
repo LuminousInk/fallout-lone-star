@@ -22,4 +22,9 @@ function Horizon.coverage(hit: (number, number) -> boolean): number
 	end
 	return 640
 end
+-- The buyer's yard sits inside a broad core, fading over the approach road.
+function Horizon.roadDust(dx: number, dz: number): number
+	local t = math.clamp((880 - math.sqrt(dx * dx + dz * dz)) / 640, 0, 1)
+	return 0.8 * t * t * (3 - 2 * t)
+end
 return Horizon

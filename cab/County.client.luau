@@ -108,11 +108,20 @@ local function refreshFreight()
 		freight.Text = "FREIGHT  /  " .. string.upper(delivery.name)
 	end
 end
+local legend = label(panel, 10, 564, 400, 30, "GOLD  Select stop    CYAN  Your route", paper, false)
+local wild = false
 local function refreshCaravan()
 	refreshFreight()
 	-- Commerce can start after the survey. Sample on open and on each visible map tick.
 	local ledger = storage:FindFirstChild("CampLedger")
 	local point = ledger and ledger:GetAttribute("caravan")
+	local hub = ledger and ledger:GetAttribute("dustHub")
+	if not wild and buyers[hub] then
+		local delay = ledger:GetAttribute("delay" .. hub) or 0
+		legend.Text = "DUST / " .. buyers[hub] .. (if delay > 0 then " / New caravan +" .. delay .. "s" else " / Escorted")
+	else
+		legend.Text = if wild then "GOLD  Select    Final leg off road" else "GOLD  Select stop    CYAN  Your route"
+	end
 	caravan.Visible = typeof(point) == "Vector3"
 	if caravan.Visible then
 		local pos = xy(point.X, point.Z)
@@ -237,17 +246,38 @@ local function trace(pos, pin, field)
 	end
 end
 local groups = { county = {}, wilderness = {} }
-local function pin(site, i, live, wild)
+-- Fan out the two west-road sites and closely spaced mill/adit labels.
+-- The small dots stay at their survey positions even when the text moves.
+local fieldLabels = {
+	palo_pinto_ranch = { 92, 228 },
+	deadweight = { 40, 279 },
+	copper_adit = { 30, 314 },
+	brazos_diner = { 53, 353 },
+	mill_road = { 272, 323 },
+	last_pull = { 344, 284 },
+}
+local function pin(site, i, live, fieldPin)
 	local pos = xy(site.x, site.z)
 	local c = if live then amber else quiet
-	local marker = rect(panel, pos.X - 4, pos.Y - 4, 8, 8, c, 5)
-	local offset = if wild then (if site.id == "brazos_diner" then { -88, 8 } else { 8, -15 }) else offsets[i]
-	local title = if wild then site.name else names[i] or site.name
+	local half = if fieldPin then 3 else 4
+	local marker = rect(panel, pos.X - half, pos.Y - half, half * 2, half * 2, c, 5)
+	local offset = if fieldPin then { 8, -15 } else offsets[i]
+	local fixed = fieldPin and fieldLabels[site.id]
+	if fixed then
+		offset = { fixed[1] - pos.X, fixed[2] - pos.Y }
+	end
+	local title = if fieldPin then site.name else names[i] or site.name
 	local tag =
-		label(panel, pos.X + offset[1], pos.Y + offset[2], if wild or i == 10 then 210 else 94, 30, title, c, live)
-	local group = if wild then groups.wilderness else groups.county
+		label(panel, pos.X + offset[1], pos.Y + offset[2], if fieldPin or i == 10 then 210 else 94, 30, title, c, live)
+	local group = if fieldPin then groups.wilderness else groups.county
+	if fixed then
+		local edge = Vector2.new(math.clamp(pos.X, fixed[1], fixed[1] + 210), math.clamp(pos.Y, fixed[2], fixed[2] + 30))
+		local lead = line(pos, edge, 1, c, 4)
+		lead.Visible = false
+		table.insert(group, lead)
+	end
 	for _, widget in { marker, tag } do
-		widget.Visible = not wild
+		widget.Visible = not fieldPin
 		table.insert(group, widget)
 	end
 	if live then
@@ -270,17 +300,15 @@ pin(data.starlite, 14, true)
 for i, site in data.pullouts or {} do
 	pin(site, 14 + i, true)
 end
-local legend = label(panel, 10, 564, 400, 30, "GOLD  Select stop    CYAN  Your route", paper, false)
 if data.wilderness and #data.wilderness > 0 then
 	for i, site in data.wilderness do
 		pin(site, i, true, true)
 	end
 	local layer = label(panel, 414, 564, 176, 34, "SHOW WILDERNESS", amber, true)
-	local wild = false
 	layer.Activated:Connect(function()
 		wild = not wild
 		layer.Text = if wild then "SHOW COUNTY" else "SHOW WILDERNESS"
-		legend.Text = if wild then "GOLD  Select    Final leg off road" else "GOLD  Select stop    CYAN  Your route"
+		refreshCaravan()
 		for _, widget in groups.county do
 			widget.Visible = not wild
 		end

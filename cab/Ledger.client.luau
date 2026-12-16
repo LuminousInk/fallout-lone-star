@@ -269,21 +269,75 @@ local function unassigned()
 	return math.max(0, get("population") - get("injured") - get("workers") - get("militia") - get("drivers"))
 end
 row(1, function()
-	return string.format("%d residents   /   %d beds   /   %d water", get("population"), get("housing"), get("water"))
+	local beds, water = get("housing"), get("water")
+	return string.format(
+		"Residents %d/%d  ·  %d beds  ·  %d water",
+		get("population"),
+		math.min(beds, water),
+		beds,
+		water
+	)
 end, function()
-	return string.format("%d unassigned   /   Costs in scrap", unassigned())
+	return string.format("%d unassigned  ·  %d injured  ·  Costs in scrap", unassigned(), get("injured"))
 end, {
 	{ "housing", nil, "+3 beds · 4" },
 	{ "water", nil, "+3 water · 3" },
-	{ "recruit", nil, "Recruit · 2" },
+	{
+		function()
+			return if get("population") < math.min(get("housing"), get("water")) then "recruit" else nil
+		end,
+		nil,
+		function()
+			local beds, water, people = get("housing"), get("water"), get("population")
+			if people >= beds and people >= water then
+				return if people >= 12 then "Camp full" else "Need beds + water"
+			elseif people >= beds then
+				return "Need beds"
+			elseif people >= water then
+				return "Need water"
+			end
+			return "Recruit · 2"
+		end,
+	},
 })
 row(1, function()
-	return string.format("%d injured   /   %d kits   /   %d robots", get("injured"), get("medkits"), get("robots"))
+	return string.format("%d medkits   /   %d robots", get("medkits"), get("robots"))
 end, function()
 	return if get("recovery") > 0
 		then "Back in " .. get("recovery") .. "s  /  Reassign after recovery"
 		else "Medkits return one resident to the roster immediately"
 end, { { "recover", nil, "Treat injury · 1 kit" } })
+local function watchAssigned(released)
+	return get("militia") + get("turret") + get("escort") + get("onWatch") > (released or 0)
+end
+local function outputOf(batch)
+	return math.min(batch, 999 - get("goods")), math.min(3 * batch, 999 - get("ammo"))
+end
+local function releaseText(key)
+	if get(key) == 0 then
+		return "No crew"
+	elseif key == "workers" then
+		local reduced = event:GetAttribute("releaseYield")
+		if get("workers") + get("robots") == 1 then
+			return "Release · Stop workshop"
+		elseif reduced and get("shiftCost") > 0 then
+			local goods, ammo = outputOf(get("shiftYield"))
+			local afterGoods, afterAmmo = outputOf(reduced)
+			if goods == afterGoods then
+				return "Release · Same batch"
+			end
+			local lost = goods - afterGoods
+			local output = if lost == 1 then "−1 good" else "−" .. lost .. " goods"
+			return "Release · "
+				.. output
+				.. (if ammo > afterAmmo then ", −" .. (ammo - afterAmmo) .. " ammo" else "")
+		end
+		return "Release · −1 hand"
+	elseif key == "militia" then
+		return if watchAssigned(1) then "Release · −1 guard" else "Release · Stop watch"
+	end
+	return if get(key) == 1 then "Release · Stop caravans" else "Release · −1 driver"
+end
 for _, role in { "Workers", "Militia", "Drivers" } do
 	local key = role:lower()
 	local function locked()
@@ -310,7 +364,7 @@ for _, role in { "Workers", "Militia", "Drivers" } do
 				end,
 				-1,
 				function()
-					return locked() or (if get(key) > 0 then "Release  −" else "No crew")
+					return locked() or releaseText(key)
 				end,
 			},
 			{
@@ -351,11 +405,7 @@ end, function()
 		return event:GetAttribute("shiftBlock") or "Checking supplies…"
 	end
 	local batch = if running then get("batch") else get("shiftYield")
-	local output = string.format(
-		"+%d goods  /  +%d ammo",
-		math.min(batch, 999 - get("goods")),
-		math.min(3 * batch, 999 - get("ammo"))
-	)
+	local output = string.format("+%d goods  /  +%d ammo", outputOf(batch))
 	if running then
 		return "In production  →  " .. output
 	end
@@ -385,9 +435,6 @@ end, {
 	},
 })
 
-local function watchAssigned()
-	return get("militia") + get("turret") + get("escort") + get("onWatch") > 0
-end
 local function overdrive()
 	if get("overdrive") ~= true then
 		return nil, "Gate overdrive · Hellfighters + Ordo"
@@ -492,6 +539,11 @@ for i, name in hubs do
 			return place
 		end
 		local bonus = if get("jackpot" .. i) == true then " · Jackpot +50%" else ""
+		if get("dustHub") == i then
+			bonus ..= if get("delay" .. i) > 0
+				then " · Dust +" .. get("delay" .. i) .. "s by caravan. Drive or reach safety 2."
+				else " · Dust · Escort clears delay"
+		end
 		return string.format("%s  ·  Safety %d/4%s", place, get("safety" .. i), bonus)
 	end, {
 		{

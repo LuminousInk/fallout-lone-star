@@ -221,7 +221,12 @@ return function(pacts)
 		-- Use the saved day so reloading cannot reroll the buyer. The contract
 		-- stores the final quote, even if the crew survives a siege in transit.
 		local jackpot = bonus.jackpot and day >= 3 and safety >= 3 and hub == 1 + (day - 3) % 4 and E.unlocked(t, hub)
+		-- A dust front crosses one buyer's road each day after the first win.
+		-- Escort strength only affects new quotes. Departed trucks keep their manifest.
+		local dust = day >= 2 and hub == 1 + (day - 2) % 4 and E.unlocked(t, hub)
 		return {
+			dust = dust,
+			delay = if dust and safety < 2 then 20 else 0,
 			safety = safety,
 			jackpot = jackpot,
 			price = bonus.price * (0.70 + 0.1 * safety) * (if jackpot then 1.5 else 1),
@@ -234,7 +239,7 @@ return function(pacts)
 		local cargoRate = rate[cargo or 1] * (if cargo == 2 then deal.water else 1)
 		local value = math.floor((8 + dist / 600) * cargoRate * deal.price * (if manual then 1.65 else 1))
 		local travel = math.ceil(dist * 2 / (45 * deal.speed * (1 + 0.12 * t.engine)))
-		return value, travel
+		return value, travel + (if manual then 0 else deal.delay or 0)
 	end
 	local function close(t)
 		t.freight, t.truck, t.eta, t.payout, t.trip, t.cargo = 0, 0, 0, 0, 0, 0
@@ -270,20 +275,21 @@ return function(pacts)
 	end
 	-- The desk quotes the same batch the server will accept. Recheck at click time
 	-- since a second player can spend scrap or reassign a hand in the meantime.
-	function E.previewShift(t, state, bonus)
+	function E.previewShift(t, state, bonus, workers)
 		if t.shift > 0 then
 			return 0, t.batch, "Shift already running"
 		end
 		if t.goods >= 999 then
 			return 0, 0, "Ship goods to free storage"
 		end
-		if t.workers + bonus.robots == 0 then
+		local hands = (workers or t.workers) + bonus.robots
+		if hands == 0 then
 			return 0, 0, "Assign a worker first"
 		end
 		if state.scrap < 2 then
 			return 0, 0, "Bring 2 scrap to start"
 		end
-		local count = math.min(t.workers + bonus.robots, math.floor(state.scrap / 2), 999 - t.goods)
+		local count = math.min(hands, math.floor(state.scrap / 2), 999 - t.goods)
 		local batch = math.min(999 - t.goods, math.floor(count * bonus.production + 0.5) + t.reactor)
 		return 2 * count, batch, nil
 	end

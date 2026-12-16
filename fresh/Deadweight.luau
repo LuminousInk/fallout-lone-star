@@ -109,9 +109,13 @@ function site.build(parent, g, salvage)
 	end
 	panel("Receiver lid", F(25, y + 8, 0), V(22, 1, 17), rust, true)
 	panel("End plate", F(35.5, y + 4, 0), V(1, 8, 16), iron, true)
-	panel("Head", F(0, y + 24, 0), V(31, 5, 20), red, true)
+	local head = panel("Head", F(0, y + 24, 0), V(31, 5, 20), red, true)
 	local sign = panel("Works enamel", F(0, y + 24, -10.1), V(26, 8, 0.45), iron)
-	require(script.Parent.Signs).face(sign, Enum.NormalId.Front, "DEADWEIGHT", "AUTO SALVAGE")
+	local face = require(script.Parent.Signs).face
+	face(sign, Enum.NormalId.Front, "DEADWEIGHT", "PRESS / 4 SCRAP")
+	-- The head runs parallel to the road. Its end plates face approaching traffic.
+	face(head, Enum.NormalId.Left, "4 SCRAP", "WEST MAIL NW")
+	face(head, Enum.NormalId.Right, "4 SCRAP", "STRAWN SE")
 	local function cylinder(name, mid, h, r, color, solid)
 		local p = panel(name, F(0, y + mid, 0) * A(0, 0, math.pi / 2), V(h, r * 2, r * 2), color, solid)
 		p.Shape = Enum.PartType.Cylinder

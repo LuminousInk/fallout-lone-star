@@ -35,9 +35,11 @@ These are ownership assignments. During an active run, split independent files a
 
 ### 2 · Make returning worth the trip
 
-- [ ] 13 Exploration · Give the first three road stops distinct landmarks, a rumor pointing onward and a reward visible from the road. Check both travel directions.
-- [ ] 14 Integration · Choose one daily road incident from actual route conditions. Telegraph the detour on GPS, resolve it once and show changed traffic and prices until recovery.
-- [ ] 15 Workforce · Expose beds, water and injured workers together. Move a settler between watch, workshop and caravan and show the lost output before confirmation.
+  - [x] Run the [solo rules trace](../tests/solo-economy.luau). The workshop finished in 12 ticks. The caravan took another 104 ticks and paid 9 Caps. A 6-Cap medkit covered an injury. Walking, fighting and menu time still need a playthrough.
+- [x] 13 Exploration · Add approach signs and GPS to Last Pull, Deadweight and Copper Breaks Mill. Keep the adit separate. Eight destinations pass the [map routing test](../tests/wilderness-map.luau).
+- [x] 14 Integration · After day one, rotate a dust front across buyer roads. Show the affected open market on the county map and apply a 20-second delay to new caravans below safety 2. Let crews drive or provide an escort. Preserve existing shipment terms. Check the dust radius, route, time and saved shipment.
+  - [ ] Inspect dust at the buyer in Studio. Extend the event to a physical detour with a repair opportunity and a visible return to normal traffic.
+- [x] 15 Workforce · Expose beds, water and injured workers together. Move a settler between watch, workshop and caravan and show the lost output before confirmation.
 - [ ] 16 Actors · Walk named workers to real posts. Use carrying, tool, lookout and rest motions. Stop activity on injury and clean up when a district unloads.
 - [ ] 17 Exploration · Choose a build site for housing, water or salvage storage. Preview grounded footprint, cost and access. Reject overlaps, restore supported pieces and allow recovery from a poor choice.
 - [ ] 18 Workforce · Connect sorting, processing and packing with a small batch queue. Show stock, blocked output and labor demand. Pause safely when a worker leaves. Restore without replaying output.
@@ -69,6 +71,7 @@ These are ownership assignments. During an active run, split independent files a
 ### 4 · Art, evidence and release
 
 - [ ] 29 Actors · Inspect one source character in Blender. Check normals, eye and mouth surfaces, wrist orientation, thumb side, skin weights and scale before copying fixes to the rest.
+  - [x] [Inspect Kit and replace the fused right glove](progress/README.md) on a separate local rig. Reimport and verify both poses. Cuffs, shoulders, chest color and neck seam remain open.
 - [ ] 30 Actors · Test that character in [Roblox Avatar Setup](https://create.roblox.com/docs/avatar-setup) as a development avatar, then inspect idle, walk, reach, carry and turn poses in an isolated place. Check the [Roblox Blender plugin](https://github.com/Roblox/roblox-blender-plugin) against the installed version before use.
 - [ ] 31 Actors · Compare one licensed premade prop with one original mesh on silhouette, UVs, collisions and time to finish. [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) is an optional remote trial for original references. The local PC has Intel Arc graphics and the official setup needs Linux and an NVIDIA GPU with at least 24 GB.
 - [ ] 32 Exploration · Inspect Phantom to Wattz, Perdido, the interchange, Rust-Maw and East Bank on foot and by car. Check surface contact, signage, sightlines and storm visibility against [terrain guidance](WASTELAND.md).

@@ -300,3 +300,20 @@ assert(not doWork("munitions") and t.goods == 1 and t.ammo == 994, "overflow cha
 t.ammo = 993
 assert(doWork("munitions") and t.goods == 0 and t.ammo == 999, "last pack did not fit")
 print("PASS finished stock conversion, competing exports, capacity, checkpoint replay")
+
+camp(0)
+state.wave, t.goods = 1, 2
+local dusty = E.terms(t, 1, E.day(state))
+local clear = E.terms(t, 1, 1)
+local _, usual = E.quote(t, distances[1], false, 1, clear)
+local _, manualTime = E.quote(t, distances[1], true, 1, dusty)
+assert(dusty.dust and dusty.delay == 20 and manualTime == usual and not clear.dust)
+assert(doWork("dispatch", 1) and t.trip == usual + 20)
+local promised = t.payout
+state.wave = 2
+assert(not E.terms(t, 1, E.day(state)).dust and E.terms(t, 2, E.day(state)).dust)
+codec.restore(state, assert(codec.load(checkpoint())))
+assert(t.trip == usual + 20 and t.payout == promised, "overnight contract reset")
+t.workers, t.militia = 0, 2
+assert(E.terms(t, 1, 2).delay == 0 and t.eta == usual + 20, "escort applied retroactively")
+print("PASS dust front, manual bypass, watch shift and frozen manifest")

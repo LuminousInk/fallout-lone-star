@@ -1,6 +1,7 @@
 -- A neutral discovery, outside the legacy save-slot list.
 local Copper = {}
 local X, Z = -1430, 760
+Copper.approach = { x = X + 98, z = Z - 14 }
 local trail = {
 	{ 550, -530 },
 	{ 550, -474 },
@@ -23,7 +24,7 @@ local stops = {
 		-522,
 		-0.74,
 		"COPPER BREAKS",
-		"ORE ROAD",
+		"ORE RD / 4 SCRAP",
 		{ "Pole", -7, 8, 11, 1 },
 		{ "Van", -13, 23, 31, 0.93 },
 		{
@@ -35,8 +36,8 @@ local stops = {
 		},
 	},
 	{ 454, -360, -0.37, "SHAFT 04", "KEEP LEFT", { "Pole", -9, 4, 26, 0.85 }, { "Talus", -6, 10, 33, 0.84 } },
-	{ 368, -107, -0.93, "COPPER BREAKS", "MILL ROAD", { "Snag", -14, -6, 46, 1.6 }, { "Rock", -21, -17, 53, 0.48 } },
-	{ 262, -44, -1.48, "MINE CAMP", "WEST RIM", { "Pole", 9, -6, 89, 1 }, { "Bin", 15, -14, 77, 0.92 } },
+	{ 368, -107, -0.93, "MILL ROAD", "ORE + 4 SCRAP", { "Snag", -14, -6, 46, 1.6 }, { "Rock", -21, -17, 53, 0.48 } },
+	{ 262, -44, -1.48, "MINE CAMP", "ADIT WEST ON FOOT", { "Pole", 9, -6, 89, 1 }, { "Bin", 15, -14, 77, 0.92 } },
 }
 function Copper.paint(roads)
 	for i = 2, #trail do
@@ -98,7 +99,7 @@ local function buildCamp(root, g, reward)
 	require(script.Parent.OreTram)(camp, g, X, Z, require(script.Parent.Signs).face)
 	local box = g.put(camp, "Crate", X - 135, Z, 16, 0.93, "solid")
 	reward(box)
-	marker(camp, g, X + 98, Z - 14, -math.pi / 2, "COPPER BREAKS", "FOOT TRAFFIC")
+	marker(camp, g, Copper.approach.x, Copper.approach.z, -math.pi / 2, "COPPER BREAKS", "FOOT TRAFFIC")
 	g.put(camp, "Van", X + 129, Z + 30, 71, 1, "scatter")
 	task.wait()
 	local rng = Random.new(3817)

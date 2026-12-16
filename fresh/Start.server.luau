@@ -48,7 +48,8 @@ table.insert(pullouts, require(script.Parent.MawGate))
 table.insert(pullouts, require(script.Parent.MawMill))
 table.insert(pullouts, require(script.Parent.LimeWorks))
 table.insert(pullouts, require(script.Parent.BuzzardCut))
-table.insert(pullouts, require(script.Parent.Deadweight))
+local deadweight = require(script.Parent.Deadweight)
+table.insert(pullouts, deadweight)
 for _, scene in require(script.Parent.MawCrossing) do
 	table.insert(pullouts, scene)
 end
@@ -62,6 +63,13 @@ for _, stop in wilderness do
 	table.insert(fieldPins, { id = stop.id, name = stop.name, kind = stop.kind, x = stop.x, z = stop.z })
 end
 local breaker = require(script.Parent.Breaker)
+-- These are already streamed by their own builders. Publish destinations only.
+local function salvagePin(id, name, point)
+	table.insert(fieldPins, { id = id, name = name, kind = "wilderness", x = point.x, z = point.z })
+end
+salvagePin("last_pull", breaker.name, breaker)
+salvagePin("deadweight", deadweight.name, deadweight)
+salvagePin("mill_road", "Copper Breaks Mill", copper.approach)
 local highway = require(script.Parent.Highway)
 local ranch = require(script.Parent.Ranch)
 local dryJack = require(script.Parent.DryJack)

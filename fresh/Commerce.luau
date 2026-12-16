@@ -164,6 +164,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("shiftCost", cost)
 		set("shiftYield", batch)
 		set("shiftBlock", blocker)
+		local _, reducedYield = E.previewShift(town, state, bonus, math.max(0, town.workers - 1))
+		set("releaseYield", reducedYield)
 		set("active", state.remaining)
 		local today = day()
 		set("day", today)
@@ -174,8 +176,13 @@ return function(root, g, slots, state, prompt, update, roads)
 		local key = town.allies * 1000 + town.drivers * 100 + town.militia * 10 + town.engine
 		if lastPricing ~= key or lastCleared ~= town.cleared or lastDay ~= today then
 			lastPricing, lastCleared, lastDay = key, town.cleared, today
+			local dustHub = 0
 			for i = 1, 4 do
 				local terms = E.terms(town, i, today, bonus)
+				if terms.dust then
+					dustHub = i
+				end
+				set("delay" .. i, terms.delay)
 				set("safety" .. i, terms.safety)
 				set("jackpot" .. i, terms.jackpot)
 				for cargo = 1, 3 do
@@ -188,6 +195,7 @@ return function(root, g, slots, state, prompt, update, roads)
 					end
 				end
 			end
+			set("dustHub", dustHub)
 		end
 		local mask = 0
 		for i = 1, 4 do

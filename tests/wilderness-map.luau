@@ -6,6 +6,9 @@ local slots = require("../fresh/Slots")(bible)
 local cfg = require("../fresh/Plan")(slots)
 local route = require("../cab/Route")
 local pins = {
+	{ id = "last_pull", name = "Last Pull", x = 1088, z = 64 },
+	{ id = "deadweight", name = "Deadweight", x = -1216.45, z = -551.36 },
+	{ id = "mill_road", name = "Copper Breaks Mill", x = -1332, z = 746 },
 	{ id = "copper_adit", name = "Copper Breaks Adit", x = -1628, z = 744 },
 	{ id = "palo_pinto_ranch", name = "Palo Pinto Ranch", x = -2048, z = -960 },
 	{ id = "brazos_diner", name = "Starlight Diner", x = -4352, z = 960 },
@@ -139,7 +142,7 @@ for _, pin in pins do
 end
 layer.Activated.fire()
 assert(get("Boneyard").Visible and not get(pins[1].name).Visible, "Restore county labels")
-print("PASS wilderness layer, five selectable labels and GPS from every road midpoint")
+print("PASS wilderness layer, eight selectable labels and GPS from every road midpoint")
 
 -- A late joiner has no previous local selection. The district models don't
 -- have to be present. Use the real survey button on both map layers.
@@ -202,7 +205,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,freight=freight,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -219,7 +222,16 @@ assert(driver.panel.Visible and not driver.marker.Visible, "map unavailable befo
 local ledger = rb.Instance.new("RemoteEvent")
 services.ReplicatedStorage.CampLedger = ledger
 ledger:SetAttribute("caravan", rb.Vector3.new(-320, 0, 640))
+ledger:SetAttribute("dustHub", 1)
+ledger:SetAttribute("delay1", 20)
 driver.update()
+assert(driver.legend.Text:find("Last Exit / New caravan +20s", 1, true), "missing road delay")
+ledger:SetAttribute("delay1", 0)
+driver.update()
+assert(driver.legend.Text:find("Escorted"), "stale delay")
+ledger:SetAttribute("dustHub", 0)
+driver.update()
+assert(driver.legend.Text:find("CYAN"), "stale dust")
 assert(driver.marker.Visible and driver.marker.Position == rb.UDim2.fromOffset(290, 325), "late caravan")
 driver.flip()
 driver.pins.selected = slots[2]

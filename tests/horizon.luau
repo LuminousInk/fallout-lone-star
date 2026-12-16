@@ -48,3 +48,8 @@ for _, hz in { 10, 30, 60 } do
 	expect(Horizon.advance(view, clear, 10), clear, "recovery ceiling")
 end
 print("PASS horizon limits, storm timing, coverage loss and gradual recovery")
+
+expect(Horizon.roadDust(240, 0), 0.8, "dust at yard")
+expect(Horizon.roadDust(0, -560), 0.4, "dust approach")
+expect(Horizon.roadDust(880, 0), 0, "clear beyond buyer")
+print("PASS buyer dust falloff")

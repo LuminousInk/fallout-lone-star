@@ -51,7 +51,9 @@ local baseDensity = if sky then sky.Density else 0.36
 local baseHaze = if sky then sky.Haze else 2.2
 local baseColor = if sky then sky.Color else Color3.fromRGB(216, 184, 143)
 local oldStart, oldEnd, oldColor = lighting.FogStart, lighting.FogEnd, lighting.FogColor
-local survey = game:GetService("ReplicatedStorage"):FindFirstChild("Plan") ~= nil
+local storage = game:GetService("ReplicatedStorage")
+local survey = storage:FindFirstChild("Plan") ~= nil
+local localDust = 0
 local player = game:GetService("Players").LocalPlayer
 local rays: SunRaysEffect? = nil
 local originalIntensity = 0
@@ -125,6 +127,16 @@ while anchor.Parent do
 		local gust = 0.5 + 0.31 * math.sin(t / 12) + 0.19 * math.sin(t / 4.7)
 		-- One shared squall every six minutes, with gradual arrival and retreat.
 		local storm = smooth((37 - math.abs(t % 360 - 180)) / 26)
+		local ledger = storage:FindFirstChild("CampLedger")
+		local hub = ledger and ledger:GetAttribute("dustHub")
+		local buyer = if ledger and type(hub) == "number" and hub > 0 then ledger:GetAttribute("buyer" .. hub) else nil
+		local target = 0
+		if typeof(buyer) == "Vector3" then
+			local delta = camera.CFrame.Position - buyer
+			target = Horizon.roadDust(delta.X, delta.Z)
+		end
+		localDust += (target - localDust) * 0.08
+		storm = math.max(storm, localDust)
 		local weather = gust * 0.33 + storm * 0.67
 		local fade = math.clamp((700 - camera.CFrame.Y) / 530, 0, 1)
 		if not survey then

@@ -2,6 +2,20 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 · 12:50 AM Pacific · Kit’s right hand
+
+Offline Blender review of the new local GLB. The replacement hand mirrors the fitted left glove in the bind pose. The reimport has 15,137 triangles, 19 bones and both animations. The right hand is on the viewer’s left. Thin tabs still cross the cuffs. The original rig and live Roblox experience are unchanged. [Rebuild script](../../scripts/kit-wrist.py)
+
+![Kit with both fitted gloves, idle and greeting](20261216-0050-kit-wrist-offline.jpg)
+
+## December 16, 2026 · 12:48 AM Pacific · Kit before fitting
+
+The compact source model in Blender, idle at frame 24 and greeting at frame 29.6. The right glove was fused. The shoulder geometry, chest colors and neck seam still need attention.
+
+![Original compact Kit in both poses](20261216-0048-kit-poses-offline.jpg)
+
+[Inspect the greeting close-up](20261216-0048-kit-greeting-offline.jpg)
+
 ## December 16, 2026 · 12:42 AM Pacific · Enemy motion
 
 [Work board](../WORK-QUEUE.md) · [Client motion](../../cab/Stride.client.luau) · [Pose export](../../tests/ironhide-kit.luau)
