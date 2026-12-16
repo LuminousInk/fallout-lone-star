@@ -9,6 +9,11 @@ local server = place:GetService("ServerScriptService")
 local modules = server.Strawn
 local V = rb.Vector3.new
 local env = table.clone(rb)
+env.workspace = {
+	GetServerTimeNow = function()
+		return 0
+	end,
+}
 local function read(m)
 	return load(m.Source, { environment = env })()
 end
@@ -29,7 +34,7 @@ env.script = { Parent = { Pacts = pacts } }
 env.require = function(m)
 	return m
 end
-local populate = read(modules.Workforce)(extras, ground)
+local populate = read(modules.Workforce)(extras, ground, read(modules.BuildSites), read(modules.Enterprise)(pacts).layout)
 populate({
 	population = 12,
 	injured = 0,
@@ -41,7 +46,7 @@ populate({
 	allies = 4527,
 	turret = 1,
 }, true)
-local gates = load("return " .. assert(modules.Loop.Source:match("local gates = (.-)\n"), "missing build gates"))()
+local gates = load("return " .. assert(modules.Loop.Source:match("local gates = (%b{})"), "missing build gates"))()
 for _, gate in gates do
 	ground.put(extras, "Fence", gate[1], gate[2], gate[3], 1, "solid")
 end

@@ -128,6 +128,79 @@ local function rig(model, basis, role, seed)
 	model:AddTag("CampCrew")
 end
 
+-- Names are session cosmetics. Saves own the counts, including absent drivers.
+local names = {
+	"Marisol", "Dalton", "Imani", "Teodoro", "Wren", "Cyrus",
+	"Lucinda", "Amos", "Pilar", "Ellis", "Nadine", "Tobias",
+}
+
+local function roster(active)
+	local posts, free, patients, counts = {}, {}, {}, {}
+	local population = 0
+	local function reset()
+		table.clear(posts)
+		table.clear(free)
+		table.clear(patients)
+		table.clear(counts)
+		population = 0
+	end
+
+	local function release(post, resident, now)
+		local slot = active[post]
+		if slot then
+			resident.origin = slot.Scrapper:GetAttribute("PostBasis").Position
+			resident.time = now
+		end
+		table.insert(free, resident)
+	end
+
+	local function assign(town, now, treated)
+		if population > town.population then
+			reset()
+		end
+		-- Put new arrivals behind the last person released at the desk.
+		for i = population + 1, town.population do
+			table.insert(free, 1, { name = names[i] })
+		end
+		population = town.population
+		local available = math.max(0, population - town.injured)
+		-- Vacate every source first. A driver can transfer to an earlier role.
+		for _, role in roles do
+			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
+			available -= count
+			for i = counts[role] or 0, count + 1, -1 do
+				local post = role.posts[i]
+				release(post, posts[post], now)
+				posts[post] = nil
+			end
+			counts[role] = count
+		end
+		while #patients < town.injured do
+			local resident = table.remove(free)
+			resident.origin = nil
+			table.insert(patients, resident)
+		end
+		while #patients > town.injured do
+			local resident = table.remove(patients, 1)
+			if treated then
+				release(recoveryPost, resident, now)
+			else
+				table.insert(free, resident)
+			end
+		end
+		posts[recoveryPost] = patients[1]
+		for _, role in roles do
+			for i = 1, counts[role] do
+				local post = role.posts[i]
+				if not posts[post] then
+					posts[post] = table.remove(free)
+				end
+			end
+		end
+	end
+	return posts, assign, reset
+end
+
 return function(root, g, sites, layout, register)
 	local camp = Instance.new("Folder")
 	camp.Name = "Workforce"
@@ -138,15 +211,18 @@ return function(root, g, sites, layout, register)
 		local floor = g.required(point[1], point[2])
 		approaches[i] = CFrame.new(floor) * CFrame.Angles(0, math.rad(point[3]), 0)
 	end
-	local offDuty = {}
-	local restoring, onRoad = false, false
+	local residents, assign, resetRoster = roster(active)
 	local lineEpoch = 0
-	local lastInjured, now = 0, 0
+	local now = 0
 	-- Each post owns its contents, including any separate Ground.put footing.
 	local function set(post, name, key, scale, mode, color, caption, watchIndex, buyerIndex)
+		local resident = residents[post]
 		local old = active[post]
 		if old then
 			if old.Name == name then
+				if resident and old.Scrapper:GetAttribute("ResidentName") ~= resident.name then
+					old.Scrapper:SetAttribute("ResidentName", resident.name)
+				end
 				local label = labels[post]
 				if label and caption and label.Text ~= caption then
 					label.Text = caption
@@ -169,7 +245,7 @@ return function(root, g, sites, layout, register)
 			end
 		end
 		if caption or not mode then
-			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1, if post == buyerPost then 192 else nil)
+			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1, if post == buyerPost then 192 elseif post == recoveryPost then 218 else nil)
 		end
 		if post == roles[2].posts[1] then
 			for i, cf in approaches do
@@ -195,14 +271,13 @@ return function(root, g, sites, layout, register)
 			model:SetAttribute("WorkerSkin", "MedicStock")
 			labels[post].Parent.Size = UDim2.fromOffset(98, 20)
 		end
-		-- Returning drivers already have jobs. Never use a released resident's
-		-- last position to animate their return from a caravan.
-		if color and not caption and not (name == "Driver" and onRoad) and #offDuty > 0 then
-			local origin = table.remove(offDuty).origin
-			local actor = model
-			if (actor:GetAttribute("PostBasis").Position - origin).Magnitude > 2 then
-				actor:SetAttribute("WalkFrom", origin)
-				actor:SetAttribute("WalkStart", now)
+		if resident then
+			model:SetAttribute("ResidentName", resident.name)
+			local origin = resident.origin
+			resident.origin = nil
+			if origin and now - resident.time <= 45 and (basis.Position - origin).Magnitude > 2 then
+				model:SetAttribute("WalkFrom", origin)
+				model:SetAttribute("WalkStart", now)
 			end
 		end
 		if name == "Sentry" then
@@ -245,7 +320,7 @@ return function(root, g, sites, layout, register)
 	-- Shop staff are permanent and do not occupy a resident assignment.
 	set(mechanicPost, "Mechanic", "Scrapper", 0.96, "upright", rgb(146, 109, 65), "Mechanic / Stock")
 	local mechanic = active[mechanicPost].Scrapper
-	local function update(town, relief, stage, paused, visitor, returningToPost, transferFrom, patching)
+	local function update(town, relief, stage, paused, visitor, returningToPost, _transferFrom, patching)
 		local kit = town.engine or 0
 		if mechanic:GetAttribute("FleetKit") ~= kit then
 			mechanic:SetAttribute("FleetKit", kit)
@@ -253,20 +328,10 @@ return function(root, g, sites, layout, register)
 		end
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
-		-- Between the two ledger clicks remember where a released worker was.
-		-- A casualty or a departing caravan is not a free hand.
 		now = workspace:GetServerTimeNow()
-		if lastInjured ~= town.injured or (offDuty[1] and now - offDuty[1].time > 45) then
-			table.clear(offDuty)
-		end
-		local waiting = active[recoveryPost]
-		if returningToPost and waiting and lastInjured == town.injured + 1 then
-			local origin = waiting.Scrapper:GetAttribute("PostBasis").Position
-			table.insert(offDuty, { time = now, origin = origin })
-		end
-		lastInjured = town.injured
+		assign(town, now, returningToPost)
 		if town.injured > 0 and (town.recovery or 0) > 0 then
-			local caption = string.format("%d injured  /  %ds", town.injured, town.recovery)
+			local caption = string.format("%s  /  %d injured  /  %ds", residents[recoveryPost].name, town.injured, town.recovery)
 			set(recoveryPost, "Recovery", "Scrapper", 0.96, "upright", rgb(164, 133, 108), caption)
 			-- Visiting staff never consume a resident or take a reassignment cue.
 			local treatment = string.format("Treating %d", town.injured)
@@ -279,31 +344,10 @@ return function(root, g, sites, layout, register)
 			set(recoveryPost, nil)
 			set(medicPost, nil)
 		end
-		-- Capture a direct transfer before updating either post. Drivers
-		-- are processed after the workshop and may leave during recovery.
-		if transferFrom then
-			for _, role in roles do
-				if role.field == transferFrom then
-					local old = active[role.posts[town[transferFrom] + 1]]
-					if old then
-						table.insert(offDuty, { time = now, origin = old.Scrapper:GetAttribute("PostBasis").Position })
-					end
-				end
-			end
-		end
-		local available = math.max(0, town.population - town.injured)
 		for _, role in roles do
-			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
-			available -= count
-			if role.field == "drivers" and (town.eta or 0) > 0 then
-				count = 0
-			end
+			local away = role.field == "drivers" and (town.eta or 0) > 0
 			for i, post in role.posts do
-				local old = active[post]
-				if old and not restoring and not transferFrom and i > town[role.field] and town.injured == 0 then
-					table.insert(offDuty, { time = now, origin = old.Scrapper:GetAttribute("PostBasis").Position })
-				end
-				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
+				set(post, residents[post] and not away and role.name or nil, "Scrapper", 0.96, "upright", role.color)
 				if role.field == "militia" and active[post] then
 					local guard = active[post].Scrapper
 					local repairing = i <= (patching or 0)
@@ -336,7 +380,6 @@ return function(root, g, sites, layout, register)
 				end
 			end
 		end
-		restoring, onRoad = false, (town.eta or 0) > 0
 		-- The ledger calls us on each paid shift tick, including checkpoint restore.
 		-- These are display props, never new salvage or a second source of stock.
 		local goods = town.goods or 0
@@ -440,8 +483,7 @@ return function(root, g, sites, layout, register)
 	local function resetTransfers()
 		-- A checkpoint replaces assignments in place. Neither the outgoing
 		-- slots nor recent walk cues belong to the restored crew.
-		table.clear(offDuty)
-		restoring, onRoad = true, false
+		resetRoster()
 		lineEpoch += 1
 		for _, role in roles do
 			for _, post in role.posts do

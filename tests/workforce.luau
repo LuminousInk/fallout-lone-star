@@ -143,23 +143,54 @@ local function checkLine(stage, paused)
 	end
 end
 checkLine()
+local function roster(expected)
+	local residents = { Militia = true, Workshop = true, Driver = true, Recovery = true }
+	local names, total = {}, 0
+	for _, slot in root.Workforce:GetChildren() do
+		local actor = slot:FindFirstChild("Scrapper")
+		local name = actor and actor:GetAttribute("ResidentName")
+		if residents[slot.Name] then
+			assert(type(name) == "string" and name:find("%S"), "unnamed resident at " .. slot.Name)
+			assert(not names[name], "resident occupies multiple posts " .. name)
+			names[name] = slot.Name
+			total += 1
+		else
+			assert(name == nil, "nonresident took a name at " .. slot.Name)
+		end
+	end
+	assert(total == expected, "wrong number of named residents")
+	return names
+end
 local town =
 	{ population = 12, injured = 0, militia = 4, workers = 4, drivers = 4, housing = 12, water = 12, allies = 4527 }
 update(town)
 assert(changes == 36, "full camp count")
+local full = roster(12)
 update(town)
+for name, role in roster(12) do
+	assert(full[name] == role, "refresh changed resident assignment")
+end
 assert(changes == 36, "repeated update rebuilt posts")
 -- Check the casualty position with all four alliance stations and a visiting buyer.
 town.drivers, town.injured, town.recovery = 3, 1, 75
 local waiting, visiting = update(town, true, nil, false, 4)
+roster(12)
 assert(visiting:GetAttribute("BuyerFaction") == 4 and waiting == root.Workforce.Recovery.Scrapper, "missing recovery post in busy yard")
 local medic = root.Workforce.Medic.Scrapper
 assert(medic:HasTag("CampCrew") and medic:GetAttribute("PostRole") == "Medic", "missing medic rig")
 assert(medic:GetAttribute("WorkerSkin") == "MedicStock" and medic:GetAttribute("Patients") == 1, "missing medic skin or patient")
+local firstPatient = waiting:GetAttribute("ResidentName")
 town.drivers, town.injured = 2, 2
 update(town, true, nil, false, 4)
 assert(root.Workforce.Medic.Scrapper == medic and medic:GetAttribute("Patients") == 2, "rebuilt or stale medic")
+roster(11) -- one visible patient represents both injuries
 assert(medic:FindFirstChildWhichIsA("TextLabel", true).Text == "Treating 2", "stale treatment count")
+assert(waiting:GetAttribute("ResidentName") == firstPatient, "new injury displaced first patient")
+town.drivers, town.injured = 3, 1
+update(town, true, nil, false, 4, true)
+assert(roster(12)[firstPatient] == "Driver", "treated wrong patient")
+local nextPatient = waiting:GetAttribute("ResidentName")
+assert(nextPatient ~= firstPatient and waiting:FindFirstChildWhichIsA("TextLabel", true).Text:find(nextPatient, 1, true), "stale bedside name")
 town.drivers, town.injured, town.recovery = 4, 0, 0
 update(town)
 assert(not root.Workforce:FindFirstChild("Medic"), "medic remained after recovery")
@@ -245,8 +276,13 @@ env.game = {
 }
 
 local viewed, viewedDriver = false, false
+local replacement
 env.script.Parent.WorkerDisplay = {
 	update = function(r, distance)
+		if r.model == actors[1] then
+			r.workerVisible = replacement ~= nil
+			r.display = replacement and { part = replacement }
+		end
 		if distance < 120 then
 			local skin = r.model:GetAttribute("WorkerSkin")
 			if skin == "DriverFarmer" then
@@ -291,7 +327,10 @@ local function patches(n)
 	assert(seen == (n or 0), "wrong repair crew count")
 end
 patches(4)
+env.workspace.CurrentCamera.CFrame = actors[2].UpperTorso.CFrame
 frame()
+assert(not actors[2].LowerTorso:FindFirstChild("ResidentPlate"), "name covered repair status")
+env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
 local brace = actors[2].LeftUpperArm.LeftUpperArmPost
 assert(brace.Transform.UpVector.Z < -0.5, "guard did not brace patch")
 patches(2)
@@ -335,9 +374,31 @@ enterprise.step(town)
 update(town)
 assert(not lead:GetAttribute("LineStop"), "stale delivery")
 assert(math.abs(frame()) < 0.12, "hands did not return to rest")
+do
+	local camera = env.workspace.CurrentCamera
+	camera.CFrame = lead.UpperTorso.CFrame
+	frame()
+	local plate = lead.LowerTorso.ResidentPlate
+	assert(plate.Adornee == lead.UpperTorso and not plate.AlwaysOnTop and plate.MaxDistance == 18, "resident plate visibility")
+	assert(plate.TextLabel.Text == lead:GetAttribute("ResidentName") .. "  /  Workshop", "wrong worker label")
+	replacement = rb.Instance.new("MeshPart")
+	replacement.CFrame = camera.CFrame
+	frame()
+	assert(plate.Adornee == replacement, "name did not follow premade worker")
+	camera.CFrame = camera.CFrame + rb.Vector3.new(26, 0, 0)
+	frame()
+	assert(not lead.LowerTorso:FindFirstChild("ResidentPlate"), "distant name retained")
+	replacement:Destroy()
+	replacement = nil
+	camera.CFrame = lead.UpperTorso.CFrame
+	frame()
+	assert(lead.LowerTorso.ResidentPlate.Adornee == lead.UpperTorso, "missing fallback name")
+	camera.CFrame = rb.CFrame.identity
+end
 for _, actor in actors do
 	removed.fire(actor)
 end
+assert(not lead.LowerTorso:FindFirstChild("ResidentPlate"), "streamed worker left a name")
 assert(not updateFrame, "animation callback leak")
 assert(camp.Press == press and camp.Workshop == worker, "shift failed to stop")
 assert(caption(camp.Warehouse) == "5 goods" and town.ammo == 15, "incorrect output")
@@ -578,30 +639,39 @@ assert(#camp:GetChildren() == 6 and count("Driver") == 0, "injured driver still 
 town.injured = 0
 update(town)
 assert(#camp:GetChildren() == 7 and count("Driver") == 1, "recovered driver missing")
+local driverName = camp.Driver.Scrapper:GetAttribute("ResidentName")
 town.drivers, town.injured, town.recovery = 0, 1, 74
 update(town)
+assert(roster(3)[driverName] == "Recovery", "injured driver lost identity")
 local patient = camp.Recovery.Scrapper
 local bedside = patient:GetAttribute("PostBasis").Position
-assert(patient:GetAttribute("PostRole") == "Recovery" and caption(camp.Recovery) == "1 injured  /  74s", "missing patient")
+assert(patient:GetAttribute("PostRole") == "Recovery" and caption(camp.Recovery) == driverName .. "  /  1 injured  /  74s", "missing patient")
 added.fire(patient)
+env.workspace.CurrentCamera.CFrame = patient.UpperTorso.CFrame
 updateFrame(1 / 30)
+assert(not patient.LowerTorso:FindFirstChild("ResidentPlate"), "name covered recovery status")
+env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
 assert(patient.RightLowerArm.RightLowerArmPost.Transform.UpVector.Z < -0.7, "missing recovery pose")
 removed.fire(patient)
 town.recovery = 73
 update(town)
-assert(patient == camp.Recovery.Scrapper and caption(camp.Recovery) == "1 injured  /  73s", "rebuilt patient")
+assert(patient == camp.Recovery.Scrapper and caption(camp.Recovery) == driverName .. "  /  1 injured  /  73s", "rebuilt patient")
 town.drivers, town.injured, town.recovery = 1, 0, 0
 update(town, false, nil, false, nil, true)
+assert(roster(3)[driverName] == "Driver", "treatment changed resident")
 assert(not camp:FindFirstChild("Recovery") and camp.Driver.Scrapper:GetAttribute("WalkFrom") == bedside, "lost recovery walk")
 -- A recovering resident cannot be the one walking over from the cab.
 town.militia, town.injured, town.recovery = 0, 1, 23
 update(town)
 local origin = camp.Driver.Scrapper:GetAttribute("PostBasis").Position
+local waitingName = camp.Recovery.Scrapper:GetAttribute("ResidentName")
 town.drivers, town.workers = 0, 2
 update(town, false, nil, false, nil, false, "drivers")
+assert(roster(3)[waitingName] == "Recovery", "shift cover displaced a patient")
 local transferred = 0
 for _, slot in camp:GetChildren() do
 	if slot.Name == "Workshop" and slot.Scrapper:GetAttribute("WalkFrom") == origin then
+		assert(slot.Scrapper:GetAttribute("ResidentName") == driverName, "shift cover renamed driver")
 		transferred += 1
 	end
 end
@@ -609,6 +679,7 @@ assert(transferred == 1 and camp.Recovery and not camp:FindFirstChild("Driver"),
 town.drivers, town.workers, town.militia, town.injured, town.recovery = 1, 1, 1, 0, 0
 update(town)
 local guard = camp.Militia
+local workerName = camp.Workshop.Scrapper:GetAttribute("ResidentName")
 local released = camp.Workshop.Scrapper:GetAttribute("PostBasis").Position
 town.workers = 0
 update(town)
@@ -626,6 +697,7 @@ for _, slot in camp:GetChildren() do
 	end
 end
 assert(arrival, "transfer origin lost")
+assert(arrival:GetAttribute("ResidentName") == workerName, "manual transfer renamed worker")
 local destroyed = false
 services.PathfindingService = {
 	CreatePath = function()
@@ -685,8 +757,11 @@ updateFrame(1 / 30)
 assert(destroyed and pelvis.CFrame.Position:FuzzyEq(finish.Position, 0.001), "failed path stranded crew")
 removed.fire(arrival)
 print("PASS post transfer, walking, arrival and cleanup")
+local departing = roster(3)
+local guardName = camp.Militia.Scrapper:GetAttribute("ResidentName")
 town.eta = 20
 update(town)
+assert(roster(1)[guardName] == "Militia", "dispatch renamed guard")
 assert(count("Driver") == 0, "drivers remained in camp on dispatch")
 local releasedGuard = camp.Militia.Scrapper:GetAttribute("PostBasis").Position
 town.militia = 0
@@ -703,8 +778,12 @@ for _, slot in camp:GetChildren() do
 	end
 end
 assert(farmers == 1 and count("Driver") == 2, "wrong returning crew")
+for name in roster(2) do
+	assert(departing[name] == "Driver", "dispatch replaced driver")
+end
 town.workers = 1
 update(town)
+assert(roster(3)[guardName] == "Workshop", "returning driver took guard identity")
 assert(camp.Workshop.Scrapper:GetAttribute("WalkFrom") == releasedGuard, "lost guard during caravan")
 town.drivers = 1
 update(town)
@@ -718,4 +797,6 @@ assert(not camp.Militia.Scrapper:GetAttribute("WalkFrom"), "restored guard inher
 town.drivers = 1
 update(town)
 assert(not camp.Driver.Scrapper:GetAttribute("WalkFrom"), "pre-restore post leaked into next assignment")
+roster(3)
+print("PASS resident names, injury, bedside treatment, cover, reassignment and caravan return")
 print("PASS lead driver, caravan return and checkpoint transfer isolation")

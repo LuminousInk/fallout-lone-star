@@ -131,6 +131,58 @@ local function pose(r, dt, lossAge)
 	j.RightHand.Transform = turn(0, -twist * sway, 0)
 end
 
+local function clearPlate(r)
+	if r.plate then
+		r.plate:Destroy()
+		r.plate, r.plateName = nil, nil
+	end
+end
+
+-- The porter can leave the server rig behind at the press. Follow the
+-- visible body, but keep the plate on the rig so a skin swap won't delete it.
+local function identify(r, cameraPosition)
+	local target = if r.workerVisible then r.display.part else r.model.UpperTorso
+	local range = (target.CFrame.Position - cameraPosition).Magnitude
+	if range > 24 then
+		clearPlate(r)
+		return
+	end
+	local name = r.model:GetAttribute("ResidentName")
+	if not name or r.role == "Recovery" or r.model:GetAttribute("Patching") then
+		clearPlate(r)
+		return
+	end
+	local plate = r.plate
+	if not plate then
+		if range > 18 then
+			return
+		end
+		plate = Instance.new("BillboardGui")
+		plate.Name = "ResidentPlate"
+		plate.AlwaysOnTop = false
+		plate.MaxDistance = 18
+		plate.Size = UDim2.fromOffset(184, 19)
+		local text = Instance.new("TextLabel")
+		text.BackgroundTransparency = 0.38
+		text.BackgroundColor3 = Color3.fromRGB(40, 35, 29)
+		text.TextColor3 = Color3.fromRGB(255, 226, 166)
+		text.Font = Enum.Font.GothamMedium
+		text.TextSize = 12
+		text.Size = UDim2.fromScale(1, 1)
+		text.Parent = plate
+		plate.Parent = r.root
+		r.plate = plate
+	end
+	if plate.Adornee ~= target then
+		plate.Adornee = target
+		plate.StudsOffsetWorldSpace = Vector3.new(0, if r.workerVisible then 3.55 else 2.6, 0)
+	end
+	if r.plateName ~= name then
+		plate.TextLabel.Text = name .. "  /  " .. r.role
+		r.plateName = name
+	end
+end
+
 local function update(dt)
 	clock += dt
 	local camera = workspace.CurrentCamera
@@ -184,6 +236,9 @@ local function update(dt)
 		if r.display or model:GetAttribute("WorkerSkin") then
 			display.update(r, distance, clock)
 		end
+		if distance <= 45 or r.plate then
+			identify(r, camera.CFrame.Position)
+		end
 		if distance <= 180 and not r.workerVisible then
 			pose(r, dt, lossAge)
 		end
@@ -198,6 +253,7 @@ end
 tags:GetInstanceAddedSignal("CampCrew"):Connect(add)
 tags:GetInstanceRemovedSignal("CampCrew"):Connect(function(model)
 	if crew[model] then
+		clearPlate(crew[model])
 		display.release(crew[model])
 	end
 	crew[model] = nil

@@ -115,6 +115,7 @@ rb.implementMethod("Model", "PivotTo", function(model, cf)
 end)
 local root = rb.Instance.new("Folder")
 local fake = {
+	required = ground.required,
 	put = function(parent, key, x, z, yaw, scale)
 		if parent.Name ~= "Cabin" and parent.Name ~= "Water" then
 			prop(key, x, z, yaw, scale)
