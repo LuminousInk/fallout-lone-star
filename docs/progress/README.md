@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:50 to 6:51 AM Pacific - Water tower and south approach
+
+Local Studio solo on `5afdc63`, with the four-ally checkpoint and assisted positioning. The Wet Line reply was visible beside the tower. At the south post the client recorded Imani's name in the opening line, matching the dispatch roster. Both frames show the dispatcher replying.
+
+[Wet Line](20261216-0650-wet-line.jpg) | [Shoulder Runners](20261216-0651-runners.jpg)
+
 ## December 16, 2026 - 6:45 to 6:46 AM Pacific - Dispatch radio
 
 Local Studio solo on `ef22f27`. A test checkpoint supplied four allies and cargo. After dispatch to Wattz, these three posts showed the reply during the trip. The player and camera were positioned for each shot. A dumpster blocked the fourth view.
