@@ -26,6 +26,8 @@ local roles = {
 }
 -- The visiting buyer faces east across the ledger. Keep the road side free.
 local buyerPost = { -47, 74, 90 }
+-- One representative at the desk, with the shared recovery count and timer.
+local recoveryPost = { -42, 80, 165 }
 local stations = {
 	{ post = { -41, 88.35, 0 }, name = "Sorting", stage = "Sorting", key = "NewsRack", scale = 0.77 },
 	{ post = { -38, 83, -12 }, name = "Press", stage = "Processing", key = "Meter", scale = 1 },
@@ -191,7 +193,7 @@ return function(root, g, sites, layout, register)
 		end
 	end
 
-	return function(town, relief, stage, paused, visitor)
+	return function(town, relief, stage, paused, visitor, returningToPost)
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
 		-- Between the two ledger clicks remember where a released worker was.
@@ -200,7 +202,18 @@ return function(root, g, sites, layout, register)
 		if lastInjured ~= town.injured or (offDuty[1] and now - offDuty[1].time > 45) then
 			table.clear(offDuty)
 		end
+		local waiting = active[recoveryPost]
+		if returningToPost and waiting and lastInjured == town.injured + 1 then
+			local origin = waiting.Scrapper:GetAttribute("PostBasis").Position
+			table.insert(offDuty, { time = now, origin = origin })
+		end
 		lastInjured = town.injured
+		if town.injured > 0 and (town.recovery or 0) > 0 then
+			local caption = string.format("%d injured  /  %ds", town.injured, town.recovery)
+			set(recoveryPost, "Recovery", "Scrapper", 0.96, "upright", rgb(164, 133, 108), caption)
+		else
+			set(recoveryPost, nil)
+		end
 		local available = math.max(0, town.population - town.injured)
 		for _, role in roles do
 			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
@@ -316,5 +329,6 @@ return function(root, g, sites, layout, register)
 				set(watch[i], nil)
 			end
 		end
+		return active[recoveryPost] and active[recoveryPost].Scrapper
 	end
 end

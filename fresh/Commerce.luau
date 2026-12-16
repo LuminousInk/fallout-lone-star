@@ -96,6 +96,8 @@ return function(root, g, slots, state, prompt, update, roads)
 	local choice, expires, voters = 0, 0, {}
 	local last = {}
 	local known, bindings = {}, {}
+	local returningToPost = false
+	local patient
 	local stalls = Freight.stalls(root, slots, g, prompt, function(player, hub)
 		-- The world prompt checks distance, health and dismount. Share the
 		-- desk throttle so two inputs from one player cannot buy twice.
@@ -504,7 +506,22 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("savedHull", savedHull)
 		set("repair", repaired)
 		set("arrivals", arrivals)
-		team(town, support > 0, stage, paused, visitor)
+		local waiting = team(town, support > 0, stage, paused, visitor, returningToPost)
+		returningToPost = false
+		if patient ~= waiting then
+			patient = waiting
+			if waiting then
+				-- The prompt only opens Work. Spending still requires a desk request.
+				local treatmentPrompt = prompt(waiting, "Recovery", "Treatment options", function(player)
+					if patient == waiting and town.injured > 0 then
+						event:FireClient(player, "", true, 1)
+					end
+				end, 5)
+				treatmentPrompt.KeyboardKeyCode = Enum.KeyCode.H
+				treatmentPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+				treatmentPrompt.UIOffset = Vector2.new(0, -68)
+			end
+		end
 		display(town.truck, town.freight, E.units(town, town.truck ~= 0, town.cargo))
 		if fleet ~= town.engine or circuit ~= (town.loopPlan == 2) then
 			fleet, circuit = town.engine, town.loopPlan == 2
@@ -862,6 +879,9 @@ return function(root, g, slots, state, prompt, update, roads)
 				return
 			end
 			local ok, msg = E.work(town, state, action, index, distances, car, zone, cargo)
+			if ok and action == "recoverTo" then
+				returningToPost = true
+			end
 			if emergency and ok then
 				support, town.support = town.support, 0
 				msg = "Support deployed"

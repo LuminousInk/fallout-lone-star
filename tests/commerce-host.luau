@@ -103,6 +103,7 @@ local modules = {
 }
 local env = {
 	Enum = rb.Enum,
+	Vector2 = rb.Vector2,
 	script = { Parent = modules },
 	require = function(m)
 		return assert(m, "missing module")
@@ -149,15 +150,27 @@ local function update()
 end
 local garage, garageKey
 local workstations = {}
+local returnWalks, patientModel, recoveryKey = 0, nil, nil
 modules.Workforce = function(_, _, _, _, registerStation)
 	for i, name in { "Sorting", "Processing", "Packing" } do
 		local model = station(nil, nil, -38, 90 - i * 3)
 		registerStation(model, name)
 		workstations[name] = model
 	end
-	return noop
+	return function(town, _, _, _, _, returning)
+		if returning then
+			returnWalks += 1
+		end
+		patientModel = if town.injured > 0 then patientModel or {} else nil
+		return patientModel
+	end
 end
 local function shop(target, title, _, callback)
+	if title == "Recovery" then
+		assert(target == patientModel, "wrong patient")
+		recoveryKey = { use = callback }
+		return recoveryKey
+	end
 	if workstations[title] then
 		assert(target == workstations[title], "wrong station")
 		target.use, target.key = callback, {}
@@ -555,6 +568,41 @@ local shopTown = e.new()
 shopTown.caps, shopTown.goods = 36, 2
 e.clear(shopTown, 6)
 local shopCode = e.codec(shopTown, Round).save(Round.new())
+do
+	local casualty = e.new()
+	casualty.injured, casualty.recovery, casualty.medkits, casualty.workers = 1, 70, 2, 0
+	local code = e.codec(casualty, Round).save(Round.new())
+	advance(1)
+	loadCode(follower, code)
+	advance(1)
+	local page, prior = nil, event.FireClient
+	event.FireClient = function(_, _, _, visible, index)
+		page = visible and index
+	end
+	local first = recoveryKey
+	first.use(follower)
+	assert(page == 1 and attrs.medkits == 2, "treatment prompt spent kit or missed Work")
+	local pivot = follower.Character.GetPivot
+	follower.Character.GetPivot = function()
+		return rb.CFrame.new(1500, 0, 0)
+	end
+	request(follower, "recoverTo", 1)
+	assert(attrs.injured == 1 and attrs.medkits == 2 and returnWalks == 0, "remote treatment")
+	follower.Character.GetPivot = pivot
+	advance(1)
+	request(follower, "recoverTo", 1)
+	request(partner, "recoverTo", 2)
+	assert(attrs.injured == 0 and attrs.medkits == 1 and attrs.recovery == 0, "double treatment")
+	assert(attrs.workers == 1 and attrs.militia == 1 and returnWalks == 1, "extra worker or walk")
+	advance(1)
+	loadCode(follower, code)
+	assert(attrs.injured == 1 and attrs.workers == 0 and returnWalks == 1, "restore replayed treatment")
+	page = nil
+	first.use(follower)
+	assert(not page and recoveryKey ~= first, "old treatment prompt still live")
+	event.FireClient = prior
+	print("PASS remote treatment denied, two players competing for last patient, one debit and one walk")
+end
 advance(1)
 loadCode(follower, shopCode)
 assert(garage and garageKey.ObjectText == "Maintenance / Stock", "maintenance counter")

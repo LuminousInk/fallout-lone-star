@@ -786,6 +786,24 @@ return function(pacts)
 		return E.shiftCost(t, count), batch, nil
 	end
 
+	local posts = { "workers", "militia", "drivers" }
+	local function assign(t, state, role, delta, returning)
+		if delta ~= 1 and delta ~= -1 then
+			return false
+		end
+		if state.remaining > 0 or (role == "drivers" and t.eta > 0) then
+			return false, "Shift in progress"
+		end
+		if delta == 1 and E.free(t) + returning <= 0 then
+			return false, "Reassign or recruit a settler"
+		end
+		if t[role] + delta < 0 or t[role] + delta > 4 then
+			return false, "Role limit"
+		end
+		t[role] += delta
+		return true
+	end
+
 	local kits = { "Engine", "Hauler", "Suspension" }
 	function E.work(t, state, action, index, distances, car, zone, cargo)
 		if action == "engine" or action == "fitKit" then
@@ -876,19 +894,7 @@ return function(pacts)
 			close(t)
 			return true, "Unloaded at Strawn"
 		elseif action == "workers" or action == "drivers" or action == "militia" then
-			if index ~= 1 and index ~= -1 then
-				return false
-			end
-			if state.remaining > 0 or (action == "drivers" and t.eta > 0) then
-				return false, "Shift in progress"
-			end
-			if index == 1 and E.free(t) <= 0 then
-				return false, "Reassign or recruit a settler"
-			end
-			if t[action] + index < 0 or t[action] + index > 4 then
-				return false, "Role limit"
-			end
-			t[action] += index
+			return assign(t, state, action, index, 0)
 		elseif action == "locker" then
 			if state.remaining > 0 then
 				return false, "Finish the siege first"
@@ -980,9 +986,20 @@ return function(pacts)
 			state.scrap -= cost
 			t.batch = batch
 			t.shift = E.shiftSeconds(t, bonus)
-		elseif action == "recover" then
+		elseif action == "recover" or action == "recoverTo" then
 			if t.medkits == 0 or t.injured == 0 then
 				return false, "Need a kit and an injured settler"
+			end
+			if action == "recoverTo" then
+				local role = posts[index]
+				if not role then
+					return false, "Unknown post"
+				end
+				-- The treated resident fills the post without consuming a free hand.
+				local ok, reason = assign(t, state, role, 1, 1)
+				if not ok then
+					return false, reason
+				end
 			end
 			t.medkits -= 1
 			t.injured -= 1

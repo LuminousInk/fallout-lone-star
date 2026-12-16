@@ -68,6 +68,11 @@ local function pose(r, dt)
 		bendL += 0.85 * r.work - grip * 0.13
 		bendR += 0.83 * r.work + grip * 0.15
 		twist = 0.32 * r.work
+	elseif r.role == "Recovery" then
+		-- Cradle one forearm and look down, with a small breathing motion.
+		scan *= 0.25
+		tilt, twist = 0.32 + 0.035 * sway, 0.44
+		left, right, bendL, bendR = 0.23, 0.16, 1.17, 1.38
 	elseif r.role == "Driver" then
 		-- Signal toward the loading lane, letting the arm settle between calls.
 		local signal = math.max(0, math.sin(t * 0.83)) ^ 4

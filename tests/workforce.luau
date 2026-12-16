@@ -142,6 +142,12 @@ update(town)
 assert(changes == 35, "full camp count")
 update(town)
 assert(changes == 35, "repeated update rebuilt posts")
+-- Check the casualty position with all four alliance stations and a visiting buyer.
+town.drivers, town.injured, town.recovery = 3, 1, 75
+update(town, true, nil, false, 4)
+assert(root.Workforce.Recovery.Scrapper, "missing recovery post in busy yard")
+town.drivers, town.injured, town.recovery = 4, 0, 0
+update(town)
 
 local camp = root.Workforce
 local enterprise = require("../fresh/Enterprise")(pacts)
@@ -427,6 +433,21 @@ assert(#camp:GetChildren() == 5 and count("Driver") == 0, "injured driver still 
 town.injured = 0
 update(town)
 assert(#camp:GetChildren() == 6 and count("Driver") == 1, "recovered driver missing")
+town.drivers, town.injured, town.recovery = 0, 1, 74
+update(town)
+local patient = camp.Recovery.Scrapper
+local bedside = patient:GetAttribute("PostBasis").Position
+assert(patient:GetAttribute("PostRole") == "Recovery" and caption(camp.Recovery) == "1 injured  /  74s", "missing patient")
+added.fire(patient)
+updateFrame(1 / 30)
+assert(patient.RightLowerArm.RightLowerArmPost.Transform.UpVector.Z < -0.7, "missing recovery pose")
+removed.fire(patient)
+town.recovery = 73
+update(town)
+assert(patient == camp.Recovery.Scrapper and caption(camp.Recovery) == "1 injured  /  73s", "rebuilt patient")
+town.drivers, town.injured, town.recovery = 1, 0, 0
+update(town, false, nil, false, nil, true)
+assert(not camp:FindFirstChild("Recovery") and camp.Driver.Scrapper:GetAttribute("WalkFrom") == bedside, "lost recovery walk")
 local guard = camp.Militia
 local released = camp.Workshop.Scrapper:GetAttribute("PostBasis").Position
 town.workers = 0

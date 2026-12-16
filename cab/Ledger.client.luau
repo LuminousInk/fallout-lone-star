@@ -309,6 +309,7 @@ local function row(pageIndex, title, detail, buttons, visible)
 		frame.Size = UDim2.new(1, -8, 0, height)
 		return height
 	end)
+	return frame, controls
 end
 
 local function selectSite(index)
@@ -554,7 +555,7 @@ local dressingEffects = {
 	"Strawn camp · Recovery takes 45s instead of 75s",
 	"San Saba ward · One injured resident returns after each win",
 }
-row(1, function()
+local treatmentRow, treatmentButtons = row(1, function()
 	return string.format("%d medkits   /   %d robots", get("medkits"), get("robots"))
 end, function()
 	local summary = if get("recovery") > 0
@@ -599,15 +600,44 @@ local function releaseText(key)
 	end
 	return if get(key) == 1 then "Release · Stop caravans" else "Release · −1 driver"
 end
-for _, role in { "Workers", "Militia", "Drivers" } do
+local roles = { "Workers", "Militia", "Drivers" }
+local function roleLock(key)
+	if get("active") > 0 then
+		return "Defending"
+	elseif key == "drivers" and get("eta") > 0 then
+		return "On the road"
+	end
+	return nil
+end
+local treatment = {}
+for index, role in roles do
+	local key = role:lower()
+	local function blocked()
+		if get("injured") == 0 then
+			return "Recovered"
+		elseif get("medkits") == 0 then
+			return "No kit"
+		end
+		return roleLock(key) or (if get(key) >= 4 then "Full" else nil)
+	end
+	treatment[index] = {
+		function()
+			return if blocked() then nil else "recoverTo"
+		end,
+		index,
+		function()
+			local reason = blocked()
+			return if reason then role .. " · " .. reason else role .. " · 1 kit"
+		end,
+	}
+end
+row(1, "Treat and assign", "Use one medkit to send an injured resident straight to a job.", treatment, function()
+	return get("injured") > 0
+end)
+for _, role in roles do
 	local key = role:lower()
 	local function locked()
-		if get("active") > 0 then
-			return "Defending"
-		elseif key == "drivers" and get("eta") > 0 then
-			return "On the road"
-		end
-		return nil
+		return roleLock(key)
 	end
 	row(
 		1,
@@ -1390,12 +1420,20 @@ listen(event.OnClientEvent, function(message, open, page)
 	revision += 1
 	local token = revision
 	notice = if message and message ~= "" then message else nil
-	if open and (not panel.Visible or page == 2) and not syncVisibility() then
-		if page == 2 then
+	if open and (not panel.Visible or page == 2 or page == 1) and not syncVisibility() then
+		if page == 1 then
+			current = 1
+		elseif page == 2 then
 			current = 2
 			pages[2].CanvasPosition = Vector2.new(0, 0)
 		end
 		setOpen(true)
+		if page == 1 then
+			pages[1].CanvasPosition = Vector2.new(0, treatmentRow.Position.Y.Offset)
+			if input:GetLastInputType().Name:match("^Gamepad") then
+				selection.SelectedObject = treatmentButtons[1]
+			end
+		end
 	end
 	refresh()
 	task.delay(4, function()

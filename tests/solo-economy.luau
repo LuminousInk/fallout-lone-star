@@ -144,7 +144,7 @@ local roster = require("../fresh/Horde").plan(require("../fresh/Approach"), stat
 -- threshold without claiming real combat, movement or watch performance.
 local handler = assert(fs.readFile("fresh/Commerce.luau"):match("(function api.breach.-)%s+function api.boost"))
 local breachDamage = luau.load("local savedHull, wounds, api = 0, 0, {}\n" .. handler .. "\nreturn api.breach", {
-	environment = { E = E, town = town, event = { FireAllClients = function() end } },
+	environment = { E = E, town = town, state = state, event = { FireAllClients = function() end } },
 })()
 for i, unit in roster do
 	local breach = i <= 2
@@ -153,9 +153,14 @@ for i, unit in roster do
 end
 E.victory(town, state)
 assert(state.wave == 1 and state.hull > 0 and town.injured == 1, "first wave injury mismatch")
+local clinic = E.codec(town, Round)
+local injury = assert(clinic.load(clinic.save(state)), "injury checkpoint")
 assert(work("recover") and town.injured == 0 and town.medkits == 0, "treatment failed")
 report("simulated first defense and treatment")
 assert(E.free(town) == 1 and work("workers", 1), "cannot reassign after injury")
+local manual = clinic.save(state)
+clinic.restore(state, injury)
+assert(work("recoverTo", 1) and clinic.save(state) == manual, "treat and assign differs from manual recovery")
 keys["Rail spikes"]()
 assert(work("refine"), "cannot resume production after treatment")
 report("reassigned and resumed production")
