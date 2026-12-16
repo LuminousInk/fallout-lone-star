@@ -634,6 +634,17 @@ end
 row(1, "Treat and assign", "Use one medkit to send an injured resident straight to a job.", treatment, function()
 	return get("injured") > 0
 end)
+local function militiaPatch()
+	local ready, seconds, gain = get("patchReady"), get("patchSeconds"), get("patchHull")
+	if get("active") > 0 and gain > 0 then
+		return string.format("Fence crew restored %d hull. Repair used for this siege.", gain)
+	elseif get("active") > 0 and seconds > 0 and ready > 0 then
+		return string.format("Repairing fences / +%d hull in %ds", ready, seconds)
+	elseif ready == 0 then
+		return "Assign one guard per fence for +2 hull each, up to four fences."
+	end
+	return string.format("Once per siege / +%d hull in 5s after a breach leaves 50 hull or less. +2 per staffed fence.", ready)
+end
 for _, role in roles do
 	local key = role:lower()
 	local function locked()
@@ -645,7 +656,7 @@ for _, role in roles do
 			local away = if key == "drivers" and get("eta") > 0 then "   /   On the road" else ""
 			return string.format("%s    %d / 4%s", role, get(key), away)
 		end,
-		nil,
+		if key == "militia" then militiaPatch else nil,
 		{
 			{
 				function()

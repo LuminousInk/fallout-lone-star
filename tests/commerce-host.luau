@@ -102,6 +102,7 @@ local modules = {
 	},
 }
 local env = {
+	workspace = { GetServerTimeNow = function() return now end },
 	Enum = rb.Enum,
 	Vector2 = rb.Vector2,
 	script = { Parent = modules },
@@ -151,7 +152,7 @@ end
 local garage, garageKey
 local workstations = {}
 local transferResets = 0
-local buyerModel, buyerKey, sponsor
+local buyerModel, buyerKey, sponsor, patchHands
 local returnWalks, patientModel, recoveryKey = 0, nil, nil
 modules.Workforce = function(_, _, _, _, registerStation)
 	for i, name in { "Sorting", "Processing", "Packing" } do
@@ -159,7 +160,8 @@ modules.Workforce = function(_, _, _, _, registerStation)
 		registerStation(model, name)
 		workstations[name] = model
 	end
-	return function(town, _, _, _, visitor, returning)
+	return function(town, _, _, _, visitor, returning, _, hands)
+		patchHands = hands
 		if returning then
 			returnWalks += 1
 		end
@@ -1136,3 +1138,58 @@ advance(1)
 loadCode(partner, contractCode)
 assert(cistern == 1 and attrs.population == 3 and attrs.auto2_3 == drum + 4, "contract restore")
 print("PASS Last Fare tie, caravan and truck quotes, arrivals and rollback")
+
+-- Repairs share the wave clock, even without targets or ammunition.
+do
+	local camp, guardTown = Round.new(), e.new()
+	camp.barricades, camp.hull = 2, 55
+	guardTown.workers, guardTown.militia, guardTown.ammo = 0, 2, 0
+	local code = e.codec(guardTown, Round).save(camp)
+	local function begin()
+		advance(1)
+		loadCode(partner, code)
+		assert(state.hull == 55 and attrs.patchReady == 4 and attrs.patchHull == 0, "restore patch budget")
+		assert(Round.begin(state, 4))
+		ledger.start()
+		ledger.watch({}, 1)
+	end
+	local function breach(raw)
+		local hit = ledger.breach(raw)
+		Round.resolve(state, true, nil, hit)
+		update()
+	end
+	begin()
+	breach(7)
+	assert(state.hull == 50 and attrs.patchSeconds == 5 and patchHands == 2, "threshold")
+	ledger.watch({}, 3)
+	breach(6)
+	assert(attrs.patchSeconds == 3 and patchHands == 1, "second breach restarted timer or counted injury")
+	ledger.watch({}, 5.99)
+	assert(state.hull == 46 and attrs.patchSeconds == 1, "early repair")
+	ledger.watch({}, 6)
+	assert(state.hull == 48 and attrs.patchHull == 2 and patchHands == 0 and attrs.patchReady == 0, "wrong payout")
+	breach(4)
+	ledger.watch({}, 15)
+	assert(state.hull == 45 and attrs.patchSeconds == 0, "duplicate repair")
+	while state.remaining > 0 do
+		Round.resolve(state, false)
+	end
+	ledger.won()
+	begin()
+	breach(7)
+	state.hull = 1
+	breach(Round.damage(state))
+	ledger.watch({}, 9)
+	assert(state.remaining == 0 and state.hull == 100 and attrs.patchHull == 0 and patchHands == 0, "loss carried patch")
+	begin()
+	breach(7)
+	while state.remaining > 0 do
+		Round.resolve(state, false)
+	end
+	ledger.won()
+	update()
+	local wonHull = state.hull
+	ledger.watch({}, 10)
+	assert(state.hull == wonHull and attrs.patchSeconds == 0 and patchHands == 0, "late repair after victory")
+	print("PASS automatic militia patch, injury, countdown, loss, victory and checkpoint")
+end

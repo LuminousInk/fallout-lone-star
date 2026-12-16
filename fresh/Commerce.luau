@@ -335,9 +335,15 @@ return function(root, g, slots, state, prompt, update, roads)
 	-- The next defense clears visible cues but keeps the chance to recover.
 	-- Restoring any checkpoint starts a new sequence of reports.
 	local awaitingRecovery = false
+	-- Use the wave clock so a paused siege cannot complete work off-screen.
+	local waveTime, patchUntil, patchHull = 0, nil, 0
+	local function patchSeconds()
+		return if patchUntil then math.max(0, math.ceil(patchUntil - waveTime)) else 0
+	end
 	local function resetReport()
 		set("districtOutcome", nil)
 		set("watchLossAt", nil)
+		waveTime, patchUntil, patchHull = 0, nil, 0
 		support, wounds, nextWatch = 0, 0, 0
 		charges, fueled = 0, false
 		stops, savedHull, repaired, arrivals = 0, 0, 0, 0
@@ -510,7 +516,16 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("savedHull", savedHull)
 		set("repair", repaired)
 		set("arrivals", arrivals)
-		local waiting, buyer = team(town, support > 0, stage, paused, visitor, returningToPost, transferFrom)
+		local hands = E.patchCrew(town, state)
+		if state.remaining <= 0 or state.hull > 50 or hands == 0 then
+			patchUntil = nil
+		end
+		set("patchReady", if patchHull == 0 then 2 * hands else 0)
+		set("patchHull", patchHull)
+		set("patchSeconds", patchSeconds())
+		local waiting, buyer = team(
+			town, support > 0, stage, paused, visitor, returningToPost, transferFrom, if patchUntil then hands else 0
+		)
 		returningToPost, transferFrom = false, nil
 		if visitingBuyer ~= buyer then
 			visitingBuyer, orderPrompt = buyer, nil
@@ -710,6 +725,12 @@ return function(root, g, slots, state, prompt, update, roads)
 				event:FireAllClients("Resident injured  /  " .. town.recovery .. "s or treat at desk")
 			end
 		end
+		-- Round.resolve applies this hit immediately after the callback. A
+		-- final or lethal breach cannot start a repair for the following wave.
+		local after = state.hull - hit
+		if state.remaining > 1 and after > 0 and after <= 50 and patchHull == 0 and E.patchCrew(town, state) > 0 then
+			patchUntil = patchUntil or waveTime + 5
+		end
 		return hit
 	end
 	function api.boost()
@@ -721,6 +742,18 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.watch(enemies, clock, defeated, impact)
+		local previous = patchSeconds()
+		waveTime = clock
+		if patchUntil and clock >= patchUntil then
+			patchUntil = nil
+			patchHull = E.fieldPatch(town, state)
+			update()
+			if patchHull > 0 then
+				event:FireAllClients("Militia repairs / +" .. patchHull .. " hull")
+			end
+		elseif patchUntil and patchSeconds() ~= previous then
+			set("patchSeconds", patchSeconds())
+		end
 		if clock < nextWatch then
 			return
 		end

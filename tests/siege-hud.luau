@@ -56,8 +56,16 @@ env.workspace = {
 	end,
 }
 local character = {}
+local ledger = { GetAttribute = camp.GetAttribute }
 env.game = {
-	GetService = function()
+	GetService = function(_, service)
+		if service == "ReplicatedStorage" then
+			return {
+				FindFirstChild = function(_, key)
+					return if key == "CampLedger" then ledger else nil
+				end,
+			}
+		end
 		return { LocalPlayer = {
 			Character = character,
 			WaitForChild = function()
@@ -152,10 +160,20 @@ gui.Checkpoints.Enabled = false
 camp.Horn = "Tank Rats"
 step(0.25)
 assert(bar.Text:find("TANK RATS"), "boss horn")
-camp.WaveDamage = 18
-camp.hull = 82
+camp.WaveDamage = 54
+camp.hull = 46
+ledger.patchSeconds, ledger.patchReady = 5, 4
 step(0.25)
-assert(bar.Text:find("BREACH"), "breach")
+assert(bar.Text:find("BREACH") and bar.Text:find("Patch +4 in 5s", 1, true), "breach and patch")
+ledger.patchSeconds, ledger.patchReady = 4, 2
+step(0.25)
+assert(bar.Text:find("Patch +2 in 4s", 1, true), "stale repair during breach")
+ledger.patchSeconds = 3
+step(2)
+assert(bar.Text:find("due 48s"), "repair displaced incoming lane")
+ledger.patchSeconds, ledger.patchReady = 0, 0
+step(0.25)
+assert(not bar.Text:find("Patch"), "stale patch")
 camp.remaining = 0
 camp.hull = 7
 step(0.25)

@@ -236,7 +236,7 @@ return function(root, g, sites, layout, register)
 		end
 	end
 
-	local function update(town, relief, stage, paused, visitor, returningToPost, transferFrom)
+	local function update(town, relief, stage, paused, visitor, returningToPost, transferFrom, patching)
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
 		-- Between the two ledger clicks remember where a released worker was.
@@ -290,7 +290,19 @@ return function(root, g, sites, layout, register)
 					table.insert(offDuty, { time = now, origin = old.Scrapper:GetAttribute("PostBasis").Position })
 				end
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
-				if role.field == "workers" and active[post] then
+				if role.field == "militia" and active[post] then
+					local guard = active[post].Scrapper
+					local repairing = i <= (patching or 0)
+					if repairing and not labels[post] then
+						labels[post] = tag(guard, "Patching hull", 2.6, 112)
+						labels[post].Parent.MaxDistance = 60
+						guard:SetAttribute("Patching", true)
+					elseif not repairing and labels[post] then
+						labels[post].Parent:Destroy()
+						labels[post] = nil
+						guard:SetAttribute("Patching", nil)
+					end
+				elseif role.field == "workers" and active[post] then
 					local worker = active[post].Scrapper
 					if worker:GetAttribute("WorkerSkin") == nil then
 						worker:SetAttribute("WorkerSkin", if i % 2 == 1 then "WorkerMale" else "WorkerFemale")

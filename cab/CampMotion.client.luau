@@ -69,6 +69,18 @@ local function pose(r, dt)
 		bendL += 0.85 * r.work - grip * 0.13
 		bendR += 0.83 * r.work + grip * 0.15
 		twist = 0.32 * r.work
+	elseif r.role == "Militia" then
+		-- Brace the patch with one hand and work the fastening with the other.
+		local active = if not r.points and r.model:GetAttribute("Patching") then 1 else 0
+		r.work += (active - r.work) * (1 - math.exp(-7 * dt))
+		local stroke = math.sin(t * 9) * r.work
+		scan *= 2.7 - 2.5 * r.work
+		tilt += 0.36 * r.work
+		left += 0.62 * r.work
+		bendL += 0.65 * r.work
+		right += 0.54 * r.work + 0.16 * stroke
+		bendR += 0.28 + 0.49 * r.work - 0.32 * stroke
+		twist = 0.26 * r.work
 	elseif r.role == "Recovery" then
 		-- Cradle one forearm and look down, with a small breathing motion.
 		scan *= 0.25
@@ -81,7 +93,7 @@ local function pose(r, dt)
 		bendL += signal * 0.32
 		scan *= 1.65
 	else
-		-- Militia and allied watch follow a wide, slow arc along the approach.
+		-- Allied watch follows a wide, slow arc along the approach.
 		scan *= 2.7
 		bendR += 0.28
 	end

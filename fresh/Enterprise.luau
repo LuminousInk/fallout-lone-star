@@ -1120,6 +1120,19 @@ return function(pacts)
 		local reserve = if t.perdidoPlan == 2 then 1 + t.reactor else 0
 		return math.max(1, math.ceil((amount - 2 * t.reactor - t.militia) / e.defense) - reserve)
 	end
+	-- The siege controller owns the once-per-wave limit. Recheck staffing
+	-- at completion so injured residents no longer count toward repairs.
+	function E.patchCrew(t, state)
+		return math.clamp(math.min(t.militia, state.barricades), 0, 4)
+	end
+	function E.fieldPatch(t, state)
+		if state.remaining <= 0 or state.hull < 1 or state.hull > 50 then
+			return 0
+		end
+		local gain = 2 * E.patchCrew(t, state)
+		state.hull += gain
+		return gain
+	end
 	function E.breach(t, wounds)
 		-- A staffed infirmary absorbs the first wound. Keep the last hand
 		-- available and never strand a caravan without a driver.

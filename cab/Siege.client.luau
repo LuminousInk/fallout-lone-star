@@ -2,6 +2,7 @@
 -- Boneyard has streamed out. Bearings use visible attackers, never inferred kills.
 local player = game:GetService("Players").LocalPlayer
 local gui = player:WaitForChild("PlayerGui")
+local storage = game:GetService("ReplicatedStorage")
 local camp = workspace:WaitForChild("Strawn")
 local depot = gui:WaitForChild("Depot", 90)
 if not depot then
@@ -135,7 +136,9 @@ local wave = camp:GetAttribute("wave")
 local horn = ""
 local expires = 0
 local active = false
+local breachText
 local function flash(message, color, duration)
+	breachText = nil
 	banner.BackgroundColor3 = color
 	banner.TextColor3 = paper
 	banner.Text = message
@@ -150,6 +153,10 @@ local function refresh()
 	end
 	local total = camp:GetAttribute("WaveDamage") or 0
 	local damage = total - lost
+	local ledger = remaining > 0 and storage:FindFirstChild("CampLedger")
+	local seconds = ledger and ledger:GetAttribute("patchSeconds") or 0
+	local gain = ledger and ledger:GetAttribute("patchReady") or 0
+	local patch = if seconds > 0 and gain > 0 then string.format(" / Patch +%d in %ds", gain, seconds) else ""
 	local call = camp:GetAttribute("Horn") or ""
 	if previous > 0 and remaining == 0 then
 		if current == 0 then
@@ -172,7 +179,8 @@ local function refresh()
 	elseif remaining > 0 and call ~= horn and call ~= "" then
 		flash("BULLHORN   /   " .. string.upper(call) .. " INBOUND", alarm, 2)
 	elseif remaining > 0 and damage > 0 then
-		flash(string.format("BREACH   /   -%d hull   /   Camp %d%%", damage, hull), alarm, 1.6)
+		flash(string.format("BREACH / -%d hull / Camp %d%%", damage, hull), alarm, 1.6)
+		breachText = banner.Text
 	end
 	previous, lost, wave, horn = remaining, total, current, call
 	local now = os.clock()
@@ -187,11 +195,15 @@ local function refresh()
 	if banner.Visible and remaining > 0 then
 		local message, urgent = approaches()
 		if now < expires then
+			if breachText then
+				banner.Text = breachText .. patch
+			end
 			return showing
 		end
 		banner.BackgroundColor3 = if urgent then alarm else ink
 		banner.TextColor3 = if urgent then paper else amber
-		banner.Text = message
+		-- Lane warnings keep priority on narrow screens.
+		banner.Text = if #message + #patch <= 60 then message .. patch else message
 	end
 	return showing
 end

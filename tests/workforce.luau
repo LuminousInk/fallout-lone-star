@@ -257,6 +257,29 @@ for _, slot in camp:GetChildren() do
 		assert(not slot.Scrapper:GetAttribute("WorkerSkin"), "duplicate lead driver")
 	end
 end
+local function patches(n)
+	update(town, false, nil, false, nil, false, nil, n)
+	local seen = 0
+	for _, slot in camp:GetChildren() do
+		if slot.Name == "Militia" then
+			if slot.Scrapper:GetAttribute("Patching") then
+				assert(caption(slot) == "Patching hull", "missing patch status")
+				seen += 1
+			else
+				assert(not slot:FindFirstChildWhichIsA("BillboardGui", true), "stale repair label")
+			end
+		end
+	end
+	assert(seen == (n or 0), "wrong repair crew count")
+end
+patches(4)
+frame()
+local brace = actors[2].LeftUpperArm.LeftUpperArmPost
+assert(brace.Transform.UpVector.Z < -0.5, "guard did not brace patch")
+patches(2)
+patches()
+frame()
+assert(math.abs(brace.Transform.UpVector.Z) < 0.12, "guard did not resume watch")
 local look = actors[2].Head.HeadPost.Transform
 env.workspace.CurrentCamera.CFrame = rb.CFrame.new(400, 0, 0)
 frame()
