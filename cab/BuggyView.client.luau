@@ -26,7 +26,7 @@ local function adjust()
 		return
 	end
 	local seat = camera.CameraSubject
-	if not seat or seat.Name ~= "Cab" or not seat.Parent or seat.Parent.Name ~= "Buggy" then
+	if not seat or seat.Name ~= "Cab" or not seat.Parent or (seat.Parent.Name ~= "Buggy" and seat.Parent.Name ~= "Pickup") then
 		return
 	end
 	local character = player.Character
@@ -42,8 +42,11 @@ local function adjust()
 	lastCamera, base, focus = camera, camera.CFrame, camera.Focus
 	-- Fade the correction as the driver looks straight up or down.
 	local weight = math.clamp((1 - math.abs(base.LookVector.Y)) * 2, 0, 1)
-	local offset = seat.CFrame:VectorToWorldSpace(Vector3.new(0, -0.36, -1.07))
-	rendered = (base + offset) * CFrame.Angles(math.rad(13) * weight, 0, 0)
+	-- The pickup has a deeper dashboard and a low lip on the left pillar.
+	local pickup = seat.Parent.Name == "Pickup"
+	local eye = if pickup then Vector3.new(0.38, -0.06, -1.85) else Vector3.new(0, -0.36, -1.07)
+	local offset = seat.CFrame:VectorToWorldSpace(eye)
+	rendered = (base + offset) * CFrame.Angles(math.rad(if pickup then 10 else 13) * weight, 0, 0)
 	target = rendered * CFrame.new(0, 0, -distance)
 	camera.CFrame, camera.Focus = rendered, target
 end

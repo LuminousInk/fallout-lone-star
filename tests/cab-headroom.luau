@@ -147,6 +147,13 @@ for _ = 1, 60 do
 	undo()
 	assert(cam.CFrame == base and cam.Focus == base * F(0,0,-0.5), "camera drift")
 end
+seat.Parent.Name = "Pickup"
+apply()
+local delta = seat.CFrame:VectorToObjectSpace(cam.CFrame.Position - base.Position)
+assert(delta:FuzzyEq(rb.Vector3.new(0.38, -0.06, -1.85), 0.001), "pickup windshield position")
+assert(math.abs(cam.CFrame.LookVector.Y + math.sin(math.rad(8))) < 0.001, "pickup pitch")
+undo()
+assert(cam.CFrame == base, "pickup drift")
 cam.Focus = base * F(0,0,-8)
 apply()
 assert(cam.CFrame == base, "chase camera")
