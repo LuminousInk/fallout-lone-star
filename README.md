@@ -1,7 +1,9 @@
 # Fallout Lone Star
 
-[**Screenshot log folder**](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop/docs/progress) · [**Roblox Studio gallery**](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop/docs/locations)
+**[Start here · Gemini review guide](https://github.com/LuminousInk/fallout-lone-star/blob/fix/terrain-and-loop/docs/GEMINI-CARBON.md)**
 
-The current 1–4 player co-op rebuild lives on [fix/terrain-and-loop](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop). Use that branch for the game files and build instructions.
+The 1–4 player Roblox rebuild lives on [fix/terrain-and-loop](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop). Select that branch in your code reviewer. The files on main belong to the earlier prototype.
 
-[Progress checklist and workplan](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop#progress-and-workplan) · [Gemini handoff report](https://github.com/LuminousInk/fallout-lone-star/blob/fix/terrain-and-loop/docs/WORK-QUEUE.md#gemini-checklist)
+[Game entry point](https://github.com/LuminousInk/fallout-lone-star/blob/fix/terrain-and-loop/fresh.project.json) · [Progress and workplan](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop#progress-and-workplan) · [Test results](https://github.com/LuminousInk/fallout-lone-star/blob/fix/terrain-and-loop/docs/slices-verification.txt)
+
+[Studio gallery](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop/docs/locations) · [Screenshot log folder](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop/docs/progress) · [Documentation](https://github.com/LuminousInk/fallout-lone-star/tree/fix/terrain-and-loop/docs)
