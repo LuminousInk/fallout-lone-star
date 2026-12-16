@@ -60,6 +60,9 @@ local function rider(model, scale, driver)
 	local items = {}
 	local function item(class, height)
 		local position = car:GetAttribute(if driver then "VehicleSeat" else "SeatRR") * scale
+		if car.Name == "Pickup" then
+			position -= rb.Vector3.new(0, 0.36, 0)
+		end
 		local handle = {
 			Size = V(1.6, 0.4, 0.2),
 			CFrame = frame

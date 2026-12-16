@@ -324,7 +324,10 @@ return function(body, g, scale, yaw)
 		seat.CanTouch = false
 		seat.CanQuery = false
 		seat.CastShadow = false
-		seat.CFrame = base * F(body:GetAttribute(id) * scale)
+		-- The imported pickup seat marker is on the cushion. Roblox's
+		-- SeatWeld adds its own rise, pushing adult heads through the roof.
+		local cushion = if body.Name == "Pickup" then 0.36 else 0
+		seat.CFrame = base * F(body:GetAttribute(id) * scale - V(0, cushion, 0))
 		seat.Parent = body
 		table.insert(seats, seat)
 		local prompt = Instance.new("ProximityPrompt")
