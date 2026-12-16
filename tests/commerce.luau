@@ -55,6 +55,9 @@ local modules = {
 	Pacts = Pacts,
 	TruckFreight = {
 		zone = Freight.zone,
+		stalls = function()
+			return noop
+		end,
 		install = function()
 			return noop
 		end,

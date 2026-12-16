@@ -87,3 +87,14 @@ assert(swap.Text:find("Wave 7$") and field.Text == midway, "mixed-format switch"
 restore.Activated.fire()
 assert(submitted[#submitted] == midway, "pending handoff dropped")
 print("PASS switching between STR2 buyer and STR3 unfinished relay")
+
+town.caps = 10
+assert(e.buyLocal(town, 2), "Wattz stock")
+run.wave = 27
+local shop = codec.save(run)
+open("Restore", midway, true, shop)
+assert(swap.Text:find("Wave 27$") and field.Text == midway, "missing shop save")
+swap.Activated.fire()
+restore.Activated.fire()
+assert(submitted[#submitted] == shop, "counter state dropped")
+print("PASS STR5 counter backup with unfinished job")

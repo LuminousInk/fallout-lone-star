@@ -60,6 +60,33 @@ return function(root, g, slots, state, prompt, update, roads)
 	local choice, expires, voters = 0, 0, {}
 	local last = {}
 	local known, bindings = {}, {}
+	local stalls = Freight.stalls(root, slots, g, prompt, function(player, hub)
+		-- The world prompt checks distance, health and dismount. Share the
+		-- desk throttle so two inputs from one player cannot buy twice.
+		local now = os.clock()
+		if player.Parent ~= Players or now - (last[player] or -math.huge) < 0.16 then
+			return
+		end
+		last[player] = now
+		local ok, message = E.buyLocal(town, hub)
+		if ok then
+			update()
+			event:FireAllClients(message)
+		else
+			event:FireClient(player, message)
+		end
+	end)
+	local function refreshStalls()
+		for hub, offer in E.offers do
+			local active = E.unlocked(town, hub)
+			local point = stalls(hub, if active then offer else nil, if active then E.stock(town, hub) else 0)
+			set("counter" .. hub, point)
+		end
+	end
+	for hub, offer in E.offers do
+		set("goodsLabel" .. hub, offer.label)
+		set("goodsPrice" .. hub, offer.price)
+	end
 	local jobIds = { exchange = 8 }
 	for i, faction in Pacts.list do
 		jobIds[faction.key] = i
@@ -136,7 +163,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	-- Pending repeats are session-only. Only the paid shift belongs in a save.
 	local pending, handLimit = 0, 0
 	local fleet = -1
-	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies, lastRapport
+	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies, lastRapport, lastSold
 	local hazardHub, clearedHub, visitor = 0, 0, nil
 	local function repair(hub, when)
 		if when ~= day() or E.terms(town, hub, when).delay == 0 then
@@ -177,6 +204,15 @@ return function(root, g, slots, state, prompt, update, roads)
 					set("Resume_" .. faction.key, if E.jobStage(town, i) == 2 then true else nil)
 				end
 			end
+		end
+		if lastSold ~= town.sold or lastCleared ~= town.cleared then
+			lastSold = town.sold
+			set("medStock", E.stock(town, 5))
+			set("watchStock", E.stock(town, 6))
+			for hub in E.offers do
+				set("goodsLeft" .. hub, E.stock(town, hub))
+			end
+			refreshStalls()
 		end
 		set("scrap", state.scrap)
 		set("outputBonus", math.round(100 * bonus.production) - 100)
@@ -590,6 +626,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				break
 			end
 			refreshPump()
+			refreshStalls()
 			if detour and (hazardHub > 0 or clearedHub > 0) then
 				refreshMarker(day())
 			end

@@ -378,6 +378,62 @@ assert(actions[20][1] == "fitKit" and actions[20][2] == 3, "suspension swap")
 update({ engine = 3 })
 find("Engine · 6 caps").Activated.fire()
 assert(actions[21][1] == "fitKit" and actions[21][2] == 1, "speed swap")
+local function contains(fragment)
+	for _, node in nodes do
+		if node.Text and string.find(node.Text, fragment, 1, true) then
+			return node
+		end
+	end
+	return nil
+end
+update({
+	medStock = 0,
+	watchStock = 0,
+	medkits = 0,
+	support = 0,
+	onWatch = 0,
+	caps = 24,
+	engine = 0,
+	reactor = 0,
+	market = 1,
+	goodsLabel1 = "Travel pack",
+	goodsPrice1 = 9,
+	goodsLeft1 = 2,
+	goodsLabel2 = "Local parts",
+	goodsPrice2 = 8,
+	goodsLeft2 = 0,
+})
+find("Medkit · Sold out").Activated.fire()
+find("Support · Sold out").Activated.fire()
+assert(#actions == 21, "sold out purchases sent")
+assert(contains("0/2 medkits · 0/1 support") and contains("Any delivery adds one medkit"), "camp restock")
+assert(
+	contains("Travel pack · 9 caps · 2/2 · 15 caps left · 9 short of fleet kit · 33 short of reactor"),
+	"comparison"
+)
+assert(not contains("Local parts"), "locked counter advertised")
+update({ market = 3, medStock = 1 })
+assert(contains("Local parts · 8 caps · Sold out") and contains("Deliver here to restock"), "regional restock")
+assert(contains("Medkit · 18 caps left") and not contains("Support · 9 caps left"), "medkit only")
+find("Medkit · 6 caps").Activated.fire()
+update({ watchStock = 1, medStock = 2, engine = 1, reactor = 1, goodsLeft2 = 1 })
+assert(contains("Local parts · 8 caps · 1/2") and not contains("short of reactor"), "reactor owned")
+assert(contains("Support · 9 caps left · fleet swap covered"), "swap comparison")
+find("Support · 15 caps").Activated.fire()
+assert(actions[22][1] == "medkits" and actions[23][1] == "support", "restocked purchase")
+local selected
+playerGui.CountyMap = {
+	FindFirstChild = function(_, name)
+		assert(name == "CounterRoute", "missing navigation binding")
+		return {
+			Fire = function(_, id)
+				selected = id
+			end,
+		}
+	end,
+}
+find("Shop GPS").Activated.fire()
+assert(selected == 1 and not panel.Visible and #actions == 23, "local shop navigation")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -388,4 +444,6 @@ assert(
 		and coroutine.status(client) == "dead",
 	"desk leak"
 )
-print("Desk passed: watch, staffing, treatment, trade, garage, buyout, voting, controller, checkpoint and teardown")
+print(
+	"Desk passed: watch, staffing, treatment, trade, stock, garage, buyout, voting, controller, checkpoint and teardown"
+)

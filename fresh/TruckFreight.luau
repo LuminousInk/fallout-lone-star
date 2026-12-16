@@ -84,6 +84,118 @@ local function dry(g, x, z)
 	return hit and normal.Y > 0.9 and material.Name ~= "Water"
 end
 
+-- Offset down the shoulder beyond the storm turnout, outside both the
+-- unloading circle and the returning pickup's tailgate. Retry streamed tiles.
+local function counter(root, slots, g, hub)
+	local x, z, radius = Freight.zone(slots, hub)
+	local nx, nz = table.unpack(shoulders[hub])
+	for _, side in { -1, 1 } do
+		for _, along in { 25, -25, 38, -38 } do
+			local px = x + side * nx * (radius + 5) + along * nz
+			local pz = z + side * nz * (radius + 5) - along * nx
+			local hit, normal, material = g.sample(px, pz)
+			if not hit or normal.Y < 0.97 or material.Name == "Water" then
+				continue
+			end
+			local yaw = math.deg(math.atan2(side * nx, side * nz))
+			-- Reject washed-out corners even when the middle is nearly flat.
+			local supported = true
+			for _, w in { -3.6, 3.6 } do
+				for _, d in { -1.25, 1.25 } do
+					local corner, _, surface = g.sample(px + w * nz + d * nx, pz - w * nx + d * nz)
+					if not corner or surface.Name == "Water" or math.abs((corner - hit):Dot(normal)) > 0.42 then
+						supported = false
+						break
+					end
+				end
+				if not supported then
+					break
+				end
+			end
+			if not supported then
+				continue
+			end
+			local area = CFrame.new(hit + Vector3.new(0, 3.5, 0)) * CFrame.Angles(0, math.rad(yaw), 0)
+			if #workspace:GetPartBoundsInBox(area, Vector3.new(10, 5, 7)) > 0 then
+				continue
+			end
+			local bench = g.put(root, "Bench", px, pz, yaw, 0.94, "solid")
+			bench.Name = "Freight counter " .. hub
+			return bench, hit
+		end
+	end
+	return nil
+end
+
+local function stockBoard(bench)
+	local board = Instance.new("BillboardGui")
+	board.Name = "Stock"
+	board.Size = UDim2.fromOffset(245, 50)
+	board.StudsOffsetWorldSpace = Vector3.new(0, 6, 0)
+	board.MaxDistance = 105
+	board.Parent = bench:FindFirstChildWhichIsA("BasePart")
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundColor3 = Color3.fromRGB(45, 35, 28)
+	text.BackgroundTransparency = 0.12
+	text.TextColor3 = Color3.fromRGB(250, 210, 133)
+	text.Font = Enum.Font.GothamMedium
+	text.TextSize = 14
+	text.Parent = board
+	return text
+end
+
+function Freight.stalls(root, slots, g, prompt, buy)
+	local stands = {}
+	return function(hub, offer, remaining)
+		local stand = stands[hub]
+		if not offer then
+			if stand then
+				stand.bench:Destroy()
+				stands[hub] = nil
+			end
+			return
+		end
+		if not stand then
+			local bench, position = counter(root, slots, g, hub)
+			if not bench then
+				return
+			end
+			local last = setmetatable({}, { __mode = "k" })
+			stand = { bench = bench, text = stockBoard(bench), position = position }
+			stands[hub] = stand
+			local key = prompt(bench, "Freight counter", "Buy", function(player)
+				if stands[hub] ~= stand or stand.remaining <= 0 then
+					return
+				end
+				local now = os.clock()
+				if last[player] and now - last[player] < 0.7 then
+					return
+				end
+				last[player] = now
+				buy(player, hub)
+			end, 10)
+			key.HoldDuration = 0.9
+			key.RequiresLineOfSight = true
+			stand.key = key
+		end
+		if stand.remaining == remaining and stand.price == offer.price and stand.label == offer.label then
+			return stand.position
+		end
+		stand.remaining, stand.price, stand.label = remaining, offer.price, offer.label
+		stand.key.Enabled = remaining > 0
+		stand.key.ObjectText = string.format("%s / %d left", offer.label, remaining)
+		stand.key.ActionText = string.format("Buy / %d Caps", offer.price)
+		stand.text.Text = string.format(
+			"%s  /  %d Caps\n%s  /  Deliver to restock",
+			offer.label,
+			offer.price,
+			if remaining > 0 then remaining .. " left" else "Sold out"
+		)
+		return stand.position
+	end
+end
+
 -- Reuse the parked pickup, with cargo being unloaded beside its tailgate.
 -- Parent the whole stop to the marker so day rollover also removes freight.
 local function unload(g, marker, x, z, nx, nz)

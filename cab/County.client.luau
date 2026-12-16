@@ -80,6 +80,38 @@ local buyers = { "Last Exit", "Wattz", "Sinkhole", "Dead Letter" }
 local freight = label(panel, 331, 600, 259, 25, "", coral, true)
 freight.Visible = false
 freight.Name = "FreightRoute"
+-- The ledger asks this client only. A remote purchase is never sent.
+local navigate = Instance.new("BindableEvent")
+navigate.Name = "CounterRoute"
+navigate.Parent = gui
+local function counterPoint(hub)
+	local ledger = storage:FindFirstChild("CampLedger")
+	if not ledger or not buyers[hub] or not bit32.btest(ledger:GetAttribute("market") or 0, 2 ^ (hub - 1)) then
+		return nil
+	end
+	return ledger:GetAttribute("counter" .. hub) or ledger:GetAttribute("buyer" .. hub)
+end
+local function refreshCounter()
+	local pin = destinations.selected
+	if pin and pin.counter then
+		local pos = counterPoint(pin.hub)
+		if pos then
+			pin.x, pin.z = pos.X, pos.Z
+		else
+			destinations.selected = nil
+		end
+	end
+end
+navigate.Event:Connect(function(hub)
+	local pos = counterPoint(hub)
+	if not pos then
+		return
+	end
+	destinations.selected = { hub = hub, counter = true, x = pos.X, z = pos.Z, kind = "wilderness", name = buyers[hub]
+		.. " shop" }
+	panel.Visible = false
+	toggle.Visible = true
+end)
 local delivery
 local function refreshFreight()
 	local ledger = storage:FindFirstChild("CampLedger")
@@ -131,6 +163,7 @@ end
 local legend = label(panel, 10, 564, 400, 30, "GOLD  Select stop    CYAN  Your route", paper, false)
 local wild = false
 local function refreshCaravan()
+	refreshCounter()
 	refreshFreight()
 	-- Commerce can start after the survey. Sample on open and on each visible map tick.
 	local ledger = storage:FindFirstChild("CampLedger")
@@ -475,7 +508,8 @@ while gui.Parent do
 			local title = "PASSENGER"
 			if riding.Name == "Cab" then
 				local kit = riding.Parent:GetAttribute("FleetUpgrade")
-				local tune = if kit == true then "TUNED"
+				local tune = if kit == true
+					then "TUNED"
 					elseif kit == "Hauler" then "HAULER"
 					elseif kit == "Suspension" then "SUSPENSION"
 					else "STOCK"
@@ -483,6 +517,9 @@ while gui.Parent do
 			end
 			status.Text = title .. " / " .. (if destinations.selected then "Jump to exit" else "Map for route")
 		end
+	end
+	if not panel.Visible then
+		refreshCounter()
 	end
 	if delivery and destinations.selected == delivery and not panel.Visible then
 		refreshFreight()

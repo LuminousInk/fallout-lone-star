@@ -54,7 +54,7 @@ local function selectCode(value, retrying)
 	code.Text = value
 	if retryCode then
 		local other = if retrying then recentCode else retryCode
-		local wave = other:match("^STR[1234]%-%d+%-(%d+)%-") or "?"
+		local wave = other:match("^STR[12345]%-%d+%-(%d+)%-") or "?"
 		switch.Text = (if retrying then "Select latest save" else "Select pre-loss save") .. "  /  Wave " .. wave
 	end
 end

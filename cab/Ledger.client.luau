@@ -210,6 +210,13 @@ local function row(pageIndex, title, detail, buttons)
 					if action == "selectCargo" then
 						cargo = index
 						refresh()
+					elseif action == "counterGps" then
+						local map = playerGui:FindFirstChild("CountyMap")
+						local nav = map and map:FindFirstChild("CounterRoute")
+						if nav then
+							nav:Fire(index)
+							setOpen(false)
+						end
 					elseif action then
 						event:FireServer(action, index)
 					end
@@ -628,6 +635,38 @@ end, function()
 	end
 	return "Included in matching quotes today. Trust 2 pays +3 caps, trust 3 pays +5. Departed loads keep their price."
 end)
+local function afterPurchase(price)
+	local left = get("caps") - price
+	if left < 0 then
+		return "Need " .. -left .. " more caps"
+	end
+	local fleet = if get("engine") == 0 then 24 else 6
+	local function gap(goal, name)
+		return if left >= goal then name .. " covered" else (goal - left) .. " short of " .. name
+	end
+	local result = left .. " caps left · " .. gap(fleet, if fleet == 24 then "fleet kit" else "fleet swap")
+	if get("reactor") == 0 then
+		result ..= " · " .. gap(48, "reactor")
+	end
+	return result
+end
+
+local function counter(i)
+	local label = event:GetAttribute("goodsLabel" .. i)
+	local price = event:GetAttribute("goodsPrice" .. i)
+	local left = event:GetAttribute("goodsLeft" .. i)
+	if not label or not price or not left then
+		return ""
+	end
+	local stock = if left == 0 then "Sold out" else left .. "/2 · " .. afterPurchase(price)
+	return string.format(
+		"\n%s · %d caps · %s\nHold at local counter to buy. Deliver here to restock.",
+		label,
+		price,
+		stock
+	)
+end
+
 for i, name in hubs do
 	row(2, function()
 		local quote = if flag("market", i)
@@ -653,7 +692,7 @@ for i, name in hubs do
 				then " · Dust +" .. get("delay" .. i) .. "s by caravan. Drive or reach safety 2."
 				else " · Dust · Escort clears delay"
 		end
-		return string.format("%s  ·  Safety %d/4%s", place, get("safety" .. i), bonus)
+		return string.format("%s  ·  Safety %d/4%s", place, get("safety" .. i), bonus) .. counter(i)
 	end, {
 		{
 			function()
@@ -661,6 +700,13 @@ for i, name in hubs do
 			end,
 			i,
 			"Send caravan",
+		},
+		{
+			function()
+				return if flag("market", i) then "counterGps" else nil
+			end,
+			i,
+			"Shop GPS",
 		},
 		{
 			function()
@@ -685,10 +731,14 @@ local function purchase(key, title, price)
 				return nil, "Support on duty"
 			elseif get(key) > 0 then
 				return nil, "Support ready"
+			elseif event:GetAttribute("watchStock") == 0 then
+				return nil, "Support · Sold out"
 			end
 		elseif key == "medkits" then
 			if get(key) >= 9 then
 				return nil, "Medkits · Full 9/9"
+			elseif event:GetAttribute("medStock") == 0 then
+				return nil, "Medkit · Sold out"
 			end
 		elseif get(key) > 0 then
 			return nil, title .. " · Owned"
@@ -716,7 +766,22 @@ row(2, "Power", nil, { purchase("reactor", "Reactor", 48) })
 row(2, function()
 	return string.format("Supplies   /   %d of 9 medkits", get("medkits"))
 end, function()
-	return if get("active") > 0 then "Support joins this siege immediately." else "Support lasts one siege."
+	local detail = if get("active") > 0 then "Support joins this siege immediately." else "Support lasts one siege."
+	local meds, watch = event:GetAttribute("medStock"), event:GetAttribute("watchStock")
+	if meds and watch then
+		detail ..= string.format(
+			"\nFor sale · %d/2 medkits · %d/1 support. Win a siege to restock both. Any delivery adds one medkit.",
+			meds,
+			watch
+		)
+		if meds > 0 and get("medkits") < 9 then
+			detail ..= "\nMedkit · " .. afterPurchase(6)
+		end
+		if watch > 0 and get("support") == 0 and get("onWatch") == 0 then
+			detail ..= "\nSupport · " .. afterPurchase(15)
+		end
+	end
+	return detail
 end, { purchase("medkits", "Medkit", 6), purchase("support", "Support", 15) })
 
 local factions = {

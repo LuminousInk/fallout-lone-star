@@ -45,6 +45,17 @@ local deliveries = { { -54, 73, 90 }, { -62, 73, 92 }, { -62, 81, 14 }, { -55, 8
 
 -- Keep the loading lane and player approaches clear, even at four pacts.
 local watch = { { -70, 87, 57 }, { -38, 105, 29 }, { -58, 117, -35 }, { -26, 99, -21 } }
+-- Beside the attendant, never on the approach side of a guard post.
+-- The fixture shares its post's lifetime, including during host restore.
+local fixtures = {
+	{ "OilBarrel", 0.85 },
+	{ "StreetSignal", 0.69 },
+	{ "Crate", 0.96 },
+	{ "NewsRack", 1 },
+	{ "Valve", 1.85 },
+	{ "Tire", 0.64 },
+	{ "Cistern", 0.55 },
+}
 local livery = {
 	rgb(149, 59, 42),
 	rgb(85, 104, 76),
@@ -111,7 +122,7 @@ return function(root, g)
 	local offDuty = {}
 	local lastInjured, now = 0, 0
 	-- Each post owns its contents, including any separate Ground.put footing.
-	local function set(post, name, key, scale, mode, color, caption)
+	local function set(post, name, key, scale, mode, color, caption, fixture)
 		local old = active[post]
 		if old then
 			if old.Name == name then
@@ -146,6 +157,9 @@ return function(root, g)
 				actor:SetAttribute("WalkFrom", origin)
 				actor:SetAttribute("WalkStart", now)
 			end
+		end
+		if fixture then
+			g.put(slot, fixture[1], post[1] - 4, post[2], 0, fixture[2], "upright")
 		end
 		slot.Parent = camp
 		active[post] = slot
@@ -231,7 +245,16 @@ return function(root, g)
 			local supply = supplies[index]
 			if supply then
 				set(deliveries[i], table.unpack(supply))
-				set(watch[i], supply[1] .. " watch", "Scrapper", 0.94, "upright", livery[index], supply[1])
+				set(
+					watch[i],
+					supply[1] .. " watch",
+					"Scrapper",
+					0.94,
+					"upright",
+					livery[index],
+					Pacts.list[index].name,
+					fixtures[index]
+				)
 			else
 				set(deliveries[i], nil)
 				set(watch[i], nil)

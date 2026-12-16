@@ -67,6 +67,7 @@ local function visual()
 	return noop
 end
 local bed, destination
+local buyLocal, stalls = nil, {}
 local modules = {
 	Round = Round,
 	Enterprise = require("../fresh/Enterprise"),
@@ -75,6 +76,12 @@ local modules = {
 	Caravan = visual,
 	TruckFreight = {
 		zone = require("../fresh/TruckFreight").zone,
+		stalls = function(_, _, _, _, buy)
+			buyLocal = buy
+			return function(hub, offer, remaining)
+				stalls[hub] = if offer then { price = offer.price, left = remaining } else nil
+			end
+		end,
 		install = function()
 			return function(car, hub)
 				bed, destination = car, hub
@@ -504,3 +511,37 @@ request(follower, "fitKit", 3)
 assert(attrs.engine == 3 and attrs.caps == 6 and attrs.manual1_1 == singlePrice, "swap and quote reset")
 follower.Character.GetPivot = oldPivot
 print("PASS garage location, access, shared load lock, refund and swap")
+
+advance(1)
+loadCode(follower, shopCode)
+assert(stalls[1].left == 2 and attrs.goodsPrice1 == 4 and attrs.medStock == 2, "initial market")
+request(partner, "buyLocal", 1)
+assert(attrs.caps == 36, "regional purchase via remote")
+advance(1)
+buyLocal(follower, 1)
+buyLocal(follower, 1)
+assert(attrs.goodsLeft1 == 1 and attrs.ammo == 6, "duplicate prompt")
+save.use(follower)
+local lastBox = follower.code
+assert(lastBox:match("^STR5%-"), "missing market stock")
+advance(1)
+buyLocal(partner, 1)
+buyLocal(follower, 1)
+assert(
+	stalls[1].left == 0 and attrs.goodsLeft1 == 0 and attrs.ammo == 12 and attrs.caps == 28,
+	"two buyers spent last box"
+)
+advance(1)
+loadCode(follower, lastBox)
+assert(stalls[1].left == 1 and attrs.ammo == 6 and attrs.caps == 32, "checkpoint desynced counter")
+advance(1)
+request(partner, "medkits")
+request(follower, "medkits")
+assert(attrs.medStock == 0 and attrs.caps == 20 and attrs.medkits == 2, "shared medicine shelf")
+advance(1)
+request(partner, "medkits")
+assert(attrs.caps == 20 and attrs.medkits == 2, "sold out charge")
+request(follower, "dispatch", 1)
+advance(attrs.eta)
+assert(attrs.goodsLeft1 == 2 and attrs.medStock == 1 and stalls[1].left == 2, "delivery failed to restock")
+print("PASS last box across two players, remote rejection, STR5 restore and delivery restock")

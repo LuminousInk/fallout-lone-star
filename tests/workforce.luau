@@ -120,9 +120,9 @@ local update = install(root, { put = put })
 local town =
 	{ population = 12, injured = 0, militia = 4, workers = 4, drivers = 4, housing = 12, water = 12, allies = 4527 }
 update(town)
-assert(changes == 28, "full camp count")
+assert(changes == 32, "full camp count")
 update(town)
-assert(changes == 28, "repeated update rebuilt posts")
+assert(changes == 32, "repeated update rebuilt posts")
 
 local camp = root.Workforce
 local enterprise = require("../fresh/Enterprise")(pacts)
@@ -274,19 +274,35 @@ local function count(name)
 end
 assert(count("Militia") == 4 and count("Driver") == 4 and count("Workshop") == 4, "worker role count")
 assert(count("Cabin") == 3 and count("Water") == 3 and count("Sentry") == 2, "expanded housing, water or sentry count")
+local posts = { "Webb rescue", "Phantom rangers", "San Saba", "Wattz", "Ordo", "Comanche", "Sinkhole" }
+local fixtures = { "OilBarrel", "StreetSignal", "Crate", "NewsRack", "Valve", "Tire", "Cistern" }
 for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do
 	assert(pacts.valid(code), "test coalition unavailable")
 	town.allies = code
 	update(town)
 	assert(#camp:GetChildren() == 26 + pacts.effects(code).robots, "wrong allied delivery count")
+	for i, name in posts do
+		local post = camp:FindFirstChild(name .. " watch")
+		if pacts.has(code, i) then
+			assert(post and #post:GetChildren() == 2 and post.Scrapper:HasTag("CampCrew"), "missing station attendant")
+			assert(
+				caption(post) == pacts.list[i].name and post:FindFirstChild(fixtures[i]),
+				"incorrect faction station"
+			)
+			assert(#post[fixtures[i]]:GetChildren() <= 2, "fixture budget exceeded")
+		else
+			assert(not post, "stale station after coalition change")
+		end
+	end
 end
+print("PASS seven staffed stations, coalition rotation, fixture budget and clearance")
 town.allies = 4
 update(town)
 local wattz = camp.Wattz
 local before = changes
 town.allies = 47
 update(town)
-assert(changes == before + 2 and wattz == camp.Wattz and camp.Sinkhole.Drum, "water buyout replaced existing prop")
+assert(changes == before + 3 and wattz == camp.Wattz and camp.Sinkhole.Drum, "water buyout replaced existing prop")
 town.population, town.injured = 3, 1
 town.workers, town.drivers, town.militia = 1, 1, 1
 town.robots, town.allies, town.housing, town.water = 0, 0, 3, 3

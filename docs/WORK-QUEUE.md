@@ -53,7 +53,8 @@ These are ownership assignments. During an active run, split independent files a
 - [ ] 19 Exploration · At the garage choose hauling capacity, suspension or speed. Show handling and load differences on the same route, persist the installed kit and inspect its visible fittings.
   - [x] The maintenance counter at E -203 N 55 and the camp ledger fit a fleet kit for 24 Caps or swap for 6. The engine raises top speed to 51 and caravan speed by 12%. The Hauler runs at 40 with two goods per pickup order. Suspension runs at 45 with less roll and tighter steering on uneven ground. [Four freight routes](../tests/garage.luau), [shared purchases](../tests/commerce-host.luau), [handling](../tests/driver-swap.luau) and [crate stacks](../tests/truck-freight.luau) pass headlessly.
   - [ ] Drive the same route in Studio with each kit. Check garage access, hood or roof paint, fenders, wheel trim, loaded bed clearance, and whether both players see kit swaps.
-- [ ] 20 Workforce · Give shops local stock, restock conditions and posted buy prices. Test buying supplies before a siege versus saving for vehicle or reactor upgrades.
+- [x] 20 Workforce · Give shops local stock, restock conditions and posted buy prices. Test buying supplies before a siege versus saving for vehicle or reactor upgrades.
+  - [x] [Four physical counters](../tests/market-stalls.luau) sell ammunition or medkits. Trade shows price, stock, upgrade shortfalls and Shop GPS. A delivery replenishes one unit at its destination and one medkit at Strawn. Winning a siege fills camp medicine and support. [Stock and spending tests](../tests/supply-stock.luau) cover manual and crewed sales, cancellations, concurrent last-box requests in [commerce-host](../tests/commerce-host.luau), and STR5 restore. Prior checkpoint formats remain readable. Check actual counter clearance and prompt visibility in Studio.
 - [ ] 21 Integration · Compare three solo starts with different job orders. Tune first income, travel gaps, loss recovery and the second night's pressure from those runs.
   - [x] [Three solo openings](../tests/solo-orders.luau) at two breaches per night. A second gate saved 12 hull by night two. Extra workshop labor saved 12 ticks on shipment two. Water paid 6 Caps after 104 ticks versus 9 after 116 for goods. Preserve these opening tradeoffs until a timed playthrough covers travel and loss recovery.
 
@@ -66,6 +67,7 @@ These are ownership assignments. During an active run, split independent files a
 - [x] 24 Workforce · Tie standing to contracts, visitors and prices. Preserve exclusions, SPECIAL ordering, four-ally limit and Wattz-first water buyout. Verify reversed order too.
   - [x] Rotate one premade buyer at Strawn among eligible crews. Matching shipments earn 3 extra Caps at trust 2 or 5 at trust 3. [168 quotes](../tests/visiting-orders.luau), [roster](../tests/workforce.luau) and [two-player desk](../tests/commerce-host.luau) tested offline. Review visitor position in Studio.
 - [ ] 25 Actors + Writing · Give each allied crew a recognizable camp station, short ambient exchange and a reaction to a failed defense.
+  - [x] Each faction brings a crew member in its colors and a distinct premade fixture. [Workforce checks](../tests/workforce.luau) cover coalition changes and removal. Ambient dialogue and failed-defense responses are still open.
 - [ ] 26 Integration · Give each district a dilemma with a visible later consequence. Work through these in order.
 
 | District | Decision to prototype | Visible return visit |

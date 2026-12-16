@@ -86,6 +86,9 @@ env.Instance = {
 	new = function(kind)
 		local item =
 			{ AbsoluteSize = rb.Vector2.new(390, 800), GetPropertyChangedSignal = signal, Activated = signal() }
+		if kind == "BindableEvent" then
+			item.Event = signal()
+		end
 		if kind == "TextButton" then
 			table.insert(buttons, item)
 		end
@@ -205,7 +208,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -298,6 +301,20 @@ ledger:SetAttribute("freight", 0)
 driver.freight.Activated.fire()
 assert(not driver.pins.selected and driver.panel.Visible, "stale freight selected")
 print("PASS opt-in pickup directions, passenger independence, sale and stale route removal")
+ledger:SetAttribute("market", 2)
+driver.shop.fire(1)
+assert(not driver.pins.selected, "locked shop")
+driver.shop.fire(2)
+local counter = driver.pins.selected
+assert(counter and counter.hub == 2 and counter.x == 4212 and not driver.panel.Visible, "unstreamed counter")
+ledger:SetAttribute("counter2", rb.Vector3.new(4240, 4, 3927))
+driver.update()
+assert(counter.x == 4240 and counter.z == 3927 and passenger.pins.selected == other, "late counter position")
+ledger:SetAttribute("market", 0)
+driver.update()
+assert(not driver.pins.selected, "stale counter after restore")
+driver.panel.Visible = true
+print("PASS shop GPS, streaming, relock and independent player selection")
 
 -- No district geometry or marker exists when the restored camp first boots.
 survey:SetAttribute("InProgress_mission", nil)

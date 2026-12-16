@@ -70,7 +70,7 @@ return function(pacts)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
 	function E.new()
-		local t = { activeJobs = 0, rapport = 0 }
+		local t = { activeJobs = 0, rapport = 0, sold = 0 }
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -80,6 +80,50 @@ return function(pacts)
 	end
 	function E.unlocked(t, hub)
 		return hubs[hub] ~= nil and marked(t.cleared, hubs[hub])
+	end
+	-- One stock ledger shared by the crew. Store quantities sold so legacy
+	-- checkpoints start with full counters. Each counter has two bits.
+	E.offers = {
+		{ label = "6 ammo", key = "ammo", count = 6, price = 4 },
+		{ label = "12 ammo", key = "ammo", count = 12, price = 7 },
+		{ label = "Medkit", key = "medkits", count = 1, price = 4 },
+		{ label = "Medkit", key = "medkits", count = 1, price = 5 },
+	}
+	local campCounter = { medkits = 5, support = 6 }
+	local function capacity(i)
+		return if i == 6 then 1 else 2
+	end
+	function E.stock(t, i)
+		return capacity(i) - bit32.extract(t.sold, 2 * (i - 1), 2)
+	end
+	local function sellOne(t, i)
+		t.sold = bit32.replace(t.sold, capacity(i) - E.stock(t, i) + 1, 2 * (i - 1), 2)
+	end
+	local function replenish(t, i)
+		if E.stock(t, i) < capacity(i) then
+			t.sold -= bit32.lshift(1, 2 * (i - 1))
+		end
+	end
+	-- Called by the physical counter only. The ledger remote cannot select
+	-- a district, supply a price or purchase from another player's position.
+	function E.buyLocal(t, hub)
+		local offer = E.offers[hub]
+		if not offer or not E.unlocked(t, hub) then
+			return false, "Clear this route first"
+		end
+		if E.stock(t, hub) == 0 then
+			return false, "Sold out / Deliver freight here"
+		end
+		if t.caps < offer.price then
+			return false, "Need " .. (offer.price - t.caps) .. " more caps"
+		end
+		if t[offer.key] + offer.count > (if offer.key == "ammo" then 999 else 9) then
+			return false, "No room for " .. offer.label
+		end
+		t.caps -= offer.price
+		t[offer.key] += offer.count
+		sellOne(t, hub)
+		return true, offer.label .. " / -" .. offer.price .. " caps / " .. E.stock(t, hub) .. " left"
 	end
 	function E.clear(t, index)
 		t.activeJobs = bit32.band(t.activeJobs, bit32.bnot(bit32.lshift(1, index - 1)))
@@ -189,6 +233,12 @@ return function(pacts)
 				changed = changed or default[name] ~= t[name]
 				table.insert(suffix, string.format("%d", t[name]))
 			end
+			if t.sold ~= 0 then
+				table.insert(suffix, tostring(t.activeJobs))
+				table.insert(suffix, tostring(t.rapport))
+				table.insert(suffix, tostring(t.sold))
+				return "STR5" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
+			end
 			if t.rapport ~= 0 then
 				table.insert(suffix, tostring(t.activeJobs))
 				table.insert(suffix, tostring(t.rapport))
@@ -212,7 +262,7 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local version, core, suffix = code:match("^STR([234])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([2345])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
@@ -221,10 +271,17 @@ return function(pacts)
 			if not state or #nums ~= #fields + (tonumber(version) - 2) then
 				return nil
 			end
-			local town = { activeJobs = 0, rapport = 0 }
-			if version == "4" then
+			local town = { activeJobs = 0, rapport = 0, sold = 0 }
+			if version == "5" then
+				local sold = tonumber(table.remove(nums))
+				if not sold or sold < 1 or sold >= 2048 then
+					return nil
+				end
+				town.sold = sold
+			end
+			if version == "4" or version == "5" then
 				local mask, bits = tonumber(nums[#nums - 1]), tonumber(nums[#nums])
-				if not mask or mask > 127 or not bits or bits < 1 or bits >= 16384 then
+				if not mask or mask > 127 or not bits or (bits == 0 and version == "4") or bits >= 16384 then
 					return nil
 				end
 				town.activeJobs, town.rapport = mask, bits
@@ -247,6 +304,12 @@ return function(pacts)
 					return nil
 				end
 			end
+			for i = 1, 6 do
+				local remaining = E.stock(town, i)
+				if remaining < 0 or (i <= 4 and remaining < 2 and not E.unlocked(town, i)) then
+					return nil
+				end
+			end
 			if bit32.btest(town.activeJobs, town.cleared) or not healthy(town) then
 				return nil
 			end
@@ -256,6 +319,7 @@ return function(pacts)
 		local function restore(state, saved)
 			round.restore(state, saved)
 			t.detourDay = nil
+			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
 			t.activeJobs = saved.town.activeJobs
 			for _, k in fields do
@@ -350,6 +414,8 @@ return function(pacts)
 	end
 	local function deliver(t)
 		local price = t.payout
+		replenish(t, t.freight)
+		replenish(t, campCounter.medkits)
 		t.caps = math.min(999999, t.caps + price)
 		close(t)
 		return price
@@ -569,11 +635,21 @@ return function(pacts)
 				t.recovery = 0
 			end
 		elseif costs[action] then
+			local counter = campCounter[action]
+			if counter and E.stock(t, counter) == 0 then
+				return false,
+					if action == "medkits"
+						then "Sold out / Deliver freight or win a siege"
+						else "Support unavailable until a siege win"
+			end
 			if t[action] >= (if action == "medkits" then 9 else 1) then
 				return false, "Already stocked"
 			end
 			if t.caps < costs[action] then
 				return false, "Sell goods for caps"
+			end
+			if counter then
+				sellOne(t, counter)
 			end
 			t.caps -= costs[action]
 			t[action] += 1
@@ -607,6 +683,8 @@ return function(pacts)
 		t.recovery = 75
 	end
 	function E.victory(t, s)
+		-- Reset only Strawn's two counters. Districts need a real delivery.
+		t.sold = bit32.band(t.sold, 255)
 		local e = pacts.effects(t.allies)
 		t.xp = math.min(7, t.xp + 2)
 		t.population = math.min(t.population + e.arrivals, t.housing, t.water)
