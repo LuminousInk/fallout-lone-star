@@ -124,6 +124,34 @@ return function(root, g, site)
 		make("Skirt", bay(x, 3, -97), 6.2, 6, 3, red, true)
 	end
 	make("Shop roof", bay(97, 20, -118), 67, 1.8, 46, iron, true, steel)
+	-- The club moved its dispatch office above the old service bays.
+	-- Seat the recovered stock directly on the roof's top face.
+	local function rooftop(key, x, z, yaw, scale)
+		local item = prop(key, x, z, yaw, scale, "solid")
+		item:PivotTo(bay(x, 20.9, z) * A(0, math.rad(yaw), 0))
+	end
+	rooftop("Shed", 113, -124, 180, 1.02)
+	rooftop("AirUnit", 76, -134, 4, 0.87)
+	rooftop("AirUnit", 87, -134, -3, 0.72)
+	rooftop("Bench", 80, -111, -17, 0.94)
+	rooftop("Cargo", 95, -121, 12, 0.88)
+	rooftop("Crate", 101, -111, -7, 0.86)
+	rooftop("Drum", 120, -109, 0, 0.86)
+	rooftop("Drum", 124, -110, 0, 0.86)
+	local mast = bay(72, 20.9, -120)
+	make("Dispatch mast", mast * F(0, 17, 0), 1, 34, 1, iron, true)
+	for i = 1, 3 do
+		make("Aerial", mast * F(0, 29 + i * 1.5, 0) * A(0, 0.3, 0), 12 - i * 2, 0.22, 0.22, slab, false)
+	end
+	for _, x in { 68, 91, 124 } do
+		make("Shade post", bay(x, 26, -108), 0.55, 10.2, 0.55, iron, true)
+	end
+	make("Shade rail", bay(96, 31, -108), 57, 0.6, 0.65, iron, false)
+	make("Canvas fly", bay(80, 32, -114) * A(0.16, 0, 0), 25, 0.25, 13, rgb(126, 93, 59), false, Enum.Material.Fabric)
+	local colors = make("Dispatch colors", mast * F(7.4, 22, 0), 14, 9, 0.28, red, false, Enum.Material.Fabric)
+	legend(colors, "ASPHALT\nCOMANCHES", 95, ivory)
+	local flank = make("Office plate", bay(122.1, 29, -123) * A(0, quarter, 0), 17, 6, 0.6, oil, false)
+	legend(flank, "DISPATCH", 100, gold)
 	make("Entablature", bay(97, 18, -97), 64, 5, 3, red, true)
 	legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   /   SERVICE", 70, oil)
 	make("Jam", bay(111, 13.6, -98) * A(0, 0, -0.08), 21.6, 4.6, 1, iron, true, steel)
