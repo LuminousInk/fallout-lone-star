@@ -71,8 +71,9 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			return
 		end
 		codes.restore(state, loaded)
-		snapshot()
+		-- Include any server-local jobs reconciled by the world restore.
 		refresh()
+		snapshot()
 		checkpointUI:FireClient(player, "Camp restored")
 	end)
 	players.PlayerRemoving:Connect(function(player)

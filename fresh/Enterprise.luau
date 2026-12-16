@@ -70,7 +70,7 @@ return function(pacts)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
 	function E.new()
-		local t = {}
+		local t = { activeJobs = 0 }
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -82,6 +82,7 @@ return function(pacts)
 		return hubs[hub] ~= nil and marked(t.cleared, hubs[hub])
 	end
 	function E.clear(t, index)
+		t.activeJobs = bit32.band(t.activeJobs, bit32.bnot(bit32.lshift(1, index - 1)))
 		if not marked(t.cleared, index) then
 			t.cleared = bit32.bor(t.cleared, bit32.lshift(1, index - 1))
 			t.xp = math.min(7, t.xp + 1)
@@ -89,6 +90,21 @@ return function(pacts)
 	end
 	function E.free(t)
 		return t.population - t.workers - t.militia - t.drivers - t.injured
+	end
+	-- Portable job bits follow the seven pact IDs, independent of map slots.
+	-- The eighth job is a repeatable lockbox, with no permanent pending state.
+	function E.jobStage(t, index)
+		if marked(t.cleared, index) then
+			return 3
+		end
+		return if marked(t.activeJobs, index) then 2 else 1
+	end
+	function E.beginJob(t, index)
+		if index < 1 or index > 7 or E.jobStage(t, index) ~= 1 then
+			return false
+		end
+		t.activeJobs = bit32.bor(t.activeJobs, bit32.lshift(1, index - 1))
+		return true
 	end
 	local function healthy(t)
 		if
@@ -120,7 +136,8 @@ return function(pacts)
 			and t.cargo > 0
 			and (t.truck > 0 and t.eta == 0 or t.truck == 0 and t.eta > 0 and t.drivers > 0)
 	end
-	-- STR1 is still produced for untouched towns. STR2 appends bounded integers.
+	-- STR1 and STR2 keep their exact encodings. Only a pending handoff needs
+	-- STR3, which adds a single active job mask after all the STR2 fields.
 	-- Do not serialize votes, references to players, or process clock times.
 	function E.codec(t, round)
 		local function save(s)
@@ -131,6 +148,10 @@ return function(pacts)
 			for _, name in fields do
 				changed = changed or default[name] ~= t[name]
 				table.insert(suffix, string.format("%d", t[name]))
+			end
+			if t.activeJobs ~= 0 then
+				table.insert(suffix, tostring(t.activeJobs))
+				return "STR3" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
 			end
 			if not changed then
 				return core
@@ -146,16 +167,23 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local core, suffix = code:match("^STR2%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([23])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
 			local state = round.load("STR1-" .. core)
 			local nums = string.split(suffix, "-")
-			if not state or #nums ~= #fields then
+			if not state or #nums ~= #fields + (if version == "3" then 1 else 0) then
 				return nil
 			end
-			local town = {}
+			local town = { activeJobs = 0 }
+			if version == "3" then
+				local mask = tonumber(nums[#nums])
+				if not mask or mask < 1 or mask > 127 then
+					return nil
+				end
+				town.activeJobs = mask
+			end
 			for i, k in fields do
 				local value = tonumber(nums[i])
 				if not value or value > limits[i] then
@@ -163,7 +191,7 @@ return function(pacts)
 				end
 				town[k] = value
 			end
-			if not healthy(town) then
+			if bit32.btest(town.activeJobs, town.cleared) or not healthy(town) then
 				return nil
 			end
 			state.town = town
@@ -171,6 +199,7 @@ return function(pacts)
 		end
 		local function restore(state, saved)
 			round.restore(state, saved)
+			t.activeJobs = saved.town.activeJobs
 			for _, k in fields do
 				t[k] = saved.town[k]
 			end

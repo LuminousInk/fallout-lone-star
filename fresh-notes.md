@@ -2,7 +2,17 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-field-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-relay-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Portable district progress | December 15
+
+[29 headless results](docs/relay-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+The host can save between collecting an item and handing it in. Restoring a camp applies completed jobs to the physical district, including the Last Exit relay and locomotive power at Strawn. Another player can finish an outstanding delivery. The map offers directions to a restored district even before its buildings load, then switches to the individual job marker. The Governor uses its dedicated map control.
+
+STR1 and STR2 codes remain readable and unchanged when no handoff is pending. STR3 includes seven pending flags after the STR2 fields. A previous build cannot read a new STR3 code. Complete the outstanding jobs to save as STR2 again. FLS2 region order is unchanged. The repeatable Dead Letter lockbox keeps its own session timer.
+
+Restoring older inventory preserves the furthest job stage already reached on that server. This keeps an open shop open and prevents duplicate rewards. Live testing across separate Roblox servers is still pending.
 
 ## Field equipment and freight | December 15
 

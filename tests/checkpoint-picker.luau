@@ -69,3 +69,21 @@ assert(not swap.Visible and not restore.Visible and field.Text == latest and foc
 open("Restore", latest, true)
 assert(restore.Visible and not swap.Visible and field.SelectionStart == 1 and focuses == 2, "single checkpoint changed")
 print("PASS choose pre-loss or latest, confirm, dismiss and return to normal copy and restore")
+
+local e = require("../fresh/Enterprise")(require("../fresh/Pacts"))
+local r = require("../fresh/Round")
+local town, run = e.new(), r.new()
+local codec = e.codec(town, r)
+run.wave = 7
+e.clear(town, 4)
+local buyer = codec.save(run)
+e.beginJob(town, 5)
+run.wave = 26
+local midway = codec.save(run)
+open("Restore", buyer, true, midway)
+assert(swap.Text:find("Wave 26$") and field.Text == buyer, "missing pending job checkpoint")
+swap.Activated.fire()
+assert(swap.Text:find("Wave 7$") and field.Text == midway, "mixed-format switch")
+restore.Activated.fire()
+assert(submitted[#submitted] == midway, "pending handoff dropped")
+print("PASS switching between STR2 buyer and STR3 unfinished relay")

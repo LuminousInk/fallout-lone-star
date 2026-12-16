@@ -295,11 +295,19 @@ local camp = workspace:WaitForChild("Strawn")
 local offered, interrupted
 local function offerRoute(position)
 	local selected = destinations.selected
-	if selected and selected.key and survey:GetAttribute("InProgress_" .. selected.key) then
+	local ledger = storage:FindFirstChild("CampLedger")
+	if
+		selected
+		and selected.key
+		and (
+			survey:GetAttribute("InProgress_" .. selected.key)
+			or (ledger and ledger:GetAttribute("Resume_" .. selected.key))
+		)
+	then
 		interrupted = selected
 	end
 	local remaining = camp:GetAttribute("remaining") or 0
-	local target, caption = route.priority(data.districts, survey, remaining, position, interrupted)
+	local target, caption = route.priority(data.districts, survey, remaining, position, interrupted, ledger)
 	offered = target
 	priority.Text = caption or heading
 	priority.AutoButtonColor = target ~= nil

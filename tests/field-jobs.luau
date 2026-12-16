@@ -69,6 +69,7 @@ env.task = { wait = function() end }
 local jobsEnv = table.clone(rb)
 local players = {}
 jobsEnv.Players = players
+local billboards = {}
 local function actor()
 	local char = { Parent = {}, Health = 100 }
 	function char:GetPivot()
@@ -89,14 +90,18 @@ jobsEnv.Instance = {
 				end,
 			} }
 		end
-		return { Destroying = { Once = function() end } }
+		local item = { Destroying = { Once = function() end } }
+		if kind == "BillboardGui" then
+			table.insert(billboards, item)
+		end
+		return item
 	end,
 }
 local source =
 	assert(fs.readFile("fresh/Loop.luau"):match("local function prompt%(model,.-\n\tend\n"), "missing server prompt")
 local bind = luau.load(source .. "\nreturn prompt", { environment = jobsEnv })()
 local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
-for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", [7] = "Sinkhole" } do
+local function run(i, name, saved, delayed)
 	local site = slots[i]
 	local entries = require("../fresh/DistrictPlan")(
 		load("fresh/" .. (if i == 2 then "Mission" else name) .. "Blocks"),
@@ -105,13 +110,16 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	)
 	local g = { required = sample, put = put }
 	table.clear(listeners)
+	table.clear(billboards)
 	local model = load("fresh/" .. name)(rb.Instance.new("Folder"), g, site, entries)
 	kit(model, g, site, entries)
 	local zone = {}
+	local changes = 0
 	function zone:GetDescendants()
 		return model:GetDescendants()
 	end
 	function zone:SetAttribute(key, value)
+		changes += 1
 		model:SetAttribute(key, value)
 		for _, fn in listeners[key] or {} do
 			fn()
@@ -135,11 +143,25 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		end)
 		return key
 	end
-	local reward = 0
+	local reward, starts = 0, 0
+	local restore
+	local commerce = {}
+	function commerce.bindJob(key, apply)
+		assert(key == site.key and #keys == 2 and not restore, "job bound incorrectly")
+		restore = apply
+		if saved > 1 and not delayed then
+			apply(saved)
+		end
+	end
+	function commerce.beginJob(key)
+		assert(key == site.key and model:GetAttribute("FieldStep") == 2, "wrong job started")
+		starts += 1
+		restore(2)
+	end
 	local survey = rb.Instance.new("StringValue")
 	install(zone, site, prompt, function(n)
 		reward += n
-	end, survey)
+	end, survey, if saved then commerce else nil)
 	local function order(text)
 		if site.key ~= "wattz" then
 			return
@@ -160,49 +182,103 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		local title = model["Repair header"].Enamel.TextLabel.Text
 		assert(title == (if open then "REPAIRS   /   OPEN" else "WAITING FOR PARTS"), "repair status")
 	end
-	order("INVOICE AT DOCK 01")
-	local first = assert(survey:GetAttribute("Job_" .. site.key), "first waypoint")
-	assert(not route.priority(slots, survey, 0, first), "unstarted job offered for resumption")
-	assert(#keys == 2 and keys[1].Enabled and not keys[2].Enabled, name .. " missing first step")
-	assert(keys[1].RequiresLineOfSight and keys[2].RequiresLineOfSight, "line of sight")
-	actions[2](guest)
-	assert(reward == 0 and model:GetAttribute("FieldStep") == 1, "out of order")
-	actions[1](host)
-	actions[1](guest)
-	assert(assert(survey:GetAttribute("Job_" .. site.key), "second waypoint") ~= first, "stale waypoint")
-	order("PICK UP AT DOCK 03")
-	if site.key == "sinkhole" then
-		assert(model["North fares"].Paint.TextLabel.Text:find("VAN AT VALET"), "late crew sent back to the keys")
+	local function checkRestore(stage)
+		local before = changes
+		restore(stage)
+		restore(2)
+		assert(changes == before and model:GetAttribute("FieldStep") == stage, "replayed saved transition")
+		for step = 1, 2 do
+			assert(keys[step].Enabled == (step == stage) and billboards[step].Enabled == (step == stage), "wrong cue")
+			if step < stage then
+				-- Simulate a trigger already accepted before the restore.
+				keys[step].Enabled = true
+				actions[step](guest)
+				keys[step].Enabled = false
+			end
+		end
+		assert(reward == 0 and starts == 0 and changes == before, "restore or queued prompt advanced job")
+		local cue
+		if site.key == "webb" then
+			cue = if stage == 2 then "SEARCH   /   W 19 WEST" else "W 19 TAPE   /   H3 EAST"
+		elseif site.key == "phantom" then
+			cue = if stage == 2 then "02 BIG EAR   E" else "ARCHIVE   E"
+		end
+		if cue then
+			for _, label in model:GetDescendants() do
+				if label:IsA("TextLabel") and label.Text:find(cue, 1, true) then
+					return
+				end
+			end
+			error("missing restored direction " .. cue)
+		end
 	end
-	if site.key == "mission" then
+	if delayed then
+		assert(keys[1].Enabled and not keys[2].Enabled, "premature restore")
+		restore(2)
+		checkRestore(2)
+		restore(3)
+		checkRestore(3)
+	elseif saved and saved > 1 then
+		checkRestore(saved)
+		if saved == 2 then
+			order("PICK UP AT DOCK 03")
+			assert(route.priority(slots, survey, 0, rb.Vector3.zero) == site, "resume missing")
+			assert(survey:GetAttribute("Job_" .. site.key) == keys[2].Parent.Parent:GetPivot().Position, "wrong GPS")
+			actions[2](guest)
+			actions[2](host)
+			assert(reward == 8 and starts == 0, "restored handoff payout")
+		end
+	else
+		order("INVOICE AT DOCK 01")
+		local first = assert(survey:GetAttribute("Job_" .. site.key), "first waypoint")
+		assert(not route.priority(slots, survey, 0, first), "unstarted job offered for resumption")
+		assert(#keys == 2 and keys[1].Enabled and not keys[2].Enabled, name .. " missing first step")
+		assert(keys[1].RequiresLineOfSight and keys[2].RequiresLineOfSight, "line of sight")
+		actions[2](guest)
+		assert(reward == 0 and model:GetAttribute("FieldStep") == 1, "out of order")
+		actions[1](host)
+		actions[1](guest)
+		assert(starts == (if saved then 1 else 0), "pickup save count")
+		assert(assert(survey:GetAttribute("Job_" .. site.key), "second waypoint") ~= first, "stale waypoint")
+		order("PICK UP AT DOCK 03")
+		if site.key == "sinkhole" then
+			assert(model["North fares"].Paint.TextLabel.Text:find("VAN AT VALET"), "late crew sent back to the keys")
+		end
+		if site.key == "mission" then
+			assert(
+				model["Mercy band"].Transparency == 1 and not model:FindFirstChild("Clean dressings"),
+				"premature ward stock"
+			)
+		end
+		local destination = route.job(survey, first, site)
+		assert(destination and destination == survey:GetAttribute("Job_" .. site.key), "unstreamed objective")
+		assert(not route.job(survey, rb.Vector3.zero, site), "premature job guidance")
+		assert(reward == 0 and not keys[1].Enabled and keys[2].Enabled, "handoff")
+		host.Parent = nil
+		actions[2](host)
+		assert(reward == 0 and model:GetAttribute("FieldStep") == 2 and keys[2].Enabled, "former player advanced job")
+		assert(route.job(survey, first, site) == destination, "disconnect erased the handoff")
+		local urgent, alert = route.priority(slots, survey, 3, first, site)
+		assert(urgent == slots[1] and alert == "DEFEND BONEYARD  /  3", "missed the siege")
+		local arrived = rb.Vector3.zero
+		assert(route.priority(slots, survey, 1, arrived) == slots[1], "late join missed last attacker")
+		local resume, caption = route.priority(slots, survey, 0, arrived)
+		assert(resume == site and caption:find("RESUME", 1, true), "lost unfinished job after wave")
+		assert(route.job(survey, first, resume) == destination, "detour reset step two")
+		actions[2](guest)
+		actions[2](actor())
+		assert(not route.priority(slots, survey, 0, arrived), "completed job stayed on map")
+		assert(reward == 8 and not keys[2].Enabled and model:GetAttribute("FieldStep") == 3, "duplicate payout")
 		assert(
-			model["Mercy band"].Transparency == 1 and not model:FindFirstChild("Clean dressings"),
-			"premature ward stock"
+			not route.job(survey, first, site) and survey:GetAttribute("Job_" .. site.key) == nil,
+			"job still pinned"
 		)
+		keys[2].Enabled = true
+		actions[2](guest)
+		assert(reward == 8, "repeat via stale prompt")
 	end
-	local destination = route.job(survey, first, site)
-	assert(destination and destination == survey:GetAttribute("Job_" .. site.key), "unstreamed objective")
-	assert(not route.job(survey, rb.Vector3.zero, site), "premature job guidance")
-	assert(reward == 0 and not keys[1].Enabled and keys[2].Enabled, "handoff")
-	host.Parent = nil
-	actions[2](host)
-	assert(reward == 0 and model:GetAttribute("FieldStep") == 2 and keys[2].Enabled, "former player advanced job")
-	assert(route.job(survey, first, site) == destination, "disconnect erased the handoff")
-	local urgent, alert = route.priority(slots, survey, 3, first, site)
-	assert(urgent == slots[1] and alert == "DEFEND BONEYARD  /  3", "missed the siege")
-	local arrived = rb.Vector3.zero
-	assert(route.priority(slots, survey, 1, arrived) == slots[1], "late join missed last attacker")
-	local resume, caption = route.priority(slots, survey, 0, arrived)
-	assert(resume == site and caption:find("RESUME", 1, true), "lost unfinished job after wave")
-	assert(route.job(survey, first, resume) == destination, "detour reset step two")
-	actions[2](guest)
-	actions[2](actor())
-	assert(not route.priority(slots, survey, 0, arrived), "completed job stayed on map")
-	assert(reward == 8 and not keys[2].Enabled and model:GetAttribute("FieldStep") == 3, "duplicate payout")
-	assert(not route.job(survey, first, site) and survey:GetAttribute("Job_" .. site.key) == nil, "job still pinned")
-	keys[2].Enabled = true
-	actions[2](guest)
-	assert(reward == 8, "repeat via stale prompt")
+	assert(model:GetAttribute("FieldStep") == 3 and not survey:GetAttribute("Job_" .. site.key), "completion GPS")
+	assert(not route.priority(slots, survey, 0, rb.Vector3.zero), "completed job offered for resume")
 	order("DISPATCHED")
 	if site.key == "sinkhole" then
 		assert(model["North fares"].Paint.TextLabel.Text:find("VAULT 39"), "stale valet directions after return")
@@ -216,6 +292,13 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		end
 		assert(stock == 4, "missing or duplicate Mercy Run delivery")
 	end
-	print("PASS", name, "disconnect, crew handoff and single payout")
 	model:Destroy()
+end
+for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", [7] = "Sinkhole" } do
+	run(i, name)
+	for stage = 1, 3 do
+		run(i, name, stage)
+	end
+	run(i, name, 3, true)
+	print("PASS", name, "disconnect, handoff, reload and single payout")
 end

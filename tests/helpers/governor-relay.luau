@@ -2,7 +2,7 @@
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
-return function(root)
+return function(root, commerce)
 	local env = table.clone(rb)
 	local file = require("@lune/process").args[1]
 	local yard = if file
@@ -50,7 +50,7 @@ return function(root)
 	local payout = 0
 	governor.install(root, { put = put }, slots, prompt, function(n)
 		payout += n
-	end)
+	end, commerce)
 	local crate, panel = triggers["Governor crate"], triggers["No. 6 control"]
 	return {
 		yard = yard,

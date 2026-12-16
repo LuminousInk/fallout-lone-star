@@ -74,14 +74,14 @@ return function(root, g, slots, installCommerce, roads)
 	end
 	local function reward(key)
 		return function(amount)
-			if commerce then
-				commerce.clear(key)
+			if commerce and commerce.clear(key) == false then
+				return
 			end
 			grant(amount)
 		end
 	end
 	require(script.Parent.LastExitRun).install(root, slots[8], grant)
-	require(script.Parent.Governor).install(root, g, slots, prompt, reward("perdido"))
+	require(script.Parent.Governor).install(root, g, slots, prompt, reward("perdido"), commerce)
 	require(script.Parent.Roadside).install(root, g, prompt, reward("exchange"))
 	require(script.Parent.Market).install(root, g, slots[8], prompt, reward("loop"), function(cost, amount)
 		if not Round.repair(state, cost, amount) then
@@ -89,7 +89,7 @@ return function(root, g, slots, installCommerce, roads)
 		end
 		update()
 		return true
-	end)
+	end, commerce)
 	local function rebuild()
 		for _, wall in walls do
 			wall:Destroy()
@@ -357,6 +357,6 @@ return function(root, g, slots, installCommerce, roads)
 			salvageClaim(box, collect, 4, 90, onCycle)
 		)
 	end, function(zone, site, survey)
-		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey)
+		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey, commerce)
 	end
 end

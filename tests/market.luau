@@ -86,3 +86,57 @@ assert(state.scrap == 6, "Charged for undamaged hull")
 local restored = assert(round.load(round.save(state)), "Invalid repair checkpoint")
 assert(restored.hull == 100 and restored.scrap == 6, "Repair checkpoint state")
 print("PASS", count, "market props, clearance from road", near, "single relay reward and shared trades")
+timer()
+timer = nil
+
+for initial = 1, 3 do
+	local apply
+	local starts, paid, trades = 0, 0, 0
+	local commerce = {
+		bindJob = function(key, restore)
+			assert(key == "loop", "Wrong market binding")
+			apply = restore
+			restore(initial)
+		end,
+		beginJob = function(key)
+			assert(key == "loop", "Wrong relay job")
+			starts += 1
+			apply(2)
+		end,
+	}
+	local loaded = rb.Instance.new("Folder")
+	market.install(loaded, { put = put }, slots[8], prompt, function(amount)
+		paid += amount
+		apply(3)
+	end, function()
+		trades += 1
+		return true
+	end, commerce)
+	local wreck, relay, trader = triggers.Taxi, triggers.Sign, triggers.Scrapper
+	assert(
+		wreck.key.Enabled == (initial == 1)
+			and relay.key.Enabled == (initial == 2)
+			and trader.key.Enabled == (initial == 3),
+		"Incorrect restored prompts"
+	)
+	wreck.fire()
+	wreck.fire()
+	assert(starts == (if initial == 1 then 1 else 0) and paid == 0, "Restored taxi replayed")
+	if initial == 1 then
+		apply(3) -- A newer checkpoint arrives before the crew fits the relay.
+	end
+	relay.fire()
+	apply(2)
+	wreck.fire()
+	relay.fire()
+	assert(paid == (if initial == 2 then 2 else 0) and trader.key.Enabled, "Restored relay replayed")
+	trader.fire()
+	apply(3)
+	apply(2)
+	trader.fire()
+	assert(trades == 1 and not trader.key.Enabled and not relay.key.Enabled, "Restore bypassed cooldown")
+	timer()
+	timer = nil
+	assert(trader.key.Enabled, "Restored trader stayed closed")
+end
+print("PASS Last Exit restored relay, open shop and active trade cooldown")

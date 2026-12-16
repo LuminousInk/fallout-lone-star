@@ -1,7 +1,7 @@
 -- Asphalt Comanches trade out of a stalled highway shelter under the east deck.
 local Market = { name = "Last Exit Market" }
 
-function Market.install(root, g, site, prompt, grant, trade)
+function Market.install(root, g, site, prompt, grant, trade, commerce)
 	local zone = Instance.new("Folder")
 	zone.Name = Market.name
 	zone.Parent = root
@@ -62,16 +62,27 @@ function Market.install(root, g, site, prompt, grant, trade)
 		label.TextColor3 = if shop.Enabled then Color3.fromRGB(175, 246, 193) else Color3.fromRGB(255, 207, 132)
 		label.Text = Market.name .. "\n" .. hint
 	end
+	-- Restores can arrive after a trade. Reopening the shop would cancel its cooldown.
+	local function apply(progress)
+		if progress == 2 and phase == "wreck" then
+			stage("relay", "Fit the relay to the market sign")
+		elseif progress == 3 and phase ~= "open" then
+			stage("open", "Open for camp repairs")
+		end
+	end
 	salvage = prompt(wreck, "Stranded taxi", "Pull sign relay", function()
 		if phase == "wreck" then
-			stage("relay", "Fit the relay to the market sign")
+			apply(2)
+			if commerce then
+				commerce.beginJob("loop")
+			end
 		end
 	end, 12)
 	repair = prompt(board, "Dark sign", "Fit relay for 2 scrap", function()
 		if phase ~= "relay" then
 			return
 		end
-		stage("open", "Open for camp repairs")
+		apply(3)
 		grant(2)
 	end)
 	shop = prompt(trader, "Camp repairs", "4 scrap for 18 hull", function()
@@ -95,5 +106,8 @@ function Market.install(root, g, site, prompt, grant, trade)
 	repair.HoldDuration = 1.05
 	shop.HoldDuration = 0.7
 	stage("wreck", "Power out. Salvage the taxi relay")
+	if commerce then
+		commerce.bindJob("loop", apply)
+	end
 end
 return Market

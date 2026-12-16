@@ -179,3 +179,32 @@ assert(doWork("sell", nil, 1, 3) and t.caps == 71, "maximum trade stack")
 print(
 	"PASS enterprise: crew limits, stock, four buyers, caravan and truck settlement, injuries, upgrades and STR1/STR2"
 )
+
+-- Exercise every combination of the seven pending physical handoffs.
+for mask = 1, 127 do
+	t, state = E.new(), Round.new()
+	codec = E.codec(t, Round)
+	for i = 1, 7 do
+		if bit32.btest(mask, 2 ^ (i - 1)) then
+			assert(E.beginJob(t, i) and not E.beginJob(t, i), "repeated job start")
+		end
+	end
+	local code = checkpoint()
+	assert(code:sub(1, 5) == "STR3-" and t.activeJobs == mask and #code <= 256, "pending job format")
+	local prefix = code:match("^(.*%-)%d+$")
+	assert(
+		not codec.load(prefix .. "0") and not codec.load(prefix .. "128") and not codec.load(code .. "-2"),
+		"invalid job bits"
+	)
+	for i = 1, 7 do
+		if bit32.btest(mask, 2 ^ (i - 1)) then
+			E.clear(t, i)
+			assert(E.jobStage(t, i) == 3 and not E.beginJob(t, i), "cleared job reopened")
+		end
+	end
+	local done = checkpoint()
+	assert(done:sub(1, 5) == "STR2-" and t.activeJobs == 0, "unused job suffix")
+	local conflicting = done:gsub("^STR2", "STR3") .. "-" .. mask
+	assert(not codec.load(conflicting), "pending and completed simultaneously")
+end
+print("PASS all pending job combinations, validation and return to STR2 after completion")

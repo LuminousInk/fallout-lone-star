@@ -1,5 +1,5 @@
 -- Each stop reuses existing, grounded salvage. Any crew member can finish
--- a job started by another. These flags last for this server session only.
+-- a job started by another.
 local jobs = {
 	mission = { "Mercy Run", { "Crate", -116, 66, "Collect dressings" }, { "Crate", 210, -341, "Restock the convent" } },
 	wattz = { "Back Order", { "Mail", 69, -20, "Check the invoice" }, { "Crate", 135, -20, "Recover the shipment" } },
@@ -24,7 +24,7 @@ local function find(zone, site, spec)
 	end
 	return nearest
 end
-return function(zone, site, prompt, grant, survey)
+return function(zone, site, prompt, grant, survey, commerce)
 	local job = jobs[site.key]
 	if not job then
 		return
@@ -43,6 +43,15 @@ return function(zone, site, prompt, grant, survey)
 			survey:SetAttribute("InProgress_" .. site.key, if stage == 2 then job[1] else nil)
 		end
 	end
+	-- A late save may skip straight to completion or echo a local action.
+	local function apply(saved)
+		if saved <= stage then
+			return
+		end
+		stage = saved
+		pointTo(if stage == 2 then b else nil)
+		zone:SetAttribute("FieldStep", stage)
+	end
 	pointTo(a)
 	local function mark(model, step)
 		local spec = job[step + 1]
@@ -50,12 +59,12 @@ return function(zone, site, prompt, grant, survey)
 			if stage ~= step or not active.Enabled then
 				return
 			end
-			stage += 1
-			pointTo(if stage == 2 then b else nil)
 			active.Enabled = false
-			zone:SetAttribute("FieldStep", stage)
+			apply(step + 1)
 			if step == 2 then
 				grant(8)
+			elseif commerce then
+				commerce.beginJob(site.key)
 			end
 		end, 12)
 		key.RequiresLineOfSight = true
@@ -89,4 +98,7 @@ return function(zone, site, prompt, grant, survey)
 	zone:SetAttribute("FieldStep", stage)
 	mark(a, 1)
 	mark(b, 2)
+	if commerce then
+		commerce.bindJob(site.key, apply)
+	end
 end

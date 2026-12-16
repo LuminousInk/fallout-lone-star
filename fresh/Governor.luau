@@ -44,7 +44,7 @@ local function restorePower(yard)
 	end
 end
 
-function Governor.install(root, g, slots, prompt, grant)
+function Governor.install(root, g, slots, prompt, grant, commerce)
 	if root:GetAttribute("GovernorStage") ~= nil then
 		return
 	end
@@ -58,26 +58,25 @@ function Governor.install(root, g, slots, prompt, grant)
 	panel:PivotTo(basis + Vector3.new(0, math.max(0, top - basis.Position.Y), 0))
 	local cargo = marker(crate, "Perdido • Governor crate")
 	local status = marker(panel, "No. 6 • Governor missing")
-	-- Consume the active prompt before any effects can invoke another callback.
-	local function claim(key, stage)
-		if not key.Enabled or not key.Parent or root:GetAttribute("GovernorStage") ~= stage then
-			return false
-		end
-		key.Enabled = false
-		return true
-	end
-	local deliver
-	local pickup = prompt(crate, "Governor crate", "Recover governor", function(_, key)
-		if not claim(key, "recover") then
+	local pickup, deliver
+	local stage = 1
+	local function advance(target, live)
+		if target <= stage or (target ~= 2 and target ~= 3) then
 			return
 		end
-		cargo.Text = "Governor sent to Strawn"
-		status.Text = "No. 6 • Fit governor here"
-		deliver.Enabled = true
-		root:SetAttribute("GovernorStage", "deliver")
-	end)
-	deliver = prompt(panel, "No. 6 control", "Fit governor for 8 scrap", function(_, key)
-		if not claim(key, "deliver") then
+		-- Claim the transition before commerce can echo the saved stage.
+		stage = target
+		pickup.Enabled = false
+		deliver.Enabled = target == 2
+		if target == 2 then
+			cargo.Text = "Governor sent to Strawn"
+			status.Text = "No. 6 • Fit governor here"
+			if live and commerce and commerce.beginJob then
+				commerce.beginJob("perdido")
+			end
+			if stage == 2 then
+				root:SetAttribute("GovernorStage", "deliver")
+			end
 			return
 		end
 		restorePower(yard)
@@ -85,12 +84,29 @@ function Governor.install(root, g, slots, prompt, grant)
 		status.TextColor3 = teal
 		cargo.Text = "Strawn power restored"
 		cargo.TextColor3 = teal
-		grant(8)
+		if live then
+			grant(8)
+		end
 		root:SetAttribute("GovernorStage", "online")
+	end
+	pickup = prompt(crate, "Governor crate", "Recover governor", function(_, key)
+		if key.Enabled and key.Parent and root:GetAttribute("GovernorStage") == "recover" then
+			advance(2, true)
+		end
+	end)
+	deliver = prompt(panel, "No. 6 control", "Fit governor for 8 scrap", function(_, key)
+		if key.Enabled and key.Parent and root:GetAttribute("GovernorStage") == "deliver" then
+			advance(3, true)
+		end
 	end)
 	pickup.HoldDuration = 0.8
 	deliver.HoldDuration = 1.25
 	deliver.Enabled = false
 	root:SetAttribute("GovernorStage", "recover")
+	if commerce then
+		commerce.bindJob("perdido", function(saved)
+			advance(saved, false)
+		end)
+	end
 end
 return Governor

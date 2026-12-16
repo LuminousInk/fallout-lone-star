@@ -256,3 +256,52 @@ assert(
 	"legacy reset or local clearance lost"
 )
 print("PASS host transfer after loss, manual and automatic freight recovery, single payments and legacy camp")
+
+-- A code imported from another server can arrive before its district has
+-- assembled. This server has Last Exit open already, independent of that code.
+local e = require("../fresh/Enterprise")(require("../fresh/Pacts"))
+local foreign = e.new()
+local source = e.codec(foreign, Round)
+local original = Round.new()
+original.scrap = 94
+e.beginJob(foreign, 5)
+e.beginJob(foreign, 4)
+e.clear(foreign, 3)
+local pending = source.save(original)
+local governor, mission, outlet
+ledger.bindJob("perdido", function(value)
+	governor = value
+end)
+advance(1)
+loadCode(host, pending)
+assert(governor == 2 and attrs.Resume_wattz and not attrs.Resume_perdido, "wrong handoff before streaming")
+ledger.bindJob("mission", function(value)
+	mission = value
+end)
+ledger.bindJob("wattz", function(value)
+	outlet = value
+end)
+assert(mission == 3 and outlet == 2 and attrs.market == 1 and state.scrap == 94, "late job applied or paid incorrectly")
+restore.use(host)
+assert(host.code == ledger.codec.save(state) and host.code ~= pending, "pre-reconciliation snapshot returned")
+assert(ledger.clear("perdido") and not ledger.clear("perdido"), "replayed governor")
+assert(not ledger.clear("loop"), "spent market paid again")
+ledger.beginJob("phantom")
+ledger.sync()
+save.use(host)
+local before = host.code
+assert(before:match("^STR3%-") and attrs.Resume_phantom, "new progress not recorded")
+local follower = join()
+leave(host)
+advance(1)
+loadCode(follower, legacy)
+assert(governor == 3 and mission == 3 and outlet == 2 and attrs.Resume_phantom, "legacy regressed world")
+advance(1)
+loadCode(follower, before)
+restore.use(follower)
+assert(follower.code == before and attrs.Resume_wattz and not attrs.Resume_perdido, "migration changed outstanding job")
+assert(ledger.clear("wattz") and ledger.clear("phantom"), "pending jobs not completable")
+ledger.sync()
+assert(not attrs.Resume_phantom and not attrs.Resume_wattz and attrs.activeJobs == 0, "stale GPS")
+assert(ledger.codec.save(state):match("^STR2%-"), "jobs still pending")
+print("PASS imported jobs before and after streaming, host migration, stale rewards and reconciled checkpoints")

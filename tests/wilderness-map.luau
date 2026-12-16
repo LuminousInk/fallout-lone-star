@@ -277,3 +277,26 @@ ledger:SetAttribute("freight", 0)
 driver.freight.Activated.fire()
 assert(not driver.pins.selected and driver.panel.Visible, "stale freight selected")
 print("PASS opt-in pickup directions, passenger independence, sale and stale route removal")
+
+-- No district geometry or marker exists when the restored camp first boots.
+survey:SetAttribute("InProgress_mission", nil)
+survey:SetAttribute("Job_mission", nil)
+survey:SetAttribute("Job_wattz", nil)
+ledger:SetAttribute("Resume_wattz", true)
+local restored = createMap()
+assert(choose(restored, "header") == slots[3], "restored district hidden before streaming")
+camp:SetAttribute("remaining", 4)
+assert(choose(restored, "header") == slots[1], "saved job overrode siege")
+camp:SetAttribute("remaining", 0)
+survey:SetAttribute("InProgress_wattz", "Back Order")
+survey:SetAttribute("Job_wattz", rb.Vector3.new(slots[3].x + 135, 10, slots[3].z - 20))
+assert(
+	choose(restored, "header") == slots[3] and restored.header.Text == "RESUME  /  BACK ORDER",
+	"no precise handover"
+)
+survey:SetAttribute("Job_wattz", nil)
+survey:SetAttribute("InProgress_wattz", nil)
+ledger:SetAttribute("Resume_wattz", nil)
+restored.refresh(home)
+assert(not restored.header.AutoButtonColor, "completed route still offered")
+print("PASS restored district directions through late assembly, siege interruption and completion")

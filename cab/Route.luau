@@ -188,14 +188,17 @@ end
 
 -- The county survey survives district streaming. A wave offers a detour,
 -- never a forced route change. New arrivals can pick up the nearest shared job.
-function Route.priority(districts, markers, remaining, position, preferred)
+function Route.priority(districts, markers, remaining, position, preferred, ledger)
 	if remaining > 0 then
 		return districts[1], "DEFEND BONEYARD  /  " .. remaining
 	end
 	local best, caption, distance = nil, nil, math.huge
 	for _, district in districts do
 		local title = markers:GetAttribute("InProgress_" .. district.key)
-		if title and markers:GetAttribute("Job_" .. district.key) then
+		-- A checkpoint may load before its distant district streams in.
+		local resumed = ledger and ledger:GetAttribute("Resume_" .. district.key)
+		if (title and markers:GetAttribute("Job_" .. district.key)) or resumed then
+			title = title or district.name
 			local gap = (position.X - district.x) ^ 2 + (position.Z - district.z) ^ 2
 			if district == preferred or gap < distance then
 				best, caption, distance = district, "RESUME  /  " .. string.upper(title), gap

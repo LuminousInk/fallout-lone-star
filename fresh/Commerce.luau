@@ -54,7 +54,11 @@ return function(root, g, slots, state, prompt, update, roads)
 	local pump
 	local choice, expires, voters = 0, 0, {}
 	local last = {}
-	local known = {}
+	local known, bindings = {}, {}
+	local jobIds = { exchange = 8 }
+	for i, faction in Pacts.list do
+		jobIds[faction.key] = i
+	end
 	local function clearBallot()
 		choice, expires, voters = 0, 0, {}
 	end
@@ -107,12 +111,21 @@ return function(root, g, slots, state, prompt, update, roads)
 		stops, savedHull, repaired, arrivals = 0, 0, 0, 0
 	end
 	local fleet = -1
-	local lastPricing
+	local lastPricing, lastJobs
 	function api.sync()
 		local bonus = Pacts.effects(town.allies)
 		town.robots = bonus.robots
 		for name, value in town do
 			set(name, value)
+		end
+		if lastJobs ~= town.activeJobs then
+			lastJobs = town.activeJobs
+			for i, faction in Pacts.list do
+				-- No. 6 has its own dedicated objective and return pin.
+				if faction.key ~= "perdido" then
+					set("Resume_" .. faction.key, if E.jobStage(town, i) == 2 then true else nil)
+				end
+			end
 		end
 		set("scrap", state.scrap)
 		set("outputBonus", math.round(100 * bonus.production) - 100)
@@ -175,26 +188,52 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.mine()
 		town.ore = math.min(999, town.ore + 1)
 	end
+	-- Loading may precede assembly. A late district consumes the same state
+	-- as a resident district, without invoking any of the payment callbacks.
+	function api.bindJob(key, apply)
+		local i = assert(jobIds[key], "unregistered job")
+		bindings[i] = apply
+		local stage = E.jobStage(town, i)
+		if stage > 1 then
+			apply(stage)
+		end
+	end
+	function api.beginJob(key)
+		local i = jobIds[key]
+		if i and E.beginJob(town, i) then
+			known[i] = 2
+			api.sync()
+		end
+	end
 	function api.clear(key)
-		for i, faction in Pacts.list do
-			if faction.key == key then
-				E.clear(town, i)
-				known[i] = true
-				return
-			end
+		local i = jobIds[key]
+		if not i or (i ~= 8 and E.jobStage(town, i) == 3) then
+			return false
 		end
-		if key == "exchange" then
-			E.clear(town, 8)
-			known[8] = true
-		end
+		E.clear(town, i)
+		known[i] = 3
+		return true
 	end
 	function api.restored()
 		resetReport()
 		clearBallot()
 		tally()
-		-- Physical jobs already finished in this server cannot be collected twice.
-		for i in known do
-			E.clear(town, i)
+		-- Preserve the furthest physical stage reached on this server. Loading
+		-- an older inventory cannot relight a spent prompt or replay a reward.
+		for i = 1, 8 do
+			local saved = E.jobStage(town, i)
+			local stage = math.max(saved, known[i] or 1)
+			if stage > saved then
+				if stage == 3 then
+					E.clear(town, i)
+				else
+					E.beginJob(town, i)
+				end
+			end
+			known[i] = stage
+			if stage > 1 and bindings[i] then
+				bindings[i](stage)
+			end
 		end
 	end
 	function api.trackPump(key)
