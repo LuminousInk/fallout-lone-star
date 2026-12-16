@@ -65,6 +65,9 @@ local modules = {
 	Round = Round,
 	Enterprise = Enterprise,
 	Pacts = Pacts,
+	FrameBay = function(_, town, state, prompt, update, event)
+		assert(town.caps ~= nil and state.scrap ~= nil and prompt and update and event)
+	end,
 	TruckFreight = {
 		zone = Freight.zone,
 		stalls = function()

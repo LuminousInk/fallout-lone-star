@@ -89,6 +89,9 @@ local modules = {
 		end
 	end,
 	Caravan = visual,
+	FrameBay = function(_, town, state, prompt, update, event)
+		assert(town.caps ~= nil and state.scrap ~= nil and prompt and update and event)
+	end,
 	TruckFreight = {
 		zone = require("../fresh/TruckFreight").zone,
 		stalls = function(_, _, _, _, buy)
