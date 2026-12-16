@@ -75,6 +75,7 @@ env.task = {
 }
 env.script = {
 	Parent = {
+		CountyBlocks = require("../fresh/CountyBlocks"),
 		RecoveryBays = require("../fresh/RecoveryBays"),
 		SalvageRoutes = function() end,
 		SalvageDistricts = recipe,

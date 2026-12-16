@@ -23,7 +23,10 @@ return function(bank, populate, nativeOnly)
 			end
 			local item
 			if nativeOnly then
-				assert(p.ClassName == "Part" or p.ClassName == "UnionOperation", p.ClassName)
+				assert(
+					p.ClassName == "Part" or p.ClassName == "UnionOperation" or p.ClassName == "WedgePart",
+					p.ClassName
+				)
 			end
 			if
 				p.ClassName == "Part"

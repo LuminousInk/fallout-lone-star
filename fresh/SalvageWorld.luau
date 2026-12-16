@@ -1,5 +1,6 @@
 -- One authored survey per server. Only visit a cell after its smooth terrain exists.
 local recoveryBays = require(script.Parent.RecoveryBays)
+local blocks = require(script.Parent.CountyBlocks)
 local routes = require(script.Parent.SalvageRoutes)
 local districts = require(script.Parent.SalvageDistricts)
 local streets = require(script.Parent.SalvageStreets)
@@ -155,7 +156,37 @@ local function sign(model, x, z, slots)
 	end
 end
 
+-- A single shallow footing under the actual floor, never the loose boards
+-- outside it. A steep lot is skipped instead of reshaping the terrain.
+local floors = {
+	Walkup = { -4, -5, 28, 30 },
+	Warehouse = { 4, -6, 38, 46 },
+	LeanTo = { 0, 0, 13, 20 },
+}
+local function lot(ground, entry)
+	local f = floors[entry.name]
+	local axis = F.new(entry.x, 0, entry.z) * F.Angles(0, math.rad(entry.yaw), 0)
+	local lo, hi = math.huge, -math.huge
+	for i = -1, 1 do
+		for j = -1, 1 do
+			local pt = axis * V(f[1] + i * f[3] * 0.5, 0, f[2] + j * f[4] * 0.5)
+			local hit, normal, material = ground.sample(pt.X, pt.Z)
+			if not hit or normal.Y < 0.78 or material == Enum.Material.Water then
+				return nil
+			end
+			lo, hi = math.min(lo, hit.Y), math.max(hi, hit.Y)
+		end
+	end
+	if hi - lo > 3.6 then
+		return nil
+	end
+	local y = hi - 0.32
+	return axis + V(0, y, 0), math.max(0.4, y - lo + 0.55)
+end
 local function fit(ground, entry)
+	if floors[entry.name] then
+		return lot(ground, entry)
+	end
 	local x, z = entry.x, entry.z
 	local s = entry.size
 	local center, normal, material = ground.sample(x, z)
@@ -214,6 +245,7 @@ end
 return function(root, ground, slots, cfg, rail, blocked, cab)
 	local storage = game:GetService("ServerStorage")
 	local bank = storage:FindFirstChild("RoadStock")
+	local buildings = storage:FindFirstChild("BlockStock")
 	local camps = storage:FindFirstChild("CampStock")
 	if not bank then
 		return function() end, function(_, _, prior)
@@ -258,8 +290,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		return false
 	end
 	local function add(name, x, z, yaw, extra, bay)
-		local source = if campTypes[name]
-			then camps and camps:FindFirstChild(name)
+		local source = if blocks.types[name]
+			then buildings and buildings:FindFirstChild(name)
+			elseif campTypes[name] then camps and camps:FindFirstChild(name)
 			elseif legacy[name] then storage.Salvage:FindFirstChild(legacy[name])
 			else bank:FindFirstChild(name)
 		if not source then
@@ -351,6 +384,11 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	industry(queue, slots)
 	homes(queue, slots)
 	corridors(queue, cfg.roads, rail)
+	if buildings then
+		blocks.survey(cfg.roads, function(name, x, z, yaw)
+			return add(name, x, z, yaw, true)
+		end)
+	end
 	for _, p in pending do
 		add(p[1], p[2], p[3], p[4], true)
 	end
@@ -400,7 +438,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		if e.bay and deployed[e.bay] then
 			return
 		end
-		local basis = fit(ground, e)
+		local basis, depth = fit(ground, e)
 		if not basis then
 			return
 		end
@@ -458,6 +496,27 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			for i, plank in model:GetChildren() do
 				plank.Material = Enum.Material.WoodPlanks
 				plank.Color = if i % 2 == 0 then rgb(96, 69, 49) else rgb(123, 94, 67)
+			end
+		end
+		if blocks.types[e.name] then
+			local tint = if e.x % 5 < 2 then rgb(117, 86, 65) else rgb(102, 96, 82)
+			for _, part in model:GetChildren() do
+				part.CanCollide = part.Size.Magnitude >= 3 and e.name ~= "Shelving"
+				part.CanQuery = part.CanCollide
+				part.Reflectance = 0
+				part.Color = part.Color:Lerp(tint, 0.23)
+			end
+			if depth then
+				local f = floors[e.name]
+				local foot = Instance.new("Part")
+				foot.Name = "Footing"
+				foot.Anchored = true
+				foot.CanTouch = false
+				foot.Material = Enum.Material.Concrete
+				foot.Color = rgb(93, 83, 76)
+				foot.Size = V(f[3], depth, f[4])
+				foot.CFrame = F.new(f[1], -depth / 2 + 0.1, f[2])
+				foot.Parent = model
 			end
 		end
 		if e.name == "PatchHut" then
