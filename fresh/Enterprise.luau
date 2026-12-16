@@ -70,7 +70,17 @@ return function(pacts)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
 	function E.new()
-		local t = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0, dressingPlan = 0 }
+		local t = {
+			activeJobs = 0,
+			rapport = 0,
+			sold = 0,
+			plots = 0,
+			reserve = 0,
+			dressingPlan = 0,
+			wattzPlan = 0,
+			wattzOrders = 0,
+			wattzTicket = false,
+		}
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -265,6 +275,25 @@ return function(pacts)
 		end
 		return true
 	end
+	function E.allocateWattz(t, plan)
+		if t.wattzPlan ~= 0 or not marked(t.cleared, 4) or (plan ~= 1 and plan ~= 2) then
+			return false
+		end
+		t.wattzPlan = plan
+		t.wattzOrders = if plan == 2 then 3 else 0
+		return true
+	end
+	function E.shiftSeconds(t, bonus)
+		return math.max(3, math.ceil(12 / bonus.production) - (if t.wattzPlan == 1 then 2 else 0))
+	end
+	-- 1 repaired line, 2..5 freight with 0..3 orders left. 6..8 mark a
+	-- premium manifest in transit with 1..3 left. An older load keeps its price.
+	local function outletCode(t)
+		if t.wattzPlan ~= 2 then
+			return t.wattzPlan
+		end
+		return (if t.wattzTicket then 5 else 2) + t.wattzOrders
+	end
 	local function healthy(t)
 		if
 			t.population < 1
@@ -277,6 +306,9 @@ return function(pacts)
 			or (t.injured == 0) ~= (t.recovery == 0)
 			or (t.dressingPlan ~= 0 and not marked(t.cleared, 3))
 			or (t.dressingPlan == 1 and t.recovery > 45)
+			or (t.wattzPlan ~= 0 and not marked(t.cleared, 4))
+			or (t.wattzTicket and (t.freight ~= 2 or t.cargo ~= 1 or t.payout <= 8))
+			or (t.wattzPlan == 2 and t.wattzOrders > 0 and t.wattzOrders < 3 and t.freight == 2 and t.cargo == 1 and not t.wattzTicket)
 			or (t.shift == 0) ~= (t.batch == 0)
 		then
 			return false
@@ -312,7 +344,7 @@ return function(pacts)
 			end
 			-- Each optional field adds one version. Emit through the last
 			-- applicable one, retaining older codes byte for byte.
-			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan }
+			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t) }
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
 				if value ~= 0 then
@@ -336,7 +368,7 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local version, core, suffix = code:match("^STR([2345678])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([23456789])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
@@ -345,10 +377,19 @@ return function(pacts)
 			if not state or #nums ~= #fields + (tonumber(version) - 2) then
 				return nil
 			end
-			local town = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0, dressingPlan = 0 }
-			if version == "8" then
+			local town = E.new()
+			if version == "9" then
+				local deal = tonumber(table.remove(nums))
+				if not deal or deal < 1 or deal > 8 then
+					return nil
+				end
+				town.wattzPlan = if deal == 1 then 1 else 2
+				town.wattzTicket = deal >= 6
+				town.wattzOrders = if deal == 1 then 0 elseif deal >= 6 then deal - 5 else deal - 2
+			end
+			if tonumber(version) >= 8 then
 				local plan = tonumber(table.remove(nums))
-				if plan ~= 1 and plan ~= 2 then
+				if not plan or plan > 2 or (version == "8" and plan == 0) then
 					return nil
 				end
 				town.dressingPlan = plan
@@ -362,7 +403,7 @@ return function(pacts)
 			end
 			if tonumber(version) >= 6 then
 				local plots = tonumber(table.remove(nums))
-				if not plots or (plots == 0 and version ~= "8") or plots >= 8192 then
+				if not plots or (plots == 0 and tonumber(version) < 8) or plots >= 8192 then
 					return nil
 				end
 				local lockers = math.floor(plots / 1024)
@@ -425,6 +466,9 @@ return function(pacts)
 			t.plots = saved.town.plots or 0
 			t.reserve = saved.town.reserve or 0
 			t.dressingPlan = saved.town.dressingPlan or 0
+			t.wattzPlan = saved.town.wattzPlan or 0
+			t.wattzOrders = saved.town.wattzOrders or 0
+			t.wattzTicket = saved.town.wattzTicket or false
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
 			t.activeJobs = saved.town.activeJobs
@@ -490,6 +534,7 @@ return function(pacts)
 		local dust = day >= 2 and t.detourDay ~= day and hub == 1 + (day - 2) % 4 and E.unlocked(t, hub)
 		return {
 			order = if order and order.hub == hub then order else nil,
+			priority = hub == 2 and t.wattzPlan == 2 and t.wattzOrders > 0,
 			dust = dust,
 			delay = if dust and safety < 2 then 20 else 0,
 			safety = safety,
@@ -513,13 +558,18 @@ return function(pacts)
 			value += deal.order.premium
 		end
 		local travel = math.ceil(dist * 2 / (45 * deal.speed * (if t.engine == 1 then 1.12 else 1)))
-		return value * E.units(t, manual, cargo), travel + (if manual then 0 else deal.delay or 0)
+		local premium = if deal.priority and (cargo or 1) == 1 then 8 else 0
+		return value * E.units(t, manual, cargo) + premium, travel + (if manual then 0 else deal.delay or 0)
 	end
 	local function close(t)
+		t.wattzTicket = false
 		t.freight, t.truck, t.eta, t.payout, t.trip, t.cargo = 0, 0, 0, 0, 0, 0
 	end
 	local function deliver(t)
 		local price = t.payout
+		if t.wattzTicket then
+			t.wattzOrders -= 1
+		end
 		replenish(t, t.freight)
 		replenish(t, campCounter.medkits)
 		t.caps = math.min(999999, t.caps + price)
@@ -658,7 +708,9 @@ return function(pacts)
 			if not manual and t.drivers == 0 then
 				return false, "Assign a driver first"
 			end
-			local amount, seconds = E.quote(t, distances[index], manual, cargo, E.terms(t, index, E.day(state)))
+			local terms = E.terms(t, index, E.day(state))
+			local amount, seconds = E.quote(t, distances[index], manual, cargo, terms)
+			t.wattzTicket = terms.priority and cargo == 1
 			t.cargo = cargo
 			if cargo == 1 then
 				t.goods -= units
@@ -795,7 +847,7 @@ return function(pacts)
 			end
 			state.scrap -= cost
 			t.batch = batch
-			t.shift = math.ceil(12 / bonus.production)
+			t.shift = E.shiftSeconds(t, bonus)
 		elseif action == "recover" then
 			if t.medkits == 0 or t.injured == 0 then
 				return false, "Need a kit and an injured settler"

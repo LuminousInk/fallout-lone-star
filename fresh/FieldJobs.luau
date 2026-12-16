@@ -35,7 +35,7 @@ return function(zone, site, prompt, grant, survey, commerce)
 		return
 	end
 	local stage = 1
-	local dressingPlan
+	local decision, orders
 	local cues = {}
 	local function pointTo(model)
 		if survey then
@@ -92,13 +92,14 @@ return function(zone, site, prompt, grant, survey, commerce)
 		gui.Parent = key.Parent
 		local function refresh()
 			-- Keep the completed job closed. Its delivery board becomes a
-			-- local direction only until the crew allocates the dressings.
-			local pending = step == 2 and stage == 3 and dressingPlan == 0
+			-- local direction only until the crew decides where the shipment goes.
+			local pending = step == 2 and stage == 3 and decision == 0
 			key.Enabled = stage == step
 			gui.Enabled = key.Enabled or pending
 			if pending then
 				gui.MaxDistance = 48
-				label.Text = "Allocate dressings\nStrawn ledger / Allies"
+				local title = if site.key == "wattz" then "Production line or freight" else "Allocate dressings"
+				label.Text = title .. "\nStrawn ledger / Allies"
 			end
 		end
 		refresh()
@@ -109,14 +110,25 @@ return function(zone, site, prompt, grant, survey, commerce)
 	mark(b, 2)
 	if commerce then
 		commerce.bindJob(site.key, apply)
+		local function decide(attribute, plan)
+			if decision ~= plan then
+				decision = plan
+				zone:SetAttribute(attribute, plan)
+				cues[2]()
+			end
+		end
 		if site.key == "mission" and commerce.bindDressings then
 			commerce.bindDressings(function(plan)
-				if dressingPlan == plan then
-					return
+				decide("DressingPlan", plan)
+			end)
+		elseif site.key == "wattz" and commerce.bindWattz then
+			commerce.bindWattz(function(plan, remaining)
+				-- Stock changes on delivery even while the plan stays the same.
+				if orders ~= remaining then
+					orders = remaining
+					zone:SetAttribute("WattzOrders", remaining)
 				end
-				dressingPlan = plan
-				zone:SetAttribute("DressingPlan", plan)
-				cues[2]()
+				decide("WattzPlan", plan)
 			end)
 		end
 	end

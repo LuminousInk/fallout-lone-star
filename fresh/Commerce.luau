@@ -135,52 +135,90 @@ return function(root, g, slots, state, prompt, update, roads)
 	local function day()
 		return E.day(state)
 	end
-	-- A medical vote is separate from the alliance ballot. A player may
-	-- switch sides, but never count twice or extend the original window.
-	local ballots, deadline, clinic = {}, 0, nil
-	function api.bindDressings(apply)
-		clinic = apply
-		apply(town.dressingPlan)
+	-- District decisions have independent timers, including when the crew
+	-- is also voting on an alliance. Only the winning plans enter a save.
+	local decisions = {
+		dressings = {
+			id = 3,
+			name = "Mercy Run",
+			prefix = "dressing",
+			choose = E.allocateDressings,
+			results = { "Strawn dressings / Recovery in 45s", "San Saba ward / One injured resident returns per win" },
+		},
+		wattzPlan = {
+			id = 4,
+			name = "Back Order",
+			prefix = "wattz",
+			choose = E.allocateWattz,
+			results = {
+				"Wattz line repaired / New shifts shortened",
+				"Wattz / Next 3 goods shipments earn 8 extra caps each",
+			},
+		},
+	}
+	for _, decision in decisions do
+		decision.ballots = {}
+		decision.deadline = 0
+		decision.field = decision.prefix .. "Plan"
 	end
-	local function medicalTally(camp, ward, needed)
-		if os.clock() >= deadline or town.dressingPlan ~= 0 then
-			table.clear(ballots)
-			camp, ward = 0, 0
+	local function refreshDistrict(decision)
+		local plan = town[decision.field]
+		local remaining = if decision.id == 4 then town.wattzOrders else nil
+		if decision.apply and (decision.plan ~= plan or decision.remaining ~= remaining) then
+			decision.plan, decision.remaining = plan, remaining
+			decision.apply(plan, remaining)
 		end
-		local plan = if camp > ward then 1 elseif ward > camp then 2 else 0
-		local votes = math.max(camp, ward)
-		if votes >= needed and E.allocateDressings(town, plan) then
-			table.clear(ballots)
-			plan, votes = 0, 0
-			if clinic then
-				clinic(town.dressingPlan)
+	end
+	function api.bindDressings(apply)
+		decisions.dressings.apply, decisions.dressings.plan = apply, nil
+		refreshDistrict(decisions.dressings)
+	end
+	function api.bindWattz(apply)
+		decisions.wattzPlan.apply, decisions.wattzPlan.plan = apply, nil
+		refreshDistrict(decisions.wattzPlan)
+	end
+	local function districtTally(decision, players, leaving, needed)
+		local first, second = 0, 0
+		if os.clock() >= decision.deadline or town[decision.field] ~= 0 then
+			table.clear(decision.ballots)
+		else
+			for _, player in players do
+				if player ~= leaving then
+					local side = decision.ballots[player]
+					if side == 1 then
+						first += 1
+					elseif side == 2 then
+						second += 1
+					end
+				end
 			end
-			event:FireAllClients(
-				if town.dressingPlan == 1
-					then "Strawn dressings / Recovery in 45s"
-					else "San Saba ward / One injured resident returns per win"
-			)
 		end
-		set("dressingVote", plan)
-		set("dressingVotes", votes)
+		local plan = if first > second then 1 elseif second > first then 2 else 0
+		local votes = math.max(first, second)
+		if votes >= needed and decision.choose(town, plan) then
+			table.clear(decision.ballots)
+			event:FireAllClients(decision.results[plan])
+			plan, votes = 0, 0
+			refreshDistrict(decision)
+		end
+		set(decision.prefix .. "Vote", plan)
+		set(decision.prefix .. "Votes", votes)
 	end
 	local function tally(leaving)
-		local n, count, camp, ward = 0, 0, 0, 0
-		for _, player in Players:GetPlayers() do
+		local n, count = 0, 0
+		local players = Players:GetPlayers()
+		for _, player in players do
 			if player ~= leaving then
 				n += 1
-				if ballots[player] == 1 then
-					camp += 1
-				elseif ballots[player] == 2 then
-					ward += 1
-				end
 				if voters[player] then
 					count += 1
 				end
 			end
 		end
 		local needed = math.floor(n / 2) + 1
-		medicalTally(camp, ward, needed)
+		for _, decision in decisions do
+			districtTally(decision, players, leaving, needed)
+		end
 		-- Keep a surviving majority. A minority needs a new sponsor if the proposer left.
 		if
 			choice ~= 0
@@ -301,7 +339,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("saleBonus", math.round(100 * bonus.price) - 100)
 		set("escort", bonus.escort)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
-		set("shiftTime", math.ceil(12 / bonus.production))
+		set("shiftTime", E.shiftSeconds(town, bonus))
+		refreshDistrict(decisions.wattzPlan)
 		local cost, batch, blocker = E.previewShift(town, state, bonus)
 		local stage, needed, paused = E.line(town, bonus)
 		set("shiftStage", stage)
@@ -337,7 +376,11 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("overdrive", bonus.overdrive)
 		-- Stock, ETA and injuries update every second. Reprice only when a
 		-- buyer, route, contract, engine or crew assignment changes.
-		local key = town.allies * 1000 + town.drivers * 100 + town.militia * 10 + town.engine
+		local key = town.wattzOrders * 10000000
+			+ town.allies * 1000
+			+ town.drivers * 100
+			+ town.militia * 10
+			+ town.engine
 		if lastPricing ~= key or lastCleared ~= town.cleared or lastDay ~= today then
 			lastPricing, lastCleared, lastDay = key, town.cleared, today
 			local dustHub, order = 0, E.order(town, today)
@@ -443,7 +486,9 @@ return function(root, g, slots, state, prompt, update, roads)
 		pending, handLimit = 0, 0
 		lastPricing = nil
 		resetReport()
-		table.clear(ballots)
+		for _, decision in decisions do
+			table.clear(decision.ballots)
+		end
 		clearBallot()
 		tally()
 		-- Preserve the furthest physical stage reached on this server. Loading
@@ -463,8 +508,8 @@ return function(root, g, slots, state, prompt, update, roads)
 				bindings[i](stage)
 			end
 		end
-		if clinic then
-			clinic(town.dressingPlan)
+		for _, decision in decisions do
+			refreshDistrict(decision)
 		end
 	end
 	function api.trackPump(key)
@@ -654,24 +699,29 @@ return function(root, g, slots, state, prompt, update, roads)
 				return
 			end
 			event:FireAllClients(msg)
-		elseif action == "dressings" then
+		elseif decisions[action] then
 			if index ~= 1 and index ~= 2 then
 				return
 			end
-			if town.dressingPlan ~= 0 or E.jobStage(town, 3) ~= 3 then
-				tell(if town.dressingPlan == 0 then "Complete Mercy Run first" else "Dressings already allocated")
+			local decision = decisions[action]
+			if town[decision.field] ~= 0 or E.jobStage(town, decision.id) ~= 3 then
+				tell(
+					if town[decision.field] == 0
+						then "Complete " .. decision.name .. " first"
+						else decision.name .. " already decided"
+				)
 				return
 			end
-			if now >= deadline then
-				table.clear(ballots)
+			if now >= decision.deadline then
+				table.clear(decision.ballots)
 			end
-			if not next(ballots) then
-				deadline = now + 60
+			if not next(decision.ballots) then
+				decision.deadline = now + 60
 				if #Players:GetPlayers() > 1 then
-					event:FireAllClients("Mercy Run / Vote at Strawn desk under Allies / 60s")
+					event:FireAllClients(decision.name .. " / Vote at Strawn desk under Allies / 60s")
 				end
 			end
-			ballots[player] = index
+			decision.ballots[player] = index
 			tally()
 		elseif action == "propose" or action == "vote" then
 			if not Pacts.list[index] then
@@ -796,7 +846,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	end, 9)
 	event.OnServerEvent:Connect(request)
 	local leave = Players.PlayerRemoving:Connect(function(p)
-		last[p], voters[p], ballots[p] = nil, nil, nil
+		last[p], voters[p] = nil, nil
+		for _, decision in decisions do
+			decision.ballots[p] = nil
+		end
 		tally(p)
 		api.sync()
 	end)

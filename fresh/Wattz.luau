@@ -582,6 +582,79 @@ return function(root, g, site)
 	end
 	local turn = tradeSign("Market turn", -132, 582, -16, "WATTZ OUTLET  >>", 0)
 	local delivery = tradeSign("Market delivery", 199, 523, -90, "BUYER CLOSED", 9)
+	-- The original shipment stays on the repair counter. Only the new
+	-- consignments advance from the closed bay onto the Dock 03 scale.
+	local shift, plan
+	local queue = {}
+	local function dock()
+		local choice = zone:GetAttribute("WattzPlan")
+		if choice ~= 1 and choice ~= 2 then
+			choice = 0
+		end
+		local count = if choice == 2 then math.clamp(math.floor(zone:GetAttribute("WattzOrders") or 0), 0, 3) else 0
+		if choice == plan and #queue == count then
+			return
+		end
+		local function place(key, name, x, yaw, size)
+			local m = g.put(shift, key, site.x + x, site.z - 20, yaw, size, "upright")
+			m.Name = name
+			m:PivotTo(F(site.x + x, deck, site.z - 20) * A(0, math.rad(yaw), 0))
+			return m
+		end
+		if choice ~= plan then
+			if shift then
+				shift:Destroy()
+			end
+			table.clear(queue)
+			plan, shift = choice, nil
+			if plan ~= 0 then
+				shift = Instance.new("Folder")
+				shift.Name = "Dock shift"
+				local hand = place("Scrapper", "Dock operator", 95, -84, 0.95)
+				hand.UpperTorso.Color = yellow
+				if plan == 1 then
+					place("Meter", "Line controls", 92, 20, 1.4)
+					place("Cargo", "Line output", 85, 90, 0.86)
+				end
+				shift.Parent = zone
+			end
+		end
+		for i = 3, count + 1, -1 do
+			if queue[i] then
+				queue[i]:Destroy()
+				queue[i] = nil
+			end
+		end
+		for i = 1, count do
+			local x = 77 + 5 * i
+			if not queue[i] then
+				queue[i] = place("Crate", "Priority " .. i, x, 0, 1)
+			end
+			local destination = if i == count then scaleFrame * F(0, 0.8, 0) else at(x, 0, -20)
+			queue[i]:PivotTo(F(site.x, 0, site.z) * destination)
+		end
+		local bonus = count > 0
+		local status = messages[3]
+		if plan == 1 then
+			status = "LINE REPAIRED   /   SHIFTS -2s"
+		elseif plan == 2 then
+			status = if bonus then "GOODS   /   +8 CAPS   /   " .. count .. " LEFT" else "PRIORITY ORDERS FILLED"
+		end
+		for _, label in boards do
+			label.Text = status
+		end
+		delivery(if bonus then "PARK   /   GOODS +8 CAPS" else "PARK TO SELL")
+		local ready = bonus or plan == 1
+		scan.Material = if ready then Enum.Material.Neon else metal
+		scan.Color = if ready then rgb(122, 216, 167) else iron
+		for _, label in { readout, aisle, apron } do
+			label.Text = if plan == 1
+				then "LINE ONLINE"
+				elseif bonus then "PRIORITY   /   " .. count
+				else "061   /   AT REPAIRS"
+			label.TextColor3 = if ready then scan.Color else trim
+		end
+	end
 	local orderChanged
 	orderChanged = zone:GetAttributeChangedSignal("FieldStep"):Connect(function()
 		local step = zone:GetAttribute("FieldStep")
@@ -613,7 +686,9 @@ return function(root, g, site)
 			terms.Text = "REPAIRS   /   OPEN"
 			repairLight.Enabled = true
 			turn("WATTZ BUYER  >>")
-			delivery("PARK TO SELL")
+			zone:GetAttributeChangedSignal("WattzPlan"):Connect(dock)
+			zone:GetAttributeChangedSignal("WattzOrders"):Connect(dock)
+			dock()
 		end
 		for _, label in { aisle, apron } do
 			label.Text = readout.Text

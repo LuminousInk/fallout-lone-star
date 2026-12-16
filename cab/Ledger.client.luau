@@ -890,6 +890,16 @@ local function counter(i)
 	)
 end
 
+local function priorityStatus()
+	local left = get("wattzOrders")
+	if left == 0 then
+		return "Priority freight complete · 0/3 left"
+	end
+	return string.format(
+		"Priority freight · %d/3 left · +8 caps per new goods shipment to Wattz, even with a Hauler",
+		left
+	)
+end
 for i, name in hubs do
 	row(2, function()
 		local quote = if flag("market", i)
@@ -914,6 +924,12 @@ for i, name in hubs do
 			bonus ..= if get("delay" .. i) > 0
 				then " · Dust +" .. get("delay" .. i) .. "s by caravan. Drive or reach safety 2."
 				else " · Dust · Escort clears delay"
+		end
+		if i == 2 and get("wattzPlan") == 2 then
+			bonus ..= "\n" .. priorityStatus()
+			if get("wattzOrders") > 0 then
+				bonus ..= if cargo == 1 then ". Included in quotes." else ". Select Goods to qualify."
+			end
 		end
 		return string.format("%s  ·  Safety %d/4%s", place, get("safety" .. i), bonus) .. counter(i)
 	end, {
@@ -1032,41 +1048,73 @@ row(3, function()
 end, function()
 	return string.format("Defense +%d%%   /   %d robot workers", get("armorBonus"), get("robots"))
 end)
-local function dressingOpen()
-	return flag("cleared", 3) and get("dressingPlan") == 0
-end
-local function voteDressings()
-	return if dressingOpen() then "dressings" else nil
-end
-row(
-	3,
-	function()
-		local vote = get("dressingVote")
-		local count, needed = get("dressingVotes"), math.max(1, get("needed"))
-		if vote == 0 and count > 0 then
-			return string.format("Mercy Run · Tied %d–%d · %d needed", count, count, needed)
-		end
-		local place = if vote == 1 then "Camp" elseif vote == 2 then "Ward" else "Undecided"
-		return string.format("Mercy Run · %s · %d/%d votes", place, count, needed)
-	end,
-	"Vote at the Strawn desk within 60s. A majority locks the choice.\n" .. table.concat(dressingEffects, "\n"),
-	{
-		{ voteDressings, 1, "Camp · 45s" },
-		{ voteDressings, 2, "Ward · 1/win" },
-	},
-	dressingOpen
-)
-row(
-	3,
-	"Mercy Run · Dressings committed",
-	function()
-		return dressingEffects[get("dressingPlan")]
-	end,
-	nil,
-	function()
-		return flag("cleared", 3) and dressingEffects[get("dressingPlan")] ~= nil
+local function decision(spec)
+	local function open()
+		return flag("cleared", spec.index) and get(spec.key .. "Plan") == 0
 	end
-)
+	local function voteAction()
+		return if open() then spec.action else nil
+	end
+	row(
+		3,
+		function()
+			local vote = get(spec.key .. "Vote")
+			local count, needed = get(spec.key .. "Votes"), math.max(1, get("needed"))
+			if vote == 0 and count > 0 then
+				return string.format("%s · Tied %d–%d · %d needed", spec.title, count, count, needed)
+			end
+			return string.format(
+				"%s · %s · %d/%d votes",
+				spec.title,
+				spec.options[vote] or "Undecided",
+				count,
+				needed
+			)
+		end,
+		"Vote at the Strawn desk within 60s. A majority locks the choice.\n" .. table.concat(spec.effects, "\n"),
+		{
+			{ voteAction, 1, spec.buttons[1] },
+			{ voteAction, 2, spec.buttons[2] },
+		},
+		open
+	)
+	row(
+		3,
+		spec.title .. " · " .. spec.committed,
+		function()
+			local plan = get(spec.key .. "Plan")
+			return if spec.status and spec.status[plan] then spec.status[plan]() else spec.effects[plan]
+		end,
+		nil,
+		function()
+			return flag("cleared", spec.index) and spec.effects[get(spec.key .. "Plan")] ~= nil
+		end
+	)
+end
+decision({
+	index = 3,
+	key = "dressing",
+	action = "dressings",
+	title = "Mercy Run",
+	committed = "Dressings committed",
+	options = { "Camp", "Ward" },
+	buttons = { "Camp · 45s", "Ward · 1/win" },
+	effects = dressingEffects,
+})
+decision({
+	index = 4,
+	key = "wattz",
+	action = "wattzPlan",
+	title = "Back Order",
+	committed = "Wattz decision locked",
+	options = { "Line", "Freight" },
+	buttons = { "Repair line · −2s", "Priority freight · +8" },
+	effects = {
+		"Repair line · New workshop shifts take 2s less, minimum 3s",
+		"Priority freight · +8 caps each on the next 3 new goods shipments to Wattz. Hauler counts once. Existing loads excluded.",
+	},
+	status = { [2] = priorityStatus },
+})
 for i, faction in factions do
 	local function state()
 		if allied(i) then

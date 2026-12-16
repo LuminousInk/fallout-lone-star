@@ -118,11 +118,15 @@ local function run(i, name, saved, delayed, initialPlan)
 	kit(model, g, site, entries)
 	local zone = {}
 	local changes = 0
+	local expectedOrders
 	function zone:GetDescendants()
 		return model:GetDescendants()
 	end
 	function zone:SetAttribute(key, value)
 		changes += 1
+		if key == "WattzPlan" then
+			assert(model:GetAttribute("WattzOrders") == expectedOrders, "orders came after plan")
+		end
 		model:SetAttribute(key, value)
 		for _, fn in listeners[key] or {} do
 			fn()
@@ -147,7 +151,7 @@ local function run(i, name, saved, delayed, initialPlan)
 		return key
 	end
 	local reward, starts = 0, 0
-	local restore, dressings
+	local restore, dressings, wattz
 	local commerce = {}
 	function commerce.bindJob(key, apply)
 		assert(key == site.key and #keys == 2 and not restore, "job bound incorrectly")
@@ -161,6 +165,16 @@ local function run(i, name, saved, delayed, initialPlan)
 		dressings = callback
 		if not delayed then
 			callback(initialPlan or 0)
+		end
+	end
+	function commerce.bindWattz(callback)
+		assert(site.key == "wattz" and restore and not wattz, "wrong order or district for Wattz")
+		wattz = function(plan, remaining)
+			expectedOrders = remaining
+			callback(plan, remaining)
+		end
+		if not delayed then
+			wattz(initialPlan or 0, if initialPlan == 2 then 3 else 0)
 		end
 	end
 	function commerce.beginJob(key)
@@ -198,7 +212,9 @@ local function run(i, name, saved, delayed, initialPlan)
 		restore(2)
 		assert(changes == before and model:GetAttribute("FieldStep") == stage, "replayed saved transition")
 		for step = 1, 2 do
-			local pending = step == 2 and stage == 3 and model:GetAttribute("DressingPlan") == 0
+			local pending = step == 2
+				and stage == 3
+				and (model:GetAttribute("DressingPlan") == 0 or model:GetAttribute("WattzPlan") == 0)
 			assert(
 				keys[step].Enabled == (step == stage) and billboards[step].Enabled == (step == stage or pending),
 				"wrong cue"
@@ -294,7 +310,50 @@ local function run(i, name, saved, delayed, initialPlan)
 	end
 	assert(model:GetAttribute("FieldStep") == 3 and not survey:GetAttribute("Job_" .. site.key), "completion GPS")
 	assert(not route.priority(slots, survey, 0, rb.Vector3.zero), "completed job offered for resume")
-	order("DISPATCHED")
+	if not initialPlan or site.key ~= "wattz" then
+		order("DISPATCHED")
+	end
+	if site.key == "wattz" then
+		if saved then
+			assert(wattz and #billboards == 2 and #keys == 2, "missing or extra Wattz interaction")
+			if delayed then
+				assert(not billboards[2].Enabled, "requested plan before load")
+				wattz(0, 0)
+			end
+			assert(billboards[2].Enabled == ((initialPlan or 0) == 0), "initial Wattz cue")
+			assert(
+				model:GetAttribute("WattzPlan") == (initialPlan or 0)
+					and model:GetAttribute("WattzOrders") == expectedOrders,
+				"initial Wattz state"
+			)
+			local total = reward
+			for _, state in { { 2, 3 }, { 2, 2 }, { 2, 1 }, { 2, 0 }, { 1, 0 }, { 0, 0 }, { 2, 2 }, { 0, 0 } } do
+				local plan, left = table.unpack(state)
+				wattz(plan, left)
+				local before = changes
+				wattz(plan, left)
+				assert(
+					changes == before
+						and model:GetAttribute("WattzPlan") == plan
+						and model:GetAttribute("WattzOrders") == left,
+					"Wattz state replayed or lost"
+				)
+				assert(not keys[2].Enabled and billboards[2].Enabled == (plan == 0), "wrong Wattz cue")
+				if plan == 0 then
+					assert(
+						billboards[2].Adornee == keys[2].Parent
+							and billboards[2].MaxDistance == 48
+							and captions[2].Text:find("Strawn ledger / Allies", 1, true),
+						"missing crate directions"
+					)
+				end
+				actions[2](guest)
+				assert(reward == total and model:GetAttribute("FieldStep") == 3, "order replayed payout")
+			end
+		else
+			assert(not billboards[2].Enabled and not model:GetAttribute("WattzPlan"), "unavailable Wattz decision")
+		end
+	end
 	if site.key == "sinkhole" then
 		assert(model["North fares"].Paint.TextLabel.Text:find("VAULT 39"), "stale valet directions after return")
 	end
@@ -344,7 +403,7 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		run(i, name, stage)
 	end
 	run(i, name, 3, true)
-	if i == 2 then
+	if i == 2 or i == 3 then
 		run(i, name, 3, false, 2)
 	end
 	print("PASS", name, "disconnect, handoff, reload and single payout")

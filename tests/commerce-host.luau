@@ -745,3 +745,56 @@ ledger.bindDressings(function(choice)
 	assert(choice == 2, "late clinic missed ward")
 end)
 print("PASS medical majority, tie, timeout, switch, desk range, restore, departure and late clinic")
+
+ledger.bindDressings(function(value)
+	plan = value
+end)
+local outletPlan, remaining
+ledger.bindWattz(function(value, count)
+	outletPlan, remaining = value, count
+end)
+local other = join()
+local outletTown = e.new()
+e.clear(outletTown, 4)
+e.clear(outletTown, 3)
+outletTown.goods = 5
+local start = Round.new()
+start.scrap = 20
+local outletCode = e.codec(outletTown, Round).save(start)
+advance(1)
+loadCode(partner, outletCode)
+assert(outletPlan == 0 and remaining == 0 and attrs.wattzVotes == 0, "initial dock")
+local rate = attrs.auto1_2
+advance(1)
+request(partner, "wattzPlan", 2)
+request(other, "dressings", 1)
+assert(attrs.wattzVotes == 1 and attrs.dressingVotes == 1 and plan == 0 and outletPlan == 0, "ballot interference")
+advance(1)
+request(other, "wattzPlan", 2)
+request(partner, "dressings", 1)
+assert(
+	plan == 1 and outletPlan == 2 and remaining == 3 and attrs.auto1_2 == rate + 8,
+	"independent votes or stale quote"
+)
+for n = 2, 0, -1 do
+	advance(1)
+	request(other, "dispatch", 2)
+	assert(attrs.eta > 0 and attrs.payout == rate + 8, "priority dispatch")
+	advance(attrs.eta)
+	assert(
+		remaining == n and attrs.wattzOrders == n and attrs.auto1_2 == rate + (if n > 0 then 8 else 0),
+		"stale dock or price"
+	)
+end
+advance(1)
+loadCode(partner, outletCode)
+assert(outletPlan == 0 and remaining == 0 and plan == 0, "dock rollback")
+advance(1)
+request(partner, "wattzPlan", 1)
+request(other, "wattzPlan", 1)
+assert(outletPlan == 1 and attrs.shiftTime == 10, "repair quote")
+advance(1)
+request(other, "queue2", 1)
+advance(10)
+assert(attrs.shift == 10 and attrs.shiftQueued == 0 and state.scrap == 16, "repaired queue")
+print("PASS parallel district votes, refreshed dock orders and prices, rollback and repaired repeat")

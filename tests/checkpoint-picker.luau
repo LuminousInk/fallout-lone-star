@@ -121,7 +121,10 @@ e.clear(town, 3)
 assert(e.allocateDressings(town, 2), "ward fixture")
 run.wave = 34
 states[8] = codec.save(run)
-local waves = { 1, 7, 26, 24, 27, 31, 33, 34 }
+assert(e.allocateWattz(town, 2), "Wattz orders fixture")
+run.wave = 35
+states[9] = codec.save(run)
+local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35 }
 for version, code in states do
 	assert(code:sub(1, 4) == "STR" .. version, "wrong fixture version")
 	local other = if version == 6 then 5 else 6
@@ -143,10 +146,11 @@ end
 assert(
 	e.layout(town) == 4112
 		and town.dressingPlan == 2
+		and town.wattzOrders == 3
 		and town.reserve == 3
 		and town.activeJobs ~= 0
 		and town.rapport ~= 0
 		and town.sold ~= 0,
-	"STR8 lost prior fields"
+	"STR9 lost prior fields"
 )
-print("PASS STR1-STR8 latest and backup waves, interrupted siege and restored plot, shop, trust and job")
+print("PASS STR1-STR9 latest and backup waves, interrupted siege and restored plot, shop, trust and job")

@@ -578,6 +578,41 @@ update({ dressingPlan = 1, recovery = 34 })
 find("Strawn camp · Recovery takes 45s instead of 75s")
 find("Work").Activated.fire()
 find("Back in 34s  /  Reassign after recovery\nStrawn camp · Recovery takes 45s instead of 75s")
+find("Allies").Activated.fire()
+local repair, priority = find("Repair line · −2s"), find("Priority freight · +8")
+assert(not repair.Parent.Visible, "Back Order unlocked by Mercy Run")
+update({ cleared = 12, wattzPlan = 0, wattzVote = 0, wattzVotes = 0, needed = 2 })
+find("Back Order · Undecided · 0/2 votes")
+repair.Activated.fire()
+update({ wattzVote = 1, wattzVotes = 1 })
+find("Back Order · Line · 1/2 votes")
+update({ wattzVote = 0 })
+find("Back Order · Tied 1–1 · 2 needed")
+assert(priority.AutoButtonColor and repair.AutoButtonColor, "Wattz tie locked")
+priority.Activated.fire()
+assert(
+	actions[35][1] == "wattzPlan" and actions[35][2] == 1 and actions[36][1] == "wattzPlan" and actions[36][2] == 2,
+	"Wattz action"
+)
+update({ wattzPlan = 1 })
+find("Repair line · New workshop shifts take 2s less, minimum 3s")
+assert(not repair.Parent.Visible, "line vote reopened")
+update({ wattzPlan = 2, wattzOrders = 3, market = 3 })
+priority.Activated.fire()
+assert(#actions == 36 and contains("Priority freight · 3/3 left"), "locked freight decision")
+find("Trade").Activated.fire()
+find("Water").Activated.fire()
+local offer = contains("Select Goods to qualify.")
+assert(offer and offer.Text:find("3/3 left"), "water advertised priority payout")
+find("Goods").Activated.fire()
+update({ wattzOrders = 2, engine = 2, manual1_2 = 44, auto1_2 = 19 })
+find("Wattz Outlet   ·   Caravan 19 caps / 0s  ·  Pickup 44 caps")
+assert(offer.Text:find("2/3 left") and offer.Text:find("Included in quotes."), "priority quote count")
+update({ wattzOrders = 0 })
+assert(
+	offer.Text:find("Priority freight complete") and not offer.Text:find("Included in quotes."),
+	"spent priority still quoted"
+)
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -589,5 +624,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, controller, checkpoint and teardown"
 )

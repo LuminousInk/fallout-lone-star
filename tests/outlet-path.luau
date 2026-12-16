@@ -20,6 +20,9 @@ local walls, clerks, stock = {}, {}, {}
 local salvage = {}
 local place = require("./helpers/job-ground")(bank, sample).put
 local function put(parent, key, x, z, yaw, scale, mode)
+	if parent.Name == "Dock shift" then
+		return place(parent, key, x, z, yaw, scale, mode)
+	end
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	-- Move the actual prompt and talk meshes with their collision boxes.
 	local prop
@@ -48,13 +51,16 @@ local function put(parent, key, x, z, yaw, scale, mode)
 end
 local listeners = {}
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
-	assert(key == "FieldStep", "unexpected outlet listener")
+	assert(key == "FieldStep" or key == "WattzPlan" or key == "WattzOrders", "unexpected outlet listener")
 	return {
 		Connect = function(_, update)
-			listeners[update] = true
+			local function observer()
+				update()
+			end
+			listeners[observer] = key
 			return {
 				Disconnect = function()
-					listeners[update] = nil
+					listeners[observer] = nil
 				end,
 			}
 		end,
@@ -415,8 +421,10 @@ function zone:GetAttributeChangedSignal(key)
 end
 function zone:SetAttribute(key, value)
 	model:SetAttribute(key, value)
-	for update in listeners do
-		update()
+	for update, attr in listeners do
+		if attr == key then
+			update()
+		end
 	end
 end
 local controls, rewards, replies, markers = {}, {}, {}, {}
@@ -501,7 +509,10 @@ end
 local function reach(control, key, x)
 	local button = control.button
 	local mesh = button.Parent
-	assert(button.Enabled and not button.RequiresLineOfSight and mesh.Parent == control.model, "bad " .. key .. " prompt")
+	assert(
+		button.Enabled and not button.RequiresLineOfSight and mesh.Parent == control.model,
+		"bad " .. key .. " prompt"
+	)
 	local anchor = mesh.CFrame.Position
 	assert(
 		control.model.Name == key and math.abs(anchor.X - site.x - x) < 0.1 and math.abs(anchor.Z - site.z + 20) < 0.1,
@@ -625,3 +636,92 @@ for _, point in { { 146, 352 }, { 53, 352 }, { 53, 300 } } do
 	end
 end
 print("PASS return from dispatch to highway turn and last shift bus from market crossing")
+
+-- Switch outcomes without replaying the job, then load a preselected plan.
+local base = #model:GetDescendants()
+local function signs(scene, expected)
+	local n = 0
+	for _, p in scene:GetDescendants() do
+		if p.Name == "OrderStatus" then
+			assert(p.Text:find(expected, 1, true), "stale order board")
+			n += 1
+		end
+	end
+	assert(n == 2, "missing order boards")
+end
+local function checkShift(scene, remaining)
+	local shift = scene["Dock shift"]
+	local height = scene:GetAttribute("DeckY")
+	for _, m in shift:GetChildren() do
+		local point = m:GetPivot().Position
+		local atScale = m.Name == "Priority " .. tostring(remaining)
+		if atScale then
+			assert(
+				(point - scene["Freight scale"].CFrame.Position - V(0, 0.4, 0)).Magnitude < 0.01,
+				"consignment missed scale"
+			)
+		else
+			assert(
+				math.abs(point.Y - height) < 0.01
+					and math.abs(point.Z - site.z + 20) < 0.01
+					and point.X - site.x >= 82
+					and point.X - site.x <= 95,
+				"staff or goods outside staging strip"
+			)
+		end
+		for _, part in m:GetDescendants() do
+			if part:IsA("BasePart") then
+				assert(not part.CanQuery and not part.CanCollide and not part.CanTouch, "new dock obstruction")
+			end
+		end
+	end
+	assert(#shift:GetChildren() == (if remaining then 1 + remaining else 3), "duplicate shift crew or goods")
+	local reading = scene["Freight reader"].Enamel.TextLabel.Text
+	assert(
+		reading == scene["Freight reader"].Reverse.TextLabel.Text
+			and reading == scene["Pickup repeater"].Enamel.TextLabel.Text,
+		"reader disagreement"
+	)
+end
+zone:SetAttribute("WattzPlan", 1)
+checkShift(model)
+signs(model, "SHIFTS -2s")
+local repairShift = model["Dock shift"]
+zone:SetAttribute("WattzOrders", 3)
+assert(repairShift == model["Dock shift"], "rebuilt unrelated crew")
+zone:SetAttribute("WattzPlan", 2)
+assert(not repairShift.Parent, "repair shift not cleaned")
+local priority = model["Dock shift"]
+local secondPallet = priority["Priority 2"]
+for _, n in { 3, 2, 2, 1, 0, 2 } do
+	zone:SetAttribute("WattzOrders", n)
+	checkShift(model, n)
+	signs(model, if n > 0 then tostring(n) .. " LEFT" else "FILLED")
+	assert(
+		model["Dock shift"] == priority
+			and (model["Market delivery"].Enamel.TextLabel.Text:find("+8 CAPS", 1, true) ~= nil) == (n > 0),
+		"stale buyer terms"
+	)
+	if n == 2 and secondPallet.Parent then
+		assert(priority["Priority 2"] == secondPallet, "consignment replaced")
+	end
+end
+zone:SetAttribute("WattzPlan", 0)
+assert(not priority.Parent and #model:GetDescendants() == base and #rewards == 1, "leftover shift or extra payment")
+signs(model, "DISPATCHED")
+visit(3, nil, "REPAIRS   >>\n<<   HIGHWAY", "AT REPAIRS", "Repairs")
+table.clear(listeners)
+env.script = { Parent = { FreightSign = true } }
+env.require = function()
+	return sign
+end
+local restored = load("fresh/Wattz.luau")(rb.Instance.new("Folder"), { required = sample, put = put }, site)
+restored:SetAttribute("WattzPlan", 2)
+restored:SetAttribute("WattzOrders", 1)
+assert(not restored:FindFirstChild("Dock shift"), "early order")
+restored:SetAttribute("FieldStep", 3)
+local dispatch = assert(next(listeners), "missing dispatch")
+dispatch()
+checkShift(restored, 1)
+signs(restored, "1 LEFT")
+print("PASS repaired line, priority staging and scale transfers, stock depletion, cleanup and late restore")

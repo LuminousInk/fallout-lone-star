@@ -76,12 +76,14 @@ These are ownership assignments. During an active run, split independent files a
   - [ ] Review caption readability and occlusion in Studio at the four possible watch posts. Check the closest post from the ledger and from the south road.
 - [ ] 26 Integration · Give each district a dilemma with a visible later consequence. Work through these in order.
   - [x] After Mercy Run, vote at the Strawn ledger under Allies. Extra dressings at camp cut recovery from 75 to 45 seconds. Stocking the ward returns one injured resident after each win and adds a medic and patient to San Saba. A majority locks the plan into STR8. [Rules](../tests/dressings.luau), [voting and restore](../tests/commerce-host.luau) and [clinic changes](../tests/mission-path.luau) passed headlessly.
+  - [x] After Back Order, the crew votes under Allies at Strawn. Repairing the line cuts two seconds from future shifts, with a three-second minimum. Priority freight pays 8 extra Caps on each of the next three new goods shipments to Wattz. A Hauler counts once. Cancellation keeps the order. Existing loads keep their price. The dock displays line equipment or the remaining crates. [STR9 and order tests](../tests/wattz-orders.luau), [concurrent ballots](../tests/commerce-host.luau) and [dock checks](../tests/outlet-path.luau) passed headlessly.
+  - [ ] Visit Dock 03 after both outcomes in Studio. Check the scale, operator, order count and pickup access. Compare the two choices in a timed run.
   - [ ] Check clinic signs, cot placement, voting on mobile and post-siege staffing during an isolated Studio run.
 
 | District | Decision to prototype | Visible return visit |
 |---|---|---|
 | San Saba | Reserve dressings for camp or stock the ward | Updated clinic signs or a staffed ward and occupied cot |
-| Wattz | Repair the production line or fill the next order | Working dock or departing shipment |
+| Wattz | Repair the production line or take three priority orders | Operator and line controls or a shrinking queue at Dock 03 |
 | Webb | Recover the recorder or salvage scarce parts first | Hangar investigation or repaired equipment |
 | Phantom | Relay caravan calls or warn the camp | Escort coverage or earlier warning |
 | Perdido | Feed the works or divert output to No. 6 | Shift activity or reactor capacity |
