@@ -53,28 +53,57 @@ local shops = {
 	},
 }
 local flats = {
-	{ { "Couch", -13, 4, 0, 0.78 }, { "Table", -6, 4, 90, 0.78 }, { "Toolbox", -11, -2, 8, 1.2 }, {
-		"Chair",
-		-3,
-		7,
-		-117,
-		0.7,
-	} },
-	{ { "Shelving", -15, 3, 90, 0.8 }, { "Crates", -10, 1, -17, 0.9 }, { "Table", -6, 6, -5, 0.78 }, {
-		"Chair",
-		-5,
-		2,
-		26,
-		0.74,
-	} },
-	{ { "BenchSeat", -14, 6, 95, 0.9 }, { "BenchSeat", -14, 2, 92, 0.9 }, { "Table", -8, 4, -12, 0.8 }, {
-		"Crates",
-		-3,
-		5,
-		9,
-		0.88,
-	} },
+	{
+		{ "Couch", -13, 4, 0, 0.78 },
+		{ "Table", -6, 4, 90, 0.78 },
+		{ "Chair", -3, 7, -117, 0.7 },
+	},
+	{
+		{ "Shelving", -15, 3, 90, 0.8 },
+		{ "Crate", -10, 1, -17, 0.9 },
+		{ "Table", -6, 6, -5, 0.78 },
+		{ "Chair", -5, 2, 26, 0.74 },
+	},
+	{
+		{ "BenchSeat", -14, 6, 95, 0.9 },
+		{ "BenchSeat", -14, 2, 92, 0.9 },
+		{ "Table", -8, 4, -12, 0.8 },
+		{ "Chair", -5, 6, 84, 0.7 },
+	},
 }
+-- The collapsed stair lifts players above floor-level loot. Keep the
+-- handles at waist height off the west edge of the entrance instead.
+for _, layout in flats do
+	table.insert(layout, { "Crate", 0, 7, 0, 0.49 })
+	table.insert(layout, { "Toolbox", 0, 7, 0, 1.15, 2.19745 })
+end
+local function pendant(pieces, base)
+	local V, F = Vector3.new, CFrame.new
+	local function piece(name, size, y, material, color)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.CFrame = base * F(2, y, -12)
+		part.Color = color
+		part.Material = material
+		part.Anchored = true
+		part.CanTouch = false
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CastShadow = false
+		part.Parent = pieces
+		return part
+	end
+	local steel = Color3.fromRGB(66, 65, 61)
+	piece("Drop", V(0.12, 13, 0.12), 21.5, Enum.Material.Metal, steel)
+	piece("Reflector", V(4, 0.28, 1.6), 15, Enum.Material.Metal, steel)
+	local lens = piece("Strip", V(3.55, 0.18, 1.16), 14.8, Enum.Material.Neon, Color3.fromRGB(219, 232, 206))
+	local light = Instance.new("PointLight")
+	light.Color = lens.Color
+	light.Range = 32
+	light.Brightness = 2.3
+	light.Parent = lens
+end
 local rooms = {}
 function rooms.layout(name, x, z)
 	local variants = if name == "Warehouse" then shops else flats
@@ -119,12 +148,15 @@ function rooms.furnish(model, basis, lookup, cache)
 			part.CastShadow = false
 			part.Color = part.Color:Lerp(Color3.fromRGB(93, 75, 55), 0.3)
 		end
-		prop:PivotTo(F.new(p[2], y, p[3]) * F.Angles(0, math.rad(p[4]), 0))
+		prop:PivotTo(F.new(p[2], y + (p[6] or 0), p[3]) * F.Angles(0, math.rad(p[4]), 0))
 		prop.Parent = pieces
 		if p[1] == "Toolbox" or p[1] == "Crates" then
 			prop:SetAttribute("Indoor", true)
 			cache(prop)
 		end
+	end
+	if large then
+		pendant(pieces, F.new())
 	end
 	local bulb = Instance.new("Part")
 	bulb.Name = "Work light"
