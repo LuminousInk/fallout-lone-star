@@ -892,7 +892,9 @@ while gui.Parent do
 		roadQuote.TextColor3, mapQuote.TextColor3 = target.tint, target.tint
 	end
 	if char and (target or panel.Visible) then
-		local p = if seat then seat.CFrame.Position else char:GetPivot().Position
+		-- Escort payment checks the individual rider, even in the rear seat.
+		-- Keep shared cab bearings for ordinary junctions and deliveries.
+		local p = if seat and not (escortPin and target == escortPin) then seat.CFrame.Position else char:GetPivot().Position
 		local field = if inCar and target and target.key == "loop" then nil else route.job(survey, p, target)
 		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar, target == tradeDesk)
 			else route.marketArrival(p, target, inCar)

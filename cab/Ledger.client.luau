@@ -107,6 +107,7 @@ local current = 1
 local notice
 local crewActions = { workers = true, militia = true, drivers = true, recover = true, recoverTo = true, buyCare = true, coverShift = true }
 local shownRevision, shownWatchRevision
+local shownShiftCost, shownQueue
 local shownFreight, shownManifest
 local freightActions = { dispatch = true, load = true, oreRun = true, waterRun = true, oreLoad = true, waterLoad = true }
 local carePrice = 6
@@ -140,6 +141,7 @@ local function refresh()
 	footer.Text = notice or (if fieldCrew then "Local relief only / Other services at Strawn"
 		else "Desk within 16 studs   /   E -41   N -74" .. status)
 	if current == 1 then
+		shownShiftCost, shownQueue = get("shiftCost"), get("shiftQueued")
 		shownRevision = event:GetAttribute("crewRevision")
 		shownWatchRevision = event:GetAttribute("watchRevision")
 	end
@@ -296,6 +298,15 @@ local function row(pageIndex, title, detail, buttons, visible)
 							return
 						end
 						event:FireServer(action, index, shownFreight)
+					elseif action == "refine" or action == "queue2" or action == "queue3" or action == "stopQueue" then
+						-- A completed batch can turn Cancel repeats into a paid order
+						-- before the deferred redraw. Never spend on that stale click.
+						if not panel.Visible or current ~= 1 or shownShiftCost ~= get("shiftCost") or shownQueue ~= get("shiftQueued") then
+							refresh()
+							return
+						end
+						-- Bound even a single batch if another player adds a hand in transit.
+						event:FireServer(action, if action == "stopQueue" then nil else math.ceil(shownShiftCost / 2))
 					elseif action == "watchLane" then
 						if shownWatchRevision == nil or shownWatchRevision ~= event:GetAttribute("watchRevision") then
 							refresh()
@@ -1136,9 +1147,7 @@ local function orderButton(count)
 		function()
 			return (order())
 		end,
-		function()
-			return if get("shift") == 0 then quotedHands() else nil
-		end,
+		nil,
 		function()
 			local _, caption = order()
 			return caption

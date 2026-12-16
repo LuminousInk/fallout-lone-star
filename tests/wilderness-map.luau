@@ -658,8 +658,8 @@ do
 		return h
 	end
 	local source = client:gsub("while gui%.Parent do", "local function step()")
-	source = source:gsub("task%.wait%(0%.2%)%s*end%s*$", "end\nreturn step, destinations, guide, status, gui")
-	local step, targets, guide, status, gui = luau.load(source, { environment = env })()
+	source = source:gsub("task%.wait%(0%.2%)%s*end%s*$", "end\nreturn step, destinations, guide, status, gui, flip, escortRoute")
+	local step, targets, guide, status, gui, flipMap, escortRoute = luau.load(source, { environment = env })()
 	local body = rb.Instance.new("Model")
 	local cab = rb.Instance.new("VehicleSeat")
 	cab.Name, cab.MaxSpeed, cab.CFrame, cab.Parent = "Cab", 40, rb.CFrame.identity, body
@@ -694,6 +694,20 @@ do
 	cab.Parent, rear.Parent = body, body
 	step()
 	assert(not prompts.Enabled and guide.Text == turn, "reboard")
+	-- The driver can be inside the escort radius while a passenger is outside.
+	-- Commerce pays against character positions, including when seated.
+	ledger:SetAttribute("caravan", rb.Vector3.zero)
+	ledger:SetAttribute("escortPoint", rb.Vector3.new(0, 0, -95))
+	ledger:SetAttribute("escortSeconds", 12)
+	flipMap()
+	escortRoute.Activated.fire()
+	home = rb.Vector3.new(0, 0, 6)
+	step()
+	assert(guide.Text:find("Escort") and not guide.Text:find("WAIT HERE"), "passenger outside payout radius")
+	home = rb.Vector3.new(0, 0, 5)
+	step()
+	assert(guide.Text:find("WAIT HERE") and guide.Text:find("100 studs"), "passenger at payout boundary")
+	home = rb.Vector3.zero
 	gui.Destroying.fire()
 	assert(prompts.Enabled, "boarding prompts not restored")
 	body:Destroy()
