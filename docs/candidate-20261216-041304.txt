@@ -1,0 +1,45 @@
+Headless candidate 20261216-041304
+6ad121924eb5feaa01cc6df12782fa3d5daa84de
+09BA20E1613FC7637B2D0B47FA51FD2B60C8B79A279FBD83E3876AC0E22D6FD4
+PASS place-map
+PASS boneyard
+PASS store-slice
+PASS ground-fit
+PASS district-size
+PASS road-profile
+PASS field-passes
+PASS relay-rim
+PASS combat-rules
+PASS wilderness-stops
+PASS fresh
+PASS crew-spawn
+PASS opening-controls
+PASS fence-save
+PASS first-travel
+PASS solo-economy
+PASS solo-orders
+PASS solo-after-siege
+PASS treatment
+PASS paid-treatment
+PASS supply-stock
+PASS wilderness-map
+PASS salvage-choice
+PASS horde
+PASS horde-lanes
+PASS siege-hud
+PASS siege-briefing
+PASS workforce
+PASS commerce
+PASS commerce-host
+PASS checkpoint-host
+PASS checkpoint-picker
+PASS camp-archive
+PASS archive-host
+PASS roster-save
+PASS pacts
+PASS governor
+PASS garage
+PASS return-drive
+PASS caravan
+PASS ledger-client
+41/41 passed | build/candidate-20261216-041304/Lone-Star.rbxl

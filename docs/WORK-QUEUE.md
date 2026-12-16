@@ -11,7 +11,7 @@ This is the single ordered work queue. Start with the lowest open number in each
 - [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Keep a code before closing the server.
 - [x] Add optional online backup to the host mailbox. [Storage tests](../tests/camp-archive.luau) simulate competing writes, wrong owners and lost acknowledgments. [Host tests](../tests/archive-host.luau) cover slow reads, takeover, private selection and local fallback. [Picker tests](../tests/checkpoint-picker.luau) cover replacement confirmation and alternate saves.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [39/39 passed at 04:10 Pacific](candidate-20261216-041008.txt) on `f24bb28`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [41/41 passed at 04:13 Pacific](candidate-20261216-041304.txt) on `6ad1219`. Rerun after gameplay changes.
 - [ ] In isolated Studio play, complete #12 and #34. Check mobile and controller prompts, movement, blocked sightlines, NPC animation, loading stalls and frame time. Record gameplay stills.
 - [ ] Resolve observed blockers and retest before calling the build playable. Keep the live place unchanged during QA.
 
