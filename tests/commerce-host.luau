@@ -550,30 +550,36 @@ do
 	local deskPivot = partner.Character.GetPivot
 	partner.Character.GetPivot = station(nil, nil, 740, 920).GetPivot
 	partner.post = 2
-	request(partner, "sendAid", 6)
+	request(partner, "sendAid", 6, attrs.freightRevision, attrs.hull)
 	assert(attrs.goods == 1 and attrs.trust6 == 1, "wrong district accepted relief")
 	partner.post = 6
 	advance(1)
 	request(partner, "munitions")
 	assert(attrs.goods == 1 and attrs.ammo == 3, "field post unlocked workshop")
 	advance(1)
-	request(partner, "sendAid", 6)
+	request(partner, "sendAid", 6, attrs.freightRevision, attrs.hull)
 	assert(attrs.goods == 0 and attrs.trust6 == 2, "field contribution")
 	partner.post = nil
 	advance(1)
-	request(partner, "callAid", 6)
+	request(partner, "callAid", 6, attrs.freightRevision, attrs.hull)
 	assert(attrs.trust6 == 2 and state.hull == 90, "repair from stale post")
 	partner.post = 6
 	advance(1)
-	request(partner, "callAid", 6)
-	request(follower, "callAid", 6)
+	request(partner, "callAid", 6, attrs.freightRevision, 80)
+	assert(attrs.trust6 == 2 and state.hull == 90, "stale hull spent trust")
+	advance(1)
+	request(partner, "callAid", 6, attrs.freightRevision - 1, 90)
+	assert(attrs.trust6 == 2 and state.hull == 90, "stale standing spent trust")
+	advance(1)
+	request(partner, "callAid", 6, attrs.freightRevision, attrs.hull)
+	request(follower, "callAid", 6, attrs.freightRevision, attrs.hull)
 	assert(attrs.trust6 == 0 and state.hull == 100, "field repair or shared balance")
 	partner.post, partner.Character.GetPivot = nil, deskPivot
 	reload(stock)
 	print("PASS local relief, district mismatch, camp permissions, stale post and concurrent request")
 end
 local regular, truckPrice = attrs.auto1_1, attrs.manual1_1
-request(partner, "sendAid", 6)
+request(partner, "sendAid", 6, attrs.freightRevision, attrs.hull)
 assert(
 	attrs.visitor == 6 and attrs.orderHub == 1 and attrs.orderCargo == 1 and attrs.orderPremium == 3,
 	"buyer missing"
@@ -602,8 +608,8 @@ save.use(follower)
 local trusted = follower.code
 assert(trusted:match("^STR4%-"), "missing standing")
 advance(1)
-request(follower, "callAid", 6)
-request(partner, "callAid", 6)
+request(follower, "callAid", 6, attrs.freightRevision, attrs.hull)
+request(partner, "callAid", 6, attrs.freightRevision, attrs.hull)
 assert(state.hull == 100 and attrs.trust6 == 0, "duplicated immediate repairs")
 assert(not attrs.nextVisitor and not attrs.nextOrderHub and not attrs.nextOrderCargo and not attrs.nextOrderPremium, "stale order forecast")
 assert(not attrs.visitor and not attrs.orderPremium and attrs.auto1_1 == regular, "departed order still quoted")
@@ -1135,10 +1141,10 @@ assert(stalls[1].left == 2 and attrs.goodsPrice1 == 4 and attrs.medStock == 2, "
 request(partner, "buyLocal", 1)
 assert(attrs.caps == 36, "regional purchase via remote")
 advance(1)
-request(follower, "sendAid", 6)
+request(follower, "sendAid", 6, attrs.freightRevision, attrs.hull)
 assert(attrs.goodsPrice1 == 4 and attrs.goodsDiscount1 == 0, "discount before full trust")
 advance(1)
-request(follower, "sendAid", 6)
+request(follower, "sendAid", 6, attrs.freightRevision, attrs.hull)
 assert(attrs.trust6 == 3 and attrs.goodsDiscount1 == 1 and attrs.goodsSponsor1 == "Shoulder Runners", "missing trust sponsor")
 assert(stalls[1].price == 3 and attrs.goodsPrice1 == 3, "display and physical quote disagree")
 advance(1)

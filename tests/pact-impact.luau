@@ -15,6 +15,13 @@ end
 
 local t = camp({ [6] = 3 })
 local snapshot = table.clone(t)
+assert(E.reliefImpact(t, 6, 3) == "Call repairs / -1 hull per win, Goods to Last Exit bonus ends", "missing loss")
+local almost = camp({ [6] = 2 })
+local change = E.reliefImpact(almost, 6, 3)
+assert(change:find("Goods to Last Exit +5 Caps", 1, true) and change:find("bonus ends"), "aid and repair previews")
+assert(E.trust(almost, 6) == 2 and E.order(almost, 3).premium == 3, "preview changed terms")
+almost.allies = 2
+assert(E.reliefImpact(almost, 6, 3) == "", "rival benefits")
 assert(
 	E.pactImpact(t, 2, 3)
 		== "Trust repairs -1 hull per win / Last Exit counter +1 Cap / Goods to Last Exit bonus -5 Caps on new loads today",

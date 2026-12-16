@@ -703,6 +703,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		-- a rival. Compare the actual terms once per change, never per frame.
 		if pricingChanged or lastCleared ~= town.cleared or lastDay ~= today then
 			for i in Pacts.list do
+				set("reliefImpact" .. i, E.reliefImpact(town, i, today))
 				local impact = E.pactImpact(town, i, today)
 				if choice == i and impact ~= event:GetAttribute("pactImpact" .. i) then
 					clearBallot()
@@ -1270,6 +1271,10 @@ return function(root, g, slots, state, prompt, update, roads)
 			pending, handLimit = 0, 0
 			tell("Queue canceled · paid batch continues")
 		elseif action == "sendAid" or action == "callAid" then
+			if quote ~= freightRevision or (action == "callAid" and quotedCost ~= state.hull) then
+				tell("Relief terms changed / Review trust and repairs")
+				return
+			end
 			local ok, msg = E.relations(town, state, index, action == "sendAid")
 			if not ok then
 				tell(msg)

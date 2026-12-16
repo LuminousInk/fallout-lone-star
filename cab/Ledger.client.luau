@@ -102,7 +102,8 @@ local function flag(key, index)
 end
 local tabs, pages, refreshers, layouts = {}, {}, {}, {}
 local pactRows, reliefRows, pactControls = {}, {}, {}
-local shownBallot
+local reliefControls = {}
+local shownBallot, shownRelief, shownHull
 local fieldCrew
 local current = 1
 local notice
@@ -146,6 +147,7 @@ local function refresh()
 		shownRevision = event:GetAttribute("crewRevision")
 		shownWatchRevision = event:GetAttribute("watchRevision")
 	elseif current == 3 then
+		shownRelief, shownHull = event:GetAttribute("freightRevision"), get("hull")
 		local ballot = get("ballot")
 		-- Never leave the cursor on a vote that just became a proposal.
 		if shownBallot ~= ballot and selection.SelectedObject and
@@ -171,6 +173,14 @@ local function refresh()
 		-- One deliberate Down press reaches the pending pact, except during a field visit.
 		local vote = pactControls[shownBallot]
 		local target = if not fieldCrew and vote and vote.AutoButtonColor then vote else nil
+		if fieldCrew then
+			for _, option in reliefControls[fieldCrew] do
+				if option.AutoButtonColor then
+					target = option
+					break
+				end
+			end
+		end
 		if tabs[3].NextSelectionDown ~= target then
 			tabs[3].NextSelectionDown = target
 		end
@@ -321,6 +331,14 @@ local function row(pageIndex, title, detail, buttons, visible)
 							return
 						end
 						event:FireServer(action, index, shownManifest)
+					elseif action == "sendAid" or action == "callAid" then
+						if not panel.Visible or current ~= 3 or not shownRelief
+							or shownRelief ~= event:GetAttribute("freightRevision")
+							or (action == "callAid" and shownHull ~= get("hull")) then
+							refresh()
+							return
+						end
+						event:FireServer(action, index, shownRelief, shownHull)
 					elseif freightActions[action] then
 						if not panel.Visible or type(shownFreight) ~= "number" or shownFreight ~= event:GetAttribute("freightRevision") then
 							refresh()
@@ -379,9 +397,9 @@ local function row(pageIndex, title, detail, buttons, visible)
 				if action == "sell" or action == "cancel" then
 					enabled = type(shownManifest) == "number"
 				end
-				if pageIndex == 1 and not enabled and button.AutoButtonColor and selection.SelectedObject == button then
+				if (pageIndex == 1 or (pageIndex == 3 and fieldCrew)) and not enabled and button.AutoButtonColor and selection.SelectedObject == button then
 					-- Another player can take the last free hand during selection.
-					selection.SelectedObject = tabs[1]
+					selection.SelectedObject = tabs[pageIndex]
 				end
 				button.AutoButtonColor = enabled
 				button.BackgroundColor3 = if enabled then brass else iron
@@ -1957,23 +1975,25 @@ for i, faction in factions do
 		return blocked()
 			or (if get("trust" .. i) < 2 then "Need 2 trust" elseif get("hull") >= 100 then "Hull full" else nil)
 	end
-	reliefRows[i] = row(
+	reliefRows[i], reliefControls[i] = row(
 		3,
 		function()
 			return (event:GetAttribute("crewName" .. i) or faction[1]) .. " / Trust " .. get("trust" .. i) .. "/3"
 		end,
 		function()
+			local impact = event:GetAttribute("reliefImpact" .. i)
+			local detail = if impact and impact ~= "" then impact .. "\n" else ""
 			local hub = get("trustMarket" .. i)
 			local name = hubs[hub]
 			if not name or event:GetAttribute("feud" .. i) then
 				return ""
 			end
 			if get("soleSponsor" .. hub) == i then
-				return name .. " / Calling for repairs ends the 1-cap discount."
+				return detail .. name .. " / Calling for repairs ends the 1-cap discount."
 			elseif get("goodsDiscount" .. hub) > 0 then
-				return name .. " / Another crew can keep the discount after repairs."
+				return detail .. name .. " / Another crew can keep the discount after repairs."
 			end
-			return name .. " / Save 1 cap per purchase at trust 3 on a friendly, open route."
+			return detail .. name .. " / Save 1 cap per purchase at trust 3 on a friendly, open route."
 		end,
 		{
 			{

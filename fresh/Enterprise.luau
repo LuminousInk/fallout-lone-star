@@ -776,6 +776,44 @@ return function(pacts)
 	end
 	local markets = { "Last Exit", "Wattz", "Sinkhole", "Dead Letter" }
 	local products = { "Goods", "Water", "Ore" }
+	-- Trust changes can rotate today's buyer even when a different district
+	-- receives the goods. Compare the route, cargo and price before spending.
+	function E.reliefImpact(t, index, day)
+		local trust = E.trust(t, index)
+		if not pacts.list[index] or not marked(t.cleared, index)
+			or pacts.standing(t.allies, pacts.list[index].key) == "rival" then
+			return ""
+		end
+		local current = E.order(t, day)
+		local changes = {}
+		local function preview(change, action)
+			local nextTrust = trust + change
+			local proposed = table.clone(t)
+			proposed.rapport = bit32.replace(t.rapport or 0, (nextTrust - 1) % 4, 2 * (index - 1), 2)
+			local order = E.order(proposed, day)
+			local details = {}
+			if trust == 3 or nextTrust == 3 then
+				table.insert(details, if nextTrust == 3 then "+1 hull per win" else "-1 hull per win")
+			end
+			local same = current and order and current.hub == order.hub and current.cargo == order.cargo
+			if current and not same then
+				table.insert(details, products[current.cargo] .. " to " .. markets[current.hub] .. " bonus ends")
+			end
+			if order and (not same or current.premium ~= order.premium) then
+				table.insert(details, products[order.cargo] .. " to " .. markets[order.hub] .. " +" .. order.premium .. " Caps")
+			end
+			if #details > 0 then
+				table.insert(changes, action .. " / " .. table.concat(details, ", "))
+			end
+		end
+		if trust < 3 then
+			preview(1, "Send goods")
+		end
+		if trust >= 2 then
+			preview(-2, "Call repairs")
+		end
+		return table.concat(changes, "\n")
+	end
 	-- Compare actual benefits rather than counting rivals. A second sponsor
 	-- can preserve a price, and a new visitor can offer the same terms.
 	function E.pactImpact(t, index, day)

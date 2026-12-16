@@ -40,7 +40,7 @@ mailbox.OnClientEvent:Connect(function(message, code, editable, _, cloud)
 end)
 channel.OnClientEvent:Connect(function(name, value)
 	if name == "repair" then
-		ledger:FireServer("callAid", 6)
+		ledger:FireServer("callAid", 6, ledger:GetAttribute("freightRevision"), ledger:GetAttribute("hull"))
 		return
 	elseif name == "quote" then
 		local deadline = os.clock() + 6

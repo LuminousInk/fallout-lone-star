@@ -498,6 +498,11 @@ find("1 good for +1 trust").Activated.fire()
 find("2 trust for +4 hull").Activated.fire()
 assert(actions[15][1] == "sendAid" and actions[15][2] == 1, "send to Webb")
 assert(actions[16][1] == "callAid" and actions[16][2] == 1, "request from Webb")
+assert(actions[16][3] == attrs.freightRevision and actions[16][4] == 96, "missing relief quote")
+attrs.hull = 99
+find("2 trust for +4 hull").Activated.fire()
+assert(#actions == 16, "stale repair spent trust")
+attrs.hull = 96
 update({ trust1 = 3, trustMarket1 = 4, soleSponsor4 = 1, goodsDiscount4 = 1 })
 assert(contains("Dead Letter Exchange / Calling for repairs ends"), "missing repair price warning")
 update({ soleSponsor4 = 0 })
@@ -1024,11 +1029,15 @@ for i in pacts.list do
 	local title = find(attrs["crewName" .. i] .. " / Trust 2/3")
 	assert(list.Visible and list.CanvasPosition.Y == title.Parent.Position.Y.Offset, "wrong relief district")
 	assert(services.GuiService.SelectedObject == find("Allies") and #actions == 56, "unsafe field focus")
-	assert(find("Allies").NextSelectionDown == nil, "ballot overrode district relief")
+	local localOffer = find("Allies").NextSelectionDown
+	assert(localOffer and localOffer.Parent == title.Parent and localOffer.Text == "1 good for +1 trust", "wrong district focus")
 	assert(find("Desk").Text:find("Local relief only"), "missing field notice")
 	find("Other district").Activated.fire()
 	assert(#actions == 56, "another district offered relief")
 end
+update({ goods = 0, reliefImpact7 = "Call repairs / Water to Sinkhole bonus ends", trustMarket7 = 3 })
+assert(contains("Water to Sinkhole bonus ends") and find("Allies").NextSelectionDown.Text:find("trust for"), "missing local repair consequence or focus")
+update({ goods = 1 })
 find("1 good for +1 trust").Activated.fire()
 assert(actions[57][1] == "sendAid" and actions[57][2] == 7, "wrong field relief recipient")
 event.OnClientEvent.fire("Field receipt")
