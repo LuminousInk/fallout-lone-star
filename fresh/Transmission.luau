@@ -66,7 +66,9 @@ local function tower(root, g, stock, node)
 		steel("Counterweight", F(foot), V(4, 4, 4), iron, true)
 	end
 	local lean = if node.bent then 8 else 0
-	local h = base + (if node.bent then 99 else 112)
+	-- The pair on either side of the red-bed pass use extended lattice legs.
+	local overPass = node.index == 18 or node.index == 19
+	local h = base + (if node.bent then 99 elseif overPass then 138 else 112)
 	local top = V(lean, h, 0)
 	local corners = {}
 	for i, foot in feet do

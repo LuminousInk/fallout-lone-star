@@ -21,9 +21,17 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	if key == "NewsRack" then
 		item.glass = bank.NewsRack.glass:Clone()
 		item.glass.Parent = parent
+	elseif parent.Name == "Pruitt Express" then
+		item.case = rb.Instance.new("Part")
+		item.case.Name = key
+		item.case.Size = item.size
+		item.case.Parent = parent
 	end
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
+		if self.case then
+			self.case.CFrame = self.cf
+		end
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
 	table.insert(props, item)
@@ -47,7 +55,30 @@ rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 		end,
 	}
 end)
-local model = load("fresh/Sinkhole.luau")(rb.Instance.new("Folder"), g, site)
+-- Record the real departure requests, advancing each directly to its destination.
+local departures = {}
+env.TweenInfo = {
+	new = function(seconds)
+		return seconds
+	end,
+}
+env.game = {
+	GetService = function(_, service)
+		assert(service == "TweenService", "unexpected service " .. service)
+		return {
+			Create = function(_, item, seconds, goal)
+				assert(seconds > 0 and not departures[item], "duplicate or instant departure")
+				return {
+					Play = function()
+						departures[item] = goal.CFrame.Position - item.CFrame.Position
+						item.CFrame = goal.CFrame
+					end,
+				}
+			end,
+		}
+	end,
+}
+local model = load("fresh/Sinkhole.luau")(rb.Instance.new("Workspace"), g, site)
 local entries = require("../fresh/DistrictPlan")(load("fresh/SinkholeBlocks.luau"), site, cfg.roads)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
 for _, p in model:GetDescendants() do
@@ -237,9 +268,17 @@ approach(27, -124, 27, -15)
 approach(-124, -51, 0, 0)
 approach(0, 0, 27, -15)
 approach(-85, 106, -85, 97)
+local tram = model["Pruitt Express"]
+local tray = tram["Baggage tray"]
+local startTray = tray.CFrame
+local pickup = tram.Traveler.CFrame.Position
+local lamp = tram["Dispatch lamp"]
+local idle = lamp.Color
 stage(1)
 assert(marquee.Text:find("VALET") and claim.Text:find("LOST"), "claim opens prematurely")
 stage(2)
+local waiting = lamp.Color
+assert(waiting ~= idle and not next(departures) and not tram:FindFirstChild("Crate"), "early baggage departure")
 for _, sign in signs do
 	assert(sign.Text:find("VAN AT VALET"), "stale arrival cue")
 end
@@ -251,3 +290,46 @@ end
 assert(marquee.Text:find("CHECKED IN") and claim.Text:find("RECEIVED"), "missing claim receipt")
 assert(keys.Text == "LAST  FERRY" and not changed, "wrong kiosk or leaked listener")
 print("PASS inbound paths, newsstand, three key boards and luggage receipt")
+local delivery = tram.Traveler.CFrame.Position
+local travel = delivery - pickup
+assert(travel.X > 390 and lamp.Color ~= waiting, "missing steamer delivery")
+local cases = 0
+for _, p in tram:GetChildren() do
+	if p:IsA("BasePart") then
+		assert((departures[p] - travel).Magnitude < 0.01, "stranded " .. p.Name)
+		if p.Name == "Crate" then
+			cases += 1
+			local offset = tray.CFrame:PointToObjectSpace(p.CFrame.Position)
+			assert(math.abs(offset.Y - (p.Size.Y + tray.Size.Y) / 2) < 0.01, "floating luggage")
+			assert(
+				math.abs(offset.X) + p.Size.X / 2 <= tray.Size.X / 2
+					and math.abs(offset.Z) + p.Size.Z / 2 <= tray.Size.Z / 2,
+				"overhang"
+			)
+		end
+	end
+end
+assert(cases == 2, "wrong luggage count")
+local west, east, roof
+for _, p in model:GetChildren() do
+	if p.Name == "Baggage sheave" then
+		if p.CFrame.X < site.x then
+			west = p.CFrame.Position
+		else
+			east = p.CFrame.Position
+		end
+	elseif p.Name == "Toll roof" and p.CFrame.X < site.x then
+		roof = p
+	end
+end
+for j = 0, 100 do
+	local axle = pickup:Lerp(delivery, j / 100)
+	assert((axle - west):Cross((east - west).Unit).Magnitude < 0.01, "off the line")
+	local center = startTray.Position:Lerp(tray.CFrame.Position, j / 100)
+	local floor = center.Y - tray.Size.Y / 2
+	if center.X < roof.CFrame.X + roof.Size.X / 2 + tray.Size.X / 2 then
+		assert(floor > roof.CFrame.Y + roof.Size.Y / 2, "tram catches roof")
+	end
+	assert(floor - sample(center.X, center.Z).Y > 10, "tram catches terrain")
+end
+print("PASS Pruitt Express dispatch, two supported cases and overhead clearance")

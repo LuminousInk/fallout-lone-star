@@ -116,6 +116,8 @@ local function moisture(x, z, surface)
 	return math.noise((x + z * 0.35) / 338, z / 196, 17.26) * 0.56 + soil
 end
 
+-- Sunburn and oxide on stripped bodies. The derelicts never use fleet paint.
+local shells = { Oxide = true, Stripped = true, Husk = true }
 local function put(parent, key, x, z, yaw, scale, mode)
 	local source = stock[key]
 	local size = source:GetAttribute("Span") * scale
@@ -154,7 +156,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		if key == "Litter" then
 			-- A single decal carrier. Keep it just above the voxel skin.
 			sink = -0.08
-		elseif key == "Bus" or key == "Hulk" or key == "Wreck" then
+		elseif shells[key] or key == "Bus" or key == "Hulk" or key == "Wreck" then
 			sink = if key == "Bus" then 0.49 else 0.33
 		elseif key == "Pole" or key == "Snag" or key == "Oak" then
 			normal = V(0, 1, 0):Lerp(normal, 0.12).Unit
@@ -177,6 +179,24 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		p.CastShadow = mode ~= "scatter" and p.Size.Magnitude >= 5
 		if vehicle then
 			weather(p, key, variant)
+		elseif shells[key] then
+			local mix = finishSeed(x, z, yaw) % 100 / 100
+			p.Reflectance = 0
+			p.Material = mat.CorrodedMetal
+			if key == "Husk" then
+				-- The stripped unibody has no glass, upholstery or tires left.
+				p.TextureID = ""
+				local skin = p:FindFirstChildOfClass("SurfaceAppearance")
+				if skin then
+					skin:Destroy()
+				end
+				p.Color = rgb(87, 55, 40):Lerp(rgb(151, 82, 44), mix)
+			else
+				p.Color = rgb(165, 126, 99):Lerp(rgb(227, 205, 177), mix)
+			end
+		elseif key == "Tire" then
+			p.Color = rgb(91, 75, 61)
+			p.Reflectance = 0
 		elseif key == "Fence" then
 			p.Color = Color3.fromRGB(133, 114, 87)
 		elseif stone[key] then

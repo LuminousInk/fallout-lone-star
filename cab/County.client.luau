@@ -47,6 +47,7 @@ local toggle = label(gui, 0, 0, 106, 34, "MAP  [M]", amber, true)
 toggle.AnchorPoint = Vector2.new(1, 0)
 toggle.Position = UDim2.new(0.93, 0, 0.02, 42)
 local panel = rect(gui, 0, 0, 600, 628, ink, 2)
+panel.Name = "SurveyPanel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.52)
 panel.Visible = false

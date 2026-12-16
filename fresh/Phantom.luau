@@ -13,7 +13,7 @@ return function(root, g, site, entries)
 	local function ground(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
-	local function part(name, cf, size, paint, material, solid, shape)
+	local function part(name, cf, size, paint, material, solid, shape, parent)
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true
@@ -28,7 +28,7 @@ return function(root, g, site, entries)
 		p.Color = paint
 		p.Material = material
 		p.CFrame = cf
-		p.Parent = post
+		p.Parent = parent or post
 		return p
 	end
 	-- Measure the full site footprint. Raise only the building, leaving the rock untouched.
@@ -62,9 +62,10 @@ return function(root, g, site, entries)
 		l.Parent = face
 		return l
 	end
-	local function girder(a, b, w, color)
-		part("Truss", CFrame.lookAt((a + b) / 2, b), V(w, w, (b - a).Magnitude), color, metal)
+	local function girder(a, b, w, color, parent)
+		part("Truss", CFrame.lookAt((a + b) / 2, b), V(w, w, (b - a).Magnitude), color, metal, false, nil, parent)
 	end
+	local aimArray
 	local function array(cf)
 		-- Two heavy piers carry the steel screen above the eastern cliff.
 		local base = cf * F(0, 31, 0)
@@ -75,15 +76,23 @@ return function(root, g, site, entries)
 			girder(base * V(s * 65, 0, 32), base * V(s * 35, 50, 6), 3, enamel)
 			girder(base * V(s * 35, 3, 0), base * V(-s * 35, 52, 0), 2, enamel)
 		end
-		local panel = base * F(0, 62, 5) * A(-0.26, 0, 0)
-		part("Bearing rail", panel, V(148, 5, 8), dark, metal, true)
+		-- Only the receiver and screen turn. Both concrete piers stay fixed.
+		local hinge = base * F(0, 60, 0)
+		local dish = Instance.new("Model")
+		dish.Name = "Big Ear reflector"
+		dish.Parent = post
+		local function mounted(name, at, size, paint, material, solid)
+			part(name, at, size, paint, material, solid, nil, dish)
+		end
+		local panel = hinge * F(0, 0, 6)
+		mounted("Bearing rail", panel, V(148, 5, 8), dark, metal, true)
 		-- Faceted long-range reflector with a split lower corner and a ribbed back.
 		for i = -4, 4 do
 			local x = i * 16
 			local bay = panel * F(x, 0, x * x / 480 + 4) * A(0, -x / 240, 0)
 			local height = if i == -4 then 43 elseif math.abs(i) == 4 then 62 else 78
 			local section = bay * F(0, if i == -4 then 10 else 0, 0)
-			part(
+			mounted(
 				"Reflector",
 				section,
 				V(16.3, height, 1.1),
@@ -91,22 +100,33 @@ return function(root, g, site, entries)
 				Enum.Material.DiamondPlate,
 				true
 			)
-			part("Rib", section * F(-7.5, 0, 0), V(1.1, height, 2), sand, metal)
-			part(
+			mounted("Rib", section * F(-7.5, 0, 0), V(1.1, height, 2), sand, metal)
+			mounted(
 				"Warning stripe",
 				section * F(0, height / 2 - 2, 0.65),
 				V(16, 4, 0.3),
 				if i % 2 == 0 then red else chalk,
 				metal
 			)
-			girder(bay * V(0, 0, -4), section * V(0, height / 2, -1), 1.1, sand)
+			girder(bay * V(0, 0, -4), section * V(0, height / 2, -1), 1.1, sand, dish)
 		end
 		for _, s in { -1, 1 } do
-			girder(panel * V(s * 48, -30, 9), panel * V(0, 0, 42), 1.1, chalk)
-			girder(panel * V(s * 48, 30, 9), panel * V(0, 0, 42), 1.1, chalk)
-			part("Beacon", panel * F(s * 48, 40, 9), V(2, 3, 2), red, Enum.Material.Neon)
+			girder(panel * V(s * 48, -30, 9), panel * V(0, 0, 42), 1.1, chalk, dish)
+			girder(panel * V(s * 48, 30, 9), panel * V(0, 0, 42), 1.1, chalk, dish)
+			mounted("Beacon", panel * F(s * 48, 40, 9), V(2, 3, 2), red, Enum.Material.Neon)
 		end
-		part("Receiver", panel * F(0, 0, 42), V(10, 6, 6), red, metal, true)
+		mounted("Receiver", panel * F(0, 0, 42), V(10, 6, 6), red, metal, true)
+		dish.WorldPivot = hinge
+		local readout = plate(cf * F(0, 21, 47.8), 38, "NO CARRIER")
+		readout.TextSize = 58
+		aimArray = function(stage)
+			local pitch = if stage == 3 then -0.28 elseif stage == 2 then 0 else 0.22
+			dish:PivotTo(hinge * A(pitch, 0, 0))
+			readout.Text = if stage == 3
+				then "AUSTIN 00:11   /   TAPE ARCHIVE"
+				elseif stage == 2 then "BAND 4   SEARCH"
+				else "NO CARRIER"
+		end
 	end
 	local function furnish(cf, id, x, z, yaw, scale, mode)
 		local p = cf * F(x, 0, z) * A(0, math.rad(yaw), 0)
@@ -138,6 +158,7 @@ return function(root, g, site, entries)
 		for i, text in rows do
 			stamp(96 + (i - 1) * 81, 81, text, chalk, if i % 2 == 0 then dark else enamel)
 		end
+		return face
 	end
 	local indicators = {}
 	local function clerk(cf, gear)
@@ -196,7 +217,7 @@ return function(root, g, site, entries)
 		part("Red field", fly * F(4.5, -3, 0), V(9, 6, 0.32), red, oxide)
 		part("Buckled edge", fly * F(9, -3, 0) * A(0.06, 0.62, 0) * F(1.9, 0, 0), V(3.8, 6, 0.32), red, oxide)
 	end
-	local relayStatus
+	local relayStatus, transcript
 	local function vault(e)
 		local _, _, sx, sz, w, d, h, yaw, name = table.unpack(e)
 		local origin = F(site.x + sx, 0, site.z + sz) * A(0, math.rad(yaw), 0)
@@ -379,6 +400,14 @@ return function(root, g, site, entries)
 			part("Roof vent", cf * F(0, height + 4, -6), V(35, 8, 10), enamel, metal, true)
 			part("Vent cap", cf * F(0, height + 8, -6), V(40, 1.5, 13), sand, concrete, true)
 		elseif name == "TAPE ARCHIVE" then
+			-- Preserve the old signal log. The new recording sits between the stacks.
+			local tape = part("Reel 044", cf * F(0, 6, -d / 2 + 6.6), V(21, 9, 1), enamel, metal)
+			transcript = register(tape, "BAND 4   /   AUSTIN   00:11", {
+				"Phantom, this is Austin.",
+				"We've got your mail here.",
+				"Is Cole still on the desk?",
+				"[ END OF TAPE ]",
+			})
 			for i = -2, 2 do
 				if i == 0 then
 					continue
@@ -557,11 +586,16 @@ return function(root, g, site, entries)
 	marker(386, -15, -34, "BIG EAR   N")
 	local parts = marker(443, -205, -14, "02   PARTS")
 	-- All players see the repair, even if only one approaches the second crate.
-	-- Keep the original log entries. Austin still hasn't answered the Rangers.
 	local restored = Color3.fromRGB(156, 226, 175)
 	local function updateRelay()
 		local stage = post:GetAttribute("FieldStep")
 		local powered = stage == 3
+		if aimArray then
+			aimArray(stage)
+		end
+		if transcript then
+			transcript.Enabled = powered
+		end
 		relay.Text = if powered then "BAND 4 LIVE" elseif stage == 2 then "BIG EAR   E" else "01   RELAY"
 		parts.Text = if powered then "BAND 4 LIVE" else "02   PARTS"
 		if relayStatus then

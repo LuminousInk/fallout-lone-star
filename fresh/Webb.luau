@@ -18,6 +18,9 @@ return function(root, g, site)
 	local function h(x, z)
 		return g.required(site.x + x, site.z + z).Y
 	end
+	local function place(key, dx, dz, yaw, scale, mode)
+		return g.put(model, key, site.x + dx, site.z + dz, yaw, scale, mode)
+	end
 	local function box(name, cf, w, t, d, color, solid, material, round)
 		local p = if name == "Gable infill" then Instance.new("WedgePart") else Instance.new("Part")
 		p.Name = name
@@ -90,6 +93,9 @@ return function(root, g, site)
 		label.Parent = gui
 		return label
 	end
+	-- The 312th reuse four dead runway lamps as reversible search markers.
+	-- Space them within sight of the next station even in blowing dust.
+	local markers = {}
 	for j = 0, 58 do
 		local x = -1363 + j * 24
 		if j == 0 or j == 58 then
@@ -104,7 +110,14 @@ return function(root, g, site)
 		if j % 3 == 0 then
 			for _, side in { -1, 1 } do
 				local z = -130 + side * 34
-				if j == 51 and side == 1 then
+				if side == -1 and (j == 21 or j == 30 or j == 36 or j == 45) then
+					local stand = F(site.x + x, h(x, z - 7), site.z + z - 7) * A(0, -pi / 2, 0)
+					box("Search stake", stand * F(0, 2.5, 0), 0.7, 6.8, 0.65, iron, false)
+					local flag = box("Search marker", stand * F(0, 5, 0), 12, 4.8, 0.6, olive, false, ribbed)
+					local face = stencil(flag, Enum.NormalId.Front, "27   /   CLOSED")
+					local reverse = stencil(flag, Enum.NormalId.Back, "H3   /   EAST")
+					table.insert(markers, { sign = flag, west = face, east = reverse, turn = j == 21 })
+				elseif j == 51 and side == 1 then
 					-- The log shed hides the windsock sign on the return from W 19.
 					-- Reuse the final south edge fixture before the H3 taxiway.
 					local y = math.min(h(x, z - 1.5), h(x, z + 4), h(x, z + 9.5))
@@ -172,6 +185,41 @@ return function(root, g, site)
 		box("End dam", pen * F(0, 11, -41), 40, 22, 2, iron, true)
 		if i ~= 2 then
 			box("Lip", pen * F(0, 23, 37), 38, 4, 8, olive, true, concrete)
+		else
+			-- The center pen lost its lip. Highway 180 evacuees now sleep under
+			-- the reinforced part of the roof, clear of the old tug lane.
+			local banner = box("Shelter colors", pen * F(0, 19, 32.8), 26, 5, 0.35, rescue, false, Enum.Material.Fabric)
+			stencil(banner, Enum.NormalId.Back, "312   /   MOTOR RELIEF")
+			local roll = box("Evacuee roll", pen * F(0, 10, -39.7), 22, 9, 0.5, iron, false)
+			stencil(roll, Enum.NormalId.Back, "HWY 180   /   GRASS FIRE\n11 BROUGHT IN\n11 SENT HOME")
+			local function shelter(key, dx, dz, yaw, scale)
+				local stock = place(key, x + dx, -373 + dz, yaw, scale, "solid")
+				stock:PivotTo(pen * F(dx, 0, dz) * A(0, math.rad(yaw), 0))
+			end
+			shelter("Bench", 11, 16, -90, 1.1)
+			shelter("Bench", -11, -13, 90, 1.1)
+			shelter("Cargo", 10, -30, 8, 0.85)
+			shelter("Drum", -12, -31, -6, 1)
+			shelter("Scrapper", -10, 20, 145, 1.18)
+			for side = -1, 1, 2 do
+				local bay = pen * F(side * 11, 0, -side * 3)
+				box("Cot box", bay * F(0, 0.85, 0), 4.4, 1.7, 10, olive, true, ribbed)
+				box("Canvas bed", bay * F(0, 1.97, 0), 4.5, 0.54, 10, ash, false, Enum.Material.Fabric)
+				box("Bedroll", bay * F(0, 2.79, -4), 4.2, 1.1, 1.1, rust, false, Enum.Material.Fabric, true)
+			end
+			local toe = math.min(h(x - 6, -310), h(x, -310), h(x + 6, -310)) - 0.36
+			local rise = pen.Y - toe
+			local slope = pen * F(0, -rise / 2, 53) * A(math.atan2(rise, 20), 0, 0)
+			box(
+				"Shelter threshold",
+				slope * F(0, -0.6, 0),
+				12,
+				1.2,
+				math.sqrt(400 + rise ^ 2) + 0.08,
+				ash,
+				true,
+				concrete
+			)
 		end
 		box("Revetted seam", pen * F(0, 25, -11), 39, 0.6, 4, ash, false)
 	end
@@ -353,9 +401,6 @@ return function(root, g, site)
 	box("Cross", depot * F(14, 15, -19.6), 3.3, 1, 0.2, chalk, false)
 	box("Cross", depot * F(14, 15, -19.6), 1, 3.3, 0.2, chalk, false)
 	model.Parent = root
-	local function place(key, dx, dz, yaw, scale, mode)
-		return g.put(model, key, site.x + dx, site.z + dz, yaw, scale, mode)
-	end
 	-- Two abandoned airframes. The buried keel follows the surveyed pitch
 	-- and roll. The severed tail rests independently on the far bank.
 	-- Reclaim the old east-facing control tower for the incoming convoy.
@@ -542,6 +587,18 @@ return function(root, g, site)
 	local listener
 	local function dispatchRecorder()
 		local step = model:GetAttribute("FieldStep")
+		for _, marker in markers do
+			if step == 2 then
+				marker.sign.Color = rescue
+				marker.west.Text = if marker.turn then "W 19   /   RIGHT" else "W 19   /   WEST"
+				marker.east.Text = if marker.turn then "W 19   /   LEFT" else "W 19   /   TURN BACK"
+			elseif step == 3 then
+				marker.sign.Color = iron
+				marker.west.Text = "H3   /   TURN BACK"
+				marker.east.Text = "H3   /   EAST"
+				marker.east.TextColor3 = stripe
+			end
+		end
 		if step == 2 then
 			boards[1].Text = "W 19   /   WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"

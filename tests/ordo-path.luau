@@ -52,7 +52,7 @@ for _, part in root:GetDescendants() do
 		table.insert(walls, { name = part.Name, cf = part.CFrame, size = part.Size })
 	end
 end
-local function path(a, b, w)
+local function path(a, b, w, floorAt)
 	local start = V(site.x + a[1], 0, site.z + a[2])
 	local delta = V(b[1] - a[1], 0, b[2] - a[2])
 	local axis = delta.Unit
@@ -71,7 +71,7 @@ local function path(a, b, w)
 		local prev
 		for i = 0, math.ceil(delta.Magnitude) do
 			local p = start + delta * (i / math.ceil(delta.Magnitude)) + side * span
-			local at = sample(p.X, p.Z)
+			local at = if floorAt then floorAt(p.X, p.Z) else sample(p.X, p.Z)
 			if prev then
 				peak = math.max(peak, math.abs(prev - at.Y))
 			end
@@ -143,6 +143,47 @@ path({ -65, -6 }, { -65, -84 }, 3)
 path({ -65, -84 }, { -30, -98 }, 3)
 path({ -30, -98 }, { 50, -111 }, 3)
 path({ -30, -98 }, { -30, -129 }, 3)
+-- Follow the actual ramp surfaces from the receiving road through the choir.
+local slab = model["Choir foundation"]
+local deckY = slab.CFrame.Y + slab.Size.Y / 2
+local ramps = {}
+for _, item in model:GetChildren() do
+	if item.Name == "Choir ramp" then
+		local side = math.sign(item.CFrame.Z - slab.CFrame.Z)
+		local n = item.CFrame.UpVector
+		assert(math.abs(n.Z / n.Y) <= 0.35 and item.CanCollide, "steep or missing ramp")
+		local endZ = side * item.Size.Z / 2
+		local landing = item.CFrame * V(0, item.Size.Y / 2, -endZ)
+		assert(math.abs(landing.Y - deckY) < 0.05, "step at choir landing")
+		for dx = -6, 6, 3 do
+			local foot = item.CFrame * V(dx, item.Size.Y / 2, endZ)
+			assert(foot.Y <= sample(foot.X, foot.Z).Y, "floating ramp foot")
+		end
+		ramps[side] = item
+	end
+end
+local function choirFloor(x, z)
+	local dist = z - slab.CFrame.Z
+	if math.abs(dist) <= slab.Size.Z / 2 then
+		return V(x, deckY, z)
+	end
+	local ramp = assert(ramps[math.sign(dist)], "missing entrance")
+	local p = ramp.CFrame * V(0, ramp.Size.Y / 2, 0)
+	local n = ramp.CFrame.UpVector
+	local base = sample(x, z)
+	if math.abs(z - p.Z) > ramp.Size.Z / 2 * n.Y then
+		return base
+	end
+	return V(x, math.max(base.Y, p.Y - (z - p.Z) * n.Z / n.Y), z)
+end
+path({ 0, -269 }, { -88, -269 }, 3)
+path({ -88, -269 }, { -88, -154 }, 4, choirFloor)
+path({ -88, -154 }, { -60, -154 }, 3)
+path({ -60, -154 }, { -60, -86 }, 3)
+path({ -88, -209 }, { -66, -209 }, 3, choirFloor)
+local timecard = model["Last timecard"].SurfaceGui.TextLabel
+local lamp = model["Overtime lamp"].PointLight
+assert(timecard.Text:find("ON SHIFT") and lamp.Enabled, "missing operator")
 local books, paint = 0, 0
 for _, fixture in model:GetChildren() do
 	if fixture.Name == "Laminated verse" then
@@ -162,6 +203,8 @@ local status = model["Watch register"].SurfaceGui.TextLabel
 local initial = needle.CFrame
 assert(status.Text:find("ACTIVE"), "watch active")
 onOverride()
+assert(timecard.Text:find("CLOCKED OUT") and not lamp.Enabled, "shift failed to close")
+print("PASS Machine Choir ramps, through route and operator memorial")
 assert(duty.Text:find("VIGIL"), "stale arrival notice")
 assert(status.Text:find("AT REST") and needle.CFrame ~= initial, "watch did not stand down")
 print("PASS vigil approaches and watch transition")

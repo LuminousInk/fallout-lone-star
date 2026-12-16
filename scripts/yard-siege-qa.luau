@@ -49,10 +49,10 @@ while task.wait(.15) do
  if request~="Defense" then
   if fired then continue end
   -- Lane release times vary with party size. Wait for the actual front.
-  local near=false
+  local near=nil
   for _,actor in camp:GetChildren() do
    if actor:GetAttribute("Approach")==request and (actor:GetPivot().Position-pl.Character:GetPivot().Position).Magnitude<=68 then
-    near=true
+    near=actor
     break
    end
   end
@@ -62,7 +62,23 @@ while task.wait(.15) do
    fired=true
    pl.Character.Humanoid:EquipTool(tool)
    task.wait(.5)
-   for _=1,2 do tool:Activate() task.wait(.7) end
+   -- Exercise both the explicit activation path and the aimed client request.
+   local screen=pl.PlayerGui:WaitForChild("EchoSight",5)
+   assert(screen and screen.Enabled,"no sight")
+   local label=screen:FindFirstChildWhichIsA("TextLabel",true)
+   local outcome=label:GetPropertyChangedSignal("Text"):Connect(function()
+    if label.Text=="DOWN" then report:FireServer("ECHO_DOWN") end
+   end)
+   for _=1,2 do
+    if request=="South" then
+     tool:Activate()
+    elseif near.Parent and near:FindFirstChild("UpperTorso") then
+     tool.Echo:FireServer((near.UpperTorso.Position-pl.Character.Head.Position).Unit)
+    end
+    task.wait(.7)
+   end
+   task.wait(2)
+   outcome:Disconnect()
   end
   continue
  end
@@ -88,8 +104,10 @@ local count=script:GetAttribute("CrewSize")
 local repels=math.min(count,3)
 local reports={}
 local animated={}
+local downs={}
 game.ReplicatedStorage.TestAlert.OnServerEvent:Connect(function(pl,text)
  print("SIEGE_UI",pl.Name,text)
+ if text=="ECHO_DOWN" then downs[pl]=true end
  if text=="STRIDE" then animated[pl]=true end
  if text:find("ENDED") or text:find("CLEARED") then reports[pl]=true end
 end)
@@ -136,12 +154,13 @@ local ok,result=pcall(function()
  local lost=(2+count-repels)*18
  assert(root:GetAttribute("scrap")==repels and root:GetAttribute("hull")==100-lost and root:GetAttribute("wave")==1,score)
  assert(not root:FindFirstChild("Mutant"),"Mutant left after wave")
- for _,pl in crew do
+ for i,pl in crew do
+  if i<=repels then assert(downs[pl],"missing down indicator for "..pl.Name) end
   assert(reports[pl],score.." missing HUD for "..pl.Name)
   assert(animated[pl],"missing gait for "..pl.Name)
  end
  assert(root:GetAttribute("WaveDamage")==lost and root:GetAttribute("South")==0 and root:GetAttribute("West")==0 and root:GetAttribute("East")==0,"lane totals")
- return score.." / "..count.." HUDs + strides"
+ return score.." / "..count.." HUDs + strides / "..repels.." confirmed Echo finishes"
 end)
 game:GetService("StudioTestService"):EndTest(game:GetService("HttpService"):JSONEncode({ok=ok,result=tostring(result)}))
 ]==]

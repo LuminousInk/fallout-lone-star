@@ -55,7 +55,7 @@ env.RaycastParams = {
 }
 
 local ground = luau.load(source, { environment = env })()
-for _, key in { "Van", "Sedan", "Taxi", "Pickup", "Buggy" } do
+for _, key in { "Van", "Sedan", "Taxi", "Pickup", "Buggy", "Oxide", "Stripped", "Husk" } do
 	local originals = bank[key]:GetChildren()
 	local function paint(x)
 		local clone = ground.put({}, key, x, 96, 0, 1, "solid")
@@ -66,7 +66,12 @@ for _, key in { "Van", "Sedan", "Taxi", "Pickup", "Buggy" } do
 			local src = originals[i]
 			assert(p.Name == src.Name and p.Size == src.Size, "changed vehicle part")
 			if p:IsA("MeshPart") then
-				assert(src.MeshId == p.MeshId and src.TextureID == p.TextureID, "lost livery")
+				assert(src.MeshId == p.MeshId, "changed vehicle mesh")
+				if key == "Husk" then
+					assert(p.TextureID == "" and p.Material == rb.Enum.Material.CorrodedMetal, "painted shell")
+				else
+					assert(src.TextureID == p.TextureID, "lost livery")
+				end
 			end
 			table.insert(colors, p.Color:ToHex())
 		end

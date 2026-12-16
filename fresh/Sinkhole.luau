@@ -54,7 +54,7 @@ return function(root, g, site)
 		return part(name, cf * A(0, 0, pi / 2), h, d, d, c, m, solid, true)
 	end
 	local function cable(a, b, w, color)
-		part("Stay", CFrame.lookAt((a + b) * 0.5, b), w, w, (a - b).Magnitude + 0.25, color, metal)
+		return part("Stay", CFrame.lookAt((a + b) * 0.5, b), w, w, (a - b).Magnitude + 0.25, color, metal)
 	end
 	local function pier(x, z, top, w, d)
 		local bottom = y(x, z) - 2
@@ -428,6 +428,68 @@ return function(root, g, site)
 	front.Parent.MaxDistance = 60
 	front.BackgroundTransparency = 0
 	front.BackgroundColor3 = cream
+	-- The valet sends bags straight to the steamer. The far sheave clamps to
+	-- the south hanger of the first hull frame, just outside the curved rail.
+	local function baggageLine(roof)
+		local west, east = V(-92, roof + 17, 94), at(337, 15, 53).Position
+		local run = east - west
+		local yaw = math.atan2(-run.Z, run.X)
+		for _, dx in { -11, 11 } do
+			cable(V(west.X + dx, roof, west.Z), west, 1.3, rust)
+		end
+		for _, axle in { west, east } do
+			part("Baggage sheave", F(axle) * A(0, yaw + pi / 2, 0), 2, 4, 4, brass, metal, false, true)
+		end
+		cable(west, east, 0.55, ink)
+		local car = Instance.new("Model")
+		car.Name = "Pruitt Express"
+		car.Parent = club
+		local pickup, delivery = west:Lerp(east, 0.048), west:Lerp(east, 0.973)
+		local tray = F(pickup - V(0, 11, 0)) * A(0, yaw, 0)
+		local wheel = tray * F(0, 11, 0) * A(0, pi / 2, 0)
+		part("Traveler", wheel, 1.6, 3.2, 3.2, wine, steel, false, true).Parent = car
+		part("Baggage tray", tray * F(0, -0.35, 0), 12, 0.7, 6, rust, metal).Parent = car
+		for _, side in { -1, 1 } do
+			local sill = tray * F(0, 0, side * 2.85)
+			for _, dx in { -5.6, 5.6 } do
+				cable((sill * F(dx, 0, 0)).Position, pickup, 0.28, ink).Parent = car
+			end
+			local rail = part("Porter rail", sill * F(0, 1, 0), 12, 2, 0.3, wine, steel)
+			rail.Parent = car
+			lettering(rail, if side == 1 then Enum.NormalId.Back else Enum.NormalId.Front, "PRUITT  EXPRESS", cream)
+		end
+		local signal = part("Dispatch lamp", tray * F(0, 9.35, 0), 1.3, 1, 1.4, pink, light)
+		signal.Parent = car
+		return function(stage)
+			if stage == 2 then
+				signal.Color = brass
+			elseif stage == 3 then
+				signal.Color = aqua
+				for i, scale in { 0.94, 0.79 } do
+					local seat = origin * tray * F(if i == 1 then -2.2 else 2.2, 0, 0)
+					local case = g.put(car, "Crate", seat.X, seat.Z, 0, scale, "upright")
+					case:PivotTo(seat)
+				end
+				-- A single departure, with no simulation loop. Keep detached
+				-- district previews at the arrival position.
+				local live = car:FindFirstAncestorOfClass("Workspace")
+				local flight = if live
+					then TweenInfo.new(12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+					else nil
+				local shift = delivery - pickup
+				for _, item in car:GetDescendants() do
+					if item:IsA("BasePart") then
+						local arrival = item.CFrame + shift
+						if flight then
+							game:GetService("TweenService"):Create(item, flight, { CFrame = arrival }):Play()
+						else
+							item.CFrame = arrival
+						end
+					end
+				end
+			end
+		end
+	end
 	-- Both inbound roads reach the blank sides of the key booth.
 	local approachSigns = {}
 	-- Toll booths and ticket gate on the west bank.
@@ -453,6 +515,7 @@ return function(root, g, site)
 		local sign = part("Route", F(x, floor + height - 1, z + d / 2), w, 5, 1, ink, steel, true)
 		if x < 0 then
 			local marquee = lettering(sign, Enum.NormalId.Back, "SYNDICATE  /  VALET", pink)
+			local dispatch = baggageLine(floor + height + 1)
 			-- The shuttered claim window is fitted by Valet before the job starts.
 			local link
 			link = club:GetAttributeChangedSignal("FieldStep"):Connect(function()
@@ -480,6 +543,7 @@ return function(root, g, site)
 						end
 					end
 				end
+				dispatch(stage)
 			end)
 		else
 			table.insert(approachSigns, lettering(sign, Enum.NormalId.Back, "SHAFT 92  /  KEYS >", pink))

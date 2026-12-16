@@ -514,6 +514,17 @@ local function relief(worldX: number, worldZ: number, seed: number): number
 	-- Broad swells break up the prairie. Fine ripples survive the 16-stud sampling lattice.
 	local b = smoothstep(650, 1850, math.sqrt(worldX * worldX + worldZ * worldZ))
 	h += b * (math.noise(wx / 426, wz / 361, 22.47) * 15 + math.noise(wx / 132, wz / 118, 7.32) * 3.8)
+	-- Folded red beds run southeast into the oil basin. Discontinuous
+	-- shoulders and smaller alluvial fans close to the observer give scale
+	-- to the high ridges. Neither signal depends on roads or lot boundaries.
+	local southeast = smoothstep(1920, 2710, worldX) * smoothstep(952, 1710, worldZ)
+	local upland = smoothstep(5800, 7080, math.abs(worldZ))
+	local strength = math.max(southeast, upland)
+	if strength > 0 then
+		local fold = math.noise((wx + 0.43 * wz) / 330, (wz - 0.43 * wx) / 176, 53.81)
+		local ripple = math.noise(wx / 93, wz / 78, 12.63)
+		h += strength * (32 * fold + 5.2 * ripple + 16 * smoothstep(0.19, 0.65, fold))
+	end
 	return h
 end
 -- Twin caprock shelves split by a meandering arroyo. Independent of road paint,

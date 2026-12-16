@@ -20,10 +20,16 @@ end
 local scenes = module(folder.Saddle)
 local V, F = rb.Vector3.new, rb.CFrame.new
 local expected = {
+	Oxide = 2778622343,
+	Stripped = 8178175195,
+	Husk = 475503981,
+	Tenement = 127967694779150,
+	Cistern = 115112553794888,
+	Meter = 115112553794888,
+	HeaderTank = 18929036939,
+	Horsehead = 15192621369,
 	Bus = 9215374244,
 	Litter = 8561543679,
-	Hulk = 9213436305,
-	Wreck = 8027653806,
 	Couch = 16703737576,
 	FireDrum = 11090194940,
 	Cargo = 8764267622,
@@ -31,6 +37,7 @@ local expected = {
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
+assert(#bank.Tenement:GetChildren() == 2, "separated pipework")
 local used = {}
 local root = rb.Instance.new("Folder")
 for _, site in scenes do
@@ -86,4 +93,4 @@ for _, origin in { V(125, 0, -4400), V(2798, 0, -3248) } do
 	end
 end
 assert(least > 0, "sign eclipsed by ridge " .. least)
-print("PASS saddle, seven imported sources, two sightlines, minimum ground gap", least)
+print("PASS saddle, housing and well, two sightlines, minimum ground gap", least)

@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-roadside.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-lease17.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Lease 17 | December 15
+
+The west approach to Perdido passes the last full-size well at (3145, 827) and the company housing at (3264, 832). Fourteen lease blocks have staggered strings of abandoned pumps. Some frames have buckled, others lost their rods. Three stripped vehicle silhouettes now appear along the roads and in the districts. The oil basin and the outlying northern and southern hills have more relief. Road paint leaves terrain height unchanged. Nine FLS2 keys remain in order.
+
+Equip Echo Pulse and hold the mouse button, RT or the on-screen PULSE button. Amber marks a hit and shows remaining health. Mint confirms a finish. The server checks range, ownership, visibility and timing. Teammates can hit the same runner together. Reading the map or the checkpoint menu interrupts held input.
+
+[Lease 17 gallery and seven factions](docs/locations/README.md#lease-17) · [Source models and tool review](docs/COUNTY-SALVAGE.md) · [68 headless checks](docs/lease17-verification.txt)
+
+Both two-client Studio siege drills passed on the development copy. The second exercised explicit activation and the aimed client request in the same wave. Both clients confirmed a finish, two scrap and 64% hull. The final scenery pass was checked separately in Studio Edit and in the headless build. Studio counted 117 standard pumpjacks east of X=2100 and south of Z=0 in the loaded review tiles. This is a partial survey.
+
+The next playtest should cover actual phone and controller input, high latency, and streaming performance with four players traveling separately. Compare the loaded refinery approach with the empty prairie. The opening class and settlement choice and the story cutscene stay deferred.
 
 ## County roads | December 15
 

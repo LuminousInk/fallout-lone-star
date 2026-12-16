@@ -32,6 +32,14 @@ local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/PhantomBlocks.luau"), site, cfg.roads)
 local observer
+-- Lune has no Model:PivotTo implementation. Move the array as one rigid body.
+rb.implementMethod("Model", "PivotTo", function(self, target)
+	local pivot = self.WorldPivot
+	for _, piece in self:GetChildren() do
+		piece.CFrame = target * pivot:ToObjectSpace(piece.CFrame)
+	end
+	self.WorldPivot = target
+end)
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	assert(key == "FieldStep", "unexpected relay trigger")
 	return {
@@ -162,11 +170,12 @@ walk({
 })
 walk({ { -170, 32 }, { -140, -53 }, { -232, -111 }, { -350, -130 }, { -346, -144 }, { -352, -196 } })
 walk({ { -229, 35 }, { -229, 16 }, { -224, -29 } })
+walk({ { 300, -18 }, { 331, -35 }, { 315, -99 } })
 for _, name in { "Signal log", "Briefing board" } do
 	assert(#model[name]["Ranger record"]:GetChildren() == 5, "unreadable record")
 end
 assert(#model["Rangers standard"]:GetChildren() == 2, "missing flag face")
-print("PASS paths to the shore relay, warrant office and Band 4 desks")
+print("PASS paths to the shore relay, warrant office, Band 4 desks and tape archive")
 
 local function relay(stage, status, expected)
 	if stage then
@@ -174,8 +183,22 @@ local function relay(stage, status, expected)
 		observer()
 	end
 	local powered, found, markers = 0, false, 0
+	local receiver = model["Big Ear reflector"].Receiver
+	local pitch = receiver.CFrame.LookVector.Y
+	if stage == 3 then
+		assert(pitch < -0.25, "Big Ear didn't acquire Austin")
+	elseif stage == 2 then
+		assert(math.abs(pitch) < 0.001, "Big Ear didn't return to level for search")
+	else
+		assert(pitch > 0.2, "Big Ear didn't park")
+	end
+	assert(model["Reel 044"]["Ranger record"].Enabled == (stage == 3), "Austin recording availability")
+	local recording = false
 	for _, item in model:GetDescendants() do
 		if item:IsA("TextLabel") then
+			if item.Text == "AUSTIN 00:11   /   TAPE ARCHIVE" then
+				recording = true
+			end
 			if item.Text == status then
 				found = true
 			end
@@ -190,6 +213,7 @@ local function relay(stage, status, expected)
 			powered += 1
 		end
 	end
+	assert(recording == (stage == 3), "Big Ear archive direction")
 	assert(
 		found and powered == expected and markers == (if expected == 4 then 2 else 0),
 		"Band 4 appearance " .. tostring(stage)
@@ -200,4 +224,4 @@ relay(1, "KEEP THE DISH HOT", 0)
 relay(2, "AWAITING PARTS", 0)
 relay(3, "BAND 4   ON AIR", 4)
 relay(1, "KEEP THE DISH HOT", 0)
-print("PASS Band 4 dial and relay mast indicators, job signs and reset")
+print("PASS Band 4 dials, Big Ear orientation, Austin tape, job signs and reset")

@@ -6,6 +6,35 @@ Roblox Studio playtests, December 15, 2026. The new survey covers the Boneyard a
 
 [The Boneyard](#the-boneyard) · [Mission San Saba](#mission-san-saba) · [Wattz Distribution](#wattz-distribution) · [Webb Airfield](#webb-airfield) · [Mile 47](#mile-47) · [Perdido Refinery](#perdido-refinery) · [Fort Phantom](#fort-phantom) · [Devil’s Sinkhole](#devils-sinkhole) · [Asphalt Comanches](#asphalt-comanches) · [Last Exit](#last-exit) · [Copper Breaks](#copper-breaks)
 
+## Lease 17
+
+December 15, 2026. These are local Studio Edit captures from two review builds. The camera shows the generated scenery and client dust. The quests are in their starting states. The live beta is unchanged.
+
+The refinery road passes the stripped cars, water tower and worker housing at (3264, 832). The larger well stands just west of the homes. The ridge by the stranded bus is on the northern road to Wattz.
+
+| Oil country | The western approach |
+|---|---|
+| [![Lease 17 housing](Lease17-CompanyStreet.jpg)](Lease17-CompanyStreet.jpg)<br>Lease 17 housing | [![Last well and stripped body](Lease17-Tarnish.jpg)](Lease17-Tarnish.jpg)<br>Last well and stripped body |
+| [![Perdido beyond the oil leases](Lease17-PerdidoWest.jpg)](Lease17-PerdidoWest.jpg)<br>Perdido beyond the oil leases | [![Pumpjack graveyard](Lease17-IronHerd.jpg)](Lease17-IronHerd.jpg)<br>Pumpjack graveyard |
+| [![Ridge above the bus road](Lease17-Badlands.jpg)](Lease17-Badlands.jpg)<br>Ridge above the bus road | [![Last shift bus](Lease17-Eastbank.jpg)](Lease17-Eastbank.jpg)<br>Last shift bus |
+
+### Seven faction updates
+
+| Site | Site |
+|---|---|
+| [![Perdido · Machine Choir intake](Lease17-ChoirEntry.jpg)](Lease17-ChoirEntry.jpg)<br>Perdido · Machine Choir intake | [![Asphalt Comanches · Bay 04 trophy](Lease17-Crown04.jpg)](Lease17-Crown04.jpg)<br>Asphalt Comanches · Bay 04 trophy |
+| [![Webb · 312th relief shelter](Lease17-WebbAid.jpg)](Lease17-WebbAid.jpg)<br>Webb · 312th relief shelter | [![San Saba · laundry court](Lease17-Cloister.jpg)](Lease17-Cloister.jpg)<br>San Saba · laundry court |
+| [![Fort Phantom · Big Ear](Lease17-FortPhantom.jpg)](Lease17-FortPhantom.jpg)<br>Fort Phantom · Big Ear | [![Devil’s Sinkhole · Pruitt Express](Lease17-Tram.jpg)](Lease17-Tram.jpg)<br>Devil’s Sinkhole · Pruitt Express |
+| [![Wattz · order 061 on hold](Lease17-DockLane.jpg)](Lease17-DockLane.jpg)<br>Wattz · order 061 on hold | [All 22 Creator Store finds](../COUNTY-SALVAGE.md) · [Headless results](../lease17-verification.txt) |
+
+- **Perdido** has a walk-through compressor hall. Reyes clocks out when the crew ends the vigil.
+- **Asphalt Comanches** display the stripped trophy car above Bay 04. Beating Rawls’ 24-second run changes the board.
+- **Webb** has a Highway 180 rescue station and runway search signals.
+- **San Saba** has a wash court. Three clean linens appear after Mercy Run.
+- **Fort Phantom** turns Big Ear as Dead Air progresses and reveals Austin’s eleven-second message.
+- **Devil’s Sinkhole** sends the Pruitt Express luggage carrier across the ravine after Last Fare.
+- **Wattz** releases order 061 from the docking clamp and moves the crate to the repair counter.
+
 ## County roads
 
 December 15, 2026. Local Studio Edit captures with the road generator, placed assets and the client dust effect running against the review camera. Open each image for the full viewport. These views do not show the live beta.

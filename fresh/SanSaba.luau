@@ -442,6 +442,23 @@ return function(root, g, site)
 	put("Snag", 423, -368, 62, 1.3)
 	put("Brush", 424, -370, 15, 1.9)
 	put("Lamp", 212, -279, 15, 1, "upright")
+	-- The laundry by the cemetery lost its roof. The Sisters now work under
+	-- the south arcade. Hang the wash from the columns, above the ramps.
+	local function line(walk, x)
+		local low = walk * F(x, 9.45, 0)
+		local slope = math.atan2(0.95, 10.5)
+		for _, sign in { -1, 1 } do
+			local rope = low * A(0, 0, sign * slope) * F(sign * 5.25, 0, 0)
+			block("Wash line", rope, 10.55, 0.12, 0.12, oak, false, Enum.Material.Fabric)
+		end
+		return function(offset, width, length, tilt, color)
+			local pin = low * A(0, 0, math.sign(offset) * slope) * F(offset, 0, 0) * A(tilt, 0, 0)
+			local cloth = pin * F(0, -length / 2, 0)
+			block("Cloister wash", cloth, width, length, 0.09, color, false, Enum.Material.Fabric)
+			return cloth
+		end
+	end
+	local wardLine
 	-- Two raised cloister walks rise toward the belfry. Leave the center open
 	-- to the hospice and north gallery. Every threshold has its own short stair.
 	for _, z in { -319, -251 } do
@@ -453,6 +470,15 @@ return function(root, g, site)
 			local foot = V(304.5, ground(304.5, -340) - 0.18, -340)
 			local ramp = CFrame.lookAt((lip + foot) / 2, foot)
 			block("Chapter approach", ramp * F(0, -0.28, 0), 12, 0.58, (foot - lip).Magnitude + 0.25, stone, true)
+		else
+			furnish(walk, "StreetBarrel", -42, -4, 13, 0.85)
+			furnish(walk, "Scrapper", -45.5, -3.7, 127, 0.89)
+			local wash = line(walk, -52.5)
+			wash(-6.2, 4.7, 3.1, 0.18, trim)
+			wash(-1.9, 2.2, 1.95, 0.29, tile)
+			wash(2.5, 3.1, 2.65, 0.12, patina)
+			wash(6.6, 3.2, 2.9, 0.23, stone)
+			wardLine = line(walk, -31.5)
 		end
 		for i = 0, 6 do
 			local localX = (i - 3) * 21
@@ -507,6 +533,11 @@ return function(root, g, site)
 			clinic.Text = "WARD SUPPLIED"
 			wardStatus.Text = "CLEAN DRESSINGS    /    ALL BEDS"
 			wardStatus.TextColor3 = rgb(174, 222, 178)
+			-- One change of linen per cot. The red hem matches the parcel seals.
+			for i, offset in { -6.4, -2.1, 4.7 } do
+				local sheet = wardLine(offset, 3.7, 2.9, 0.09 * i, rgb(231, 214, 177))
+				block("Ward hem", sheet * F(0, -1.11, 0), 3.71, 0.28, 0.12, tile, false, Enum.Material.Fabric)
+			end
 			for _, cf in deliveries do
 				block(
 					"Clean dressings",

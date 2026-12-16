@@ -226,10 +226,11 @@ return function(root, g, site)
 
 	-- The Chapter took over the cracked turbine blocks around the accumulator.
 	local summit = ground(-139, -151) + 105
-	local function block(label, x, z, w, d, h, c)
+	local function block(label, x, z, w, d, h, c, underside)
 		local y = ground(x, z)
 		local floor = F(at(x, y, z))
-		part(label, floor * F(0, h / 2 - 4, 0), V(w, h + 8, d), c, true, false, Enum.Material.Concrete)
+		local bottom = if underside then underside - y else -8
+		part(label, floor * F(0, (h + bottom) / 2, 0), V(w, h - bottom, d), c, true, false, Enum.Material.Concrete)
 		part("Parapet", floor * F(0, h + 0.6, 0), V(w + 2, 1.5, d + 2), iron, true)
 		for j = -1, 1 do
 			part(
@@ -245,7 +246,6 @@ return function(root, g, site)
 	end
 	local base = block("Turbine A", -145, -148, 68, 58, 37, ash)
 	block("Spent cells", -161, -93, 45, 46, 24, green)
-	block("Machine choir", -88, -209, 67, 41, 44, oxide)
 	block("Scrubber bank", 133, -145, 51, 43, 34, ash)
 	-- Steel cage and interlaced braces beneath the elevated pressure vessel.
 	for _, side in { -1, 1 } do
@@ -331,8 +331,76 @@ return function(root, g, site)
 		drum(foot, "Stack inspection ring", -5, 1.5, if i == 1 then 25 else 21, iron, true, Enum.Material.DiamondPlate)
 		drum(foot, "Soot band", -3.5, 3, if i == 1 then 16.6 else 13.6, oxide, false, Enum.Material.CorrodedMetal)
 	end
+	-- The original machine floor spans a ledge. Its intake doors still connect
+	-- the vigil court to the northern receiving road beneath the condensers.
+	local low, crest = math.huge, -math.huge
+	for x = -33.5, 33.5, 8.375 do
+		for z = -20.5, 20.5, 5.125 do
+			local y = ground(-88 + x, -209 + z)
+			low, crest = math.min(low, y), math.max(crest, y)
+		end
+	end
+	local choir = F(at(-88, crest + 0.55, -209))
+	local roof = block("Machine choir", -88, -209, 67, 41, 44, oxide, choir.Y + 13).Y
+	local depth = choir.Y - low + 1.5
+	part("Choir foundation", choir * F(0, -depth / 2, 0), V(67, depth, 41), ash, true, false, Enum.Material.Concrete)
+	for _, side in { -1, 1 } do
+		part("Choir return", choir * F(32.5 * side, 6.5, 0), V(2, 13, 41), iron, true, false, Enum.Material.Brick)
+		for _, jamb in { -1, 1 } do
+			part(
+				"Choir bay",
+				choir * F(19.75 * jamb, 6.5, 19.5 * side),
+				V(23.5, 13, 2),
+				oxide,
+				true,
+				false,
+				Enum.Material.Brick
+			)
+		end
+		local toe = math.huge
+		for x = -94, -82, 3 do
+			toe = math.min(toe, ground(x, -209 + side * 38.5))
+		end
+		local drop = choir.Y - toe + 0.35
+		local run = math.sqrt(18 * 18 + drop * drop)
+		local ramp = choir * F(0, -drop / 2, 29.5 * side) * A(math.atan2(side * drop, 18), 0, 0)
+		part("Choir ramp", ramp * F(0, -0.45, 0), V(13, 0.9, run + 0.1), iron, true, false, Enum.Material.DiamondPlate)
+		for _, edge in { -6, 6 } do
+			part("Choir ramp stripe", ramp * F(edge, 0.03, 0), V(0.45, 0.06, run), brass, false)
+		end
+	end
+	-- The north facade still carries the feed from the lease road. Heat
+	-- discoloration separates the two vent banks above the entrance canopy.
+	local north = choir * F(0, 0, -20.5)
+	local crownHeight = roof - choir.Y
+	part("Choir canopy", north * F(0, 17.8, -3), V(26, 0.65, 6.6), iron, false, false, Enum.Material.DiamondPlate)
+	for i, x in { -21, 17 } do
+		local grille = north * F(x, crownHeight - 9, -0.55)
+		part("Exhaust bank", grille, V(16, 10, 1.4), iron, false, false, Enum.Material.CorrodedMetal)
+		for row = -1, 1 do
+			part("Louver", grille * F(0, row * 2.9, -1) * A(0.45, 0, 0), V(16.3, 2, 0.47), green, false)
+		end
+		local riser = north * F(if i == 1 then -31 else 29, 0, -1.3)
+		local paint = if i == 1 then green else brass
+		pipe(riser * V(0, 5, 1.4), riser * V(0, 7, -1), 2.6, iron, "Return bend")
+		pipe(riser * V(0, 7, -1), riser * V(0, crownHeight + 3, -1), 2.5, paint, "Heat exchanger")
+		pipe(riser * V(0, crownHeight + 3, -1), riser * V(0, crownHeight + 3, 9), 2.5, iron, "Roof return")
+		pipe(riser * V(0, crownHeight + 3, 9), riser * V(0, crownHeight, 9), 2.5, paint, "Roof return")
+		drum(riser * F(0, 0, -1), "Expansion joint", 11, 1.4, 3.3, iron, false)
+	end
+	-- Dead field lines enter the west gallery, then share the existing flue.
+	local collector = choir * F(-21, 9, 0)
+	pipe(collector * V(0, 0, -13), collector * V(0, 0, 13), 3, green, "Field manifold")
+	pipe(collector * V(0, 0, 8), collector * V(0, 4, 8), 4, oxide, "Choir throat")
+	for i, z in { -13, -4, 5, 13 } do
+		local tap = collector * F(0, 0, z)
+		local paint = if i == 3 then brass else oxide
+		pipe(tap * V(-11, -6, 0), tap * V(-3, -6, 0), 2.5, iron, "Field intake")
+		pipe(tap * V(-3, -6, 0), tap * V(0, -3, 0), 2.5, paint, "Field elbow")
+		pipe(tap * V(0, -3, 0), tap.Position, 2.5, paint, "Field riser")
+		drum(tap, "Well collar", -2.5, 0.5, 3.4, porcelain, false)
+	end
 	-- A lower feed from the machine choir roof terminates in the west flue.
-	local roof = ground(-88, -209) + 44
 	local feedY = summit - 18
 	local conduit = {
 		at(-109, roof, -201),
@@ -498,6 +566,30 @@ return function(root, g, site)
 		text.Parent = panel
 		return text
 	end
+	-- The choir keeps the last operator clocked in until the crew ends the watch.
+	for _, side in { -1, 1 } do
+		local door = choir * F(0, 15, side * 20.8) * A(0, if side == 1 then 0 else pi, 0)
+		inscription(part("Choir lintel", door, V(21, 3.6, 0.7), green, false), "MACHINE CHOIR   /   09", porcelain)
+		local seat = put("Bench", -74, -209 + 11 * side, 0, 1, "solid")
+		seat:PivotTo(choir * F(14, 0, 11 * side) * A(0, side * pi / 2, 0))
+	end
+	local clock = choir * F(30, 6, 0) * A(0, -pi / 2, 0)
+	part("Timekeeper cabinet", clock, V(18, 12, 3), green, true)
+	local timecard = inscription(
+		part("Last timecard", clock * F(0, 0, 1.6), V(16, 7, 0.3), iron, false),
+		"POSEIDON   /   FIELD 09\nALL WELLS SILENT\nM. REYES   /   ON SHIFT",
+		brass
+	)
+	local lamp = part("Overtime lamp", clock * F(0, 4.7, 1.7), V(8, 0.8, 0.5), brass, false, false, Enum.Material.Neon)
+	local light = Instance.new("PointLight")
+	light.Color, light.Brightness, light.Range = brass, 1.2, 22
+	light.Shadows = false
+	light.Parent = lamp
+	inscription(
+		part("Odessa's charge", choir * F(18, 6, -18.3), V(16, 6, 0.5), iron, false),
+		"Leave his lamp on until the watch ends.\n- Odessa Lamb",
+		porcelain
+	)
 	-- The old time office faces the dispatch arrival, beyond the road shoulder.
 	-- Its newspaper dispenser now holds the chapter's printed shift orders.
 	local lintel = math.max(ground(-9, -26), ground(9, -26)) + 11
@@ -544,6 +636,10 @@ return function(root, g, site)
 	local register = part("Watch register", altar * F(0, 6, 2.7), V(10, 2.6, 0.35), iron, false)
 	local state = inscription(register, "09   /   WATCH ACTIVE", brass)
 	model:GetAttributeChangedSignal("PumpWatchOffline"):Once(function()
+		timecard.Text = "M. REYES   /   CLOCKED OUT\nTHE CHOIR WILL KEEP\nYOUR HOURS"
+		timecard.TextColor3 = porcelain
+		light.Enabled = false
+		lamp.Material, lamp.Color = Enum.Material.Metal, iron
 		needle.CFrame = dial * A(0, 0, 1.19) * F(0, 1.5, 1.8)
 		state.Text = "09   /   WATCH AT REST"
 		state.TextColor3 = porcelain

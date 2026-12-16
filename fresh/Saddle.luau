@@ -1,4 +1,4 @@
--- The late shift never made the last showing. Two independent one-tile scenes.
+-- The late shift never made the last showing. Each roadside scene fits one streamed tile.
 local V, F = Vector3.new, CFrame.new
 local face = require(script.Parent.Signs).face
 local iron = Color3.fromRGB(98, 72, 52)
@@ -26,7 +26,7 @@ local function sign(model, ground)
 	face(board, Enum.NormalId.Front, "STARLITE  \u{2196}", "WATTZ  \u{2198}")
 	face(board, Enum.NormalId.Back, "PHANTOM  \u{2191}", "\u{2190}  WATTZ")
 	steel("Rust cap", cf * F(0, 6.04, 0), V(30, 0.4, 1.4), iron)
-	ground.put(model, "Hulk", 1084, -3825, 123, 0.9, "solid")
+	ground.put(model, "Stripped", 1084, -3825, 123, 0.88, "solid")
 	ground.put(model, "Snag", 1105, -3827, -32, 1.55, "scatter")
 	ground.put(model, "Talus", 1102, -3824, -8, 0.54, "scatter")
 	ground.put(model, "Branch", 1066, -3827, 79, 0.8, "scatter")
@@ -46,7 +46,7 @@ local function lastShift(model, ground)
 		return ground.put(model, key, x, z, yaw, scale, mode or "solid")
 	end
 	put("Bus", 1982, -3410, 74, 1)
-	put("Wreck", 2019, -3399, -32, 0.96)
+	put("Husk", 2019, -3399, 58, 1.17)
 	put("Couch", 1973, -3392, 188, 0.86)
 	put("Cargo", 1992, -3392, -14, 0.77)
 	put("Litter", 1984, -3396, -11, 0.92, "scatter")
@@ -119,6 +119,79 @@ local function lastShift(model, ground)
 	fire.Parent = rim
 end
 
+-- Well 17 closed before the company housing emptied out. Leave a walkable
+-- lane between the three blocks and sightlines from the road to the pump.
+local function oilRow(model, ground)
+	local function put(key, x, z, yaw, scale, mode)
+		return ground.put(model, key, x, z, yaw, scale, mode or "solid")
+	end
+	put("Tenement", 3231, 811, 8, 1.27, "building")
+	put("Tenement", 3279, 797, 177, 0.94, "building")
+	put("Tenement", 3305, 836, -83, 1.03, "building")
+	put("Masonry", 3221, 834, 13, 0.69)
+	put("HeaderTank", 3256, 788, 11, 1.35, "building")
+	put("Cistern", 3293, 818, 51, 0.96)
+	put("Tin", 3289, 823, 22, 0.78)
+	put("DryElm", 3313, 866, 82, 1.08, "scatter")
+	put("OilBarrel", 3249, 826, 28, 0.7)
+	put("OilBarrel", 3251, 830, 5, 0.65)
+	put("Litter", 3242, 833, 45, 1.1, "scatter")
+	put("Stripped", 3238, 855, -49, 1)
+	put("Husk", 3286, 866, 110, 1.27)
+	put("Tire", 3277, 870, 23, 0.62)
+	put("Tumble", 3248, 865, 12, 0.7, "scatter")
+	put("Tumble", 3283, 858, 42, 0.48, "scatter")
+	put("Couch", 3272, 819, 186, 1.16)
+	put("Brush", 3248, 857, 31, 3.7, "scatter")
+	put("Brush", 3246, 860, 72, 2.8, "scatter")
+	put("Brush", 3227, 862, 22, 3.2, "scatter")
+	put("Scree", 3251, 862, 37, 0.79, "scatter")
+	put("Scree", 3288, 872, 11, 0.68, "scatter")
+	put("Brush", 3293, 867, 0, 3.9, "scatter")
+	put("Brush", 3296, 864, 11, 2.1, "scatter")
+	put("Brush", 3295, 857, 94, 3.2, "scatter")
+	put("Fence", 3299, 855, 86, 1.2)
+	put("Fence", 3307, 854, 109, 0.96)
+	put("Gravel", 3268, 845, 15, 1.42, "scatter")
+	local _, frame = put("Pole", 3216, 862, 0, 1, "upright")
+	local meter, mount = put("Meter", 3216, 862, 0, 1)
+	for _, part in meter:GetChildren() do
+		part.CFrame = frame * F(0, 2, 0.9) * mount:ToObjectSpace(part.CFrame)
+	end
+	local board = Instance.new("Part")
+	board.Name = "Housing notice"
+	board.Anchored, board.CanTouch, board.CanCollide, board.CanQuery, board.CastShadow =
+		true, false, false, false, false
+	board.Material, board.Color = oxide, Color3.fromRGB(100, 48, 31)
+	board.Size, board.CFrame = V(14, 6, 0.35), frame * F(0, 9, 0.8)
+	board.Parent = model
+	face(board, Enum.NormalId.Back, "LEASE   17", "NO BACK PAY")
+end
+
+local function lastWell(model, ground)
+	local jack = ground.put(model, "Horsehead", 3145, 827, -11, 1, "building")
+	for _, part in jack:GetChildren() do
+		part.Material = oxide
+		part.Color = if part.Color.R > 0.48 then Color3.fromRGB(146, 74, 36) else iron
+		part.Reflectance = 0
+		if part:IsA("UnionOperation") then
+			part.UsePartColor = true
+		end
+	end
+	ground.put(model, "Oxide", 3155, 873, 19, 1.15, "solid")
+	ground.put(model, "Tire", 3167, 877, 80, 0.66, "scatter")
+	ground.put(model, "Boiler", 3103, 852, -25, 0.86, "solid")
+	ground.put(model, "OilBarrel", 3119, 847, 15, 0.76, "solid")
+	ground.put(model, "Valve", 3120, 851, 48, 1, "scatter")
+	ground.put(model, "Tumble", 3162, 879, 90, 0.6, "scatter")
+	ground.put(model, "Brush", 3151, 878, 80, 3.4, "scatter")
+	ground.put(model, "Brush", 3148, 877, 41, 1.8, "scatter")
+	ground.put(model, "Scree", 3151, 881, 51, 1.1, "scatter")
+	ground.put(model, "Gravel", 3167, 878, 68, 1.3, "scatter")
+	ground.put(model, "Brush", 3169, 875, 45, 1.6, "scatter")
+	ground.put(model, "Snag", 3180, 858, 132, 1.45, "scatter")
+end
+
 local function scene(x, z, w, d, build, name)
 	return {
 		x = x,
@@ -140,4 +213,6 @@ end
 return {
 	scene(1084, -3817, 32, 19, sign, "Saddle Junction"),
 	scene(1992, -3405, 48, 28, lastShift, "Last shift bus"),
+	scene(3264, 832, 61, 59, oilRow, "Lease 17 housing"),
+	scene(3136, 832, 61, 59, lastWell, "Last well"),
 }

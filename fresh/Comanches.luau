@@ -5,6 +5,7 @@ local ivory, red, gold = rgb(226, 208, 165), rgb(161, 52, 34), rgb(226, 154, 46)
 local iron, oil, slab = rgb(59, 65, 66), rgb(34, 37, 38), rgb(152, 140, 121)
 local metal, steel, stone = Enum.Material.Metal, Enum.Material.CorrodedMetal, Enum.Material.Concrete
 local quarter = math.pi / 2
+local clubTime = 24
 local function legend(board, text, size, color)
 	local sign = Instance.new("SurfaceGui")
 	sign.Name = "Paint"
@@ -217,8 +218,8 @@ return function(root, g, site)
 	prop("Lamp", 144, -71, 90, 0.79, "upright")
 	prop("Snag", 137, -58, -13, 1.4)
 	-- The old pump queue is off the through road. Leave the central pair of lanes open.
-	prop("Taxi", 122, -47, -11, 0.88, "solid")
-	prop("Sedan", 38, -76, 164, 0.89, "solid")
+	prop("Stripped", 122, -47, -11, 0.82, "solid")
+	prop("Oxide", 38, -76, 74, 0.89, "solid")
 	prop("Pole", 146, -58, 93, 1.04, "scatter")
 	prop("Bin", 43, -92, 69, 0.7, "solid")
 	prop("Log", 62, -41, 65, 0.57, "scatter")
@@ -335,7 +336,7 @@ return function(root, g, site)
 			end
 			if i ~= 2 then
 				local shell = prop(
-					if i == 0 then "Buggy" elseif i == 3 then "Taxi" else "Sedan",
+					if i == 0 then "Buggy" elseif i == 3 then "Stripped" else "Husk",
 					x + 18,
 					258,
 					i * 180,
@@ -383,6 +384,18 @@ return function(root, g, site)
 		make("Clock stay", F(x, pit + 26, 296), 0.75, 10, 0.8, iron, false, steel)
 	end
 	lapBoard(F(-349.5, pit + 29, 296.7))
+	-- The wreck over Bay 04 is the club trophy. Its legs bear directly on
+	-- the two front portals through the surviving section of the roof.
+	local rack = F(-274.5, pit + 22.75, 287)
+	for _, side in { -1, 1 } do
+		make("Trophy stanchion", rack * F(18.5 * side, 5.5, 0), 1.6, 11, 3, iron, true, steel)
+		make("Trophy brace", rack * F(15.5 * side, 8, 0) * A(0, 0, side * 0.785), 1, 8.6, 1, iron, false)
+	end
+	make("Trophy carrier", rack * F(0, 11.75, 0), 40, 1.5, 12, iron, true, Enum.Material.DiamondPlate)
+	local crown = prop("Husk", -274.5, 287, 90, 1.78, "solid")
+	crown:PivotTo(F(site.x, 0, site.z) * rack * F(0, 12.3, 0) * A(0, quarter, 0))
+	local plate = make("Tin Crown", rack * F(0, 6.75, 5.9), 34, 10, 0.9, oil, false)
+	local champion = legend(plate, "", 80, gold)
 	local function update()
 		local seconds = root:GetAttribute("LastExitBest")
 		local text = if seconds
@@ -391,6 +404,15 @@ return function(root, g, site)
 		for _, clock in clocks do
 			clock.Text = text
 		end
+		-- Score to the same precision as the timing boards. Rawls keeps ties.
+		local crew = seconds and math.round(seconds * 10) < clubTime * 10
+		champion.Text = string.format(
+			"TIN CROWN\n%s   /   %.1f SEC",
+			if crew then "CREW" else "RAWLS",
+			if crew then seconds else clubTime
+		)
+		plate.Color = if crew then red else oil
+		champion.TextColor3 = if crew then ivory else gold
 	end
 	update()
 	-- The motel's old drive-in screen faces south toward the arriving traffic.
@@ -521,8 +543,8 @@ return function(root, g, site)
 	make("Trial post", approach * F(0, 6, 0), 1.4, 15, 1.4, iron, true, steel)
 	legend(
 		make("Trial rules", approach * F(0, 11, 0), 26, 10, 0.75, red, true, steel),
-		"I-20 RUN\n5 CREW SCRAP",
-		94,
+		string.format("I-20 RUN   /   5 SCRAP\nTIN CROWN\nBEAT RAWLS   %.1f SEC", clubTime),
+		69,
 		ivory
 	)
 	portal(-145, 72, low + (high - low) * 53 / 148, -quarter, 18, "LAST EXIT  /  START")

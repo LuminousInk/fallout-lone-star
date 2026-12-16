@@ -194,13 +194,26 @@ return function(root, g, site)
 			{ "Crate", 77, -20, -7, 1.1 },
 			{ "Drum", 100, -20, 14, 0.96 },
 			{ "Drum", 104, -20, -6, 0.92 },
-			{ "Crate", 135, -20, -3, 1.17 },
 		}
 	do
 		local key, x, z, yaw, scale = table.unpack(item)
 		local prop = put(key, x, z, yaw, scale, "solid")
 		prop:PivotTo(F(site.x + x, deck, site.z + z) * A(0, math.rad(yaw), 0))
 	end
+	-- Dock 03. The optical scale faces the cross aisle, opposite the truck signs.
+	-- Only the bed and guides are solid. The clamp never traps a climbing player.
+	local scaleFrame = at(135, 0, -20) * A(0, math.pi, 0)
+	block("Freight scale", scaleFrame * F(0, 0.4, 0), 8, 0.8, 6.5, iron, true, Enum.Material.DiamondPlate)
+	for _, side in { -1, 1 } do
+		block("Scale guide", scaleFrame * F(side * 3.6, 5.8, 0), 0.8, 10, 1.2, blue, true, steel)
+		block("Scale curb", scaleFrame * F(side * 3.6, 1, 0), 0.78, 0.4, 6.5, yellow, false)
+	end
+	local reader = block("Freight reader", scaleFrame * F(0, 12, 0), 10, 2.5, 1.6, iron, false)
+	local readout = letter(reader, "061   /   HOLD", yellow)
+	local scan = block("Scan strip", scaleFrame * F(0, 10.65, 0), 6, 0.2, 1, yellow, false, Enum.Material.Neon)
+	local clamp = block("Freight clamp", scaleFrame * F(0, 6.35, 0), 6.5, 0.65, 1.6, yellow, false)
+	local shipment = put("Crate", 135, -20, -3, 1.17, "solid")
+	shipment:PivotTo(F(site.x, 0, site.z) * at(135, 0.8, -20) * A(0, math.rad(-3), 0))
 	-- Reuse stock freight above the slab. Keep the two end aisles clear.
 	for _, x in { 60, 87, 114 } do
 		local tag = block("Shelf index", at(x, 10, -54.2), 10, 2.35, 0.55, yellow, false)
@@ -484,8 +497,6 @@ return function(root, g, site)
 			pane.Transparency = 0.61
 			block("Service desk", shop(x, 2, 404), 26, 4, 6, blue, true)
 			block("Laminate top", shop(x, 4.1, 404), 27, 0.5, 7, trim, true)
-			local parcel = put("Crate", x - 6, 404, 0, 0.81, "solid")
-			parcel:PivotTo(F(site.x + x - 6, floor + 4.35, site.z + 404))
 		end
 	end
 	-- Both desks are staffed. The original shop floor is above the sampled
@@ -496,6 +507,7 @@ return function(root, g, site)
 	end
 	stock("Scrapper", 143, 0, 398, 168, 1.02)
 	stock("Scrapper", 238, 0, 398, 196, 1.08)
+	stock("Crate", 132, 4.35, 404, 0, 0.81)
 	stock("Mail", 147, 4.35, 404, -9, 0.59)
 	stock("Pump", 238, 4.35, 404, 92, 1.6)
 	stock("Bench", 121, 0, 415, 90, 1.25)
@@ -539,8 +551,20 @@ return function(root, g, site)
 		for _, label in boards do
 			label.Text = messages[step]
 		end
-		if step == 3 then
+		if step == 2 then
+			clamp.CFrame = F(site.x, 0, site.z) * scaleFrame * F(0, 10.2, 0)
+			scan.Color = rgb(122, 216, 167)
+			readout.TextColor3 = scan.Color
+			readout.Text = "061   /   RELEASED"
+		elseif step == 3 then
 			orderChanged:Disconnect()
+			-- FieldJobs disables the prompt before dispatch. Move the actual
+			-- consignment onto the empty end of the outlet counter.
+			shipment:PivotTo(F(site.x, 0, site.z) * shop(226, 4.35, 404))
+			readout.TextColor3 = trim
+			readout.Text = "061   /   AT REPAIRS"
+			scan.Material = metal
+			scan.Color = iron
 			shutter.Size = V(23, 0.7, 0.55)
 			shutter.CFrame = F(site.x, 0, site.z) * shop(232, 10.1, 407)
 			terms.Text = "REPAIRS   /   OPEN"

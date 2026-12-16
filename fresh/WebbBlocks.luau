@@ -67,7 +67,7 @@ return function(b)
 	-- Wind-trapped brush and wrecks cluster beside broken service routes.
 	for _, p in
 		{
-			{ "Sedan", 313, -18, 106, 0.96, "solid" },
+			{ "Husk", 313, -18, 106, 0.96, "solid" },
 			{ "Brush", -225, -18, 43, 1.64, "scatter" },
 			{ "Brush", -231, -19, 156, 0.93, "scatter" },
 			{ "Brush", -219, -23, 23, 1.35, "scatter" },
@@ -80,11 +80,11 @@ return function(b)
 			{ "Crate", -232, -23, 14, 1.24, "solid" },
 			{ "Drum", -225, -23, 0, 1 },
 			{ "Bench", -176, 121, -74, 0.9, "solid" },
-			{ "Sedan", -327, 93, 15, 1, "solid" },
+			{ "Husk", -327, 93, 15, 1, "solid" },
 			{ "Warning", -84, -84, 80, 1.2 },
 			{ "Fence", -478, -84, -5, 1 },
 			{ "Sign", -12, -188, 14, 1.3 },
-			{ "Sedan", -267, -229, 70, 0.93, "solid" },
+			{ "Husk", -267, -229, 70, 0.93, "solid" },
 			{ "Bin", -69, -342, -18, 0.56 },
 			{ "Bench", -310, -244, 6, 1, "solid" },
 			{ "Crate", 69, -248, 8, 0.9 },

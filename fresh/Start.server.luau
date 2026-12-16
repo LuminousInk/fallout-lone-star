@@ -158,6 +158,7 @@ local function reserved(x, z, radius)
 		elseif index == 5 then -- Refinery pipe bridge, tanks and tar basin
 			if
 				(dx >= -200 - r and dx <= 153 + r and dz >= -216 - r and dz <= 145 + r)
+				or (dx >= -122 - r and dx <= -54 + r and dz >= -262 - r and dz <= -216 + r)
 				or (dx - 170) ^ 2 + (dz + 46) ^ 2 <= (94 + r) ^ 2
 			then
 				return true

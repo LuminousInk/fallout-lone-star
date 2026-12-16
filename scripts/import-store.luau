@@ -6,6 +6,8 @@ local manifest = require("@lune/serde").decode("json", fs.readFile("build/store.
 -- Acquired in the Creator Store and exported unparented from an isolated
 -- Studio session. Only these inspected, script-free sources are eligible.
 local localStock = {
+	[115112553794888] = true,
+	[127967694779150] = true,
 	[8561543679] = true,
 	[16703737576] = true,
 	[8764267622] = true,
@@ -14,12 +16,29 @@ local localStock = {
 	[8027653806] = true,
 	[9213436305] = true,
 }
+local countyStock = {
+	[2778622343] = true,
+	[8178175195] = true,
+	[475503981] = true,
+	[11164381023] = true,
+	[11651897148] = true,
+	[13955261499] = true,
+	[8130199601] = true,
+	[18929036939] = true,
+	[13776550029] = true,
+	[390052645] = true,
+	[18507598434] = true,
+	[12308956771] = true,
+	[15192621369] = true,
+}
 local all = {}
 local out = rb.Instance.new("Folder")
 out.Name = "Salvage"
 local function take(name, id, index, path)
-	if localStock[id] and not all[id] then
-		local roots = rb.deserializeModel(fs.readFile(".private/creator-store-20261215/" .. id .. ".rbxm"))
+	local acquired = localStock[id] or countyStock[id]
+	if acquired and not all[id] then
+		local folder = if countyStock[id] then ".private/county-salvage/" else ".private/creator-store-20261215/"
+		local roots = rb.deserializeModel(fs.readFile(folder .. id .. ".rbxm"))
 		assert(#roots == 1 and roots[1]:IsA("Model"), name)
 		for _, instance in roots[1]:GetDescendants() do
 			assert(not instance:IsA("LuaSourceContainer"), "Unexpected store script in " .. name)
@@ -33,7 +52,7 @@ local function take(name, id, index, path)
 	end
 	local m = all[id][index or 1]
 	for _, key in path or {} do
-		m = assert(m:FindFirstChild(key, localStock[id] == true), key)
+		m = assert(m:FindFirstChild(key, acquired == true), key)
 	end
 	local model = rb.Instance.new("Model")
 	model.Name = name
@@ -42,6 +61,21 @@ local function take(name, id, index, path)
 	local lo, hi = V(1e6, 1e6, 1e6), V(-1e6, -1e6, -1e6)
 	local list = m:GetDescendants()
 	table.insert(list, m)
+	-- The plumbing and broken facade are separate meshes. Preserve their
+	-- authored relative transforms and take just one building from the block.
+	if name == "Tenement" then
+		for _, p in m.Parent:GetChildren() do
+			if
+				p:IsA("MeshPart")
+				and p.Name == "favela2.001"
+				and (m.CFrame.Position - p.CFrame.Position).Magnitude < 3
+			then
+				table.insert(list, p)
+				break
+			end
+		end
+		assert(#list == #m:GetDescendants() + 2, "Tenement fittings missing")
+	end
 	for _, p in list do
 		if
 			not (p:IsA("Part") or p:IsA("MeshPart") or p:IsA("WedgePart") or p:IsA("UnionOperation"))
@@ -107,6 +141,22 @@ local function take(name, id, index, path)
 	model:SetAttribute("Span", span)
 	print(name, #model:GetChildren(), math.round(span.X), math.round(span.Y), math.round(span.Z))
 end
+take("Oxide", 2778622343)
+take("Stripped", 8178175195)
+take("Husk", 475503981)
+take("Masonry", 11164381023)
+take("Boiler", 11651897148)
+take("OilBarrel", 13955261499)
+take("Tire", 8130199601)
+take("HeaderTank", 18929036939)
+take("DryElm", 13776550029)
+take("Tumble", 390052645)
+take("Tin", 18507598434, 1, { "ScrapSheet" })
+take("Valve", 12308956771, 1, { "Valve" })
+take("Horsehead", 15192621369)
+take("Tenement", 127967694779150, 1, { "favela2.002" })
+take("Cistern", 115112553794888, 1, { "Meshes/caixadagua" })
+take("Meter", 115112553794888, 1, { "Realistic power box" })
 take("Litter", 8561543679)
 take("FireDrum", 11090194940)
 take("Wreck", 8027653806)

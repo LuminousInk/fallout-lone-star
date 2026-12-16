@@ -37,7 +37,25 @@ env.task = {
 }
 env.Instance = {
 	new = function(class)
-		return if class == "Tool" then { Activated = signal() } else {}
+		if class == "Tool" then
+			return {
+				Activated = signal(),
+				SetAttribute = function(self, name, value)
+					self[name] = value
+				end,
+				Destroy = function(self)
+					self.Parent = nil
+				end,
+			}
+		elseif class == "RemoteEvent" then
+			return {
+				OnServerEvent = signal(),
+				FireClient = function(self, owner, result, hp)
+					self.owner, self.result, self.hp = owner, result, hp
+				end,
+			}
+		end
+		return {}
 	end,
 }
 env.game = {
@@ -73,7 +91,7 @@ local function defeat(bot)
 	round.resolve(state, false)
 end
 local function player()
-	local p = { CharacterAdded = signal() }
+	local p = { CharacterAdded = signal(), CharacterRemoving = signal() }
 	local pack = {}
 	function p:WaitForChild()
 		return pack
@@ -102,12 +120,16 @@ local function player()
 			local obj = last(kind)
 			if kind == "Tool" then
 				tool = obj
+			elseif kind == "RemoteEvent" then
+				self.channel = obj
 			end
 			return obj
 		end
 		self.CharacterAdded.fire(char)
 		env.Instance.new = last
 		assert(tool and tool.Parent == pack and tool.Name == "Echo Pulse", "missing respawn tool")
+		assert(self.channel.Parent == tool and tool.ManualActivationOnly and tool.Interval > 0, "client binding")
+		self.tool = tool
 		tool.Parent = char
 		return tool.Activated.fire, hum
 	end
@@ -174,3 +196,42 @@ local nextBot = mutant(south + V(0, 0, 5))
 respawn()
 assert(not enemies[nextBot] and state.scrap == 4, "respawn failed")
 print("PASS two player interception, one breach, blocked casts, contact, death and respawn")
+
+now += 1
+local aligned = mutant(south + V(42, 0, 0))
+local near = mutant(south + V(0, 0, 10))
+local request = a.channel.OnServerEvent.fire
+local aim = V(1, 0, 0)
+a.channel.result = nil
+request(b, aim)
+request(a, nil)
+request(a, aligned)
+request(a, V(0 / 0, 0, 0))
+request(a, V(math.huge, 0, 0))
+request(a, V(0, 0, 0))
+request(a, aim * 2)
+assert(not a.channel.result and enemies[aligned].hp == 2, "untrusted input accepted")
+blocked = true
+request(a, aim)
+assert(a.channel.result == "Miss" and enemies[aligned].hp == 2, "occluded aimed pulse")
+blocked = false
+request(a, aim)
+assert(enemies[aligned].hp == 2, "miss bypassed cooldown")
+now += 1
+request(a, aim)
+request(a, aim)
+assert(enemies[aligned].hp == 1 and enemies[near].hp == 2, "aim or cadence")
+assert(a.channel.owner == a and a.channel.result == "Hit" and a.channel.hp == 1, "incorrect hit response")
+b.Character.Head.Position = south + V(0, 0, 2)
+b.channel.OnServerEvent.fire(b, (aligned.UpperTorso.Position - b.Character.Head.Position).Unit)
+assert(not enemies[aligned] and b.channel.result == "Down" and b.channel.hp == 0, "simultaneous team finish")
+now += 1
+a.tool.Parent = nil
+request(a, V(0, 0, 1))
+assert(enemies[near].hp == 2, "unequipped pulse")
+a.tool.Parent = a.Character
+a.CharacterRemoving.fire()
+assert(not a.tool.Parent, "old tool retained after removal")
+request(a, V(0, 0, 1))
+assert(enemies[near].hp == 2, "removed character still active")
+print("PASS aim, malformed directions, teammate finish, ownership, cooldown, confirmation and cleanup")
