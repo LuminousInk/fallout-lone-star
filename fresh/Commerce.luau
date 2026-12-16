@@ -18,6 +18,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	local display, detour = Freight.install(root, slots, g, prompt)
 	local desk = g.put(root, "Mail", -41, 74, 0, 1.6, "upright")
 	local deskPoint = desk:GetPivot().Position
+	-- Counter outside the east maintenance pillar, clear of the lift lanes.
+	local garage = g.put(root, "Bench", -203, -55, 180, 0.87, "solid")
+	local garagePoint = garage:GetPivot().Position
+	local garagePrompt
 	local distances, paths = {}, {}
 	local data = { districts = slots, roads = roads }
 	local function set(k, v)
@@ -258,15 +262,22 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("repair", repaired)
 		set("arrivals", arrivals)
 		team(town, support > 0, stage, paused, visitor)
-		display(town.truck, town.freight)
+		display(town.truck, town.freight, E.units(town, town.truck ~= 0, town.cargo))
 		if fleet ~= town.engine then
 			fleet = town.engine
+			if garagePrompt then
+				local names = { "Engine", "Hauler", "Suspension" }
+				garagePrompt.ObjectText = "Maintenance / " .. (names[fleet] or "Stock")
+			end
 			for _, index in { 1, 5 } do
 				local zone = root:FindFirstChild(slots[index].key)
 				if zone then
 					for _, vehicle in zone:GetChildren() do
 						if vehicle.Name == "Pickup" or vehicle.Name == "Buggy" then
-							vehicle:SetAttribute("FleetUpgrade", fleet == 1)
+							vehicle:SetAttribute(
+								"FleetUpgrade",
+								if fleet == 2 then "Hauler" elseif fleet == 3 then "Suspension" else fleet == 1
+							)
 						end
 					end
 				end
@@ -452,7 +463,17 @@ return function(root, g, slots, state, prompt, update, roads)
 		if
 			not driver
 			and action ~= "vote"
-			and (h.SeatPart or h.Sit or (char:GetPivot().Position - deskPoint).Magnitude > 16)
+			and (
+				h.SeatPart
+				or h.Sit
+				or (
+					(char:GetPivot().Position - deskPoint).Magnitude > 16
+					and not (
+						(action == "engine" or action == "fitKit")
+						and (char:GetPivot().Position - garagePoint).Magnitude <= 12
+					)
+				)
+			)
 		then
 			tell("Visit the desk at Strawn  /  E -41  N -74")
 			return
@@ -546,6 +567,9 @@ return function(root, g, slots, state, prompt, update, roads)
 	prompt(desk, "Camp ledger", "Work, trade and allies", function(player)
 		event:FireClient(player, "", true)
 	end, 6)
+	garagePrompt = prompt(garage, "Maintenance garage", "Fit fleet kit", function(player)
+		event:FireClient(player, "", true, 2)
+	end, 9)
 	event.OnServerEvent:Connect(request)
 	local leave = Players.PlayerRemoving:Connect(function(p)
 		last[p], voters[p] = nil, nil

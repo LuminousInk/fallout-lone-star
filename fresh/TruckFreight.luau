@@ -47,25 +47,28 @@ function Freight.near(player, root, slots)
 	return nil
 end
 
-function Freight.loadBed(body)
+function Freight.loadBed(body, count)
 	local cargo = Instance.new("Folder")
 	cargo.Name = "Truck freight"
 	local scale = body:GetScale()
 	local source = game:GetService("ServerStorage").Salvage.Crate
 	-- Pickup kit coordinates. The rear glass ends at +3.93, tailgate at +11.4.
-	for _, x in { -1.65, 1.65 } do
-		for _, z in { 6, 9.3 } do
-			local crate = source:Clone()
-			crate.WorldPivot = CFrame.new()
-			crate:ScaleTo(scale * 0.86)
-			for _, part in crate:GetDescendants() do
-				if part:IsA("BasePart") then
-					part.Anchored = true
-					part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	local height = source:GetAttribute("Span").Y * 0.86
+	for layer = 0, (if count == 2 then 1 else 0) do
+		for _, x in { -1.65, 1.65 } do
+			for _, z in { 6, 9.3 } do
+				local crate = source:Clone()
+				crate.WorldPivot = CFrame.new()
+				crate:ScaleTo(scale * 0.86)
+				for _, part in crate:GetDescendants() do
+					if part:IsA("BasePart") then
+						part.Anchored = true
+						part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+					end
 				end
+				crate:PivotTo(body:GetPivot() * CFrame.new(Vector3.new(x, 5.12 + layer * height, z) * scale))
+				crate.Parent = cargo
 			end
-			crate:PivotTo(body:GetPivot() * CFrame.new(Vector3.new(x, 5.12, z) * scale))
-			crate.Parent = cargo
 		end
 	end
 	cargo.Parent = body
@@ -160,17 +163,20 @@ function Freight.install(root, slots, g, prompt)
 			end)
 		end
 	end
-	local loaded, cargo
-	return function(car, hub)
+	local loaded, cargo, layers
+	return function(car, hub, loadCount)
+		local count = if loadCount == 2 then 2 else 1
 		local body = pickup(root, slots, car)
-		if loaded and loaded ~= body then
-			loaded:SetAttribute("FreightHub", nil)
+		if loaded and (loaded ~= body or count ~= layers) then
+			if loaded ~= body then
+				loaded:SetAttribute("FreightHub", nil)
+			end
 			cargo:Destroy()
-			loaded, cargo = nil, nil
+			loaded, cargo, layers = nil, nil, nil
 		end
 		if body then
 			if not cargo then
-				loaded, cargo = body, Freight.loadBed(body)
+				loaded, cargo, layers = body, Freight.loadBed(body, count), count
 			end
 			body:SetAttribute("FreightHub", hub)
 		end

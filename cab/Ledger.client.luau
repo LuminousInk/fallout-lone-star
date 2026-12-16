@@ -524,6 +524,53 @@ end, {
 	},
 })
 
+local kits = { [0] = "Stock", [1] = "Engine", [2] = "Hauler", [3] = "Suspension" }
+local function kitButton(index)
+	local function quote()
+		local active = get("engine")
+		local price = if active == 0 then 24 else 6
+		local name = kits[index]
+		if active == index then
+			return nil, name .. " · Fitted"
+		end
+		local caption = name .. " · " .. price .. " caps"
+		if get("caps") < price then
+			return nil, caption .. "\nNeed " .. (price - get("caps")) .. " more"
+		elseif get("freight") > 0 or get("active") > 0 then
+			return nil, caption .. "\nLocked"
+		end
+		return if active == 0 and index == 1 then "engine" else "fitKit", caption
+	end
+	return {
+		function()
+			return (quote())
+		end,
+		function()
+			return if index == 1 and get("engine") == 0 then nil else index
+		end,
+		function()
+			local _, caption = quote()
+			return caption
+		end,
+	}
+end
+row(
+	2,
+	function()
+		local lock = if get("active") > 0
+			then " · Finish the siege"
+			elseif get("freight") > 0 then " · Finish delivery"
+			else ""
+		return "Fleet · " .. kits[get("engine")] .. " fitted" .. lock
+	end,
+	"Engine 51 · +12% caravan speed. Hauler 40 · load 2 goods for twice the pickup price. Suspension 45 · better on rough ground.",
+	{
+		kitButton(1),
+		kitButton(2),
+		kitButton(3),
+	}
+)
+
 local products = { "Goods", "Water", "Ore" }
 local loads = { "load", "waterLoad", "oreLoad" }
 local trips = { "dispatch", "waterRun", "oreRun" }
@@ -557,7 +604,9 @@ row(2, function()
 		get("ore")
 	)
 end, function()
-	if cargo == 2 and get("buyout") == true then
+	if cargo == 1 and get("engine") == 2 then
+		return "Hauler pickup needs 2 goods · Quotes include both. Caravan needs 1."
+	elseif cargo == 2 and get("buyout") == true then
 		return "Water buyout · +50% in quotes · 1 scrap per drum"
 	end
 	return "Water needs a 1-scrap drum. Mine ore at Rust-Maw or Copper Breaks."
@@ -615,10 +664,15 @@ for i, name in hubs do
 		},
 		{
 			function()
-				return loads[cargo]
+				return if cargo == 1 and get("engine") == 2 and get("goods") < 2 then nil else loads[cargo]
 			end,
 			i,
-			"Load pickup",
+			function()
+				if cargo == 1 and get("engine") == 2 then
+					return if get("goods") < 2 then "Need 2 goods" else "Load 2 goods"
+				end
+				return "Load pickup"
+			end,
 		},
 	})
 end
@@ -658,7 +712,7 @@ local function purchase(key, title, price)
 	}
 end
 row(2, "Defense", nil, { purchase("pulse", "Pulse", 24), purchase("turret", "Turret", 36) })
-row(2, "Power and fleet", nil, { purchase("reactor", "Reactor", 48), purchase("engine", "Engine", 24) })
+row(2, "Power", nil, { purchase("reactor", "Reactor", 48) })
 row(2, function()
 	return string.format("Supplies   /   %d of 9 medkits", get("medkits"))
 end, function()
@@ -818,11 +872,15 @@ listen(input.InputBegan, function(key, used)
 	end
 end)
 local revision = 0
-listen(event.OnClientEvent, function(message, open)
+listen(event.OnClientEvent, function(message, open, page)
 	revision += 1
 	local token = revision
 	notice = if message and message ~= "" then message else nil
-	if open and not panel.Visible and not syncVisibility() then
+	if open and (not panel.Visible or page == 2) and not syncVisibility() then
+		if page == 2 then
+			current = 2
+			pages[2].CanvasPosition = Vector2.new(0, 0)
+		end
 		setOpen(true)
 	end
 	refresh()

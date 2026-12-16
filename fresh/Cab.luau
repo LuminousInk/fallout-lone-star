@@ -90,6 +90,14 @@ local function fit(car, cf, nextPos, dir)
 	if n.Y < 0.83 then
 		return nil, "Cross slope"
 	end
+	-- Damp side-to-side roll within the springs' travel only after the
+	-- original ground checks. Both normal and glancing steps still test
+	-- the full cab at the final pose, with the original axle pitch.
+	if car.suspension then
+		local roll = math.abs(n:Dot(across))
+		local blend = math.min(0.38, 0.32 / math.max(roll, 0.001))
+		n = n:Lerp(Vector3.yAxis, blend).Unit
+	end
 	local right = forward:Cross(n).Unit
 	local target =
 		CFrame.fromMatrix(V(p.X, math.max(p.Y, (front.Y + rear.Y) * 0.5), p.Z), right, right:Cross(forward).Unit)
@@ -131,7 +139,12 @@ local function step(car, dt)
 		car.speed = 0
 		return
 	end
-	local yaw = car.yaw - car.turn * dt * math.clamp(speed / 11, -1, 1) * 1.18
+	local steer = 1.18
+	if car.suspension then
+		-- Keep a tighter turn on uneven ground without a highway bonus.
+		steer += math.clamp((1 - cf.UpVector.Y) * 4, 0, 0.2)
+	end
+	local yaw = car.yaw - car.turn * dt * math.clamp(speed / 11, -1, 1) * steer
 	local dir = CFrame.Angles(0, yaw, 0).LookVector
 	local nextPos = cf.Position + heading.LookVector * speed * dt
 	local target, reason, p, onDeck = fit(car, cf, nextPos, dir)
@@ -201,7 +214,13 @@ return function(body, g, scale, yaw)
 	query.FilterDescendantsInstances = { body }
 	query.RespectCanCollide = true
 	query.MaxParts = 1
+	-- Keep the original weathered finish for restoration and kit swaps.
+	local trim = {}
 	for _, p in body:GetChildren() do
+		local name = p.Name
+		if name == "hood" or name == "roof" or name:match("_wheel_trim$") or name:match("_fender$") then
+			trim[p] = p.Color
+		end
 		p.CanCollide = false
 		p.CanQuery = false
 	end
@@ -275,16 +294,28 @@ return function(body, g, scale, yaw)
 			seat.HeadsUpDisplay = false
 			-- One server-set limit drives both the anchored cab and its dashboard.
 			local function tune()
-				local upgraded = body:GetAttribute("FleetUpgrade") == true
-				seat.MaxSpeed = if upgraded then 51 else 45
-				prompt.ObjectText = body.Name
-					.. (if upgraded then " / Tuned" else " / Stock")
-					.. " / "
-					.. seat.MaxSpeed
-					.. " studs/s"
+				local kit = body:GetAttribute("FleetUpgrade")
+				for panel, baseColor in trim do
+					local tint
+					if kit == true and (panel.Name == "hood" or panel.Name == "roof") then
+						tint = Color3.fromRGB(155, 61, 39)
+					elseif kit == "Hauler" and panel.Name:match("_fender$") then
+						tint = Color3.fromRGB(198, 133, 40)
+					elseif kit == "Suspension" and panel.Name:match("_wheel_trim$") then
+						tint = Color3.fromRGB(65, 139, 130)
+					end
+					panel.Color = if tint then baseColor:Lerp(tint, 0.76) else baseColor
+				end
+				local label = if kit == true
+					then "Tuned"
+					elseif kit == "Hauler" or kit == "Suspension" then kit
+					else "Stock"
+				seat.MaxSpeed = if kit == true then 51 elseif kit == "Hauler" then 40 else 45
+				local car = cars[seat]
+				car.suspension = kit == "Suspension"
+				car.speed = math.clamp(car.speed, -seat.MaxSpeed, seat.MaxSpeed)
+				prompt.ObjectText = string.format("%s / %s / %d studs/s", body.Name, label, seat.MaxSpeed)
 			end
-			body:GetAttributeChangedSignal("FleetUpgrade"):Connect(tune)
-			tune()
 			cars[seat] = {
 				driverSeat = seat,
 				body = body,
@@ -308,6 +339,8 @@ return function(body, g, scale, yaw)
 				gas = 0,
 				turn = 0,
 			}
+			body:GetAttributeChangedSignal("FleetUpgrade"):Connect(tune)
+			tune()
 			recovery.Triggered:Connect(function(player)
 				local car = cars[seat]
 				if

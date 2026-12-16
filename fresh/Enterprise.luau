@@ -2,7 +2,7 @@
 -- Server interactions supply validated vehicle zones and crew membership.
 return function(pacts)
 	local E = { ammoPerGood = 6 }
-	local costs = { pulse = 24, turret = 36, reactor = 48, engine = 24, medkits = 6, support = 15 }
+	local costs = { pulse = 24, turret = 36, reactor = 48, medkits = 6, support = 15 }
 	local fields = {
 		"population",
 		"housing",
@@ -52,7 +52,7 @@ return function(pacts)
 		9,
 		1,
 		1,
-		1,
+		3, -- fleet kit. Old stock and engine saves still use 0 and 1.
 		1,
 		1,
 		4,
@@ -329,6 +329,11 @@ return function(pacts)
 			speed = bonus.speed,
 		}
 	end
+	-- The installed kit is locked while freight is out. This makes the
+	-- manifest quantity deterministic even across a host change.
+	function E.units(t, manual, cargo)
+		return if manual and (cargo or 1) == 1 and t.engine == 2 then 2 else 1
+	end
 	function E.quote(t, dist, manual, cargo, terms)
 		local deal = terms or E.terms(t, nil, 1)
 		local cargoRate = rate[cargo or 1] * (if cargo == 2 then deal.water else 1)
@@ -337,8 +342,8 @@ return function(pacts)
 		if deal.order and deal.order.cargo == (cargo or 1) then
 			value += deal.order.premium
 		end
-		local travel = math.ceil(dist * 2 / (45 * deal.speed * (1 + 0.12 * t.engine)))
-		return value, travel + (if manual then 0 else deal.delay or 0)
+		local travel = math.ceil(dist * 2 / (45 * deal.speed * (if t.engine == 1 then 1.12 else 1)))
+		return value * E.units(t, manual, cargo), travel + (if manual then 0 else deal.delay or 0)
 	end
 	local function close(t)
 		t.freight, t.truck, t.eta, t.payout, t.trip, t.cargo = 0, 0, 0, 0, 0, 0
@@ -412,8 +417,30 @@ return function(pacts)
 		return 2 * count, batch, nil
 	end
 
+	local kits = { "Engine", "Hauler", "Suspension" }
 	function E.work(t, state, action, index, distances, car, zone, cargo)
-		if action == "sell" then
+		if action == "engine" or action == "fitKit" then
+			local target = if action == "engine" then 1 else index
+			if not kits[target] then
+				return false, "Unknown fleet kit"
+			end
+			if t.freight ~= 0 then
+				return false, "Finish or unload freight first"
+			end
+			if state.remaining > 0 then
+				return false, "Garage closed during siege"
+			end
+			if target == t.engine or (action == "engine" and t.engine ~= 0) then
+				return false, "Kit already installed"
+			end
+			local cost = if t.engine == 0 then 24 else 6
+			if t.caps < cost then
+				return false, "Need " .. cost .. " caps"
+			end
+			t.caps -= cost
+			t.engine = target
+			return true, kits[target] .. " installed / " .. cost .. " caps"
+		elseif action == "sell" then
 			if t.freight == 0 or t.truck == 0 or t.truck ~= car or t.freight ~= zone then
 				return false, "Park the loaded pickup at its buyer"
 			end
@@ -426,10 +453,11 @@ return function(pacts)
 				return false, "Clear the buyer's route first"
 			end
 			cargo = cargo or 1
+			local units = E.units(t, action == "load", cargo)
 			if not rate[cargo] then
 				return false
-			elseif cargo == 1 and t.goods == 0 then
-				return false, "Refine scrap first"
+			elseif cargo == 1 and t.goods < units then
+				return false, if units == 2 then "Hauler needs 2 goods" else "Refine scrap first"
 			elseif cargo == 2 and (t.water <= t.population or state.scrap == 0) then
 				return false, "Need spare water capacity and 1 scrap"
 			elseif cargo == 3 and t.ore == 0 then
@@ -445,7 +473,7 @@ return function(pacts)
 			local amount, seconds = E.quote(t, distances[index], manual, cargo, E.terms(t, index, E.day(state)))
 			t.cargo = cargo
 			if cargo == 1 then
-				t.goods -= 1
+				t.goods -= units
 			elseif cargo == 2 then
 				state.scrap -= 1
 			else
@@ -464,7 +492,11 @@ return function(pacts)
 				return false, "Return the loaded truck to Strawn"
 			end
 			if t.cargo == 1 then
-				t.goods = math.min(999, t.goods + 1)
+				local units = E.units(t, true, t.cargo)
+				if t.goods + units > 999 then
+					return false, "Free room for " .. units .. " goods before unloading"
+				end
+				t.goods += units
 			elseif t.cargo == 2 then
 				state.scrap = math.min(999999, state.scrap + 1)
 			else

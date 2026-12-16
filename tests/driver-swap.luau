@@ -85,15 +85,20 @@ local function set(self, k, v)
 	self[k] = v
 end
 local tuning = signal()
+local paint = rb.Color3.fromRGB(89, 81, 75)
+local panels = { { Name = "roof", Color = paint }, { Name = "LR_fender", Color = paint }, {
+	Name = "RF_wheel_trim",
+	Color = paint,
+} }
 local body = {
 	GetAttributeChangedSignal = function(_, name)
-		assert(name == "FleetUpgrade")
+		assert(name == "FleetUpgrade", "unexpected tuning attribute")
 		return tuning
 	end,
 	Name = "Truck",
 	Destroying = { Once = function() end },
 	GetChildren = function()
-		return {}
+		return panels
 	end,
 	GetPivot = function()
 		return F.lookAt(V(0, 0, 0), V(1, 0, 0))
@@ -278,7 +283,9 @@ contact(-18, 45, 8.1, 88)
 assert(car.speed == 0 and pose.Position.Magnitude == 0, "slid off a ledge")
 gully = false
 local road = env.workspace.Raycast
-env.workspace.Raycast = function() return nil end
+env.workspace.Raycast = function()
+	return nil
+end
 contact(0, 45, 48, 88)
 assert(body.Obstacle == "No ground" and pose.Position.Magnitude == 0, "missing surface mistaken for slope")
 env.workspace.Raycast = road
@@ -286,17 +293,23 @@ heartbeat.fire(0.05)
 assert(car.speed > 0 and not body.Obstacle, "did not resume after missing surface")
 body.FleetUpgrade = true
 tuning.fire()
-assert(board.ObjectText == "Truck / Tuned / 51 studs/s" and driver.MaxSpeed == 51, "fleet tune")
+assert(
+	board.ObjectText == "Truck / Tuned / 51 studs/s" and driver.MaxSpeed == 51 and panels[1].Color ~= paint,
+	"fleet tune"
+)
 contact(0, 45, 48, 88)
 assert(car.speed > 45 and not body.Obstacle, "upgrade or obstruction reset")
 body.FleetUpgrade = false
 tuning.fire()
-assert(driver.MaxSpeed == 45 and board.ObjectText:find("Stock"), "checkpoint left a stale upgrade")
+assert(
+	driver.MaxSpeed == 45 and panels[1].Color == paint and board.ObjectText:find("Stock"),
+	"checkpoint left a stale upgrade"
+)
 print("PASS forward and reverse slide, head-on, post, second wall, ledge and fleet upgrade")
 
 -- Run the real dashboard branch without loading the rest of the map.
 local client = fs.readFile("cab/County.client.luau")
-local branch = assert(client:match("if status.Visible then.-\n\tend\n"))
+local branch = assert(client:match("if status.Visible then.-\n\tend\n"), "missing driver dashboard")
 local render = luau.load("return function(riding, destinations, status) " .. branch .. "return status.Text end")()
 local function dash(seat, selected)
 	return render(seat, { selected = selected }, { Visible = true })
@@ -305,6 +318,45 @@ assert(dash(driver) == "STOCK MAX 45 / Map for route", "stock readout")
 body.FleetUpgrade = true
 tuning.fire()
 assert(dash(driver, true) == "TUNED MAX 51 / Jump to exit", "live tune readout")
+body.FleetUpgrade = "Hauler"
+tuning.fire()
+assert(panels[1].Color == paint and panels[2].Color ~= paint and panels[3].Color == paint, "hauler fenders")
+assert(car.speed <= 40 and driver.MaxSpeed == 40 and board.ObjectText == "Truck / Hauler / 40 studs/s", "hauler")
+assert(dash(driver) == "HAULER MAX 40 / Map for route", "hauler readout")
+contact(0, 40, 48, 88)
+assert(car.speed == 40 and math.abs(pose.Z + 2) < 0.001, "hauler speed")
+local function camber(slope)
+	env.workspace.Raycast = function(self, v)
+		return { Position = V(v.X, slope * v.X, v.Z), Instance = self.Terrain }
+	end
+	contact(0, 40, 48, 88)
+	local roll = math.abs(pose.RightVector.Y)
+	now += 0.05
+	input.fire(a, 1, 1)
+	heartbeat.fire(0.05)
+	return roll, math.abs(car.yaw)
+end
+body.FleetUpgrade = false
+tuning.fire()
+local stockRoll, stockYaw = camber(0.28)
+body.FleetUpgrade = "Suspension"
+tuning.fire()
+assert(panels[2].Color == paint and panels[3].Color ~= paint, "suspension wheel finish")
+assert(board.ObjectText == "Truck / Suspension / 45 studs/s" and driver.MaxSpeed == 45, "springs")
+assert(dash(driver) == "SUSPENSION MAX 45 / Map for route", "suspension readout")
+local damped, yaw = camber(0.28)
+assert(damped > 0 and damped < stockRoll and yaw > stockYaw, "rough terrain handling")
+camber(0.9)
+assert(car.speed == 0 and body.Obstacle == "Cross slope", "springs ignored terrain limit")
+env.workspace.Raycast = road
+contact(-90, 45, 12, 88)
+assert(car.speed == 0 and body.Obstacle == "Wall", "springs bypassed collision")
+contact(0, 45, 48, 88)
+assert(not body.Obstacle and car.speed == 45, "springs on level road")
+body.FleetUpgrade = false
+tuning.fire()
+assert(not car.suspension and dash(driver):find("STOCK"), "retained spring upgrade")
+print("PASS hauler speed, suspension roll, steering, slope and wall checks")
 assert(dash(car.seats[2]) == "PASSENGER / Map for route", "passenger got engine control")
 body.RunText = "Finish"
 assert(dash(driver) == "Finish", "engine masked race")

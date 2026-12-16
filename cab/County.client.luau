@@ -474,7 +474,11 @@ while gui.Parent do
 		else
 			local title = "PASSENGER"
 			if riding.Name == "Cab" then
-				local tune = if riding.Parent:GetAttribute("FleetUpgrade") then "TUNED" else "STOCK"
+				local kit = riding.Parent:GetAttribute("FleetUpgrade")
+				local tune = if kit == true then "TUNED"
+					elseif kit == "Hauler" then "HAULER"
+					elseif kit == "Suspension" then "SUSPENSION"
+					else "STOCK"
 				title = string.format("%s MAX %d", tune, riding.MaxSpeed)
 			end
 			status.Text = title .. " / " .. (if destinations.selected then "Jump to exit" else "Map for route")

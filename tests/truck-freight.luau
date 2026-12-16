@@ -129,6 +129,38 @@ local function checkBed(car)
 	end
 end
 checkBed(cars[1])
+local function doubleLoad(truckId, destination)
+	local car = cars[truckId]
+	local single = car["Truck freight"]
+	show(truckId, destination, 2)
+	local double = car["Truck freight"]
+	assert(not single.Parent and #double:GetChildren() == 8, "Second layer missing or stale single load")
+	show(truckId, destination, 2)
+	assert(car["Truck freight"] == double, "Rebuilt identical double load")
+	checkBed(car)
+	local stacks = {}
+	for _, crate in double:GetChildren() do
+		local part = crate:FindFirstChildWhichIsA("BasePart")
+		local offset = car.WorldPivot:PointToObjectSpace(part.CFrame.Position)
+		local key = string.format("%.2f/%.2f", offset.X, offset.Z)
+		local stack = stacks[key] or {}
+		stacks[key] = stack
+		table.insert(stack, offset.Y)
+		if #stack == 2 then
+			assert(math.abs(math.abs(stack[1] - stack[2]) - part.Size.Y) < 0.002, "Second layer floats or clips")
+		end
+	end
+	for _, stack in stacks do
+		assert(#stack == 2, "Unpaired crate")
+	end
+	show(truckId, destination, 1)
+	assert(
+		not double.Parent and #car["Truck freight"]:GetChildren() == 4 and car:GetAttribute("FreightHub") == destination,
+		"Same-truck single restore"
+	)
+	show(truckId, destination, 2)
+end
+doubleLoad(1, 2)
 -- The three outlying docks should remain directly on a painted lane.
 -- Last Exit is a forecourt. Keep the entire radius north of the high deck.
 local plan = require("../fresh/DistrictPlan")
@@ -181,7 +213,10 @@ assert(near() == 2, "Perdido truck identity")
 show(2, 4)
 assert(not cars[1]:FindFirstChild("Truck freight") and not cars[1]:GetAttribute("FreightHub"), "Stale Strawn cargo")
 checkBed(cars[2])
+doubleLoad(2, 4)
 show(0, 0)
 show(0, 0)
 assert(not cars[2]:FindFirstChild("Truck freight") and not cars[2]:GetAttribute("FreightHub"), "Stale Perdido cargo")
-print("Pickup driver checks, four delivery zones, terrain slopes, kit cargo transfer and cleanup passed")
+print(
+	"Pickup driver checks, four delivery zones, terrain slopes, single/double kit cargo restore, transfer and cleanup passed"
+)

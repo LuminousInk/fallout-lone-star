@@ -119,10 +119,10 @@ local function stage(name)
 end
 local state = Round.new()
 local root = { Parent = {}, FindFirstChild = noop }
-local function station()
+local function station(_, _, x, z)
 	return {
 		GetPivot = function()
-			return rb.CFrame.new(-41, 10, 74)
+			return rb.CFrame.new(x or -41, 10, z or 74)
 		end,
 	}
 end
@@ -130,7 +130,15 @@ local ledger
 local function update()
 	ledger.sync()
 end
-ledger = stage("Commerce")(root, { put = station }, slots, state, noop, update, roads)
+local garage, garageKey
+local function shop(target, title, _, callback)
+	if title == "Maintenance garage" then
+		garage, garageKey = target, {}
+		garage.use = callback
+		return garageKey
+	end
+end
+ledger = stage("Commerce")(root, { put = station }, slots, state, shop, update, roads)
 local save, restore = {}, station()
 local function prompt(target, _, _, callback)
 	target.use = callback
@@ -452,3 +460,47 @@ advance(1)
 request(follower, "queue3", 1)
 assert(attrs.shift == 0 and state.scrap == 25 and attrs.shiftQueued == 0, "exceeded displayed cap")
 print("PASS two and three workshop batches, cancellation, restore, depletion and stale spending limit")
+
+-- Only the fleet controls work away from the desk at the maintenance counter.
+local shopTown = e.new()
+shopTown.caps, shopTown.goods = 36, 2
+e.clear(shopTown, 6)
+local shopCode = e.codec(shopTown, Round).save(Round.new())
+advance(1)
+loadCode(follower, shopCode)
+assert(garage and garageKey.ObjectText == "Maintenance / Stock", "maintenance counter")
+local open
+event.FireClient = function(_, _, _, visible, page)
+	open = visible and page
+end
+garage.use(follower)
+assert(open == 2, "garage prompt did not open fleet")
+local oldPivot = follower.Character.GetPivot
+follower.Character.GetPivot = function()
+	return rb.CFrame.new(0, 10, -350)
+end
+request(follower, "fitKit", 2)
+assert(attrs.engine == 0 and attrs.caps == 36, "remote purchase")
+follower.Character.GetPivot = garage.GetPivot
+advance(1)
+request(follower, "medkits")
+assert(attrs.medkits == 0 and attrs.caps == 36, "garage granted desk authority")
+local singlePrice = attrs.manual1_1
+advance(1)
+request(follower, "fitKit", 2)
+assert(attrs.engine == 2 and attrs.caps == 12 and garageKey.ObjectText == "Maintenance / Hauler", "garage purchase")
+assert(attrs.manual1_1 == singlePrice * 2, "cached price")
+advance(1)
+follower.car, follower.zone = 1, 0
+request(follower, "load", 1)
+assert(attrs.goods == 0 and attrs.payout == singlePrice * 2, "double pickup")
+request(partner, "fitKit", 3)
+assert(attrs.caps == 12 and attrs.engine == 2, "second player changed loaded kit")
+advance(1)
+request(follower, "cancel")
+assert(attrs.goods == 2 and attrs.freight == 0, "unload lost inventory")
+advance(1)
+request(follower, "fitKit", 3)
+assert(attrs.engine == 3 and attrs.caps == 6 and attrs.manual1_1 == singlePrice, "swap and quote reset")
+follower.Character.GetPivot = oldPivot
+print("PASS garage location, access, shared load lock, refund and swap")
