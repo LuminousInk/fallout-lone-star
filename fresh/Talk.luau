@@ -5,7 +5,7 @@ return function(anchor, name, height, reply)
 	prompt.ObjectText = name
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
-	prompt.KeyboardKeyCode = Enum.KeyCode.T
+	prompt.KeyboardKeyCode = Enum.KeyCode.C
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	prompt.Parent = anchor
 	prompt.Triggered:Connect(function(player)

@@ -62,6 +62,7 @@ end)
 local function checkEmpty()
 	assert(visits[a] == 0 and #queue == 0 and #a.gui:GetChildren() == 0, "invalid request advanced reply")
 end
+assert(prompt.KeyboardKeyCode == rb.Enum.KeyCode.C and prompt.GamepadKeyCode == rb.Enum.KeyCode.ButtonY, "keep Talk separate from the T desk shortcut")
 a.Character.pivot = anchor.CFrame * rb.CFrame.new(prompt.MaxActivationDistance + 2.1, 0, 0)
 prompt.fire(a)
 a.Character.pivot = anchor.CFrame
