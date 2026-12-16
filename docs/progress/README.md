@@ -2,6 +2,18 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 8:21 to 8:25 AM Pacific - Last Exit escort
+
+Solo Studio on `09de5db`. A checkpoint supplied an open market and one good. The player started at the desk, walked to the parked pickup and dispatched the staffed caravan from the cab. The first attempt turned into a building after the first meeting. On the second drive, the pickup turned in three moves while the caravan approached. Scripted steering followed the road network. Both runs used normal timers.
+
+[Leaving Strawn](20261216-0821-pickup-departure.jpg) · [First meeting](20261216-0825-east-escort.jpg) · [Second meeting](20261216-0825-return-escort.jpg)
+
+| Second drive | Elapsed from dispatch | Distance from meeting point | Shared Caps earned so far |
+| --- | ---: | ---: | ---: |
+| Last Exit approach | 65.7s | 77.4 studs | 2 |
+| Return toward Strawn | 88.0s | 71.8 studs | 4 |
+| Caravan home | 105.3s | — | 13 |
+
 ## December 16, 2026 - 8:08 to 8:09 AM Pacific - Controller menu focus
 
 Studio solo on a disposable copy of `ef50da1`. The test forced controller mode and mapped Down and B to keyboard keys. Studio showed focus on the layer switch. Following the selection links reached both current jobs, all 16 county stops and Close. The mailbox started on Close. Back released focus and restored world prompts in both cases. A physical controller is still untested.

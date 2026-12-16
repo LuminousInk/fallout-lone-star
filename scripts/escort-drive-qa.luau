@@ -79,6 +79,11 @@ local function drive()
 		local arrival, stopped, last, moved = nil, nil, seat.Position, os.clock()
 		run:BindToRenderStep(steering, Enum.RenderPriority.Last.Value, function()
 			local pos = seat.Position
+			if p.PlayerGui.CountyMap.SurveyPanel.Visible then
+				moved = os.clock()
+				seat.SteerFloat, seat.ThrottleFloat = 0, 0
+				return
+			end
 			if distance(point) < 84 then
 				seat.ThrottleFloat, seat.SteerFloat = 0, 0
 				if not arrival then
