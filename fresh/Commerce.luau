@@ -1005,7 +1005,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 	local consign = { waterRun = 2, waterLoad = 2, oreRun = 3, oreLoad = 3 }
-	local staffing = { workers = true, drivers = true, militia = true, recover = true, recoverTo = true, coverShift = true }
+	local staffing = { workers = true, drivers = true, militia = true, recover = true, recoverTo = true, buyCare = true, coverShift = true }
 	function request(player, action, index, quote, quotedCost)
 		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
 			return
@@ -1074,6 +1074,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		-- another kit or release the next hand from a stale Work page.
 		if staffing[action] and (quote ~= crewRevision or crewChanged()) then
 			tell("Crew changed / Review assignments")
+			return
+		end
+		if action == "buyCare" and quotedCost ~= E.carePrice then
+			tell("Review treatment price")
 			return
 		end
 		-- Both the bench and the desk share one fleet. An old quote must
@@ -1196,7 +1200,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			if ok and action == "coverShift" then
 				transferFrom = source
 			end
-			if ok and action == "recoverTo" then
+			if ok and (action == "recoverTo" or (action == "buyCare" and index ~= nil)) then
 				returningToPost = true
 			end
 			if emergency and ok then
@@ -1205,6 +1209,10 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 			if ok and action == "dispatch" and nextPass() then
 				event:FireAllClients("Caravan dispatched / M for escort GPS / +2 Caps per meeting")
+			elseif ok and action == "buyCare" then
+				local patientName = event:GetAttribute("crewPatient")
+				local post = ({ "Workshop", "Militia", "Drivers" })[index] or "Unassigned"
+				event:FireAllClients((patientName and patientName ~= "" and patientName or "Resident") .. " / " .. post .. " / " .. msg)
 			elseif msg then
 				tell(msg)
 			end

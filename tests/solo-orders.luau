@@ -19,7 +19,7 @@ local handler = assert(
 	fs.readFile("fresh/Commerce.luau"):match("(function api.breach.-)%s+function api.boost"),
 	"breach callback moved"
 )
-local function run(order)
+local function run(order, care)
 	local s, t, E, work, advance, keys, distances, market = start()
 	assert(E.trust(t, market) == 1 and s.scrap == 5 and s.barricades == 1, "fresh market stock")
 	local function night()
@@ -61,17 +61,20 @@ local function run(order)
 	elseif order == "factory" then
 		assert(work("workers", -1) and work("militia", 1), "return watch")
 	end
-	local treated = work("medkits")
+	local treated = not care and work("medkits")
 	local firstHull = night()
 	assert(t.injured == 1, "first injury")
 	local waitTicks = t.recovery
-	if treated then
+	if care == "desk" then
+		assert(work("buyCare", 1), "desk treatment and assignment")
+		waitTicks = 0
+	elseif treated then
 		assert(work("recover"), "medkit use")
 		waitTicks = 0
 	else
 		advance(waitTicks)
 	end
-	assert(t.injured == 0 and work("workers", 1), "recovered worker")
+	assert(t.injured == 0 and (care == "desk" or work("workers", 1)), "recovered worker")
 	for _, title in { "Rail spikes", "Coupler pins", "Brake shoes" } do
 		keys[title]()
 	end
@@ -106,10 +109,13 @@ local function run(order)
 			exposed.delay
 		)
 	)
-	return { ticks = ticks, income = income, waitTicks = waitTicks, extra = extra, hull = secondHull, ammo = t.ammo }
+	return { caps = t.caps, ticks = ticks, income = income, waitTicks = waitTicks, extra = extra, hull = secondHull, ammo = t.ammo }
 end
 local gate, factory, water = run("gate"), run("factory"), run("water")
 assert(gate.hull > factory.hull and factory.extra < gate.extra, "gate versus factory")
 assert(water.ticks < factory.ticks and water.income < factory.income, "water versus export")
 assert(factory.ammo > water.ammo and gate.waitTicks == 0, "opening supplies")
-print("PASS solo orders | 3 fresh camps, 6 shipments, 6 simulated nights")
+local desk, free = run("gate", "desk"), run("gate", "free")
+assert(desk.waitTicks == 0 and free.waitTicks == 75 and free.caps == desk.caps + 6, "free recovery tradeoff")
+assert(desk.hull == free.hull and desk.ammo == free.ammo and desk.caps == gate.caps, "treatment parity")
+print("PASS solo orders | 5 fresh camps, 10 shipments, 10 simulated nights")

@@ -1100,6 +1100,74 @@ do
 	assert(not card.Visible and #actions == before, "guidance spent resources or persisted after sale")
 	print("PASS first shipment, recovery, stale GPS, fastest unlocked buyer and gamepad navigation")
 end
+do
+	find("Work").Activated.fire()
+	update({
+		population = 7, injured = 1, recovery = 45, medkits = 0, medStock = 1, caps = 6,
+		active = 0, workers = 1, militia = 1, drivers = 1, eta = 0, crewRevision = 74,
+	})
+	local care = find("Buy treatment").Parent
+	local kit = find("Workers · No kit")
+	assert(care.Visible and care.Parent == find("WorkPage") and care.Position.Y.Offset > kit.Parent.Position.Y.Offset,
+		"paid care should appear below kit assignment")
+	local paid = {}
+	for i, name in { "Treat only", "Workers", "Militia", "Drivers" } do
+		local button = find(name .. " · 6 Caps")
+		paid[i] = button
+		assert(button.Parent == care and button ~= kit and button.AutoButtonColor, "wrong paid control " .. name)
+		local before = #actions
+		button.Activated.fire()
+		local sent = actions[before + 1]
+		assert(#actions == before + 1 and sent[1] == "buyCare" and sent[2] == (if i == 1 then nil else i - 1)
+			and sent[3] == 74 and sent[4] == 6, "wrong paid request " .. name)
+	end
+	local function blocked(buttons, reason)
+		local before = #actions
+		for _, button in buttons do
+			assert(button.AutoButtonColor == false and button.Text:find(" · 6 Caps$"), "enabled or repriced while " .. reason)
+			button.Activated.fire()
+		end
+		assert(#actions == before, "sent while " .. reason)
+	end
+	update({ caps = 5 })
+	blocked(paid, "short on caps")
+	update({ caps = 6, medStock = 0 })
+	blocked(paid, "out of stock")
+	update({ medStock = 1, active = 2 })
+	blocked({ paid[2], paid[3], paid[4] }, "defending")
+	assert(paid[1].AutoButtonColor, "ordinary care blocked during siege")
+	update({ active = 0, eta = 18 })
+	blocked({ paid[4] }, "driver away")
+	for i, role in { "workers", "militia", "drivers" } do
+		update({ eta = 0, [role] = 4 })
+		blocked({ paid[i + 1] }, role .. " full")
+		update({ [role] = 1 })
+	end
+	local before = #actions
+	attrs.crewRevision = 75
+	event.AttributeChanged.fire("crewRevision")
+	paid[2].Activated.fire()
+	assert(#actions == before, "stale patient charged before roster refresh")
+	update({ medkits = 1 })
+	assert(not care.Visible and kit.Text == "Workers · 1 kit", "paid care displaced a kit")
+	attrs.medkits = 0
+	event.AttributeChanged.fire("medkits")
+	kit.Activated.fire()
+	assert(#actions == before, "last kit vanished and the old click bought treatment")
+	update({ medkits = 0 })
+	attrs.medStock = 0
+	event.AttributeChanged.fire("medStock")
+	paid[1].Activated.fire()
+	assert(#actions == before, "clinic sold out before refresh")
+	update({ medStock = 1 })
+	attrs.medkits = 1
+	event.AttributeChanged.fire("medkits")
+	paid[3].Activated.fire()
+	assert(#actions == before, "charged for care after kit arrived")
+	update({ medkits = 0, injured = 0, recovery = 0 })
+	assert(not care.Visible, "paid row remained after recovery")
+	print("PASS paid treatment, three assignments, roster revision, stock and kit races")
+end
 gui.Destroying.fire()
 gui.Parent = nil
 tick()

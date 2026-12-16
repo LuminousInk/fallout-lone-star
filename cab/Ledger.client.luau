@@ -105,8 +105,9 @@ local pactRows, reliefRows = {}, {}
 local fieldCrew
 local current = 1
 local notice
-local crewActions = { workers = true, militia = true, drivers = true, recover = true, recoverTo = true, coverShift = true }
+local crewActions = { workers = true, militia = true, drivers = true, recover = true, recoverTo = true, buyCare = true, coverShift = true }
 local shownRevision, shownWatchRevision
+local carePrice = 6
 local function crewLabel(role)
 	local list = event:GetAttribute("crew" .. role)
 	return if list and list ~= "" then list else nil
@@ -291,7 +292,11 @@ local function row(pageIndex, title, detail, buttons, visible)
 							refresh()
 							return
 						end
-						event:FireServer(action, index, shownRevision)
+						if action == "buyCare" then
+							event:FireServer(action, index, shownRevision, carePrice)
+						else
+							event:FireServer(action, index, shownRevision)
+						end
 					elseif action then
 						event:FireServer(action, index)
 						if action == "moveSite" or action == "water" or action == "housing" or action == "locker" then
@@ -838,6 +843,49 @@ row(1, function()
 end, "Use one medkit to send an injured resident straight to a job.", treatment, function()
 	return get("injured") > 0
 end)
+-- Paid treatment has its own controls. A click on a kit can never
+-- become a Caps purchase when another player uses the last kit.
+local function needsSupply()
+	return get("injured") > 0 and event:GetAttribute("medkits") == 0
+end
+local function careButton(label, index)
+	return {
+		function()
+			if not needsSupply() or get("medStock") < 1 or get("caps") < carePrice then
+				return nil
+			end
+			if index then
+				local key = roles[index]:lower()
+				if roleLock(key) or get(key) >= 4 then
+					return nil
+				end
+			end
+			return "buyCare"
+		end,
+		index,
+		label .. " · " .. carePrice .. " Caps",
+	}
+end
+local careRow, careControls = row(1, "Buy treatment", function()
+	local patient = crewLabel("Patient") or "Next resident"
+	local waitText = "Free recovery in " .. get("recovery") .. "s."
+	if get("medStock") == 0 then
+		return patient .. " · " .. waitText .. " Deliver freight or win a siege to restock."
+	end
+	local balance = get("caps") - carePrice
+	if balance < 0 then
+		return patient .. " · " .. waitText .. " Need " .. -balance .. " more Caps."
+	end
+	local note = if get("active") > 0 then "Assign after the siege."
+		elseif get("eta") > 0 then "Drivers are away."
+		else "Choose a job or leave them unassigned."
+	return string.format("%s · %s Buy and use one kit now. %d Caps left. %s", patient, waitText, balance, note)
+end, {
+	careButton("Treat only"),
+	careButton("Workers", 1),
+	careButton("Militia", 2),
+	careButton("Drivers", 3),
+}, needsSupply)
 local function militiaPatch()
 	local ready, seconds, gain = get("patchReady"), get("patchSeconds"), get("patchHull")
 	if get("active") > 0 and gain > 0 then
@@ -1850,9 +1898,10 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 				selection.SelectedObject = cargoButtons[cargo]
 			end
 		elseif page == 1 then
-			pages[1].CanvasPosition = Vector2.new(0, treatmentRow.Position.Y.Offset)
+			local focus = if needsSupply() then careRow else treatmentRow
+			pages[1].CanvasPosition = Vector2.new(0, focus.Position.Y.Offset)
 			if input:GetLastInputType().Name:match("^Gamepad") then
-				selection.SelectedObject = treatmentButtons[1]
+				selection.SelectedObject = if needsSupply() then careControls[1] else treatmentButtons[1]
 			end
 		end
 	end

@@ -114,6 +114,7 @@ return function(pacts)
 		{ label = "Medkit", key = "medkits", count = 1, price = 5 },
 	}
 	local campCounter = { medkits = 5, support = 6 }
+	E.carePrice = costs.medkits
 	local function capacity(i)
 		return if i == 6 then 1 else 2
 	end
@@ -1176,11 +1177,23 @@ return function(pacts)
 			state.scrap -= cost
 			t.batch = batch
 			t.shift = E.shiftSeconds(t, bonus)
-		elseif action == "recover" or action == "recoverTo" then
-			if t.medkits == 0 or t.injured == 0 then
+		elseif action == "recover" or action == "recoverTo" or action == "buyCare" then
+			local paid = action == "buyCare"
+			if t.injured == 0 then
+				return false, "No injured residents"
+			elseif paid then
+				if t.medkits > 0 then
+					return false, "Use the camp medkit first"
+				elseif E.stock(t, campCounter.medkits) == 0 then
+					return false, "Sold out / Deliver freight or win a siege"
+				elseif t.caps < E.carePrice then
+					return false, "Need " .. (E.carePrice - t.caps) .. " more Caps"
+				end
+			elseif t.medkits == 0 then
 				return false, "Need a kit and an injured settler"
 			end
-			if action == "recoverTo" then
+			-- Validate the destination before taking any shared supplies.
+			if action == "recoverTo" or (paid and index ~= nil) then
 				local role = posts[index]
 				if not role then
 					return false, "Unknown post"
@@ -1191,10 +1204,18 @@ return function(pacts)
 					return false, reason
 				end
 			end
-			t.medkits -= 1
+			if paid then
+				sellOne(t, campCounter.medkits)
+				t.caps -= E.carePrice
+			else
+				t.medkits -= 1
+			end
 			t.injured -= 1
 			if t.injured == 0 then
 				t.recovery = 0
+			end
+			if paid then
+				return true, "Treated / " .. E.carePrice .. " Caps spent / " .. t.caps .. " left"
 			end
 		elseif costs[action] then
 			local counter = campCounter[action]

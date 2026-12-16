@@ -832,6 +832,92 @@ do
 	print("PASS named staffing rejects stale partner, restore and missing quotes")
 	print("PASS remote treatment denied, two players competing for last patient, one debit and one walk")
 end
+do
+	-- Two patients and two kits on the shelf make duplicate purchases observable.
+	local ward = e.new()
+	ward.workers, ward.militia, ward.injured, ward.recovery, ward.caps = 0, 0, 2, 70, 18
+	local walks = returnWalks
+	local function admit(code)
+		advance(1)
+		loadCode(follower, code or e.codec(ward, Round).save(Round.new()))
+		advance(1)
+	end
+	local function checkCare(patients, caps, shelf, kits, count)
+		assert(attrs.injured == patients and attrs.caps == caps, "wrong patient count or care bill")
+		assert(attrs.medStock == shelf and attrs.medkits == kits, "wrong counter or camp kit balance")
+		assert(returnWalks == walks + count, "missing or repeated return to post")
+	end
+	admit()
+	local shown = attrs.crewRevision
+	local desk = follower.Character.GetPivot
+	follower.Character.GetPivot = station(nil, nil, -58, 74).GetPivot
+	request(follower, "buyCare", 1, shown, 6)
+	follower.Character.GetPivot = desk
+	request(partner, "buyCare", nil, shown, 5)
+	checkCare(2, 18, 2, 0, 0)
+	advance(1)
+	request(follower, "buyCare", 1, shown)
+	request(partner, "buyCare", nil, nil, 6)
+	checkCare(2, 18, 2, 0, 0)
+	advance(1)
+	request(follower, "buyCare", 4, shown, 6)
+	checkCare(2, 18, 2, 0, 0)
+	advance(1)
+	local receipts, priorBroadcast = {}, event.FireAllClients
+	event.FireAllClients = function(_, text)
+		table.insert(receipts, text)
+	end
+	attrs.crewPatient = "Marisol"
+	request(follower, "buyCare", 1, shown, 6)
+	request(partner, "buyCare", 2, shown, 6)
+	event.FireAllClients = priorBroadcast
+	assert(#receipts == 1 and receipts[1]:find("Marisol / Workshop / Treated / 6 Caps spent / 12 left", 1, true), "shared receipt")
+	checkCare(1, 12, 1, 0, 1)
+	assert(attrs.workers == 1 and attrs.militia == 0 and attrs.crewRevision ~= shown, "wrong paid assignment")
+	local careRevision = attrs.crewRevision
+	save.use(follower)
+	admit(follower.code)
+	request(partner, "buyCare", 3, careRevision, 6)
+	checkCare(1, 12, 1, 0, 1)
+	assert(attrs.crewRevision ~= careRevision and attrs.workers == 1, "restore retained treatment request")
+	state.remaining = 1
+	update()
+	advance(1)
+	request(follower, "buyCare", 2, attrs.crewRevision, 6)
+	checkCare(1, 12, 1, 0, 1)
+	request(partner, "buyCare", nil, attrs.crewRevision, 6)
+	checkCare(0, 6, 0, 0, 1)
+	assert(attrs.recovery == 0 and attrs.militia == 0 and attrs.drivers == 1, "siege treatment assigned a post")
+	state.remaining = 0
+	update()
+	ward.caps = 5
+	admit()
+	request(follower, "buyCare", 1, attrs.crewRevision, 6)
+	checkCare(2, 5, 2, 0, 1)
+	ward.caps, ward.medkits = 18, 1
+	admit()
+	request(follower, "buyCare", nil, attrs.crewRevision, 6)
+	checkCare(2, 18, 2, 1, 1)
+	ward.medkits, ward.sold = 0, bit32.replace(0, 2, 8, 2)
+	admit()
+	request(follower, "buyCare", 3, attrs.crewRevision, 6)
+	checkCare(2, 18, 0, 0, 1)
+	assert(attrs.drivers == 1 and attrs.workers == 0, "failed purchase changed the roster")
+	ward.sold = 0
+	admit()
+	request(follower, "buyCare", 2, attrs.crewRevision, 6)
+	checkCare(1, 12, 1, 0, 2)
+	assert(attrs.militia == 1, "patient did not join watch")
+	advance(1)
+	request(partner, "buyCare", 3, attrs.crewRevision, 6)
+	checkCare(0, 6, 0, 0, 3)
+	assert(attrs.drivers == 2 and attrs.militia == 1, "patient did not join caravan crew")
+	ward.injured, ward.recovery = 0, 0
+	admit()
+	request(follower, "buyCare", nil, attrs.crewRevision, 6)
+	checkCare(0, 18, 2, 0, 3)
+	print("PASS desk care, stale price and roster, concurrent buyers, checkpoint replay, siege and failed purchases")
+end
 advance(1)
 loadCode(follower, shopCode)
 assert(garage and garageKey.ObjectText == "Maintenance / Stock", "maintenance counter")
