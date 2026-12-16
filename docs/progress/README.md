@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:48 PM Pacific - Webb south checkpoint
+
+Solo Studio on cf3cc17. The gate sits on the Bell Ranch approach. The guardhouse moved west to keep the return sign visible. Both arms stay raised. The separate Webb path test measured 17.64 studs to the nearest solid from the road center and passed after lifting the clinic footing and raising the tower callsign. No driving test in this run.
+
+![South approach](20261216-1448-webb-gate.jpg)
+![Crew booth and wreck](20261216-1448-webb-post.jpg)
+
 ## December 16, 2026 - 2:42 PM Pacific - Prairie relief and new stops
 
 In the same 1,681 terrain samples across the county, 131 had less than six studs of height variation, down from 196. No road or rail grade warnings. On ca17435 the Strawn shelter and counter appeared, along with a Last Exit pickup and cookfire. Only one of the two huts appeared. On 8160d3e the counter refused an empty stock trade. A successful exchange is unverified. Solo Studio travel confirmed one County Grocer, the garage stand and the airliner. These are original scenes. None of the screens show live play.
