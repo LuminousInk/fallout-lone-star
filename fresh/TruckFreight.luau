@@ -338,10 +338,23 @@ function Freight.detour(root, slots, g, prompt)
 		end
 		local x, z, radius = Freight.zone(slots, site)
 		local axis = shoulders[site]
+		-- Try both shoulders, then move one truck length along the approach
+		-- to clear parked vans. Wide bays also have an inner shoulder.
+		local outer = radius - 3
+		local lanes = { { outer, 0 }, { -outer, 0 }, { outer, 12 }, { -outer, 12 } }
+		if outer > 15 then
+			table.insert(lanes, { 15, 0 })
+			table.insert(lanes, { -15, 0 })
+		end
+		-- Recheck the surveyed lane first when the freight returns.
 		local first = if site == currentHub and day == currentDay then preferred else 1
-		for _, side in { first, -first } do
+		for i = 1, #lanes do
+			local index = if i == 1 then first elseif i == first then 1 else i
+			local offset, along = table.unpack(lanes[index])
+			local side = math.sign(offset)
 			local nx, nz = side * axis[1], side * axis[2]
-			local px, pz = x + nx * (radius - 3), z + nz * (radius - 3)
+			local px = x + axis[1] * offset + axis[2] * along
+			local pz = z + axis[2] * offset - axis[1] * along
 			if marker then
 				unloaded = unload(g, marker, px, pz, nx, nz, route)
 				return
@@ -364,7 +377,7 @@ function Freight.detour(root, slots, g, prompt)
 				continue
 			end
 			local box = g.put(root, "Mail", px, pz, side * 24, 1.6, "upright")
-			currentHub, currentDay, marker, repaired, preferred = site, day, box, open, side
+			currentHub, currentDay, marker, repaired, preferred = site, day, box, open, index
 			if open then
 				box.Name = "Freight lane open"
 				unloaded = unload(g, box, px, pz, nx, nz, route)

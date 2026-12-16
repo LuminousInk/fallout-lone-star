@@ -3,7 +3,22 @@
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
-return function(bank, sample)
+rb.implementMethod("Model", "ScaleTo", function(self, scale)
+	for _, p in self:GetChildren() do
+		p.Size *= scale
+		p.CFrame = p.CFrame.Rotation + p.CFrame.Position * scale
+	end
+end)
+rb.implementMethod("Model", "PivotTo", function(self, cf)
+	for _, p in self:GetChildren() do
+		p.CFrame = cf * self.WorldPivot:ToObjectSpace(p.CFrame)
+	end
+	self.WorldPivot = cf
+end)
+rb.implementMethod("Model", "GetPivot", function(self)
+	return self.WorldPivot
+end)
+return function(bank, sample, overlaps)
 	local env = table.clone(rb)
 	env.game = {
 		GetService = function()
@@ -21,6 +36,7 @@ return function(bank, sample)
 	}
 	env.workspace = {
 		Terrain = {},
+		GetPartBoundsInBox = overlaps,
 		Raycast = function(_, origin)
 			local x, z = origin.X, origin.Z
 			local direction =
@@ -28,20 +44,5 @@ return function(bank, sample)
 			return { Position = sample(x, z), Normal = direction.Unit, Material = rb.Enum.Material.Ground }
 		end,
 	}
-	rb.implementMethod("Model", "ScaleTo", function(self, scale)
-		for _, p in self:GetChildren() do
-			p.Size *= scale
-			p.CFrame = p.CFrame.Rotation + p.CFrame.Position * scale
-		end
-	end)
-	rb.implementMethod("Model", "PivotTo", function(self, cf)
-		for _, p in self:GetChildren() do
-			p.CFrame = cf * self.WorldPivot:ToObjectSpace(p.CFrame)
-		end
-		self.WorldPivot = cf
-	end)
-	rb.implementMethod("Model", "GetPivot", function(self)
-		return self.WorldPivot
-	end)
 	return luau.load(fs.readFile("fresh/Ground.luau"), { environment = env })()
 end

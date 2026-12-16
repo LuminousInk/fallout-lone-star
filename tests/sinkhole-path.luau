@@ -706,3 +706,6 @@ checkDesk(restored, "Traveler", "WITH A BED AND WATER", "OPEN CISTERN")
 print("PASS water contract and open cistern, grounded crews, clear claim aisle, reset and late restore")
 assert(checkBay(restored, "OPEN") == open and not changed, "saved buyer did not reopen")
 print("PASS freight sign and light on handoff and direct restore")
+
+-- Freight route 3 serves Sinkhole (save slot 7). Use the pre-handoff collision snapshot.
+require("./helpers/bypass-site")(3, slots, walls)

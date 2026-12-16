@@ -162,6 +162,11 @@ for _, part in root:GetDescendants() do
 	end
 end
 assert(bayDecks == 4, "both garage floors and approaches must support cab wheels")
+do
+	local obstacles = table.clone(walls)
+	table.move(roads, 1, #roads, #obstacles + 1, obstacles)
+	require("./helpers/bypass-site")(1, slots, obstacles)
+end
 local sectors = {}
 local function key(x, z)
 	return math.floor(x / 48) * 2048 + math.floor(z / 48)

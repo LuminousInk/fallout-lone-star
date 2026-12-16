@@ -111,6 +111,11 @@ for _, p in rail:GetChildren() do
 		table.insert(if p.Name == "Ballast" then walk else walls, item)
 	end
 end
+do
+	local obstacles = table.clone(walls)
+	table.move(walk, 1, #walk, #obstacles + 1, obstacles)
+	require("./helpers/bypass-site")(2, slots, obstacles)
+end
 
 -- Project the corridor onto its own axes so the same clearance and rise
 -- checks work on the diagonal streets, the ramps and the indoor aisles.
