@@ -109,180 +109,228 @@ return function(root, g, site)
 		make("Retread", F(x, y, z) * A(0, 0, quarter), 1.25, 4, 4, oil, true, Enum.Material.SmoothPlastic, true)
 		make("Bore", F(x, y + 0.64, z) * A(0, 0, quarter), 0.08, 2, 2, iron, false, metal, true)
 	end
-	-- Two service bays, one with the door buckled above the tow lane.
-	local floor = footing(97, -118, 64, 44, 0.08, true)
-	local function bay(x, y, z)
-		return F(x, floor + y, z)
-	end
-	make("Shop rear", bay(97, 10, -139), 64, 20, 2, ivory, true, stone)
-	for _, x in { 66, 128 } do
-		make("Block wall", bay(x, 10, -118), 2, 20, 42, ivory, true, Enum.Material.Brick)
-		make("Tile course", bay(x, 4, -118), 2.4, 8, 43, red, true)
-	end
-	for _, x in { 69, 97, 125 } do
-		make("Portal", bay(x, 9, -98), 6, 18, 4, slab, true, stone)
-		make("Skirt", bay(x, 3, -97), 6.2, 6, 3, red, true)
-	end
-	make("Shop roof", bay(97, 20, -118), 67, 1.8, 46, iron, true, steel)
-	-- The club moved its dispatch office above the old service bays.
-	-- Seat the recovered stock directly on the roof's top face.
-	local function rooftop(key, x, z, yaw, scale)
-		local item = prop(key, x, z, yaw, scale, "solid")
-		item:PivotTo(F(site.x, 0, site.z) * bay(x, 20.9, z) * A(0, math.rad(yaw), 0))
-	end
-	rooftop("Shed", 113, -124, 180, 1.02)
-	rooftop("AirUnit", 76, -134, 4, 0.87)
-	rooftop("AirUnit", 87, -134, -3, 0.72)
-	rooftop("Bench", 80, -111, -17, 0.94)
-	rooftop("Cargo", 95, -121, 12, 0.88)
-	rooftop("Crate", 101, -111, -7, 0.86)
-	rooftop("Drum", 120, -109, 0, 0.86)
-	rooftop("Drum", 124, -110, 0, 0.86)
-	local mast = bay(72, 20.9, -120)
-	make("Dispatch mast", mast * F(0, 17, 0), 1, 34, 1, iron, true)
-	for i = 1, 3 do
-		make("Aerial", mast * F(0, 29 + i * 1.5, 0) * A(0, 0.3, 0), 12 - i * 2, 0.22, 0.22, slab, false)
-	end
-	for _, x in { 68, 91, 124 } do
-		make("Shade post", bay(x, 26, -108), 0.55, 10.2, 0.55, iron, true)
-	end
-	make("Shade rail", bay(96, 31, -108), 57, 0.6, 0.65, iron, false)
-	make("Canvas fly", bay(80, 32, -114) * A(0.16, 0, 0), 25, 0.25, 13, rgb(126, 93, 59), false, Enum.Material.Fabric)
-	local colors = make("Dispatch colors", mast * F(7.4, 22, 0), 14, 9, 0.28, red, false, Enum.Material.Fabric)
-	legend(colors, "ASPHALT\nCOMANCHES", 95, ivory)
-	local flank = make("Office plate", bay(122.1, 29, -123) * A(0, quarter, 0), 17, 6, 0.6, oil, false)
-	legend(flank, "DISPATCH", 100, gold)
-	make("Entablature", bay(97, 18, -97), 64, 5, 3, red, true)
-	legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   /   SERVICE", 70, oil)
-	make("Jam", bay(111, 13.6, -98) * A(0, 0, -0.08), 21.6, 4.6, 1, iron, true, steel)
-	make("Stop strip", bay(111, 11.4, -98) * A(0, 0, -0.08), 21.6, 0.6, 1.2, gold, false)
-	for _, x in { 76, 90 } do
-		make("Lift post", bay(x, 6, -118), 1.5, 12, 2.5, iron, true)
-		make("Lift shoe", bay(x, 1, -118), 6, 1.2, 3, gold, true)
-	end
-	local car = prop("Sedan", 83, -118, 0, 1, "solid")
-	car:PivotTo(F(site.x + 83, floor, site.z - 118))
-	make("Tool chest", bay(110, 2, -133), 17, 4, 5, red, true)
-	make("Bench", bay(110, 4.3, -133), 18, 0.6, 6, iron, true)
-	for i = 0, 3 do
-		tire(121, floor + 0.625 + 1.25 * i, -113)
-	end
-	-- Rawls pays his crews in fuel and first claim on the wrecks.
-	apron(111, floor, -96, 18, 9)
-	hand(119, floor, -128, -58)
-	legend(
-		make("Rawls ledger", bay(111, 10, -137.5), 24, 9, 0.66, oil, false, steel),
-		"CUTTER RAWLS   /   FUEL BOOK\n03     PAID IN SALVAGE\n04     OWES TWO CANS",
-		69,
-		ivory
-	)
-	local can = prop("Drum", 123, -134, 0, 0.9, "solid")
-	can:PivotTo(F(site.x + 123, floor, site.z - 134))
-	local spares = prop("Crate", 104, -133, 0, 0.55, "upright")
-	spares:PivotTo(F(site.x + 104, floor + 4.6, site.z - 133) * A(0, 0.16, 0))
-	lapBoard(bay(82, 10, -137.5))
-	-- Butterfly canopy over two pump islands. The center lane is open.
-	-- Leave turning room for the rear bumper when backing out to the grid.
-	local roof = math.max(ground(67, -70), ground(122, -70)) + 18
-	for _, s in { -1, 1 } do
-		local x = if s < 0 then 67 else 122
-		local island = footing(x, -70, 7, 21, 0.42)
-		make("Canopy column", F(x, (roof + island) / 2, -70), 2.3, roof - island, 2.3, iron, true)
-		make("Column boot", F(x, island + 2, -70), 3, 4, 3, red, true)
-		for _, z in { -77, -63 } do
-			local pump = F(x, island, z)
-			make("Dispenser", pump * F(0, 2, 0), 3.6, 4, 2.9, red, true, steel)
-			make("Register", pump * F(0, 5.1, 0), 4, 2.7, 3.3, ivory, true)
-			make("Dial", pump * F(0, 5.3, 1.7), 3, 0.95, 0.16, oil, false)
-			make("Hose", pump * F(s * 2.1, 3, 0), 0.3, 4.4, 0.4, oil, false)
+	-- Reviewed static kit, local floor at zero and entrance toward +Z.
+	local station = game and game:GetService("ServerStorage"):FindFirstChild("ComancheStation")
+	local function installStation()
+		if not station or not station:IsA("Model") then
+			return false
 		end
-		local wing = F(93 + s * 19, roof + 1, -70) * A(0, 0, s * 0.09)
-		make("Wing", wing, 38.5, 1.5, 29, ivory, true)
-		make("Fascia", wing * F(0, 0.1, 14), 38.5, 2.6, 1.6, red, true)
-		make("Pinstripe", wing * F(0, -0.6, 14.85), 38.5, 0.26, 0.24, gold, false)
-	end
-	-- Ruined streamline marquee, supported by the original service bay lintel.
-	for _, x in { 70, 89, 110, 126 } do
-		make("Letter rack", bay(x, 27, -100), 0.6, 14, 1, iron, false, steel)
-	end
-	for _, h in { 25, 31 } do
-		make("Marquee rail", bay(98, h, -100), 61, 0.7, 1, iron, false, steel)
-	end
-	for i, c in { "R", "E", "D", "R", "O", "C", "K", "E", "T" } do
-		local x = 67 + i * 6 + (if i > 3 then 3 else 0)
-		local cf = bay(x, 29, -99) * A(0, 0, if i == 6 then -0.34 else -0.055)
-		local panel = make("Channel letter", cf, 6.1, 9, 0.6, iron, false, steel)
-		panel.Transparency = 1
-		local face = Instance.new("SurfaceGui")
-		face.Face = Enum.NormalId.Back
-		face.CanvasSize = Vector2.new(128, 188)
-		face.LightInfluence = 0.72
-		face.MaxDistance = 520
-		face.Parent = panel
-		local mark = Instance.new("TextLabel")
-		mark.Size = UDim2.fromScale(1, 1)
-		mark.BackgroundTransparency = 1
-		mark.Font = Enum.Font.GothamBlack
-		mark.TextSize = 161
-		mark.Text = c
-		mark.TextColor3 = if i == 6 then rgb(112, 62, 42) else rgb(199, 59, 31)
-		mark.TextStrokeTransparency = 0.08
-		mark.TextStrokeColor3 = rgb(57, 30, 24)
-		mark.Parent = face
-	end
-	-- Torn outer corner, cantilevered over the abandoned pumps.
-	local torn = F(143, roof + 1.85, -70) * A(0, -0.05, -0.19)
-	make("Sagging soffit", torn, 24, 1.4, 28, slab, true, steel)
-	make("Faded stripe", torn * F(0, 0, 14), 24, 2.7, 1, red, false, steel)
-	for _, x in { -11, -3, 10 } do
-		make("Canopy stringer", torn * F(17, 0, x), 18, 0.9, 1.3, iron, false, steel)
-	end
-	for i = 1, 5 do
-		make("Peeling enamel", bay(64.65, 1.5 + i * 0.73, -105 - i * 4), 0.65, 1.6, 4.3, iron, false, steel)
-	end
-	local post = footing(53, -57, 6, 6, 0.7)
-	-- Readable from both the Strawn fork and the east side of the interchange.
-	local pylon = F(53, post, -57) * A(0, 0.76, 0.045)
-	make("Roadside mast", pylon * F(0, 18.5, 0), 2, 38, 2, iron, true, steel)
-	-- The old enamel header faces inbound traffic above the crew's tire board.
-	local header = pylon * F(0, 37, -2) * A(0, math.pi, 0)
-	legend(make("Station header", header, 28, 7, 2, ivory, true), "RED ROCKET", 114, red)
-	for i = -1, 1 do
-		local span = 5 + i * 1.5
-		make("Speed stripe", header * F(-14 - span / 2, i * 2, 0), span, 1.1, 1, gold, false)
-	end
-	legend(make("Fuel sign", pylon * F(0, 28, 2), 22, 10, 2, red, true), "RED ROCKET\nLAST EXIT", 132, ivory)
-	legend(
-		make("Service turn", pylon * F(0, 28, -2) * A(0, math.pi, 0), 22, 10, 2, red, false, steel),
-		"TIRES  /  SERVICE\nNEXT LEFT",
-		92,
-		ivory
-	)
-	legend(make("Price sign", pylon * F(0, 18, 1.92), 15, 6.5, 1.8, oil, true), "METHANOL\nSOLD OUT", 106, gold)
-	prop("Bench", 51, -83, 82, 1, "solid")
-	prop("Crate", 57, -90, 18, 1.15, "solid")
-	prop("Drum", 55, -97, 3, 1)
-	prop("Drum", 58, -100, 0, 1)
-	prop("Van", 138, -99, 6, 1, "solid")
-	prop("Fence", 141, -127, 18, 1.36, "solid")
-	prop("Crate", 137, -118, 27, 1.1, "solid")
-	prop("Brush", 140, -121, 0, 2.4)
-	prop("Lamp", 144, -71, 90, 0.79, "upright")
-	prop("Snag", 137, -58, -13, 1.4)
-	-- The old pump queue is off the through road. Leave the central pair of lanes open.
-	prop("Stripped", 129, -47, -11, 0.82, "solid")
-	prop("Oxide", 38, -76, 74, 0.89, "solid")
-	prop("Pole", 146, -58, 93, 1.04, "scatter")
-	prop("Bin", 43, -92, 69, 0.7, "solid")
-	prop("Log", 62, -41, 65, 0.57, "scatter")
-	for i, spot in { { 52, -54 }, { 61, -82 }, { 130, -47 }, { 35, -65 }, { 143, -90 }, { 136, -131 }, { 127, -141 } } do
-		local x, z = spot[1], spot[2]
-		prop("Gravel", x, z, 37 * i, 1.28)
-		prop("Scree", x - 2, z + 4, -39 * i, 0.83)
-		for j = 1, 3 do
-			local a = i * 2.73 + j * 1.33
-			prop("Brush", x + math.sin(a) * (2 + j), z + math.cos(a) * 4, a * 57, 0.8 + 0.41 * j)
+		local count = 0
+		for _, item in station:GetDescendants() do
+			if item:IsA("LuaSourceContainer") then
+				return false
+			elseif item:IsA("BasePart") then
+				count += 1
+				local cf, half = item.CFrame, item.Size / 2
+				for _, x in { -half.X, half.X } do
+					for _, y in { -half.Y, half.Y } do
+						for _, z in { -half.Z, half.Z } do
+							local v = cf * V(x, y, z)
+							if math.abs(v.X) > 45 or math.abs(v.Z) > 45 or v.Y < -1 or v.Y > 80 then
+								return false
+							end
+						end
+					end
+				end
+			end
 		end
+		if count == 0 then
+			return false
+		end
+		local copy = station:Clone()
+		local y = footing(98, -98, 90, 90, 0.08, true)
+		local origin = F(site.x + 98, y, site.z - 98)
+		for _, item in copy:GetDescendants() do
+			if item:IsA("BasePart") then
+				item.Anchored = true
+				item.CanTouch = false
+				item.CanQuery = item.CanCollide
+				item.CFrame = origin * item.CFrame
+			end
+		end
+		copy.Parent = shop
+		apron(98, y, -53, 32, 10)
+		return true
+	end
+	local function buildOriginalStation()
+		-- Two service bays, one with the door buckled above the tow lane.
+		local floor = footing(97, -118, 64, 44, 0.08, true)
+		local function bay(x, y, z)
+			return F(x, floor + y, z)
+		end
+		make("Shop rear", bay(97, 10, -139), 64, 20, 2, ivory, true, stone)
+		for _, x in { 66, 128 } do
+			make("Block wall", bay(x, 10, -118), 2, 20, 42, ivory, true, Enum.Material.Brick)
+			make("Tile course", bay(x, 4, -118), 2.4, 8, 43, red, true)
+		end
+		for _, x in { 69, 97, 125 } do
+			make("Portal", bay(x, 9, -98), 6, 18, 4, slab, true, stone)
+			make("Skirt", bay(x, 3, -97), 6.2, 6, 3, red, true)
+		end
+		make("Shop roof", bay(97, 20, -118), 67, 1.8, 46, iron, true, steel)
+		-- The club moved its dispatch office above the old service bays.
+		-- Seat the recovered stock directly on the roof's top face.
+		local function rooftop(key, x, z, yaw, scale)
+			local item = prop(key, x, z, yaw, scale, "solid")
+			item:PivotTo(F(site.x, 0, site.z) * bay(x, 20.9, z) * A(0, math.rad(yaw), 0))
+		end
+		rooftop("Shed", 113, -124, 180, 1.02)
+		rooftop("AirUnit", 76, -134, 4, 0.87)
+		rooftop("AirUnit", 87, -134, -3, 0.72)
+		rooftop("Bench", 80, -111, -17, 0.94)
+		rooftop("Cargo", 95, -121, 12, 0.88)
+		rooftop("Crate", 101, -111, -7, 0.86)
+		rooftop("Drum", 120, -109, 0, 0.86)
+		rooftop("Drum", 124, -110, 0, 0.86)
+		local mast = bay(72, 20.9, -120)
+		make("Dispatch mast", mast * F(0, 17, 0), 1, 34, 1, iron, true)
+		for i = 1, 3 do
+			make("Aerial", mast * F(0, 29 + i * 1.5, 0) * A(0, 0.3, 0), 12 - i * 2, 0.22, 0.22, slab, false)
+		end
+		for _, x in { 68, 91, 124 } do
+			make("Shade post", bay(x, 26, -108), 0.55, 10.2, 0.55, iron, true)
+		end
+		make("Shade rail", bay(96, 31, -108), 57, 0.6, 0.65, iron, false)
+		make("Canvas fly", bay(80, 32, -114) * A(0.16, 0, 0), 25, 0.25, 13, rgb(126, 93, 59), false, Enum.Material.Fabric)
+		local colors = make("Dispatch colors", mast * F(7.4, 22, 0), 14, 9, 0.28, red, false, Enum.Material.Fabric)
+		legend(colors, "ASPHALT\nCOMANCHES", 95, ivory)
+		local flank = make("Office plate", bay(122.1, 29, -123) * A(0, quarter, 0), 17, 6, 0.6, oil, false)
+		legend(flank, "DISPATCH", 100, gold)
+		make("Entablature", bay(97, 18, -97), 64, 5, 3, red, true)
+		legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   /   SERVICE", 70, oil)
+		make("Jam", bay(111, 13.6, -98) * A(0, 0, -0.08), 21.6, 4.6, 1, iron, true, steel)
+		make("Stop strip", bay(111, 11.4, -98) * A(0, 0, -0.08), 21.6, 0.6, 1.2, gold, false)
+		for _, x in { 76, 90 } do
+			make("Lift post", bay(x, 6, -118), 1.5, 12, 2.5, iron, true)
+			make("Lift shoe", bay(x, 1, -118), 6, 1.2, 3, gold, true)
+		end
+		local car = prop("Sedan", 83, -118, 0, 1, "solid")
+		car:PivotTo(F(site.x + 83, floor, site.z - 118))
+		make("Tool chest", bay(110, 2, -133), 17, 4, 5, red, true)
+		make("Bench", bay(110, 4.3, -133), 18, 0.6, 6, iron, true)
+		for i = 0, 3 do
+			tire(121, floor + 0.625 + 1.25 * i, -113)
+		end
+		-- Rawls pays his crews in fuel and first claim on the wrecks.
+		apron(111, floor, -96, 18, 9)
+		hand(119, floor, -128, -58)
+		legend(
+			make("Rawls ledger", bay(111, 10, -137.5), 24, 9, 0.66, oil, false, steel),
+			"CUTTER RAWLS   /   FUEL BOOK\n03     PAID IN SALVAGE\n04     OWES TWO CANS",
+			69,
+			ivory
+		)
+		local can = prop("Drum", 123, -134, 0, 0.9, "solid")
+		can:PivotTo(F(site.x + 123, floor, site.z - 134))
+		local spares = prop("Crate", 104, -133, 0, 0.55, "upright")
+		spares:PivotTo(F(site.x + 104, floor + 4.6, site.z - 133) * A(0, 0.16, 0))
+		lapBoard(bay(82, 10, -137.5))
+		-- Butterfly canopy over two pump islands. The center lane is open.
+		-- Leave turning room for the rear bumper when backing out to the grid.
+		local roof = math.max(ground(67, -70), ground(122, -70)) + 18
+		for _, s in { -1, 1 } do
+			local x = if s < 0 then 67 else 122
+			local island = footing(x, -70, 7, 21, 0.42)
+			make("Canopy column", F(x, (roof + island) / 2, -70), 2.3, roof - island, 2.3, iron, true)
+			make("Column boot", F(x, island + 2, -70), 3, 4, 3, red, true)
+			for _, z in { -77, -63 } do
+				local pump = F(x, island, z)
+				make("Dispenser", pump * F(0, 2, 0), 3.6, 4, 2.9, red, true, steel)
+				make("Register", pump * F(0, 5.1, 0), 4, 2.7, 3.3, ivory, true)
+				make("Dial", pump * F(0, 5.3, 1.7), 3, 0.95, 0.16, oil, false)
+				make("Hose", pump * F(s * 2.1, 3, 0), 0.3, 4.4, 0.4, oil, false)
+			end
+			local wing = F(93 + s * 19, roof + 1, -70) * A(0, 0, s * 0.09)
+			make("Wing", wing, 38.5, 1.5, 29, ivory, true)
+			make("Fascia", wing * F(0, 0.1, 14), 38.5, 2.6, 1.6, red, true)
+			make("Pinstripe", wing * F(0, -0.6, 14.85), 38.5, 0.26, 0.24, gold, false)
+		end
+		-- Ruined streamline marquee, supported by the original service bay lintel.
+		for _, x in { 70, 89, 110, 126 } do
+			make("Letter rack", bay(x, 27, -100), 0.6, 14, 1, iron, false, steel)
+		end
+		for _, h in { 25, 31 } do
+			make("Marquee rail", bay(98, h, -100), 61, 0.7, 1, iron, false, steel)
+		end
+		for i, c in { "R", "E", "D", "R", "O", "C", "K", "E", "T" } do
+			local x = 67 + i * 6 + (if i > 3 then 3 else 0)
+			local cf = bay(x, 29, -99) * A(0, 0, if i == 6 then -0.34 else -0.055)
+			local panel = make("Channel letter", cf, 6.1, 9, 0.6, iron, false, steel)
+			panel.Transparency = 1
+			local face = Instance.new("SurfaceGui")
+			face.Face = Enum.NormalId.Back
+			face.CanvasSize = Vector2.new(128, 188)
+			face.LightInfluence = 0.72
+			face.MaxDistance = 520
+			face.Parent = panel
+			local mark = Instance.new("TextLabel")
+			mark.Size = UDim2.fromScale(1, 1)
+			mark.BackgroundTransparency = 1
+			mark.Font = Enum.Font.GothamBlack
+			mark.TextSize = 161
+			mark.Text = c
+			mark.TextColor3 = if i == 6 then rgb(112, 62, 42) else rgb(199, 59, 31)
+			mark.TextStrokeTransparency = 0.08
+			mark.TextStrokeColor3 = rgb(57, 30, 24)
+			mark.Parent = face
+		end
+		-- Torn outer corner, cantilevered over the abandoned pumps.
+		local torn = F(143, roof + 1.85, -70) * A(0, -0.05, -0.19)
+		make("Sagging soffit", torn, 24, 1.4, 28, slab, true, steel)
+		make("Faded stripe", torn * F(0, 0, 14), 24, 2.7, 1, red, false, steel)
+		for _, x in { -11, -3, 10 } do
+			make("Canopy stringer", torn * F(17, 0, x), 18, 0.9, 1.3, iron, false, steel)
+		end
+		for i = 1, 5 do
+			make("Peeling enamel", bay(64.65, 1.5 + i * 0.73, -105 - i * 4), 0.65, 1.6, 4.3, iron, false, steel)
+		end
+		local post = footing(53, -57, 6, 6, 0.7)
+		-- Readable from both the Strawn fork and the east side of the interchange.
+		local pylon = F(53, post, -57) * A(0, 0.76, 0.045)
+		make("Roadside mast", pylon * F(0, 18.5, 0), 2, 38, 2, iron, true, steel)
+		-- The old enamel header faces inbound traffic above the crew's tire board.
+		local header = pylon * F(0, 37, -2) * A(0, math.pi, 0)
+		legend(make("Station header", header, 28, 7, 2, ivory, true), "RED ROCKET", 114, red)
+		for i = -1, 1 do
+			local span = 5 + i * 1.5
+			make("Speed stripe", header * F(-14 - span / 2, i * 2, 0), span, 1.1, 1, gold, false)
+		end
+		legend(make("Fuel sign", pylon * F(0, 28, 2), 22, 10, 2, red, true), "RED ROCKET\nLAST EXIT", 132, ivory)
+		legend(
+			make("Service turn", pylon * F(0, 28, -2) * A(0, math.pi, 0), 22, 10, 2, red, false, steel),
+			"TIRES  /  SERVICE\nNEXT LEFT",
+			92,
+			ivory
+		)
+		legend(make("Price sign", pylon * F(0, 18, 1.92), 15, 6.5, 1.8, oil, true), "METHANOL\nSOLD OUT", 106, gold)
+		prop("Bench", 51, -83, 82, 1, "solid")
+		prop("Crate", 57, -90, 18, 1.15, "solid")
+		prop("Drum", 55, -97, 3, 1)
+		prop("Drum", 58, -100, 0, 1)
+		prop("Van", 138, -99, 6, 1, "solid")
+		prop("Fence", 141, -127, 18, 1.36, "solid")
+		prop("Crate", 137, -118, 27, 1.1, "solid")
+		prop("Brush", 140, -121, 0, 2.4)
+		prop("Lamp", 144, -71, 90, 0.79, "upright")
+		prop("Snag", 137, -58, -13, 1.4)
+		-- The old pump queue is off the through road. Leave the central pair of lanes open.
+		prop("Stripped", 129, -47, -11, 0.82, "solid")
+		prop("Oxide", 38, -76, 74, 0.89, "solid")
+		prop("Pole", 146, -58, 93, 1.04, "scatter")
+		prop("Bin", 43, -92, 69, 0.7, "solid")
+		prop("Log", 62, -41, 65, 0.57, "scatter")
+		for i, spot in { { 52, -54 }, { 61, -82 }, { 130, -47 }, { 35, -65 }, { 143, -90 }, { 136, -131 }, { 127, -141 } } do
+			local x, z = spot[1], spot[2]
+			prop("Gravel", x, z, 37 * i, 1.28)
+			prop("Scree", x - 2, z + 4, -39 * i, 0.83)
+			for j = 1, 3 do
+				local a = i * 2.73 + j * 1.33
+				prop("Brush", x + math.sin(a) * (2 + j), z + math.cos(a) * 4, a * 57, 0.8 + 0.41 * j)
+			end
+		end
+	end
+	if not installStation() then
+		buildOriginalStation()
 	end
 	-- Twin launch lanes. The scarred asphalt and timing paint touch terrain,
 	-- leaving vehicle suspension to follow the original ground.

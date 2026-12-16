@@ -852,3 +852,25 @@ print("PASS Last Exit freight and racing choices, grounded crews, clearance, res
 assert(next(hits) == nil, "obstructions")
 print("PASS Gate Street and tire shops to Last Exit, east and uphill housing to the mechanics")
 print("PASS Strawn to service, three mechanics, six gates, five scrap, Bay 03, Tin Crown and return")
+
+local storage = rb.Instance.new("Folder")
+local template = rb.Instance.new("Model")
+template.Name = "ComancheStation"
+template.Parent = storage
+local part = rb.Instance.new("Part")
+part.Name = "TestCanopy"
+part.Size = V(32, 2, 20)
+part.CFrame = F(0, 12, 0)
+part.Parent = template
+env.game = { GetService = function(_, name)
+	assert(name == "ServerStorage")
+	return storage
+end }
+local replaced = load("fresh/Comanches.luau")(root, g, site, core)
+assert(not replaced:FindFirstChild("Station header") and not replaced:FindFirstChild("Canopy column"))
+local canopy = replaced.ComancheStation.TestCanopy
+assert(canopy.Anchored and not canopy.CanTouch)
+assert(canopy.CFrame.X == site.x + 98 and canopy.CFrame.Z == site.z - 98)
+assert(part.CFrame == F(0, 12, 0))
+removed()
+print("PASS replacement station suppresses original and preserves the template")
