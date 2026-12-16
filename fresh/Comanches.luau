@@ -26,6 +26,7 @@ local function legend(board, text, size, color)
 	end
 	ink.Font = Enum.Font.Highway
 	ink.Parent = sign
+	return ink
 end
 return function(root, g, site)
 	local shop = Instance.new("Model")
@@ -56,20 +57,49 @@ return function(root, g, site)
 	end
 	local function footing(x, z, w, d, offset)
 		local lo, hi = math.huge, -math.huge
-		for i = -1, 1 do
-			for j = -1, 1 do
-				local y = ground(x + i * w / 2, z + j * d / 2)
+		local nx, nz = math.ceil(w / 24), math.ceil(d / 24)
+		for i = -nx, nx do
+			for j = -nz, nz do
+				local y = ground(x + i * w / (2 * nx), z + j * d / (2 * nz))
 				lo, hi = math.min(lo, y - 0.8), math.max(hi, y + offset)
 			end
 		end
 		make("Plinth", F(x, (lo + hi) / 2, z), w, hi - lo, d, slab, true, stone)
 		return hi
 	end
+	-- Short steel plates bridge the slab lips without cutting the shoulder.
+	local function apron(x, y, z, w, d)
+		local endY = math.min(ground(x - w / 2, z + d), ground(x, z + d), ground(x + w / 2, z + d)) - 0.18
+		local fall = y - endY
+		local frame = F(x, y - fall / 2, z + d / 2) * A(math.atan2(fall, d), 0, 0)
+		make(
+			"Apron",
+			frame * F(0, -0.25, 0),
+			w,
+			0.5,
+			math.sqrt(d * d + fall * fall) + 0.15,
+			iron,
+			true,
+			Enum.Material.DiamondPlate
+		)
+		for _, side in { -1, 1 } do
+			make("Bay guide", frame * F(side * (w / 2 - 0.48), 0.02, 0), 0.65, 0.045, d - 2, gold, false)
+		end
+	end
+	local function hand(x, y, z, angle)
+		local robot = prop("Scrapper", x, z, angle, 0.92, "upright")
+		robot:PivotTo(F(site.x + x, y, site.z + z) * A(0, math.rad(angle), 0))
+	end
+	local clocks = {}
+	local function lapBoard(frame)
+		local clock = legend(make("Lap clock", frame, 26, 7, 0.65, oil, false, steel), "", 76, gold)
+		table.insert(clocks, clock)
+	end
 	local function tire(x, y, z)
 		make("Retread", F(x, y, z) * A(0, 0, quarter), 1.25, 4, 4, oil, true, Enum.Material.SmoothPlastic, true)
 		make("Bore", F(x, y + 0.64, z) * A(0, 0, quarter), 0.08, 2, 2, iron, false, metal, true)
 	end
-	-- Two service bays, one with the door buckled halfway down.
+	-- Two service bays, one with the door buckled above the tow lane.
 	local floor = footing(97, -118, 64, 44, 0.08)
 	local function bay(x, y, z)
 		return F(x, floor + y, z)
@@ -86,8 +116,8 @@ return function(root, g, site)
 	make("Shop roof", bay(97, 20, -118), 67, 1.8, 46, iron, true, steel)
 	make("Entablature", bay(97, 18, -97), 64, 5, 3, red, true)
 	legend(make("Shop sign", bay(97, 22, -96), 36, 6, 0.8, ivory, true), "TIRES   /   SERVICE", 70, oil)
-	make("Jam", bay(111, 11.7, -98) * A(0, 0, -0.08), 21.6, 8, 1, iron, true, steel)
-	make("Stop strip", bay(111, 7.8, -98) * A(0, 0, -0.08), 21.6, 0.6, 1.2, gold, false)
+	make("Jam", bay(111, 13.6, -98) * A(0, 0, -0.08), 21.6, 4.6, 1, iron, true, steel)
+	make("Stop strip", bay(111, 11.4, -98) * A(0, 0, -0.08), 21.6, 0.6, 1.2, gold, false)
 	for _, x in { 76, 90 } do
 		make("Lift post", bay(x, 6, -118), 1.5, 12, 2.5, iron, true)
 		make("Lift shoe", bay(x, 1, -118), 6, 1.2, 3, gold, true)
@@ -99,6 +129,20 @@ return function(root, g, site)
 	for i = 0, 3 do
 		tire(121, floor + 0.625 + 1.25 * i, -113)
 	end
+	-- Rawls pays his crews in fuel and first claim on the wrecks.
+	apron(111, floor, -96, 18, 9)
+	hand(119, floor, -128, 133)
+	legend(
+		make("Rawls ledger", bay(111, 10, -137.5), 24, 9, 0.66, oil, false, steel),
+		"CUTTER RAWLS   /   FUEL BOOK\n03     PAID IN SALVAGE\n04     OWES TWO CANS",
+		69,
+		ivory
+	)
+	local can = prop("Drum", 123, -134, 0, 0.9, "solid")
+	can:PivotTo(F(site.x + 123, floor, site.z - 134))
+	local spares = prop("Crate", 104, -133, 0, 0.55, "upright")
+	spares:PivotTo(F(site.x + 104, floor + 4.6, site.z - 133) * A(0, 0.16, 0))
+	lapBoard(bay(82, 10, -137.5))
 	-- Butterfly canopy over two pump islands. The center lane is open.
 	local roof = math.max(ground(67, -70), ground(119, -70)) + 18
 	for _, s in { -1, 1 } do
@@ -248,8 +292,8 @@ return function(root, g, site)
 			make("Lamp bar", sign * F(lane * 8.5, -3, 0), 10, 2, 2, iron, true)
 		end
 	end
-	gantry(-457, "LAST EXIT   //   START")
-	gantry(-171, "I-20   //   FINISH")
+	gantry(-457, "DRAG STRIP   //   GRID")
+	gantry(-171, "I-20 TRIAL   //   SOUTH")
 	-- Banked grandstand, with the remains of a press box hanging above the seats.
 	local stand = footing(-331, 47, 116, 43, 0.1)
 	for j = 0, 5 do
@@ -283,12 +327,21 @@ return function(root, g, site)
 		make("Bay portal", F(x, pit + 11, 287), 2.5, 22, 3, iron, true)
 		make("Portal paint", F(x, pit + 4, 287), 2.8, 6, 3.2, red, true)
 		if i < 4 then
+			-- The empty bay has its lift arms folded clear of a stock pickup.
+			local guide, tray = if i == 2 then 10 else 6, if i == 2 then 9 else 5
 			for _, s in { -1, 1 } do
-				make("Lift guide", F(x + 18 + s * 6, pit + 4, 257), 1.6, 8, 2.5, gold, true)
-				make("Lift tray", F(x + 18 + s * 5, pit + 1.3, 258), 4, 0.7, 20, iron, true)
+				make("Lift guide", F(x + 18 + s * guide, pit + 4, 257), 1.6, 8, 2.5, gold, true)
+				make("Lift tray", F(x + 18 + s * tray, pit + 1.3, 258), 4, 0.7, 20, iron, true)
 			end
 			if i ~= 2 then
-				local shell = prop(if i == 3 then "Taxi" else "Sedan", x + 18, 258, i * 180, 0.97, "solid")
+				local shell = prop(
+					if i == 0 then "Buggy" elseif i == 3 then "Taxi" else "Sedan",
+					x + 18,
+					258,
+					i * 180,
+					0.97,
+					"solid"
+				)
 				shell:PivotTo(F(site.x + x + 18, pit + 1.66, site.z + 258) * A(0, i * math.pi, 0))
 			end
 		end
@@ -312,6 +365,34 @@ return function(root, g, site)
 		ivory
 	)
 
+	-- Bay 03 stays open. Two service bots work the salvage line on either side.
+	apron(-312, pit, 290, 24, 14)
+	hand(-394, pit, 263, 120)
+	hand(-340, pit, 254, -110)
+	for _, x in { -395, -344, -270 } do
+		local drum = prop("Drum", x, 240, 0, 1, "solid")
+		drum:PivotTo(F(site.x + x, pit, site.z + 240))
+	end
+	legend(
+		make("Outrider board", F(-386, pit + 11, 235.5), 30, 9, 0.7, red, false, steel),
+		"OUTRIDERS\nFIRST PICK   /   NO CREDIT",
+		72,
+		ivory
+	)
+	for _, x in { -361, -338 } do
+		make("Clock stay", F(x, pit + 26, 296), 0.75, 10, 0.8, iron, false, steel)
+	end
+	lapBoard(F(-349.5, pit + 29, 296.7))
+	local function update()
+		local seconds = root:GetAttribute("LastExitBest")
+		local text = if seconds
+			then string.format("LAST EXIT   /   BEST\n%.1f SEC", seconds)
+			else "LAST EXIT   /   BEST\nOPEN   --.-"
+		for _, clock in clocks do
+			clock.Text = text
+		end
+	end
+	update()
 	-- The motel's old drive-in screen faces south toward the arriving traffic.
 	local screen = footing(308, -372, 132, 12, 0.2)
 	for i = -2, 2 do
@@ -423,5 +504,9 @@ return function(root, g, site)
 	marker(-249, 58, 0, "I-20  >>", oil)
 	deck.Parent = root
 	shop.Parent = root
+	local scoreboard = root:GetAttributeChangedSignal("LastExitBest"):Connect(update)
+	shop:GetPropertyChangedSignal("Parent"):Once(function()
+		scoreboard:Disconnect()
+	end)
 	return shop
 end

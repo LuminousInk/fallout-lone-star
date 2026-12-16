@@ -31,6 +31,20 @@ local function put(_, key, x, z, yaw, scale, mode)
 end
 local g = { required = ground, put = put }
 local entries = require("../fresh/DistrictPlan")(load("fresh/WebbBlocks"), site, cfg.roads)
+local notify
+rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "FieldStep", "unexpected district event")
+	return {
+		Connect = function(_, handler)
+			notify = handler
+			return {
+				Disconnect = function()
+					notify = nil
+				end,
+			}
+		end,
+	}
+end)
 local model = load("fresh/Webb")(rb.Instance.new("Folder"), g, site)
 local kit = load("fresh/DistrictKit")
 kit(model, g, site, entries)
@@ -114,6 +128,104 @@ for i = 2, #route do
 		end
 	end
 end
-fs.writeFile("build/webb-route.json", require("@lune/serde").encode("json", { walls = layout, route = route, margin = margin }))
+fs.writeFile(
+	"build/webb-route.json",
+	require("@lune/serde").encode("json", { walls = layout, route = route, margin = margin })
+)
 assert(support == 3 and tip == 3 and margin > 6, "wreck geometry")
 assert(next(blocked) == nil, "Ground Crew blocked")
+
+-- The Bell Ranch road crosses the airfield diagonally south of the tower.
+local along = V(197, 0, 370).Unit
+local across = V(-along.Z, 0, along.X)
+local gap = math.huge
+for _, w in walls do
+	local localAt = w.cf.Position - V(site.x, 0, site.z)
+	local station = localAt:Dot(along)
+	if station > 0 and station < 400 then
+		local edge = math.abs(localAt:Dot(across)) - extent(w.cf, w.size, across)
+		if edge < 15 then
+			print("Road overlap", w.name, edge)
+		end
+		gap = math.min(gap, edge)
+	end
+end
+print("Closest solid to road centerline", gap)
+assert(gap >= 15, "blocked Bell Ranch access")
+
+local floors = { ["Rescue pad"] = true, ["Rescue ramp"] = true, ["Aid pad"] = true, ["Triage threshold"] = true }
+local function clearance(x, z, y, height)
+	local p = V(site.x + x, y, site.z + z)
+	for _, w in walls do
+		if floors[w.name] or (w.cf.Position - p).Magnitude > w.size.Magnitude / 2 + height then
+			continue
+		end
+		local q = w.cf:PointToObjectSpace(p)
+		if math.abs(q.X) < w.size.X / 2 and math.abs(q.Z) < w.size.Z / 2 then
+			assert(math.abs(q.Y) >= w.size.Y / 2 + height / 2, w.name .. " blocks rescue access at " .. x .. ", " .. z)
+		end
+	end
+end
+local pad = model["Rescue pad"]
+local aid = model["Aid pad"]
+local floor = pad.CFrame.Y + pad.Size.Y / 2
+local clinic = aid.CFrame.Y + aid.Size.Y / 2
+local ramps, cots = 0, 0
+for _, part in model:GetChildren() do
+	if part.Name == "Flight cot" then
+		cots += 1
+	end
+	if part.Name == "Rescue ramp" then
+		ramps += 1
+		assert(part:HasTag("CountyDeck"), "truck cannot drive onto deck")
+		local surface = part.CFrame * F(0, part.Size.Y / 2, 0)
+		local side = if surface.Z < pad.CFrame.Z then -1 else 1
+		local seam = surface * V(0, 0, -side * (part.Size.Z - 0.08) / 2)
+		assert(math.abs(seam.Y - floor) < 0.02 and math.abs(seam.Z - pad.CFrame.Z - side * 18.5) < 0.02, "open seam")
+		local toe = surface * V(0, 0, side * (part.Size.Z - 0.08) / 2)
+		for dx = -10, 10, 5 do
+			assert(toe.Y < ground(toe.X + dx, toe.Z).Y, "exposed lip")
+		end
+	end
+end
+assert(cots == 2 and ramps == 2 and pad:HasTag("CountyDeck"), "triage incomplete")
+for z = 10, 156 do
+	for x = 130, 142, 2 do
+		local terrain = ground(site.x + x, site.z + z).Y
+		clearance(x, z, math.max(terrain, if math.abs(z - 80) <= 19 then floor else terrain) + 5.25, 10.5)
+	end
+end
+local bridge = model["Triage threshold"]
+local surface = bridge.CFrame * F(0, bridge.Size.Y / 2, 0)
+assert(math.abs(surface.RightVector.Y / surface.RightVector.X) < 0.35, "steep triage threshold")
+for _, side in { -1, 1 } do
+	local seam = surface * V(side * (bridge.Size.X - 0.08) / 2, 0, 0)
+	local want = if side == -1 then V(site.x + 150, floor, site.z + 80) else V(site.x + 158, clinic, site.z + 80)
+	assert((seam - want).Magnitude < 0.02, "triage threshold detached")
+end
+for x = 136, 181 do
+	for z = 77, 83 do
+		clearance(x, z, floor + math.clamp((x - 150) / 8, 0, 1) * (clinic - floor) + 3, 6)
+	end
+end
+print("PASS 312th triage, ramp seams, pickup lane and Bell Ranch shoulder")
+
+local recorder = model["W19 recorder"]
+local function checkTray(x, z)
+	local at = recorder.CFrame
+	assert(math.abs(at.X - site.x - x) < 0.01 and math.abs(at.Z - site.z - z - 1.25) < 0.01, "wrong transfer station")
+	assert(math.abs(at.Y - ground(at.X, site.z + z).Y - 3.89) < 0.01, "recorder off tray")
+	assert((model["Recorder sleeve"].CFrame.Position - (at * V(-0.82, 0, 0))).Magnitude < 0.01, "loose sleeve")
+end
+checkTray(-856, -207)
+for stage = 1, 3 do
+	model:SetAttribute("FieldStep", stage)
+	notify()
+	if stage < 3 then
+		checkTray(-856, -207)
+	end
+end
+checkTray(-43, -48)
+assert(not notify, "transfer listener left active")
+assert(model["Charter ledger"].SurfaceGui.TextLabel.Text:find("RECORDER AT H3"), "clinic board stale")
+print("PASS W 19 transfer and clinic notification")

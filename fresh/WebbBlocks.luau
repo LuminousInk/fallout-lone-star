@@ -61,7 +61,9 @@ return function(b)
 	b.hall("canopy", 448, 384, 80, 48, 18, 165)
 	b.tower("watch", 164, 211, 17, 44)
 	b.path(90, 164, 457, 337, 15)
-	b.path(136, 188, 136, 82, 12)
+	b.hall("custom", 177, 80, 44, 34, 18, 0)
+	b.path(136, 188, 136, -18, 20)
+	b.path(143, 80, 177, 80, 9)
 	-- Wind-trapped brush and wrecks cluster beside broken service routes.
 	for _, p in
 		{

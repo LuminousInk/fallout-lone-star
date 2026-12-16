@@ -52,6 +52,31 @@ return function(root, g, site)
 		block("Cedar cross", cf, 1.3 * s, 11 * s, 1.2 * s, oak, false, wood)
 		block("Crossarm", cf * F(0, 1.7 * s, 0), 6.6 * s, 1.25 * s, 1.3 * s, oak, false, wood)
 	end
+	-- The Sisters paint directions on repurposed shutters. Signs and the
+	-- chapter ledger stay on their walls, with no extra world-space prompts.
+	local function plaque(name, frame, width, height, title, caption)
+		local board = block(name, frame, width, height, 0.32, iron, false, steel)
+		local surface = Instance.new("SurfaceGui")
+		surface.Face = Enum.NormalId.Back
+		surface.CanvasSize = Vector2.new(800, 800 * height / width)
+		surface.MaxDistance = if name == "Cellar ledger" then 80 else 210
+		surface.LightInfluence = 0.45
+		surface.Parent = board
+		local function text(line, y, h, color, font)
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(0.93, h)
+			label.Position = UDim2.fromScale(0.035, y)
+			label.BackgroundTransparency = 1
+			label.TextScaled = true
+			label.TextColor3 = color
+			label.Font = font
+			label.Text = line
+			label.Parent = surface
+			return label
+		end
+		text(title, 0.07, 0.42, rgb(246, 228, 183), Enum.Font.Garamond)
+		return text(caption, 0.55, 0.35, rgb(236, 184, 102), Enum.Font.Highway)
+	end
 	-- Open nave with a raised altar, recessed rose window and shuttered side lights.
 	local n = support("Nave footing", -98, 8, 44, 68, 0.3, base)
 	block("Sanctuary", n * F(0, 13, -32), 42, 26, 3, stone, true)
@@ -106,6 +131,7 @@ return function(root, g, site)
 	disk("Clapper", b * F(0, 3.7, 0), 0.85, 2, iron, false, steel)
 	block("Cupola", b * F(0, 16, 0), 19, 17, 19, tile, true, Enum.Material.Brick, Enum.PartType.Ball)
 	cross(b * F(0, 28, 0), 1)
+	plaque("Order tablet", b * F(0, -23, 11.3), 17, 6, "LEAD ROSARY", "CLINIC    /    WEST COURT")
 	-- The Webb road gate opens directly into the clinic courtyard.
 	for _, v in
 		{
@@ -140,7 +166,7 @@ return function(root, g, site)
 	put("Shed", -121, 83, 90, 1.1, "building")
 	put("Bench", -84, 60, -8, 1, "solid")
 	put("Bench", -107, 63, 9, 1, "solid")
-	put("Crate", -116, 66, 9, 1, "solid")
+	local _, chest, chestSize = put("Crate", -116, 66, 9, 1, "solid")
 	put("Crate", -121, 65, -11, 0.9, "solid")
 	put("Drum", -128, 100, 0, 0.96)
 	put("Oak", -48, 104, 18, 1.5, "upright")
@@ -150,6 +176,11 @@ return function(root, g, site)
 	put("Stump", -112, 135, -15, 1.4)
 	put("Shale", -140, 3, 14, 0.22)
 	put("Snag", -132, 25, 42, 1.4)
+	-- A road-facing direction board and a cloth band on the collection
+	-- chest distinguish the clinic from the workshop across the courtyard.
+	plaque("Clinic threshold", F(-32.36, ground(-35, 72) + 6, 72) * A(0, half, 0), 5, 4, "MERCY", "DRESSINGS")
+	local strap = F(-site.x, 0, -site.z) * chest * F(0, chestSize.Y, 0)
+	local band = block("Mercy band", strap, 1.05, 0.14, chestSize.Z + 0.08, trim, false, Enum.Material.Fabric)
 	-- The high irrigation channel follows the southern edge of the old orchard.
 	-- Alternating spans drain into a surviving catch cistern at the eastern end.
 	local waterZ = 318
@@ -264,11 +295,29 @@ return function(root, g, site)
 		block("Merlon", gate * F(-7, 15.5, i * 10), 3, 4, 6, stone, true)
 	end
 	cross(gate * F(0, 19, 0) * A(0, half, 0), 1.3)
+	plaque("Ward direction", gate * F(-8.8, 11.5, 0) * A(0, -half, 0), 18, 4, "WEST GATE", "WARD   /   LEFT")
+	-- The order has kept a tally on the inner gate since the eleventh siege.
+	plaque("Gate tally", gate * F(8.75, 6, 0) * A(0, half, 0), 28, 7, "ELEVEN SIEGES", "THE OAK STILL HOLDS")
+	local function furnish(floor, key, dx, dz, yaw, scale)
+		local pivot = floor * F(dx, 0, dz)
+		local m = put(key, pivot.X, pivot.Z, yaw, scale, "solid")
+		m:PivotTo(F(site.x, 0, site.z) * pivot * A(0, math.rad(yaw), 0))
+	end
 	-- The chapter house is stepped down the north bank in three connected
 	-- bays. A continuous open loggia shelters the approach to the cells.
+	local wardStatus
+	local deliveries = {}
 	for i = -1, 1 do
 		local x = 305 + i * 51
 		local floor = support("Chapter house", x, -373, 51, 39, 0.28, base)
+		-- Bring stretchers through the inner arch of each side bay. Sample
+		-- the bank independently so the refectory step never spans the slope.
+		if i ~= 0 then
+			local lip = V(x - 10 * i, floor.Y, -353.5)
+			local toe = V(lip.X, ground(lip.X, -345) - 0.14, -345)
+			local ramp = CFrame.lookAt((lip + toe) / 2, toe)
+			block("Chapter approach", ramp * F(0, -0.21, 0), 11, 0.44, (lip - toe).Magnitude + 0.2, trim, true)
+		end
 		local h = if i == 0 then 40 else 31
 		block("Chapter rear", floor * F(0, h / 2, -18), 51, h, 3, stone, true)
 		block("Cell floor", floor * F(0, 14, 0), 51, 2, 38, base, true)
@@ -295,6 +344,57 @@ return function(root, g, site)
 		end
 		if i == 0 then
 			cross(floor * F(0, 35, 17), 1.25)
+			plaque(
+				"Cellar ledger",
+				floor * F(0, 6.7, -16.24),
+				19,
+				8,
+				"SACRISTY   /   24 OCT 2077",
+				"42 CHILDREN    19 MOTHERS    6 TROOPERS\nTHE LEAD SHUTTERS HELD"
+			)
+			for _, k in { -1, 1 } do
+				furnish(floor, "Bench", k * 15, -4, 90 * k, 1.06)
+				block("Votive cloth", floor * F(k * 15, 7, -16.2), 4, 11, 0.24, tile, false, Enum.Material.Fabric)
+				cross(floor * F(k * 15, 7, -15.8), 0.49)
+			end
+		elseif i == -1 then
+			-- The ward is still in use. Folded linen on the occupied side,
+			-- a torn divider at the foot of the last bed and stock at the door.
+			wardStatus =
+				plaque("Hospice board", floor * F(0, 11.1, 16.8), 26, 4, "MERCY WARD", "DRESSINGS    /    WEST GATE")
+			for index, z in { -11, -2, 7 } do
+				local bed = floor * F(-14, 0, z)
+				-- The foot of each bed receives one sterile parcel.
+				table.insert(deliveries, bed * F(3.45, 2.42, 0))
+				block("Cot", bed * F(0, 1.05, 0), 11, 2.1, 5, oak, true, wood)
+				block(
+					"Wool cover",
+					bed * F(1, 2.26, 0),
+					8.7,
+					0.32,
+					5.1,
+					if index == 3 then base else trim,
+					false,
+					Enum.Material.Fabric
+				)
+				block("Folded linen", bed * F(-4, 2.42, 0), 1.7, 0.64, 4.6, trim, false, Enum.Material.Fabric)
+			end
+			block("Ward divider", floor * F(-15, 8.75, 2.5), 14, 8.5, 0.15, base, false, Enum.Material.Fabric)
+			furnish(floor, "Drum", 18, -10, 14, 1)
+			furnish(floor, "Crate", 12, -9, -9, 1.05)
+			furnish(floor, "Bench", 16, 1, -87, 0.95)
+			furnish(floor, "Scrapper", 9, 6, -37, 0.86)
+		else
+			-- Refectory benches face in. Leave the west aisle open to the stores.
+			plaque("Refectory board", floor * F(0, 11.1, 16.8), 26, 4, "COMMON TABLE", "AFTER THE DUSK BELL")
+			block("Refectory table", floor * F(6, 1.65, -2), 6, 3.3, 22, oak, true, wood)
+			for _, k in { -1, 1 } do
+				for _, z in { -7, 3 } do
+					furnish(floor, "Bench", 6 + 7 * k, z, k * 90, 1.05)
+				end
+			end
+			furnish(floor, "Crate", -16, -11, 6, 1.1)
+			furnish(floor, "Drum", -11, -11, 6, 0.87)
 		end
 	end
 	-- The southeast curtain breaks at the causeway. The collapsed section
@@ -323,7 +423,9 @@ return function(root, g, site)
 	end
 	block("Lookout roof", watch * F(0, 15, 0), 26, 2, 26, tile, true, Enum.Material.Brick)
 	cross(watch * F(0, 22, 0), 1.2)
-	put("Crate", 210, -341, 17, 1.15, "solid")
+	local _, receiving, boxSize = put("Crate", 210, -341, 17, 1.15, "solid")
+	-- A reserve bundle stays on the delivery chest, in view of the courier.
+	table.insert(deliveries, F(-site.x, 0, -site.z) * receiving * F(0, boxSize.Y, 0))
 	put("Drum", 216, -339, 21, 1)
 	put("Bench", 231, -185, 178, 1, "solid")
 	put("Snag", 423, -368, 62, 1.3)
@@ -378,6 +480,35 @@ return function(root, g, site)
 	disk("Water", basin * F(0, 2, 0), 6.8, 0.15, rgb(75, 104, 88), false, Enum.Material.Glass)
 	disk("Stem", basin * F(0, 4, 0), 1.6, 5, base, true)
 	disk("Upper font", basin * F(0, 6.5, 0), 4, 1.2, trim, true)
+	-- FieldJobs owns progression and payment. This listener only dresses
+	-- the ward, so a joining player sees the same stock as the courier.
+	local link
+	link = zone:GetAttributeChangedSignal("FieldStep"):Connect(function()
+		local stage = zone:GetAttribute("FieldStep")
+		if stage == 2 or stage == 3 then
+			band.Transparency = 1
+		end
+		if stage == 2 then
+			wardStatus.Text = "DRESSINGS IN TRANSIT"
+		elseif stage == 3 then
+			link:Disconnect()
+			wardStatus.Text = "CLEAN DRESSINGS    /    ALL BEDS"
+			wardStatus.TextColor3 = rgb(174, 222, 178)
+			for _, cf in deliveries do
+				block(
+					"Clean dressings",
+					cf * F(0, 0.32, 0),
+					2.8,
+					0.64,
+					3.6,
+					rgb(231, 214, 177),
+					false,
+					Enum.Material.Fabric
+				)
+				block("Order seal", cf * F(0, 0.33, 0), 0.59, 0.69, 3.64, tile, false, Enum.Material.Fabric)
+			end
+		end
+	end)
 	zone.Parent = root
 	return zone
 end

@@ -31,8 +31,41 @@ end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/ComanchesBlocks.luau"), site, cfg.roads)
+local update, removed
+rb.implementMethod("Folder", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "LastExitBest", "clock watches wrong attribute")
+	return {
+		Connect = function(_, fn)
+			update = fn
+			return {
+				Disconnect = function()
+					update = nil
+				end,
+			}
+		end,
+	}
+end)
+rb.implementMethod("Model", "GetPropertyChangedSignal", function(_, key)
+	assert(key == "Parent", "bad cleanup")
+	return {
+		Once = function(_, fn)
+			removed = fn
+		end,
+	}
+end)
 local model = load("fresh/Comanches.luau")(root, g, site, entries)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
+local function checkClocks(text)
+	local count = 0
+	for _, panel in model:GetChildren() do
+		if panel.Name == "Lap clock" then
+			count += 1
+			assert(panel.Paint.Lettering.Text:find(text, 1, true), "lap display is stale")
+		end
+	end
+	assert(count == 2, "missing lap boards")
+end
+checkClocks("OPEN")
 local bridge = load("fresh/Flyover.luau").build(root, g, site)
 local roads = {}
 for _, part in root:GetDescendants() do
@@ -56,6 +89,20 @@ for _, wall in walls do
 		end
 	end
 end
+local function paving(xx, zz, y)
+	for _, w in sectors[key(xx, zz)] or {} do
+		if w.name ~= "Plinth" and w.name ~= "Apron" then
+			continue
+		end
+		local n = w.cf.UpVector
+		local h = (n:Dot(w.cf.Position - V(xx, 0, zz)) + w.size.Y / 2) / n.Y
+		local localPoint = w.cf:PointToObjectSpace(V(xx, h, zz))
+		if math.abs(localPoint.X) <= w.size.X / 2 and math.abs(localPoint.Z) <= w.size.Z / 2 then
+			y = math.max(h, y)
+		end
+	end
+	return y
+end
 local function surface(x, z)
 	local y = sample(x, z).Y
 	local best = -math.huge
@@ -70,12 +117,12 @@ local function surface(x, z)
 	return math.max(y, best), best >= y
 end
 local hits = {}
-local function clearance(p)
+local function clearance(p, top)
 	for _, w in sectors[key(p.X, p.Z)] or {} do
 		if (w.cf.Position - p).Magnitude > w.size.Magnitude / 2 + 10 then
 			continue
 		end
-		for h = 1, 9, 2 do
+		for h = 1, top or 9, if top then 0.5 else 2 do
 			local d = w.cf:PointToObjectSpace(p + V(0, h, 0))
 			if math.abs(d.X) <= w.size.X / 2 and math.abs(d.Z) <= w.size.Z / 2 and math.abs(d.Y) <= w.size.Y / 2 then
 				if not hits[w.name] then
@@ -108,7 +155,7 @@ local function trace(x, z, sx, sz, track)
 	for d = -6, 6, 3 do
 		local xx, zz = site.x + x + d * sx, site.z + z + d * sz
 		local y, covered = surface(xx, zz)
-		local point = V(xx, y, zz)
+		local point = V(xx, if math.abs(x + 312) < 7 and z >= 289 and z <= 318 then paving(xx, zz, y) else y, zz)
 		if track then
 			assert(covered, "missing asphalt " .. x .. " " .. z .. " " .. d)
 		end
@@ -130,6 +177,9 @@ for x = 153, 17, -1 do
 	trace(x, 192, 0, 1, x >= 46)
 end
 assert(award == 5, "race reward " .. award)
+assert(type(update) == "function", "scoreboard subscription missing")
+update()
+checkClocks(string.format("%.1f SEC", root:GetAttribute("LastExitBest")))
 local route = {
 	{ 17, 192 },
 	{ -54, 192 },
@@ -156,5 +206,30 @@ for i = 2, #route do
 		trace(a[1] + dx * j / dist, a[2] + dz * j / dist, -dz / dist, dx / dist, false)
 	end
 end
+-- Trace the newly opened aprons and the 12-stud pickup corridors through the bay doors.
+local function visit(x, z0, z1, half)
+	local last = {}
+	local worst = 0
+	for z = z0, z1, -1 do
+		for dx = -half, half do
+			local xx, zz = site.x + x + dx, site.z + z
+			local y = paving(xx, zz, sample(xx, zz).Y)
+			clearance(V(xx, y, zz), 10.5)
+			if last[dx] then
+				worst = math.max(worst, math.abs(last[dx] - y))
+			end
+			last[dx] = y
+		end
+	end
+	print("Bay", x, "max step", worst)
+	assert(worst < 0.35, "abrupt entry")
+end
+visit(-312, 318, 276, 6)
+visit(-312, 276, 249, 6)
+visit(109, -25, -84, 6)
+visit(109, -84, -104, 6)
+visit(109, -104, -126, 6)
+removed()
+assert(not update, "orphan timing listener")
 assert(next(hits) == nil, "obstructions")
 print("PASS I-20 through six gates, five scrap, bay 03 and return")

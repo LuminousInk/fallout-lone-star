@@ -60,6 +60,7 @@ return function(root, g, site, entries)
 		l.TextSize = 78
 		l.Text = text
 		l.Parent = face
+		return l
 	end
 	local function girder(a, b, w, color)
 		part("Truss", CFrame.lookAt((a + b) / 2, b), V(w, w, (b - a).Magnitude), color, metal)
@@ -112,6 +113,90 @@ return function(root, g, site, entries)
 		local m = g.put(post, id, p.X, p.Z, 0, scale, mode)
 		m:PivotTo(p)
 	end
+	-- The Rangers still keep a county register. Legible stamps survive the rust.
+	local function register(board, heading, rows)
+		local face = Instance.new("SurfaceGui")
+		face.Name = "Ranger record"
+		face.Face = Enum.NormalId.Back
+		face.CanvasSize = Vector2.new(960, 420)
+		face.MaxDistance = 160
+		face.LightInfluence = 0.35
+		face.Parent = board
+		local function stamp(y, h, text, paint, background)
+			local line = Instance.new("TextLabel")
+			line.Size = UDim2.fromOffset(960, h)
+			line.Position = UDim2.fromOffset(0, y)
+			line.Font = Enum.Font.Code
+			line.TextColor3 = paint
+			line.TextSize = if y == 0 then 51 else 43
+			line.BackgroundColor3 = background
+			line.BorderSizePixel = 0
+			line.Text = text
+			line.Parent = face
+		end
+		stamp(0, 96, heading, chalk, red)
+		for i, text in rows do
+			stamp(96 + (i - 1) * 81, 81, text, chalk, if i % 2 == 0 then dark else enamel)
+		end
+	end
+	local indicators = {}
+	local function clerk(cf, gear)
+		for _, s in { -1, 1 } do
+			part("File pedestal", cf * F(6 * s, 1.65, 0), V(3.5, 3.3, 4), enamel, metal, true)
+		end
+		part("Clerk table", cf * F(0, 3.5, 0), V(16, 0.4, 4.5), sand, Enum.Material.Wood, true)
+		furnish(cf, "Scrapper", 2, -4, 0, 1, "upright")
+		furnish(cf * F(0, 3.7, 0), "Pump", 4.7, 0, 90, 1.35, "upright")
+		if gear then
+			for _, x in { -5, -2 } do
+				local panel = cf * F(x, 4.84, 0) * A(0.12, 0, 0)
+				part("Receiver case", panel, V(2.9, 2.1, 2.1), dark, metal)
+				table.insert(
+					indicators,
+					part("Tuning scale", panel * F(0, 0.32, 1.09), V(2.35, 0.38, 0.1), dark, metal)
+				)
+			end
+		else
+			part("Warrant ledger", cf * F(-3, 3.86, 0) * A(0, 0.23, 0), V(4, 0.32, 2.8), red, Enum.Material.Wood)
+			part(
+				"Carbon copies",
+				cf * F(-3, 4.06, 0) * A(0, 0.23, 0),
+				V(3.8, 0.1, 2.62),
+				chalk,
+				Enum.Material.SmoothPlastic
+			)
+		end
+	end
+	local function standard(cf)
+		-- A salvaged sheet-metal Texas standard catches light above the briefing room.
+		local navy = Color3.fromRGB(49, 70, 89)
+		part("Parade mast", cf * F(0, 13, 0), V(0.85, 28, 0.85), dark, oxide)
+		girder(cf * V(-5, 0, 0), cf * V(0, 10, 0), 0.6, sand)
+		girder(cf * V(0, 10, 0), cf * V(0, 0, -7), 0.6, sand)
+		local hoist = cf * F(3.55, 20, 0)
+		local panel = part("Rangers standard", hoist, V(6.5, 12, 0.35), navy, oxide)
+		for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local face = Instance.new("SurfaceGui")
+			face.CanvasSize = Vector2.new(195, 360)
+			face.Face = side
+			face.MaxDistance = 560
+			face.LightInfluence = 0.6
+			face.Parent = panel
+			local badge = Instance.new("TextLabel")
+			badge.Size = UDim2.fromScale(1, 1)
+			badge.BackgroundTransparency = 1
+			badge.TextColor3 = chalk
+			badge.Font = Enum.Font.GothamBold
+			badge.TextSize = 164
+			badge.Text = "\u{2605}"
+			badge.Parent = face
+		end
+		local fly = hoist * F(3.25, 0, 0) * A(0, -0.18, 0)
+		part("Ivory field", fly * F(6.5, 3, 0), V(13, 6, 0.32), chalk, oxide)
+		part("Red field", fly * F(4.5, -3, 0), V(9, 6, 0.32), red, oxide)
+		part("Buckled edge", fly * F(9, -3, 0) * A(0.06, 0.62, 0) * F(1.9, 0, 0), V(3.8, 6, 0.32), red, oxide)
+	end
+	local relayStatus
 	local function vault(e)
 		local _, _, sx, sz, w, d, h, yaw, name = table.unpack(e)
 		local origin = F(site.x + sx, 0, site.z + sz) * A(0, math.rad(yaw), 0)
@@ -150,6 +235,7 @@ return function(root, g, site, entries)
 				girder(mast * V(s * 10, 0, 14), mast * V(0, 42, 0), 0.5, dark)
 				part("Signal yardarm", mast * F(0, 42 + s * 9, 0), V(if s == 1 then 21 else 34, 1, 1), enamel, metal)
 				part("Receiver", mast * F(s * 15, 37, 0), V(0.7, 10, 0.7), chalk, metal)
+				table.insert(indicators, part("Relay lamp", mast * F(s * 15, 42.45, 0), V(1, 1, 1), dark, metal))
 			end
 			girder(mast * V(0, 0, -18), mast * V(0, 42, 0), 0.5, dark)
 			for i = 0, 7 do
@@ -166,6 +252,31 @@ return function(root, g, site, entries)
 				concrete,
 				true
 			)
+			-- Two channel markers salvaged from the dry lake. One has been stripped
+			-- down to its float. The taller one retains its beacon.
+			for i, x in { -18, -11 } do
+				local buoy = cf * F(x, 0, 10)
+				local function ring(y, thickness, r, c)
+					part(
+						"Channel buoy",
+						buoy * F(0, y, 0) * A(0, 0, math.pi / 2),
+						V(thickness, r, r),
+						c,
+						oxide,
+						false,
+						Enum.PartType.Cylinder
+					)
+				end
+				ring(1.1, 2.2, 5, if i == 1 then red else enamel)
+				ring(2.38, 0.36, 5.2, chalk)
+				if i == 1 then
+					ring(4.3, 3.5, 0.8, red)
+					ring(6.4, 0.8, 1.4, chalk)
+				end
+			end
+			plate(cf * F(-13, 8, -25.7), 20, "LAKE PATROL")
+			furnish(cf, "Bench", -15, -19, 0, 1.1, "solid")
+			furnish(cf, "Pump", -14, 4, 70, 1.8, "upright")
 			furnish(cf, "Drum", -16, -12, 0, 1)
 			furnish(cf, "Crate", -17, -6, 13, 1, "solid")
 		else
@@ -213,6 +324,20 @@ return function(root, g, site, entries)
 			end
 			furnish(cf, "Sentry", -24, -14, 0, 1.35, "upright")
 		elseif name == "BAND 4" then
+			clerk(cf * F(0, 0, -12), true)
+			local log = part("Signal log", cf * F(0, 9, -25.6), V(26, 10, 0.9), dark, metal, true)
+			register(log, "BAND 4   /   SIGNAL LOG 2274", {
+				"0610   BIG EAR        CHECK",
+				"0830   LAKE PATROL    CHECK",
+				"1240   AUSTIN         NO REPLY",
+				"1810   AUSTIN         NO REPLY",
+			})
+			furnish(cf, "Bench", 18, -7, 88, 1.3, "solid")
+			furnish(cf, "Mail", -24, -19, 4, 1.2, "solid")
+			furnish(cf, "Crate", -31, -19, -9, 1.32, "solid")
+			furnish(cf, "Drum", -36, -17, 9, 1)
+			relayStatus = plate(cf * F(32, 8, -25.7), 28, "KEEP THE DISH HOT")
+
 			for i = -2, 2 do
 				local m = cf * F(i * 23, height, -7)
 				part("Listening mast", m * F(0, 17, 0), V(0.9, 34, 0.9), dark, metal, true)
@@ -221,12 +346,28 @@ return function(root, g, site, entries)
 				end
 			end
 		elseif name == "COLE HALL" then
+			standard(cf * F(-22, height + 10, 0))
+			local canopy = cf * F(0, 13.2, d / 2 - 0.5)
+			part("Muster canopy", canopy * A(0.09, 0, 0) * F(0, 0, 6), V(32, 0.95, 13), enamel, oxide, true)
+			for _, s in { -1, 1 } do
+				girder(canopy * V(s * 14, 5, 0), canopy * V(s * 14, -1, 11), 0.58, red)
+			end
 			for _, x in { -28, 28 } do
 				for i = 0, 2 do
 					furnish(cf, "Bench", x, 14 - i * 13, 180, 1.5, "solid")
 				end
 			end
-			part("Briefing board", cf * F(0, 9, -d / 2 + 6), V(42, 12, 1), enamel, metal, true)
+			local ledger = part("Briefing board", cf * F(0, 10, -d / 2 + 6.6), V(34, 13, 1), enamel, metal, true)
+			register(ledger, "TEXAS REPUBLIC RANGERS", {
+				"COLE   /   COUNTY WARRANTS",
+				"042   RUST-MAW      OPEN",
+				"043   WEST ROAD     SERVED",
+				"044   BIG EAR       PENDING",
+			})
+			clerk(cf * F(0, 0, -18), false)
+			furnish(cf, "Mail", -13, -19, 5, 1.3, "solid")
+			furnish(cf, "Mail", 13, -19, -8, 1.3, "solid")
+			plate(cf * F(0, 16, d / 2 - 0.25), 24, "WARRANT OFFICE")
 			part("Observation band", cf * F(0, height + 4, 0), V(65, 8, 24), dark, metal, true)
 			part("Command overhang", cf * F(0, height + 9, 0), V(75, 2, 30), sand, concrete, true)
 			for k = -2, 2 do
@@ -390,14 +531,43 @@ return function(root, g, site, entries)
 	local function marker(x, z, yaw, text)
 		local cf = F(site.x + x, ground(x, z), site.z + z) * A(0, math.rad(yaw), 0)
 		part("Radio route post", cf * F(0, 4, 0), V(0.8, 10, 0.8), dark, oxide)
-		plate(cf * F(0, 7, 0.7), 22, text)
+		local label = plate(cf * F(0, 7, 0.7), 22, text)
 		part("Station band", cf * F(0, 4, 0), V(0.95, 1.2, 0.95), red, metal)
+		return label
 	end
-	marker(-250, 18, 22, "01   RELAY")
+	marker(-22, 150, 180, "RANGERS")
+	marker(-76, 331, 180, "COLE HALL")
+	marker(-362, -135, 14, "BAND 4")
+	local relay = marker(-250, 18, 22, "01   RELAY")
 	marker(-146, 12, -76, "BIG EAR   E")
 	marker(358, 109, 0, "RADIO   02")
 	marker(386, -15, -34, "BIG EAR   N")
-	marker(443, -205, -14, "02   PARTS")
+	local parts = marker(443, -205, -14, "02   PARTS")
+	-- All players see the repair, even if only one approaches the second crate.
+	-- Keep the original log entries. Austin still hasn't answered the Rangers.
+	local restored = Color3.fromRGB(156, 226, 175)
+	local function updateRelay()
+		local stage = post:GetAttribute("FieldStep")
+		local powered = stage == 3
+		relay.Text = if powered then "BAND 4 LIVE" elseif stage == 2 then "BIG EAR   E" else "01   RELAY"
+		parts.Text = if powered then "BAND 4 LIVE" else "02   PARTS"
+		if relayStatus then
+			relayStatus.Text = if powered
+				then "BAND 4   ON AIR"
+				elseif stage == 2 then "AWAITING PARTS"
+				else "KEEP THE DISH HOT"
+			relayStatus.TextColor3 = if powered then restored else chalk
+		end
+		for _, label in { relay, parts } do
+			label.TextColor3 = if powered then restored else chalk
+		end
+		for _, dial in indicators do
+			dial.Material = if powered then Enum.Material.Neon else metal
+			dial.Color = if powered then restored else dark
+		end
+	end
+	post:GetAttributeChangedSignal("FieldStep"):Connect(updateRelay)
+	updateRelay()
 	post.Parent = root
 	return post
 end

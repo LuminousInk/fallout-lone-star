@@ -29,6 +29,15 @@ local function put(_, key, x, z, yaw, scale, mode)
 end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
+local onOverride
+rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "PumpWatchOffline", "unexpected watch signal")
+	return {
+		Once = function(_, fn)
+			onOverride = fn
+		end,
+	}
+end)
 local model = load("fresh/Ordo.luau")(root, g, site)
 local entries = require("../fresh/DistrictPlan")(load("fresh/OrdoBlocks.luau"), site, cfg.roads)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
@@ -92,6 +101,30 @@ path({ 50, 2 }, { 50, -5 }, 4)
 path({ 66, -269 }, { 0, -269 }, 4)
 path({ 0, 0 }, { -65, -6 }, 3)
 path({ -65, -6 }, { -65, -84 }, 3)
+path({ -65, -84 }, { -30, -98 }, 3)
+path({ -30, -98 }, { 50, -111 }, 3)
+path({ -30, -98 }, { -30, -129 }, 3)
+local books, paint = 0, 0
+for _, fixture in model:GetChildren() do
+	if fixture.Name == "Laminated verse" then
+		books += 1
+		assert(not fixture.CanQuery and not fixture.CanTouch, "book collision")
+	elseif fixture.Name == "Vigil boundary" then
+		paint += 1
+		for x = -2, 2 do
+			local position = fixture.CFrame * V(x, 0, 0)
+			assert(math.abs(position.Y - sample(position.X, position.Z).Y) < 0.17, "detached threshold")
+		end
+	end
+end
+assert(books == 2 and paint == 5, "missing checklist or boundary")
+local needle = model["Valve 9 hand"]
+local status = model["Watch register"].SurfaceGui.TextLabel
+local initial = needle.CFrame
+assert(status.Text:find("ACTIVE"), "watch active")
+onOverride()
+assert(status.Text:find("AT REST") and needle.CFrame ~= initial, "watch did not stand down")
+print("PASS vigil approaches and watch transition")
 print("PASS governor approach, override approach, shift bell aisle and north works")
 
 local counts = {}

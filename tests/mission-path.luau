@@ -16,21 +16,79 @@ end
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
 local walls, bridges, aprons = {}, {}, {}
 local function put(_, key, x, z, yaw, scale, mode)
-	if mode == "solid" then
-		local size = bank[key]:GetAttribute("Span") * scale
-		table.insert(walls, {
-			name = key,
-			cf = rb.CFrame.new(sample(x, z) + V(0, size.Y / 2, 0)) * rb.CFrame.Angles(0, math.rad(yaw), 0),
-			half = size / 2,
-		})
+	local size = bank[key]:GetAttribute("Span") * scale
+	local item = { name = key, half = size / 2 }
+	function item:PivotTo(cf)
+		self.cf = cf * rb.CFrame.new(0, self.half.Y, 0)
 	end
+	item:PivotTo(rb.CFrame.new(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
+	if mode == "solid" or mode == "building" then
+		table.insert(walls, item)
+	end
+	return item, item.cf * rb.CFrame.new(0, -size.Y / 2, 0), size
 end
+local restock
+rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "FieldStep", "unexpected mission observer")
+	return {
+		Connect = function(_, fn)
+			restock = fn
+			return {
+				Disconnect = function()
+					restock = nil
+				end,
+			}
+		end,
+	}
+end)
 local mission = load("fresh/SanSaba.luau")(rb.Instance.new("Folder"), { required = sample, put = put }, site)
 local entries = require("../fresh/DistrictPlan")(load("fresh/MissionBlocks.luau"), site, cfg.roads)
 local kit = load("fresh/DistrictKit.luau")
 kit(mission, { required = sample, put = put }, site, entries)
+assert(not mission:FindFirstChild("Clean dressings"), "premature delivery")
+mission:SetAttribute("FieldStep", 2)
+restock()
+assert(mission["Mercy band"].Transparency == 1 and not mission:FindFirstChild("Clean dressings"), "collection state")
+mission:SetAttribute("FieldStep", 3)
+restock()
+assert(restock == nil, "ward listener still active")
+local parcels = 0
+local supports = {}
+for _, wall in walls do
+	if wall.name == "Crate" then
+		table.insert(supports, wall)
+	end
+end
+for _, part in mission:GetChildren() do
+	if part.Name == "Wool cover" then
+		table.insert(supports, { cf = part.CFrame, half = part.Size / 2 })
+	end
+end
+local stocked = {}
+
 for _, p in mission:GetDescendants() do
-	if p:IsA("BasePart") and p.CanCollide and p.CFrame.X > site.x + 80 and p.CFrame.Z < site.z - 50 then
+	if p.Name == "Clean dressings" or p.Name == "Order seal" then
+		assert(not p.CanTouch and not p.CanQuery and not p.CanCollide and not p.CastShadow, "unsafe package")
+		if p.Name == "Clean dressings" then
+			local matched = false
+			for _, support in supports do
+				local delta = support.cf:PointToObjectSpace(p.CFrame.Position)
+				if
+					math.abs(delta.X) + p.Size.X / 2 <= support.half.X + 0.01
+					and math.abs(delta.Z) + p.Size.Z / 2 <= support.half.Z + 0.01
+					and math.abs(delta.Y - p.Size.Y / 2 - support.half.Y) < 0.01
+				then
+					assert(not stocked[support], "two deliveries on the same surface")
+					stocked[support] = true
+					matched = true
+					break
+				end
+			end
+			assert(matched, "dressings above or beyond support")
+		end
+		parcels += 1
+	end
+	if p:IsA("BasePart") and p.CanCollide then
 		if p.Name == "Bridge apron" then
 			table.insert(aprons, p)
 		elseif p.Name == "Drawbridge" then
@@ -40,11 +98,18 @@ for _, p in mission:GetDescendants() do
 		end
 	end
 end
+assert(parcels == 8, "missing linen or seals")
 assert(#bridges == 2 and #aprons == 4, "missing bridge")
 for _, bridge in bridges do
 	local cf = bridge.CFrame
 	local worst = 0
 	local seen = {}
+	local crossingWalls = {}
+	for _, wall in walls do
+		if (wall.cf.Position - cf.Position).Magnitude < wall.half.Magnitude + 65 then
+			table.insert(crossingWalls, wall)
+		end
+	end
 	for offset = -4, 4, 2 do
 		local previous
 		for step = -33, 50 do
@@ -64,7 +129,7 @@ for _, bridge in bridges do
 				worst = math.max(worst, math.abs(h - previous))
 			end
 			previous = h
-			for _, wall in walls do
+			for _, wall in crossingWalls do
 				if (wall.cf.Position - p).Magnitude > wall.half.Magnitude + 10 then
 					continue
 				end
@@ -153,3 +218,37 @@ route("west", { { 199, -306 }, { 237, -297 }, { 264, -282 }, { 305, -282 } })
 route("south", { { 256, -195 }, { 237, -224 }, { 237, -278 }, { 264, -282 }, { 305, -282 } })
 route("chapter", { { 305, -282 }, { 305, -340 }, { 314, -346 }, { 314, -365 } })
 route("font", { { 305, -282 }, { 330, -298 }, { 367, -298 }, { 388, -282 } })
+
+route("ward", { { 237, -297 }, { 236, -335 }, { 264, -345 }, { 264, -360 }, { 254, -366 }, { 254, -380 } })
+route("ledger", { { 314, -365 }, { 305, -365 }, { 305, -383 } })
+route("refectory", { { 314, -346 }, { 346, -346 }, { 346, -378 } })
+route("handoff", { { 214, -302 }, { 223, -316 }, { 222, -329 }, { 210, -335 } })
+
+route("dressings", { { -24, 80 }, { -48, 80 }, { -64, 68 }, { -88, 69 }, { -98, 60 }, { -114, 56 }, { -116, 59 } })
+route("pilgrims", {
+	{ -24, 80 },
+	{ -13, 47 },
+	{ 15, -32 },
+	{ 42, -65 },
+	{ 136, -98 },
+	{ 148, -135 },
+	{ 140, -213 },
+	{ 132, -288 },
+	{
+		136,
+		-306,
+	},
+})
+
+local beds = 0
+for _, part in mission:GetChildren() do
+	if part.Name == "Cot" then
+		beds += 1
+	end
+end
+assert(beds == 3 and mission:FindFirstChild("Refectory table"), "incomplete mission interior")
+for _, sign in { "Clinic threshold", "Ward direction", "Cellar ledger", "Hospice board", "Refectory board" } do
+	local board = mission[sign]
+	assert(not board.CanCollide and not board.CanTouch and not board.CanQuery and not board.CastShadow, sign)
+	assert(#board.SurfaceGui:GetChildren() == 2, sign .. " missing text")
+end

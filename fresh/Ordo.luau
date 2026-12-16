@@ -455,6 +455,90 @@ return function(root, g, site)
 	local function put(name, dx, dz, yaw, scale, mode)
 		return g.put(model, name, site.x + dx, site.z + dz, yaw, scale, mode)
 	end
+	-- Odessa's vigil. An old pressure gauge became the chapter's clock.
+	-- Its brass needle still follows the override on the western approach.
+	local function inscription(backing, words, paint)
+		local panel = Instance.new("SurfaceGui")
+		panel.Face = Enum.NormalId.Back
+		panel.CanvasSize = Vector2.new(720, 720 * backing.Size.Y / backing.Size.X)
+		panel.LightInfluence = 0.46
+		panel.MaxDistance = 130
+		panel.Parent = backing
+		local text = Instance.new("TextLabel")
+		text.BackgroundTransparency = 1
+		text.Size = UDim2.fromScale(0.92, 0.88)
+		text.Position = UDim2.fromScale(0.04, 0.06)
+		text.TextScaled = true
+		text.TextWrapped = true
+		text.Font = Enum.Font.Code
+		text.TextColor3 = paint
+		text.Text = words
+		text.Parent = panel
+		return text
+	end
+	local altar = F(at(-30, ground(-30, -140), -140))
+	drum(altar, "Valve 9 footing", -1, 2, 10, ash, true, Enum.Material.Concrete)
+	drum(altar, "Valve 9 riser", 1, 11, 4.1, green, true, Enum.Material.CorrodedMetal)
+	drum(altar, "Service flange", 5, 1, 5.1, brass, false)
+	pipe(altar.Position + V(0, 9, 0), vault.Position + V(0, 9, 12), 2, green, "Gauge return")
+	local dial = altar * F(0, 12, 0)
+	local sideways = A(0, pi / 2, 0)
+	part("Valve 9 bezel", dial * sideways, V(3, 10, 10), brass, true, true)
+	part("Dial face", dial * F(0, 0, 1.55) * sideways, V(0.25, 8.8, 8.8), porcelain, false, true)
+	for i = -3, 3 do
+		part(
+			"Pressure mark",
+			dial * A(0, 0, i * 0.51) * F(0, 3.72, 1.7),
+			V(0.33, 0.91, 0.09),
+			if i < -1 then oxide else iron,
+			false
+		)
+	end
+	local needle = part("Valve 9 hand", dial * A(0, 0, -1.16) * F(0, 1.5, 1.8), V(0.23, 3.7, 0.18), oxide, false)
+	part("Valve 9 pivot", dial * F(0, 0, 1.9) * sideways, V(0.45, 1.1, 1.1), iron, false, true)
+	local register = part("Watch register", altar * F(0, 6, 2.7), V(10, 2.6, 0.35), iron, false)
+	local state = inscription(register, "09   /   WATCH ACTIVE", brass)
+	model:GetAttributeChangedSignal("PumpWatchOffline"):Once(function()
+		needle.CFrame = dial * A(0, 0, 1.19) * F(0, 1.5, 1.8)
+		state.Text = "09   /   WATCH AT REST"
+		state.TextColor3 = porcelain
+	end)
+
+	-- The surviving checklist hangs open on an old drum lid facing the nave.
+	local lectern = F(at(-30, ground(-30, -133), -133))
+	drum(lectern, "Oil lectern", -0.4, 3.7, 3.2, oxide, true, Enum.Material.CorrodedMetal)
+	local book = lectern * F(0, 3.55, 0) * A(-0.97, 0, 0)
+	part("Field binding", book, V(6.6, 3.5, 0.27), iron, false)
+	for side, words in { [-1] = "POSEIDON\nUNIT 04\nSHIFT BOOK", [1] = "OIL AT DAWN\nRING AT DUSK\nWAIT FOR THE SIGH" } do
+		local page = part(
+			"Laminated verse",
+			book * F(side * 1.56, 0, 0.22) * A(0, -0.08 * side, 0),
+			V(3.05, 3.2, 0.13),
+			porcelain,
+			false
+		)
+		inscription(page, words, iron)
+	end
+	for _, side in { -1, 1 } do
+		local x = -30 + 12 * side
+		put("Bench", x, -122, -side * 16, 1.15, "solid")
+		put("Bench", x, -114, -side * 13, 1.12, "solid")
+		put("Scrapper", x, -127, 180 + side * 32, 0.94, "upright")
+		local wick = F(at(x, ground(x, -134), -134))
+		drum(wick, "Vigil stand", -0.5, 4.5, 1.7, iron, true)
+		drum(wick, "Brass socket", 4, 0.48, 2.5, brass, false)
+		drum(wick, "Votive cell", 4.48, 1.5, 0.8, Color3.fromRGB(131, 195, 156), false, Enum.Material.Glass)
+	end
+	put("Drum", -48, -130, 14, 0.95, "solid")
+	put("Crate", -51, -127, 26, 0.88, "solid")
+	put("Pump", -45, -127, -18, 1.72, "upright")
+	-- Follow both edges of the grade so the yellow threshold never cuts a pad.
+	for i = -2, 2 do
+		local x = -30 + 6 * i
+		local a, b = ground(x - 3, -103), ground(x + 3, -103)
+		local frame = F(at(x, (a + b) / 2, -103)) * A(0, 0, math.atan2(b - a, 6))
+		part("Vigil boundary", frame, V(5.84, 0.34, 1.25), brass, false, false, Enum.Material.Concrete)
+	end
 	put("Lamp", -14, 64, 27, 0.83, "upright")
 	put("Crate", -35, 56, 12, 1.1, "solid")
 	put("Drum", -39, 59, -9, 1)

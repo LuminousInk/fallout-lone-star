@@ -22,6 +22,7 @@ local function lettering(p, face, text, color)
 	label.TextColor3 = color
 	label.Text = text
 	label.Parent = gui
+	return label
 end
 
 return function(root, g, site)
@@ -334,9 +335,92 @@ return function(root, g, site)
 		end
 	end
 	drum("Intake canopy", at(890, 21, 0), 114, 2, jade, steel, true)
-	drum("Signal", at(890, 22.5, 0), 86, 1, aqua, light)
+	drum("Intake crown", at(890, 22.5, 0), 86, 1, ink, metal)
+	drum("Beacon plinth", at(890, 25, 0), 14, 4, rust, metal)
+	drum("Signal", at(890, 28, 0), 9, 2, aqua, light)
+	drum("Storm hood", at(890, 29.5, 0), 12, 1, ink, metal)
+	-- Tie the fork sign between the two existing intake pylons.
+	local fork =
+		part("Water fork", at(890 - 54 * math.cos(pi / 6), 14.7, 0) * A(0, pi / 2, 0), 54, 6, 0.8, wine, steel, true)
+	lettering(fork, Enum.NormalId.Front, "<  FILL LINE     /     WATER RIGHTS  >", cream)
+	lettering(fork, Enum.NormalId.Back, "RETURN   /   NINETY TWO", cream)
 	drum("Registry", at(890, 3, 0), 18, 6, ink, metal, true)
 	drum("Hatch", at(890, 6, 0), 14, 1.6, brass, steel, true)
+	-- The salvaged gear stands on the steamer and intake floors, high above the
+	-- rock. Set its final pivot from the supported deck, not the ravine bottom.
+	local function cargo(key, x, h, z, yaw, scale, mode)
+		local model = g.put(club, key, site.x + x, site.z + z, yaw, scale, mode or "solid")
+		model:PivotTo(origin * at(x, h, z) * A(0, math.rad(yaw), 0))
+	end
+	-- Pruitt's poker table hides the abandoned shaft. A pair of timbers
+	-- across the hatch and a stack of unpaid markers are all that remain.
+	drum("Sealed 92", at(416, 0.09, -17), 12.8, 0.18, ink, metal)
+	for _, side in { -1, 1 } do
+		part(
+			"Hatch brace",
+			at(416, 0.25, -17 + side * 2.45) * A(0, 0.14, 0),
+			11.8,
+			0.19,
+			1.32,
+			rust,
+			Enum.Material.WoodPlanks
+		)
+	end
+	local plaque = part("Closure order", at(416, 3.2, -11.0), 7, 1.45, 0.24, ink, steel)
+	lettering(plaque, Enum.NormalId.Back, "92   /   KEEP SEALED", cream)
+	for i, v in { { -2, 1.2, 0.27 }, { -1.1, 2, 0.15 }, { 0.1, 1.5, -0.21 } } do
+		part(
+			"Cut deck",
+			at(416 + v[1], 3.87, -17 + v[2]) * A(0, v[3], 0),
+			0.71,
+			0.04,
+			1.03,
+			if i == 1 then wine else cream,
+			Enum.Material.SmoothPlastic
+		)
+	end
+	drum("House markers", at(418, 4.15, -16), 0.76, 0.6, brass, steel)
+	cargo("Scrapper", 416, 0, -25, 0, 0.88, "upright")
+	cargo("Scrapper", 428, 17, -14, 0, 0.92, "upright")
+	cargo("Drum", 454, 17, -14, 34, 0.95)
+	cargo("Crate", 459, 17, -14, 12, 0.83)
+	local route = part("Saloon stairs", at(360.9, 10, 32) * A(0, pi / 2, 0), 13, 3.1, 0.6, wine, steel)
+	lettering(route, Enum.NormalId.Front, "BAR   /   UPPER DECK", cream)
+	-- Shaft 91 still produces water. Follow the overhead header from the
+	-- intake standpipe to a pair of pressure vessels at the north wall.
+	local function header(a, b)
+		local cf = CFrame.lookAt((a + b) / 2, b) * A(0, pi / 2, 0)
+		part("Runoff main", cf, (b - a).Magnitude + 1.25, 1.75, 1.75, jade, metal, true, true)
+	end
+	drum("Shaft 91 riser", at(890, 10.3, -5), 2.4, 7.8, jade, metal, true)
+	header(at(890, 14, -5).Position, at(890, 14, -38).Position)
+	header(at(882, 14, -38).Position, at(898, 14, -38).Position)
+	for _, x in { 882, 898 } do
+		drum("Filter", at(x, 6, -38), 9, 12, jade, metal, true)
+		drum("Band", at(x, 9, -38), 9.23, 0.85, brass, steel)
+		drum("Neck", at(x, 13, -38), 2.1, 2.6, ink, metal, true)
+		cargo("Drum", x, 0, -30, 9, 1.12)
+		cargo("Pump", x, 5.4, -33.2, 0, 1.18, "upright")
+	end
+	local source = part("Vault water", at(890, 9.5, -33.22), 22, 4, 0.7, ink, steel)
+	lettering(source, Enum.NormalId.Back, "91   /   VAULT 39 RUNOFF", aqua)
+	-- A collector guards the dispatch ledger, across from the filling line.
+	part("Collector desk", at(890, 1.8, 33), 24, 3.6, 4, wine, Enum.Material.WoodPlanks, true)
+	part("Ledger lip", at(890, 3.8, 33), 25, 0.4, 4.5, brass, steel, true)
+	cargo("Scrapper", 888, 0, 38, 180, 0.96, "upright")
+	cargo("Mail", 905, 0, 34, 178, 0.94)
+	cargo("Crate", 876, 0, 36, 7, 1.05)
+	cargo("Bench", 863, 0, 25, 98, 1.02)
+	local ledger = part("Pruitt ledger", at(890, 2.1, 30.93), 21, 3, 0.25, ink, steel)
+	lettering(ledger, Enum.NormalId.Front, "WATER  4   /   PROTECTION  6", cream)
+	for _, x in { 885, 897 } do
+		part("Float rod", at(x, 16, 33), 0.22, 8, 0.22, brass, steel)
+	end
+	local rate = part("Water office", at(891, 11, 33), 22, 4.2, 0.65, jade, steel)
+	lettering(rate, Enum.NormalId.Front, "PRUITT   /   WATER RIGHTS", cream)
+	for i, x in { 883, 885, 895 } do
+		part("Waybill", at(x, 4.04, 33) * A(0, i * 0.21, 0), 1.45, 0.08, 2, cream, Enum.Material.SmoothPlastic)
+	end
 	-- Toll booths and ticket gate on the west bank.
 	for _, v in { { -92, 77, 90, 40, 21 }, { 68, -64, 44, 28, 28 } } do
 		local x, z, w, d, height = unpack(v)
@@ -358,7 +442,33 @@ return function(root, g, site)
 		part("Kiosk", F(x, floor + 5, z), w * 0.35, 13, d * 0.57, wine, steel, true)
 		part("Glass", F(x, floor + 11, z), w * 0.37, 5, d * 0.59, ink, steel, true)
 		local sign = part("Route", F(x, floor + height - 1, z + d / 2), w, 5, 1, ink, steel, true)
-		lettering(sign, Enum.NormalId.Back, if x < 0 then "SYNDICATE  /  VALET" else "SHAFT 92  /  KEYS >", pink)
+		if x < 0 then
+			local marquee = lettering(sign, Enum.NormalId.Back, "SYNDICATE  /  VALET", pink)
+			-- The shuttered claim window is fitted by Valet before the job starts.
+			local link
+			link = club:GetAttributeChangedSignal("FieldStep"):Connect(function()
+				local stage = club:GetAttribute("FieldStep")
+				if stage == 2 then
+					marquee.Text = "LAST FARE   /   CHECK THE VAN"
+				elseif stage == 3 then
+					link:Disconnect()
+					marquee.Text = "SYNDICATE   /   BAGS CHECKED IN"
+					marquee.TextColor3 = aqua
+					for _, board in club:GetChildren() do
+						if board.Name == "Claim board" and board.CFrame.X < site.x then
+							local label = board:FindFirstChildWhichIsA("TextLabel", true)
+							if label then
+								label.Text = "LAST FARE   /   RECEIVED"
+								board.Color = jade
+							end
+							break
+						end
+					end
+				end
+			end)
+		else
+			lettering(sign, Enum.NormalId.Back, "SHAFT 92  /  KEYS >", pink)
+		end
 	end
 	club.Parent = root
 	return club

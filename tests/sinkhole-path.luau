@@ -15,18 +15,34 @@ local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
 local walls = {}
+local props = {}
 local function put(_, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
+	table.insert(props, item)
 	if mode == "solid" then
 		table.insert(walls, item)
 	end
 	return item
 end
 local g = { required = sample, put = put }
+local changed
+rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "FieldStep", "unexpected desk signal")
+	return {
+		Connect = function(_, fn)
+			changed = fn
+			return {
+				Disconnect = function()
+					changed = nil
+				end,
+			}
+		end,
+	}
+end)
 local model = load("fresh/Sinkhole.luau")(rb.Instance.new("Folder"), g, site)
 local entries = require("../fresh/DistrictPlan")(load("fresh/SinkholeBlocks.luau"), site, cfg.roads)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
@@ -88,3 +104,116 @@ for x = 35, 866 do
 	assert(supported, "Bridge gap at " .. x)
 end
 print("Sinkhole: Last Fare corridor clear, max rise", max, "bridge support and clearance OK")
+
+local function walk(segments)
+	for i = 2, #segments do
+		local a, b = segments[i - 1], segments[i]
+		local n = math.ceil((b - a).Magnitude)
+		for j = 0, n do
+			local v = a:Lerp(b, j / n)
+			check(v.X, v.Z, deck + v.Y)
+			local feet = V(site.x + v.X, deck + v.Y - 0.22, site.z + v.Z)
+			local support = false
+			for _, w in walls do
+				if math.abs(w.cf.X - feet.X) > w.size.Magnitude / 2 then
+					continue
+				end
+				local pt = w.cf:PointToObjectSpace(feet)
+				if
+					math.abs(pt.X) < w.size.X / 2
+					and math.abs(pt.Y) < w.size.Y / 2
+					and math.abs(pt.Z) < w.size.Z / 2
+				then
+					support = true
+					break
+				end
+			end
+			assert(support, string.format("Missing support at %.1f %.1f %.1f", v.X, v.Y, v.Z))
+		end
+	end
+end
+walk({
+	V(341, 0, 0),
+	V(341, 0, 43),
+	V(346, 0, 43),
+	V(387, 17, 43),
+	V(393, 17, 43),
+	V(393, 17, 30),
+	V(399, 17, 30),
+	V(435, 34, 30),
+	V(440, 34, 30),
+	V(440, 34, 20),
+	V(411, 34, 20),
+})
+walk({ V(393, 17, 30), V(394.5, 17, 30), V(394.5, 17, -3), V(432, 17, -3) })
+walk({ V(416, 0, 0), V(416, 0, -7) })
+walk({ V(866, 0, 0), V(873, 0, 0), V(873, 0, -24), V(906, 0, -24), V(906, 0, 24), V(873, 0, 24), V(873, 0, 0) })
+print("PASS both upper ramps, bar, hatch and water circuit")
+
+local clerks, spouts = 0, 0
+for _, item in props do
+	local x, z = item.cf.X - site.x, item.cf.Z - site.z
+	local base = item.cf.Y - item.size.Y / 2
+	if x > 300 then
+		local height = if x > 800 then 0 elseif z > -20 then 17 else 0
+		if item.name == "Pump" then
+			spouts += 1
+			assert(math.abs(base - deck - 5.4) < 0.01 and math.abs(z + 33.2) < 0.01, "missing filter tap")
+		else
+			assert(math.abs(base - deck - height) < 0.01, "floating deck item " .. item.name)
+			if x > 800 then
+				assert((x - 890) ^ 2 + z ^ 2 < 50 ^ 2, "cargo outside intake")
+			else
+				assert(x > 350 and x < 510 and math.abs(z) < 35, "cargo outside saloon")
+			end
+			if item.name == "Scrapper" then
+				clerks += 1
+			end
+		end
+	end
+end
+assert(clerks == 3 and spouts == 2, "missing water staff or fixtures")
+assert(
+	model["Water fork"].CFrame.LookVector.X < -0.99 and model["Sealed 92"].CFrame.Y > deck,
+	"missing shaft direction"
+)
+print("PASS saloon crew and water trade, mounted taps and shaft signs")
+
+-- Use the real baggage counter. Lune stores Position independently of CFrame.
+local marquee
+for _, p in model:GetChildren() do
+	if p.Name == "Glass" then
+		p.Position = p.CFrame.Position
+	elseif p.Name == "Route" and p.CFrame.X < site.x then
+		marquee = p:FindFirstChildWhichIsA("TextLabel", true)
+	end
+end
+load("fresh/Valet.luau")(model, {
+	put = put,
+	required = function(x, z)
+		return sample(x, z), V(0, 1, 0), rb.Enum.Material.Ground
+	end,
+}, site)
+local claim, keys
+for _, p in model:GetChildren() do
+	if p.Name == "Claim board" then
+		local label = p:FindFirstChildWhichIsA("TextLabel", true)
+		if p.CFrame.X < site.x then
+			claim = label
+		else
+			keys = label
+		end
+	end
+end
+local function stage(n)
+	model:SetAttribute("FieldStep", n)
+	changed()
+end
+stage(1)
+assert(marquee.Text:find("VALET") and claim.Text:find("LOST"), "claim opens prematurely")
+stage(2)
+assert(marquee.Text:find("VAN") and claim.Text:find("LOST"), "missing van direction")
+stage(3)
+assert(marquee.Text:find("CHECKED IN") and claim.Text:find("RECEIVED"), "missing claim receipt")
+assert(keys.Text == "LAST  FERRY" and not changed, "wrong kiosk or leaked listener")
+print("PASS Last Fare changes west counter after recovery and disconnects")

@@ -21,6 +21,34 @@ end)
 rb.implementMethod("Model", "GetPivot", function(self)
 	return self.WorldPivot
 end)
+-- Model observers installed during construction and the FieldJobs wrapper
+-- must receive the same transition. One district is alive at a time.
+local listeners = {}
+rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	local bucket = listeners[key] or {}
+	listeners[key] = bucket
+	local function subscribe(fn, once)
+		local connection = {}
+		function connection:Disconnect()
+			bucket[self] = nil
+		end
+		bucket[connection] = function()
+			if once then
+				connection:Disconnect()
+			end
+			fn()
+		end
+		return connection
+	end
+	return {
+		Connect = function(_, fn)
+			return subscribe(fn, false)
+		end,
+		Once = function(_, fn)
+			return subscribe(fn, true)
+		end,
+	}
+end)
 local function put(parent, key, x, z, yaw, scale)
 	local m = bank[key]:Clone()
 	local cf = rb.CFrame.new(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0)
@@ -51,9 +79,9 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		cfg.roads
 	)
 	local g = { required = sample, put = put }
+	table.clear(listeners)
 	local model = load("fresh/" .. name)(rb.Instance.new("Folder"), g, site, entries)
 	kit(model, g, site, entries)
-	local listeners = {}
 	local zone = {}
 	function zone:GetDescendants()
 		return model:GetDescendants()
@@ -65,13 +93,7 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		end
 	end
 	function zone:GetAttributeChangedSignal(key)
-		listeners[key] = listeners[key] or {}
-		return {
-			Connect = function(_, fn)
-				table.insert(listeners[key], fn)
-				return { Disconnect = function() end }
-			end,
-		}
+		return model:GetAttributeChangedSignal(key)
 	end
 	local keys, actions = {}, {}
 	local function prompt(obj, title, action, fn, radius)
@@ -89,6 +111,27 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	install(zone, site, prompt, function(n)
 		reward += n
 	end, survey)
+	local function order(text)
+		if site.key ~= "wattz" then
+			return
+		end
+		local count = 0
+		for _, label in model:GetDescendants() do
+			if label.Name == "OrderStatus" then
+				assert(label.Text:find(text, 1, true), "stale order board")
+				count += 1
+			end
+		end
+		assert(count == 2, "missing counter or dock order board")
+		local open = text == "DISPATCHED"
+		local shutter = model["Repair shutter"]
+		local gap = model["Repair header"].CFrame.Position.Y - shutter.CFrame.Position.Y
+		assert((shutter.Size.Y < 1 and gap < 2.5) == open, "shutter out of sync")
+		assert(model:FindFirstChild("Repair light",true).Enabled == open, "repair light out of sync")
+		local title = model["Repair header"].Enamel.TextLabel.Text
+		assert(title == (if open then "REPAIRS   /   OPEN" else "WAITING FOR PARTS"), "repair status")
+	end
+	order("INVOICE AT DOCK 01")
 	local first = assert(survey:GetAttribute("Job_" .. site.key), "first waypoint")
 	assert(#keys == 2 and keys[1].Enabled and not keys[2].Enabled, name .. " missing first step")
 	assert(keys[1].RequiresLineOfSight and keys[2].RequiresLineOfSight, "line of sight")
@@ -97,6 +140,13 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	actions[1]("host")
 	actions[1]("guest")
 	assert(assert(survey:GetAttribute("Job_" .. site.key), "second waypoint") ~= first, "stale waypoint")
+	order("PICK UP AT DOCK 03")
+	if site.key == "mission" then
+		assert(
+			model["Mercy band"].Transparency == 1 and not model:FindFirstChild("Clean dressings"),
+			"premature ward stock"
+		)
+	end
 	local destination = route.job(survey, first, site)
 	assert(destination and destination == survey:GetAttribute("Job_" .. site.key), "unstreamed objective")
 	assert(not route.job(survey, rb.Vector3.zero, site), "premature job guidance")
@@ -108,6 +158,16 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	keys[2].Enabled = true
 	actions[2]("stale")
 	assert(reward == 8, "repeat via stale prompt")
+	order("DISPATCHED")
+	if site.key == "mission" then
+		local stock = 0
+		for _, obj in model:GetChildren() do
+			if obj.Name == "Clean dressings" then
+				stock += 1
+			end
+		end
+		assert(stock == 4, "missing or duplicate Mercy Run delivery")
+	end
 	print("PASS", name, "shared steps and single payout")
 	model:Destroy()
 end

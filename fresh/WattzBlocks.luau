@@ -36,6 +36,10 @@ return function(b)
 	put("Van", -386, 106, 78, 0.97, "solid")
 	put("Snag", -474, -93, 8, 1.46)
 	put("Shale", 239, -20, 21, 0.32)
+	-- Twin truck circles in front of the main shutter. Dirt follows the grade.
+	path(4, 38, 137, 38, 43)
+	path(53, 23, 53, 5, 17)
+	path(111, 28, 111, 4, 17)
 	-- Two automated sorter banks with separate service roads and portals.
 	hall("custom", -315, 286, 246, 136, 37, 0)
 	hall("custom", 229, 272, 236, 129, 37, 0)

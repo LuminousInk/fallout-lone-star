@@ -33,7 +33,7 @@ return function(root, g, site)
 		p.CanQuery = solid == true
 		p.CastShadow = solid == true and math.min(w, t, d) > 0.6
 		p.CFrame = cf
-		if name == "Apron" or name == "Alert floor" then
+		if name == "Apron" or name == "Alert floor" or name == "Rescue pad" or name == "Rescue ramp" then
 			p:AddTag("CountyDeck")
 		end
 		p.Parent = model
@@ -307,7 +307,7 @@ return function(root, g, site)
 		end
 	end
 	-- Crash-rescue station. A covered service lane beside two foam vessels.
-	local depot = slab("Rescue pad", 74, 111, 57, 37)
+	local depot = slab("Rescue pad", 122, 80, 56, 37)
 	for _, dx in { -19, -7 } do
 		box("Foam", depot * F(dx, 7, 0) * A(0, pi / 2, 0), 28, 10, 10, chalk, true, steel, true)
 		for _, dz in { -9, 9 } do
@@ -332,11 +332,11 @@ return function(root, g, site)
 	end
 	-- Two abandoned airframes. The buried keel follows the surveyed pitch
 	-- and roll. The severed tail rests independently on the far bank.
-	local function stencil(panel, face, text)
+	local function stencil(panel, face, text, range)
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
 		gui.CanvasSize = Vector2.new(680, 194)
-		gui.MaxDistance = 260
+		gui.MaxDistance = range or 260
 		gui.LightInfluence = 0.64
 		gui.Parent = panel
 		local label = Instance.new("TextLabel")
@@ -347,7 +347,94 @@ return function(root, g, site)
 		label.TextScaled = true
 		label.Text = text
 		label.Parent = gui
+		return label
 	end
+	-- Reclaim the old east-facing control tower for the incoming convoy.
+	local callsign = box(
+		"Tower callsign",
+		tower * F(8.85, 48, 0) * A(0, -pi / 2, 0),
+		15,
+		18,
+		0.38,
+		rescue,
+		false,
+		Enum.Material.Fabric
+	)
+	stencil(callsign, Enum.NormalId.Front, "312", 520)
+	callsign.SurfaceGui.CanvasSize = Vector2.new(330, 396)
+	local dispatch = box("Return lane", depot * F(14, 15, 19), 30, 4, 1, iron, true)
+	stencil(dispatch, Enum.NormalId.Back, "CRASH CREW   /   03")
+	-- The Bell Ranch highway passes west of the tanks. Trucks enter from
+	-- the north service road, queue under the awning and return to the south.
+	for _, side in { -1, 1 } do
+		local tip = 80 + side * 42.5
+		local toe = math.min(h(126, tip), h(136, tip), h(146, tip)) - 0.45
+		local climb = depot.Y - toe
+		local ramp = depot * F(14, -climb / 2, side * 30.5) * A(side * math.atan2(climb, 24), 0, 0)
+		local depth = 1.25
+		for i = 0, 24, 4 do
+			for _, x in { 126, 136, 146 } do
+				depth = math.max(depth, toe + climb * i / 24 - h(x, tip - side * i) + 0.4)
+			end
+		end
+		local length = math.sqrt(24 ^ 2 + climb ^ 2)
+		box("Rescue ramp", ramp * F(0, -depth / 2, 0), 20, depth, length + 0.08, ash, true, concrete)
+		for _, k in { -1, 1 } do
+			box("Bay stripe", ramp * F(k * 9, 0.05, 0), 0.55, 0.1, length, stripe, false, concrete)
+		end
+	end
+	-- The 312th patched a field infirmary out of canvas and flight-line stock.
+	-- The liner is open toward the service lane so a stretcher can turn in.
+	local aid = slab("Aid pad", 177, 80, 38, 29)
+	local fabric = Enum.Material.Fabric
+	local worn = Enum.Material.CorrodedMetal
+	for _, x in { -17, 17 } do
+		for _, z in { -12, 12 } do
+			box("Tent frame", aid * F(x, 6.75, z), 0.65, 13.5, 0.65, iron, true, worn)
+		end
+	end
+	for _, side in { -1, 1 } do
+		box(
+			"Field canvas",
+			aid * F(0, 15, side * 7.5) * A(side * math.atan2(5, 15), 0, 0),
+			40,
+			0.42,
+			15.95,
+			olive,
+			true,
+			fabric
+		)
+		box("Tent ridge post", aid * F(17 * side, 15.4, 0), 0.65, 4.2, 0.65, iron, false, worn)
+		box("Lintel", aid * F(17 * side, 13, 0), 0.8, 0.8, 25, iron, true, worn)
+	end
+	box("Windbreak", aid * F(16.8, 6.5, 0), 0.32, 12.5, 24, olive, true, fabric)
+	box("Curtain rail", aid * F(0, 13, 12), 34, 0.45, 0.45, iron, false, worn)
+	box("South curtain", aid * F(4, 7.75, 12), 26, 10.5, 0.35, olive, true, fabric)
+	local flag = box("Charter banner", aid * F(0, 11, -12), 35, 4.4, 0.45, rescue, false, fabric)
+	stencil(flag, Enum.NormalId.Front, "312th HELLFIGHTERS   /   AID")
+	local ledger = box("Charter ledger", aid * F(16.4, 7, 0) * A(0, pi / 2, 0), 14, 6, 0.45, iron, false, worn)
+	stencil(ledger, Enum.NormalId.Front, "MUTUAL AID   /   W 19\n6 HOME   /   2 MISSING")
+	for _, x in { -7, 3 } do
+		for _, z in { 4, 11 } do
+			box("Cot foot", aid * F(x, 1, z), 3.7, 2, 0.45, iron, true, worn)
+		end
+		box("Flight cot", aid * F(x, 2.25, 7.5), 4, 0.5, 8.4, ash, true, fabric)
+		box("Rolled blanket", aid * F(x, 3, 10.65), 3.8, 1.1, 1.1, olive, false, fabric, true)
+	end
+	local function supply(key, x, z, yaw, scale)
+		local item = place(key, 177 + x, 80 + z, yaw, scale, "solid")
+		item:PivotTo(aid * F(x, 0, z) * A(0, math.rad(yaw), 0))
+	end
+	supply("Scrapper", 9, -3, -68, 1.08)
+	supply("Bench", -6, -9, 0, 1)
+	supply("Crate", 13, 7, -4, 1.08)
+	supply("Crate", 13, -8, 11, 0.9)
+	supply("Drum", -14, 9, 30, 1)
+	-- Join the two independently grounded slabs without a step for the crew.
+	local delta = aid.Y - depot.Y
+	local access = aid * F(-23, -delta / 2, 0) * A(0, 0, math.atan2(delta, 8))
+	box("Triage threshold", access * F(0, -0.65, 0), math.sqrt(64 + delta ^ 2) + 0.08, 1.3, 10, ash, true, concrete)
+
 	local function wreck(x, z, yaw, broken)
 		local function frame(px, pz, angle, sink)
 			local orientation = A(0, angle, 0)
@@ -427,24 +514,49 @@ return function(root, g, site)
 	for _, side in { -1, 1 } do
 		box("Torn spar", tip * F(2.7 * side, 0, 5), 0.7, 0.8, 5, iron, false, steel)
 	end
-	-- Match the tail code to the log and recovery station.
-	for _, mark in { { -43, -48, "W 19   /   WEST" }, { -856, -207, "W 19   /   RECOVERY" } } do
+	-- Transfer the recorder itself from the recovery tray to the log desk.
+	-- Both trays sit on existing posts, clear of the crew's approach.
+	local trays, boards = {}, {}
+	for i, mark in { { -43, -48, "W 19   /   WEST" }, { -856, -207, "W 19   /   RECOVERY" } } do
 		local x, z, text = mark[1], mark[2], mark[3]
 		local post = F(site.x + x, h(x, z), site.z + z)
 		box("Marker post", post * F(0, 3, 0), 0.55, 7.5, 0.55, rust, false, steel)
 		local panel = box("Ground crew", post * F(0, 6, 0.45), 11, 3.2, 0.42, iron, false, steel)
-		stencil(panel, Enum.NormalId.Back, text)
+		boards[i] = stencil(panel, Enum.NormalId.Back, text)
+		trays[i] = post * F(0, 3.05, 1.25)
+		box("Transfer tray", trays[i], 4.4, 0.22, 2.5, olive, false, ribbed)
+		box("Tray support", post * F(0, 2.3, 1) * A(-0.66, 0, 0), 0.3, 0.32, 2.25, iron, false)
 	end
+	local recorder = box("W19 recorder", trays[2] * F(0, 0.84, 0), 2.9, 1.46, 1.65, Color3.fromRGB(238, 92, 18), false)
+	local sleeve = box("Recorder sleeve", recorder.CFrame * F(-0.82, 0, 0), 0.36, 1.51, 1.7, chalk, false)
+	stencil(recorder, Enum.NormalId.Back, "   W 19")
+	local listener
+	local function dispatchRecorder()
+		local step = model:GetAttribute("FieldStep")
+		if step == 2 then
+			boards[1].Text = "W 19   /   CREW OUT"
+			boards[2].Text = "W 19   /   PICKUP"
+		elseif step == 3 then
+			recorder.CFrame = trays[1] * F(0, 0.84, 0)
+			sleeve.CFrame = recorder.CFrame * F(-0.82, 0, 0)
+			boards[1].Text = "W 19   /   RECOVERED"
+			boards[2].Text = "W 19   /   SENT TO H3"
+			ledger.SurfaceGui.TextLabel.Text = "MUTUAL AID   /   W 19\nRECORDER AT H3"
+			listener:Disconnect()
+		end
+	end
+	listener = model:GetAttributeChangedSignal("FieldStep"):Connect(dispatchRecorder)
+	dispatchRecorder()
 	place("Van", -875, -218, 48, 0.93, "solid")
 	place("Drum", -865, -211, 17, 1)
 	place("Crate", -865, -202, 24, 1.3, "solid")
 	place("Snag", -1174, 7, 68, 1.2)
 	place("Brush", -1167, 4, 51, 1.7)
-	local van = place("Van", 84, 78, 14, 1.05, "solid")
-	place("Pump", 99, 74, -4, 2.7, "upright")
-	place("Drum", 105, 75, 0, 1)
-	place("Drum", 109, 74, 0, 1)
-	place("Lamp", 103, 89, 45, 0.8, "upright")
+	local van = place("Van", 108, 39, 14, 1.05, "solid")
+	place("Pump", 119, 39, -4, 2.7, "upright")
+	place("Drum", 117, 48, 0, 1)
+	place("Drum", 113, 50, 0, 1)
+	place("Lamp", 152, 54, 45, 0.8, "upright")
 	place("Shed", -42, -62, 178, 1.18, "building")
 	place("Pole", -57, -51, 10, 1, "upright")
 	place("Crate", -43, -43, 8, 1, "solid")

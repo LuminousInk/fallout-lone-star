@@ -31,12 +31,38 @@ end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/PhantomBlocks.luau"), site, cfg.roads)
+local observer
+rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
+	assert(key == "FieldStep", "unexpected relay trigger")
+	return {
+		Connect = function(_, fn)
+			observer = fn
+		end,
+	}
+end)
 local model = load("fresh/Phantom.luau")(root, g, site, entries)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
 for _, part in root:GetDescendants() do
 	if part:IsA("BasePart") and part.CanCollide then
 		table.insert(walls, { name = part.Name, cf = part.CFrame, size = part.Size })
 	end
+end
+-- The doorway may be several studs above the surrounding rock.
+-- Compare terrain and the upper planes of actual supporting construction.
+local function supported(at, nearby)
+	local y = at.Y
+	for _, part in nearby do
+		if part.name ~= "Raft" and part.name ~= "Threshold" then
+			continue
+		end
+		local up = part.cf.UpVector
+		local height = at.Y + (up:Dot(part.cf.Position - at) + part.size.Y / 2) / up.Y
+		local d = part.cf:PointToObjectSpace(V(at.X, height, at.Z))
+		if math.abs(d.X) <= part.size.X / 2 and math.abs(d.Z) <= part.size.Z / 2 then
+			y = math.max(y, height)
+		end
+	end
+	return V(at.X, y, at.Z)
 end
 local function path(a, b, w)
 	local start = V(site.x + a[1], 0, site.z + a[2])
@@ -57,7 +83,7 @@ local function path(a, b, w)
 		local prev
 		for i = 0, math.ceil(delta.Magnitude) do
 			local p = start + delta * (i / math.ceil(delta.Magnitude)) + side * span
-			local at = sample(p.X, p.Z)
+			local at = supported(sample(p.X, p.Z), nearby)
 			if prev then
 				peak = math.max(peak, math.abs(prev - at.Y))
 			end
@@ -75,7 +101,7 @@ local function path(a, b, w)
 		end
 	end
 	assert(next(hits) == nil, "blocked path")
-	assert(peak < 0.45, "high walking step")
+	assert(peak < 0.45, "high walking step " .. peak .. " from " .. tostring(a[1]) .. "," .. a[2])
 end
 local points = {
 	{ -240, 24 },
@@ -114,3 +140,64 @@ for i = 2, #entry do
 	path(entry[i - 1], entry[i], 2)
 end
 print("Fort Phantom: two crate approaches, 17 clear segments, five walking lines each")
+
+local function walk(route)
+	for i = 2, #route do
+		path(route[i - 1], route[i], 2)
+	end
+end
+
+walk({
+	{ 0, 0 },
+	{ -20, 45 },
+	{ -3, 160 },
+	{ -3, 185 },
+	{ 72, 192 },
+	{ 65, 248 },
+	{ -17, 265 },
+	{ -18, 314 },
+	{ -60, 314 },
+	{ -60, 327 },
+	{ -65, 395 },
+})
+walk({ { -170, 32 }, { -140, -53 }, { -232, -111 }, { -350, -130 }, { -346, -144 }, { -352, -196 } })
+walk({ { -229, 35 }, { -229, 16 }, { -224, -29 } })
+for _, name in { "Signal log", "Briefing board" } do
+	assert(#model[name]["Ranger record"]:GetChildren() == 5, "unreadable record")
+end
+assert(#model["Rangers standard"]:GetChildren() == 2, "missing flag face")
+print("PASS paths to the shore relay, warrant office and Band 4 desks")
+
+local function relay(stage, status, expected)
+	if stage then
+		model:SetAttribute("FieldStep", stage)
+		observer()
+	end
+	local powered, found, markers = 0, false, 0
+	for _, item in model:GetDescendants() do
+		if item:IsA("TextLabel") then
+			if item.Text == status then
+				found = true
+			end
+			if item.Text == "BAND 4 LIVE" then
+				markers += 1
+			end
+		elseif
+			item:IsA("BasePart")
+			and (item.Name == "Tuning scale" or item.Name == "Relay lamp")
+			and item.Material == rb.Enum.Material.Neon
+		then
+			powered += 1
+		end
+	end
+	assert(
+		found and powered == expected and markers == (if expected == 4 then 2 else 0),
+		"Band 4 appearance " .. tostring(stage)
+	)
+end
+relay(nil, "KEEP THE DISH HOT", 0)
+relay(1, "KEEP THE DISH HOT", 0)
+relay(2, "AWAITING PARTS", 0)
+relay(3, "BAND 4   ON AIR", 4)
+relay(1, "KEEP THE DISH HOT", 0)
+print("PASS Band 4 dial and relay mast indicators, job signs and reset")

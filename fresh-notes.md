@@ -2,7 +2,15 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is County-Crew-12.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is County-Crew-14.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Ironhide waves and faction activity
+
+[First-wave timing chart](docs/first-wave.png) compares uninterrupted arrivals for one and four players. Run `py scripts/horde-chart.py` to regenerate it from the Luau planner. Solo threats rotate between the three gates. Larger crews face overlapping packs. The counter includes scheduled reinforcements. A Colossus joins every fifth wave except wave 50, when Bullhorn calls in Tank Rats, Stampede and Dog Boys. The crew can still use STR1 checkpoints. This is a wave adaptation of the world book, with six roles and scaled health. It does not implement the full day campaign.
+
+Mercy Run restocks the ward. Back Order opens the Wattz repair shutter. Webb displays the recovered flight recorder and Fort Phantom restores Band 4. The Sinkhole valet acknowledges returned bags. The Ordo sanctuary gauge responds to the pump watch and the Comanche garage clocks show the shared best lap. See [district owners and follow-up work](docs/WORK-QUEUE.md).
+
+Build 14 passed 56 headless suites. These cover simulated dispatch and wave callbacks, six rig variants, 240 planned rosters, the seven district paths, and camp compatibility. Selene and Luau analysis returned no code diagnostics on changed files. In-game timing, multiplayer replication, animation quality and vehicle handling still need live review.
 
 ## Western road and guides
 

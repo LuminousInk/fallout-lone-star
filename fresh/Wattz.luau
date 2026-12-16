@@ -22,6 +22,7 @@ local function letter(part, text, color)
 	label.Size = UDim2.fromScale(0.93, 0.84)
 	label.Position = UDim2.fromScale(0.035, 0.08)
 	label.Parent = face
+	return label
 end
 return function(root, g, site)
 	local zone = Instance.new("Model")
@@ -73,6 +74,15 @@ return function(root, g, site)
 	zone:SetAttribute("DeckY", deck)
 	local function at(x, y, z)
 		return F(x, deck + y, z)
+	end
+	-- One shared order number follows the crew from the outlet to the depot.
+	local boards = {}
+	local messages = { "061   /   INVOICE AT DOCK 01", "061   /   PICK UP AT DOCK 03", "061   /   DISPATCHED" }
+	local function orderBoard(frame, width, height)
+		local panel = block("Order board", frame, width, height, 0.45, iron, false)
+		local label = letter(panel, messages[1], yellow)
+		label.Name = "OrderStatus"
+		table.insert(boards, label)
 	end
 	-- Windowless panel construction with a cast concrete kick wall.
 	block("Back wall", at(87, 15, -116), 114, 30, 3, plaster, true, stone)
@@ -174,6 +184,8 @@ return function(root, g, site)
 			block("Hanger", at(x + side * 5, 15, -17), 0.23, 5.5, 0.23, iron, false, steel)
 		end
 	end
+	-- The central shutter is jammed shut. Its counter still runs.
+	orderBoard(at(87, 9, -29.85), 19, 3.6)
 	-- Use the sampled dock datum for the abandoned returns station.
 	for _, item in
 		{
@@ -245,17 +257,27 @@ return function(root, g, site)
 		pier(pos.X, pos.Z, pos.Y, 4)
 	end
 	put("Van", 87, -4, 0, 1, "solid")
-	put("Sedan", 47, 69, -21, 1, "solid")
-	put("Lamp", 132, 24, -90, 0.84, "upright")
+	put("Sedan", 78, 97, -21, 1, "solid")
+	put("Lamp", 151, 21, -90, 0.84, "upright")
 	put("Shed", 117, 85, 177, 1.32, "building")
-	put("Crate", 128, 57, 5, 1.24, "solid")
-	put("Drum", 121, 60, 0, 1.12)
+	put("Crate", 137, 68, 5, 1.24, "solid")
+	put("Drum", 132, 65, 0, 1.12)
 	put("Bin", 132, -7, 12, 0.63)
 	put("Fence", 112, 113, 5, 1.4, "solid")
 	put("Fence", 126, 112, 5, 1.4, "solid")
 	put("Brush", 119, 117, 20, 2.4)
-	put("Sign", 39, 32, 86, 1.5, "upright")
-	put("Sentry", 69, 15, 152, 1.1)
+	put("Sign", 30, 9, 86, 1.5, "upright")
+	put("Sentry", 74, 10, 152, 1.1)
+	-- The abandoned car at the impound shed still holds the check-in queue.
+	put("Brush", 83, 101, 17, 1.6)
+	put("Brush", 86, 104, -12, 2.1)
+	put("Fence", 96, 110, 22, 1.31, "solid")
+	local top = math.max(ground(102, 69), ground(113, 69)) + 11
+	for _, x in { 102, 113 } do
+		local y = ground(x, 69) - 0.4
+		block("Impound post", F(x, (top + y) / 2, 69), 0.75, top - y, 0.75, rust, true, steel)
+	end
+	letter(block("Impound gate", F(107.5, top, 69) * A(0, math.pi, 0), 16, 4, 1, blue, true), "LOSS PREVENTION", trim)
 	put("Taxi", -62, -85, 58, 1, "solid")
 	put("Crate", -124, -91, 21, 1.24, "solid")
 	put("Drum", -116, -90, 0, 1)
@@ -443,6 +465,73 @@ return function(root, g, site)
 			parcel:PivotTo(F(site.x + x - 6, floor + 4.35, site.z + 404))
 		end
 	end
+	-- Both desks are staffed. The original shop floor is above the sampled
+	-- terrain, so every kit piece uses the finished slab or counter as datum.
+	local function stock(key, x, y, z, yaw, scale)
+		local prop = put(key, x, z, yaw, scale, "solid")
+		prop:PivotTo(F(site.x, 0, site.z) * shop(x, y, z) * A(0, math.rad(yaw), 0))
+	end
+	stock("Scrapper", 143, 0, 398, 168, 1.02)
+	stock("Scrapper", 238, 0, 398, 196, 1.08)
+	stock("Mail", 147, 4.35, 404, -9, 0.59)
+	stock("Pump", 238, 4.35, 404, 92, 1.6)
+	stock("Bench", 121, 0, 415, 90, 1.25)
+	stock("Bench", 121, 0, 426, 90, 1.13)
+	stock("Bin", 246, 0, 383, -7, 0.7)
+	stock("Crate", 232, 0, 381, 11, 1.42)
+	stock("Drum", 228, 0, 385, -15, 0.9)
+	-- The region manager is still chasing the prewar quarterly quota.
+	local quota = block("Quota ledger", shop(143, 11.8, 375.45), 46, 12, 0.8, blue, false)
+	letter(quota, "REGION 6    /    Q4\n$14,000,000 SHORT\nDALE   /   DISTRICT MANAGER", trim)
+	letter(block("Parts cage", shop(226, 11, 375.5), 43, 6, 0.8, rust, false, steel), "TRADE IN   /   REBUILD", trim)
+	local repairLight
+	for _, x in { 143, 232 } do
+		for _, side in { -1, 1 } do
+			block("Counter rail", shop(x + side * 10, 16.75, 403), 0.27, 6, 0.27, rust, false)
+		end
+		local fixture = block("Counter hood", shop(x, 13.5, 403), 23, 0.8, 4, blue, true)
+		local light = Instance.new("SurfaceLight")
+		light.Face, light.Range, light.Brightness = Enum.NormalId.Bottom, 20, 1.65
+		light.Color = rgb(255, 213, 149)
+		light.Angle = 125
+		light.Enabled = x == 143
+		if x == 232 then
+			light.Name = "Repair light"
+			repairLight = light
+		end
+		light.Parent = fixture
+	end
+	orderBoard(shop(143, 12.1, 405), 23, 3.4)
+	-- Dispatch of order 061 restarts the repair counter. The shutter rolls
+	-- into its header without moving the desk or blocking the cross aisle.
+	local header = block("Repair header", shop(232, 12.1, 406.15), 23, 3.4, 2.3, iron, true)
+	local terms = letter(header, "WAITING FOR PARTS", yellow)
+	local shutter = block("Repair shutter", shop(232, 7.4, 407), 23, 6.2, 0.55, rust, true, steel)
+	local orderChanged
+	orderChanged = zone:GetAttributeChangedSignal("FieldStep"):Connect(function()
+		local step = zone:GetAttribute("FieldStep")
+		if not messages[step] then
+			return
+		end
+		for _, label in boards do
+			label.Text = messages[step]
+		end
+		if step == 3 then
+			orderChanged:Disconnect()
+			shutter.Size = V(23, 0.7, 0.55)
+			shutter.CFrame = F(site.x, 0, site.z) * shop(232, 10.1, 407)
+			terms.Text = "REPAIRS   /   OPEN"
+			repairLight.Enabled = true
+		end
+	end)
+	-- The technicians sleep behind reclamation. Half a shipment props up
+	-- their shelter while the prewar showroom still advertises new stock.
+	stock("Bench", 124, 0, 381, -6, 1.1)
+	stock("Crate", 132, 0, 384, 3, 0.9)
+	stock("Drum", 118, 0, 386, -32, 0.88)
+	local awning = shop(125, 7.4, 381) * A(0.13, 0, 0)
+	block("Patch canopy", awning, 18, 0.35, 13, rgb(111, 105, 70), false, Enum.Material.Fabric)
+	block("Patch stay", shop(132, 5.55, 384), 0.42, 3.1, 0.42, rust, false, steel)
 	for _, x in { 147, 225 } do
 		block("Marquee post", shop(x, 26, 426), 2, 13, 2, rust, true, steel)
 	end

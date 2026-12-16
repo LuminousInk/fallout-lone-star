@@ -55,6 +55,7 @@ local function showFront(side, part, model)
 		marker.Size = UDim2.fromOffset(156, 22)
 		marker.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
 		marker.MaxDistance = 510
+		marker.ResetOnSpawn = false
 		marker.AlwaysOnTop = true
 		local label = Instance.new("TextLabel")
 		label.Name = "Readout"
@@ -114,7 +115,7 @@ local function approaches()
 					"%s x%d %s%ds",
 					string.upper(side),
 					count,
-					if pending then "+" elseif warning then "!" else "",
+					if pending then "due " elseif warning then "!" else "",
 					eta
 				)
 			)
@@ -196,7 +197,10 @@ local function wake()
 		active = false
 	end)
 end
-table.insert(links, camp:GetAttributeChangedSignal("remaining"):Connect(wake))
+-- The three initial values can arrive in any order for a joining player.
+for _, key in { "remaining", "hull", "wave" } do
+	table.insert(links, camp:GetAttributeChangedSignal(key):Connect(wake))
+end
 depot.Destroying:Once(function()
 	for _, connection in links do
 		connection:Disconnect()

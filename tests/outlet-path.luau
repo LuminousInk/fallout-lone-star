@@ -23,11 +23,19 @@ local function put(_, key, x, z, yaw, scale, mode)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 	end
 	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
-	if mode == "solid" then
+	if mode == "solid" or mode == "building" then
 		table.insert(walls, item)
 	end
 	return item
 end
+-- Initial layout only. The shared field job test drives the live signal.
+rb.implementMethod("Model", "GetAttributeChangedSignal", function()
+	return {
+		Connect = function()
+			return { Disconnect = function() end }
+		end,
+	}
+end)
 local sign = load("fresh/FreightSign.luau")
 env.require = function()
 	return sign
@@ -113,3 +121,54 @@ local dock = spur.points[#spur.points]
 assert(dock[1] >= site.x + 185 and dock[2] == site.z + 472, "spur no longer aligned with outlet")
 path("Outlet", 185, 352, dock[2] - site.z - 10)
 path("Back Order", -26, 53, 135, true)
+
+path("Outlet cross aisle", 416, 135, 237, true)
+path("Radio counter", 141, 409, 418)
+path("Repair counter", 233, 409, 418)
+path("Stock room", 185, 390, 418)
+path("Reclamation aisle", 392, 126, 239, true)
+
+-- Two turning circles below the raised loading apron. Bound a full-sized
+-- pickup by its unshrunk kit span, including the diagonally swept bumpers.
+local truck = bank.Pickup:GetAttribute("Span")
+local radius = 16
+local swept = math.sqrt((radius + truck.X / 2) ^ 2 + (truck.Z / 2) ^ 2)
+assert(64 > 2 * swept, "turning circles overlap")
+for _, cx in { 48, 112 } do
+	local center = sample(site.x + cx, site.z + 38)
+	local nearest = math.huge
+	local function clear(item)
+		local d = item.cf:PointToObjectSpace(center)
+		local qx = math.max(0, math.abs(d.X) - item.size.X / 2)
+		local qz = math.max(0, math.abs(d.Z) - item.size.Z / 2)
+		if item.cf.Position.Y - item.size.Y / 2 > center.Y + truck.Y + 3 then
+			return
+		end
+		local gap = math.sqrt(qx * qx + qz * qz) - swept
+		if gap < 0 then
+			print(cx, item.name, gap, item.cf.Position)
+		end
+		nearest = math.min(nearest, gap)
+	end
+	for _, item in walls do
+		clear(item)
+	end
+	for _, item in walk do
+		clear(item)
+	end
+	assert(nearest > 0, "truck circle blocked")
+	for step = 0, 95 do
+		local theta = step * math.pi / 48
+		local heading = V(-math.sin(theta), 0, math.cos(theta))
+		local c = center + V(math.cos(theta), 0, math.sin(theta)) * radius
+		local function height(offset)
+			local pt = c + offset
+			return sample(pt.X, pt.Z).Y
+		end
+		local axle = heading * (truck.Z * 0.31)
+		local wheel = heading:Cross(rb.Vector3.yAxis) * (truck.X * 0.42)
+		assert(math.abs(height(axle) - height(-axle)) < axle.Magnitude, "axle slope")
+		assert(math.abs(height(wheel) - height(-wheel)) < wheel.Magnitude, "cross slope")
+	end
+	print("PASS pickup swivel", cx, "minimum margin", nearest)
+end
