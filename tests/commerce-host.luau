@@ -471,6 +471,32 @@ advance(2)
 assert(attrs.goods == 2 and not attrs.shiftPause and state.scrap == 21, "duplicate payment")
 print("PASS sorting, processing, paused packing, restored labor and single payment")
 
+-- A breach pulls the only worker. Preserve the paid batch, including its
+-- exact remaining time, until the team knowingly gives up another post.
+reload(paidShift)
+ledger.start()
+ledger.breach(8)
+ledger.breach(8)
+update()
+assert(attrs.shiftShort == 1 and attrs.injured == 1 and attrs.workers == 0, "breach did not pause workshop")
+advance(2)
+assert(attrs.shift == period and state.scrap == 21, "injury drained paid time")
+save.use(follower)
+local pausedCode = follower.code
+reload(pausedCode)
+assert(attrs.shiftShort == 1 and attrs.shift == period, "failed to restore vacancy")
+advance(1)
+request(follower, "coverShift", 1)
+assert(attrs.workers == 0 and attrs.shiftShort == 1, "injured treated as available")
+advance(1)
+request(follower, "coverShift", 3)
+request(partner, "coverShift", 2)
+assert(attrs.shiftShort == 0 and attrs.workers == 1 and attrs.drivers == 0 and attrs.militia == 1, "double transfer")
+assert(attrs.injured == 1 and attrs.shift == period and state.scrap == 21, "transfer cleared injury or charged again")
+advance(period + 1)
+assert(attrs.goods == 2 and attrs.shift == 0 and state.scrap == 21, "paid batch did not settle exactly once")
+print("PASS breach, paused reload, racing transfers and one paid output")
+
 local function assist(player, name)
 	local post = workstations[name]
 	assert(

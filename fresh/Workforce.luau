@@ -193,7 +193,7 @@ return function(root, g, sites, layout, register)
 		end
 	end
 
-	return function(town, relief, stage, paused, visitor, returningToPost)
+	return function(town, relief, stage, paused, visitor, returningToPost, transferFrom)
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
 		-- Between the two ledger clicks remember where a released worker was.
@@ -214,6 +214,18 @@ return function(root, g, sites, layout, register)
 		else
 			set(recoveryPost, nil)
 		end
+		-- Capture a direct transfer before updating either post. Drivers
+		-- are processed after the workshop and may leave during recovery.
+		if transferFrom then
+			for _, role in roles do
+				if role.field == transferFrom then
+					local old = active[role.posts[town[transferFrom] + 1]]
+					if old then
+						table.insert(offDuty, { time = now, origin = old.Scrapper:GetAttribute("PostBasis").Position })
+					end
+				end
+			end
+		end
 		local available = math.max(0, town.population - town.injured)
 		for _, role in roles do
 			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
@@ -223,7 +235,7 @@ return function(root, g, sites, layout, register)
 			end
 			for i, post in role.posts do
 				local old = active[post]
-				if old and i > count and i > town[role.field] and town.injured == 0 then
+				if old and not transferFrom and i > count and i > town[role.field] and town.injured == 0 then
 					table.insert(offDuty, { time = now, origin = old.Scrapper:GetAttribute("PostBasis").Position })
 				end
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)

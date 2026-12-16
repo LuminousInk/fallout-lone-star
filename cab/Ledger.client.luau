@@ -744,6 +744,41 @@ end, {
 	},
 })
 
+local function shortStaffed()
+	return get("shift") > 0 and get("shiftShort") > 0
+end
+local cover = {}
+for index, key in { "free", "militia", "drivers" } do
+	local function blocked()
+		if not shortStaffed() or get("workers") >= 4 then
+			return "Full"
+		end
+		local available = if index == 1 then unassigned() else get(key)
+		return roleLock(key) or (if available < 1 then "None" else nil)
+	end
+	cover[index] = {
+		function()
+			return if blocked() then nil else "coverShift"
+		end,
+		index,
+		function()
+			local source = if index == 1 then "Free hand" else roles[index]
+			local reason = blocked()
+			if reason then
+				return source .. " · " .. reason
+			end
+			if index == 1 then
+				return "Assign free hand"
+			end
+			return (releaseText(key):gsub("^Release", source))
+		end,
+	}
+end
+row(1, function()
+	local missing = get("shiftShort")
+	return "Workshop short by " .. missing .. (if missing == 1 then " hand" else " hands")
+end, "Move one resident to the workshop. They stay assigned after the paid batch.", cover, shortStaffed)
+
 local function orderButton(count)
 	local function order()
 		if get("shift") > 0 then

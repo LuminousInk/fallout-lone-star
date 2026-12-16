@@ -97,6 +97,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local last = {}
 	local known, bindings = {}, {}
 	local returningToPost = false
+	local transferFrom
 	local patient
 	local stalls = Freight.stalls(root, slots, g, prompt, function(player, hub)
 		-- The world prompt checks distance, health and dismount. Share the
@@ -416,7 +417,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("shiftTime", E.shiftSeconds(town, bonus))
 		refreshDistrict(decisions.wattzPlan)
 		local cost, batch, blocker = E.previewShift(town, state, bonus)
-		local stage, needed, paused = E.line(town, bonus)
+		local stage, needed, paused, short = E.line(town, bonus)
+		set("shiftShort", short)
 		set("shiftStage", stage)
 		local assist = if not paused and stage then stations[stage] else nil
 		for _, station in stations do
@@ -506,8 +508,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("savedHull", savedHull)
 		set("repair", repaired)
 		set("arrivals", arrivals)
-		local waiting = team(town, support > 0, stage, paused, visitor, returningToPost)
-		returningToPost = false
+		local waiting = team(town, support > 0, stage, paused, visitor, returningToPost, transferFrom)
+		returningToPost, transferFrom = false, nil
 		if patient ~= waiting then
 			patient = waiting
 			if waiting then
@@ -878,7 +880,10 @@ return function(root, g, slots, state, prompt, update, roads)
 				tell("Support already active")
 				return
 			end
-			local ok, msg = E.work(town, state, action, index, distances, car, zone, cargo)
+			local ok, msg, source = E.work(town, state, action, index, distances, car, zone, cargo)
+			if ok and action == "coverShift" then
+				transferFrom = source
+			end
 			if ok and action == "recoverTo" then
 				returningToPost = true
 			end

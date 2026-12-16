@@ -448,6 +448,21 @@ assert(patient == camp.Recovery.Scrapper and caption(camp.Recovery) == "1 injure
 town.drivers, town.injured, town.recovery = 1, 0, 0
 update(town, false, nil, false, nil, true)
 assert(not camp:FindFirstChild("Recovery") and camp.Driver.Scrapper:GetAttribute("WalkFrom") == bedside, "lost recovery walk")
+-- A recovering resident cannot be the one walking over from the cab.
+town.militia, town.injured, town.recovery = 0, 1, 23
+update(town)
+local origin = camp.Driver.Scrapper:GetAttribute("PostBasis").Position
+town.drivers, town.workers = 0, 2
+update(town, false, nil, false, nil, false, "drivers")
+local transferred = 0
+for _, slot in camp:GetChildren() do
+	if slot.Name == "Workshop" and slot.Scrapper:GetAttribute("WalkFrom") == origin then
+		transferred += 1
+	end
+end
+assert(transferred == 1 and camp.Recovery and not camp:FindFirstChild("Driver"), "wrong relief worker")
+town.drivers, town.workers, town.militia, town.injured, town.recovery = 1, 1, 1, 0, 0
+update(town)
 local guard = camp.Militia
 local released = camp.Workshop.Scrapper:GetAttribute("PostBasis").Position
 town.workers = 0

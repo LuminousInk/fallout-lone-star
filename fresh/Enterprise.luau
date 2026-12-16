@@ -702,23 +702,28 @@ return function(pacts)
 		close(t)
 		return price
 	end
+	-- Inverse of floor(hands * production + 0.5) + reactor. Use the same
+	-- threshold both when charging for the last shelf and after a reload.
+	local function handsFor(batch, reactor, production)
+		return math.max(1, math.ceil((batch - reactor - 0.5) / production))
+	end
 	-- The paid batch and remaining time are already in all workshop saves.
 	-- Derive the crew required to finish it at today's productivity.
 	function E.line(t, bonus)
 		if t.shift == 0 then
-			return nil, 0, nil
+			return nil, 0, nil, 0
 		end
 		bonus = bonus or pacts.effects(t.allies)
-		local hands = math.max(1, math.ceil((t.batch - t.reactor - 0.5) / bonus.production))
+		local hands = handsFor(t.batch, t.reactor, bonus.production)
 		local stage = if t.shift > 6 then "Sorting" elseif t.shift > 2 then "Processing" else "Packing"
 		local blocked
-		if t.workers + bonus.robots < hands then
-			local short = hands - t.workers - bonus.robots
+		local short = math.max(0, hands - t.workers - bonus.robots)
+		if short > 0 then
 			blocked = if short == 1 then "Need 1 more hand" else "Need " .. short .. " more hands"
 		elseif t.shift <= 2 and t.goods + t.batch > 999 then
 			blocked = "Ship goods to free storage"
 		end
-		return stage, hands, blocked
+		return stage, hands, blocked, short
 	end
 	local function progress(t, remaining)
 		t.shift = remaining
@@ -781,8 +786,12 @@ return function(pacts)
 			return 0, 0, "Bring " .. minimum .. " scrap to start"
 		end
 		local affordable = 1 + math.floor((state.scrap - minimum) / 2)
-		local count = math.min(hands, affordable, 999 - t.goods)
-		local batch = math.min(999 - t.goods, math.floor(count * bonus.production + 0.5) + t.reactor)
+		local room = 999 - t.goods
+		-- Use the same rounded yield threshold as E.line. Even a reactor
+		-- needs one hand, but extra hands cannot fill an already full shelf.
+		local toFill = handsFor(room, t.reactor, bonus.production)
+		local count = math.min(hands, affordable, toFill)
+		local batch = math.min(room, math.floor(count * bonus.production + 0.5) + t.reactor)
 		return E.shiftCost(t, count), batch, nil
 	end
 
@@ -893,6 +902,29 @@ return function(pacts)
 			end
 			close(t)
 			return true, "Unloaded at Strawn"
+		elseif action == "coverShift" then
+			-- No unassigned interval between the two jobs. A second player
+			-- requesting the same last vacancy must leave the source untouched.
+			local _, _, _, short = E.line(t)
+			if short == 0 then
+				return false, "No workshop vacancy"
+			end
+			if index == 1 then
+				return assign(t, state, "workers", 1, 0)
+			end
+			local source = if index == 2 then "militia" elseif index == 3 then "drivers" else nil
+			if not source or t[source] < 1 then
+				return false, "Select a staffed post"
+			end
+			if source == "drivers" and t.eta > 0 then
+				return false, "Caravan on the road"
+			end
+			local ok, message = assign(t, state, "workers", 1, 1)
+			if not ok then
+				return false, message
+			end
+			t[source] -= 1
+			return true, nil, source
 		elseif action == "workers" or action == "drivers" or action == "militia" then
 			return assign(t, state, action, index, 0)
 		elseif action == "locker" then

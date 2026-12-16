@@ -804,6 +804,30 @@ end
 update({ injured = 0 })
 treat.Activated.fire()
 assert(not treat.Parent.Visible and #actions == 53, "stale recovery assignment")
+update({
+	shift = 6, shiftShort = 2, workers = 1, drivers = 1, militia = 1, population = 4,
+	onWatch = 0, escort = 0, turret = 0,
+})
+local free, guard, driver = find("Assign free hand"), find("Militia · Stop watch"), find("Drivers · Stop caravans")
+assert(free.Parent.Visible and find("Workshop short by 2 hands"), "missing paused line transfer")
+for index, button in { free, guard, driver } do
+	button.Activated.fire()
+	local action = actions[53 + index]
+	assert(action[1] == "coverShift" and action[2] == index, "wrong transfer source")
+end
+update({ eta = 20, active = 0 })
+driver.Activated.fire()
+update({ active = 2, eta = 0 })
+guard.Activated.fire()
+update({ active = 0, workers = 4 })
+driver.Activated.fire()
+update({ workers = 1, drivers = 0, militia = 0, population = 2, injured = 1 })
+for _, button in { free, guard, driver } do
+	button.Activated.fire()
+end
+update({ shiftShort = 0, militia = 1, population = 3 })
+guard.Activated.fire()
+assert(not guard.Parent.Visible and #actions == 56, "unavailable or stale transfer")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
