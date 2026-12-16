@@ -75,12 +75,12 @@ local function build(zone, ground, c, r, tile, heading, detail, back, sub)
 	local h = math.max(a, b) + 11
 	local cf = CFrame.fromMatrix(c + Vector3.yAxis * h, -r, Vector3.yAxis)
 	for i, y in { a, b } do
-		local depth = h - y + 4
+		local depth = h - y - 1.9
 		part(
 			zone,
 			"Post",
-			cf * F(if i == 1 then 5 else -5, 2 - depth / 2, 0),
-			V(0.65, depth, 0.65),
+			cf * F(if i == 1 then 5 else -5, -3.9 - depth / 2, 0),
+			V(0.65, depth, 0.45),
 			rust,
 			Enum.Material.CorrodedMetal
 		)

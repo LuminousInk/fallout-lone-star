@@ -38,6 +38,13 @@ for _, scene in scenes do
 	tile(u, v)
 	local sign = scene.build(model, { required = localGround })
 	local cf = sign.Guide.CFrame
+	for _, post in sign:GetChildren() do
+		if post.Name == "Post" then
+			local top = cf:PointToObjectSpace(post.CFrame.Position + rb.Vector3.new(0, post.Size.Y / 2, 0))
+			assert(math.abs(top.Z) + post.Size.Z / 2 < sign.Guide.Size.Z / 2, "Post pierces lettering")
+			assert(math.abs(top.Y + sign.Guide.Size.Y / 2) < 0.2, "Post misses bottom edge")
+		end
+	end
 	local junction, axis, destination, arrow = table.unpack(approaches[scene.name])
 	local approach = axis.Unit
 	local distance = (junction - cf.Position):Dot(approach)
