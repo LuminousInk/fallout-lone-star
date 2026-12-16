@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:56 to 6:58 AM Pacific - Hauler freight
+
+Studio solo on `5afdc63`. A checkpoint supplied the Hauler kit, materials and route. The driver swapped goods for water and ore at Strawn, reloaded two goods, then followed the route to Last Exit with scripted steering. The pickup parked after 2,685 studs in 96.6 seconds. One sale credited 30 Caps. A second request paid nothing. These views predate the tie-downs.
+
+[Two layers at Strawn](20261216-0656-hauler.jpg) | [Water](20261216-0656-water.jpg) | [Ore](20261216-0656-ore.jpg) | [Arrival at Last Exit](20261216-0658-market.jpg)
+
 ## December 16, 2026 - 6:50 to 6:51 AM Pacific - Water tower and south approach
 
 Local Studio solo on `5afdc63`, with the four-ally checkpoint and assisted positioning. The Wet Line reply was visible beside the tower. At the south post the client recorded Imani's name in the opening line, matching the dispatch roster. Both frames show the dispatcher replying.
