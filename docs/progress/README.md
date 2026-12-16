@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:26 PM Pacific - Salvage stop signs
+
+On 165903f, a solo avatar started outside each of the ten short-road buildings and walked through every doorway via MoveTo. The script repositioned the avatar between stops. On 9c405c6, all ten exterior signs matched the radios and terminals inside. The warehouse awning hid the bottom line. The freight image shows the 3.5-stud raise trialed in Studio and subsequently applied to source. Only the room test and lint were rerun after the raise.
+
+![Freight depot with raised plate](20261216-1426-freight-sign.jpg)
+![Wattz relay office](20261216-1426-relay-sign.jpg)
+
 ## December 16, 2026 - 2:21 PM Pacific - Eight bends with buildings
 
 Solo Studio on 165903f. Scripted travel loaded tagged warehouses on road segments 13, 14, 29 and 56 and tagged walkups on 32 (two), 33 (two), 37 and 41. The Webb warehouse returned, Wattz gained a brick walkup and the oil depot streamed at (3540, 750), west of the pipe rack. This checks one loading order. Entry and clearance still need a walking pass.
