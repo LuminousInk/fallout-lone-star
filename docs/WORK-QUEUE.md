@@ -20,7 +20,7 @@ This is the single ordered work queue. Start with the lowest open number in each
 - [x] Retain a separate pre-deployment snapshot on defeat, including changes since the last mailbox save. Verify first-wave loss and host succession in [checkpoint tests](../tests/checkpoint-host.luau). Keep a code before closing the server.
 - [x] Add optional online backup to the host mailbox. [Storage tests](../tests/camp-archive.luau) simulate competing writes, wrong owners and lost acknowledgments. [Host tests](../tests/archive-host.luau) cover slow reads, takeover, private selection and local fallback. [Picker tests](../tests/checkpoint-picker.luau) cover replacement confirmation and alternate saves.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [61/61 passed at 09:43 Pacific](candidate-20261216-094305.txt) on `655d602`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [61/61 passed at 09:52 Pacific](candidate-20261216-095201.txt) on `b0f1b42`. Rerun after gameplay changes.
 - [x] [Studio yard pass](progress/README.md) on `eb75535`. Correct buried rail spans, align the turntable and inspect No. 6. Retest return clearance using the voxel surface measured in Studio.
 - [x] [Factory order regression](../tests/ledger-client.luau). Changing a quote before the next screen redraw now refreshes the order instead of spending Scrap. A single batch also carries the accepted staffing limit. [Two Studio clients](../scripts/shift-qa.luau) on `968f920` saw the breach pause a paid batch with 10s remaining. Both saw the driver transfer to the workshop and the batch finish once for one good and three ammo.
 - [x] [Escort GPS regression](../tests/wilderness-map.luau). The 100-stud meeting radius now uses the passenger's position, including when the cab has crossed the boundary first. Verify with separate devices.
@@ -144,7 +144,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] Keep the agreed Caps and return time visible on the county map and ledger. Notify the crew at unloading. A new dust delay applies only to a future dispatch.
   - [x] Track loaded pickups independently of buyer directions. Show the driver or return timer and reject stale sale and cancellation requests after a load changes.
   - [x] [Studio driver handoff](../scripts/freight-change-qa.luau) on `5afdc63`. The host left seated in the loaded Strawn pickup. The guest took the same manifest and unloaded one good back to stock, with 0 Caps.
-  - [ ] Verify the other pickup home, blocked returns and GPS after recall.
+  - [x] [Loaded pickup guidance](../tests/wilderness-map.luau) identifies Strawn or Perdido, explains the 65-stud clearance requirement and follows the pin after return. Boundary and blocked bay covered offline.
+  - [ ] Verify the other pickup home, blocked returns and GPS after recall in Studio.
   - [x] Show goods, water and ore in both pickup beds and on the automated caravan. Check [clearance and swaps](../tests/truck-freight.luau), [same-ETA restore](../tests/caravan.luau) and [full stores](../tests/garage.luau).
   - [x] Inspected goods, water and ore in Studio at Strawn.
   - [x] [Cab sale in Studio](progress/20261216-0709-ready-to-sell.jpg) on `0b4e316`. After moving the button clear of chat, a mouse click paid 30 Caps and [cleared the bed](progress/20261216-0710-unloaded.jpg). Keyboard G verified separately on `7d8a38b`.
@@ -153,6 +154,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Four solo openings](../tests/solo-after-siege.luau) through first defense, freight and medicine cover a clean win, waiting for recovery, transferring a guard and resuming a paused shift. Real movement and combat timing still need Studio.
   - [ ] Check treatment with R3 beside the desk with X. Verify first-sale scrolling and map return on controller and phone.
   - [x] Track the Last Exit taxi and relay in sequence and resolve the Wattz turn loop. All four buyer routes complete in tests/first-travel. Ideal driving times range from 60 to 165 seconds. Physical clearance still needs playtesting.
+  - [x] [Two consecutive solo defenses](../scripts/first-night-qa.luau) on `a72dbd4` in local Studio. The pump called South, then East. Walking and scripted aiming took 56.5s and 54.5s including 3.3s and 6.3s to reach and activate the pump. Starter gear, no fences or upgrades, seven downs with 13 shots, 100 hull, 7 scrap, 4 XP. Kept attack timing unchanged. Human aim, jobs between nights and recovering from a breach remain separate checks.
+  - [x] [First-shipment recovery](../tests/ledger-client.luau) shows the named patient and free recovery time. With a spare kit the player can review the appropriate worker or driver treatment without spending on navigation.
   - [x] [Three solo openings](../tests/solo-orders.luau) at two breaches per night. A second gate saved 12 hull by night two. Extra workshop labor saved 12 ticks on shipment two. Water paid 6 Caps after 104 ticks versus 9 after 116 for goods. Preserve these opening tradeoffs until a timed playthrough covers travel and loss recovery.
 
 ### 3 · Factions remember
