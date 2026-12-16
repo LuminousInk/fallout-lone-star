@@ -58,6 +58,12 @@ local function wreck(root, ground, source, x, z, angle, roll)
 	local car = source:Clone()
 	local base = car.Underframe
 	car.Name = "Derailment - " .. source.Name
+	-- The detailed client mesh replaces every proxy part. Carry the
+	-- oxidation through that swap without recoloring the shared template.
+	car:SetAttribute(
+		"WreckTint",
+		rust:Lerp(Color3.fromRGB(226, 179, 139), math.clamp(math.abs(roll) / 110, 0.35, 0.85))
+	)
 	car:PivotTo((frame + V(0, lift - 0.55, 0)) * base.CFrame:ToObjectSpace(car:GetPivot()))
 	for _, p in car:GetChildren() do
 		if p:IsA("BasePart") then
@@ -79,16 +85,27 @@ end
 
 return function(root, ground, cfg, _slots, reserved)
 	local yard = workspace:WaitForChild("Boneyard")
-	local sources = {}
+	local sources, named = {}, {}
 	for _, name in stock do
 		local source = yard:FindFirstChild(name, true)
 		if source and source:FindFirstChild("Underframe") then
 			table.insert(sources, source)
+			named[name] = source
 		end
 	end
 	-- Keep an entire car inside the tile that owns it. No neighbor requests
 	-- or per-player respawns. Paired cars splay apart after leaving the rails.
 	local byTile = {}
+	-- North of the San Saba crossing, the tank car rolled right over.
+	-- The trailing boxcar came to rest on its trucks at the edge of the wash.
+	local west = {}
+	for _, entry in { { "Freight_6", -3681, 187, 32, -92 }, { "Freight_3", -3634, 205, 9, -23 } } do
+		local id, x, z, yaw, roll = table.unpack(entry)
+		if named[id] and clear(cfg, reserved, x, z) then
+			table.insert(west, { named[id], x, z, math.rad(yaw), roll })
+		end
+	end
+	byTile[-29 * 128 + 1] = west
 	for _, cx in { -61, -55, -48, -45, -38, -32, -24, -19, -12, -6, 5, 9, 15, 21, 26, 34, 42, 46, 53, 60 } do
 		local rng = Random.new(3181 + cx)
 		local first = if cx % 2 == 0 then 1 else -1
@@ -114,7 +131,32 @@ return function(root, ground, cfg, _slots, reserved)
 			end
 		end
 	end
-	return function(cx, cz)
+	-- Retain only compact exclusion circles once a tile has been dressed.
+	-- The oil lease planner and wild scatter both use this same mask.
+	local columns = {}
+	for _, batch in byTile do
+		for _, args in batch do
+			local x, z = args[2], args[3]
+			local col = math.floor(x / 128)
+			columns[col] = columns[col] or {}
+			table.insert(columns[col], Vector2.new(x, z))
+		end
+	end
+	local function blocked(x, z, radius)
+		local reach = 26 + radius
+		for col = math.floor((x - reach) / 128), math.floor((x + reach) / 128) do
+			local list = columns[col]
+			if list then
+				for _, p in list do
+					if (p.X - x) ^ 2 + (p.Y - z) ^ 2 < reach ^ 2 then
+						return true
+					end
+				end
+			end
+		end
+		return reserved(x, z, radius)
+	end
+	local function visit(cx, cz)
 		local key = cx * 128 + cz
 		local batch = byTile[key]
 		if not batch then
@@ -125,4 +167,5 @@ return function(root, ground, cfg, _slots, reserved)
 			wreck(root, ground, table.unpack(args))
 		end
 	end
+	return visit, blocked
 end

@@ -276,11 +276,49 @@ print("PASS settling tanks, western machine shops, receiving road and southeast 
 print("PASS shift bus stop, boiler court and both exits to the Lease 17 highway")
 path({ -65, roadZ(-65) }, { -65, -6 }, 3)
 local pier = model["Receiving pier"]
+local pierY = pier.CFrame.Y + pier.Size.Y / 2
+local receivingRamp = model["Receiving ramp"]
+local normal = receivingRamp.CFrame.UpVector
+local midpoint = receivingRamp.CFrame * V(0, receivingRamp.Size.Y / 2, 0)
+assert(receivingRamp.CanCollide and math.abs(normal.Z / normal.Y) <= 0.35, "missing or steep receiving ramp")
+local function pierFloor(x, z)
+	if z <= pier.CFrame.Z + pier.Size.Z / 2 then
+		return V(x, pierY, z)
+	end
+	local floor = roadSurface(x, z)
+	if z > midpoint.Z + receivingRamp.Size.Z * normal.Y / 2 then
+		return floor
+	end
+	return V(x, math.max(floor.Y, midpoint.Y - (z - midpoint.Z) * normal.Z / normal.Y), z)
+end
+path({ 68, -269 }, { 68, -402.25 }, 4, pierFloor)
+-- Walk the clear six-stud aisle from the west load to the drop pipes.
+path({ 38, -404.5 }, { 60, -404.5 }, 3, pierFloor)
+path({ 60, -404.5 }, { 68, -402.25 }, 3, pierFloor)
+path({ 68, -402.25 }, { 154, -402.25 }, 3, pierFloor)
+local cargo = 0
+for _, wall in walls do
+	if wall.cf.Z - site.z < -390 and (wall.name == "Crate" or wall.name == "Drum" or wall.name == "OilBarrel") then
+		local half = wall.size / 2
+		for _, dx in { -half.X, half.X } do
+			for _, dz in { -half.Z, half.Z } do
+				local corner = pier.CFrame:PointToObjectSpace(wall.cf * V(dx, -half.Y, dz))
+				assert(math.abs(corner.Y - pier.Size.Y / 2) < 0.01, "floating " .. wall.name)
+				assert(
+					math.abs(corner.X) < pier.Size.X / 2 and math.abs(corner.Z) < pier.Size.Z / 2,
+					"overhanging " .. wall.name
+				)
+			end
+		end
+		cargo += 1
+	end
+end
+assert(cargo == 6, "incomplete receiving load")
 local fixtures = 0
 for _, wall in walls do
 	if wall.name == "Hydrant" or wall.name == "NewsRack" then
 		local pos = wall.cf.Position
-		local floor = if wall.name == "Hydrant" then pier.CFrame.Y + pier.Size.Y / 2 else sample(pos.X, pos.Z).Y
+		local floor = if wall.name == "Hydrant" then pierY else sample(pos.X, pos.Z).Y
 		assert(math.abs(pos.Y - wall.size.Y / 2 - floor) < 0.01, wall.name .. " unsupported")
 		if wall.name == "Hydrant" then
 			assert(
@@ -316,6 +354,19 @@ end
 local start = sample(site.x, site.z + 12) + V(0, 5, 0)
 sightline(start, model["Chapter name"])
 sightline(start, model["Shift directions"])
+local terminus = model["Perdido terminus"]
+local message = terminus.SurfaceGui.TextLabel.Text
+assert(message:find("PERDIDO") and message:find("TRACK ENDS"), "missing spur warning")
+local spurs = require("../fresh/Spurs")(slots, require("../fresh/Mainline"))
+local line = spurs[2]
+assert(line.name == "Perdido", "missing Perdido siding")
+local stop = line.points[#line.points]
+local trackZ = stop[2] - site.z
+path({ 0, trackZ }, { stop[1] - site.x, trackZ }, 8, roadSurface)
+for _, x in { -80, -32, 12 } do
+	sightline(roadSurface(site.x + x, stop[2]) + V(0, 5, 0), terminus)
+end
+print("PASS Perdido end-of-track warning, freight clearance and supported pier load")
 local lease = model["Lease turn"]
 local words = lease.SurfaceGui.TextLabel
 assert(

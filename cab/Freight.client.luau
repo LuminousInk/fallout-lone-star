@@ -81,6 +81,11 @@ local function display(model, template)
 		return
 	end
 	local skin = template.part:Clone()
+	local tint = model:GetAttribute("WreckTint")
+	if tint then
+		skin.Material = Enum.Material.CorrodedMetal
+		skin.Color = tint
+	end
 	skin.CFrame = base.CFrame * CFrame.new(0, -2.65, 0)
 	skin.Parent = workspace
 	local hidden = {}

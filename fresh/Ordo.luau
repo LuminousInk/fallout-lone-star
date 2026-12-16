@@ -799,22 +799,31 @@ return function(root, g, site)
 	label.TextSize = 86
 	label.TextColor3 = porcelain
 	label.Parent = face
+	-- The long enamel board is edge-on from Strawn. Bolt the warning to
+	-- the west end of the concrete, off the ballast and below the deck.
+	local endPlate = pier(35.9, -3.3, -402) * A(0, -pi / 2, 0)
+	inscription(
+		part("Perdido terminus", endPlate, V(11, 5.6, 0.2), oxide, false, false, Enum.Material.CorrodedMetal),
+		"PERDIDO\nTRACK ENDS",
+		porcelain
+	)
+	-- Keep six studs open past the hose station and between the paired legs.
 	for _, spec in
 		{
-			{ "Crate", 44, -401, 13 },
-			{ "Drum", 50, -399, 0 },
-			{ "Drum", 52, -402, 0 },
-			{ "Crate", 99, -400, -7 },
-			{ "Drum", 105, -400, 0 },
-			{ "Crate", 136, -401, 5 },
+			{ "Crate", 44, -399, 13, 1 },
+			{ "Drum", 49, -398, 0, 1 },
+			{ "OilBarrel", 53, -399.2, 0, 0.75 },
+			{ "Crate", 99, -397.6, -4, 0.74 },
+			{ "OilBarrel", 103, -397.6, 0, 0.62 },
+			{ "Crate", 136, -397.6, 5, 0.74 },
 		}
 	do
-		local cargo = put(spec[1], spec[2], spec[3], spec[4], 1, "solid")
+		local cargo = put(spec[1], spec[2], spec[3], spec[4], spec[5], "solid")
 		cargo:PivotTo(pier(spec[2], 0, spec[3]) * A(0, math.rad(spec[4]), 0))
 	end
 	-- The hose station sits at the outer rack, clear of the receiving ramp.
-	local hydrant = put("Hydrant", 84, -399, 0, 1, "solid")
-	hydrant:PivotTo(pier(84, 0, -399))
+	local hydrant = put("Hydrant", 84, -398.2, 0, 1, "solid")
+	hydrant:PivotTo(pier(84, 0, -398.2))
 	put("Lamp", 57, -385, -14, 1, "upright")
 	return model
 end

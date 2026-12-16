@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-crossings-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-west-freight-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## West freight and the industrial sidings | December 15
+
+[19 headless results](docs/west-freight-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**San Saba approach.** North of the western crossing, a tanker lies on its side and a boxcar has slewed across the wash. Both use the existing Boneyard stock. A local terrain probe placed both in their owning tile with the nearest sampled corner over 23 studs outside the lane. Oilfield props and roadside scatter now avoid planned wrecks. Detailed train meshes inherit the rust tint from each wreck when streamed in. Intact trains still share the original finish.
+
+**The railway.** The ridge hid the low north warning plate from the far approach, so the plate sits higher on the salvaged pole. Both directions passed the driver sightline check from 135 to 250 studs at the western and Route 5 crossings. Each rail now follows its own ground samples where the road twists. Rail tops cleared the asphalt by 0.094–0.114 studs at Wattz and 0.012–0.341 at Perdido, with ballast below the road at all six crossings. The terrain, road heights and nine FLS2 slots are unchanged.
+
+**Perdido and freight jobs.** Moved the cargo and hydrant out of the receiving aisle, reused two oil barrels and fitted a track-end warning. The path check covers a six-stud walk to the drop pipes and the last 208 studs of siding. Back Order and Dead Air kept the second pickup marked after the starter left in simulated co-op. Both paid once.
+
+The first build passed 19 suites. Static analysis then flagged the missing height return values on a delayed rail sample. The second build includes that fix and both western sign checks. Luau compilation, Selene, source analysis and formatting passed on the changed code. Actual streaming, vehicle handling, visual finish and two-client behavior still need isolated Studio play.
 
 ## Rural crossings and crew handoffs | December 15
 

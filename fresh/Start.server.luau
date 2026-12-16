@@ -193,8 +193,8 @@ local function reserved(x, z, radius)
 end
 local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network"], ground, highways)
 local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
-local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, powerReserved)
-local wrecks = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
+local wrecks, freightReserved = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
+local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, freightReserved)
 local built = {}
 local budget = os.clock()
 local function tile(x, z, distant)

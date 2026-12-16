@@ -323,7 +323,7 @@ local fit = module(folder.RailBed)(network, {
 	end,
 }, cfg.roads)
 local main = module(folder.Mainline)
-local function crossing(id)
+local function crossing(id, branch, intersection)
 	local roadLink = cfg.roads[id]
 	local from, to = V(roadLink.ax, 0, roadLink.az), V(roadLink.bx, 0, roadLink.bz)
 	local direction = (to - from).Unit
@@ -337,7 +337,7 @@ local function crossing(id)
 			high = (low + high) / 2
 		end
 	end
-	local mid = from:Lerp(to, low)
+	local mid = if intersection then from + direction * (intersection - from):Dot(direction) else from:Lerp(to, low)
 	local x, z = math.floor(mid.X / 128), math.floor(mid.Z / 128)
 	for i = x + 1, x - 1, -1 do
 		for j = z + 1, z - 1, -1 do
@@ -346,7 +346,7 @@ local function crossing(id)
 	end
 	local peak, minimum, bed = -math.huge, math.huge, -math.huge
 	local tracks = {}
-	for _, part in network:GetChildren() do
+	for _, part in (branch or network):GetChildren() do
 		if not part:GetAttribute("TrackSpan") or math.abs(part.CFrame.X - mid.X) > 72 then
 			continue
 		end
@@ -370,9 +370,9 @@ local function crossing(id)
 			end
 		end
 	end
-	assert(tracks[0] and tracks[-1] and bed > -1, "missing double track")
+	assert((branch or (tracks[0] and tracks[-1])) and bed > -1 and peak >= minimum, "missing track or ballast")
 	assert(
-		minimum >= 0 and peak < 0.3 and bed < 0.05,
+		minimum >= 0 and peak < (if branch then 0.36 else 0.3) and bed < 0.05,
 		"grade crossing lip " .. id .. " " .. minimum .. " " .. peak .. " " .. bed
 	)
 	print(
@@ -386,34 +386,40 @@ local function crossing(id)
 	)
 	return mid, direction, right
 end
-for _, id in { 12, 37, 44 } do
+for _, id in { 37, 44 } do
 	crossing(id)
 end
-local crossingPoint, toward, across = crossing(33)
-local truck = bank.Pickup:GetAttribute("Span")
-local axle = truck.Z * 0.31
-local pitch = 0
-for _, sign in { -1, 1 } do
-	local scene = root[if sign == 1 then "North crossbuck" else "South crossbuck"]
-	local plate = scene["Track count"]
-	assert(plate.SurfaceGui.TextLabel.Text == "2 TRACKS", "missing second track warning")
-	for _, offset in { -4, 4 } do
-		for d = -65, 65 do
-			local pos = crossingPoint + toward * (sign * d) + across * offset
-			local delta = math.abs(gridHeight(pos + toward * axle) - gridHeight(pos - toward * axle))
-			pitch = math.max(pitch, delta)
-			assert(delta < axle, "pickup axle clearance")
-		end
-		for d = 135, 250, 5 do
-			local eye = driver(crossingPoint - toward * (sign * d), toward, offset)
-			local delta = eye - plate.CFrame.Position
-			assert(
-				delta.Magnitude < plate.SurfaceGui.MaxDistance and plate.CFrame.LookVector:Dot(delta.Unit) > 0.8,
-				"crossing angle"
-			)
-			local clear, why = visible(eye, plate.CFrame.Position, "Pole")
-			assert(clear, tostring(why) .. " obscures the crossing warning at " .. d)
+crossing(37, assert(network:FindFirstChild("Wattz Spur"), "Wattz siding"), V(5371, 0, 120))
+crossing(39, assert(network:FindFirstChild("Perdido Spur"), "Perdido siding"), V(3704, 0, 445))
+local function checkSigns(id, north, south)
+	local crossingPoint, toward, across = crossing(id)
+	local truck = bank.Pickup:GetAttribute("Span")
+	local axle = truck.Z * 0.31
+	local pitch = 0
+	for _, sign in { -1, 1 } do
+		local scene = root[if sign == 1 then north else south]
+		local plate = scene["Track count"]
+		assert(plate.SurfaceGui.TextLabel.Text == "2 TRACKS", "missing second track warning")
+		for _, offset in { -4, 4 } do
+			for d = -65, 65 do
+				local pos = crossingPoint + toward * (sign * d) + across * offset
+				local delta = math.abs(gridHeight(pos + toward * axle) - gridHeight(pos - toward * axle))
+				pitch = math.max(pitch, delta)
+				assert(delta < axle, "pickup axle clearance")
+			end
+			for d = 135, 250, 5 do
+				local eye = driver(crossingPoint - toward * (sign * d), toward, offset)
+				local delta = eye - plate.CFrame.Position
+				assert(
+					delta.Magnitude < plate.SurfaceGui.MaxDistance and plate.CFrame.LookVector:Dot(delta.Unit) > 0.8,
+					"crossing angle"
+				)
+				local clear, why = visible(eye, plate.CFrame.Position, "Pole")
+				assert(clear, tostring(why) .. " obscures the crossing warning at " .. d)
+			end
 		end
 	end
+	print("PASS both crossing warnings, road " .. id .. " maximum pickup axle height difference", pitch)
 end
-print("PASS both crossing warnings, Route 5 maximum pickup axle height difference", pitch)
+checkSigns(12, "Mission crossbuck", "Webb crossbuck")
+checkSigns(33, "North crossbuck", "South crossbuck")

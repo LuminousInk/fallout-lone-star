@@ -81,7 +81,7 @@ return function(network, ground, roads)
 					else
 						warn("Missing rail ground", x, z)
 					end
-					return nil
+					return nil, 0, 0
 				end
 				top = math.max(top, hit.Y)
 				if i == -1 then
@@ -94,14 +94,14 @@ return function(network, ground, roads)
 			-- asphalt using the two rail samples, with the crown just proud.
 			local blend = crossing(v)
 			local raised = top + 0.48
-			local flush = (left + right) / 2 - 0.02
-			return V(v.X, raised + (flush - raised) * blend, v.Z), (right - left) / 6.2 * blend
+			local flush = (left + right) / 2 - 0.07
+			return V(v.X, raised + (flush - raised) * blend, v.Z), (right - left) / 6.2 * blend, blend
 		end
-		local a, leanA = endpoint(old.Position - half)
+		local a, leanA, blendA = endpoint(old.Position - half)
 		if not a then
 			return
 		end
-		local b, leanB = endpoint(old.Position + half)
+		local b, leanB, blendB = endpoint(old.Position + half)
 		if not b then
 			return
 		end
@@ -115,7 +115,18 @@ return function(network, ground, roads)
 				local size = part.Size
 				part.Size = V(size.X, size.Y, length + (if part == bed then 0.36 else 0.64))
 			end
-			part.CFrame = frame * (localCF + V(0, 0, localCF.Z * (ratio - 1)))
+			local pose = frame * (localCF + V(0, 0, localCF.Z * (ratio - 1)))
+			-- Let each rail follow its own two contact points when the
+			-- road twists across a span. Keep gravel under the asphalt.
+			if part.Name == "Rail" and (leanA ~= leanB) then
+				local dx = localCF.X
+				local start = a + old.RightVector * dx + V(0, dx * leanA, 0)
+				local finish = b + old.RightVector * dx + V(0, dx * leanB, 0)
+				pose = CFrame.lookAt((start + finish) / 2, finish, up)
+			elseif part.Name == "Ballast" then
+				pose -= V(0, 0.16 * math.min(blendA, blendB), 0)
+			end
+			part.CFrame = pose
 		end
 	end
 	return function(cx, cz)

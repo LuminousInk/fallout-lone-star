@@ -12,45 +12,14 @@ local cfg = require("../fresh/Plan")(slots)
 local site = slots[6]
 local noise = require("../strawn-world/WastelandNoise")
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
-local V, F = rb.Vector3.new, rb.CFrame.new
+local V = rb.Vector3.new
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
-local walls = {}
-local function put(parent, key, x, z, yaw, scale, mode)
-	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
-	local prop
-	if key == "Crate" or key == "Scrapper" then
-		prop = bank[key]:Clone()
-		prop.Parent = parent
-	end
-	function item:PivotTo(cf)
-		if prop then
-			prop.WorldPivot = cf
-		end
-		self.cf = cf * F(0, self.size.Y / 2, 0)
-	end
-	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
-	if mode == "solid" or mode == "building" then
-		table.insert(walls, item)
-	end
-	return item
-end
-local g = { required = sample, put = put }
+local g = require("./helpers/job-ground")(bank, sample)
 local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/PhantomBlocks.luau"), site, cfg.roads)
 local listeners = {}
-rb.implementMethod("Model", "GetPivot", function(self)
-	return self.WorldPivot
-end)
--- Lune has no Model:PivotTo implementation. Move the array as one rigid body.
-rb.implementMethod("Model", "PivotTo", function(self, target)
-	local pivot = self.WorldPivot
-	for _, piece in self:GetChildren() do
-		piece.CFrame = target * pivot:ToObjectSpace(piece.CFrame)
-	end
-	self.WorldPivot = target
-end)
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	assert(key == "FieldStep", "unexpected relay trigger")
 	return {
@@ -66,6 +35,7 @@ rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 end)
 local model = load("fresh/Phantom.luau")(root, g, site, entries)
 load("fresh/DistrictKit.luau")(model, g, site, entries)
+local walls = {}
 for _, part in root:GetDescendants() do
 	if part:IsA("BasePart") and part.CanCollide then
 		table.insert(walls, { name = part.Name, cf = part.CFrame, size = part.Size })
@@ -142,20 +112,6 @@ local points = {
 	{ 432, -200 },
 	{ 444, -194 },
 }
--- Test both the assigned crate and the distance from the approach point.
-local function stop(x, z, point)
-	local target = sample(site.x + x, site.z + z)
-	local player = sample(site.x + point[1], site.z + point[2]) + V(0, 3, 0)
-	for _, wall in walls do
-		if wall.name == "Crate" and (wall.cf.Position - target - V(0, wall.size.Y / 2, 0)).Magnitude < 0.1 then
-			assert((wall.cf.Position - player).Magnitude < 9, "Dead Air prompt out of reach")
-			return
-		end
-	end
-	error("Dead Air crate missing")
-end
-stop(-240, 17, points[1])
-stop(449, -190, points[#points])
 for i = 2, #points do
 	path(points[i - 1], points[i], 2)
 end
@@ -378,10 +334,13 @@ local function visit(expected, cue)
 		assert(reply():find(cue, 1, true), "stale Ranger advice")
 	end
 end
-local controls, rewards = {}, {}
+local controls, rewards, markers = {}, {}, {}
 local function prompt(crate, title, action, fn, radius)
 	assert(title == "Dead Air" and radius == 12, "wrong contract")
-	local button = { Parent = crate:FindFirstChildWhichIsA("BasePart") }
+	local button = rb.Instance.new("ProximityPrompt")
+	button.RequiresLineOfSight = false
+	button.MaxActivationDistance = radius
+	button.Parent = crate:FindFirstChildWhichIsA("BasePart")
 	controls[action] = {
 		button = button,
 		use = function(player)
@@ -392,8 +351,12 @@ local function prompt(crate, title, action, fn, radius)
 end
 local jobsEnv = table.clone(rb)
 jobsEnv.Instance = {
-	new = function()
-		return { Destroying = { Once = function() end } }
+	new = function(class)
+		local ui = { Destroying = { Once = function() end } }
+		if class == "BillboardGui" then
+			table.insert(markers, ui)
+		end
+		return ui
 	end,
 }
 local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
@@ -401,22 +364,78 @@ install(zone, site, prompt, function(amount)
 	table.insert(rewards, amount)
 end, survey)
 local trace, parts = controls["Trace the signal"], controls["Retrieve radio parts"]
+assert(
+	#markers == 2 and markers[1].Adornee == trace.button.Parent and markers[2].Adornee == parts.button.Parent,
+	"missing or detached Dead Air marker"
+)
+-- Intersect the eye-to-prompt segment with the current oriented kit bounds.
+local function blocks(part, eye, ray)
+	local o = part.CFrame:PointToObjectSpace(eye)
+	local d = part.CFrame:VectorToObjectSpace(ray)
+	local lo, hi = 0, 1
+	for _, axis in { "X", "Y", "Z" } do
+		local h = part.Size[axis] / 2
+		if math.abs(d[axis]) < 1e-5 then
+			if math.abs(o[axis]) > h then
+				return false
+			end
+		else
+			local a, b = (-h - o[axis]) / d[axis], (h - o[axis]) / d[axis]
+			lo, hi = math.max(lo, math.min(a, b)), math.min(hi, math.max(a, b))
+			if hi < lo then
+				return false
+			end
+		end
+	end
+	return true
+end
+local function stop(button, point, x, z, cue)
+	local mesh = button.Parent
+	assert(button.Enabled and button.RequiresLineOfSight, "inactive or unrestricted Dead Air prompt")
+	assert(mesh.Name == "CargoCrate4x4" and mesh.Parent.Name == "Crate", "wrong Dead Air attachment")
+	local pivot = mesh.Parent:GetPivot().Position
+	assert(math.abs(pivot.X - site.x - x) < 0.1 and math.abs(pivot.Z - site.z - z) < 0.1, "wrong job crate")
+	visit(pivot, cue)
+	for _, marker in markers do
+		assert(marker.Enabled == (marker.Adornee == mesh), "stale Dead Air marker")
+	end
+	local feet = supported(sample(site.x + point[1], site.z + point[2]), walls)
+	local eye = feet + V(0, 5, 0)
+	local ray = mesh.CFrame.Position - eye
+	local distance = (mesh.CFrame.Position - feet - V(0, 3, 0)).Magnitude
+	assert(distance <= button.MaxActivationDistance, "Dead Air prompt out of reach")
+	for i = 0, 32 do
+		local p = eye + ray * (i / 32)
+		assert(p.Y > sample(p.X, p.Z).Y, "Dead Air prompt behind terrain")
+	end
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.CanQuery and part ~= mesh then
+			assert(not blocks(part, eye, ray), "Dead Air prompt hidden by " .. part.Name)
+		end
+	end
+	print(string.format("PASS Dead Air %s visible at eye height, %.2f studs from prompt", cue, distance))
+	return eye
+end
 local scout = rb.Instance.new("Player")
 relay(1, "KEEP THE DISH HOT", 0)
-visit(sample(site.x - 240, site.z + 17), "signal crate")
+local fromRelay = stop(trace.button, points[1], -240, 17, "signal crate")
 assert(trace.button.Enabled and not parts.button.Enabled, "wrong starting prompt")
 parts.use(scout)
 assert(#rewards == 0 and model:GetAttribute("FieldStep") == 1, "paid before trace")
 trace.use(scout)
+assert(not route(survey, V(site.x + 1200, 0, site.z), site), "departing scout still sees local directions")
 scout:Destroy()
 local visitor = rb.Instance.new("Player")
 relay(2, "AWAITING PARTS", 0)
-visit(sample(site.x + 449, site.z - 190), "radio parts")
+stop(parts.button, points[#points], 449, -190, "radio parts")
+local destination = markers[2].Adornee.CFrame.Position + markers[2].StudsOffsetWorldSpace
+assert((destination - fromRelay).Magnitude <= markers[2].MaxDistance, "parts marker out of range at relay")
 assert(not trace.button.Enabled and parts.button.Enabled and #rewards == 0, "handoff failed")
 parts.use(visitor)
 visitor:Destroy()
 local returning = rb.Instance.new("Player")
 visit(nil, "Austin")
+assert(not markers[1].Enabled and not markers[2].Enabled, "completed job still marked")
 assert(not trace.button.Enabled and not parts.button.Enabled, "stale prompt")
 parts.use(returning)
 trace.use(returning)

@@ -12,6 +12,7 @@ local fail, during, deferred, teardown
 local function noop()
 	return 1
 end
+local displayed = {}
 local function allocation(part)
 	local dead = false
 	if part then
@@ -26,8 +27,12 @@ local function allocation(part)
 		AddNormal = noop,
 		SetFaceColors = noop,
 		SetFaceNormals = noop,
-		Clone = function()
-			return allocation(true)
+		Clone = function(self)
+			local copy = allocation(true)
+			copy.Color = self.Color
+			copy.Material = self.Material
+			table.insert(displayed, copy)
+			return copy
 		end,
 		Destroy = function()
 			assert(not dead, "double release")
@@ -139,8 +144,8 @@ local function wagon(name)
 	return {
 		base = base,
 		style = name,
-		GetAttribute = function(self)
-			return self.style
+		GetAttribute = function(self, key)
+			return if key == "Wagon" then self.style else self.tint
 		end,
 		IsDescendantOf = function()
 			return true
@@ -156,9 +161,15 @@ end
 load(fs.readFile("cab/Freight.client.luau"), { environment = env })()
 assert(not deferred and attempts == 0, "allocated on an empty railway")
 local a, b, c = wagon("flat"), wagon("flat"), wagon("oxide")
+a.tint = rb.Color3.fromRGB(173, 121, 85)
 added.fire(a)
-added.fire(b)
 finish()
+added.fire(b)
+assert(
+	displayed[1].Material == rb.Enum.Material.CorrodedMetal and displayed[1].Color == a.tint,
+	"wreck lost its finish"
+)
+assert(displayed[2].Color == rb.Color3.new(1, 1, 1) and not displayed[2].Material, "wreck tarnished shared template")
 assert(attempts == 1 and meshes == 1 and parts == 3 and a.base.LocalTransparencyModifier == 1, "template sharing")
 a.style = nil
 removed.fire(a)

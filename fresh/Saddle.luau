@@ -123,7 +123,7 @@ end
 
 -- Abandoned double crossing. Reuse the City Props poles on the two
 -- outside shoulders. Both marks face the oncoming lane.
-local function crossbuck(x, z, yaw)
+local function crossbuck(x, z, yaw, plateHeight)
 	return function(model, g)
 		local _, post = g.put(model, "Pole", x, z, yaw, 0.57, "upright")
 		local paint = Color3.fromRGB(190, 170, 129)
@@ -132,7 +132,7 @@ local function crossbuck(x, z, yaw)
 			local slat = steel(model, "Crossbuck", cf, V(12.2, 1.55, 0.26), paint)
 			slat.Material = Enum.Material.Wood
 		end
-		local count = steel(model, "Track count", post * F(0, 7, -0.97), V(8.5, 2.4, 0.34), iron)
+		local count = steel(model, "Track count", post * F(0, plateHeight or 7, -0.97), V(8.5, 2.4, 0.34), iron)
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Front
 		gui.CanvasSize = Vector2.new(425, 120)
@@ -325,6 +325,8 @@ return {
 	scene(1258, -3641, 21, 21, divide, "Saddle divide"),
 	scene(1992, -3416, 48, 37, lastShift, "Last shift bus"),
 	scene(1495, -2250, 40, 45, radiator, "Twin Tanks"),
+	scene(-3624, 245, 9, 9, crossbuck(-3624, 245, -20.6, 9.5), "Mission crossbuck"),
+	scene(-3616, 412, 9, 9, crossbuck(-3616, 412, 159.4), "Webb crossbuck"),
 	scene(1895, 315, 9, 9, crossbuck(1895, 315, -15.75), "North crossbuck"),
 	scene(1953, 413, 9, 9, crossbuck(1953, 413, 164.25), "South crossbuck"),
 	scene(1822, 525, 30, 13, freightSplit, "Freight junction"),

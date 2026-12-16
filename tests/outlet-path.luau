@@ -17,29 +17,25 @@ local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
 local walls, clerks, stock = {}, {}, {}
-rb.implementMethod("Model", "GetPivot", function(self)
-	return self.WorldPivot
-end)
+local place = require("./helpers/job-ground")(bank, sample).put
 local function put(parent, key, x, z, yaw, scale, mode)
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
-	-- Keep the real models for the job and clerk installers. Use the same
-	-- scaled collision boxes as the other kit items for route checks.
+	-- Move the actual prompt and talk meshes with their collision boxes.
 	local prop
 	if key == "Mail" or key == "Crate" or key == "Scrapper" then
-		prop = bank[key]:Clone()
+		prop = place(parent, key, x, z, yaw, scale, mode)
 		stock[prop] = item
-		prop.Parent = parent
 	end
 	function item:PivotTo(cf)
 		if prop then
-			prop.WorldPivot = cf
+			prop:PivotTo(cf)
 		end
 		self.cf = cf * F(0, self.size.Y / 2, 0)
 		if key == "Scrapper" then
-			clerks[self] = cf * (bank.Scrapper.UpperTorso.CFrame.Position * scale)
+			clerks[self] = prop.UpperTorso.CFrame.Position
 		end
 	end
-	item:PivotTo(F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
+	item:PivotTo(if prop then prop:GetPivot() else F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
 	if mode == "solid" or mode == "building" then
 		table.insert(walls, item)
 	end
@@ -68,6 +64,7 @@ local model = load("fresh/Wattz.luau")(rb.Instance.new("Folder"), { required = s
 local entries = require("../fresh/DistrictPlan")(load("fresh/WattzBlocks.luau"), site, cfg.roads)
 local kit = load("fresh/DistrictKit.luau")
 kit(model, { required = sample, put = put }, site, entries)
+local kitWalls = table.clone(walls)
 local walk = {}
 for _, p in model:GetDescendants() do
 	if not p:IsA("BasePart") or not p.CanCollide or stock[p.Parent] then
@@ -225,11 +222,11 @@ end
 assert(labels[53]:find("INVOICES") and labels[121]:find("PICKUP"), "bay numbers contradict order")
 local gate = model["Rolling gate"]
 assert(gate.Enamel.Face == rb.Enum.NormalId.Back and gate.Enamel.TextLabel.Text:find("<<"), "inbound direction missing")
-local function sight(eye, goal, key, target)
+local function sight(eye, goal, key, target, blockers)
 	local length = (goal - eye).Magnitude
 	local direction = (goal - eye).Unit
 	local steps = math.ceil(length * 4)
-	for _, w in walls do
+	for _, w in blockers or walls do
 		local delta = w.cf.Position - eye
 		local nearest = direction * math.clamp(delta:Dot(direction), 0, length)
 		if w == target or (delta - nearest).Magnitude > w.size.Magnitude / 2 then
@@ -259,25 +256,7 @@ for _, stop in { { -458, 608, "Bus" }, { 186, 540, "Marquee" }, { -79, 281, "Roo
 	sight(eye, target.cf.Position, target.name, target)
 end
 print("PASS company bus, outlet marquee and dispatch roof visible from their approaches")
--- Sightlines from the center of the cross aisle to both physical pickups.
-for _, stop in { { 69, "Mail" }, { 135, "Crate" } } do
-	local x, key = stop[1], stop[2]
-	local eye = V(site.x + x, model:GetAttribute("DeckY") + 5, site.z - 26)
-	local target
-	for _, w in walls do
-		if
-			w.name == key
-			and math.abs(w.cf.Position.X - eye.X) < 0.1
-			and math.abs(w.cf.Position.Z - site.z + 20) < 0.1
-		then
-			target = w
-			break
-		end
-	end
-	assert(target and (target.cf.Position - eye).Magnitude < 12, "missing or distant " .. key)
-	sight(eye, target.cf.Position, key, target)
-end
-print("PASS inbound gate, continuous dirt alignment, dock numbers and both pickup sightlines")
+print("PASS inbound gate, continuous dirt alignment and dock numbers")
 -- The east column hides the reader from inside. Both ends of the hanging
 -- display must be readable from the picking aisle and the invoice route.
 local panel = model["Pickup repeater"]
@@ -413,10 +392,13 @@ function zone:SetAttribute(key, value)
 		update()
 	end
 end
-local controls, rewards, replies = {}, {}, {}
+local controls, rewards, replies, markers = {}, {}, {}, {}
 local function prompt(prop, job, action, run, reach)
 	assert(job == "Back Order" and reach == 12 and stock[prop], action)
-	local button = { Parent = prop:FindFirstChildWhichIsA("BasePart") }
+	local button = rb.Instance.new("ProximityPrompt")
+	button.RequiresLineOfSight = false
+	button.MaxActivationDistance = reach
+	button.Parent = prop:FindFirstChildWhichIsA("BasePart")
 	controls[action] = {
 		model = prop,
 		button = button,
@@ -430,8 +412,12 @@ local survey = rb.Instance.new("StringValue")
 local routeJob = require("../cab/Route").job
 local jobsEnv = table.clone(rb)
 jobsEnv.Instance = {
-	new = function()
-		return { Destroying = { Once = function() end } }
+	new = function(class)
+		local ui = { Destroying = { Once = function() end } }
+		if class == "BillboardGui" then
+			table.insert(markers, ui)
+		end
+		return ui
 	end,
 }
 local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
@@ -461,7 +447,11 @@ local apronEye = V(site.x + 135, model:GetAttribute("DeckY") + 5, site.z + 1)
 sight(apronEye, reader.CFrame.Position, "freight reader from apron")
 local function visit(step, target, route, status, advice)
 	assert(model:GetAttribute("FieldStep") == step, "wrong crew stage")
-	assert(ticket.button.Enabled == (step == 1) and order.button.Enabled == (step == 2), "wrong active prompt")
+	for i, control in { ticket, order } do
+		local marker, button = markers[i], control.button
+		assert(marker.Adornee == button.Parent and marker.Parent == button.Parent, "detached job marker")
+		assert(marker.Enabled == (step == i) and button.Enabled == marker.Enabled, "wrong active pickup")
+	end
 	assert(
 		routeJob(survey, arrival, site) == (if target then target.model:GetPivot().Position else nil),
 		"stale waypoint"
@@ -474,18 +464,51 @@ local function visit(step, target, route, status, advice)
 		assert(reply():find(advice, 1, true), "stale clerk instructions")
 	end
 end
+-- Recheck the current scene after release. Only the mesh holding the
+-- active prompt is exempt from the cross-aisle sightline.
+local function reach(control, key, x)
+	local button = control.button
+	local mesh = button.Parent
+	assert(button.Enabled and button.RequiresLineOfSight and mesh.Parent == control.model, "bad " .. key .. " prompt")
+	local anchor = mesh.CFrame.Position
+	assert(
+		control.model.Name == key and math.abs(anchor.X - site.x - x) < 0.1 and math.abs(anchor.Z - site.z + 20) < 0.1,
+		"wrong " .. key
+	)
+	local blockers = table.clone(kitWalls)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.CanQuery and p ~= mesh then
+			table.insert(blockers, { name = p.Name, cf = p.CFrame, size = p.Size })
+		end
+	end
+	for _, dx in { -4, -2, 0 } do
+		local feet = V(site.x + x + dx, model:GetAttribute("DeckY"), site.z - 26)
+		assert((feet + V(0, 3, 0) - anchor).Magnitude <= button.MaxActivationDistance, key .. " out of range")
+		sight(feet + V(0, 5, 0), anchor, key, stock[control.model], blockers)
+	end
+end
 local first = rb.Instance.new("Player")
 order.use(first)
 visit(1, ticket, "<<   DOCK 01", "HOLD", "mail slot")
+reach(ticket, "Mail", 69)
 ticket.use(first)
+visit(2, order, "<<   DOCK 03\nVIA RAMP 01", "RELEASED", "receiving")
+assert(routeJob(survey, V(site.x, 0, site.z + 1200), site) == nil, "leaving player still sees a local route")
 first:Destroy()
 local second = rb.Instance.new("Player")
-ticket.use(second)
 visit(2, order, "<<   DOCK 03\nVIA RAMP 01", "RELEASED", "receiving")
+local pickup = markers[2]
+assert(
+	pickup.AlwaysOnTop and (pickup.Adornee.CFrame.Position - arrival).Magnitude <= pickup.MaxDistance,
+	"shipment indicator hidden from the arriving passenger"
+)
+ticket.use(second)
 assert(#rewards == 0, "reward before collection")
 local crate = order.model
 local bed = model["Freight scale"]
 assert((crate:GetPivot().Position - bed.CFrame.Position - V(0, bed.Size.Y / 2, 0)).Magnitude < 0.02, "crate off scale")
+reach(order, "Crate", 135)
+print("PASS Back Order eye-height prompt range and sightlines, Dock 03 marker retained after starter left")
 order.use(second)
 second:Destroy()
 local returning = rb.Instance.new("Player")
