@@ -11,10 +11,12 @@ This is the single ordered work queue. Start with the lowest open number in each
 Gemini reviewed a partial client snapshot and a complete smaller supplement covering checkpoints, freight, startup and worker rendering. Its suggestions are review targets. The times below are Pacific.
 
 - [x] 11:12–11:17 · Verify evidence and freeze scope. The suggested hub-zero crash is unreachable through `Commerce.refreshStalls`, which iterates the four entries in `Enterprise.offers`. The detour retry and worker root assumptions still need runtime evidence before changing code.
-- [ ] 11:17–11:30 · Prioritize checkpoint ownership and active freight transfer. Require exactly one payment, correct roster and fences, no stale host access. Keep published cross-server recovery open until separately verified.
+- [x] 11:17–11:30 · Seven headless suites covered checkpoint ownership and active freight. Simulated transfer preserved roster 801, fence 3 and 87 seconds of freight. One 9-Cap payment. The old host and stale manifest were rejected. Published cross-server recovery remains open.
 - [ ] 11:30–11:42 · Walk a new player through salvage, first fence, workshop, dispatch and defense. Check the C guide and T desk shortcuts and watch for blocked prompts.
 - [ ] 11:42–11:52 · Check worker loading and freight detours after leaving and returning with multiple players. Prioritize hangs, disappearing objectives and lost progress.
 - [ ] 11:52–12:00 · Freeze the candidate, rebuild if code changed, check the save order and terrain constraints, and report unresolved issues. Defer further art, new classes and the county-wide visual survey.
+
+- [x] Corrected the proposal notice to 7 XP and the 60-second vote directions to Desk → Allies. Headless checks passed. The detour test recovered after dry ground returned and the worker display tests passed. Device and live server checks are separate.
 
 ### Evidence and remaining release checks
 
@@ -34,7 +36,7 @@ Gemini reviewed a partial client snapshot and a complete smaller supplement cove
 - [x] [Two simulated servers](../tests/archive-host.luau) on `2ea0840` passed a checkpoint through an in-memory store using the game archive, mailbox and economy. The successor kept the west fence, roster and 87 remaining caravan ticks. The delivery paid 9 Caps once. The private online slot stayed with its owner. A delayed backup leaves the code available and accepts a late confirmation.
 - [x] [Two Studio clients](../scripts/host-change-qa.luau) on `63f7419`. The guest was denied access, salvaged the second crate, inherited the four-scrap camp and saw the takeover notice with the save panel closed. Opening Restore preserved four scrap until the successor applied the two-scrap checkpoint. The first two trials stalled at Coupler pins. The repeat passed with a transient guest message. The precise cause of the earlier missed prompt remains unconfirmed.
 - [ ] In a published QA place, back up a camp with an active delivery. Rejoin a new server and restore it. Check one payment, the roster and custom fence positions. Verify the successor sees only their own online slot. Studio deliberately skips live storage.
-- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [65/65 passed at 11:11 Pacific](candidate-20261216-111104.txt) on `1110ce6`. Rerun after gameplay changes.
+- [x] Build an isolated candidate and run [the headless gate](../scripts/fresh-candidate.ps1). [65/65 passed at 11:22 Pacific](candidate-20261216-112259.txt) on `f550dd8`. Rerun after gameplay changes.
 - [x] [Studio yard pass](progress/README.md) on `eb75535`. Correct buried rail spans, align the turntable and inspect No. 6. Retest return clearance using the voxel surface measured in Studio.
 - [x] [Factory order regression](../tests/ledger-client.luau). Changing a quote before the next screen redraw now refreshes the order instead of spending Scrap. A single batch also carries the accepted staffing limit. [Two Studio clients](../scripts/shift-qa.luau) on `968f920` saw the breach pause a paid batch with 10s remaining. Both saw the driver transfer to the workshop and the batch finish once for one good and three ammo.
 - [x] [Escort GPS regression](../tests/wilderness-map.luau). The 100-stud meeting radius now uses the passenger's position, including when the cab has crossed the boundary first. Verify with separate devices.
