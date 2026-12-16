@@ -176,3 +176,54 @@ assert(
 	"stale detour changed destination"
 )
 print("PASS county map siege return, late join, optional resumption and concurrent completion")
+
+-- Driver and late passenger get independent map instances, including when
+-- the governor is already aboard. The only shared input is the survey.
+local updates = {}
+rb.implementMethod("StringValue", "GetAttributeChangedSignal", function(_, attribute)
+	assert(attribute == "GovernorStage", "unexpected crew event")
+	local changed = signal()
+	table.insert(updates, changed)
+	return changed
+end)
+local function replicate(stage)
+	survey:SetAttribute("GovernorStage", stage)
+	for _, changed in updates do
+		changed.fire()
+	end
+end
+local controls = client:sub(
+	assert(client:find("local job = label(panel", 1, true)),
+	assert(client:find("local status = label(gui", 1, true)) - 1
+)
+local createMap = luau.load(
+	init .. controls .. "return {pins=destinations,refresh=offerRoute,header=priority,panel=panel,governor=job}",
+	{ environment = env }
+)
+local function choose(map, button)
+	map.panel.Visible = true
+	map.refresh(home)
+	map[button].Activated.fire()
+	assert(not map.panel.Visible, "no route selected")
+	return map.pins.selected
+end
+replicate("recover")
+local driver = createMap()
+driver.pins.selected = slots[2]
+assert(choose(driver, "governor").key == "governor", "lost crate")
+replicate("deliver")
+local passenger = createMap()
+local drop = choose(passenger, "governor")
+local tracked = driver.pins.selected
+assert(
+	tracked.key == "return" and drop.x == 25 and drop.z == -56 and drop.x == tracked.x and drop.z == tracked.z,
+	"conflicting No. 6 stops"
+)
+camp:SetAttribute("remaining", 2)
+assert(choose(passenger, "header") == slots[1] and driver.pins.selected == tracked, "passenger disrupted driver")
+camp:SetAttribute("remaining", 0)
+assert(choose(passenger, "header") == slots[2], "missing crew job after siege")
+replicate("online")
+assert(not driver.pins.selected and passenger.pins.selected == slots[2], "generator overrode field route")
+assert(driver.governor.Text:find("ONLINE") and passenger.governor.Text == driver.governor.Text, "stale delivery")
+print("PASS two survey clients, late governor handoff, independent siege detour and Mercy Run retained after delivery")

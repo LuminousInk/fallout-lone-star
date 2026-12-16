@@ -606,8 +606,11 @@ return function(root, g, site, entries)
 	local function updateRelay()
 		local stage = post:GetAttribute("FieldStep")
 		local powered = stage == 3
+		-- The mine road leaves southwest here before bending west to the gate.
+		local station = if powered then "ARCHIVE   E" elseif stage == 2 then "02 BIG EAR   E" else "01 RELAY   W"
 		for _, label in westFork do
-			label.Text = if powered then "ARCHIVE   E" elseif stage == 2 then "02 BIG EAR   E" else "01 RELAY   W"
+			label.Text = station .. "\nRUST-MAW   SW"
+			label.TextSize = 48
 			label.TextColor3 = if powered then restored else chalk
 		end
 		for _, label in eastFork do

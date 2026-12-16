@@ -553,7 +553,15 @@ partner.Character.Position = sample(site.x + 56, site.z - 21) + V(0, 3, 0)
 relay.recover(partner)
 assert(root:GetAttribute("GovernorStage") == "deliver" and relay.paid() == 0, "governor recovery")
 onStage()
-assert(duty.Text:find("STRAWN RAIL") and words.Text:find("RAIL TO STRAWN"), "missing return trip")
+local function checkReturn(desk, junction, online)
+	assert(desk.Text:find("STRAWN RAIL ↘") and junction.Text:find("RAIL TO STRAWN ↑"), "missing return trip")
+	for _, board in { desk, junction } do
+		local instruction = if online then "NO. 6 ONLINE" else "FIT GOVERNOR AT NO. 6"
+		assert(board.Text:find(instruction, 1, true), "incorrect governor handoff")
+		assert(not board.Text:find(if online then "FIT GOVERNOR" else "ONLINE"), "stale governor instruction")
+	end
+end
+checkReturn(duty, words, false)
 assert(words.Text:find("AT REST") and duty.Text:find("VIGIL"), "watch reset by shipment")
 for _, teardown in cleanup do
 	teardown()
@@ -563,7 +571,7 @@ local late = load("fresh/Ordo.luau")(root, g, site)
 local lateCourt = watch(late)
 local arrival = late["Shift directions"].SurfaceGui.TextLabel
 local turn = late["Lease turn"].SurfaceGui.TextLabel
-assert(arrival.Text:find("STRAWN RAIL") and turn.Text:find("RAIL TO STRAWN"), "late arrival sent to empty crate")
+checkReturn(arrival, turn, false)
 assert(arrival.Text:find("OVERRIDE"), "new watch lost its override")
 step(1.25)
 partner.Parent = nil
@@ -572,6 +580,7 @@ crew[1].Character.Position = relay.panel.Parent.CFrame.Position
 relay.deliver(crew[1])
 assert(root:GetAttribute("GovernorStage") == "online" and relay.paid() == 8, "lost governor handoff")
 onStage()
+checkReturn(arrival, turn, true)
 step(1.5)
 assert(crew[1].Character.Health == 100 and crew[2].Character.Health == 100, "hit after leaving for Strawn")
 crew[1].Character.Position = hand
@@ -583,5 +592,6 @@ crew[1] = actor(1, hand)
 shutdown(late, lateCourt)
 assert(crew[1].Character.Health == 100 and crew[2].Character.Health == 100, "stale pulse after rejoining")
 assert(relay.paid() == 8, "override changed crew reward")
-assert(arrival.Text:find("ONLINE") and turn.Text:find("ONLINE") and turn.Text:find("AT REST"), "stale late override")
+checkReturn(arrival, turn, true)
+assert(turn.Text:find("AT REST"), "stale late override")
 print("PASS shared shipment, reactor online, return during pulse and sign cleanup")

@@ -42,10 +42,13 @@ local starlite = require(script.Parent.PhantomBend)
 local rescue = require(script.Parent.Rescue)
 local crownApproach = require(script.Parent.CrownApproach)
 local pullouts = { require(script.Parent.WestMail), require(script.Parent.BrineWorks), crownApproach }
--- Slot nine is the original road junction. Stream its two landmarks
+-- Slot nine is the original road junction. Stream its landmarks
 -- separately so an arrival never queues an entire mine at once.
 table.insert(pullouts, require(script.Parent.MawGate))
 table.insert(pullouts, require(script.Parent.MawMill))
+for _, scene in require(script.Parent.MawCrossing) do
+	table.insert(pullouts, scene)
+end
 for _, scene in require(script.Parent.Saddle) do
 	table.insert(pullouts, scene)
 end

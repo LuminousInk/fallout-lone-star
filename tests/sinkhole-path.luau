@@ -416,15 +416,49 @@ local function approach(x, z, tx, tz)
 		check(u, v, sample(site.x + u, site.z + v).Y)
 	end
 end
+local westRoad
 local approaches = 0
 for _, road in cfg.roads do
 	if not road.isDirt and road.bx == site.x and road.bz == site.z then
-		local entry = V(road.ax - site.x, 0, road.az - site.z).Unit * 160
+		local direction = V(road.ax - site.x, 0, road.az - site.z).Unit
+		local entry = direction * 160
 		approach(entry.X, entry.Z, 0, 0)
+		if direction.X < 0 then
+			westRoad = direction
+		end
 		approaches += 1
 	end
 end
-assert(approaches == 2, "missing inbound roads")
+assert(approaches == 2 and westRoad, "missing inbound roads")
+-- Pass the western cross street in both lanes, then sight the
+-- stripped pickup from the Webb road and the tenement row.
+local side = V(-westRoad.Z, 0, westRoad.X)
+for _, offset in { -7, 0, 7 } do
+	local a, b = westRoad * 610 + side * offset, westRoad * 160 + side * offset
+	approach(a.X, a.Z, b.X, b.Z)
+end
+local wreck
+for _, p in model:GetChildren() do
+	if p.Name == "Stripped" and p:GetPivot().X < site.x then
+		wreck = p:FindFirstChildWhichIsA("BasePart")
+	end
+end
+assert(wreck, "missing west junction pickup")
+for _, distance in { 590, 410 } do
+	local pos = westRoad * distance
+	local eye = sample(site.x + pos.X, site.z + pos.Z) + V(0, 4.5, 0)
+	local ray = wreck.CFrame.Position - eye
+	for step = 1, ray.Magnitude do
+		local p = eye + ray.Unit * step
+		assert(p.Y > sample(p.X, p.Z).Y, "pickup behind rise")
+	end
+	for _, w in blockers do
+		if w.part ~= wreck then
+			assert(not intersects(w, eye, ray), "pickup hidden by " .. w.name)
+		end
+	end
+end
+print("PASS Webb highway lanes and west junction pickup sightlines in both directions")
 approach(0, 0, 27, -15)
 approach(-85, 106, -85, 97)
 approach(9, 24, 35, 0)

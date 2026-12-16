@@ -1,8 +1,8 @@
 -- Measure the real four-stud grid and shipped mill, without Studio physics.
 local rb, fs = require("@lune/roblox"), require("@lune/fs")
 local load = require("@lune/luau").load
-local path = require("@lune/process").args[1] or "build/local-play.rbxl"
-local place = rb.deserializePlace(fs.readFile(path))
+local placePath = require("@lune/process").args[1] or "build/local-play.rbxl"
+local place = rb.deserializePlace(fs.readFile(placePath))
 local service = place:GetService("ServerScriptService")
 local folder = service.Strawn
 local env = table.clone(rb)
@@ -126,3 +126,149 @@ for _, part in { mill.Pivot, mill["Stack lip"] } do
 	end
 end
 print("PASS Rust-Maw wheel and chimney above the skyline from the entry bench, trestle feet and shared chain salvage")
+
+-- Exercise the shipped crest and crossing with the same terrain grid.
+env.script = { Parent = { Signs = read(folder.Signs) } }
+env.require = function(value)
+	return value
+end
+local locations = read(folder.MawCrossing)
+local junction = locations[1].build(root, ground)
+local winch
+local crossing = locations[2].build(root, ground, function(box, location)
+	assert(location == "Chainwalk", "wrong winch site")
+	winch = box
+end)
+assert(winch and winch:IsDescendantOf(crossing), "no winch at far end")
+local path, obstacles = {}, {}
+local bottom = math.huge
+for i, model in { junction, crossing } do
+	local bounds = locations[i].bounds
+	for _, p in model:GetDescendants() do
+		if not p:IsA("BasePart") then
+			continue
+		end
+		assert(p.Anchored and not p.CanTouch, p.Name .. " not passive")
+		local cf = p.CFrame
+		if p.CanCollide then
+			table.insert(obstacles, p)
+		end
+		if p.Name == "Pier" then
+			assert(cf.Y - p.Size.Y / 2 < height(cf.Position), "floating tower")
+		elseif p.Name == "Cage plate" then
+			bottom = math.min(bottom, cf.Y - height(cf.Position))
+		elseif p.Name == "Deck" or p.Name == "Apron" then
+			assert(p.CanCollide and cf.UpVector.Y > 0.9, "unsafe bridge slope")
+			table.insert(path, p)
+		end
+		for _, lat in { -1, 1 } do
+			for _, u in { -1, 1 } do
+				for _, v in { -1, 1 } do
+					local pt = cf * (p.Size * V(lat, u, v) * 0.5)
+					local x, z = pt.X - locations[i].x, pt.Z - locations[i].z
+					assert(
+						x >= bounds[1] and x <= bounds[2] and z >= bounds[3] and z <= bounds[4],
+						"outside streamed footprint " .. p.Name
+					)
+				end
+			end
+		end
+	end
+end
+assert(bottom > 24 and bottom < 56 and #path > 2, "missing suspended cage or deck")
+table.sort(path, function(a, b)
+	return a.CFrame.Z > b.CFrame.Z
+end)
+local last
+for i, p in path do
+	local cf = p.CFrame
+	local a, b = cf * V(0, p.Size.Y / 2, -p.Size.Z / 2), cf * V(0, p.Size.Y / 2, p.Size.Z / 2)
+	if a.Z < b.Z then
+		a, b = b, a
+	end
+	if last then
+		assert((a - last).Magnitude < 0.4, "deck seam")
+	else
+		assert(math.abs(a.Y - height(a)) < 1, "south landing step")
+		for j = 0, 100 do
+			local q = lip:Lerp(a, j / 100)
+			assert(
+				math.abs(height(q) - height(q + V(2, 0, 0))) < 0.7
+					and math.abs(height(q) - height(q + V(0, 0, 2))) < 0.7,
+				"walk to gate"
+			)
+		end
+	end
+	if i == #path then
+		assert(math.abs(b.Y - height(b)) < 1, "north landing step")
+	end
+	for j = 0, 20 do
+		for _, dx in { -4, 0, 4 } do
+			local q = a:Lerp(b, j / 20) + V(dx, 0, 0)
+			assert(q.Y >= height(q) - 1, "buried deck")
+		end
+	end
+	last = b
+end
+local function extent(cf, s, axis)
+	return (
+		s.X * math.abs(cf.RightVector:Dot(axis))
+		+ s.Y * math.abs(cf.UpVector:Dot(axis))
+		+ s.Z * math.abs(cf.LookVector:Dot(axis))
+	) / 2
+end
+local clearance = math.huge
+local function sweep(q, dir)
+	local pos = sample(q.X, q.Z) + V(0, 5, 0)
+	local cf = rb.CFrame.lookAt(pos, pos + dir)
+	for _, p in obstacles do
+		local delta = p.CFrame.Position - pos
+		if delta.Magnitude > p.Size.Magnitude * 0.5 + 39 then
+			continue
+		end
+		local gap = -math.huge
+		for _, axis in
+			{ cf.RightVector, cf.LookVector, V(0, 1, 0), p.CFrame.RightVector, p.CFrame.LookVector, p.CFrame.UpVector }
+		do
+			gap = math.max(
+				gap,
+				math.abs(delta:Dot(axis)) - extent(p.CFrame, p.Size, axis) - extent(cf, V(15, 12, 28), axis)
+			)
+		end
+		assert(gap > 0, p.Name .. " blocks pickup")
+		clearance = math.min(clearance, gap)
+	end
+end
+for i = 0, 2400 do
+	local t = i / 600
+	sweep(point(t), (point(t + 0.0001) - point(t - 0.0001)).Unit)
+end
+local gate = V(-5100, 0, -4725)
+for i = 0, 120 do
+	sweep(lip:Lerp(gate, i / 120), (lip - gate).Unit)
+end
+local boards = 0
+for _, board in junction:GetChildren() do
+	if board.Name ~= "Direction board" then
+		continue
+	end
+	boards += 1
+	for i = 0, 20 do
+		local q = if board.CFrame.X < -5250 then gate:Lerp(lip, i / 25) else point(3.88 + i * 0.004)
+		local view = sample(q.X, q.Z) + V(0, 4, 0)
+		local target = board.CFrame.Position - V(0, board.Size.Y * 0.28, 0)
+		assert(board.CFrame.LookVector:Dot((view - target).Unit) > 0.8, "wrong approach")
+		for k = 1, 99 do
+			local p = view:Lerp(target, k / 100)
+			assert(p.Y > height(p), "crest hides turn")
+		end
+	end
+end
+assert(boards == 2, "missing direction")
+print(
+	string.format(
+		"PASS Chainwalk deck and both approaches, %.1f studs under cage, %.1f pickup margin, both weigh-station directions",
+		bottom,
+		clearance
+	)
+)

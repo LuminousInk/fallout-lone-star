@@ -603,6 +603,11 @@ local function haulWay(radius: number, angle: number, phase: number, margin: num
 	then
 		return true
 	end
+	-- End the painted outer turn at the weigh-station approach. Without
+	-- this cutoff the last stripe curls past the fork beneath the footpath.
+	if angle > 0 and angle * radius > width and (radius - 114) / 94 - angle / (2 * math.pi) > 3.5 then
+		return false
+	end
 	return radius >= 105 - margin and radius <= 497 + margin and math.min(phase, 1 - phase) * 94 < width
 end
 

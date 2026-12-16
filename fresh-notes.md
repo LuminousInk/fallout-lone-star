@@ -2,7 +2,21 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-maw-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-chainwalk-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Chainwalk and the west road | December 15
+
+[22 headless results](docs/chainwalk-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Rust-Maw.** Turn right at the crest for the four-turn descent to the mill. On foot, take the left fork past the stripped truck and shed. Chainwalk carries a steel walkway 834 studs between towers above the east side of the mine. The seized cage hangs 33.9 studs above the ground. The crate by the north winch is worth four scrap. Return across the bridge and turn left at the red sign for the weigh gate. Fort Phantom’s west fork now points southwest to the mine during all three Dead Air stages.
+
+The first layout survey showed the upper haul stripe extending beneath the landing. Stopped the stripe at the fork without changing any heights. The offline check covered both end ramps, deck seams, tower support, sign directions, the walk from the lip and the full spiral. A 15 × 12 × 28 stud pickup envelope had at least 11.4 studs of separation from the new crossing and junction geometry. The cage is scenery. Walking and driving with Roblox physics remain unverified.
+
+**Perdido.** The Strawn rail directions remain on both approach signs after a teammate installs the governor. Two simulated map clients agreed on the No. 6 return point. The passenger diverted to the Boneyard, resumed Mercy Run and kept that selection after the governor came online. Separate tests covered governor and field payouts. Actual passenger replication needs Studio.
+
+**Shaft 92.** A stripped pickup under a dead elm marks the western cross street. The first offline sweep of road 60 from the Webb bend to the crater measured 5,309 studs, peak axle grade 0.136 and peak cross slope 0.115. The long stretch after Bell Ranch still needs a landmark.
+
+The new place passed the targeted Lune runs, including a comparison against the Maw build for save compatibility. Luau compilation, Selene, source analysis and formatting passed. The live beta is unchanged.
 
 ## Rust-Maw | December 15
 

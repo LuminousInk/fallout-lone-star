@@ -61,6 +61,13 @@ return function(b)
 	path(-422, -174, -96, -40, 13)
 	path(-428, -169, -413, 67, 12)
 	path(-327, 62, -130, 39, 11)
+	-- A stripped truck under the dead elm marks the first cross street
+	-- from Webb. Keep the loose wheel and oil drum off the highway shoulder.
+	put("Stripped", -451, -218, 53, 1.08, "solid")
+	put("DryElm", -436, -225, 36, 1.19, "scatter")
+	put("Tire", -459, -213, -18, 0.94, "scatter")
+	put("OilBarrel", -435, -214, 15, 0.91, "solid")
+	put("Brush", -438, -212, 45, 1.8, "scatter")
 	put("Stop", -281, -37, -22, 0.96, "solid")
 	put("Husk", -286, -169, -37, 1.03, "solid")
 	put("Hydrant", -158, -47, 17, 0.85, "upright")

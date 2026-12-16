@@ -200,6 +200,7 @@ end
 -- Check the archive turn and relay return as well as the highway approaches.
 local east = { readSign(386, -15, 376, 24), readSign(386, -15, 402, -90), readSign(386, -15, 300, -18) }
 local west = {
+	readSign(-137, 50, -55, 6),
 	readSign(-137, 50, -219, 155),
 	readSign(-137, 50, -180, 126),
 	readSign(-137, 50, -100, 70),
@@ -249,11 +250,9 @@ local function relay(stage, status, expected)
 			"east fork"
 		)
 	end
+	local station = if stage == 3 then "ARCHIVE   E" elseif stage == 2 then "02 BIG EAR   E" else "01 RELAY   W"
 	for _, label in west do
-		assert(
-			label.Text == (if stage == 3 then "ARCHIVE   E" elseif stage == 2 then "02 BIG EAR   E" else "01 RELAY   W"),
-			"west fork"
-		)
+		assert(label.Text == station .. "\nRUST-MAW   SW" and label.TextSize == 48, "west fork")
 	end
 	local powered, found, markers = 0, false, 0
 	local receiver = model["Big Ear reflector"].Receiver

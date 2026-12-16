@@ -624,10 +624,11 @@ return function(root, g, site)
 		local stage = root:GetAttribute("GovernorStage")
 		local offline = model:GetAttribute("PumpWatchOffline")
 		local desk, junction = "GOVERNOR  >", "GOVERNOR ↑"
-		if stage == "deliver" then
-			desk, junction = "STRAWN RAIL ↘", "RAIL TO STRAWN ↑"
-		elseif stage == "online" then
-			desk, junction = "NO. 6 ONLINE", "NO. 6 ONLINE"
+		-- A teammate can finish in Strawn while the rest are still walking back.
+		if stage == "deliver" or stage == "online" then
+			local handoff = if stage == "deliver" then "FIT GOVERNOR AT NO. 6" else "NO. 6 ONLINE"
+			desk = "STRAWN RAIL ↘\n" .. handoff
+			junction = "RAIL TO STRAWN ↑\n" .. handoff
 		end
 		duty.Text = (if offline then "< VIGIL     " else "< OVERRIDE    ") .. desk
 		lease.Text = (if offline then "← WATCH AT REST" else "← SHIFT OVERRIDE")
