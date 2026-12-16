@@ -62,7 +62,8 @@ local ok, result = pcall(function()
 		task.wait(0.05)
 	until (char:GetPivot().Position - look).Magnitude < math.min(4.25, pump.MaxActivationDistance - 0.5)
 	walk = nil
-	task.wait(0.25)
+	-- Let the proximity prompt settle after crossing the ledger area.
+	task.wait(1.2)
 	pump:InputHoldBegin()
 	task.wait(pump.HoldDuration + 0.4)
 	pump:InputHoldEnd()
