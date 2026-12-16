@@ -440,8 +440,7 @@ return function(root, g, sites, layout, register)
 				model:SetAttribute("LinePaused", blocked)
 			end
 			if running then
-				local text =
-					string.format("%s%s %d / %ds", if blocked then "Paused " else "", station.stage, batch, seconds)
+				local text = if blocked then paused else string.format("%s %d / %ds", station.stage, batch, seconds)
 				if label.Text ~= text then
 					label.Text = text
 				end

@@ -15,6 +15,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
 	local atReliefPost = require(parent.DistrictRelief)(root, prompt, event)
+	local actions = { Sorting = "Sort scrap", Processing = "Run press", Packing = "Pack goods" }
 	local stations = {}
 	local team, resetTransfers, snapshotRoster, publishRoster = Workforce(root, g, sites, E.layout, function(model, stage)
 		stations[stage] = { model = model, point = model:GetPivot().Position }
@@ -639,9 +640,11 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("shiftShort", short)
 		set("shiftStage", stage)
 		local assist = if not paused and stage then stations[stage] else nil
-		for _, station in stations do
+		for name, station in stations do
 			if station.key then
-				station.key.Enabled = station == assist
+				local cover = stage == name and short > 0
+				station.key.ActionText = if cover then "Cover shift" else actions[name]
+				station.key.Enabled = cover or station == assist
 			end
 		end
 		set("shiftAssist", if assist then stage else nil)
@@ -1131,6 +1134,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			return
 		end
 		local driver = action == "load" or settle
+		local coverPost = if action == "coverShift" then stations[E.line(town)] else nil
 		if
 			not driver
 			and action ~= "vote"
@@ -1139,6 +1143,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				or h.Sit
 				or (
 					(char:GetPivot().Position - deskPoint).Magnitude > 16
+					and not (coverPost and (char:GetPivot().Position - coverPost.point).Magnitude <= 8)
 					and not (action == "watchLane" and watchPoint and (char:GetPivot().Position - watchPoint).Magnitude <= 10)
 					and not (
 						(action == "deposit" or action == "withdraw")
@@ -1347,7 +1352,6 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 
-	local actions = { Sorting = "Sort scrap", Processing = "Run press", Packing = "Pack goods" }
 	for stage, station in stations do
 		local model = station.model
 		local key = prompt(model, stage, actions[stage], function(player)
@@ -1358,6 +1362,12 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 			local char = player.Character
 			if not char or (char:GetPivot().Position - station.point).Magnitude > 8 then
+				return
+			end
+			local current, _, _, missing = E.line(town)
+			if stage == current and missing > 0 then
+				last[player] = now
+				event:FireClient(player, "", true, 1, "cover")
 				return
 			end
 			local goods, ammo = town.goods, town.ammo

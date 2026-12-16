@@ -776,10 +776,17 @@ assist(follower, "Processing")
 assist(partner, "Processing")
 assert(attrs.shift == 2 and attrs.shiftAssist == "Packing" and workstations.Packing.key.Enabled, "simultaneous assist")
 request(partner, "workers", -1, attrs.crewRevision)
-assert(not attrs.shiftAssist and not attrs.shiftAssistPoint and not workstations.Packing.key.Enabled, "paused assist")
+local packingKey = workstations.Packing.key
+assert(not attrs.shiftAssist and not attrs.shiftAssistPoint and packingKey.Enabled and packingKey.ActionText == "Cover shift", "paused station")
 advance(1)
+local savedFire, visits = event.FireClient, 0
+event.FireClient = function(_, recipient, _, open, page, focus)
+	assert(recipient == follower and open and page == 1 and focus == "cover", "wrong staffing screen")
+	visits += 1
+end
 assist(follower, "Packing")
-assert(attrs.shift == 2 and attrs.goods == 1, "assist bypassed labor")
+event.FireClient = savedFire
+assert(visits == 1 and attrs.shift == 2 and attrs.goods == 1, "assist bypassed labor")
 request(partner, "workers", 1, attrs.crewRevision)
 advance(1)
 local priorAmmo = attrs.ammo

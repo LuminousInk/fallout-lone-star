@@ -79,16 +79,34 @@ local function pose(r, dt, lossAge, direction, call, recovery)
 	local scan = math.sin(t * 0.65)
 	local left, right, bendL, bendR, tilt, twist = 0.08, 0.09, 0.18, 0.15, 0.04, 0
 	if r.role == "Workshop" then
-		local active = if r.model:GetAttribute("Working") then 1 else 0
+		local active = if not r.points and r.model:GetAttribute("Working") then 1 else 0
 		r.work += (active - r.work) * (1 - math.exp(-6 * dt))
-		-- Look down and turn a piece between both hands while the press runs.
+		-- The fallback lead has no baked porter clips. Keep both hands on
+		-- the same lift when packing, alternate reaches at the sorting rack.
+		local stop = r.model:GetAttribute("LineStop")
 		local grip = math.sin(t * 5) * r.work
 		tilt += 0.31 * r.work
-		left += 0.46 * r.work + grip * 0.09
-		right += 0.48 * r.work - grip * 0.12
-		bendL += 0.85 * r.work - grip * 0.13
-		bendR += 0.83 * r.work + grip * 0.15
-		twist = 0.32 * r.work
+		if stop == 3 then
+			local lift = (0.5 - math.cos(t * 3) * 0.5) * r.work
+			left += 0.38 * r.work + lift * 0.36
+			right += 0.37 * r.work + lift * 0.36
+			bendL += 0.48 * r.work + lift * 0.24
+			bendR += 0.51 * r.work + lift * 0.24
+			tilt -= lift * 0.19
+			twist = 0.15 * r.work
+		elseif stop == 1 then
+			left += 0.51 * r.work + grip * 0.25
+			right += 0.50 * r.work - grip * 0.25
+			bendL += 0.56 * r.work - grip * 0.28
+			bendR += 0.59 * r.work + grip * 0.28
+			scan += 0.8 * grip
+		else
+			left += 0.46 * r.work + grip * 0.09
+			right += 0.48 * r.work - grip * 0.12
+			bendL += 0.85 * r.work - grip * 0.13
+			bendR += 0.83 * r.work + grip * 0.15
+			twist = 0.32 * r.work
+		end
 	elseif r.role == "Militia" then
 		-- Brace the patch with one hand and work the fastening with the other.
 		local active = if not r.points and r.model:GetAttribute("Patching") then 1 else 0
@@ -182,12 +200,13 @@ end
 local function clearPlate(r)
 	if r.plate then
 		r.plate:Destroy()
-		r.plate, r.plateName = nil, nil
+		r.plate, r.plateName, r.plateRole = nil, nil, nil
 	end
 end
 
 -- The porter can leave the server rig behind at the press. Follow the
 -- visible body, but keep the plate on the rig so a skin swap won't delete it.
+local stations = { "Sorting", "Processing", "Packing" }
 local function identify(r, cameraPosition)
 	local target = if r.workerVisible then r.display.part else r.model.UpperTorso
 	local range = (target.CFrame.Position - cameraPosition).Magnitude
@@ -225,9 +244,21 @@ local function identify(r, cameraPosition)
 		plate.Adornee = target
 		plate.StudsOffsetWorldSpace = Vector3.new(0, if r.workerVisible then 3.55 else 2.6, 0)
 	end
-	if r.plateName ~= name then
-		plate.TextLabel.Text = name .. "  /  " .. r.role
-		r.plateName = name
+	local role = r.role
+	if role == "Workshop" and not r.points then
+		local stop = r.model:GetAttribute("LineStop")
+		local porter = r.workerVisible and r.display.porter
+		if stop and not r.model:GetAttribute("Working") then
+			role = "Paused"
+		elseif porter and porter.box then
+			role = "Carrying"
+		elseif stop and (not porter or (not porter.nextIndex and porter.index == stop)) then
+			role = stations[stop] or role
+		end
+	end
+	if r.plateName ~= name or r.plateRole ~= role then
+		plate.TextLabel.Text = name .. "  /  " .. role
+		r.plateName, r.plateRole = name, role
 	end
 end
 

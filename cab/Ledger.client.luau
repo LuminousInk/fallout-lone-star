@@ -1958,6 +1958,20 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 			if input:GetLastInputType().Name:match("^Gamepad") then
 				selection.SelectedObject = cargoButtons[cargo]
 			end
+		elseif page == 1 and sponsor == "cover" then
+			local target = if shortStaffed() then destinations.cover else destinations.press
+			pages[1].CanvasPosition = Vector2.new(0, target.frame.Position.Y.Offset)
+			if input:GetLastInputType().Name:match("^Gamepad") then
+				selection.SelectedObject = tabs[1]
+				if shortStaffed() then
+					for i, source in cover do
+						if source[1]() then
+							selection.SelectedObject = target.controls[i]
+							break
+						end
+					end
+				end
+			end
 		elseif page == 1 and sponsor == "watch" then
 			local focus = if scoutRow.Visible then scoutRow else watchRow
 			pages[1].CanvasPosition = Vector2.new(0, focus.Position.Y.Offset)

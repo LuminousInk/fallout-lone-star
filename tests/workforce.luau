@@ -283,12 +283,12 @@ env.game = {
 }
 
 local viewed, viewedDriver = false, false
-local replacement
+local replacement, porter
 env.script.Parent.WorkerDisplay = {
 	update = function(r, distance)
 		if r.model == actors[1] then
 			r.workerVisible = replacement ~= nil
-			r.display = replacement and { part = replacement }
+			r.display = replacement and { part = replacement, porter = porter }
 		end
 		if distance < 120 then
 			local skin = r.model:GetAttribute("WorkerSkin")
@@ -363,6 +363,13 @@ update(town, false, "Sorting")
 checkLine("Sorting")
 local lead = worker.Scrapper
 assert(lead:GetAttribute("LineStop") == 1 and lead:GetAttribute("Aisle3"), "missing porter route")
+local function checkLead(taskName)
+	env.workspace.CurrentCamera.CFrame = lead.UpperTorso.CFrame
+	frame()
+	local captionText = lead:GetAttribute("ResidentName") .. "  /  " .. taskName
+	assert(lead.LowerTorso.ResidentPlate.TextLabel.Text == captionText, "wrong shift task " .. taskName)
+end
+checkLead("Sorting")
 for _, slot in camp:GetChildren() do
 	if slot.Name == "Workshop" and slot.Scrapper ~= lead then
 		assert(not slot.Scrapper:GetAttribute("LineStop"), "duplicate parcel")
@@ -372,17 +379,33 @@ assert(caption(camp.Sorting) == "Sorting 5 / 3s", "missing sorting label")
 update(town, false, "Processing", "Need hands")
 checkLine("Processing", true)
 assert(lead:GetAttribute("LineStop") == 2, "lost press on pause")
+checkLead("Paused")
+assert(math.abs(frame()) < 0.12, "paused porter kept reaching")
 assert(
-	not worker.Scrapper:GetAttribute("Working") and caption(press) == "Paused Processing 5 / 3s",
+	not worker.Scrapper:GetAttribute("Working") and caption(press) == "Need hands",
 	"blocked shift still working"
 )
 update(town, false, "Processing")
 checkLine("Processing")
+checkLead("Processing")
 assert(worker.Scrapper:GetAttribute("Working") and caption(press) == "Processing 5 / 3s", "crew failed to restart")
 local loaded = changes
 enterprise.step(town)
 update(town, false, "Packing")
 checkLine("Packing")
+checkLead("Packing")
+local lifted = lead.LeftUpperArm.LeftUpperArmPost.Transform
+local opposite = lead.RightUpperArm.RightUpperArmPost.Transform
+assert(math.abs(lifted.UpVector.Z - opposite.UpVector.Z) < 0.055, "uneven packing lift")
+replacement = rb.Instance.new("MeshPart")
+replacement.CFrame = lead.UpperTorso.CFrame
+porter = { index = 2, nextIndex = 3, box = true }
+checkLead("Carrying")
+assert(lead.LeftUpperArm.LeftUpperArmPost.Transform == lifted, "duplicate fallback motion behind porter")
+porter = { index = 3 }
+checkLead("Packing")
+replacement:Destroy()
+replacement, porter = nil, nil
 assert(lead:GetAttribute("LineStop") == 3, "missed packing")
 assert(changes == loaded and camp.Press == press and caption(camp.Packing) == "Packing 5 / 2s", "rebuilt on countdown")
 enterprise.step(town)

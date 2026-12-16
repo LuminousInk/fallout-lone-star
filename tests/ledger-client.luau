@@ -940,6 +940,17 @@ update({
 })
 local free, guard, driver = find("Assign free hand"), find("Militia · Stop watch"), find("Drivers · Stop caravans")
 assert(free.Parent.Visible and find("Workshop short by 2 hands"), "missing paused line transfer")
+do
+	local previous, count = mode, #actions
+	mode = "Gamepad1"
+	event.OnClientEvent.fire("", true, 1, "cover")
+	assert(services.GuiService.SelectedObject == free and #actions == count, "cover prompt should prefer free hand")
+	update({ population = 3 })
+	event.OnClientEvent.fire("", true, 1, "cover")
+	assert(services.GuiService.SelectedObject == guard and #actions == count, "cover prompt focused unavailable crew")
+	update({ population = 4 })
+	mode = previous
+end
 for index, button in { free, guard, driver } do
 	button.Activated.fire()
 	local action = actions[53 + index]
