@@ -410,7 +410,13 @@ door.Occupant, friend.Sit = friend, true
 door.FindFirstChild = function()
 	return nil
 end
-input.remote.FireClient = function(_, recipient, reason, current)
+local landed
+input.remote.FireClient = function(_, recipient, reason, current, char, destination)
+	if reason == "land" then
+		assert(recipient == passenger and current == door and char == passenger.Character, "landing recipient")
+		landed = destination
+		return
+	end
 	assert(recipient == passenger and reason == "exitBlocked" and current == door, "blocked exit feedback")
 	blocked += 1
 end
@@ -429,7 +435,7 @@ assert(blocked == 1 and moved == 0 and friend.Sit and landings == 1, "unsafe exi
 clearDoor, now, car.gas = true, now + 1, 0.5
 input.fire(passenger, "exit", door)
 assert(landings == 2 and moved == 1 and car.gas == 0.5, "passenger disrupted driver")
-assert(friend.RootPart.Anchored and release, "missing handoff")
+assert(friend.RootPart.Anchored and release and landed and landed.Position.Magnitude > 5, "missing handoff")
 release()
 assert(not friend.RootPart.Anchored, "rider pinned")
 print("PASS seat identity, blocked exit, retry and driver isolation")

@@ -143,6 +143,19 @@ tick()
 assert(button.Text == "EXIT VEHICLE" and button.Size.Y.Offset >= 44, "touch button")
 button.Activated.fire()
 assert(#messages == count + 2 and messages[#messages][2] == passenger, "touch exit")
+local landed
+human.RootPart = {}
+function player.Character:PivotTo(cf)
+	landed = cf
+end
+local point = rb.CFrame.new(12, 7, 15)
+remote.OnClientEvent.fire("land", driver, player.Character, point)
+assert(not landed, "late exit interrupted new passenger seat")
+human.SeatPart = nil
+remote.OnClientEvent.fire("land", passenger, {}, point)
+assert(not landed, "late exit moved a respawn")
+remote.OnClientEvent.fire("land", passenger, player.Character, point)
+assert(landed == point and human.RootPart.AssemblyLinearVelocity == rb.Vector3.zero, "landing mismatch")
 gui.Destroying.fire()
 assert(not input.InputBegan.fire and not remote.OnClientEvent.fire, "stale listeners")
 print("PASS driver and passenger exit, touch, gamepad, keyboard, menus, jump, blocked recovery and cleanup")

@@ -116,8 +116,26 @@ local function installExit()
 			requestExit()
 		end
 	end)
-	local feedback = steer.OnClientEvent:Connect(function(message, seat)
-		if message == "exitBlocked" and seat == riding and riding == currentSeat() then
+	local feedback = steer.OnClientEvent:Connect(function(message, seat, char, destination)
+		if message == "land" and char and char == player.Character then
+			-- The rider can still own a seated physics frame. Apply the same
+			-- server-selected pose locally once the seat joint is gone.
+			local h = char:FindFirstChildOfClass("Humanoid")
+			if not h or (h.SeatPart and h.SeatPart ~= seat) then
+				return
+			end
+			h.Sit = false
+			local deadline = os.clock() + 0.6
+			while h.SeatPart == seat and seat and os.clock() < deadline do
+				run.Heartbeat:Wait()
+			end
+			local root = h.RootPart
+			if char == player.Character and root and not h.SeatPart and h.Health > 0 then
+				char:PivotTo(destination)
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+			end
+		elseif message == "exitBlocked" and seat == riding and riding == currentSeat() then
 			blockedUntil = os.clock() + 2.5
 		end
 	end)

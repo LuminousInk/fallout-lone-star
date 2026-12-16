@@ -60,7 +60,9 @@ local function leave(player, char, h, seat)
 		-- Keep replicated seat physics from snapping an exiting client
 		-- back onto the roof while the SeatWeld removal is in flight.
 		root.Anchored = true
-		char:PivotTo(CFrame.lookAt(point, point - back))
+		local destination = CFrame.lookAt(point, point - back)
+		char:PivotTo(destination)
+		input:FireClient(player, "land", seat, char, destination)
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 		task.delay(0.35, function()
