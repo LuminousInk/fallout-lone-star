@@ -4,7 +4,15 @@
 
 This is the single ordered work queue. Start with the lowest open number in each lane whose dependencies are ready. Each change needs one owner, a playable outcome and evidence. A checked code task means its headless test passed. Visual checks and release decisions have their own rows.
 
-## Noon Pacific release target · December 16, 2026
+## 5 PM Pacific world rebuild - December 16
+
+- [x] Survey 24 roadside clusters in solo Studio. See [screenshots and observed building counts](progress/).
+- [x] Furnish six layouts and verify a freight terminal search and indoor toolbox payout in Studio. Candidate 72ba369 passed 68 automated checks.
+- [ ] Dress sparse exterior approaches with distinct roadside scenes. Check entrances and traffic lanes at player height.
+- [ ] Check equipment and vehicle interactions along the salvage route.
+- [ ] Verify marker expiry, multiplayer isolation and streaming on return. Record remaining gaps before release.
+
+## Earlier noon Pacific release target · December 16, 2026
 
 ### Final hour · adjusted at 11:17 Pacific
 
