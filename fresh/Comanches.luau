@@ -576,6 +576,24 @@ return function(root, g, site)
 		previous = nextPoint
 		return cf
 	end
+	-- Dead sodium lights, bolted through the outer parapet. The struck mast
+	-- folds away from the traffic lane and has lost its fixture.
+	local function streetlight(span, lean, broken)
+		local base = span * F(-barrierOffset, 2, 0)
+		make("Lamp shoe", base, 1.6, 0.8, 1.9, iron, false, steel)
+		local mast = base * A(0, 0, lean)
+		local h = if broken then 8 else 22
+		make("Light standard", mast * F(0, h / 2, 0), 0.72, h, 0.72, iron, false, steel)
+		if broken then
+			make("Buckled mast", mast * F(0, h, 0) * A(0, 0, 1.42) * F(0, 6, 0), 0.6, 12, 0.6, iron, false, steel)
+			return
+		end
+		local arm = mast * F(0, h, 0) * A(0, 0, 0.23)
+		make("Swan neck", arm * F(4, 0, 0), 9, 0.48, 0.48, iron, false, steel)
+		local hood = arm * F(9, 0, 0) * A(0, 0, -0.23)
+		make("Lamp hood", hood, 4.2, 0.9, 1.85, slab, false, steel)
+		make("Clouded lens", hood * F(0, -0.58, 0), 3.6, 0.42, 1.46, ivory, false, Enum.Material.Glass)
+	end
 	local function support(pos)
 		local y = ground(pos.X, pos.Z) - 1
 		local h = pos.Y - y - 3
@@ -584,7 +602,7 @@ return function(root, g, site)
 			make("Pier collar", F(pos.X, y + h - 2, pos.Z), 11, 4, 11, iron, true, steel)
 		end
 	end
-	link(V(154, high, 72), 0.25)
+	streetlight(link(V(154, high, 72), 0.25), 0.035, false)
 	support(previous)
 	local exitHeight = math.min(ground(20, 178), ground(20, 192), ground(20, 206)) - 0.4
 	local entry = math.max(high - 5, exitHeight + 14)
@@ -594,6 +612,9 @@ return function(root, g, site)
 	for j = 1, chords do
 		local a = j * step
 		local span = link(V(154 + 60 * math.sin(a), high + (entry - high) * j / chords, 132 - 60 * math.cos(a)), 4.2)
+		if j == 4 or j == 10 or j == 16 then
+			streetlight(span, if j == 10 then 0.34 else 0.004 * j, j == 10)
+		end
 		-- Set piers under the joints nearest the quarter turns and under the exit joint.
 		if j == quarterJoint or j == chords / 2 or j == chords - quarterJoint or j == chords then
 			support(previous)

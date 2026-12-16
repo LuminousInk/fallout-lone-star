@@ -224,6 +224,26 @@ local function surface(x, z)
 end
 local track = root.TrackDeck:GetChildren()
 assert(#track == 20, "expected 18 curve chords and two straight links")
+local lightParts = { ["Lamp shoe"] = true, ["Light standard"] = true, ["Buckled mast"] = true,
+	["Swan neck"] = true, ["Lamp hood"] = true, ["Clouded lens"] = true }
+local standards = 0
+for _, item in model:GetChildren() do
+	if lightParts[item.Name] then
+		assert(not item.CanCollide and not item.CanTouch and not item.CanQuery)
+		if item.Name == "Light standard" then
+			standards += 1
+		end
+		for _, road in track do
+			local localFrame = road.CFrame:ToObjectSpace(item.CFrame)
+			local half = item.Size / 2
+			local extent = localFrame.RightVector:Abs() * half.X + localFrame.UpVector:Abs() * half.Y
+				+ localFrame.LookVector:Abs() * half.Z
+			assert(math.abs(localFrame.X) - extent.X >= 13 or localFrame.Y - extent.Y > 14
+				or math.abs(localFrame.Z) - extent.Z > road.Size.Z / 2, "lamp intrudes into driving lane")
+		end
+	end
+end
+assert(standards == 4, "missing interchange lights")
 local spans = {}
 for _, part in track do
 	assert(
