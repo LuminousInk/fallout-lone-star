@@ -218,6 +218,32 @@ local function installExit()
 		exitGui, button, riding = nil, nil, nil
 	end)
 end
+-- Keep road signs clear without suppressing SiegeAlert or route guidance.
+local hiddenStats
+local function roadView(seat)
+	if seat then
+		local camp = workspace:FindFirstChild("Strawn")
+		if camp and camp:GetAttribute("remaining") == 0 then
+			if hiddenStats and hiddenStats.Parent then
+				return
+			end
+			local gui = player:FindFirstChild("PlayerGui")
+			local depot = gui and gui:FindFirstChild("Depot")
+			local stats = depot and depot:FindFirstChild("TextLabel")
+			if stats and stats.Visible then
+				hiddenStats = stats
+				stats.Visible = false
+			end
+			return
+		end
+	end
+	if hiddenStats then
+		if hiddenStats.Parent then
+			hiddenStats.Visible = true
+		end
+		hiddenStats = nil
+	end
+end
 local elapsed = 0
 run.Heartbeat:Connect(function(dt)
 	elapsed += dt
@@ -226,6 +252,7 @@ run.Heartbeat:Connect(function(dt)
 	end
 	elapsed = 0
 	local seat = currentSeat()
+	roadView(seat)
 	if seat ~= riding then
 		riding, retryAt, blockedUntil = seat, 0, 0
 		shown, lastPoint = nil, nil

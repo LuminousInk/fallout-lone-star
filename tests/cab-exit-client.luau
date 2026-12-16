@@ -22,6 +22,12 @@ local function tree(children)
 end
 local panel = { Visible = false }
 local ui = tree({ CountyMap = tree({ SurveyPanel = panel }), Checkpoints = { Enabled = false } })
+local stats = { Visible = true, Parent = true }
+ui.Depot = tree({ TextLabel = stats, SiegeAlert = { Visible = true } })
+local remaining = 0
+env.workspace = tree({ Strawn = { GetAttribute = function()
+	return remaining
+end } })
 local human = { Health = 100 }
 local player = tree({
 	PlayerGui = ui,
@@ -105,6 +111,8 @@ assert(not gui and #messages == 0, "on-foot controls")
 human.SeatPart = driver
 tick()
 assert(gui.Enabled and button.Text:find("X") and messages[1][1] == 1 and messages[1][2] == -0.5, "driver start")
+assert(not stats.Visible and ui.Depot.SiegeAlert.Visible, "windshield obstructed")
+remaining = 3
 press("Space")
 press("ButtonA")
 press("X", true)
@@ -115,8 +123,11 @@ panel.Visible = true
 button.Activated.fire()
 tick()
 assert(not gui.Enabled and #messages == 2 and messages[2][1] == 0, "menu, jump or consumed input")
+assert(stats.Visible, "hidden during siege")
+remaining = 0
 panel.Visible = false
 tick()
+assert(not stats.Visible, "stale stats after wave")
 press("X")
 button.Activated.fire()
 assert(#messages == 4 and messages[4][1] == "exit" and messages[4][2] == driver, "duplicate or unbound keyboard exit")
@@ -140,7 +151,7 @@ press("DPadLeft")
 assert(messages[count + 1][1] == "exit" and messages[count + 1][2] == passenger, "passenger exit")
 human.SeatPart = nil
 tick()
-assert(not gui.Enabled, "lingering exit")
+assert(not gui.Enabled and stats.Visible, "lingering exit or missing camp HUD")
 input.PreferredInput = rb.Enum.PreferredInput.Touch
 human.SeatPart = passenger
 tick()
