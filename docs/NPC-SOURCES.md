@@ -33,4 +33,10 @@ Run `python scripts/fetch-npcs.py` to restore the following local sources from G
 * [13 Quaternius animals and creatures](creature-sources.json) in `build/creature-scout`. Blender detected deformation in 113 clips. Trial the rat around salvage and the wolf along rural routes. Check style against the human cast before committing to placement.
 * [Four stylized characters](settler-sources.json) in `build/settler-scout`. Blender imported the hazmat, enemy and soldier rigs with 17 actions each. Keep the cowboy with seven actions on hold pending confirmation of the original pack.
 
-This batch is offline only. No new NPC has been published or substituted into the live world.
+Only the rat is wired into this branch. The remaining models are offline candidates.
+
+## Cache wildlife
+
+The [Quaternius rat](creature-sources.json) uses its original idle, walk and run motion sampled in Blender. Run the source fetch above and then Blender with `-b --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/bake-workers.py -- --rat`. The client loads one 960-triangle animal near a stocked wilderness crate when a clear terrain path exists. Each player sees local movement. Loot and the shared 90-second cooldown stay on the server.
+
+In Studio, approach Caliche Wrecker Yard with the wilderness map open. Check facing and ground contact. Have a second player collect the scrap while the first stands back. Check the retreat, both map labels, and the reset. Leave the area and return to test a fresh approach. Without editable mesh access, verify that the crate still works.

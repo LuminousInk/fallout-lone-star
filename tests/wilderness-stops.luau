@@ -86,6 +86,7 @@ end
 
 assert(#sites == #expected, "Expected five survey stops")
 local root = rb.Instance.new("Folder")
+local survey = rb.Instance.new("StringValue")
 for i, entry in expected do
 	local id, name, x, z, signature, aisleX, aisleStart, aisleEnd = table.unpack(entry)
 	site = sites[i]
@@ -94,13 +95,24 @@ for i, entry in expected do
 	assert(not site.reserved(westMail.x, westMail.z, 0), name .. " covers West Mail")
 
 	local calls = 0
-	local model = site.build(root, ground, function(crate, objectText, action)
+	local model = site.build(root, ground, function(crate, objectText, action, onCycle)
 		assert(crate.Name == "Crate" and crate.Parent.Name == name and crate:IsDescendantOf(root), name .. " crate")
 		assert(objectText == name and action:find("4 scrap", 1, true), name .. " recovery prompt")
 		local finish = crate:FindFirstChildWhichIsA("BasePart"):FindFirstChildOfClass("SurfaceAppearance")
 		assert(finish.Color == rb.Color3.fromRGB(166, 138, 98), name .. " crate finish")
+		assert(crate:HasTag("WildernessCache"), name .. " missing wildlife tag")
+		assert(survey:GetAttribute("Loot_" .. id) == finish.Parent.CFrame.Position, name .. " GPS target")
+		local function checkCycle(spent)
+			assert(crate:GetAttribute("Spent") == spent, name .. " local state")
+			assert(survey:GetAttribute("Spent_" .. id) == spent, name .. " map state")
+		end
+		checkCycle(false)
+		onCycle(true)
+		checkCycle(true)
+		onCycle(false)
+		checkCycle(false)
 		calls += 1
-	end)
+	end, survey)
 	assert(calls == 1 and model.Name == name and model.Parent == root, name .. " build contract")
 	assert(model:FindFirstChild(signature, true), name .. " missing landmark")
 	assert(model:FindFirstChild("Enamel sign").Route.Legend.Text ~= "", name .. " missing sign")

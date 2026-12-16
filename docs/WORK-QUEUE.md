@@ -113,6 +113,7 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
   - [x] Pull [30 more premade NPCs](NPC-SOURCES.md#additional-premade-cast) and check them offline in Blender.
+  - [x] Route all five wilderness pins to the crate when assembled and show shared Ready or Empty status. A [premade rat](NPC-SOURCES.md#cache-wildlife) forages at stocked crates and flees on approach or collection. Headless checks cover path choice, restocking and stream cleanup.
   - [ ] Trial a merchant and a roadside animal in isolated Studio. Check wrists, clothing, foot placement, animation transitions and streaming before replacing live actors.
   - [x] Package Andre for the Strawn workshop in Studio. [Offline textured preview](progress/20261216-0151-andre-offline.png) and [mesh checks](../tests/workshop-mesh.luau).
   - [x] [Inspect Andre and sample his original greeting](progress/20261216-0208-andre-greeting.png). The Studio workshop trial turns toward approaching players on foot. [Client tests](../tests/workshop-actor.luau) cover cooldown, turning, seated players and stream cleanup. Review the flagged shading normals in Studio.

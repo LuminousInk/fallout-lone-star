@@ -208,7 +208,7 @@ local function stop(id, name, x, z, minX, maxX, minZ, maxZ, action, landmark)
 		-- Reserve the occupied apron, which may sit to one side of the map pin.
 		return px >= x + minX - r and px <= x + maxX + r and pz >= z + minZ - r and pz <= z + maxZ + r
 	end
-	function site.build(root, ground, rewardOre)
+	function site.build(root, ground, rewardOre, survey)
 		local model = Instance.new("Model")
 		model.Name = site.name
 		local function put(key, dx, dz, yaw, scale, mode)
@@ -220,8 +220,19 @@ local function stop(id, name, x, z, minX, maxX, minZ, maxZ, action, landmark)
 		if finish then
 			finish.Color = rgb(166, 138, 98)
 		end
+		-- Use the same part that hosts the prompt. The landmark pin can be
+		-- across the road from the actual salvage.
+		local function onCycle(spent)
+			crate:SetAttribute("Spent", spent)
+			survey:SetAttribute("Spent_" .. id, spent)
+		end
+		if mesh then
+			survey:SetAttribute("Loot_" .. id, mesh.CFrame.Position)
+			onCycle(false)
+			crate:AddTag("WildernessCache")
+		end
 		model.Parent = root
-		rewardOre(crate, site.name, action .. " / 4 scrap")
+		rewardOre(crate, site.name, action .. " / 4 scrap", onCycle)
 		return model
 	end
 	return site

@@ -2,10 +2,11 @@
 -- transform. The owner must release its visible clones before destroy().
 local assets = game:GetService("AssetService")
 local codec = game:GetService("EncodingService")
-local height, frames = 5.5, 10
-local scale = height / 10000
+local frames = 10
 
-return function(encoded)
+return function(encoded, actorHeight)
+	local height = actorHeight or 5.5
+	local scale = height / 10000
 	local raw = codec:Base64Decode(buffer.fromstring(encoded))
 	local nv, nf = buffer.readu16(raw, 0), buffer.readu16(raw, 2)
 	local colorStart = 4 + nf * 6

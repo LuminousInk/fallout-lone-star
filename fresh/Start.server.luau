@@ -299,7 +299,7 @@ local function salvage(...)
 end
 for _, stop in pullouts do
 	stopAt(stop, function()
-		stop.build(root, ground, salvage)
+		stop.build(root, ground, salvage, survey)
 	end, stop.bounds)
 end
 stopAt(mile, function()

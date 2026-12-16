@@ -1,8 +1,9 @@
 """Run with Blender --background --factory-startup --disable-autoexec --python scripts/bake-workers.py.
-Bakes the two local Quaternius worker rigs. All source GLBs stay unchanged.
+Append -- --rat for the Quaternius cache rat instead of the two workers. All source GLBs stay unchanged.
 """
 import base64
 import math
+import sys
 from pathlib import Path
 import struct
 
@@ -73,9 +74,11 @@ def stabilize(poses, faces, indices):
 
 def bake(sex, target):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(SOURCE / f'Worker_{sex}.glb'))
+    rat = sex == 'Rat'
+    source = ROOT / 'build/creature-scout/Rat.glb' if rat else SOURCE / f'Worker_{sex}.glb'
+    bpy.ops.import_scene.gltf(filepath=str(source), disable_bone_shape=rat)
     scene = bpy.context.scene
-    body = bpy.data.objects['Body']
+    body = bpy.data.objects['Rat' if rat else 'Body']
     rig = body.find_armature()
     assert rig and body.matrix_world.determinant() > 0
     simplify(body, target)
@@ -95,7 +98,9 @@ def bake(sex, target):
     fps = scene.render.fps / scene.render.fps_base
     poses, periods = [], []
     height = None
-    for clip in CLIPS:
+    if rat:
+        rig.animation_data.use_nla = False
+    for clip in (['RatArmature|Rat_'+c for c in ('Idle','Walk','Run')] if rat else CLIPS):
         action = bpy.data.actions[clip]
         rig.animation_data.action = action
         rig.animation_data.action_slot = action.slots[0]
@@ -118,6 +123,10 @@ def bake(sex, target):
             scale = 10000 / height
             coords = [(round((p.x - root.x) * scale), round((p.z - floor) * scale),
                        round((root.y - p.y) * scale)) for p in points]
+            if rat and sample == 0:
+                head, tail = [skeleton.matrix_world @ skeleton.pose.bones[b].head for b in ('Head', 'Tail1')]
+                assert head.y < tail.y
+                print('RAT', clip, len(indices), len(faces), height, np.min(coords,axis=0),np.max(coords,axis=0))
             if clip == 'Idle' and sample == 0:
                 face_depth = [v[2] for v, (_, m) in zip(coords, indices)
                               if body.data.materials[m].name == 'Face']
@@ -127,7 +136,7 @@ def bake(sex, target):
             poses.append(coords)
         print('WORKER', clip, period, 'root drift', round((roots[-1]-roots[0]).length, 4))
     frames = stabilize(poses, faces, indices)
-    feet = frames[0,frames[0,:,1] < 300]
+    feet = frames[0] if rat else frames[0,frames[0,:,1] < 300]
     center = (feet.min(axis=0) + feet.max(axis=0)) // 2
     center[1] = 0
     frames -= center
@@ -139,10 +148,17 @@ def bake(sex, target):
 
 
 if __name__ == '__main__':
-    for model, target in [('Male', 1470), ('Female', 1370)]:
-        blob = bake(model, target)
-        print('WORKER', model, 'raw', len(blob))
-        if len(blob) < 190000:
-            path = ROOT / 'cab' / f'Worker{model}.luau'
-            path.write_bytes(b'-- Quaternius worker. See scripts/bake-workers.py\nreturn "' +
-                             base64.b64encode(blob) + b'"\n')
+    if '--rat' in sys.argv:
+        blob = bake('Rat', 960)
+        assert len(blob) < 150000
+        (ROOT / 'cab/CacheRatData.luau').write_bytes(
+            b'-- Quaternius CC0, Easy Enemies. Bake with scripts/bake-workers.py -- --rat\nreturn "' +
+            base64.b64encode(blob) + b'"\n')
+    else:
+        for model, target in [('Male', 1470), ('Female', 1370)]:
+            blob = bake(model, target)
+            print('WORKER', model, 'raw', len(blob))
+            if len(blob) < 190000:
+                path = ROOT / 'cab' / f'Worker{model}.luau'
+                path.write_bytes(b'-- Quaternius worker. See scripts/bake-workers.py\nreturn "' +
+                                 base64.b64encode(blob) + b'"\n')

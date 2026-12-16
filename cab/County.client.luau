@@ -311,6 +311,14 @@ local fieldLabels = {
 	mill_road = { 272, 323 },
 	last_pull = { 344, 284 },
 }
+local caches = {}
+local function refreshCaches()
+	for site, update in caches do
+		if (wild and panel.Visible) or destinations.selected == site then
+			update()
+		end
+	end
+end
 local function pin(site, i, live, fieldPin)
 	local pos = xy(site.x, site.z)
 	local c = if live then amber else quiet
@@ -325,12 +333,41 @@ local function pin(site, i, live, fieldPin)
 	local tag =
 		label(panel, pos.X + offset[1], pos.Y + offset[2], if fieldPin or i == 10 then 210 else 94, 30, title, c, live)
 	local group = if fieldPin then groups.wilderness else groups.county
+	local lead, edge
 	if fixed then
-		local edge =
+		edge =
 			Vector2.new(math.clamp(pos.X, fixed[1], fixed[1] + 210), math.clamp(pos.Y, fixed[2], fixed[2] + 30))
-		local lead = line(pos, edge, 1, c, 4)
+		lead = line(pos, edge, 1, c, 4)
 		lead.Visible = false
 		table.insert(group, lead)
+	end
+	if fieldPin and site.id then
+		local x, z = site.x, site.z
+		local loot, spent = "Loot_" .. site.id, "Spent_" .. site.id
+		caches[site] = function()
+			local point = survey:GetAttribute(loot)
+			local px, pz = if point then point.X else x, if point then point.Z else z
+			if site.x ~= px or site.z ~= pz then
+				site.x, site.z = px, pz
+				if lastPin == site then
+					lastPin = nil
+				end
+				local dot = xy(px, pz)
+				marker.Position = UDim2.fromOffset(dot.X - half, dot.Y - half)
+				if lead then
+					line(dot, edge, 1, c, 4, lead)
+					lead.Visible = wild
+				end
+			end
+			local state = if point then (if survey:GetAttribute(spent) then "Empty" else "Ready") else nil
+			if state ~= site.stock then
+				site.stock = state
+				tag.Text = if state then title .. " / " .. state else title
+				tag.TextSize = if state then 13 else 16
+				tag.TextColor3 = if state == "Empty" then paper else c
+				marker.BackgroundColor3 = if state == "Empty" then quiet else c
+			end
+		end
 	end
 	for _, widget in { marker, tag } do
 		widget.Visible = not fieldPin
@@ -363,6 +400,7 @@ if data.wilderness and #data.wilderness > 0 then
 	local layer = label(panel, 414, 564, 176, 34, "SHOW WILDERNESS", amber, true)
 	layer.Activated:Connect(function()
 		wild = not wild
+		refreshCaches()
 		layer.Text = if wild then "SHOW COUNTY" else "SHOW WILDERNESS"
 		refreshCaravan()
 		for _, widget in groups.county do
@@ -524,6 +562,7 @@ while gui.Parent do
 	if delivery and destinations.selected == delivery and not panel.Visible then
 		refreshFreight()
 	end
+	refreshCaches()
 	local target = destinations.selected
 	guide.Visible = target ~= nil and not panel.Visible and char ~= nil
 	if panel.Visible then
@@ -586,6 +625,7 @@ while gui.Parent do
 				elseif target.key == "governor" then "Governor"
 				elseif target.key == "return" then "No. 6"
 				elseif target == data.exchange then "Exchange"
+				elseif target.stock then target.name .. " / " .. target.stock
 				else target.name or "Waypoint"
 			guide.Text = string.format("%s   %s   %d studs   ×", title, dir, distance)
 		end

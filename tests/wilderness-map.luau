@@ -26,7 +26,7 @@ local data = {
 	highway = slots[4],
 	starlite = slots[5],
 }
-for _, pin in pins do
+local function checkRoads(pin)
 	pin.kind = "wilderness"
 	for _, road in cfg.roads do
 		local p = rb.Vector3.new((road.ax + road.bx) / 2, 0, (road.az + road.bz) / 2)
@@ -40,6 +40,9 @@ for _, pin in pins do
 		assert((p - rb.Vector3.new(pin.x, 0, pin.z)).Magnitude < 1, pin.name .. " lost at " .. tostring(p))
 	end
 	assert(route.next(data, rb.Vector3.new(-7900, 0, -7900), pin) == pin, "Direct bearing beyond network")
+end
+for _, pin in pins do
+	checkRoads(pin)
 end
 
 -- Run the actual client UI setup with mock signals and stop before the HUD loop.
@@ -113,8 +116,8 @@ services.Players.LocalPlayer.Character = {
 	end,
 }
 local init = client:sub(1, assert(client:find("local coords =", 1, true)) - 1)
-local selected, refresh, panel, header =
-	luau.load(init .. "return destinations, offerRoute, panel, priority", { environment = env })()
+local selected, refresh, panel, header, refreshCaches =
+	luau.load(init .. "return destinations, offerRoute, panel, priority, refreshCaches", { environment = env })()
 local function get(title)
 	for _, widget in buttons do
 		if widget.Text == title then
@@ -143,6 +146,39 @@ for _, pin in pins do
 		assert(math.abs(pos.X.Offset - left) >= w or math.abs(pos.Y.Offset - top) >= h, "Map label overlap")
 	end
 end
+local salvage = pins[8]
+local crate = rb.Vector3.new(1266, 20, 3395)
+local tag = get(salvage.name)
+assert(selected.selected == salvage and not panel.Visible, "expected active salvage route")
+survey:SetAttribute("Loot_caliche_salvage", crate)
+refreshCaches()
+assert(salvage.x == crate.X and salvage.z == crate.Z and tag.Text == salvage.name .. " / Ready", "missing live crate")
+assert(route.next(data, rb.Vector3.new(1250, 0, 3395), salvage) == salvage, "wrong final leg")
+survey:SetAttribute("Spent_caliche_salvage", true)
+panel.Visible = true
+selected.selected = nil
+refreshCaches()
+assert(tag.Text == salvage.name .. " / Empty" and tag.Visible, "crew depletion hidden")
+assert(get("Last Pull").Visible, "unrelated pin changed")
+tag.Activated.fire()
+survey:SetAttribute("Spent_caliche_salvage", false)
+refreshCaches()
+assert(tag.Text == salvage.name .. " / Ready" and selected.selected == salvage, "restock lost selection")
+survey:SetAttribute("Loot_caliche_salvage", nil)
+refreshCaches()
+assert(tag.Text == salvage.name and salvage.x == 1184 and salvage.z == 3392, "stale crate position")
+panel.Visible = true
+for i, offset in { { 19, 10 }, { 65, -24 }, { 44, 10 }, { 75, 66 }, { 82, 3 } } do
+	local pin = pins[i + 3]
+	local pos = rb.Vector3.new(pin.x + offset[1], 0, pin.z + offset[2])
+	survey:SetAttribute("Loot_" .. pin.id, pos)
+	refreshCaches()
+	assert(pin.x == pos.X and pin.z == pos.Z, pin.name .. " inaccurate")
+	checkRoads(pin)
+	survey:SetAttribute("Loot_" .. pin.id, nil)
+	refreshCaches()
+end
+print("PASS precise crate GPS, shared depletion, restock and stream fallback")
 layer.Activated.fire()
 assert(get("Boneyard").Visible and not get(pins[1].name).Visible, "Restore county labels")
 print("PASS wilderness layer, eight selectable labels and GPS from every road midpoint")
