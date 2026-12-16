@@ -3,6 +3,7 @@
 local assets = game:GetService("AssetService")
 local tags = game:GetService("CollectionService")
 local codec = game:GetService("EncodingService")
+local compact = require(script.Parent.CompactRig)
 local records = {}
 local retryAt = setmetatable({}, { __mode = "k" })
 local function pigment(raw, offset, srgb)
@@ -57,6 +58,17 @@ local function build(anchor, record)
 		if i % 64 == 0 then
 			budget()
 		end
+	end
+	local fixed, mapped = compact(assets, mesh, vertex, 0)
+	if records[anchor] ~= record then
+		if fixed then
+			fixed:Destroy()
+		end
+		return
+	end
+	if fixed then
+		mesh:Destroy()
+		mesh, vertex, record.mesh = fixed, mapped, fixed
 	end
 	local skin =
 		assets:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })

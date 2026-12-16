@@ -148,7 +148,11 @@ env.game = {
 	end,
 }
 env.script = { Parent = { WorkshopStock = {} } }
+env.script.Parent.CompactRig = "compact"
 env.require = function(stock)
+	if stock == "compact" then
+		return luau.load(fs.readFile("cab/CompactRig.luau"), { environment = env })()
+	end
 	assert(stock == env.script.Parent.WorkshopStock, "unknown stock")
 	return chunks
 end

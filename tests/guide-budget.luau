@@ -136,8 +136,38 @@ env.Content = {
 -- Guide 3 has no source and guide 4 raises an error while loading.
 local sources = env.script.Parent
 sources.TripoData0, sources.TripoData1, sources.TripoData2, sources.TripoData4 = 0, 1, 2, 4
+local compactRig = luau.load(fs.readFile("cab/CompactRig.luau"), { environment = env })()
+do
+	local dropped = false
+	local fixed = {
+		GetVertices = function()
+			return { 71, 42 }
+		end,
+		GetPosition = function(_, id)
+			return if id == 71 then rb.Vector3.xAxis else rb.Vector3.yAxis
+		end,
+		Destroy = function()
+			dropped = true
+		end,
+	}
+	local fake = { CreateEditableMeshAsync = function()
+		return fixed
+	end }
+	for base = 0, 1 do
+		dropped = false
+		local keys = { [base] = 71, [base + 1] = 42 }
+		local copy, ids = compactRig(fake, fixed, keys, base)
+		assert(copy == fixed and ids[base] == 71 and ids[base+1] == 42 and not dropped, "Lost animation index")
+		keys[base], keys[base + 1] = 42, 71
+		assert(not compactRig(fake, fixed, keys, base) and dropped, "Reordered mesh accepted")
+	end
+end
+sources.CompactRig = "compact"
 sources.KitMotion = "greet"
 env.require = function(module)
+	if module == "compact" then
+		return compactRig
+	end
 	if module == "greet" then
 		return function()
 			return function(time, distance)

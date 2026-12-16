@@ -2,6 +2,7 @@
 -- transform. The owner must release its visible clones before destroy().
 local assets = game:GetService("AssetService")
 local codec = game:GetService("EncodingService")
+local compact = require(script.Parent.CompactRig)
 local height, frames = 5.5, 10
 local scale = height / 10000
 
@@ -110,6 +111,11 @@ return function(vendor, crewClips)
 			local face = mesh:AddTriangle(vertices[a], vertices[b], vertices[c])
 			mesh:SetFaceUVs(face, { uvs[a], uvs[b], uvs[c] })
 			budget(i)
+		end
+		local fixed, mapped = compact(assets, mesh, vertices, 1)
+		if fixed then
+			mesh:Destroy()
+			mesh, vertices = fixed, mapped
 		end
 		template = assert(
 			assets:CreateMeshPartAsync(Content.fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box }),
