@@ -78,7 +78,11 @@ env.Instance = {
 }
 local function seat(name, class)
 	return {
-		Parent = {},
+		Parent = {
+			GetAttribute = function()
+				return nil
+			end,
+		},
 		Name = name,
 		ThrottleFloat = 1,
 		SteerFloat = -0.5,
@@ -156,6 +160,77 @@ remote.OnClientEvent.fire("land", passenger, {}, point)
 assert(not landed, "late exit moved a respawn")
 remote.OnClientEvent.fire("land", passenger, player.Character, point)
 assert(landed == point and human.RootPart.AssemblyLinearVelocity == rb.Vector3.zero, "landing mismatch")
+local offer
+function button.Clone()
+	offer = {
+		Activated = signal(),
+		SetAttribute = function(self, k, v)
+			self[k] = v
+		end,
+		GetAttribute = function(self, k)
+			return self[k]
+		end,
+	}
+	return offer
+end
+local paid = {}
+local ledger =
+	{ freight = 2, truck = 1, buyer2 = rb.Vector3.new(22, 0, 0), radius2 = 10, payout = 30, manifestRevision = 8 }
+function ledger:GetAttribute(k)
+	return self[k]
+end
+function ledger:FireServer(action, _, rev)
+	assert(action == "sell" and rev == self.manifestRevision, "incorrect quote")
+	table.insert(paid, rev)
+end
+function services.ReplicatedStorage:FindFirstChild(name)
+	assert(name == "CampLedger", "ledger name")
+	return ledger
+end
+local truck = driver.Parent
+truck.FreightHub, truck.FreightCar = 2, 1
+function truck:GetAttribute(k)
+	return self[k]
+end
+function truck:GetPivot()
+	return self.point
+end
+human.SeatPart = driver
+truck.point = rb.CFrame.new(0, 10, 0)
+for _ = 1, 5 do
+	tick()
+end
+assert(not offer, "sale away from destination")
+truck.point = rb.CFrame.new(22, 10, 0)
+tick()
+assert(not offer, "sale in motion")
+for _ = 1, 5 do
+	tick()
+end
+assert(offer.Visible and offer.Text:find("30 Caps"), "missing touch sale")
+ledger.manifestRevision = 9
+offer.Activated.fire()
+assert(#paid == 0, "stale quote sold")
+tick()
+panel.Visible = true
+offer.Activated.fire()
+panel.Visible = false
+assert(#paid == 0, "sale through map")
+offer.Activated.fire()
+offer.Activated.fire()
+assert(#paid == 1 and paid[1] == 9, "touch delivery repeated")
+input.PreferredInput = rb.Enum.PreferredInput.Gamepad
+for _ = 1, 10 do
+	tick()
+end
+press("DPadRight")
+assert(#paid == 2, "gamepad sale")
+ledger.truck = 2
+for _ = 1, 10 do
+	tick()
+end
+press("G")
+assert(#paid == 2 and not offer.Visible, "other pickup sale")
 gui.Destroying.fire()
 assert(not input.InputBegan.fire and not remote.OnClientEvent.fire, "stale listeners")
 print("PASS driver and passenger exit, touch, gamepad, keyboard, menus, jump, blocked recovery and cleanup")

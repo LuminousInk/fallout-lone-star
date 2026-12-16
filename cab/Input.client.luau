@@ -76,7 +76,9 @@ local function currentSeat()
 	local char = player.Character
 	local h = char and char:FindFirstChildOfClass("Humanoid")
 	local seat = h and h.Health > 0 and h.SeatPart
-	if seat and ((seat.Name == "Cab" and seat:IsA("VehicleSeat")) or (seat.Name == "Passenger" and seat:IsA("Seat"))) then
+	if
+		seat and ((seat.Name == "Cab" and seat:IsA("VehicleSeat")) or (seat.Name == "Passenger" and seat:IsA("Seat")))
+	then
 		return seat
 	end
 	return nil
@@ -92,6 +94,74 @@ local function requestExit()
 		steer:FireServer("exit", riding)
 	end
 end
+-- Keep the desk as the full manifest. Offer the same server transaction
+-- at the destination without making the driver hunt for the trade page.
+local sale, shown, stoppedAt, lastPoint, nextSale
+local function quote(seat)
+	if not seat or seat.Name ~= "Cab" or not seat.Parent then
+		return
+	end
+	local truck = seat.Parent
+	local hub = truck:GetAttribute("FreightHub")
+	if not hub then
+		return
+	end
+	local ledger = game:GetService("ReplicatedStorage"):FindFirstChild("CampLedger")
+	if
+		not ledger
+		or ledger:GetAttribute("freight") ~= hub
+		or ledger:GetAttribute("truck") ~= truck:GetAttribute("FreightCar")
+	then
+		return
+	end
+	local buyer = ledger:GetAttribute("buyer" .. hub)
+	local radius = ledger:GetAttribute("radius" .. hub)
+	local p = truck:GetPivot().Position
+	if buyer and radius and (p.X - buyer.X) ^ 2 + (p.Z - buyer.Z) ^ 2 <= radius ^ 2 then
+		return ledger:GetAttribute("manifestRevision"), ledger, p, ledger:GetAttribute("payout")
+	end
+end
+
+local function deliver()
+	if not shown or not exitGui.Enabled or riding ~= currentSeat() or reading() or input:GetFocusedTextBox() then
+		return
+	end
+	local revision, ledger, point, payout = quote(riding)
+	if revision == shown and point == lastPoint and payout == sale:GetAttribute("Price") then
+		nextSale = os.clock() + 0.8
+		shown, sale.Visible = nil, false
+		ledger:FireServer("sell", 1, revision)
+	end
+end
+
+local function offer(seat, now)
+	local revision, _, point, payout = quote(seat)
+	if lastPoint ~= point then
+		lastPoint, stoppedAt = point, now
+	end
+	if not revision or not payout or payout <= 0 or now - stoppedAt < 0.3 or now < (nextSale or 0) then
+		shown = nil
+		if sale then
+			sale.Visible = false
+		end
+		return
+	end
+	if not sale then
+		sale = button:Clone()
+		sale.Name = "DeliverFreight"
+		sale.Position = UDim2.new(0.07, 0, 0.02, 168)
+		sale.Activated:Connect(deliver)
+		sale.Parent = exitGui
+	end
+	local key = if input.PreferredInput == Enum.PreferredInput.Gamepad
+		then " [D-pad right]"
+		elseif input.PreferredInput == Enum.PreferredInput.Touch then ""
+		else " [G]"
+	sale.Text = "SELL" .. key .. "\n+" .. payout .. " Caps"
+	sale:SetAttribute("Price", payout)
+	shown, sale.Visible = revision, true
+end
+
 local function installExit()
 	exitGui = Instance.new("ScreenGui")
 	exitGui.Name = "CabExit"
@@ -114,6 +184,8 @@ local function installExit()
 	local shortcut = input.InputBegan:Connect(function(key, used)
 		if not used and (key.KeyCode == Enum.KeyCode.X or key.KeyCode == Enum.KeyCode.DPadLeft) then
 			requestExit()
+		elseif not used and (key.KeyCode == Enum.KeyCode.G or key.KeyCode == Enum.KeyCode.DPadRight) then
+			deliver()
 		end
 	end)
 	local feedback = steer.OnClientEvent:Connect(function(message, seat, char, destination)
@@ -142,6 +214,7 @@ local function installExit()
 	exitGui.Destroying:Connect(function()
 		shortcut:Disconnect()
 		feedback:Disconnect()
+		sale, shown, lastPoint = nil, nil, nil
 		exitGui, button, riding = nil, nil, nil
 	end)
 end
@@ -155,6 +228,7 @@ run.Heartbeat:Connect(function(dt)
 	local seat = currentSeat()
 	if seat ~= riding then
 		riding, retryAt, blockedUntil = seat, 0, 0
+		shown, lastPoint = nil, nil
 	end
 	if not seat then
 		if exitGui then
@@ -169,7 +243,9 @@ run.Heartbeat:Connect(function(dt)
 	local now = os.clock()
 	if exitGui then
 		exitGui.Enabled = not busy
-		button.Text = if now < blockedUntil then "Exit blocked\nMove to open ground"
+		offer(if not busy and now >= retryAt then seat else nil, now)
+		button.Text = if now < blockedUntil
+			then "Exit blocked\nMove to open ground"
 			elseif now < retryAt then "Exiting…"
 			elseif input.PreferredInput == Enum.PreferredInput.Gamepad then "EXIT  [D-pad ←]"
 			elseif input.PreferredInput == Enum.PreferredInput.Touch then "EXIT VEHICLE"
