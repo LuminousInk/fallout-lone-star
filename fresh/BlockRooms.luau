@@ -195,7 +195,7 @@ local function stationPlate(parent, large, radio, terminal, basis)
 	local plate = Instance.new("Part")
 	plate.Name = "Dispatch sign"
 	plate.Size = Vector3.new(if large then 25 else 15, if large then 5 else 3, 0.34)
-	plate.CFrame = (if large then CFrame.new(3.5, 18.4, 19.15) else CFrame.new(-5, 12.1, 10.67))
+	plate.CFrame = (if large then CFrame.new(3.5, 21.9, 19.15) else CFrame.new(-5, 12.1, 10.67))
 		* CFrame.Angles(0, math.pi, math.rad(if large then 0 else -2))
 	plate.Anchored = true
 	plate.CanTouch, plate.CanCollide, plate.CanQuery = false, false, false
