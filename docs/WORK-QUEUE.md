@@ -6,6 +6,18 @@ This is the single ordered work queue. Start with the lowest open number in each
 
 ## Noon Pacific release target · December 16, 2026
 
+### Final hour · adjusted at 11:17 Pacific
+
+Gemini reviewed a partial client snapshot and a complete smaller supplement covering checkpoints, freight, startup and worker rendering. Its suggestions are review targets. The times below are Pacific.
+
+- [x] 11:12–11:17 · Verify evidence and freeze scope. The suggested hub-zero crash is unreachable through `Commerce.refreshStalls`, which iterates the four entries in `Enterprise.offers`. The detour retry and worker root assumptions still need runtime evidence before changing code.
+- [ ] 11:17–11:30 · Prioritize checkpoint ownership and active freight transfer. Require exactly one payment, correct roster and fences, no stale host access. Keep published cross-server recovery open until separately verified.
+- [ ] 11:30–11:42 · Walk a new player through salvage, first fence, workshop, dispatch and defense. Check the C guide and T desk shortcuts and watch for blocked prompts.
+- [ ] 11:42–11:52 · Check worker loading and freight detours after leaving and returning with multiple players. Prioritize hangs, disappearing objectives and lost progress.
+- [ ] 11:52–12:00 · Freeze the candidate, rebuild if code changed, check the save order and terrain constraints, and report unresolved issues. Defer further art, new classes and the county-wide visual survey.
+
+### Evidence and remaining release checks
+
 - [x] Recover after an extended spawn outage or character removal. [Spawn tests](../tests/crew-spawn.luau).
 - [x] Offer a 15-second field rescue when a teammate is nearby. [Server checks](../tests/crew-rescue.luau) cover competing helpers, obstructions, departure and crew wipe. [Landing](../tests/rescue-site.luau), [return controls](../tests/rescue-client.luau) and [respawn](../tests/crew-spawn.luau) cover safe ground, fallback and duplicate prevention.
 - [x] Two local Studio clients at the south gate. [Rescue test](../scripts/crew-rescue-qa.luau) passed again from the rebuilt `d580e04` QA copy at 05:04 Pacific. The helper saw the prompt, the casualty respawned exactly once, 0.0 studs from the recorded point, with both tools restored. On the initial run the helper was five studs away but the avatar obscured its own prompt. A second run showed a 2.46-second hold ending without a Triggered event. The server now accepts a full release once and still checks sightlines.
