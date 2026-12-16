@@ -8,6 +8,11 @@ local function signal()
 		end,
 	}
 end
+local dismiss
+env.task = { delay = function(seconds, callback)
+	assert(seconds == 3, "restore acknowledgement duration")
+	dismiss = callback
+end }
 local submitted, requests = {}, {}
 local remote = {
 	OnClientEvent = signal(),
@@ -58,6 +63,16 @@ env.Instance = {
 require("@lune/luau").load(fs.readFile("cab/Checkpoint.client.luau"), { environment = env })()
 local close, restore, swap, online = table.unpack(buttons)
 local open = remote.OnClientEvent.fire
+open("Camp restored")
+assert(panel.Enabled and dismiss, "missing restore acknowledgement")
+dismiss()
+assert(not panel.Enabled, "restore blocks the siege HUD")
+open("Camp restored")
+local previous = dismiss
+open("Restore", "STR1-1-1-0-100", true, "STR1-0-0-0-100")
+previous()
+assert(panel.Enabled and field.Visible, "late dismiss closed a new save")
+close.Activated.fire()
 local latest, backup = "STR1-3-1-0-90", "STR1-10-49-4-62"
 open("Restore", latest, true, backup)
 assert(panel.Enabled and restore.Visible and swap.Visible and swap.Text:find("49"), "missing alternate checkpoint")

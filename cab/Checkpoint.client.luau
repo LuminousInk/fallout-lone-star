@@ -99,6 +99,7 @@ online.Activated:Connect(function()
 	online.Text = "Backup requested"
 	event:FireServer(nil, cloud.token)
 end)
+local revision = 0
 close.Activated:Connect(function()
 	gui.Enabled = false
 end)
@@ -138,6 +139,17 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	close.Position = UDim2.fromOffset(8, buttonY)
 	restore.Position = UDim2.new(0.5, 8, 0, buttonY)
 	gui.Enabled = true
+	revision += 1
+	-- A restore notifies the whole party, even scouts outside camp.
+	-- Release the modal and siege HUD without closing a newer save picker.
+	if message == "Camp restored" and not value and not editable and not offer and not backup then
+		local current = revision
+		task.delay(3, function()
+			if gui.Parent and revision == current then
+				gui.Enabled = false
+			end
+		end)
+	end
 	label.Text = message
 	code.Visible = value ~= nil or editable == true
 	selectCode(value or "", false)
