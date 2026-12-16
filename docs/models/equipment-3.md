@@ -1,0 +1,9 @@
+# Equipment · 3
+
+[All collections](README.md) · Click any model for its Creator Store page.
+
+| | | |
+|---|---|---|
+| [![Preview 17080799](jpg/17080799.jpg)](https://create.roblox.com/store/asset/17080799)<br>**[R91 5.56mm Assault Rifle (Fallout 3)](https://create.roblox.com/store/asset/17080799)**<br>DeviousKitsune<br>17080799 · Scripts present | [![Preview 17081386](jpg/17081386.jpg)](https://create.roblox.com/store/asset/17081386)<br>**[Red Ryder 8mm BB Gun (fallout 3)](https://create.roblox.com/store/asset/17081386)**<br>DeviousKitsune<br>17081386 · Scripts present | [![Preview 140468740812952](jpg/140468740812952.jpg)](https://create.roblox.com/store/asset/140468740812952)<br>**[Shotgun Shell Box Fallout 4 Ammo Boxes Model Mesh](https://create.roblox.com/store/asset/140468740812952)**<br>Content Deleted - 158552482<br>140468740812952 · Scripts present |
+| [![Preview 324637687](jpg/324637687.jpg)](https://create.roblox.com/store/asset/324637687)<br>**[Sniper Rifle (Fallout 3)](https://create.roblox.com/store/asset/324637687)**<br>Exilness<br>324637687 · No scripts detected | [![Preview 842540267](jpg/842540267.jpg)](https://create.roblox.com/store/asset/842540267)<br>**[Tesla Rifle &#91;Fallout 4&#93;](https://create.roblox.com/store/asset/842540267)**<br>SifterX<br>842540267 · Scripts present | [![Preview 573190511](jpg/573190511.jpg)](https://create.roblox.com/store/asset/573190511)<br>**[Turbofusion V4 Plasma Rifle Fallout New Vegas](https://create.roblox.com/store/asset/573190511)**<br>kaemi<br>573190511 · Scripts present |
+| [![Preview 4890875208](jpg/4890875208.jpg)](https://create.roblox.com/store/asset/4890875208)<br>**[viethin Fallout 3 AER laser pistol](https://create.roblox.com/store/asset/4890875208)**<br>Comrade&#95;Butter<br>4890875208 · Scripts present |  |  |

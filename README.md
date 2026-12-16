@@ -2,7 +2,7 @@
 
 A Roblox co-op rebuild for 1–4 players. Start at the Boneyard in Strawn, assign settlers, haul freight and defend the camp against Ironhide waves.
 
-**[Living world board](docs/WORK-QUEUE.md)** · [Screenshot log](docs/progress/) · [Studio gallery](docs/locations/) · [Build locally](#build-locally)
+**[Living world board](docs/WORK-QUEUE.md)** · [1,020 model previews](docs/models/) · [Screenshot log](docs/progress/) · [Studio gallery](docs/locations/) · [Build locally](#build-locally)
 
 ## Release review · December 16
 
