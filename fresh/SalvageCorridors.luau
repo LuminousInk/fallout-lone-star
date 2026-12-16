@@ -146,7 +146,7 @@ return function(place, roads, rail)
 			{ "Wreck", -3499, 498, 13 },
 			-- Scrap sorting beside the wreck, outside the buggy approach.
 			{ "Tires", -3513, 504, 27 },
-			{ "ViceBench", -3516, 493, -12 },
+			{ "Workbench", -3516, 493, -12 },
 			{ "Toolbox", -3511, 488, 25 },
 			{ "Lamp", -3509, 483, 83 },
 			{ "Fence", -3523, 501, 79 },
