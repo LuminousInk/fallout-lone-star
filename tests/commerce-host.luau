@@ -690,3 +690,58 @@ request(follower, "withdraw")
 request(partner, "withdraw")
 assert(state.scrap == 15 and attrs.reserve == 0, "double withdrawal")
 print("PASS shared reserve, competing purchases, siege withdrawal, relocation and rollback")
+
+state.remaining = 0
+local plan
+ledger.bindDressings(function(choice)
+	plan = choice
+end)
+assert(plan == 0 and attrs.dressingPlan == 0, "unexpected clinic commitment")
+advance(1)
+request(partner, "dressings", 3)
+request(follower, "dressings", 1)
+assert(attrs.dressingVotes == 1 and attrs.dressingVote == 1 and plan == 0, "minority selected camp")
+advance(1)
+request(follower, "dressings", 1)
+request(partner, "dressings", 2)
+assert(attrs.dressingVote == 0 and attrs.dressingVotes == 1 and plan == 0, "tie settled or duplicate vote")
+advance(60)
+assert(attrs.dressingVotes == 0 and plan == 0, "expired ballot")
+local oldPosition = partner.Character.GetPivot
+partner.Character.GetPivot = garage.GetPivot
+request(partner, "dressings", 1)
+partner.Character.GetPivot = oldPosition
+assert(attrs.dressingVotes == 0, "voted remotely")
+request(follower, "dressings", 2)
+advance(1)
+request(partner, "dressings", 1)
+advance(1)
+request(follower, "dressings", 1)
+assert(plan == 1 and attrs.dressingPlan == 1 and attrs.dressingVotes == 0, "switching sides")
+save.use(follower)
+local campCode = follower.code
+assert(campCode:match("^STR8%-"), "clinic checkpoint")
+advance(1)
+request(partner, "dressings", 2)
+assert(plan == 1 and ledger.codec.save(state) == campCode, "reversed committed plan")
+advance(1)
+loadCode(follower, stocked)
+assert(plan == 0 and attrs.reserve == 10 and attrs.dressingPlan == 0, "prior locker save did not reset plan")
+advance(1)
+request(follower, "dressings", 2)
+advance(1)
+loadCode(follower, campCode)
+assert(
+	plan == 1 and attrs.dressingVotes == 0 and attrs.locker == 12 and attrs.reserve == 0,
+	"restore kept vote or lost locker"
+)
+advance(1)
+loadCode(follower, stocked)
+advance(1)
+request(partner, "dressings", 2)
+leave(follower)
+assert(attrs.dressingPlan == 2 and attrs.needed == 1 and plan == 2, "surviving majority")
+ledger.bindDressings(function(choice)
+	assert(choice == 2, "late clinic missed ward")
+end)
+print("PASS medical majority, tie, timeout, switch, desk range, restore, departure and late clinic")

@@ -17,6 +17,9 @@ local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
 local walls, bridges, aprons, crates = {}, {}, {}, {}
 local place = require("./helpers/job-ground")(bank, sample).put
 local function put(parent, key, x, z, yaw, scale, mode)
+	if parent.Name == "Ward shift" then
+		return place(parent, key, x, z, yaw, scale, mode)
+	end
 	local size = bank[key]:GetAttribute("Span") * scale
 	local item = { name = key, half = size / 2, scale = scale }
 	-- Retain the actual kit models used to discover prompts and speakers.
@@ -46,10 +49,10 @@ end
 -- production prompt listeners from the same shared FieldStep change.
 local listeners = {}
 rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
-	assert(key == "FieldStep", "unexpected mission observer")
+	assert(key == "FieldStep" or key == "DressingPlan", "unexpected mission observer")
 	return {
 		Connect = function(_, fn)
-			listeners[fn] = true
+			listeners[fn] = key
 			return {
 				Disconnect = function()
 					listeners[fn] = nil
@@ -94,8 +97,10 @@ function zone:GetAttributeChangedSignal(key)
 end
 function zone:SetAttribute(key, value)
 	mission:SetAttribute(key, value)
-	for fn in listeners do
-		fn()
+	for fn, attr in listeners do
+		if attr == key then
+			fn()
+		end
 	end
 end
 local survey = rb.Instance.new("StringValue")
@@ -559,6 +564,9 @@ local sashOffset = chest:PointToObjectSpace(sash.CFrame.Position)
 local chestSize = bank.Crate:GetAttribute("Span") * 1.15
 assert(sash.Transparency == 0 and not sash.CanCollide and not sash.CanQuery and not sash.CanTouch, "handoff mark")
 assert((sashOffset - V(0, chestSize.Y / 2, chestSize.Z / 2)).Magnitude < 0.05, "mark detached from delivery chest")
+zone:SetAttribute("DressingPlan", 2)
+assert(not mission:FindFirstChild("Ward shift"), "extra staff appeared before delivery")
+zone:SetAttribute("DressingPlan", 0)
 reachChest(deliver.button, 210, -335)
 route("clinic to delivery", courier)
 print("PASS both Mercy Run prompts in sight and in range from their aisles")
@@ -634,10 +642,51 @@ for _, p in mission:GetDescendants() do
 end
 assert(parcels == 8, "missing linen or seals")
 
+local baseline = #mission:GetDescendants()
+zone:SetAttribute("DressingPlan", 1)
+assert(
+	contains("Clinic threshold", "STRAWN")
+		and contains("Hospice board", "45s RECOVERY")
+		and #mission:GetDescendants() == baseline,
+	"extra camp reserve"
+)
+zone:SetAttribute("DressingPlan", 2)
+local shift = mission["Ward shift"]
+zone:SetAttribute("DressingPlan", 2)
+assert(
+	mission["Ward shift"] == shift and #shift:GetChildren() == 2 and contains("Hospice board", "PER VICTORY"),
+	"ward choice not idempotent"
+)
+local floor = stand(245, -362).Y
+local patient = shift["Ward patient"]
+local medic = shift["Ward medic"]
+assert(math.abs(medic:GetPivot().Y - floor) < 0.02, "medic floating")
+assert(
+	patient:GetPivot().ZVector.Y > 0.99
+		and math.abs(patient:GetPivot().Y - floor - 2.42 - bank.Scrapper:GetAttribute("Span").Z * 0.77 / 2) < 0.01,
+	"patient orientation"
+)
+for _, p in shift:GetDescendants() do
+	if p:IsA("BasePart") then
+		assert(not p.CanCollide and not p.CanTouch and not p.CanQuery, "new ward blocker")
+	end
+end
+zone:SetAttribute("DressingPlan", 1)
+assert(not shift.Parent and #mission:GetDescendants() == baseline, "ward shift leaked")
+zone:SetAttribute("DressingPlan", 0)
+assert(
+	contains("Clinic threshold", "WARD SUPPLIED") and contains("Hospice board", "ALL BEDS") and #rewards == 1,
+	"restore changed delivery"
+)
+print("PASS Mercy dressing choices, staffed ward, no repeated payout or blockers")
+
 -- A restored delivery skips the collection stage entirely.
 table.clear(listeners)
 local restored = load("fresh/SanSaba.luau")(rb.Instance.new("Folder"), { required = sample, put = put }, site)
+restored:SetAttribute("DressingPlan", 2)
 restored:SetAttribute("FieldStep", 3)
 local restore = assert(next(listeners))
 restore()
 checkGallery(restored, true)
+
+assert(restored:FindFirstChild("Ward shift"), "ward choice lost on late delivery restore")

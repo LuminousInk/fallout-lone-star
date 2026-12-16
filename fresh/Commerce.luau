@@ -135,17 +135,52 @@ return function(root, g, slots, state, prompt, update, roads)
 	local function day()
 		return E.day(state)
 	end
+	-- A medical vote is separate from the alliance ballot. A player may
+	-- switch sides, but never count twice or extend the original window.
+	local ballots, deadline, clinic = {}, 0, nil
+	function api.bindDressings(apply)
+		clinic = apply
+		apply(town.dressingPlan)
+	end
+	local function medicalTally(camp, ward, needed)
+		if os.clock() >= deadline or town.dressingPlan ~= 0 then
+			table.clear(ballots)
+			camp, ward = 0, 0
+		end
+		local plan = if camp > ward then 1 elseif ward > camp then 2 else 0
+		local votes = math.max(camp, ward)
+		if votes >= needed and E.allocateDressings(town, plan) then
+			table.clear(ballots)
+			plan, votes = 0, 0
+			if clinic then
+				clinic(town.dressingPlan)
+			end
+			event:FireAllClients(
+				if town.dressingPlan == 1
+					then "Strawn dressings / Recovery in 45s"
+					else "San Saba ward / One injured resident returns per win"
+			)
+		end
+		set("dressingVote", plan)
+		set("dressingVotes", votes)
+	end
 	local function tally(leaving)
-		local n, count = 0, 0
+		local n, count, camp, ward = 0, 0, 0, 0
 		for _, player in Players:GetPlayers() do
 			if player ~= leaving then
 				n += 1
+				if ballots[player] == 1 then
+					camp += 1
+				elseif ballots[player] == 2 then
+					ward += 1
+				end
 				if voters[player] then
 					count += 1
 				end
 			end
 		end
 		local needed = math.floor(n / 2) + 1
+		medicalTally(camp, ward, needed)
 		-- Keep a surviving majority. A minority needs a new sponsor if the proposer left.
 		if
 			choice ~= 0
@@ -408,6 +443,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		pending, handLimit = 0, 0
 		lastPricing = nil
 		resetReport()
+		table.clear(ballots)
 		clearBallot()
 		tally()
 		-- Preserve the furthest physical stage reached on this server. Loading
@@ -427,6 +463,9 @@ return function(root, g, slots, state, prompt, update, roads)
 				bindings[i](stage)
 			end
 		end
+		if clinic then
+			clinic(town.dressingPlan)
+		end
 	end
 	function api.trackPump(key)
 		pump = key
@@ -440,8 +479,11 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	function api.won()
 		support = 0
-		local before, population = state.hull, town.population
+		local before, population, injured = state.hull, town.population, town.injured
 		E.victory(town, state)
+		if town.injured < injured then
+			event:FireAllClients("San Saba ward / 1 resident recovered / Assign at desk")
+		end
 		repaired, arrivals = state.hull - before, town.population - population
 		if stops + savedHull + repaired + arrivals > 0 then
 			event:FireAllClients(
@@ -468,7 +510,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			local injured = town.injured
 			E.breach(town, math.ceil(wounds / 2))
 			if town.injured > injured then
-				event:FireAllClients("Resident injured  /  75s or treat at desk")
+				event:FireAllClients("Resident injured  /  " .. town.recovery .. "s or treat at desk")
 			end
 		end
 		return hit
@@ -612,6 +654,25 @@ return function(root, g, slots, state, prompt, update, roads)
 				return
 			end
 			event:FireAllClients(msg)
+		elseif action == "dressings" then
+			if index ~= 1 and index ~= 2 then
+				return
+			end
+			if town.dressingPlan ~= 0 or E.jobStage(town, 3) ~= 3 then
+				tell(if town.dressingPlan == 0 then "Complete Mercy Run first" else "Dressings already allocated")
+				return
+			end
+			if now >= deadline then
+				table.clear(ballots)
+			end
+			if not next(ballots) then
+				deadline = now + 60
+				if #Players:GetPlayers() > 1 then
+					event:FireAllClients("Mercy Run / Vote at Strawn desk under Allies / 60s")
+				end
+			end
+			ballots[player] = index
+			tally()
 		elseif action == "propose" or action == "vote" then
 			if not Pacts.list[index] then
 				return
@@ -735,7 +796,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	end, 9)
 	event.OnServerEvent:Connect(request)
 	local leave = Players.PlayerRemoving:Connect(function(p)
-		last[p], voters[p] = nil, nil
+		last[p], voters[p], ballots[p] = nil, nil, nil
 		tally(p)
 		api.sync()
 	end)

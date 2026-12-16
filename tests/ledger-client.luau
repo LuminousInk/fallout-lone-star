@@ -544,6 +544,40 @@ assert(
 for i = 29, 32 do
 	assert(actions[i][2] == nil, "client provided a transfer amount")
 end
+find("Allies").Activated.fire()
+update({ cleared = 3, active = 0, dressingPlan = 0, dressingVote = 0, dressingVotes = 0, needed = 2 })
+local camp, ward = find("Camp · 45s"), find("Ward · 1/win")
+assert(not camp.Parent.Visible, "decision before Mercy Run")
+camp.Activated.fire()
+assert(#actions == 32, "premature vote")
+update({ cleared = 4 })
+find("Mercy Run · Undecided · 0/2 votes")
+assert(camp.Parent.Visible and camp.AutoButtonColor and ward.AutoButtonColor, "missing choices")
+camp.Activated.fire()
+update({ dressingVote = 1, dressingVotes = 1 })
+find("Mercy Run · Camp · 1/2 votes")
+assert(camp.AutoButtonColor and ward.AutoButtonColor, "cannot change vote")
+update({ dressingVote = 0 })
+find("Mercy Run · Tied 1–1 · 2 needed")
+update({ dressingVotes = 2, needed = 3 })
+find("Mercy Run · Tied 2–2 · 3 needed")
+assert(camp.AutoButtonColor and ward.AutoButtonColor, "tie blocked vote changes")
+ward.Activated.fire()
+update({ dressingVote = 2, dressingVotes = 1, needed = 2 })
+find("Mercy Run · Ward · 1/2 votes")
+assert(
+	actions[33][1] == "dressings" and actions[33][2] == 1 and actions[34][1] == "dressings" and actions[34][2] == 2,
+	"dressing vote indices"
+)
+update({ dressingPlan = 2 })
+assert(not ward.Parent.Visible and find("Mercy Run · Dressings committed").Parent.Visible, "ward vote still open")
+find("San Saba ward · One injured resident returns after each win")
+ward.Activated.fire()
+assert(#actions == 34, "reopened decision")
+update({ dressingPlan = 1, recovery = 34 })
+find("Strawn camp · Recovery takes 45s instead of 75s")
+find("Work").Activated.fire()
+find("Back in 34s  /  Reassign after recovery\nStrawn camp · Recovery takes 45s instead of 75s")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -555,5 +589,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, controller, checkpoint and teardown"
 )

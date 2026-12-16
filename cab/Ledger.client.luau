@@ -515,12 +515,18 @@ end, {
 }, function()
 	return site ~= nil
 end)
+local dressingEffects = {
+	"Strawn camp · Recovery takes 45s instead of 75s",
+	"San Saba ward · One injured resident returns after each win",
+}
 row(1, function()
 	return string.format("%d medkits   /   %d robots", get("medkits"), get("robots"))
 end, function()
-	return if get("recovery") > 0
+	local summary = if get("recovery") > 0
 		then "Back in " .. get("recovery") .. "s  /  Reassign after recovery"
 		else "Medkits return one resident to the roster immediately"
+	local effect = dressingEffects[get("dressingPlan")]
+	return if effect then summary .. "\n" .. effect else summary
 end, { { "recover", nil, "Treat injury · 1 kit" } })
 local function watchAssigned(released)
 	return get("militia") + get("turret") + get("escort") + get("onWatch") > (released or 0)
@@ -1015,7 +1021,7 @@ local function allied(i)
 end
 row(3, function()
 	return string.format("Day %d   /   Training %d of 10", get("day"), math.min(10, 3 + get("xp")))
-end, "Day 3 · 7 XP · clear the district. Sign up to four allies. Vote from anywhere.")
+end, "Day 3 · 7 XP · clear the district. Sign up to four allies.")
 row(3, function()
 	return string.format(
 		"Output +%d%%   /   Sales +%d%%   /   Speed +%d%%",
@@ -1026,6 +1032,41 @@ row(3, function()
 end, function()
 	return string.format("Defense +%d%%   /   %d robot workers", get("armorBonus"), get("robots"))
 end)
+local function dressingOpen()
+	return flag("cleared", 3) and get("dressingPlan") == 0
+end
+local function voteDressings()
+	return if dressingOpen() then "dressings" else nil
+end
+row(
+	3,
+	function()
+		local vote = get("dressingVote")
+		local count, needed = get("dressingVotes"), math.max(1, get("needed"))
+		if vote == 0 and count > 0 then
+			return string.format("Mercy Run · Tied %d–%d · %d needed", count, count, needed)
+		end
+		local place = if vote == 1 then "Camp" elseif vote == 2 then "Ward" else "Undecided"
+		return string.format("Mercy Run · %s · %d/%d votes", place, count, needed)
+	end,
+	"Vote at the Strawn desk within 60s. A majority locks the choice.\n" .. table.concat(dressingEffects, "\n"),
+	{
+		{ voteDressings, 1, "Camp · 45s" },
+		{ voteDressings, 2, "Ward · 1/win" },
+	},
+	dressingOpen
+)
+row(
+	3,
+	"Mercy Run · Dressings committed",
+	function()
+		return dressingEffects[get("dressingPlan")]
+	end,
+	nil,
+	function()
+		return flag("cleared", 3) and dressingEffects[get("dressingPlan")] ~= nil
+	end
+)
 for i, faction in factions do
 	local function state()
 		if allied(i) then

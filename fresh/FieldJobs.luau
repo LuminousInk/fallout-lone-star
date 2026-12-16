@@ -35,6 +35,7 @@ return function(zone, site, prompt, grant, survey, commerce)
 		return
 	end
 	local stage = 1
+	local dressingPlan
 	local cues = {}
 	local function pointTo(model)
 		if survey then
@@ -90,8 +91,15 @@ return function(zone, site, prompt, grant, survey, commerce)
 		label.Parent = gui
 		gui.Parent = key.Parent
 		local function refresh()
-			gui.Enabled = stage == step
-			key.Enabled = gui.Enabled
+			-- Keep the completed job closed. Its delivery board becomes a
+			-- local direction only until the crew allocates the dressings.
+			local pending = step == 2 and stage == 3 and dressingPlan == 0
+			key.Enabled = stage == step
+			gui.Enabled = key.Enabled or pending
+			if pending then
+				gui.MaxDistance = 48
+				label.Text = "Allocate dressings\nStrawn ledger / Allies"
+			end
 		end
 		refresh()
 		cues[step] = refresh
@@ -101,5 +109,15 @@ return function(zone, site, prompt, grant, survey, commerce)
 	mark(b, 2)
 	if commerce then
 		commerce.bindJob(site.key, apply)
+		if site.key == "mission" and commerce.bindDressings then
+			commerce.bindDressings(function(plan)
+				if dressingPlan == plan then
+					return
+				end
+				dressingPlan = plan
+				zone:SetAttribute("DressingPlan", plan)
+				cues[2]()
+			end)
+		end
 	end
 end

@@ -369,7 +369,7 @@ return function(root, g, site)
 	end
 	-- The chapter house is stepped down the north bank in three connected
 	-- bays. A continuous open loggia shelters the approach to the cells.
-	local wardStatus
+	local wardStatus, wardFloor
 	local deliveries = {}
 	for i = -1, 1 do
 		local x = 305 + i * 51
@@ -426,6 +426,7 @@ return function(root, g, site)
 		elseif i == -1 then
 			-- The ward is still in use. Folded linen on the occupied side,
 			-- a torn divider at the foot of the last bed and stock at the door.
+			wardFloor = floor
 			wardStatus = plaque("Hospice board", board, 26, 4, "MERCY WARD", "CLINIC VIA WEST GATE")
 			for index, z in { -11, -2, 7 } do
 				local bed = floor * F(-14, 0, z)
@@ -589,6 +590,53 @@ return function(root, g, site)
 	disk("Upper font", basin * F(0, 6.5, 0), 4, 1.2, trim, true)
 	-- FieldJobs owns progression and payment. This listener only dresses
 	-- the ward, so a joining player sees the same stock as the courier.
+	-- FieldStep is monotonic, but a host restore can change where the extra
+	-- stock went. Keep the three original parcels and both speakers untouched.
+	local shift
+	local function dressWard()
+		local plan = zone:GetAttribute("DressingPlan")
+		if plan ~= 2 and shift then
+			shift:Destroy()
+			shift = nil
+		end
+		if plan == 1 then
+			clinic.Text = "RESERVE SENT TO STRAWN"
+			wardStatus.Text = "STRAWN    /    45s RECOVERY"
+		elseif plan == 2 then
+			clinic.Text = "EXTRA STOCK AT WARD"
+			wardStatus.Text = "1 INJURED RETURNS PER VICTORY"
+			if shift then
+				return
+			end
+			shift = Instance.new("Folder")
+			shift.Name = "Ward shift"
+			local function actor(name, scale, pose, coat)
+				local cf = F(site.x, 0, site.z) * wardFloor * pose
+				local model, _, span = g.put(shift, "Scrapper", cf.X, cf.Z, 0, scale, "upright")
+				model.Name = name
+				model:PivotTo(if name == "Ward patient" then cf + V(0, span.Z / 2, 0) else cf)
+				for _, part in model:GetChildren() do
+					if part:IsA("BasePart") then
+						part.CanTouch = false
+						if part.Name == "UpperTorso" or part.Name:match("UpperArm$") then
+							part.Color = coat
+						end
+					end
+				end
+			end
+			-- Scrapper faces local +Z. Lay the patient face up on the near
+			-- blanket, between the folded pillow and the parcel at the foot.
+			local scale = 0.77
+
+			local bed = F(-14 + 1.85, 2.42, 7)
+			actor("Ward patient", scale, bed * CFrame.fromMatrix(V(0, 0, 0), V(0, 0, -1), V(-1, 0, 0)), patina)
+			actor("Ward medic", 0.9, F(-9, 0, 11) * A(0, math.rad(-126), 0), trim)
+			shift.Parent = zone
+		else
+			clinic.Text = "WARD SUPPLIED"
+			wardStatus.Text = "CLEAN DRESSINGS    /    ALL BEDS"
+		end
+	end
 	local link
 	link = zone:GetAttributeChangedSignal("FieldStep"):Connect(function()
 		local stage = zone:GetAttribute("FieldStep")
@@ -613,13 +661,13 @@ return function(root, g, site)
 				window.Color = rgb(245, 181, 100)
 				window.Material = Enum.Material.Neon
 			end
-			clinic.Text = "WARD SUPPLIED"
 			fork.Text = "← CLINIC & ROAD    WEST BRIDGE →"
 			sash:Destroy()
 			ward.Text = "WARD   /   LEFT"
 			tally.Text = homeward
-			wardStatus.Text = "CLEAN DRESSINGS    /    ALL BEDS"
 			wardStatus.TextColor3 = rgb(174, 222, 178)
+			zone:GetAttributeChangedSignal("DressingPlan"):Connect(dressWard)
+			dressWard()
 			-- One change of linen per cot. The red hem matches the parcel seals.
 			for i, offset in { -6.4, -2.1, 4.7 } do
 				local sheet = wardLine(offset, 3.7, 2.9, 0.09 * i, rgb(231, 214, 177))

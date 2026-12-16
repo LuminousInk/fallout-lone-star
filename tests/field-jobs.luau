@@ -69,7 +69,7 @@ env.task = { wait = function() end }
 local jobsEnv = table.clone(rb)
 local players = {}
 jobsEnv.Players = players
-local billboards = {}
+local billboards, captions = {}, {}
 local function actor()
 	local char = { Parent = {}, Health = 100 }
 	function char:GetPivot()
@@ -93,6 +93,8 @@ jobsEnv.Instance = {
 		local item = { Destroying = { Once = function() end } }
 		if kind == "BillboardGui" then
 			table.insert(billboards, item)
+		elseif kind == "TextLabel" then
+			table.insert(captions, item)
 		end
 		return item
 	end,
@@ -101,7 +103,7 @@ local source =
 	assert(fs.readFile("fresh/Loop.luau"):match("local function prompt%(model,.-\n\tend\n"), "missing server prompt")
 local bind = luau.load(source .. "\nreturn prompt", { environment = jobsEnv })()
 local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
-local function run(i, name, saved, delayed)
+local function run(i, name, saved, delayed, initialPlan)
 	local site = slots[i]
 	local entries = require("../fresh/DistrictPlan")(
 		load("fresh/" .. (if i == 2 then "Mission" else name) .. "Blocks"),
@@ -111,6 +113,7 @@ local function run(i, name, saved, delayed)
 	local g = { required = sample, put = put }
 	table.clear(listeners)
 	table.clear(billboards)
+	table.clear(captions)
 	local model = load("fresh/" .. name)(rb.Instance.new("Folder"), g, site, entries)
 	kit(model, g, site, entries)
 	local zone = {}
@@ -144,13 +147,20 @@ local function run(i, name, saved, delayed)
 		return key
 	end
 	local reward, starts = 0, 0
-	local restore
+	local restore, dressings
 	local commerce = {}
 	function commerce.bindJob(key, apply)
 		assert(key == site.key and #keys == 2 and not restore, "job bound incorrectly")
 		restore = apply
 		if saved > 1 and not delayed then
 			apply(saved)
+		end
+	end
+	function commerce.bindDressings(callback)
+		assert(site.key == "mission" and restore and not dressings, "wrong order or district for dressings")
+		dressings = callback
+		if not delayed then
+			callback(initialPlan or 0)
 		end
 	end
 	function commerce.beginJob(key)
@@ -188,7 +198,11 @@ local function run(i, name, saved, delayed)
 		restore(2)
 		assert(changes == before and model:GetAttribute("FieldStep") == stage, "replayed saved transition")
 		for step = 1, 2 do
-			assert(keys[step].Enabled == (step == stage) and billboards[step].Enabled == (step == stage), "wrong cue")
+			local pending = step == 2 and stage == 3 and model:GetAttribute("DressingPlan") == 0
+			assert(
+				keys[step].Enabled == (step == stage) and billboards[step].Enabled == (step == stage or pending),
+				"wrong cue"
+			)
 			if step < stage then
 				-- Simulate a trigger already accepted before the restore.
 				keys[step].Enabled = true
@@ -292,6 +306,35 @@ local function run(i, name, saved, delayed)
 			end
 		end
 		assert(stock == 4, "missing or duplicate Mercy Run delivery")
+		if saved then
+			assert(dressings and #billboards == 2 and #keys == 2, "missing binding or extra interaction")
+			local total = reward
+			if delayed then
+				assert(not billboards[2].Enabled, "choice requested before ledger ready")
+				dressings(0)
+			end
+			assert(billboards[2].Enabled == ((initialPlan or 0) == 0), "wrong initial dressing plan")
+			for _, plan in { 1, 2, 0, 2, 0 } do
+				dressings(plan)
+				local before = changes
+				dressings(plan)
+				assert(changes == before and model:GetAttribute("DressingPlan") == plan, "plan replayed or lost")
+				assert(not keys[2].Enabled and billboards[2].Enabled == (plan == 0), "stale delivery interaction")
+				if plan == 0 then
+					assert(
+						billboards[2].MaxDistance == 48 and captions[2].Text:find("Strawn ledger / Allies", 1, true),
+						"missing ledger directions"
+					)
+				end
+				actions[2](guest)
+				assert(reward == total and model:GetAttribute("FieldStep") == 3, "plan replayed reward")
+			end
+		else
+			assert(
+				not billboards[2].Enabled and not model:GetAttribute("DressingPlan"),
+				"missing ledger created a choice"
+			)
+		end
 	end
 	model:Destroy()
 end
@@ -301,5 +344,8 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		run(i, name, stage)
 	end
 	run(i, name, 3, true)
+	if i == 2 then
+		run(i, name, 3, false, 2)
+	end
 	print("PASS", name, "disconnect, handoff, reload and single payout")
 end

@@ -70,7 +70,7 @@ return function(pacts)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
 	function E.new()
-		local t = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0 }
+		local t = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0, dressingPlan = 0 }
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -255,6 +255,16 @@ return function(pacts)
 		end
 		return nil
 	end
+	function E.allocateDressings(t, plan)
+		if t.dressingPlan ~= 0 or not marked(t.cleared, 3) or (plan ~= 1 and plan ~= 2) then
+			return false
+		end
+		t.dressingPlan = plan
+		if plan == 1 then
+			t.recovery = math.min(t.recovery, 45)
+		end
+		return true
+	end
 	local function healthy(t)
 		if
 			t.population < 1
@@ -265,6 +275,8 @@ return function(pacts)
 			or t.water % 3 ~= 0
 			or not pacts.valid(t.allies)
 			or (t.injured == 0) ~= (t.recovery == 0)
+			or (t.dressingPlan ~= 0 and not marked(t.cleared, 3))
+			or (t.dressingPlan == 1 and t.recovery > 45)
 			or (t.shift == 0) ~= (t.batch == 0)
 		then
 			return false
@@ -298,36 +310,22 @@ return function(pacts)
 				changed = changed or default[name] ~= t[name]
 				table.insert(suffix, string.format("%d", t[name]))
 			end
-			if t.plots ~= 0 then
-				table.insert(suffix, tostring(t.activeJobs))
-				table.insert(suffix, tostring(t.rapport))
-				table.insert(suffix, tostring(t.sold))
-				table.insert(suffix, tostring(t.plots))
-				if E.locker(t) ~= 0 then
-					table.insert(suffix, tostring(t.reserve))
-					return "STR7" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
+			-- Each optional field adds one version. Emit through the last
+			-- applicable one, retaining older codes byte for byte.
+			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan }
+			local last = if E.locker(t) ~= 0 then 5 else 0
+			for i, value in extra do
+				if value ~= 0 then
+					last = math.max(last, i)
 				end
-				return "STR6" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
 			end
-			if t.sold ~= 0 then
-				table.insert(suffix, tostring(t.activeJobs))
-				table.insert(suffix, tostring(t.rapport))
-				table.insert(suffix, tostring(t.sold))
-				return "STR5" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
-			end
-			if t.rapport ~= 0 then
-				table.insert(suffix, tostring(t.activeJobs))
-				table.insert(suffix, tostring(t.rapport))
-				return "STR4" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
-			end
-			if t.activeJobs ~= 0 then
-				table.insert(suffix, tostring(t.activeJobs))
-				return "STR3" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
-			end
-			if not changed then
+			if not changed and last == 0 then
 				return core
 			end
-			return "STR2" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
+			for i = 1, last do
+				table.insert(suffix, tostring(extra[i]))
+			end
+			return "STR" .. (last + 2) .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
 		end
 		local function load(code)
 			if type(code) ~= "string" or #code > 256 then
@@ -338,7 +336,7 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local version, core, suffix = code:match("^STR([234567])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([2345678])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
@@ -347,8 +345,15 @@ return function(pacts)
 			if not state or #nums ~= #fields + (tonumber(version) - 2) then
 				return nil
 			end
-			local town = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0 }
-			if version == "7" then
+			local town = { activeJobs = 0, rapport = 0, sold = 0, plots = 0, reserve = 0, dressingPlan = 0 }
+			if version == "8" then
+				local plan = tonumber(table.remove(nums))
+				if plan ~= 1 and plan ~= 2 then
+					return nil
+				end
+				town.dressingPlan = plan
+			end
+			if tonumber(version) >= 7 then
 				local reserve = tonumber(table.remove(nums))
 				if not reserve or reserve > 30 then
 					return nil
@@ -357,15 +362,15 @@ return function(pacts)
 			end
 			if tonumber(version) >= 6 then
 				local plots = tonumber(table.remove(nums))
-				if not plots or plots < 1 or plots >= 8192 then
+				if not plots or (plots == 0 and version ~= "8") or plots >= 8192 then
 					return nil
 				end
 				local lockers = math.floor(plots / 1024)
-				if version == "7" then
-					if lockers ~= 1 and lockers ~= 2 and lockers ~= 4 then
+				if lockers == 0 then
+					if version == "7" or town.reserve > 0 then
 						return nil
 					end
-				elseif lockers ~= 0 then
+				elseif version == "6" or (lockers ~= 1 and lockers ~= 2 and lockers ~= 4) then
 					return nil
 				end
 				town.plots = plots
@@ -419,6 +424,7 @@ return function(pacts)
 			t.detourDay = nil
 			t.plots = saved.town.plots or 0
 			t.reserve = saved.town.reserve or 0
+			t.dressingPlan = saved.town.dressingPlan or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
 			t.activeJobs = saved.town.activeJobs
@@ -845,9 +851,15 @@ return function(pacts)
 			end
 		end
 		t.injured += 1
-		t.recovery = 75
+		t.recovery = if t.dressingPlan == 1 then 45 else 75
 	end
 	function E.victory(t, s)
+		if t.dressingPlan == 2 and t.injured > 0 then
+			t.injured -= 1
+			if t.injured == 0 then
+				t.recovery = 0
+			end
+		end
 		-- Reset only Strawn's two counters. Districts need a real delivery.
 		t.sold = bit32.band(t.sold, 255)
 		local e = pacts.effects(t.allies)
