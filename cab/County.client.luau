@@ -458,10 +458,16 @@ local function refreshPickup(ledger)
 	end
 	local driver = ledger:GetAttribute("loadedDriver")
 	local seconds = ledger:GetAttribute("recallSeconds")
+	-- A crew member following the pin can block the return indefinitely.
+	-- Match Recall.poll's sphere. Another player or an obstacle can still
+	-- hold the truck after we leave, so never promise a successful reset.
+	local bay = if truck == 2 then "Perdido" else "Strawn"
 	local status = if driver and driver ~= "" then "Driver / " .. driver
 		elseif seconds == nil then "No driver / Recall inactive"
-		elseif seconds > 0 then "Vacant / Recall in " .. seconds .. "s"
-		else "Vacant / Waiting for clearance"
+		elseif seconds > 0 then "Recall to " .. bay .. " in " .. seconds .. "s if clear"
+		elseif player.Character and (player.Character:GetPivot().Position - point).Magnitude < 65
+			then "For recall, move 65 studs from pickup"
+		else "Clear " .. bay .. " bay / Crew 65+ studs from pickup"
 	if pickupPin.x == point.X and pickupPin.z == point.Z and pickupPin.quote == status then
 		return
 	end

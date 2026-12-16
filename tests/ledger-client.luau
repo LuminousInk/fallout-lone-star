@@ -1178,7 +1178,7 @@ do
 	press(rb.Enum.KeyCode.T)
 	update({ day = 2, active = 0, caps = 0, sold = 0, freight = 0, goods = 0, market = 0,
 		population = 3, injured = 1, drivers = 1, workers = 0, robots = 0, militia = 1, shift = 0,
-		shiftCost = 0, shiftShort = 0, eta = 0, cargo = 0, recovery = 75 })
+		shiftCost = 0, shiftShort = 0, eta = 0, cargo = 0, recovery = 75, medkits = 0, crewPatient = "Tobias" })
 	press(rb.Enum.KeyCode.ButtonB)
 	event.OnClientEvent.fire("", true)
 	local card = find("First shipment").Parent
@@ -1188,7 +1188,22 @@ do
 	input.TouchEnabled = true
 	find("Review militia").Activated.fire()
 	assert(find("WorkPage").CanvasPosition.Y > 0, "missing reassignment target")
-	update({ injured = 0, recovery = 0 })
+	assert(contains("Tobias returns free in 75s."), "free recovery option hidden")
+	update({ medkits = 1 })
+	local review = find("Review treatment")
+	review.Activated.fire()
+	assert(services.GuiService.SelectedObject == find("Workers · 1 kit"), "wrong treatment job")
+	update({ shift = 8, shiftShort = 1 })
+	find("Review treatment").Activated.fire()
+	assert(services.GuiService.SelectedObject == find("Workers · 1 kit"), "paid batch recovery")
+	update({ workers = 1, drivers = 0, shift = 0, shiftShort = 0, goods = 1, market = 1 })
+	find("Review treatment").Activated.fire()
+	assert(services.GuiService.SelectedObject == find("Drivers · 1 kit"), "wrong driver recovery")
+	local recoveryScroll = find("WorkPage").CanvasPosition.Y
+	attrs.medkits = 0
+	review.Activated.fire()
+	assert(find("WorkPage").CanvasPosition.Y == recoveryScroll and #actions == before, "stale recovery navigated or spent")
+	update({ injured = 0, recovery = 0, workers = 0, drivers = 1, goods = 0, market = 0, crewPatient = "" })
 	find("Show workers").Activated.fire()
 	assert(services.GuiService.SelectedObject.Text:find("Assign"), "missing assignment focus")
 	local assignment = services.GuiService.SelectedObject

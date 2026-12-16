@@ -534,23 +534,41 @@ local function firstShipmentAvailable()
 		and get("population") > 0
 end
 do
+	local function recoveryTip()
+		if get("injured") == 0 or get("recovery") == 0 then
+			return ""
+		end
+		return string.format("%s returns free in %ds. ", crewLabel("Patient") or "One resident", get("recovery"))
+	end
+	local function canTreat()
+		return get("injured") > 0 and get("medkits") > 0 and unassigned() == 0
+	end
+	local function treatmentStep(role)
+		return "treat_" .. role, recoveryTip() .. "Use 1 kit to assign them to " .. role .. " now.", "Review treatment"
+	end
 	local function job(role)
 		if unassigned() > 0 then
 			return role, "Assign a free resident to " .. role .. ".", "Show " .. role
 		end
+		if canTreat() then
+			return treatmentStep(role)
+		end
 		if get("militia") > 0 then
-			return "militia", "Release a guard for " .. role .. ". This reduces defense.", "Review militia"
+			return "militia", recoveryTip() .. "Release a guard for " .. role .. ". This reduces defense.", "Review militia"
 		end
 		local other = if role == "workers" then "drivers" else "workers"
 		if get(other) > 0 then
-			return other, "Release a resident from " .. other .. " for " .. role .. ".", "Review " .. other
+			return other, recoveryTip() .. "Release a resident from " .. other .. " for " .. role .. ".", "Review " .. other
 		end
-		return "medical", "Wait for recovery or use a medkit.", "Show recovery"
+		return "medical", recoveryTip() .. "Assign them after recovery.", "Show recovery"
 	end
 	local function nextStep()
 		if get("goods") == 0 then
 			if get("shiftShort") > 0 then
-				return "cover", "Assign a replacement to finish the paid batch.", "Cover shift"
+				if canTreat() and get("workers") < 4 then
+					return treatmentStep("workers")
+				end
+				return "cover", recoveryTip() .. "Assign a replacement to finish the paid batch.", "Cover shift"
 			elseif get("shift") == 0 then
 				if get("workers") + get("robots") == 0 then
 					return job("workers")
@@ -908,12 +926,15 @@ for index, role in roles do
 		end,
 	}
 end
-row(1, function()
+local assignRow, assignButtons = row(1, function()
 	local patient = crewLabel("Patient")
 	return "Treat and assign" .. (if patient then "   /   " .. patient else "")
 end, "Use one medkit to send an injured resident straight to a job.", treatment, function()
 	return get("injured") > 0
 end)
+-- Jump to the specific 1-kit job. The player must still approve treatment.
+destinations.treat_workers = { frame = assignRow, controls = { assignButtons[1] } }
+destinations.treat_drivers = { frame = assignRow, controls = { assignButtons[3] } }
 -- Paid treatment has its own controls. A click on a kit can never
 -- become a Caps purchase when another player uses the last kit.
 local function needsSupply()
