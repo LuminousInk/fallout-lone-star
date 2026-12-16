@@ -72,4 +72,36 @@ assert(effects(45).robots > effects(4).robots, "Wattz and Ordo staffing")
 assert(effects(56).speed > effects(6).speed, "Ordo and Comanche speed")
 assert(effects(27).escort > effects(2).escort and effects(27).price > effects(7).price, "Ranger and Sinkhole trade")
 assert(effects(15).defense > effects(1).defense, "Hellfighter and Ordo defense")
+local bonuses = {
+	{ 1, 5, "+30% defense", "3 watch pulses" },
+	{ 2, 7, "+25% sales", "+1 escort", "+50% jackpot" },
+	{ 3, 7, "+1 arrival", "bed and water" },
+	{ 4, 5, "+1 robot worker" },
+	{ 4, 7, "+50% water sales" },
+	{ 5, 6, "+25% caravan speed" },
+}
+for _, spec in bonuses do
+	local a, b = spec[1], spec[2]
+	for _, order in { a * 10 + b, b * 10 + a } do
+		for _, index in { a, b } do
+			local line = Pacts.pairs(order, index)
+			if order == 74 then
+				assert(line == "", "reverse buyout")
+			else
+				local partner = if index == a then b else a
+				assert(line:find(Pacts.list[partner].name, 1, true), "missing partner")
+				for n = 3, #spec do
+					assert(line:find(spec[n], 1, true), "missing benefit " .. spec[n])
+				end
+			end
+		end
+	end
+end
+assert(Pacts.pairs(1, 1) == "" and Pacts.pairs(15, 7) == "" and Pacts.pairs(12, 1) == "", "unearned bonus")
+local combined = Pacts.pairs(4257, 7):split("\n")
+assert(#combined == 2 and combined[1] == Pacts.pairs(27, 7) and combined[2] == Pacts.pairs(47, 7), "multiple pairs")
+local blocked, note = Pacts.preview(25, 4)
+assert(not blocked and note:find("Sign Sinkhole later"), "available buyout")
+blocked, note = Pacts.preview(25, 7)
+assert(not blocked and not note:find("Sign Sinkhole later"), "no Wattz after Sinkhole")
 print("Pact ordering, lockouts, save validation and bonuses passed")

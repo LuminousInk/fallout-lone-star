@@ -345,6 +345,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			clearBallot()
 			count = 0
 		end
+		set("ballotSeconds", if choice == 0 then 0 else math.max(0, math.ceil(expires - os.clock())))
 		set("ballot", choice)
 		set("votes", count)
 		set("needed", needed)
@@ -422,6 +423,8 @@ return function(root, g, slots, state, prompt, update, roads)
 				set("feud" .. i, Pacts.standing(town.allies, Pacts.list[i].key) == "rival")
 				set("pactBlock" .. i, blocker)
 				set("pactNote" .. i, note)
+				local order = if blocker then town.allies else town.allies * 10 + i
+				set("pactPairs" .. i, Pacts.pairs(order, i))
 			end
 		end
 		if lastJobs ~= town.activeJobs then
@@ -455,6 +458,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("speedBonus", math.round(100 * bonus.speed) - 100)
 		set("saleBonus", math.round(100 * bonus.price) - 100)
 		set("escort", bonus.escort)
+		set("alliedArrivals", bonus.arrivals)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
 		set("kitCost", E.kitCost(town))
 		refreshDistrict(decisions.webbPlan)
@@ -491,6 +495,21 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 		end
 		local today = day()
+		-- A second sponsor may keep the discount even if the first becomes
+		-- a rival. Compare the actual terms once per change, never per frame.
+		if pricingChanged or lastCleared ~= town.cleared or lastDay ~= today then
+			for i in Pacts.list do
+				local impact = E.pactImpact(town, i, today)
+				if choice == i and impact ~= event:GetAttribute("pactImpact" .. i) then
+					clearBallot()
+					set("ballot", 0)
+					set("ballotSeconds", 0)
+					set("votes", 0)
+					event:FireAllClients("Pact terms changed / Review benefits and propose again")
+				end
+				set("pactImpact" .. i, impact)
+			end
+		end
 		set("day", today)
 		set("buyout", bonus.buyout)
 		set("overdrive", bonus.overdrive)

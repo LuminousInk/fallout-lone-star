@@ -108,6 +108,32 @@ function Pacts.effects(order)
 	}
 end
 
+-- Only the extra benefit beyond the two crews' individual perks.
+local pairBonuses = {
+	{ 1, 5, "+30% defense, 1 good for 3 watch pulses once per siege" },
+	{ 2, 7, "+25% sales, +1 escort, +50% jackpot at the daily open buyer from day 3 with safety 3+" },
+	{ 3, 7, "+1 arrival per win with a bed and water" },
+	{ 4, 5, "+1 robot worker" },
+	{ 4, 7, "+50% water sales" },
+	{ 5, 6, "+25% caravan speed" },
+}
+
+function Pacts.pairs(order, index)
+	local signed = decode(order)
+	if not signed or not signed[index] then
+		return ""
+	end
+	local lines = {}
+	for _, pair in pairBonuses do
+		local a, b, bonus = table.unpack(pair)
+		if (index == a or index == b) and signed[a] and signed[b] then
+			local partner = if index == a then b else a
+			table.insert(lines, "With " .. Pacts.list[partner].name .. " / " .. bonus)
+		end
+	end
+	return table.concat(lines, "\n")
+end
+
 -- Compare legal signings before and after the proposed vote. This also
 -- catches the asymmetric water contract and a fourth signature filling camp.
 function Pacts.preview(order, index)
@@ -129,7 +155,7 @@ function Pacts.preview(order, index)
 	if nextOrder >= 1000 then
 		table.insert(notes, "Last ally slot")
 	end
-	if index == 4 then
+	if index == 4 and Pacts.can(nextOrder, 7) then
 		table.insert(notes, "Sign Sinkhole later for +50% water sales")
 	elseif index == 7 and Pacts.effects(nextOrder).buyout then
 		table.insert(notes, "Water buyout · +50% water sales")

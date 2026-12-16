@@ -683,6 +683,47 @@ return function(pacts)
 		end
 		return if #available == 0 then nil else available[1 + (day - 1) % #available]
 	end
+	local function victoryAid(t)
+		local aid = 0
+		for i, crew in pacts.list do
+			if E.trust(t, i) == 3 and pacts.standing(t.allies, crew.key) ~= "rival" then
+				aid += 1
+			end
+		end
+		return aid
+	end
+	local markets = { "Last Exit", "Wattz", "Sinkhole", "Dead Letter" }
+	local products = { "Goods", "Water", "Ore" }
+	-- Compare actual benefits rather than counting rivals. A second sponsor
+	-- can preserve a price, and a new visitor can offer the same terms.
+	function E.pactImpact(t, index, day)
+		if not pacts.can(t.allies, index) or t.rapport == 0 then
+			return ""
+		end
+		local proposed = table.clone(t)
+		proposed.allies = t.allies * 10 + index
+		local changes = {}
+		local lost = victoryAid(t) - victoryAid(proposed)
+		if lost > 0 then
+			table.insert(changes, "Trust repairs -" .. lost .. " hull per win")
+		end
+		for hub, market in markets do
+			if E.counterOffer(proposed, hub).price > E.counterOffer(t, hub).price then
+				table.insert(changes, market .. " counter +1 Cap")
+			end
+		end
+		local current = E.order(t, day)
+		if current then
+			local replacement = E.order(proposed, day)
+			local same = replacement and current.cargo == replacement.cargo and current.hub == replacement.hub
+			local loss = current.premium - (if same then replacement.premium else 0)
+			if loss > 0 then
+				local route = products[current.cargo] .. " to " .. markets[current.hub]
+				table.insert(changes, route .. " bonus -" .. loss .. " Caps on new loads today")
+			end
+		end
+		return table.concat(changes, " / ")
+	end
 	-- All three onward routes pass through the Last Exit junction. Clearing the
 	-- crossing protects those loads, without counting the local buyer twice.
 	function E.terms(t, hub, day, effects, visit)
@@ -1169,13 +1210,7 @@ return function(pacts)
 		t.xp = math.min(7, t.xp + 2)
 		local cistern = if t.sinkholePlan == 2 then 1 else 0
 		t.population = math.min(t.population + e.arrivals + cistern, t.housing, t.water)
-		local aid = 0
-		for i, crew in pacts.list do
-			if E.trust(t, i) == 3 and pacts.standing(t.allies, crew.key) ~= "rival" then
-				aid += 1
-			end
-		end
-		s.hull = math.min(100, s.hull + t.militia * 2 + e.medics * 3 + aid)
+		s.hull = math.min(100, s.hull + t.militia * 2 + e.medics * 3 + victoryAid(t))
 	end
 	return E
 end

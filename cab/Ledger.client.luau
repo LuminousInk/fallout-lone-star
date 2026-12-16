@@ -100,6 +100,7 @@ local function flag(key, index)
 	return bit32.band(get(key), bit32.lshift(1, index - 1)) ~= 0
 end
 local tabs, pages, refreshers, layouts = {}, {}, {}, {}
+local pactRows = {}
 local current = 1
 local notice
 local function refresh()
@@ -145,6 +146,12 @@ local function showPage(index)
 		pages[i].Visible = i == current
 	end
 	refresh()
+	-- Jump on entry only. Countdown refreshes must not fight a player
+	-- scrolling back to read the district decisions or compare rivals.
+	local pendingPact = index == 3 and pactRows[get("ballot")]
+	if pendingPact then
+		pages[3].CanvasPosition = Vector2.new(0, pendingPact.Position.Y.Offset)
+	end
 end
 local function setOpen(open)
 	if not open then
@@ -407,8 +414,28 @@ end, function()
 	if get("webbPlan") == 1 and get("webbWaiting") > 0 then
 		detail ..= "\n" .. rescueStatus()
 	end
-	if get("sinkholePlan") == 2 then
-		local room = math.max(0, math.min(get("housing"), get("water")) - get("population"))
+	local cistern = get("sinkholePlan") == 2
+	local incoming = get("alliedArrivals") + (if cistern then 1 else 0)
+	local people, beds, water = get("population"), get("housing"), get("water")
+	if get("alliedArrivals") > 0 then
+		local admitted = math.clamp(math.min(beds, water) - people, 0, incoming)
+		detail ..= string.format("\nNext win / %d of %d can settle", admitted, incoming)
+		if people + admitted >= 12 then
+			detail ..= " / Camp full"
+		elseif admitted < incoming then
+			local target = math.min(12, people + incoming)
+			if beds < target then
+				detail ..= " / Need " .. (target - beds) .. " beds"
+			end
+			if water < target then
+				detail ..= " / Need " .. (target - water) .. " water"
+			end
+		end
+		if water > people and water == people + admitted then
+			detail ..= " / No spare water for exports after arrival"
+		end
+	elseif cistern then
+		local room = math.max(0, math.min(beds, water) - people)
 		detail ..= string.format(
 			"\nOpen cistern · +1 per win alongside allies · Room for %d with beds and water",
 			room
@@ -1362,7 +1389,9 @@ for i, faction in factions do
 		if allied(i) then
 			return nil, if i == 7 and allied(4) then "Allied · Water buyout" else "Allied"
 		elseif get("ballot") == i then
-			return "vote", string.format("Vote yes   ·   %d / %d", get("votes"), get("needed"))
+			local left = get("ballotSeconds")
+			local label = string.format("Vote yes   ·   %d / %d", get("votes"), get("needed"))
+			return "vote", if left > 0 then label .. " · " .. left .. "s" else label
 		elseif event:GetAttribute("pactBlock" .. i) then
 			return nil, get("pactBlock" .. i)
 		elseif get("ballot") ~= 0 then
@@ -1374,20 +1403,35 @@ for i, faction in factions do
 		end
 		return "propose", if i == 7 and allied(4) then "Propose · Water buyout" else "Propose pact"
 	end
-	row(3, function()
+	pactRows[i] = row(3, function()
 		local crew = event:GetAttribute("crewName" .. i)
 		-- Keep the charter searchable when the local crew uses a different name.
 		return if crew then crew .. " / " .. faction[1]:sub(5) else faction[1]
 	end, function()
-		if i == 2 and allied(2) and allied(7) then
-			return "Wire Law + Wet Line · daily jackpot at safety 3/4 or higher"
-		elseif i == 7 and allied(4) and allied(7) then
-			return "Wattz buyout · +50% on all water exports"
-		elseif i == 1 and allied(1) and allied(5) then
-			return "Apron Hands + Tarcoat · fuel the watch once per siege"
+		local signed = allied(i)
+		if not signed and event:GetAttribute("pactBlock" .. i) then
+			return faction[2]
 		end
-		local note = event:GetAttribute("pactNote" .. i)
-		return if note and note ~= "" then faction[2] .. "\n" .. note else faction[2]
+		local lines = { faction[2] }
+		local bonus = event:GetAttribute("pactPairs" .. i) or ""
+		if bonus ~= "" then
+			table.insert(lines, bonus)
+		end
+		if not signed then
+			local note = event:GetAttribute("pactNote" .. i) or ""
+			if i == 7 and bonus:find("+50% water sales", 1, true) then
+				-- A fourth signature can carry both a slot warning and a buyout.
+				note = note:gsub("Water buyout · %+50%% water sales$", ""):gsub(" · $", "")
+			end
+			if note ~= "" then
+				table.insert(lines, note)
+			end
+			local impact = event:GetAttribute("pactImpact" .. i)
+			if impact and impact ~= "" then
+				table.insert(lines, impact)
+			end
+		end
+		return table.concat(lines, "\n")
 	end, {
 		{
 			function()
