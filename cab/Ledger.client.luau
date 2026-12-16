@@ -566,6 +566,19 @@ end, {
 	{ "selectCargo", 2, "Water" },
 	{ "selectCargo", 3, "Ore" },
 })
+row(2, function()
+	local sponsor = event:GetAttribute("crewName" .. get("visitor"))
+	local product, buyer = products[get("orderCargo")], hubs[get("orderHub")]
+	if not sponsor or not buyer or not product then
+		return "No visiting buyer"
+	end
+	return string.format("%s / %s to %s / +%d caps", sponsor, product, buyer, get("orderPremium"))
+end, function()
+	if get("visitor") == 0 then
+		return "Reach 2 trust in Allies and clear a trading route. Rival crews suspend orders."
+	end
+	return "Included in matching quotes today. Trust 2 pays +3 caps, trust 3 pays +5. Departed loads keep their price."
+end)
 for i, name in hubs do
 	row(2, function()
 		local quote = if flag("market", i)
@@ -583,6 +596,9 @@ for i, name in hubs do
 			return place
 		end
 		local bonus = if get("jackpot" .. i) == true then " · Jackpot +50%" else ""
+		if get("orderHub") == i and get("orderCargo") == cargo then
+			bonus ..= " / Includes +" .. get("orderPremium") .. " caps"
+		end
 		if get("dustHub") == i then
 			bonus ..= if get("delay" .. i) > 0
 				then " · Dust +" .. get("delay" .. i) .. "s by caravan. Drive or reach safety 2."

@@ -24,6 +24,8 @@ local roles = {
 		posts = { { -32, 109, 75 }, { -32, 116, 128 }, { -36, 112, 48 }, { -33, 121, 146 } },
 	},
 }
+-- The visiting buyer faces east across the ledger. Keep the road side free.
+local buyerPost = { -47, 74, 90 }
 local production = { -38, 83, -12 }
 local output = { -34, 80, -12 }
 local cabins = { { 31, 90, 90 }, { 34, 111, 90 }, { 36, 132, 90 } }
@@ -54,9 +56,9 @@ local livery = {
 }
 local turretPost, reliefPost = { -18, 99, 0 }, { -74, 81, 85 }
 
-local function tag(model, text, height)
+local function tag(model, text, height, width)
 	local board = Instance.new("BillboardGui")
-	board.Size = UDim2.fromOffset(144, 20)
+	board.Size = UDim2.fromOffset(width or 144, 20)
 	board.MaxDistance = 19
 	board.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
 	local label = Instance.new("TextLabel")
@@ -135,7 +137,7 @@ return function(root, g)
 			end
 		end
 		if caption or not mode then
-			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1)
+			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1, if post == buyerPost then 192 else nil)
 		end
 		if color and not caption and #offDuty > 0 then
 			local origin = table.remove(offDuty).origin
@@ -149,7 +151,7 @@ return function(root, g)
 		active[post] = slot
 	end
 
-	return function(town, relief, stage, paused)
+	return function(town, relief, stage, paused, visitor)
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
 		-- Between the two ledger clicks remember where a released worker was.
@@ -215,6 +217,13 @@ return function(root, g)
 		end
 		set(turretPost, town.turret == 1 and "Gate sentry" or nil, "Sentry", 0.93, "upright", nil, "Gate sentry")
 		set(reliefPost, relief and "Relief" or nil, "Sentry", 0.93, "upright", nil, "Contract watch")
+		local buyer = Pacts.list[visitor]
+		if buyer then
+			local title = buyer.name .. " buyer"
+			set(buyerPost, title, "Scrapper", 0.96, "upright", livery[visitor], title)
+		else
+			set(buyerPost, nil)
+		end
 		-- Appending a pact must leave earlier deliveries in place.
 		local pacts = tostring(town.allies)
 		for i = 1, #deliveries do

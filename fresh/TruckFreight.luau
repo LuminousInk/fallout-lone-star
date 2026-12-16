@@ -72,28 +72,69 @@ function Freight.loadBed(body)
 	return cargo
 end
 
--- Place the washed-out marker at the edge of the buyer circle, outside the
--- unloading point. Deferred terrain gets another chance on the ledger tick.
+-- Shoulder normals at the four freight pins, perpendicular to the final
+-- approach. Dead Letter is surveyed against the highway, not its tiny spur.
+local shoulders = { { 0.991, -0.131 }, { 1, -0.05 }, { 0.738, 0.675 }, { 0.131, 0.991 } }
+
+local function dry(g, x, z)
+	local hit, normal, material = g.sample(x, z)
+	return hit and normal.Y > 0.9 and material.Name ~= "Water"
+end
+
+-- Reuse the parked pickup, with cargo being unloaded beside its tailgate.
+-- Parent the whole stop to the marker so day rollover also removes freight.
+local function unload(g, marker, x, z, nx, nz)
+	local tx, tz = x + nx * 10, z + nz * 10
+	local cx, cz = tx - nz * 12, tz + nx * 12
+	if not dry(g, tx, tz) or not dry(g, cx, cz) then
+		return false
+	end
+	for _, sign in { -1, 1 } do
+		if not dry(g, tx + sign * nz * 7, tz - sign * nx * 7) or not dry(g, tx + sign * nx * 4, tz + sign * nz * 4) then
+			return false
+		end
+	end
+	local yaw = math.deg(math.atan2(-nz, nx))
+	local truck = g.put(marker, "Pickup", tx, tz, yaw, 0.78, "scatter")
+	truck.Name = "Returning freight"
+	g.put(marker, "Crate", cx, cz, yaw + 12, 0.88, "scatter")
+	return true
+end
+
 function Freight.detour(root, slots, g, prompt)
-	local marker, currentHub, currentDay
-	return function(hub, day, repair)
-		if marker and (hub ~= currentHub or day ~= currentDay) then
+	local marker, currentHub, currentDay, repaired, unloaded, preferred
+	local markerX, markerZ
+	return function(hub, day, repair, clearedHub)
+		local open = hub == 0 and (clearedHub or 0) > 0
+		local site = if open then clearedHub else hub
+		if marker and (site ~= currentHub or day ~= currentDay or repaired ~= open) then
 			marker:Destroy()
-			marker = nil
+			marker, unloaded, markerX, markerZ = nil, false, nil, nil
 		end
-		if marker or hub == 0 then
-			return
+		if site == 0 or (marker and (not open or unloaded)) then
+			return markerX, markerZ
 		end
-		local x, z, radius = Freight.zone(slots, hub)
-		for _, side in { -1, 1 } do
-			local px = x + side * (radius - 3)
-			local hit, normal, material = g.sample(px, z)
-			if not hit or normal.Y < 0.88 or material.Name == "Water" then
+		local x, z, radius = Freight.zone(slots, site)
+		local axis = shoulders[site]
+		local first = if site == currentHub and day == currentDay then preferred else 1
+		for _, side in { first, -first } do
+			local nx, nz = side * axis[1], side * axis[2]
+			local px, pz = x + nx * (radius - 3), z + nz * (radius - 3)
+			if marker then
+				unloaded = unload(g, marker, px, pz, nx, nz)
+				return
+			end
+			if not dry(g, px, pz) then
 				continue
 			end
-			local box = g.put(root, "Mail", px, z, side * 24, 1.6, "upright")
+			local box = g.put(root, "Mail", px, pz, side * 24, 1.6, "upright")
+			currentHub, currentDay, marker, repaired, preferred = site, day, box, open, side
+			if open then
+				box.Name = "Freight lane open"
+				unloaded = unload(g, box, px, pz, nx, nz)
+				return
+			end
 			box.Name = "Dust detour"
-			currentHub, currentDay, marker = hub, day, box
 			local key = prompt(box, "Storm marker", "Mark bypass / save 20s today", function()
 				if marker == box then
 					repair(hub, day)
@@ -101,7 +142,8 @@ function Freight.detour(root, slots, g, prompt)
 			end, 14)
 			key.HoldDuration = 1.8
 			key.RequiresLineOfSight = true
-			return
+			markerX, markerZ = px, pz
+			return px, pz
 		end
 	end
 end
@@ -132,7 +174,8 @@ function Freight.install(root, slots, g, prompt)
 			end
 			body:SetAttribute("FreightHub", hub)
 		end
-	end, Freight.detour(root, slots, g, prompt)
+	end,
+		Freight.detour(root, slots, g, prompt)
 end
 
 return Freight

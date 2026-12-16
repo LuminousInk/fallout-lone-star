@@ -332,7 +332,13 @@ local function reload(code)
 end
 
 reload(stock)
+local regular, truckPrice = attrs.auto1_1, attrs.manual1_1
 request(partner, "sendAid", 6)
+assert(
+	attrs.visitor == 6 and attrs.orderHub == 1 and attrs.orderCargo == 1 and attrs.orderPremium == 3,
+	"buyer missing"
+)
+assert(attrs.auto1_1 == regular + 3 and attrs.manual1_1 == truckPrice + 3, "stale buyer quotes")
 request(follower, "dispatch", 1)
 assert(attrs.goods == 0 and attrs.trust6 == 2 and attrs.freight == 0, "aid and shipment spent the same good")
 save.use(follower)
@@ -342,9 +348,11 @@ advance(1)
 request(follower, "callAid", 6)
 request(partner, "callAid", 6)
 assert(state.hull == 100 and attrs.trust6 == 0, "duplicated immediate repairs")
+assert(not attrs.visitor and not attrs.orderPremium and attrs.auto1_1 == regular, "departed order still quoted")
 advance(1)
 loadCode(follower, trusted)
 assert(attrs.trust6 == 2 and state.hull == 90 and attrs.goods == 0, "repair rolled back without standing")
+assert(attrs.visitor == 6 and attrs.manual1_1 == truckPrice + 3, "restored trust missing visitor")
 reload(stock)
 assert(attrs.trust6 == 1, "legacy crew inherited another save's standing")
 request(partner, "munitions")

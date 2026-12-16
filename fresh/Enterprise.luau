@@ -270,9 +270,44 @@ return function(pacts)
 	function E.day(state)
 		return state.wave + (if state.remaining > 0 then 0 else 1)
 	end
+	-- Preferred buyer and commodity for each SPECIAL crew. A visitor can
+	-- redirect freight to another open market but never through a rival.
+	local preferred = { 4, 4, 3, 2, 2, 1, 3 }
+	local demand = { 1, 1, 2, 3, 3, 1, 2 }
+	function E.order(t, day)
+		if not t.rapport or t.rapport == 0 then
+			return nil
+		end
+		local available = {}
+		for i, crew in pacts.list do
+			if E.trust(t, i) >= 2 and pacts.standing(t.allies, crew.key) ~= "rival" then
+				for n = 0, 3 do
+					local hub = 1 + (preferred[i] - 1 + n) % 4
+					local buyer = pacts.list[hubs[hub]]
+					if
+						E.unlocked(t, hub)
+						and (
+							not buyer
+							or (
+								pacts.standing(t.allies, buyer.key) ~= "rival"
+								and pacts.standing(i, buyer.key) ~= "rival"
+							)
+						)
+					then
+						table.insert(
+							available,
+							{ crew = i, hub = hub, cargo = demand[i], premium = if E.trust(t, i) == 3 then 5 else 3 }
+						)
+						break
+					end
+				end
+			end
+		end
+		return if #available == 0 then nil else available[1 + (day - 1) % #available]
+	end
 	-- All three onward routes pass through the Last Exit junction. Clearing the
 	-- crossing protects those loads, without counting the local buyer twice.
-	function E.terms(t, hub, day, effects)
+	function E.terms(t, hub, day, effects, visit)
 		local bonus = effects or pacts.effects(t.allies)
 		local crossing = if hub and hub ~= 1 and E.unlocked(t, 1) then 1 else 0
 		local safety = math.min(4, crossing + t.drivers + bonus.escort + math.floor(t.militia / 2))
@@ -281,8 +316,10 @@ return function(pacts)
 		local jackpot = bonus.jackpot and day >= 3 and safety >= 3 and hub == 1 + (day - 3) % 4 and E.unlocked(t, hub)
 		-- A dust front crosses one buyer's road each day after the first win.
 		-- Escort strength only affects new quotes. Departed trucks keep their manifest.
+		local order = if visit ~= nil then visit elseif hub then E.order(t, day) else nil
 		local dust = day >= 2 and t.detourDay ~= day and hub == 1 + (day - 2) % 4 and E.unlocked(t, hub)
 		return {
+			order = if order and order.hub == hub then order else nil,
 			dust = dust,
 			delay = if dust and safety < 2 then 20 else 0,
 			safety = safety,
@@ -296,6 +333,10 @@ return function(pacts)
 		local deal = terms or E.terms(t, nil, 1)
 		local cargoRate = rate[cargo or 1] * (if cargo == 2 then deal.water else 1)
 		local value = math.floor((8 + dist / 600) * cargoRate * deal.price * (if manual then 1.65 else 1))
+		-- Flat caps come after all price multipliers, including the manual bonus.
+		if deal.order and deal.order.cargo == (cargo or 1) then
+			value += deal.order.premium
+		end
 		local travel = math.ceil(dist * 2 / (45 * deal.speed * (1 + 0.12 * t.engine)))
 		return value, travel + (if manual then 0 else deal.delay or 0)
 	end

@@ -3,22 +3,35 @@ local Round = require("../fresh/Round")
 local E = require("../fresh/Enterprise")(require("../fresh/Pacts"))
 local t, state = E.new(), Round.new()
 local codec = E.codec(t, Round)
-local slots = { [8] = { x = 0, z = 0 } }
+local rb, fs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+local slots = require("../fresh/Slots")(
+	luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
+)
+local roads = require("../fresh/Plan")(slots).roads
+
 local ready, created, removed = false, 0, 0
+local loading = false
+local active = {}
 local g = {
 	sample = function(x)
 		if ready then
-			return {}, { Y = 1 }, { Name = if x < 45 then "Water" else "Sand" }
+			return {}, { Y = 1 }, { Name = if loading or x < 1665 then "Sand" else "Water" }
 		end
 	end,
-	put = function(_, _, x, z)
-		assert(x == 60 and z == 32, "marker outside dry shoulder")
-		created += 1
-		return {
-			Destroy = function()
+	put = function(parent, kind, x, z, yaw, _, mode)
+		assert(not active[kind], "duplicate " .. kind)
+		local item = { x = x, z = z, yaw = yaw }
+		if kind == "Mail" then
+			created += 1
+			function item:Destroy()
 				removed += 1
-			end,
-		}
+				table.clear(active)
+			end
+		else
+			assert(parent == active.Mail and mode == "scatter", "freight blocking lane or leaking")
+		end
+		active[kind] = item
+		return item
 	end,
 }
 local press
@@ -32,14 +45,15 @@ state.wave, t.goods = 1, 2
 local function repair(hub, day)
 	assert(E.terms(t, hub, day).delay == 20, "stale bypass callback")
 	t.detourDay = day
-	refresh(0, day)
+	refresh(0, day, repair, hub)
 end
 refresh(1, 2, repair)
 assert(created == 0, "spawn before terrain")
 ready = true
-refresh(1, 2, repair)
-refresh(1, 2, repair)
-assert(created == 1, "duplicate marker")
+local px, pz = refresh(1, 2, repair)
+local againX, againZ = refresh(1, 2, repair)
+assert(px == active.Mail.x and pz == active.Mail.z and px == againX and pz == againZ, "route marker drift")
+assert(active.Mail.x < 1665 and created == 1, "duplicate marker")
 assert(E.work(t, state, "dispatch", 1, { 2800 }), "dispatch blocked")
 local before = codec.save(state)
 local original = t.trip
@@ -54,9 +68,38 @@ assert(E.terms(t, 1, 6).delay == 20, "detour carried across days")
 codec.restore(state, assert(codec.load(before), "save rejected"))
 assert(E.terms(t, 1, 2).delay == 20, "detour leaked on restore")
 local stale = press
+assert(created == 2 and active.Mail.Name == "Freight lane open", "repair did not reopen")
 refresh(1, 2, repair)
 stale()
-assert(removed == 1, "old prompt cleared new marker")
+assert(removed == 2 and not active.Pickup, "old prompt cleared new marker")
 refresh(0, 3)
-assert(removed == 2, "marker retained after storm")
-print("PASS detour terrain retry, dry shoulder, duplicate and stale prompts, trip pricing and restore")
+assert(removed == 3, "marker retained after storm")
+local route = require("../cab/Route")
+for hub = 1, 4 do
+	local x, z, radius = Freight.zone(slots, hub)
+	local path = route.itinerary({ districts = slots, roads = roads }, { x = x, z = z, kind = "wilderness", hub = hub })
+	local start = path[#path - 1]
+	if hub == 4 then
+		start = path[#path - 2]
+	end
+	local dx, dz = x - start.x, z - start.z
+	local length = math.sqrt(dx * dx + dz * dz)
+	dx, dz = dx / length, dz / length
+	loading = false
+	ready = false
+	refresh(0, hub + 3, repair, hub)
+	assert(not active.Mail, "early marker")
+	loading = true
+	ready = true
+	refresh(0, hub + 3, repair, hub)
+	refresh(0, hub + 3, repair, hub)
+	local truck = active.Pickup
+	assert(truck and active.Crate, "missing freight")
+	local across = math.abs((truck.x - x) * dz - (truck.z - z) * dx)
+	assert(across >= radius + 6, "truck in unloading zone")
+	local angle = math.rad(truck.yaw)
+	assert(math.abs(dx * math.sin(angle) + dz * math.cos(angle)) > 0.99, "truck skewed across lane")
+	refresh(0, hub + 4, repair, 0)
+	assert(not next(active), "marker or freight retained across days")
+end
+print("PASS dust detour, frozen manifest, dry placement, restored traffic at four buyers, reset")

@@ -133,7 +133,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local pending, handLimit = 0, 0
 	local fleet = -1
 	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies, lastRapport
-	local hazardHub = 0
+	local hazardHub, clearedHub, visitor = 0, 0, nil
 	local function repair(hub, when)
 		if when ~= day() or E.terms(town, hub, when).delay == 0 then
 			return
@@ -143,6 +143,12 @@ return function(root, g, slots, state, prompt, update, roads)
 		town.detourDay = when
 		lastPricing = nil
 		api.sync()
+	end
+	local function refreshMarker(today)
+		if detour then
+			local x, z = detour(hazardHub, today, repair, clearedHub)
+			set("stormMarker", if x and z then Vector3.new(x, hazardHub, z) else nil)
+		end
 	end
 	function api.sync()
 		local bonus = Pacts.effects(town.allies)
@@ -191,6 +197,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("hull", state.hull)
 		if lastRapport ~= town.rapport or lastCleared ~= town.cleared then
 			lastRapport = town.rapport
+			lastPricing = nil
 			for i in Pacts.list do
 				set("trust" .. i, E.trust(town, i))
 			end
@@ -204,9 +211,9 @@ return function(root, g, slots, state, prompt, update, roads)
 		local key = town.allies * 1000 + town.drivers * 100 + town.militia * 10 + town.engine
 		if lastPricing ~= key or lastCleared ~= town.cleared or lastDay ~= today then
 			lastPricing, lastCleared, lastDay = key, town.cleared, today
-			local dustHub = 0
+			local dustHub, order = 0, E.order(town, today)
 			for i = 1, 4 do
-				local terms = E.terms(town, i, today, bonus)
+				local terms = E.terms(town, i, today, bonus, order or false)
 				if terms.dust then
 					dustHub = i
 				end
@@ -223,11 +230,15 @@ return function(root, g, slots, state, prompt, update, roads)
 					end
 				end
 			end
+			visitor = if order then order.crew else nil
+			set("visitor", visitor)
+			set("orderHub", if order then order.hub else nil)
+			set("orderCargo", if order then order.cargo else nil)
+			set("orderPremium", if order then order.premium else nil)
+			clearedHub = if town.detourDay == today then 1 + (today - 2) % 4 else 0
 			set("dustHub", dustHub)
 			hazardHub = if dustHub > 0 and E.terms(town, dustHub, today, bonus).delay > 0 then dustHub else 0
-			if detour then
-				detour(hazardHub, today, repair)
-			end
+			refreshMarker(today)
 		end
 		local mask = 0
 		for i = 1, 4 do
@@ -246,7 +257,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("savedHull", savedHull)
 		set("repair", repaired)
 		set("arrivals", arrivals)
-		team(town, support > 0, stage, paused)
+		team(town, support > 0, stage, paused, visitor)
 		display(town.truck, town.freight)
 		if fleet ~= town.engine then
 			fleet = town.engine
@@ -555,8 +566,8 @@ return function(root, g, slots, state, prompt, update, roads)
 				break
 			end
 			refreshPump()
-			if detour and hazardHub > 0 then
-				detour(hazardHub, day(), repair)
+			if detour and (hazardHub > 0 or clearedHub > 0) then
+				refreshMarker(day())
 			end
 			local before = town.allies
 			tally()

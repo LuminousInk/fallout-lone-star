@@ -38,6 +38,7 @@ These are ownership assignments. During an active run, split independent files a
   - [x] Run the [solo rules trace](../tests/solo-economy.luau). The workshop finished in 12 ticks. The caravan took another 104 ticks and paid 9 Caps. A 6-Cap medkit covered an injury. Walking, fighting and menu time still need a playthrough.
 - [x] 13 Exploration · Add approach signs and GPS to Last Pull, Deadweight and Copper Breaks Mill. Keep the adit separate. Eight destinations pass the [map routing test](../tests/wilderness-map.luau).
 - [x] 14 Integration · After day one, rotate a dust front across buyer roads. Show the affected open market on the county map and apply a 20-second delay to new caravans below safety 2. Let crews drive or provide an escort. Preserve existing shipment terms. Check the dust radius, route, time and saved shipment.
+  - [x] The map offers bypass directions unless a truck is loaded. Repaired lanes show a parked pickup unloading. [Four approaches](../tests/dust-detour.luau) and [GPS handoff](../tests/wilderness-map.luau) pass offline. Live traffic and Studio clearance remain open.
   - [x] Mark a bypass on foot at the affected buyer to remove the 20-second penalty for new caravans that day. [Detour test](../tests/dust-detour.luau). Alternate road geometry, traffic and Studio review remain open.
   - [ ] Inspect dust at the buyer in Studio. Extend the event to a physical detour with a repair opportunity and a visible return to normal traffic.
 - [x] 15 Workforce · Expose beds, water and injured workers together. Move a settler between watch, workshop and caravan and show the lost output before confirmation.
@@ -52,6 +53,7 @@ These are ownership assignments. During an active run, split independent files a
 - [ ] 19 Exploration · At the garage choose hauling capacity, suspension or speed. Show handling and load differences on the same route, persist the installed kit and inspect its visible fittings.
 - [ ] 20 Workforce · Give shops local stock, restock conditions and posted buy prices. Test buying supplies before a siege versus saving for vehicle or reactor upgrades.
 - [ ] 21 Integration · Compare three solo starts with different job orders. Tune first income, travel gaps, loss recovery and the second night's pressure from those runs.
+  - [x] [Three solo openings](../tests/solo-orders.luau) at two breaches per night. A second gate saved 12 hull by night two. Extra workshop labor saved 12 ticks on shipment two. Water paid 6 Caps after 104 ticks versus 9 after 116 for goods. Preserve these opening tradeoffs until a timed playthrough covers travel and loss recovery.
 
 ### 3 · Factions remember
 
@@ -59,7 +61,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] Use the seven local crew names in the ledger, ballots and opposition messages. Keep charter names alongside them. Use district names on GPS and preserve short map labels.
 - [x] 23 Integration · Persist reputation independently of alliance status. Explain each change, preview thresholds and provide recovery through work. Round-trip old saves before introducing new fields.
   - [x] District relief in Allies gives each cleared crew 1 trust. Send 1 good for another point. Spend 2 for up to 12 hull or keep 3 for +1 hull per win. Rival signatures suspend relief. [Seven-crew and STR1 through STR4 tests](../tests/relations.luau).
-- [ ] 24 Workforce · Tie standing to contracts, visitors and prices. Preserve exclusions, SPECIAL ordering, four-ally limit and Wattz-first water buyout. Verify reversed order too.
+- [x] 24 Workforce · Tie standing to contracts, visitors and prices. Preserve exclusions, SPECIAL ordering, four-ally limit and Wattz-first water buyout. Verify reversed order too.
+  - [x] Rotate one premade buyer at Strawn among eligible crews. Matching shipments earn 3 extra Caps at trust 2 or 5 at trust 3. [168 quotes](../tests/visiting-orders.luau), [roster](../tests/workforce.luau) and [two-player desk](../tests/commerce-host.luau) tested offline. Review visitor position in Studio.
 - [ ] 25 Actors + Writing · Give each allied crew a recognizable camp station, short ambient exchange and a reaction to a failed defense.
 - [ ] 26 Integration · Give each district a dilemma with a visible later consequence. Work through these in order.
 

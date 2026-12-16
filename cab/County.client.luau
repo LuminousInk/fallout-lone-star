@@ -85,14 +85,33 @@ local function refreshFreight()
 	local ledger = storage:FindFirstChild("CampLedger")
 	local hub = ledger and ledger:GetAttribute("freight")
 	local truck = ledger and ledger:GetAttribute("truck")
+	-- A loaded truck owns this shortcut. Otherwise offer a detour
+	-- without changing anyone's route until they choose the marker.
+	local storm = false
+	if ledger and (not truck or truck == 0) then
+		hub = ledger:GetAttribute("dustHub")
+		storm = buyers[hub] ~= nil and (ledger:GetAttribute("delay" .. hub) or 0) > 0
+		if not storm then
+			hub = nil
+		end
+	end
 	local buyer = buyers[hub] and ledger:GetAttribute("buyer" .. hub)
+	if storm then
+		local marker = ledger:GetAttribute("stormMarker")
+		if marker and marker.Y == hub then
+			buyer = marker
+		end
+	end
 	if delivery and (hub ~= delivery.hub or truck ~= delivery.truck or not buyer) then
 		if destinations.selected == delivery then
 			destinations.selected = nil
 		end
 		delivery = nil
 	end
-	if buyer and truck and truck > 0 and not delivery then
+	if buyer and delivery and storm then
+		delivery.x, delivery.z = buyer.X, buyer.Z
+	end
+	if buyer and (storm or (truck and truck > 0)) and not delivery then
 		delivery = {
 			x = buyer.X,
 			z = buyer.Z,
@@ -100,12 +119,13 @@ local function refreshFreight()
 			name = buyers[hub],
 			truck = truck,
 			hub = hub,
-			radius = ledger:GetAttribute("radius" .. hub) or 15,
+			storm = storm,
+			radius = if storm then 12 else ledger:GetAttribute("radius" .. hub) or 15,
 		}
 	end
 	freight.Visible = delivery ~= nil
 	if delivery then
-		freight.Text = "FREIGHT  /  " .. string.upper(delivery.name)
+		freight.Text = (if storm then "BYPASS  /  " else "FREIGHT  /  ") .. string.upper(delivery.name)
 	end
 end
 local legend = label(panel, 10, 564, 400, 30, "GOLD  Select stop    CYAN  Your route", paper, false)
@@ -501,7 +521,7 @@ while gui.Parent do
 				local delta = seat.CFrame:VectorToObjectSpace(Vector3.new(dx, 0, dz))
 				local angle = math.deg(math.atan2(delta.X, -delta.Z))
 				dir = if target == delivery and distance <= delivery.radius
-					then "PARK · DESK"
+					then if delivery.storm then "EXIT" else "PARK · DESK"
 					elseif arrival and arrival.park and distance <= 9 then "EXIT"
 					elseif not arrival and distance < 16 then "ARRIVED"
 					elseif math.abs(angle) > 145 then "TURN BACK"
@@ -511,7 +531,7 @@ while gui.Parent do
 			end
 			local title = if arrival
 				then arrival.name
-				elseif target == delivery then "Freight · " .. delivery.name
+				elseif target == delivery then (if delivery.storm then "Bypass / " else "Freight · ") .. delivery.name
 				elseif trackingJob then survey:GetAttribute("InProgress_" .. target.key) or "Field job"
 				elseif target.key == "roundhouse" then "Boneyard"
 				elseif

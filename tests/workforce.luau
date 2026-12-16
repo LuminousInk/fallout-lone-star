@@ -231,6 +231,25 @@ print("PASS shift countdown, stock, completion and restore without rebuilding wo
 town.turret = 1
 update(town, true)
 assert(#camp:GetChildren() == 30, "full camp missing both guards")
+town.goods, town.shift, town.batch = 1, 3, 5
+local colors = {}
+for index, faction in pacts.list do
+	update(town, true, "Processing", nil, index)
+	local title = faction.name .. " buyer"
+	local buyer = camp[title]
+	assert(#camp:GetChildren() == 33 and caption(buyer) == title, "expected a single named buyer")
+	assert(buyer.Scrapper:HasTag("CampCrew") and not buyer.Scrapper:GetAttribute("WalkFrom"), "visitor consumed worker")
+	local color = tostring(buyer.Scrapper.UpperTorso.Color)
+	assert(not colors[color], "buyer livery repeated")
+	colors[color] = true
+	local placed = changes
+	update(town, true, "Processing", nil, index)
+	assert(changes == placed and buyer == camp[title], "visitor rebuilt on unchanged order")
+end
+town.goods, town.shift, town.batch = 0, 0, 0
+update(town, true)
+assert(#camp:GetChildren() == 30, "buyer outstayed order")
+print("PASS all seven buyers, livery, active camp clearance and departure")
 town.eta = 60
 update(town, true)
 assert(camp:FindFirstChild("Gate sentry") and camp:FindFirstChild("Relief"), "missing hired or purchased guard")
