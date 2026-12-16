@@ -114,6 +114,9 @@ for hub = 1, 4 do
 	local notice = "New loads / +50% / Water +5"
 	refresh(hub, offer, 2, notice)
 	assert(texts[hub].Text == base .. "\n" .. notice and texts[hub].Parent.Size.Y.Offset == 68, "missing premium")
+	local order = notice .. "\nBuyer / Apron Hands Local 9"
+	refresh(hub, offer, 2, order)
+	assert(texts[hub].Text == base .. "\n" .. order and texts[hub].Parent.Size.Y.Offset == 86, "missing buyer")
 	refresh(hub, offer, 2)
 	assert(texts[hub].Text == base and texts[hub].Parent.Size.Y.Offset == 50, "expired premium retained")
 	local p = prompts[hub]

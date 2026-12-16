@@ -1,4 +1,6 @@
 -- Run in the Studio Edit command bar on an unpublished disposable candidate.
+-- Set true to exercise a day change during a booked ore delivery.
+local marketTurnover = false
 local run = game:GetService("RunService")
 assert(game.PlaceId == 0 and run:IsStudio() and not run:IsRunning(), "Local Studio Edit mode only")
 assert(not game.ReplicatedStorage:FindFirstChild("PactCheck"), "Pact test already installed")
@@ -39,6 +41,9 @@ mailbox.OnClientEvent:Connect(function(message, code, editable, _, cloud)
 	else
 		channel:FireServer("error", message)
 	end
+	-- Reading a save leaves the modal open and suspends world prompts.
+	if field then field:ReleaseFocus() end
+	gui.Enabled = false
 end)
 local ledger = game.ReplicatedStorage:WaitForChild("CampLedger")
 ledger.OnClientEvent:Connect(function(message)
@@ -52,6 +57,7 @@ local function visiblePact(expected)
 			return false
 		end
 	end
+	if expected.skipPosts then return true end
 	local team = camp:FindFirstChild("Workforce")
 	if not team then
 		return false
@@ -77,7 +83,34 @@ local function visiblePact(expected)
 	return robots == expected.fields.robots
 end
 channel.OnClientEvent:Connect(function(name, action, index)
-	if name == "request" then
+	if name == "market" then
+		local expires = os.clock() + 18
+		local reason
+		repeat
+			task.wait(.15)
+			reason = "quote"
+			if not visiblePact({fields=index.fields, skipPosts=true}) then continue end
+			if index.counter then
+				reason = "counter"
+				local bench = camp:FindFirstChild("Freight counter 2")
+				local sign = bench and bench:FindFirstChild("Stock", true)
+				local text = sign and sign:FindFirstChildOfClass("TextLabel")
+				if not text or not text.Text:find("New loads / Ore +" .. index.fields.orderPremium,1,true)
+					or not text.Text:find("Buyer / " .. index.buyer,1,true)
+					or not text.Text:find(index.fields.goodsPrice2 .. " Caps",1,true) then continue end
+			else
+				reason = "buyer"
+				local team = camp:FindFirstChild("Workforce")
+				local group = team and team:FindFirstChild(index.buyer .. " buyer")
+				local key = group and group:FindFirstChildWhichIsA("ProximityPrompt",true)
+				if not key or key.ObjectText ~= index.buyer or key.ActionText ~= "View Ore / +" .. index.fields.orderPremium .. " caps" then continue end
+			end
+			channel:FireServer(action)
+			return
+		until os.clock() > expires
+		channel:FireServer("error", action .. " missing " .. reason .. " on " .. player.Name)
+		return
+	elseif name == "request" then
 		if action == "waterRun" then
 			ledger:FireServer(action, index, ledger:GetAttribute("freightRevision"))
 		else
@@ -156,6 +189,7 @@ report.Parent = game.ReplicatedStorage
 client.Parent = game.StarterPlayer.StarterPlayerScripts
 local server = Instance.new("Script")
 server.Name = "LocalPactHandoff"
+server:SetAttribute("MarketTurnover", marketTurnover)
 server.Source = [==[
 local studio = game:GetService("StudioTestService")
 local players = game.Players
@@ -303,6 +337,57 @@ local ok, result = pcall(function()
 	end
 	local function get(field)
 		return ledger:GetAttribute(field)
+	end
+	if script:GetAttribute("MarketTurnover") then
+		local t, s = economy.new(), round.new()
+		economy.clear(t,4)
+		economy.clear(t,5)
+		t.rapport = 2^6 + 2*2^8
+		t.ore = 1
+		assert(economy.work(t,s,"dispatch",2,{0,7500},nil,nil,3))
+		t.eta = 110
+		local promised = t.payout
+		local snapshot = economy.codec(t,round).save(s)
+		assert(codec.load(snapshot), "Invalid freight snapshot")
+		restore(snapshot)
+		atDesk()
+		waitFor(8,function() return get("visitor")==4 end,"Wattz buyer")
+		-- A distant counter cannot place until a player streams the shoulder.
+		stand(guest,get("buyer2")+Vector3.new(0,80,0))
+		waitFor(55,function() return get("counter2") end,"Wattz counter")
+		local function inspectMarket(phase, faction, remote)
+			local point = get("counter2")
+			local fields = {visitor=faction, orderPremium=if faction==4 then 3 else 5, orderCargo=3,
+				orderHub=2, goodsPrice2=get("goodsPrice2"), auto3_2=get("auto3_2"), payout=promised,
+				nextVisitor=if faction==4 then 5 else 4, nextOrderCargo=3, nextOrderHub=2,
+				nextOrderPremium=if faction==4 then 5 else 3}
+			assert(fields.goodsPrice2 and fields.auto3_2 and get("payout")==promised and get("eta")>0,"Lost contract")
+			for _,p in crew do
+				replies[p]=nil
+				if p==remote then
+					stand(p,point+Vector3.new(0,4,6))
+				else
+					stand(p,desk+Vector3.new(-5,3,-3))
+				end
+				channel:FireClient(p,"market",phase,{fields=fields,buyer=pacts.list[faction].name,counter=p==remote})
+			end
+			waitFor(22,function()
+				return replies[host] and replies[host].kind==phase and replies[guest] and replies[guest].kind==phase
+			end,phase)
+		end
+		inspectMarket("before",4,guest)
+		local initial=get("auto3_2")
+		use(host,"Start wave 1  /  4 incoming")
+		waitFor(12,function() return camp:GetAttribute("remaining")==4 end,"Launch")
+		waitFor(90,function() return camp:GetAttribute("remaining")==0 and get("visitor")==5 end,"Day change")
+		local left=get("eta")
+		inspectMarket("after",5,guest)
+		inspectMarket("swapped",5,host)
+		assert(initial ~= get("auto3_2"),"New loads not repriced")
+		waitFor(115,function() return get("eta")==0 end,"Caravan home")
+		task.wait(2)
+		assert(get("caps")==promised and get("freight")==0 and get("payout")==0,"Payment mismatch / "..tostring(get("caps")))
+		return string.format("Both clients saw new visitor and counter, %ds left, ore quote %d to %d, paid %d",left,initial,get("auto3_2"),promised)
 	end
 	local function inspect(phase, order)
 		local fields = {

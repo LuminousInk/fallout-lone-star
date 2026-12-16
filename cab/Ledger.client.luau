@@ -1481,7 +1481,16 @@ end, function()
 	if get("visitor") == 0 then
 		return "Reach 2 trust in Allies and clear a trading route. Rival crews suspend orders."
 	end
-	return "Included in matching quotes today. Trust 2 pays +3 caps, trust 3 pays +5. Departed loads keep their price."
+	local nextCrew = event:GetAttribute("crewName" .. get("nextVisitor"))
+	local item, market = products[get("nextOrderCargo")], hubs[get("nextOrderHub")]
+	local terms = "Matching quotes include the bonus. Departed loads keep their price."
+	if nextCrew and item and market then
+		if get("nextVisitor") == get("visitor") then
+			return terms .. "\nSame order expected tomorrow if trust and routes hold."
+		end
+		return terms .. string.format("\nExpected tomorrow / %s / %s to %s / +%d caps", nextCrew, item, market, get("nextOrderPremium"))
+	end
+	return terms .. " Trust 2 pays +3 caps, trust 3 pays +5."
 end)
 row(2, function()
 	local i = get("jackpotHub")

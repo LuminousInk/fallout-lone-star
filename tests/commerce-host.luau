@@ -579,6 +579,8 @@ assert(
 	"buyer missing"
 )
 assert(attrs.auto1_1 == regular + 3 and attrs.manual1_1 == truckPrice + 3, "stale buyer quotes")
+assert(attrs.nextVisitor == 6 and attrs.nextOrderHub == 1 and attrs.nextOrderCargo == 1 and attrs.nextOrderPremium == 3,
+	"only eligible buyer not forecast")
 local firstOrder, previousFire, orderOpens = buyerKey, event.FireClient, 0
 event.FireClient = function(_, player, _, visible, page, orderSponsor)
 	if visible then
@@ -603,6 +605,7 @@ advance(1)
 request(follower, "callAid", 6)
 request(partner, "callAid", 6)
 assert(state.hull == 100 and attrs.trust6 == 0, "duplicated immediate repairs")
+assert(not attrs.nextVisitor and not attrs.nextOrderHub and not attrs.nextOrderCargo and not attrs.nextOrderPremium, "stale order forecast")
 assert(not attrs.visitor and not attrs.orderPremium and attrs.auto1_1 == regular, "departed order still quoted")
 advance(1)
 loadCode(follower, trusted)

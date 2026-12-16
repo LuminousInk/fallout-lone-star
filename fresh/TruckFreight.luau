@@ -313,7 +313,8 @@ function Freight.stalls(root, slots, g, prompt, buy)
 		end
 		stand.remaining, stand.price, stand.label = remaining, offer.price, offer.label
 		stand.notice, stand.sponsor = notice, offer.sponsor
-		stand.text.Parent.Size = UDim2.fromOffset(245, if notice then 68 else 50)
+		local rows = if not notice then 0 elseif notice:find("\n", 1, true) then 2 else 1
+		stand.text.Parent.Size = UDim2.fromOffset(245, 50 + rows * 18)
 		stand.key.Enabled = remaining > 0
 		stand.key.ObjectText = string.format("%s / %d left", offer.label, remaining)
 		stand.key.ActionText = string.format(if offer.sponsor then "Trust price / %d Caps" else "Buy / %d Caps", offer.price)

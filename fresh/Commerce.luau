@@ -733,6 +733,12 @@ return function(root, g, slots, state, prompt, update, roads)
 			set("jackpotHub", E.jackpotHub(town, today, bonus))
 			set("nextJackpotHub", E.jackpotHub(town, today + 1, bonus))
 			local dustHub, order = 0, E.order(town, today)
+			-- A planning hint only. Booking always checks today's terms.
+			local tomorrow = E.order(town, today + 1)
+			set("nextVisitor", tomorrow and tomorrow.crew)
+			set("nextOrderHub", tomorrow and tomorrow.hub)
+			set("nextOrderCargo", tomorrow and tomorrow.cargo)
+			set("nextOrderPremium", tomorrow and tomorrow.premium)
 			for i = 1, 4 do
 				local terms = E.terms(town, i, today, bonus, order or false)
 				if terms.dust then
@@ -748,7 +754,11 @@ return function(root, g, slots, state, prompt, update, roads)
 				if terms.order then
 					table.insert(premiums, cargoNames[terms.order.cargo] .. " +" .. terms.order.premium)
 				end
-				notices[i] = if #premiums > 0 then "New loads / " .. table.concat(premiums, " / ") else nil
+				local notice = if #premiums > 0 then "New loads / " .. table.concat(premiums, " / ") else nil
+				if terms.order then
+					notice ..= "\nBuyer / " .. Pacts.list[terms.order.crew].name
+				end
+				notices[i] = notice
 				for cargo = 1, 3 do
 					local tag = cargo .. "_" .. i
 					local price, seconds = E.quote(town, distances[i], false, cargo, terms)
