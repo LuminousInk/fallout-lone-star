@@ -30,6 +30,9 @@ env.workspace = {
 env.Random = {
 	new = function(seed)
 		return {
+			NextInteger = function(self, a, b)
+				return math.floor(self:NextNumber(a, b + 1))
+			end,
 			NextNumber = function(_, a, b)
 				seed = seed * 48271 % 2147483647
 				return a + (b - a) * seed / 2147483647
@@ -40,7 +43,11 @@ env.Random = {
 local source = fs.readFile("fresh/Ground.luau")
 local log = {}
 env.record = function(_, name, x, z, yaw, scale, mode)
-	assert(mode == "scatter")
+	if name == "Rock" and scale >= 0.3 then
+		assert(mode == "solid")
+	else
+		assert(mode == "scatter" or mode == "detail")
+	end
 	table.insert(log, { name, x, z, yaw, scale })
 end
 source = source:gsub("local function dress", "local put = record\nlocal function dress", 1)
@@ -69,6 +76,7 @@ local function run(cx, cz)
 end
 assert(#run(0, 0) == 0)
 local seen = {}
+local boulders = 0
 for x = -10, 23 do
 	for z = -6, 19 do
 		local a = run(x, z)
@@ -76,6 +84,9 @@ for x = -10, 23 do
 		assert(#a == #b)
 		for i, entry in a do
 			seen[entry[1]] = true
+			if entry[1] == "Rock" and entry[5] >= 0.3 then
+				boulders += 1
+			end
 			for k, value in entry do
 				assert(value == b[i][k])
 			end
@@ -85,6 +96,8 @@ end
 for _, name in { "Brush", "Oak", "Snag", "Stump", "Log", "Rock", "Shale" } do
 	assert(seen[name], name)
 end
+assert(boulders > 0 and boulders < 884)
+print("Prairie boulders across 884 sampled tiles", boulders)
 mat = rb.Enum.Material.Asphalt
 assert(#run(12, 17) == 0)
 mat = rb.Enum.Material.Sandstone

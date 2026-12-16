@@ -201,6 +201,8 @@ local function put(parent, key, x, z, yaw, scale, mode)
 		elseif key == "Pole" or key == "Snag" or key == "Oak" then
 			normal = V(0, 1, 0):Lerp(normal, 0.12).Unit
 			sink = 0.4
+		elseif key == "Rock" and size.Y > 8 then
+			sink = size.Y * 0.23
 		elseif key == "Shale" or key == "Outcrop" or key == "Talus" then
 			normal = V(0, 1, 0):Lerp(normal, 0.85).Unit
 			sink = math.min(0.65, size.Y * 0.4)
@@ -336,6 +338,9 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 	local function scatter(key, x, z, angle, scale, hero)
 		local span = stock[key]:GetAttribute("Span")
 		local r = 0.5 * scale * math.sqrt(span.X ^ 2 + span.Z ^ 2)
+		if math.floor(x / 128) ~= cx or math.floor(z / 128) ~= cz then
+			return false
+		end
 		if left == 0 or not clear(x, z, r, mainline, roads) then
 			return false
 		end
@@ -366,7 +371,8 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 		if hero and (n.Y < 0.94 or m == material.Mud or m == material.Salt) then
 			return false
 		end
-		put(root, key, x, z, angle, scale, if hero then "detail" else "scatter")
+		local mode = if key == "Rock" and scale >= 0.3 then "solid" elseif hero then "detail" else "scatter"
+		put(root, key, x, z, angle, scale, mode)
 		table.insert(placed, { x = x, z = z, radius = r })
 		left -= 1
 		return true
@@ -406,6 +412,26 @@ local function dress(root, cx, cz, mainline, roads, reserved)
 			scatter(item, x + math.cos(a) * d, z + math.sin(a) * d, range(0, 360), if j > 2 then range(1.6, 3.3) else range(0.65, 1.1))
 		end
 		break
+	end
+	-- Broken limestone shelves on the open prairie. Align scattered
+	-- boulders with the same fold across tile boundaries. Preserve room
+	-- for vegetation, and keep these out of road, rail and district lots.
+	local seam = math.noise(mx / 280, mz / 360, 43.57)
+	if left >= 5 and math.abs(seam) < 0.16 then
+		local x, z = mx + range(-26, 26), mz + range(-26, 26)
+		local pos, normal, surface = sample(x, z)
+		if pos and normal.Y > 0.97 and surface ~= material.Mud and surface ~= material.Salt then
+			local angle = math.noise(x / 510, z / 410, 22.7) * 2.1
+			local yaw = -math.deg(angle)
+			local scale = range(0.3, 0.57)
+			if scatter("Rock", x, z, yaw, scale) then
+				local dx, dz = math.cos(angle), math.sin(angle)
+				local reach = 10 + scale * 18
+				scatter("Shale", x + dx * reach, z + dz * reach, yaw + 8, range(0.19, 0.32))
+				scatter("Rock", x - dx * reach, z - dz * reach, yaw - 25, range(0.12, 0.24))
+				scatter("Scree", x - dz * 14, z + dx * 14, yaw, 1.38)
+			end
+		end
 	end
 	-- Grow small groups from three separated seeds. Noise joins patches across tiles.
 	for i = 1, 3 do
