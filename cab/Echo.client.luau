@@ -92,6 +92,10 @@ local function reading()
 	local page = ledger and ledger:FindFirstChild("Panel")
 	return (page and page.Visible) or (map and map.Visible) or (checkpoints and checkpoints.Enabled)
 end
+local function driving(humanoid)
+	local seat = humanoid and humanoid.SeatPart
+	return seat and seat.Name == "Cab" and seat:IsA("VehicleSeat")
+end
 local equipped, watch
 local listeners = {}
 local function unequip()
@@ -164,6 +168,9 @@ local function equip(tool)
 			unequip()
 			return
 		end
+		if held == Enum.KeyCode.ButtonR2 and driving(humanoid) then
+			held = false
+		end
 		if not camera then
 			return
 		end
@@ -224,13 +231,21 @@ local function equip(tool)
 	local function release()
 		held = false
 	end
-	local function trigger(_, state)
+	local function trigger(_, state, control)
+		-- Let the vehicle controller receive the full analog throttle sequence.
+		local r2 = control and control.KeyCode == Enum.KeyCode.ButtonR2
+		if r2 and driving(char:FindFirstChildOfClass("Humanoid")) then
+			if held == Enum.KeyCode.ButtonR2 then
+				release()
+			end
+			return Enum.ContextActionResult.Pass
+		end
 		if reading() then
 			release()
 			return Enum.ContextActionResult.Pass
 		end
 		if state == Enum.UserInputState.Begin and not input:GetFocusedTextBox() then
-			held = true
+			held = if r2 then Enum.KeyCode.ButtonR2 else true
 			update()
 		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
 			release()

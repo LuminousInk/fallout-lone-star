@@ -246,6 +246,25 @@ assert(shots == 5, "held sweep stalled")
 caption = "PULSE"
 char.ChildAdded.fire(tool)
 assert(screen.Enabled and not glove.Unequipped.fire, "swap retained old listeners")
+local r2 = { KeyCode = E.KeyCode.ButtonR2 }
+local cab = { Name = "Cab", IsA = function(_, class)
+	return class == "VehicleSeat"
+end }
+char.Humanoid.SeatPart = cab
+for _, state in { E.UserInputState.Begin, E.UserInputState.Change, E.UserInputState.End } do
+	assert(action(nil, state, r2) == E.ContextActionResult.Pass, "driver throttle intercepted")
+end
+assert(shots == 5, "driver throttle fired pulse")
+char.Humanoid.SeatPart = { Name = "Passenger" }
+assert(action(nil, E.UserInputState.Begin, r2) == E.ContextActionResult.Sink and shots == 6, "passenger lost pulse")
+char.Humanoid.SeatPart = cab
+now += 1
+render.fire()
+assert(shots == 6, "passenger hold crossed into driver's seat")
+char.Humanoid.SeatPart = nil
+render.fire()
+assert(shots == 6, "dismount resumed stale controller hold")
+assert(action(nil, E.UserInputState.Begin, r2) == E.ContextActionResult.Sink and shots == 7, "dismounted pulse")
 char.Humanoid.Health = 0
 render.fire()
 assert(

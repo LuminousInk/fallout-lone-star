@@ -30,9 +30,11 @@ local function sample(x, z)
 end
 local ground = require("./helpers/job-ground")(bank, sample)
 local extras = rb.Instance.new("Folder")
-local buggy, spawn
+local buggy, spawn, truck
 for _, item in read(modules.Scenes).home do
-	if item[1] ~= "Pickup" then
+	if item[1] == "Pickup" then
+		truck = item
+	else
 		local prop = ground.put(extras, table.unpack(item))
 		if item[1] == "Buggy" then
 			buggy, spawn = prop, item
@@ -231,7 +233,14 @@ for i = 1, 4 do
 			sweep(a, b, true)
 		end
 	end
-	local p = V(-237, 0, -40)
+	local p = V(truck[2], 0, truck[3])
+	if i == 1 then
+		-- The ideal polyline used to start with an impossible turn into the garage.
+		local forward = rb.CFrame.Angles(0, math.rad(truck[4]), 0).LookVector
+		local first = flat(route.next(data, p, target)) - p
+		assert(forward:Dot(first.Unit) > 0.98, "pickup points away from Last Exit")
+		sweep(p, p + forward * 28, true)
+	end
 	for _ = 1, 90 do
 		local q = route.next(data, p, target)
 		if not q then
