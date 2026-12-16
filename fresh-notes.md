@@ -2,7 +2,21 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-west-freight-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-skyway-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Skyway Motel and a call home | December 15
+
+[23 headless results](docs/skyway-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**From San Saba to Webb.** The clinic wall marks the south road. At the bend before the airfield, Skyway Motel sits on the east shoulder. Its two salvaged housing wings and old office step down the slope around an abandoned airport bus, stripped cars and luggage. The winged vacancy board points to Webb on one face and San Saba on the other. A propeller marks Webb Field at the runway turn. Its lower arrow points to Hangar 3 and switches to W 19 while the crew searches for the recorder.
+
+**On I-20.** The interchange is east of Strawn on a separate road. Drivers arriving from Strawn and Wattz now see the old filling station name above the service directions. The ramp and race route kept their original alignment.
+
+**When a wave starts out of town.** Open the county map and select **Defend Boneyard** in the upper left. The route changes only when you choose it. After the wave, **Resume** points back to your unfinished field job. A late arrival with no prior selection gets the nearest job already started by the crew. Jobs that nobody has started never take over this button. Governor tracking remains on the right. No save code, terrain height or slot order changed.
+
+**Evidence.** The first placement check found dead branches in the shoulder. Moved them inland and separated two overlapping cargo cases. The motel sign cleared both approaches at 140–390 studs. The grade at the pickup axles peaked at 0.229 and the cross slope at 0.301 on roads 12–14. The expanded four-player simulation covered 15 stops and the west road in both directions. Its oversized pickup sweep left 17.5 studs to the nearest tested roadside obstruction on that leg. All five job simulations kept their second objective and paid once. The client checks exercised the map button, late arrival, a distant wave warning and a teammate completing work during selection.
+
+Compilation, Selene, Luau source analysis and formatting passed on the changed code. These are offline measurements. Actual driving, map legibility on device and simultaneous clients still need isolated Studio QA.
 
 ## West freight and the industrial sidings | December 15
 

@@ -59,7 +59,10 @@ local function fit()
 end
 fit()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-label(panel, 12, 9, 272, 34, "LONE STAR   /   COUNTY SURVEY", paper, false)
+local heading = "LONE STAR   /   COUNTY SURVEY"
+local priority = label(panel, 12, 9, 272, 34, heading, paper, true)
+priority.AutoButtonColor = false
+priority.Name = "CrewReturn"
 local close = label(panel, 542, 5, 50, 44, "[X]", amber, true)
 local function flip()
 	panel.Visible = not panel.Visible
@@ -226,6 +229,35 @@ if data.wilderness and #data.wilderness > 0 then
 		end
 	end)
 end
+-- Use the existing title space, even on the wilderness layer. Keep the
+-- governor button independent and remember the crew's last interrupted job.
+local camp = workspace:WaitForChild("Strawn")
+local offered, interrupted
+local function offerRoute(position)
+	local selected = destinations.selected
+	if selected and selected.key and survey:GetAttribute("InProgress_" .. selected.key) then
+		interrupted = selected
+	end
+	local remaining = camp:GetAttribute("remaining") or 0
+	local target, caption = route.priority(data.districts, survey, remaining, position, interrupted)
+	offered = target
+	priority.Text = caption or heading
+	priority.AutoButtonColor = target ~= nil
+	priority.TextColor3 = if remaining > 0 then amber elseif target then blue else paper
+end
+priority.Activated:Connect(function()
+	local character = player.Character
+	if not character or not panel.Visible or not offered then
+		return
+	end
+	-- A teammate can finish a job or end a wave between display and input.
+	local shown = offered
+	offerRoute(character:GetPivot().Position)
+	if shown == offered then
+		destinations.selected = shown
+		flip()
+	end
+end)
 local coords = label(panel, 10, 595, 580, 24, "", blue, false)
 local dot = rect(panel, 0, 0, 10, 10, blue, 8)
 dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -330,6 +362,7 @@ while gui.Parent do
 		local p = char:GetPivot().Position
 		local field = route.job(survey, p, target)
 		if panel.Visible then
+			offerRoute(p)
 			trace(p, target, field)
 		end
 		local pos = xy(p.X, p.Z)
@@ -362,7 +395,7 @@ while gui.Parent do
 					else "AHEAD"
 			end
 			local title = if trackingJob
-				then "Field job"
+				then survey:GetAttribute("InProgress_" .. target.key) or "Field job"
 				elseif target.key == "roundhouse" then "Boneyard"
 				elseif target.key == "perdido" then "Perdido"
 				elseif target.key == "loop" then "I-20 Market"

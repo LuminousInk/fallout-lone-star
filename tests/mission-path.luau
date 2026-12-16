@@ -76,6 +76,7 @@ assert(
 	"clinic directions"
 )
 local function returnSigns()
+	assert(contains("Webb turn", "WEBB AIRFIELD") and contains("Webb turn", "← SOUTH ROAD"), "missing Webb turn")
 	assert(contains("Pilgrim route", "LEFT TO WEST BRIDGE") and contains("Gate tally", "STRAWN"), "return directions")
 	assert(contains("Ward direction", "WARD   /   LEFT"), "west bridge directions")
 end
@@ -247,7 +248,8 @@ local function stand(x, z)
 	local p = V(site.x + x, 0, site.z + z)
 	return p + V(0, surface(p, walls), 0)
 end
-local function route(label, points)
+local function route(label, points, halfWidth)
+	halfWidth = halfWidth or 2
 	local worst = 0
 	local seen = {}
 	for i = 2, #points do
@@ -262,7 +264,7 @@ local function route(label, points)
 				table.insert(nearby, w)
 			end
 		end
-		for offset = -2, 2, 1 do
+		for offset = -halfWidth, halfWidth, 1 do
 			local last
 			for j = 0, count do
 				local p = origin + v * (j / count) + side * offset
@@ -295,7 +297,18 @@ local function route(label, points)
 	print(label, "worst step", worst)
 	assert(next(seen) == nil, label .. " obstructed")
 	assert(worst < 0.8, label .. " large step")
+	return worst
 end
+local departure
+for _, road in cfg.roads do
+	if road.ax == site.x and road.az == site.z and road.bz > site.z + 450 then
+		departure = road
+		break
+	end
+end
+assert(departure, "Webb departure moved")
+local exitX = (departure.bx - site.x) * 450 / (departure.bz - site.z)
+assert(route("Webb pickup", { { 0, 0 }, { exitX, 450 } }, 6) <= 0.35, "steep Webb exit")
 route("west", { { 199, -306 }, { 237, -297 }, { 264, -282 }, { 305, -282 } })
 route("cemetery", { { 33, 8 }, { 117, 21 }, { 177, -5 }, { 248, -36 }, { 256, -101 }, { 256, -115 } })
 route("south", { { 256, -195 }, { 237, -224 }, { 237, -278 }, { 264, -282 }, { 305, -282 } })
@@ -340,6 +353,7 @@ assert(beds == 3 and mission:FindFirstChild("Refectory table"), "incomplete miss
 for _, sign in
 	{
 		"Clinic threshold",
+		"Webb turn",
 		"Mercy fork",
 		"South gate",
 		"Ward direction",
@@ -407,6 +421,9 @@ see("Order tablet", 0, 145)
 see("Clinic threshold", 94, 58)
 see("Clinic threshold", 0, 0)
 see("Clinic threshold", 0, 145)
+see("Webb turn", 94, 58)
+see("Webb turn", 48, 30)
+see("Webb turn", 0, 0)
 see("Ward direction", 136, -306)
 see("Gate tally", 237, -297)
 see("Gate tally", 237, -278)

@@ -206,7 +206,14 @@ return function(root, g, site)
 	local post = footing(53, -57, 6, 6, 0.7)
 	-- Readable from both the Strawn fork and the east side of the interchange.
 	local pylon = F(53, post, -57) * A(0, 0.76, 0.045)
-	make("Roadside mast", pylon * F(0, 15, 0), 2, 31, 2, iron, true, steel)
+	make("Roadside mast", pylon * F(0, 18.5, 0), 2, 38, 2, iron, true, steel)
+	-- The old enamel header faces inbound traffic above the crew's tire board.
+	local header = pylon * F(0, 37, -2) * A(0, math.pi, 0)
+	legend(make("Station header", header, 28, 7, 2, ivory, true), "RED ROCKET", 114, red)
+	for i = -1, 1 do
+		local span = 5 + i * 1.5
+		make("Speed stripe", header * F(-14 - span / 2, i * 2, 0), span, 1.1, 1, gold, false)
+	end
 	legend(make("Fuel sign", pylon * F(0, 28, 2), 22, 10, 2, red, true), "RED ROCKET\nLAST EXIT", 132, ivory)
 	legend(
 		make("Service turn", pylon * F(0, 28, -2) * A(0, math.pi, 0), 22, 10, 2, red, false, steel),

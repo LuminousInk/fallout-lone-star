@@ -52,6 +52,7 @@ for _, site in scenes do
 		if
 			site.name == "Last shift bus"
 			or site.name == "Saddle divide"
+			or site.name == "Skyway Motel"
 			or site.name == "Twin Tanks"
 			or site.name == "Freight junction"
 			or site.name == "Wattz freight road"
@@ -178,7 +179,12 @@ end
 -- Include the full mesh bounds near the turn and the last shift poles.
 local clearance = math.huge
 for _, prop in props do
-	if prop.name == "Pole" or prop.site == "Twin Tanks" or prop.site == "Wattz freight road" then
+	if
+		prop.name == "Pole"
+		or prop.site == "Skyway Motel"
+		or prop.site == "Twin Tanks"
+		or prop.site == "Wattz freight road"
+	then
 		for _, j in { -1, 1 } do
 			for _, k in { -1, 1 } do
 				local p = prop.cf * V(j * prop.half.X, 0, k * prop.half.Z)
@@ -204,6 +210,53 @@ local function driver(origin, dir, offset)
 	local p = origin + dir:Cross(V(0, 1, 0)) * offset
 	return p + V(0, gridHeight(p) + 4, 0)
 end
+-- The broad turn in front of the motel leads west to the runway. Use
+-- the actual vehicle width and wheelbase from the shipped pickup.
+local motel = root["Skyway Motel"].Vacancy
+local bend = V(-4104, 0, 2360)
+local span = bank.Pickup:GetAttribute("Span")
+local axleOffset, wheelTrack = span.Z * 0.31, span.X * 0.42
+local peakGrade, peakBank = 0, 0
+for index = 12, 14 do
+	local r = cfg.roads[index]
+	local a, b = V(r.ax, 0, r.az), V(r.bx, 0, r.bz)
+	local forward = (b - a).Unit
+	local right = forward:Cross(V(0, 1, 0))
+	for _, offset in { -4, 0, 4 } do
+		for dist = 0, (b - a).Magnitude, 2 do
+			local p = a + forward * dist + right * offset
+			local grade = math.abs(gridHeight(p + forward * axleOffset) - gridHeight(p - forward * axleOffset))
+				/ (2 * axleOffset)
+			local bankAngle = math.abs(gridHeight(p + right * wheelTrack) - gridHeight(p - right * wheelTrack))
+				/ (2 * wheelTrack)
+			peakGrade, peakBank = math.max(peakGrade, grade), math.max(peakBank, bankAngle)
+		end
+	end
+	if index == 12 then
+		continue
+	end
+	local approach = if index == 13 then -forward else forward
+	local face = if index == 13 then rb.Enum.NormalId.Front else rb.Enum.NormalId.Back
+	assert(legends(motel, face):find(if index == 13 then "WEBB FIELD" else "SAN SABA"), "wrong motel directions")
+	for d = 140, 390, 10 do
+		for _, offset in { -4, 4 } do
+			local eye = driver(bend + approach * d, approach, offset)
+			local delta = eye - motel.CFrame.Position
+			local normal = motel.CFrame.LookVector * (if index == 13 then 1 else -1)
+			assert(normal:Dot(delta.Unit) > 0.59 and delta.Magnitude < 460, "motel read angle or range")
+			local clear, why = visible(eye, motel.CFrame.Position - V(0, 3, 0))
+			assert(clear, tostring(why) .. " hides motel from road " .. index .. " at " .. d)
+		end
+	end
+end
+assert(peakGrade < 0.35 and peakBank < 0.35, "Webb road grade or cross slope")
+print(
+	string.format(
+		"PASS Skyway visible from both approaches, Webb road peak axle grade %.3f and cross slope %.3f",
+		peakGrade,
+		peakBank
+	)
+)
 local towardFilm = road(35)
 for _, leg in { 31, 35 } do
 	local dir = road(leg)
@@ -229,7 +282,7 @@ end
 assert(not legends(board, rb.Enum.NormalId.Back):find("WATTZ"), "conflicting instruction on old sign")
 local bus
 for _, obj in props do
-	if obj.name == "Bus" then
+	if obj.site == "Last shift bus" and obj.name == "Bus" then
 		bus = obj
 	end
 end

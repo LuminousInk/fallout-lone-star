@@ -157,6 +157,10 @@ return function(root, g, site)
 	do
 		local cap = support("Court wall", v[1], v[2], v[3], v[4], 6, stone)
 		block("Wall cap", cap, v[3] + 0.7, 0.75, v[4] + 0.7, tile, true, Enum.Material.Brick)
+		-- Facing the clinic from Strawn, the southbound county road is on the left.
+		if v[1] == -35 and v[2] == 58 then
+			plaque("Webb turn", cap * F(1.66, -3, 0) * A(0, half, 0), 20, 4.5, "WEBB AIRFIELD", "← SOUTH ROAD")
+		end
 	end
 	local clinicHeight = math.max(ground(-35, 72), ground(-35, 89)) + 11
 	for _, z in { 72, 89 } do

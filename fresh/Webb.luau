@@ -443,6 +443,27 @@ return function(root, g, site)
 	)
 	stencil(callsign, Enum.NormalId.Front, "312", 520)
 	callsign.SurfaceGui.CanvasSize = Vector2.new(330, 396)
+	-- The civilian field board survives on the left shoulder before the
+	-- runway turn. Ground each leg separately on the crossfall.
+	local fieldFrame = F(site.x + 173, h(173, -153) + 12, site.z - 153) * A(0, -pi / 6, 0)
+	for _, x in { -9, 9 } do
+		local head = fieldFrame * F(x, 2, 0.8)
+		local length = head.Y - g.required(head.X, head.Z).Y + 1
+		box("Field post", head * F(0, -length / 2, 0), 0.8, length, 1, rust, true)
+	end
+	local field = box("Webb Field", fieldFrame, 26, 7, 0.8, olive, true)
+	stencil(field, Enum.NormalId.Front, "WEBB FIELD", 330)
+	local arrow = box("East taxiway", fieldFrame * F(0, -5.8, 0), 20, 4, 0.8, stripe, true)
+	stencil(arrow, Enum.NormalId.Front, "H3  >>").TextColor3 = iron
+	-- A seized propeller bolted to the outer end of the fascia.
+	box("Prop mount", fieldFrame * F(15.5, 0, 0), 5, 2, 0.8, rust, true)
+	local hub = fieldFrame * F(17, 0, -0.85)
+	box("Spinner", hub * A(0, pi / 2, 0), 1.8, 2.4, 2.4, rescue, false, steel, true)
+	for blade = 0, 2 do
+		local axis = hub * A(0, 0, blade * 2 * pi / 3 + 0.32)
+		box("Prop blade", axis * F(0, 3, 0), 1, 5, 0.38, ash, false)
+		box("Prop tip", axis * F(0, 6, 0), 1, 1, 0.38, stripe, false)
+	end
 	local dispatch = box("Return lane", depot * F(14, 15, 19), 30, 4, 1, iron, true)
 	stencil(dispatch, Enum.NormalId.Back, "WEBB   /   312th HELLFIGHTERS")
 	-- The Bell Ranch highway passes west of the tanks. Trucks enter from
@@ -627,6 +648,7 @@ return function(root, g, site)
 			end
 		end
 		if step == 2 then
+			arrow.SurfaceGui.TextLabel.Text = "W 19  >>"
 			shelterBoard.Text = "SEARCH   /   W 19 WEST"
 			reliefExit.Text = "W 19 WEST  >>"
 			hangarTurn.Text = "W 19 WEST\nTURN BACK"
@@ -635,6 +657,7 @@ return function(root, g, site)
 			boards[1].Text = "W 19   /   WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"
 		elseif step == 3 then
+			arrow.SurfaceGui.TextLabel.Text = "H3  >>"
 			shelterBoard.Text = "W 19 TAPE   /   H3 EAST"
 			reliefExit.Text = "<<  H3 EAST"
 			hangarTurn.Text = "H3  >>"

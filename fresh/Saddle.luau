@@ -301,6 +301,54 @@ local function lastWell(model, ground)
 	ground.put(model, "Snag", 3180, 858, 132, 1.45, "scatter")
 end
 
+-- The airport coach never got out of the motor court. Keep a sightline
+-- between its roof and the office so the sign reads around the blind bend.
+local function skyway(model, g)
+	local function put(key, x, z, yaw, scale, mode)
+		g.put(model, key, x, z, yaw, scale, mode or "solid")
+	end
+	-- Independently supported wings around an open, sloping forecourt.
+	put("Tenement", -4000, 2334, 7, 1.32, "building")
+	put("Tenement", -4029, 2401, 102, 1.04, "building")
+	put("Shed", -4036, 2331, 99, 1.05, "building")
+	put("Masonry", -3995, 2388, 64, 0.88)
+	put("Cistern", -4019, 2351, 7, 1.1)
+	put("Tin", -4012, 2359, 15, 0.96)
+	put("Bus", -4069, 2396, 16, 1.02)
+	put("Husk", -4059, 2331, 147, 1.1)
+	put("Tire", -4050, 2340, 53, 0.67)
+	put("Stripped", -3990, 2416, -71, 0.94)
+	put("Couch", -4023, 2378, -41, 0.94)
+	put("Litter", -4020, 2372, 59, 1.2, "scatter")
+	put("Cargo", -4055, 2392, 81, 0.81)
+	put("Cargo", -4048, 2395, 44, 0.67)
+	put("OilBarrel", -4045, 2346, 6, 0.77)
+	put("DryElm", -3985, 2360, 78, 1, "scatter")
+	put("Snag", -4067, 2316, 51, 1.05, "scatter")
+	put("Branch", -4069, 2321, 51, 0.83, "scatter")
+	put("Tumble", -4058, 2387, 46, 0.75, "scatter")
+	put("Gravel", -4049, 2389, 39, 1.12, "scatter")
+	put("Brush", -4052, 2397, -15, 3.1, "scatter")
+	put("Brush", -4042, 2348, -49, 2.7, "scatter")
+	put("Brush", -4062, 2340, 78, 3.8, "scatter")
+
+	-- A faded airline wing on the old enamel vacancy board. The second
+	-- line was repainted by the crews that still drive between both towns.
+	local signboard = highBoard(model, g, "Vacancy", -4050, 2358, -19, 1.13)
+	signboard.Color = Color3.fromRGB(123, 48, 35)
+	face(signboard, Enum.NormalId.Front, "SKYWAY MOTEL", "WEBB FIELD  ↗")
+	face(signboard, Enum.NormalId.Back, "SKYWAY MOTEL", "↖  SAN SABA")
+	local origin = signboard.CFrame
+	local gold = Color3.fromRGB(207, 144, 66)
+	local wing = origin * F(0, 9.5, 0)
+	for _, side in { -1, 1 } do
+		steel(model, "Swept wing", wing * F(side * 8, 1, 0) * CFrame.Angles(0, 0, side * 0.16), V(15, 1.6, 0.8), gold)
+		steel(model, "Flap", wing * F(side * 5.8, -0.95, 0), V(10, 0.85, 0.72), gold)
+	end
+	local medallion = steel(model, "Hub", wing * CFrame.Angles(0, math.pi / 2, 0), V(2, 6.8, 6.8), gold)
+	medallion.Shape = Enum.PartType.Cylinder
+end
+
 local function scene(x, z, w, d, build, name)
 	return {
 		x = x,
@@ -327,6 +375,7 @@ return {
 	scene(1495, -2250, 40, 45, radiator, "Twin Tanks"),
 	scene(-3624, 245, 9, 9, crossbuck(-3624, 245, -20.6, 9.5), "Mission crossbuck"),
 	scene(-3616, 412, 9, 9, crossbuck(-3616, 412, 159.4), "Webb crossbuck"),
+	scene(-4032, 2368, 61, 61, skyway, "Skyway Motel"),
 	scene(1895, 315, 9, 9, crossbuck(1895, 315, -15.75), "North crossbuck"),
 	scene(1953, 413, 9, 9, crossbuck(1953, 413, 164.25), "South crossbuck"),
 	scene(1822, 525, 30, 13, freightSplit, "Freight junction"),

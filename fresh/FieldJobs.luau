@@ -38,6 +38,9 @@ return function(zone, site, prompt, grant, survey)
 	local function pointTo(model)
 		if survey then
 			survey:SetAttribute("Job_" .. site.key, if model then model:GetPivot().Position else nil)
+			-- A loaded district offers step one even if nobody accepted it.
+			-- Only a collected first item counts as unfinished crew work.
+			survey:SetAttribute("InProgress_" .. site.key, if stage == 2 then job[1] else nil)
 		end
 	end
 	pointTo(a)

@@ -408,6 +408,8 @@ local function visit(player, step)
 	assert(orders.Text:find(destination) and turn.Text:find(destination), "conflicting shelter directions")
 	local cue = ({ "<<  FLIGHT LOG", "W 19 WEST", "<<  W 19 TAPE" })[step]
 	assert(dispatch.Text:find(cue), "wrong turn at the H3 apron")
+	local taxiDirection = model["East taxiway"].SurfaceGui.TextLabel.Text
+	assert(taxiDirection == (if step == 2 then "W 19  >>" else "H3  >>"), "wrong taxiway direction from San Saba")
 	for _, panel in model:GetChildren() do
 		if panel.Name == "Search marker" then
 			local outbound = face(panel, rb.Enum.NormalId.Front).Text
@@ -572,6 +574,25 @@ end
 print("PASS north and south identification, eastbound H3 turn and log desk directions from the taxiway")
 
 local incoming = V(504, 0, -600).Unit
+local shoulder = V(-incoming.Z, 0, incoming.X)
+for _, part in model:GetChildren() do
+	if part.Name == "Field post" then
+		local cf = part.CFrame
+		assert(cf.Y - part.Size.Y / 2 < ground(cf.X, cf.Z).Y, "floating field sign")
+	end
+	if part.Name == "Field post" or part.Name == "Webb Field" or part.Name == "East taxiway" then
+		local offset = part.CFrame.Position - V(site.x, 0, site.z)
+		assert(offset:Dot(shoulder) - extent(part.CFrame, part.Size, shoulder) > 15, "field sign on shoulder")
+	end
+end
+for _, distance in { 450, 360, 285 } do
+	for _, side in { -5, 5 } do
+		local at = incoming * distance + shoulder * side
+		checkRead(at.X, at.Z, model["Webb Field"])
+		checkRead(at.X, at.Z, model["East taxiway"])
+	end
+end
+print("PASS Webb Field and taxiway directions from both San Saba lanes")
 for distance = 0, 400, 4 do
 	for side = -8, 8, 4 do
 		local at = incoming * distance + V(-incoming.Z, 0, incoming.X) * side

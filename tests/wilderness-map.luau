@@ -87,8 +87,25 @@ env.Instance = {
 	end,
 }
 local client = fs.readFile("cab/County.client.luau")
+local camp = rb.Instance.new("Folder")
+local survey = rb.Instance.new("StringValue")
+env.workspace = {
+	WaitForChild = function()
+		return camp
+	end,
+}
+services.ReplicatedStorage.WaitForChild = function()
+	return survey
+end
+local home = rb.Vector3.zero
+services.Players.LocalPlayer.Character = {
+	GetPivot = function()
+		return rb.CFrame.new(home)
+	end,
+}
 local init = client:sub(1, assert(client:find("local coords =", 1, true)) - 1)
-local selected = luau.load(init .. "return destinations", { environment = env })()
+local selected, refresh, panel, header =
+	luau.load(init .. "return destinations, offerRoute, panel, priority", { environment = env })()
 local function get(title)
 	for _, widget in buttons do
 		if widget.Text == title then
@@ -120,3 +137,42 @@ end
 layer.Activated.fire()
 assert(get("Boneyard").Visible and not get(pins[1].name).Visible, "Restore county labels")
 print("PASS wilderness layer, five selectable labels and GPS from every road midpoint")
+
+-- A late joiner has no previous local selection. The district models don't
+-- have to be present. Use the real survey button on both map layers.
+survey:SetAttribute("Job_mission", rb.Vector3.new(-3210, 3, -2141))
+survey:SetAttribute("InProgress_mission", "Mercy Run")
+survey:SetAttribute("Job_wattz", rb.Vector3.new(5639, 3, -372))
+survey:SetAttribute("InProgress_wattz", "Back Order")
+panel.Visible = true
+selected.selected = nil
+camp:SetAttribute("remaining", 2)
+refresh(home)
+assert(header.Text == "DEFEND BONEYARD  /  2" and not selected.selected, "silent diversion")
+header.Activated.fire()
+assert(selected.selected == slots[1] and not panel.Visible, "late arrival route")
+panel.Visible = true
+camp:SetAttribute("remaining", 0)
+refresh(home)
+assert(header.Text == "RESUME  /  MERCY RUN", "nearest active job")
+selected.selected = slots[3]
+camp:SetAttribute("remaining", 3)
+refresh(home)
+assert(selected.selected == slots[3], "forced map change")
+header.Activated.fire()
+assert(not panel.Visible and selected.selected == slots[1], "field detour")
+panel.Visible = true
+camp:SetAttribute("remaining", 0)
+refresh(home)
+assert(header.Text == "RESUME  /  BACK ORDER", "forgot farther job")
+header.Activated.fire()
+assert(selected.selected == slots[3] and not panel.Visible, "resume interrupted route")
+panel.Visible = true
+refresh(home)
+survey:SetAttribute("InProgress_wattz", nil)
+header.Activated.fire()
+assert(
+	panel.Visible and selected.selected == slots[3] and header.Text == "RESUME  /  MERCY RUN",
+	"stale detour changed destination"
+)
+print("PASS county map siege return, late join, optional resumption and concurrent completion")

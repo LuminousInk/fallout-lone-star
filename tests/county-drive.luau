@@ -99,6 +99,9 @@ local selected = {
 	["Twin Tanks"] = true,
 	["Freight junction"] = true,
 	["North crossbuck"] = true,
+	["Mission crossbuck"] = true,
+	["Webb crossbuck"] = true,
+	["Skyway Motel"] = true,
 	["South crossbuck"] = true,
 	["Wattz freight road"] = true,
 	["Last shift bus"] = true,
@@ -112,7 +115,7 @@ for _, site in all do
 		table.insert(stops, site)
 	end
 end
-assert(#stops == 12, "missing route stops")
+assert(#stops == 15, "missing route stops")
 local nextJob
 local function defer(fn, i)
 	assert(not nextJob, "parallel assembly")
@@ -183,6 +186,7 @@ local trip = roadPath({ -34, 30, 35, 36 })
 local oil = roadPath({ 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56 })
 local fork = roadPath({ -35, 31, 32, 33, -40, -39, -38, -37 })
 local fromLoop = roadPath({ -41, -40 })
+local toWebb = roadPath({ 12, 13, 14 })
 local function driver()
 	local h = { Health = 100 }
 	h.SeatPart = { Occupant = h, AssemblyRootPart = {} }
@@ -279,6 +283,8 @@ drive(fork, 1)
 drive(fork, -1)
 drive(fromLoop, 1)
 drive(fromLoop, -1)
+drive(toWebb, 1)
+drive(toWebb, -1)
 assert(districts[4] and districts[7] and districts[5], "distant settlement starved")
 assert(#root:GetChildren() == #stops, "duplicate stops")
 
@@ -327,11 +333,12 @@ local function sweep(path)
 	assert(least < 100, "no roadside geometry tested")
 	return math.floor(least * 10) / 10
 end
-print("PASS scripted trip and return, four players, both driver seats, twelve stops, shared salvage")
+print("PASS scripted trip and return, four players, both driver seats, fifteen stops, shared salvage")
 print(
-	"Pickup margins in studs, Starlite / Wattz fork / I-20 / Lease 17",
+	"Pickup margins in studs, Starlite / Wattz fork / I-20 / Lease 17 / Webb",
 	sweep(trip),
 	sweep(fork),
 	sweep(fromLoop),
-	sweep(oil)
+	sweep(oil),
+	sweep(toWebb)
 )

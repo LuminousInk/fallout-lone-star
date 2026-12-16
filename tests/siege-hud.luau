@@ -55,9 +55,11 @@ env.workspace = {
 		return camp
 	end,
 }
+local character = {}
 env.game = {
 	GetService = function()
 		return { LocalPlayer = {
+			Character = character,
 			WaitForChild = function()
 				return gui
 			end,
@@ -100,6 +102,10 @@ local function step(seconds)
 	now += seconds
 	local ok, err = coroutine.resume(thread)
 	assert(ok, tostring(err))
+end
+local position = rb.Vector3.zero
+function character:GetPivot()
+	return rb.CFrame.new(position)
 end
 require("@lune/luau").load(require("@lune/fs").readFile("cab/Siege.client.luau"), { environment = env })()
 step(0)
@@ -154,8 +160,10 @@ camp.remaining = 0
 camp.hull = 7
 step(0.25)
 assert(bar.Text:find("Workshop patch") and not marker.Enabled, "recovery hint")
+position = rb.Vector3.new(-4608, 10, 2960)
 camp.remaining = 1
 step(0.25)
+assert(bar.Text:find("Open map to defend Boneyard"), "Webb missed return cue")
 camp.remaining = 0
 camp.hull = 100
 camp.wave = 0
@@ -165,4 +173,4 @@ step(5)
 assert(coroutine.status(thread) == "dead" and not bar.Visible, "idle refresh")
 depot.Destroying.fire()
 assert(marker.removed and not signals.hull.fire and not camp.ChildAdded.fire, "cleanup")
-print("PASS late replication, gate leads, queued packs, horn, map, defeat and cleanup")
+print("PASS late replication, gate leads, queued packs, horn, map, Webb detour alert, defeat and cleanup")

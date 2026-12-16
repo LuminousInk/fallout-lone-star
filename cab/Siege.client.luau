@@ -1,6 +1,7 @@
 -- Local readout only. The server owns the count and damage, even when the
 -- Boneyard has streamed out. Bearings use visible attackers, never inferred kills.
-local gui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+local player = game:GetService("Players").LocalPlayer
+local gui = player:WaitForChild("PlayerGui")
 local camp = workspace:WaitForChild("Strawn")
 local depot = gui:WaitForChild("Depot", 90)
 if not depot then
@@ -161,7 +162,13 @@ local function refresh()
 			flash(string.format("WAVE %d CLEARED   /   Camp %d%%", current, hull), clear, 3)
 		end
 	elseif remaining > 0 and (previous == 0 or wave ~= current) then
-		flash(string.format("WAVE %d   /   IRONHIDES   /   Equip Echo Pulse", current), alarm, 2)
+		local character = player.Character
+		local position = character and character:GetPivot().Position
+		if position and position.X ^ 2 + position.Z ^ 2 > 550 ^ 2 then
+			flash(string.format("WAVE %d   /   Open map to defend Boneyard", current), alarm, 3)
+		else
+			flash(string.format("WAVE %d   /   IRONHIDES   /   Equip Echo Pulse", current), alarm, 2)
+		end
 	elseif remaining > 0 and call ~= horn and call ~= "" then
 		flash("BULLHORN   /   " .. string.upper(call) .. " INBOUND", alarm, 2)
 	elseif remaining > 0 and damage > 0 then

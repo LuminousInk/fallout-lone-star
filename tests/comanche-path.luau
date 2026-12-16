@@ -468,7 +468,11 @@ end
 for _, z in { -550, -480, -410 } do
 	visible(fork, z * slope, z, 0.8)
 end
-for _, z in { -250, -150, -95 } do
+local header = model["Station header"]
+assert(header.Paint.Lettering.Text == "RED ROCKET", "missing inbound station name")
+-- The mast comes into range as the driver passes the club fork.
+for _, z in { -350, -305, -250, -150, -95 } do
+	visible(header, z * slope, z, 0.8)
 	visible(model["Service turn"], z * slope, z)
 end
 local function read(text, x, z)
@@ -487,6 +491,7 @@ for _, z in { -610, -440, -285 } do
 	read("I-20 LOOP\nPIT ROW", z * north, z)
 end
 for _, z in { -210, -150, -95 } do
+	visible(header, z * north, z)
 	visible(model["Service turn"], z * north, z)
 end
 read("WATTZ\nFREIGHT RD", 75, -13)

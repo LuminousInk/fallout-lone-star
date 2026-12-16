@@ -162,6 +162,7 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	end
 	order("INVOICE AT DOCK 01")
 	local first = assert(survey:GetAttribute("Job_" .. site.key), "first waypoint")
+	assert(not route.priority(slots, survey, 0, first), "unstarted job offered for resumption")
 	assert(#keys == 2 and keys[1].Enabled and not keys[2].Enabled, name .. " missing first step")
 	assert(keys[1].RequiresLineOfSight and keys[2].RequiresLineOfSight, "line of sight")
 	actions[2](guest)
@@ -187,8 +188,16 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	actions[2](host)
 	assert(reward == 0 and model:GetAttribute("FieldStep") == 2 and keys[2].Enabled, "former player advanced job")
 	assert(route.job(survey, first, site) == destination, "disconnect erased the handoff")
+	local urgent, alert = route.priority(slots, survey, 3, first, site)
+	assert(urgent == slots[1] and alert == "DEFEND BONEYARD  /  3", "missed the siege")
+	local arrived = rb.Vector3.zero
+	assert(route.priority(slots, survey, 1, arrived) == slots[1], "late join missed last attacker")
+	local resume, caption = route.priority(slots, survey, 0, arrived)
+	assert(resume == site and caption:find("RESUME", 1, true), "lost unfinished job after wave")
+	assert(route.job(survey, first, resume) == destination, "detour reset step two")
 	actions[2](guest)
 	actions[2](actor())
+	assert(not route.priority(slots, survey, 0, arrived), "completed job stayed on map")
 	assert(reward == 8 and not keys[2].Enabled and model:GetAttribute("FieldStep") == 3, "duplicate payout")
 	assert(not route.job(survey, first, site) and survey:GetAttribute("Job_" .. site.key) == nil, "job still pinned")
 	keys[2].Enabled = true
