@@ -2,6 +2,20 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 10:23 AM Pacific - Four working counters
+
+In solo Studio on `dc4d53f`, all four merchants loaded behind low salvage counters. A Wattz apartment used to appear over the shop after the counter spawned. The lot is now open and the placement check accounts for buildings still waiting to load. At Dead Letter, a utility pole moved out of the road view. At Last Exit, a scripted prompt hold spent 4 of 30 Caps, gave 6 ammo and left one pack for sale. Positions were staged in an isolated save.
+
+| Last Exit after purchase | Wattz ore offer | Dead Letter approach |
+|---|---|---|
+| ![Last Exit merchant](20261216-1023-sale.jpg) | ![Wattz counter and buyer](20261216-1022-wattz.jpg) | ![Dead Letter shop beside the stop](20261216-1021-dead-letter.jpg) |
+
+## December 16, 2026 - 10:13 AM Pacific - Caravan home
+
+Solo Studio on `cfa15ac`. Restored a caravan near the end of its trip. The return paid 30 Caps and the driver walked 16 studs along the west shoulder.
+
+![Driver returning to Strawn](20261216-1013-driver.jpg)
+
 ## December 16, 2026 - 9:59 AM Pacific - Perdido pickup return
 
 Solo Studio on `6a35bf7`. Restored a loaded second pickup and staged it 96 studs south of its bay. The player stood on the return spot through the 60-second countdown. The truck stayed at E 3986 N -923 while the map asked the crew to clear the bay. Moving 16 studs aside let the truck return to E 3986 N -827. The GPS followed, the bay warning switched off, and four visible crates and the 14-Cap quote survived. No sale was made. The test opened the map panel directly.
