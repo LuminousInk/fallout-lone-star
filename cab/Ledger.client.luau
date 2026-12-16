@@ -553,6 +553,11 @@ do
 		if canTreat() then
 			return treatmentStep(role)
 		end
+		-- A finished batch can leave its press operator free to drive.
+		-- Preserve the watch without interrupting another paid shift.
+		if role == "drivers" and get("militia") > 0 and get("workers") > 0 and get("shift") == 0 then
+			return "workers", recoveryTip() .. "Release a worker to drive. Keep the guard on duty.", "Review workers"
+		end
 		if get("militia") > 0 then
 			return "militia", recoveryTip() .. "Release a guard for " .. role .. ". This reduces defense.", "Review militia"
 		end

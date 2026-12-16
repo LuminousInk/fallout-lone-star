@@ -1208,6 +1208,11 @@ do
 	attrs.medkits = 0
 	review.Activated.fire()
 	assert(find("WorkPage").CanvasPosition.Y == recoveryScroll and #actions == before, "stale recovery navigated or spent")
+	update({ shift = 8 })
+	find("Review militia")
+	update({ shift = 0 })
+	find("Review workers").Activated.fire()
+	assert(services.GuiService.SelectedObject.Text:find("Stop workshop") and #actions == before, "first driver costs a guard")
 	update({ injured = 0, recovery = 0, workers = 0, drivers = 1, goods = 0, market = 0, crewPatient = "" })
 	find("Show workers").Activated.fire()
 	assert(services.GuiService.SelectedObject.Text:find("Assign"), "missing assignment focus")
