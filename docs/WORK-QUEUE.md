@@ -119,6 +119,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Source ten premade NPCs and check idle deformation offline](progress/README.md). Local files in `build/npc-stock-20261216/Cast`.
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
+  - [x] Download [18 field NPCs](NPC-SOURCES.md#field-cast) and check all 18 rigs and eight embedded idles in Blender.
+  - [ ] Retarget modular humans and check the refinery walker and Wattz drone in isolated Studio.
   - [x] Pull [30 more premade NPCs](NPC-SOURCES.md#additional-premade-cast) and check them offline in Blender.
   - [x] Route all five wilderness pins to the crate when assembled and show shared Ready or Empty status. A [premade rat](NPC-SOURCES.md#cache-wildlife) forages at stocked crates and flees on approach or collection. Headless checks cover path choice, restocking and stream cleanup.
   - [x] Add four [textured freight merchants](NPC-SOURCES.md#freight-merchants) with supported posts and reactions to sales and restocking. Headless coverage includes all four footprints, streaming and mesh allocation failure.

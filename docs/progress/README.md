@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:34 AM Pacific - Field cast
+
+Blender preview of [18 downloaded models](../NPC-SOURCES.md#field-cast). The first ten need motion retargeting. The last eight have moving idle poses. None of this batch is in the live place.
+
+![Quaternius civilians, scouts and industrial robots](20261216-0234-field-cast.jpg)
+
 ## December 16, 2026 - 2:20 AM Pacific - Freight merchants
 
 From left to right, Last Exit Market, Wattz Outlet, Sinkhole and Dead Letter Exchange. Offline render from the four Rocketbox meshes and their weathered clothing textures. Check faces, hands and counter placement in Studio.

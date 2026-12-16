@@ -48,3 +48,11 @@ The freight hub order is Luca (Last Exit), Mia (Wattz), Marcus (Sinkhole) and Ol
 After the extra civilian conversion, run the workshop bake, pack and preview scripts for each of `luca_smart`, `mia_smart`, `marcus_formal` and `olivia_smart`. Append `-- --vendor NAME` to the Blender command and `--vendor NAME` to the Python commands. Python requires NumPy, Pillow and zstandard. The packed modules retain both MIT notices. Their combined compressed payload is about 4.2 MB before Base64. Check the client download cost in Studio. Only one merchant is decoded into a mesh at a time.
 
 [Offline cast preview](progress/20261216-0220-freight-merchants.png)
+
+## Field cast
+
+Run `py scripts/fetch-npcs.py` to restore the 18 original GLBs into `build/field-cast`. [Pinned sources and checksums](field-cast.json) and [offline preview](progress/20261216-0234-field-cast.jpg). Quaternius, [CC0 source register](https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md).
+
+- [Modular men](https://quaternius.com/packs/ultimatemodularcharacters.html) and [women](https://quaternius.com/packs/ultimatemodularwomen.html) include ten rigged bodies. Try Farmer for the grower and Punk for Comanche mechanics after retargeting. No embedded actions.
+- [Cyberpunk](https://quaternius.com/packs/cyberpunkgamekit.html) includes a character and three drones. [Mechs](https://quaternius.com/packs/animatedmech.html) includes four industrial walkers. Try George for the refinery and the flying drone for Wattz.
+- Blender 5.3 imported all 18. Idle travel measures maximum vertex displacement in source units between frames 1 and 12. Only idle was sampled. Check clearance, hand orientation, feet and materials before Studio use.

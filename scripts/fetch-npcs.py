@@ -39,4 +39,7 @@ if __name__ == "__main__":
     actors = read("settler-sources.json")
     for name, row in actors.items():
         fetch(stock / "settler-scout", name, row["url"], row["sha256"])
-    print(f"Verified {len(people)+len(animals)+len(actors)} source models and three notices")
+    field = read("field-cast.json")["assets"]
+    for row in field:
+        fetch(stock / "field-cast", row["file"], row["url"], row["sha256"])
+    print(f"Verified {len(people)+len(animals)+len(actors)+len(field)} source models and three notices")
