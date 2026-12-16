@@ -14,26 +14,29 @@ local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
 local bank = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
-local walls, bridges, aprons = {}, {}, {}
-rb.implementMethod("Model", "GetPivot", function(self)
-	return self.WorldPivot
-end)
+local walls, bridges, aprons, crates = {}, {}, {}, {}
+local place = require("./helpers/job-ground")(bank, sample).put
 local function put(parent, key, x, z, yaw, scale, mode)
 	local size = bank[key]:GetAttribute("Span") * scale
 	local item = { name = key, half = size / 2, scale = scale }
 	-- Retain the actual kit models used to discover prompts and speakers.
 	local prop
-	if key == "Crate" or key == "Scrapper" then
+	local basis = rb.CFrame.new(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0)
+	if key == "Crate" then
+		prop, basis = place(parent, key, x, z, yaw, scale, mode)
+		crates[prop:FindFirstChildWhichIsA("BasePart")] = item
+	elseif key == "Scrapper" then
 		prop = bank[key]:Clone()
 		prop.Parent = parent
+		prop.WorldPivot = basis
 	end
 	function item:PivotTo(cf)
 		if prop then
-			prop.WorldPivot = cf
+			prop:PivotTo(cf)
 		end
 		self.cf = cf * rb.CFrame.new(0, self.half.Y, 0)
 	end
-	item:PivotTo(rb.CFrame.new(sample(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0))
+	item:PivotTo(basis)
 	if mode == "solid" or mode == "building" then
 		table.insert(walls, item)
 	end
@@ -99,7 +102,10 @@ local routeJob = require("../cab/Route").job
 local controls = {}
 local function prompt(model, title, action, fn, radius)
 	assert(title == "Mercy Run" and radius == 12, "wrong mission")
-	local button = { Parent = model:FindFirstChildWhichIsA("BasePart") }
+	local button = rb.Instance.new("ProximityPrompt")
+	button.RequiresLineOfSight = false -- Loop starts unrestricted until FieldJobs installs the step.
+	button.MaxActivationDistance = radius
+	button.Parent = model:FindFirstChildWhichIsA("BasePart")
 	controls[action] = {
 		button = button,
 		use = function(player)
@@ -138,83 +144,14 @@ local function visit(position, expected, direction)
 	end
 end
 local collect, deliver = controls["Collect dressings"], controls["Restock the convent"]
-local clinic = sample(site.x - 116, site.z + 66)
-local gate = sample(site.x + 210, site.z - 341)
+local clinic = collect.button.Parent.Parent:GetPivot().Position
+local gate = deliver.button.Parent.Parent:GetPivot().Position
+assert((clinic - sample(site.x - 116, site.z + 66)).Magnitude < 0.25, "wrong collection chest")
+assert((gate - sample(site.x + 210, site.z - 341)).Magnitude < 0.25, "wrong delivery chest")
 local sash = mission["Receiving band"]
 assert(collect.button.Enabled and not deliver.button.Enabled and sash.Transparency == 1, "handoff offered early")
-local carrier = rb.Instance.new("Player")
-visit(clinic, clinic, "clinic past the well")
-collect.use(carrier)
-carrier:Destroy()
-local visitor = rb.Instance.new("Player")
-visit(clinic, gate, "inside the west gate")
-assert(not collect.button.Enabled and deliver.button.Enabled and #rewards == 0, "bad handoff")
-assert(mission["Mercy band"].Transparency == 1 and not mission:FindFirstChild("Clean dressings"), "collection state")
-assert(
-	contains("Clinic threshold", "DELIVER AT WEST GATE") and contains("Mercy fork", "WEST GATE →"),
-	"visitor sent back to empty clinic"
-)
-assert(contains("Ward direction", "LEFT INSIDE") and contains("Gate tally", "CRATE ON RIGHT"), "delivery directions")
-assert(contains("Hospice board", "LEAVE DRESSINGS AT WEST GATE"), "ward diverts courier")
-local chest = deliver.button.Parent.Parent:GetPivot()
-local sashOffset = chest:PointToObjectSpace(sash.CFrame.Position)
-local chestSize = bank.Crate:GetAttribute("Span") * 1.15
-assert(sash.Transparency == 0 and not sash.CanCollide and not sash.CanQuery and not sash.CanTouch, "handoff mark")
-assert((sashOffset - V(0, chestSize.Y / 2, chestSize.Z / 2)).Magnitude < 0.05, "mark detached from delivery chest")
-deliver.use(visitor)
-assert(not collect.button.Enabled and not deliver.button.Enabled, "job offered twice")
-local returning = rb.Instance.new("Player")
-visit(gate, nil, "Three beds")
-deliver.use(returning)
-assert(#rewards == 1 and rewards[1] == 8, "repeated Mercy Run payment")
-assert(
-	contains("Clinic threshold", "WARD SUPPLIED") and contains("Hospice board", "ALL BEDS"),
-	"ward signs out of sync"
-)
-assert(
-	not mission:FindFirstChild("Receiving band") and contains("Mercy fork", "← CLINIC & ROAD    WEST BRIDGE →"),
-	"stale delivery marker or missing road directions"
-)
-returnSigns()
-assert(mission:GetAttribute("FieldStep") == 3, "incomplete job")
-assert(not listeners[restock], "ward observer still active")
-print("PASS Mercy Run courier left, late visitor delivered, both orderlies and signs updated, one eight-scrap payment")
-local parcels = 0
-local supports = {}
-for _, wall in walls do
-	if wall.name == "Crate" then
-		table.insert(supports, wall)
-	end
-end
-for _, part in mission:GetChildren() do
-	if part.Name == "Wool cover" then
-		table.insert(supports, { cf = part.CFrame, half = part.Size / 2 })
-	end
-end
-local stocked = {}
-
+local kitWalls = table.clone(walls)
 for _, p in mission:GetDescendants() do
-	if p.Name == "Clean dressings" or p.Name == "Order seal" then
-		assert(not p.CanTouch and not p.CanQuery and not p.CanCollide and not p.CastShadow, "unsafe package")
-		if p.Name == "Clean dressings" then
-			local matched = false
-			for _, support in supports do
-				local delta = support.cf:PointToObjectSpace(p.CFrame.Position)
-				if
-					math.abs(delta.X) + p.Size.X / 2 <= support.half.X + 0.01
-					and math.abs(delta.Z) + p.Size.Z / 2 <= support.half.Z + 0.01
-					and math.abs(delta.Y - p.Size.Y / 2 - support.half.Y) < 0.01
-				then
-					assert(not stocked[support], "two deliveries on the same surface")
-					stocked[support] = true
-					matched = true
-					break
-				end
-			end
-			assert(matched, "dressings above or beyond support")
-		end
-		parcels += 1
-	end
 	if p:IsA("BasePart") and p.CanCollide then
 		if p.Name == "Bridge apron" then
 			table.insert(aprons, p)
@@ -225,7 +162,6 @@ for _, p in mission:GetDescendants() do
 		end
 	end
 end
-assert(parcels == 8, "missing linen or seals")
 assert(#bridges == 2 and #aprons == 4, "missing bridge")
 for _, bridge in bridges do
 	local cf = bridge.CFrame
@@ -419,12 +355,12 @@ end
 
 -- Read the actual plaque faces at eye level on the county road and
 -- inside both gates. Test the projected width and intervening solid kit.
-local function sight(name, eye, beam, target)
+local function sight(name, eye, beam, target, blockers)
 	for distance = 2, beam.Magnitude, 2 do
 		local here = eye + beam.Unit * distance
 		assert(here.Y > sample(here.X, here.Z).Y, name .. " hidden by slope")
 	end
-	for _, wall in walls do
+	for _, wall in blockers or walls do
 		if target == wall then
 			continue
 		end
@@ -486,31 +422,123 @@ see("Pilgrim route", -84, 70)
 see("Pilgrim route", -60, 69)
 print("PASS gate and order signs from Strawn, Webb, junction and return")
 
--- DistrictTalk uses UpperTorso, while FieldJobs attaches to the crate mesh.
-local function reach(key, x, z, atX, atZ)
+local function reachOrderly(x, z, atX, atZ)
 	local feet = stand(x, z)
 	local eye = feet + V(0, 5, 0)
 	for _, model in walls do
 		local pos = model.cf.Position
-		if model.name ~= key or math.abs(pos.X - site.x - atX) > 0.1 or math.abs(pos.Z - site.z - atZ) > 0.1 then
+		if model.name ~= "Scrapper" or math.abs(pos.X - site.x - atX) > 0.1 or math.abs(pos.Z - site.z - atZ) > 0.1 then
 			continue
 		end
-		local talk = key == "Scrapper"
-		local mesh = if talk then bank.Scrapper.UpperTorso else bank.Crate:FindFirstChildWhichIsA("BasePart")
+		local mesh = bank.Scrapper.UpperTorso
 		local anchor = model.cf * (mesh.CFrame.Position * model.scale - V(0, model.half.Y, 0))
 		local approach = feet + V(0, 3, 0) - anchor
-		assert(approach.Magnitude < (if talk then 7 else 12), key .. " out of prompt range")
-		if talk then
-			local front = model.cf:VectorToWorldSpace(mesh.CFrame.LookVector)
-			assert(front:Dot(approach.Unit) > 0.65, "orderly facing away")
-		end
-		sight(key, eye, anchor - eye, model)
+		assert(approach.Magnitude < 7, "orderly out of prompt range")
+		local front = model.cf:VectorToWorldSpace(mesh.CFrame.LookVector)
+		assert(front:Dot(approach.Unit) > 0.65, "orderly facing away")
+		sight("orderly", eye, anchor - eye, model)
 		return
 	end
-	error("Missing " .. key)
+	error("Missing orderly")
 end
-reach("Crate", -116, 59, -116, 66)
-reach("Crate", 210, -335, 210, -341)
-reach("Scrapper", 262.5, -254, 266.5, -254.7)
-reach("Scrapper", 259, -363, 263, -367)
-print("PASS both Mercy Run chests and both orderlies reachable from their aisles")
+reachOrderly(262.5, -254, 266.5, -254.7)
+reachOrderly(259, -363, 263, -367)
+
+-- Check the live prompt while its step is active, before the ward changes.
+local function reachChest(button, x, z)
+	assert(button.Enabled and button.RequiresLineOfSight, "inactive or unrestricted Mercy Run prompt")
+	local target = assert(crates[button.Parent], "prompt detached from crate mesh")
+	local anchor = button.Parent.CFrame.Position
+	-- A queryable decoration can hide a prompt without blocking the walk.
+	local blockers = table.clone(kitWalls)
+	for _, p in mission:GetDescendants() do
+		if p:IsA("BasePart") and p.CanQuery and p ~= button.Parent then
+			table.insert(blockers, { name = p.Name, cf = p.CFrame, half = p.Size / 2 })
+		end
+	end
+	for _, offset in { -2, 0, 2 } do
+		local feet = stand(x + offset, z)
+		local eye = feet + V(0, 5, 0)
+		assert((feet + V(0, 3, 0) - anchor).Magnitude < button.MaxActivationDistance, "chest out of range")
+		sight("Mercy Run", eye, anchor - eye, target, blockers)
+	end
+end
+
+local carrier = rb.Instance.new("Player")
+visit(clinic, clinic, "clinic past the well")
+reachChest(collect.button, -116, 59)
+collect.use(carrier)
+carrier:Destroy()
+local visitor = rb.Instance.new("Player")
+visit(clinic, gate, "inside the west gate")
+assert(not collect.button.Enabled and deliver.button.Enabled and #rewards == 0, "bad handoff")
+assert(mission["Mercy band"].Transparency == 1 and not mission:FindFirstChild("Clean dressings"), "collection state")
+assert(
+	contains("Clinic threshold", "DELIVER AT WEST GATE") and contains("Mercy fork", "WEST GATE →"),
+	"visitor sent back to empty clinic"
+)
+assert(contains("Ward direction", "LEFT INSIDE") and contains("Gate tally", "CRATE ON RIGHT"), "delivery directions")
+assert(contains("Hospice board", "LEAVE DRESSINGS AT WEST GATE"), "ward diverts courier")
+local chest = deliver.button.Parent.Parent:GetPivot()
+local sashOffset = chest:PointToObjectSpace(sash.CFrame.Position)
+local chestSize = bank.Crate:GetAttribute("Span") * 1.15
+assert(sash.Transparency == 0 and not sash.CanCollide and not sash.CanQuery and not sash.CanTouch, "handoff mark")
+assert((sashOffset - V(0, chestSize.Y / 2, chestSize.Z / 2)).Magnitude < 0.05, "mark detached from delivery chest")
+reachChest(deliver.button, 210, -335)
+print("PASS both Mercy Run prompts in sight and in range from their aisles")
+deliver.use(visitor)
+assert(not collect.button.Enabled and not deliver.button.Enabled, "job offered twice")
+local returning = rb.Instance.new("Player")
+visit(gate, nil, "Three beds")
+deliver.use(returning)
+assert(#rewards == 1 and rewards[1] == 8, "repeated Mercy Run payment")
+assert(
+	contains("Clinic threshold", "WARD SUPPLIED") and contains("Hospice board", "ALL BEDS"),
+	"ward signs out of sync"
+)
+assert(
+	not mission:FindFirstChild("Receiving band") and contains("Mercy fork", "← CLINIC & ROAD    WEST BRIDGE →"),
+	"stale delivery marker or missing road directions"
+)
+returnSigns()
+assert(mission:GetAttribute("FieldStep") == 3, "incomplete job")
+assert(not listeners[restock], "ward observer still active")
+print("PASS Mercy Run courier left, late visitor delivered, both orderlies and signs updated, one eight-scrap payment")
+local parcels = 0
+local supports = {}
+for _, wall in walls do
+	if wall.name == "Crate" then
+		table.insert(supports, wall)
+	end
+end
+for _, part in mission:GetChildren() do
+	if part.Name == "Wool cover" then
+		table.insert(supports, { cf = part.CFrame, half = part.Size / 2 })
+	end
+end
+local stocked = {}
+
+for _, p in mission:GetDescendants() do
+	if p.Name == "Clean dressings" or p.Name == "Order seal" then
+		assert(not p.CanTouch and not p.CanQuery and not p.CanCollide and not p.CastShadow, "unsafe package")
+		if p.Name == "Clean dressings" then
+			local matched = false
+			for _, support in supports do
+				local delta = support.cf:PointToObjectSpace(p.CFrame.Position)
+				if
+					math.abs(delta.X) + p.Size.X / 2 <= support.half.X + 0.01
+					and math.abs(delta.Z) + p.Size.Z / 2 <= support.half.Z + 0.01
+					and math.abs(delta.Y - p.Size.Y / 2 - support.half.Y) < 0.01
+				then
+					assert(not stocked[support], "two deliveries on the same surface")
+					stocked[support] = true
+					matched = true
+					break
+				end
+			end
+			assert(matched, "dressings above or beyond support")
+		end
+		parcels += 1
+	end
+end
+assert(parcels == 8, "missing linen or seals")

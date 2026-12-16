@@ -14,6 +14,9 @@ local V, F = rb.Vector3.new, rb.CFrame.new
 local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
+-- Ground.put seats the crate and van at different depths along the terrain normal.
+-- Lune supplies the terrain hit and transforms for the stock models.
+local ground = require("./helpers/job-ground")(bank, sample)
 local walls = {}
 local props = {}
 local function put(parent, key, x, z, yaw, scale, mode)
@@ -103,17 +106,29 @@ for _, obj in model:GetChildren() do
 end
 assert(submerged >= 4, "missing flooded footings")
 local entries = require("../fresh/DistrictPlan")(load("fresh/SinkholeBlocks.luau"), site, cfg.roads)
-load("fresh/DistrictKit.luau")(model, g, site, entries)
+load("fresh/DistrictKit.luau")(model, { put = ground.put, required = g.required }, site, entries)
+-- Use the real baggage counter. Lune stores Position independently of CFrame.
+local marquee, keyBoard
+for _, p in model:GetChildren() do
+	if p.Name == "Glass" then
+		p.Position = p.CFrame.Position
+	elseif p.Name == "Route" and p.CFrame.X < site.x then
+		marquee = p:FindFirstChildWhichIsA("TextLabel", true)
+	elseif p.Name == "Route" then
+		keyBoard = p:FindFirstChildWhichIsA("TextLabel", true)
+	end
+end
+load("fresh/Valet.luau")(model, ground, site)
 for _, p in model:GetDescendants() do
 	if p:IsA("BasePart") and p.CanCollide then
 		table.insert(walls, { name = p.Name, cf = p.CFrame, size = p.Size })
 	end
 end
 
-local function check(x, z, h, target)
+local function check(x, z, h)
 	local pos = V(site.x + x, h + 3.5, site.z + z)
 	for _, w in walls do
-		if w == target or math.abs(w.cf.X - pos.X) > w.size.Magnitude / 2 + 2 then
+		if math.abs(w.cf.X - pos.X) > w.size.Magnitude / 2 + 2 then
 			continue
 		end
 		local q = w.cf:PointToObjectSpace(pos)
@@ -143,25 +158,6 @@ for i = 2, #points do
 	end
 end
 assert(max < 0.55, "Steep approach at the valet")
--- Each target is a single stock mesh. Trace to the actual prompt parent from
--- the end of the approach, allowing only that mesh through the sight line.
-for _, stop in { { "Crate", 98, -53, 94, -47 }, { "Van", -122, 118, -122, 110 } } do
-	local name, tx, tz, x, z = table.unpack(stop)
-	local eye = sample(site.x + x, site.z + z) + V(0, 4.5, 0)
-	local found
-	for _, item in props do
-		if item.name == name and math.abs(item.cf.X - site.x - tx) < 1 and math.abs(item.cf.Z - site.z - tz) < 1 then
-			assert((eye - item.cf.Position).Magnitude < 12, "outside prompt range")
-			for i = 0, 10 do
-				local p = eye:Lerp(item.cf.Position, i / 10)
-				assert(p.Y > sample(p.X, p.Z).Y, "buried objective")
-				check(p.X - site.x, p.Z - site.z, p.Y - 3.5, item)
-			end
-			found = true
-		end
-	end
-	assert(found, "missing Last Fare target " .. name)
-end
 local deck = model:GetAttribute("DeckY")
 local start = sample(site.x + 35, site.z).Y - 0.28
 for x = 35, 866 do
@@ -271,7 +267,7 @@ assert(reached["1520/0"] and reached["1196/-182"] and reached["1204/125"], "miss
 local blockers = table.clone(props)
 for _, p in model:GetDescendants() do
 	if p:IsA("BasePart") then
-		table.insert(blockers, { name = p.Name, cf = p.CFrame, size = p.Size })
+		table.insert(blockers, { name = p.Name, cf = p.CFrame, size = p.Size, part = p })
 	end
 end
 local function intersects(w, eye, ray)
@@ -391,23 +387,6 @@ assert(
 )
 print("PASS saloon crew and water trade, mounted taps and shaft signs")
 
--- Use the real baggage counter. Lune stores Position independently of CFrame.
-local marquee, keyBoard
-for _, p in model:GetChildren() do
-	if p.Name == "Glass" then
-		p.Position = p.CFrame.Position
-	elseif p.Name == "Route" and p.CFrame.X < site.x then
-		marquee = p:FindFirstChildWhichIsA("TextLabel", true)
-	elseif p.Name == "Route" then
-		keyBoard = p:FindFirstChildWhichIsA("TextLabel", true)
-	end
-end
-load("fresh/Valet.luau")(model, {
-	put = put,
-	required = function(x, z)
-		return sample(x, z), V(0, 1, 0), rb.Enum.Material.Ground
-	end,
-}, site)
 local claim, keys
 for _, p in model:GetChildren() do
 	if p.Name == "Claim board" then
@@ -418,10 +397,6 @@ for _, p in model:GetChildren() do
 			keys = label
 		end
 	end
-end
-local function stage(n)
-	model:SetAttribute("FieldStep", n)
-	changed()
 end
 local signs = { keyBoard }
 for _, v in { { "North fares", rb.Enum.NormalId.Front }, { "West fares", rb.Enum.NormalId.Left } } do
@@ -461,16 +436,77 @@ local startTray = tray.CFrame
 local pickup = tram.Traveler.CFrame.Position
 local lamp = tram["Dispatch lamp"]
 local idle = lamp.Color
-stage(1)
+-- FieldJobs selects the actual stop in the loaded district. Dispatch its
+-- changes to both the baggage counter and the prompt observers under Lune.
+local prompts, observers, zone = {}, {}, {}
+function zone:GetDescendants()
+	return model:GetDescendants()
+end
+function zone:SetAttribute(key, value)
+	model:SetAttribute(key, value)
+	changed()
+	for _, fn in observers do
+		fn()
+	end
+end
+function zone:GetAttributeChangedSignal(key)
+	assert(key == "FieldStep", "unexpected Shaft 92 job signal")
+	return {
+		Connect = function(_, fn)
+			table.insert(observers, fn)
+			return {}
+		end,
+	}
+end
+local jobsEnv = table.clone(rb)
+jobsEnv.Instance = {
+	new = function()
+		return { Destroying = { Once = function() end } }
+	end,
+}
+local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
+local paid = 0
+install(zone, site, function(target, title, action, trigger, radius)
+	assert(title == "Last Fare" and radius == 12, action)
+	local key = rb.Instance.new("ProximityPrompt")
+	key.MaxActivationDistance = radius
+	key.Parent = target:FindFirstChildWhichIsA("BasePart")
+	table.insert(prompts, { key = key, trigger = trigger })
+	return key
+end, function(amount)
+	paid += amount
+end)
+local function use(step, name, stop)
+	local prompt = assert(prompts[step], "missing Last Fare prompt")
+	local key = prompt.key
+	local part = key.Parent
+	assert(key.Enabled and key.RequiresLineOfSight and part.Parent.Name == name, "inactive " .. name)
+	local floor = sample(site.x + stop[1], site.z + stop[2])
+	local eye = floor + V(0, 4.5, 0)
+	local goal = part.CFrame.Position
+	assert((floor + V(0, 3, 0) - goal).Magnitude <= key.MaxActivationDistance, name .. " out of range")
+	for i = 0, 12 do
+		local p = eye:Lerp(goal, i / 12)
+		assert(p.Y > sample(p.X, p.Z).Y, "buried " .. name)
+	end
+	for _, w in blockers do
+		if w.part ~= part then
+			assert(not intersects(w, eye, goal - eye), name .. " hidden by " .. w.name)
+		end
+	end
+	prompt.trigger({}, key)
+end
 assert(marquee.Text:find("VALET") and claim.Text:find("LOST"), "claim opens prematurely")
-stage(2)
+use(1, "Crate", points[1])
 local waiting = lamp.Color
 assert(waiting ~= idle and not next(departures) and not tram:FindFirstChild("Crate"), "early baggage departure")
 for _, sign in signs do
 	assert(sign.Text:find("VAN AT VALET"), "stale arrival cue")
 end
 assert(marquee.Text:find("VAN") and claim.Text:find("LOST"), "missing van direction")
-stage(3)
+use(2, "Van", points[#points])
+assert(paid == 8 and not prompts[2].key.Enabled, "luggage handoff")
+print("PASS Last Fare crate and van prompt sightlines, range and handoff")
 for _, sign in signs do
 	assert(sign.Text:find("VAULT 39"), "completed job still advertised")
 end

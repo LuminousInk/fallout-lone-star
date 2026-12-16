@@ -121,6 +121,35 @@ local function freightReturn(model, g)
 	g.put(model, "Snag", 1966, 566, 30, 1.4, "scatter")
 end
 
+-- Abandoned double crossing. Reuse the City Props poles on the two
+-- outside shoulders. Both marks face the oncoming lane.
+local function crossbuck(x, z, yaw)
+	return function(model, g)
+		local _, post = g.put(model, "Pole", x, z, yaw, 0.57, "upright")
+		local paint = Color3.fromRGB(190, 170, 129)
+		for i, angle in { -32, 32 } do
+			local cf = post * F(0, 13.6, -0.68 - i * 0.28) * CFrame.Angles(0, 0, math.rad(angle))
+			local slat = steel(model, "Crossbuck", cf, V(12.2, 1.55, 0.26), paint)
+			slat.Material = Enum.Material.Wood
+		end
+		local count = steel(model, "Track count", post * F(0, 7, -0.97), V(8.5, 2.4, 0.34), iron)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.CanvasSize = Vector2.new(425, 120)
+		gui.MaxDistance = 220
+		gui.LightInfluence = 0.62
+		local text = Instance.new("TextLabel")
+		text.BackgroundTransparency = 1
+		text.Size = UDim2.fromScale(1, 1)
+		text.Font = Enum.Font.Highway
+		text.TextSize = 76
+		text.TextColor3 = paint
+		text.Text = "2 TRACKS"
+		text.Parent = gui
+		gui.Parent = count
+	end
+end
+
 local function lastShift(model, ground)
 	local function put(key, x, z, yaw, scale, mode)
 		return ground.put(model, key, x, z, yaw, scale, mode or "solid")
@@ -296,6 +325,8 @@ return {
 	scene(1258, -3641, 21, 21, divide, "Saddle divide"),
 	scene(1992, -3416, 48, 37, lastShift, "Last shift bus"),
 	scene(1495, -2250, 40, 45, radiator, "Twin Tanks"),
+	scene(1895, 315, 9, 9, crossbuck(1895, 315, -15.75), "North crossbuck"),
+	scene(1953, 413, 9, 9, crossbuck(1953, 413, 164.25), "South crossbuck"),
 	scene(1822, 525, 30, 13, freightSplit, "Freight junction"),
 	scene(1984, 576, 32, 24, freightReturn, "Wattz freight road"),
 	scene(3264, 832, 61, 59, oilRow, "Lease 17 housing"),

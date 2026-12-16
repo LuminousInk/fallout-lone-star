@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-tanks-03.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-crossings-02.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Rural crossings and crew handoffs | December 15
+
+[Headless results for both builds](docs/crossing-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**Route 5.** The cab follows the original asphalt. South of Twin Tanks the rail tops stood up to 0.96 studs above it and the gravel bed projected as much as 0.73 studs into the lane. The rail fitter now uses the same three terrain readings to tilt the two rails with the road and lower the bed through rural crossings. The yard inside X ±512 retains its existing profile. No terrain or road elevation changed.
+
+The double crossing near (1924, 364) now has a weathered warning on each approach, each mounted on a City Props Pack pole. The shoulders stay open. The sampled rails were 0.12–0.21 studs above the road and the highest ballast was 0.09 below it. On the three other mainline crossings the highest rail was 0.26 studs above asphalt. The Route 5 axle height difference peaked at 0.84 studs over the sampled drive. A separate local sweep of possible wrecks in tile column 15 varied the car model, offset, roll, count and direction. The nearest tested car part stayed 5.49 studs beyond the shoulder. This sweep used selected extremes of the placement ranges. Actual wheel contact, sign legibility in dust and the exact Roblox random layout still need Studio.
+
+**Crew jobs.** At San Saba, Webb and Shaft 92 both steps were visible and within range from the tested positions using the kit meshes and sampled terrain normals. No buildings or objectives needed moving. The five field jobs now have a disconnect simulation using the server prompt handler. After the first player leaves, the active marker stays up and a second player can collect the single eight-scrap reward.
+
+**Pickup controls.** A queued input steered someone else's truck in the simulation when the former driver's seat reference was stale. Steering now requires the current seat occupant. Disconnected players and removed characters also lose access to the boarding and recovery prompts. Twenty focused checks passed on the first build. Seven checks on the second build covered the pickup fix, recovery, race, dispatch, county drive, crossings and world data.
 
 ## Route 5 freight turn and Pump Watch | December 15
 

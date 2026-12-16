@@ -64,12 +64,37 @@ env.require = function(id)
 end
 env.script = { Parent = { FreightSign = "sign" } }
 env.task = { wait = function() end }
+-- Route the events through the server's actual proximity handler. Keep the
+-- departed player and character objects alive to exercise queued callbacks.
 local jobsEnv = table.clone(rb)
+local players = {}
+jobsEnv.Players = players
+local function actor()
+	local char = { Parent = {}, Health = 100 }
+	function char:GetPivot()
+		return rb.CFrame.new(self.Position)
+	end
+	function char:FindFirstChildOfClass(class)
+		assert(class == "Humanoid", class)
+		return self
+	end
+	return { Parent = players, Character = char }
+end
 jobsEnv.Instance = {
-	new = function()
+	new = function(kind)
+		if kind == "ProximityPrompt" then
+			return { Triggered = {
+				Connect = function(self, fn)
+					self.fire = fn
+				end,
+			} }
+		end
 		return { Destroying = { Once = function() end } }
 	end,
 }
+local source =
+	assert(fs.readFile("fresh/Loop.luau"):match("local function prompt%(model,.-\n\tend\n"), "missing server prompt")
+local bind = luau.load(source .. "\nreturn prompt", { environment = jobsEnv })()
 local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
 for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", [7] = "Sinkhole" } do
 	local site = slots[i]
@@ -96,13 +121,17 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		return model:GetAttributeChangedSignal(key)
 	end
 	local keys, actions = {}, {}
+	local host, guest = actor(), actor()
 	local function prompt(obj, title, action, fn, radius)
 		local part = obj:FindFirstChildWhichIsA("BasePart")
 		assert(part and #action > 0 and radius == 12, title .. " prompt")
-		local key = { Parent = part }
+		local key = bind(obj, title, action, fn, radius)
+		assert(key.Parent == part and key.MaxActivationDistance == radius, "wrong prompt attachment")
+		part.Position = obj:GetPivot() * part.CFrame.Position
 		table.insert(keys, key)
 		table.insert(actions, function(player)
-			fn(player, key)
+			player.Character.Position = part.Position
+			key.Triggered.fire(player)
 		end)
 		return key
 	end
@@ -135,10 +164,10 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	local first = assert(survey:GetAttribute("Job_" .. site.key), "first waypoint")
 	assert(#keys == 2 and keys[1].Enabled and not keys[2].Enabled, name .. " missing first step")
 	assert(keys[1].RequiresLineOfSight and keys[2].RequiresLineOfSight, "line of sight")
-	actions[2]("guest")
+	actions[2](guest)
 	assert(reward == 0 and model:GetAttribute("FieldStep") == 1, "out of order")
-	actions[1]("host")
-	actions[1]("guest")
+	actions[1](host)
+	actions[1](guest)
 	assert(assert(survey:GetAttribute("Job_" .. site.key), "second waypoint") ~= first, "stale waypoint")
 	order("PICK UP AT DOCK 03")
 	if site.key == "sinkhole" then
@@ -154,12 +183,16 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 	assert(destination and destination == survey:GetAttribute("Job_" .. site.key), "unstreamed objective")
 	assert(not route.job(survey, rb.Vector3.zero, site), "premature job guidance")
 	assert(reward == 0 and not keys[1].Enabled and keys[2].Enabled, "handoff")
-	actions[2]("guest")
-	actions[2]("host")
+	host.Parent = nil
+	actions[2](host)
+	assert(reward == 0 and model:GetAttribute("FieldStep") == 2 and keys[2].Enabled, "former player advanced job")
+	assert(route.job(survey, first, site) == destination, "disconnect erased the handoff")
+	actions[2](guest)
+	actions[2](actor())
 	assert(reward == 8 and not keys[2].Enabled and model:GetAttribute("FieldStep") == 3, "duplicate payout")
 	assert(not route.job(survey, first, site) and survey:GetAttribute("Job_" .. site.key) == nil, "job still pinned")
 	keys[2].Enabled = true
-	actions[2]("stale")
+	actions[2](guest)
 	assert(reward == 8, "repeat via stale prompt")
 	order("DISPATCHED")
 	if site.key == "sinkhole" then
@@ -174,6 +207,6 @@ for i, name in { [2] = "SanSaba", [3] = "Wattz", [4] = "Webb", [6] = "Phantom", 
 		end
 		assert(stock == 4, "missing or duplicate Mercy Run delivery")
 	end
-	print("PASS", name, "shared steps and single payout")
+	print("PASS", name, "disconnect, crew handoff and single payout")
 	model:Destroy()
 end

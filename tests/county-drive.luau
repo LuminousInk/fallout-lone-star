@@ -98,6 +98,8 @@ local selected = {
 	["Saddle divide"] = true,
 	["Twin Tanks"] = true,
 	["Freight junction"] = true,
+	["North crossbuck"] = true,
+	["South crossbuck"] = true,
 	["Wattz freight road"] = true,
 	["Last shift bus"] = true,
 	["Starlite Drive-In"] = true,
@@ -110,7 +112,7 @@ for _, site in all do
 		table.insert(stops, site)
 	end
 end
-assert(#stops == 10, "missing route stops")
+assert(#stops == 12, "missing route stops")
 local nextJob
 local function defer(fn, i)
 	assert(not nextJob, "parallel assembly")
@@ -325,7 +327,7 @@ local function sweep(path)
 	assert(least < 100, "no roadside geometry tested")
 	return math.floor(least * 10) / 10
 end
-print("PASS scripted trip and return, four players, both driver seats, ten stops, shared salvage")
+print("PASS scripted trip and return, four players, both driver seats, twelve stops, shared salvage")
 print(
 	"Pickup margins in studs, Starlite / Wattz fork / I-20 / Lease 17",
 	sweep(trip),

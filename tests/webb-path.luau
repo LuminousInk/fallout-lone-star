@@ -17,8 +17,14 @@ local function ground(x, z)
 		V(0, 1, 0),
 		rb.Enum.Material.Ground
 end
+-- Use Ground.put for the job crates so the prompt follows the kit mesh,
+-- including its local offset, the wreck's scale and the slope at each stop.
+local place = require("./helpers/job-ground")(bank, ground).put
 local walls, dressing = {}, {}
-local function put(_, key, x, z, yaw, scale, mode)
+local function put(parent, key, x, z, yaw, scale, mode)
+	if key == "Crate" then
+		return place(parent, key, x, z, yaw, scale, mode)
+	end
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
@@ -54,12 +60,17 @@ load("fresh/FieldSignal")(model, g, site)
 local support, tip, margin = 0, 0, math.huge
 local layout = {}
 local obstacles = {}
+local sightBlocks = table.clone(walls)
 for _, p in model:GetDescendants() do
 	if not p:IsA("BasePart") then
 		continue
 	end
+	local bounds = { name = p.Name, cf = p.CFrame, size = p.Size, part = p }
 	if p.CanCollide then
-		table.insert(walls, { name = p.Name, cf = p.CFrame, size = p.Size })
+		table.insert(walls, bounds)
+	end
+	if p.CanQuery then
+		table.insert(sightBlocks, bounds)
 	end
 	if p.Name == "Buckled pressure hull" or (p.Name == "Tail cone" and p.CFrame.X < site.x - 1050) then
 		local c = p.CFrame.Position
@@ -324,20 +335,10 @@ end
 -- Exercise the shared job against the same crate placements used for the
 -- clearance sweep. Lune supplies no live property signals or players.
 local routeJob = require("../cab/Route").job
-local crates, observers, keys, labels = {}, {}, {}, {}
-rb.implementMethod("Model", "GetPivot", function(self)
-	return self.WorldPivot
-end)
-for _, w in walls do
-	if w.name == "Crate" then
-		local crate = bank.Crate:Clone()
-		crate.WorldPivot = w.cf * F(0, -w.size.Y / 2, 0)
-		table.insert(crates, crate)
-	end
-end
+local observers, keys, labels = {}, {}, {}
 local zone = {}
 function zone:GetDescendants()
-	return crates
+	return model:GetDescendants()
 end
 function zone:SetAttribute(key, value)
 	model:SetAttribute(key, value)
@@ -374,6 +375,7 @@ install(zone, site, function(crate, job, action, trigger, range)
 	assert(job == "Ground Crew" and range == 12, "prompt mismatch")
 	local key = {
 		Parent = crate:FindFirstChildWhichIsA("BasePart"),
+		MaxActivationDistance = range,
 		position = crate:GetPivot().Position,
 		action = action,
 		trigger = trigger,
@@ -449,32 +451,14 @@ local function visit(player, step)
 		checkTray(-43, -48)
 	end
 end
-local logReader = { position = keys[1].position }
-visit(logReader, 1)
-keys[1].trigger(logReader, keys[1])
-logReader.position = nil
-local relief = { position = keys[2].position }
-visit(relief, 2)
-assert(payout == 0, "paid before recovery")
-keys[2].trigger(relief, keys[2])
-visit(relief, 3)
--- A delayed prompt from the returning crew member cannot pay a second time.
-logReader = { position = keys[2].position }
-local stale = table.clone(keys[2])
-stale.Enabled = true
-stale.trigger(logReader, stale)
-visit(logReader, 3)
-assert(grants == 1 and payout == 8, "reward mismatch")
-print("PASS Ground Crew log reader leaves, late pickup, shared signs, recorder at H3 and one payout on return")
-
 -- Trace sign sightlines, including the foam bay and the flight-line wind mast.
 local function eye(x, z)
 	return ground(site.x + x, site.z + z) + V(0, 5, 0)
 end
 local function ray(source, target, skip)
 	local delta = target - source
-	for _, w in walls do
-		if w.cf == skip then
+	for _, w in sightBlocks do
+		if w.part == skip then
 			continue
 		end
 		local o = w.cf:PointToObjectSpace(source)
@@ -512,23 +496,41 @@ local function checkRead(x, z, panel, side, deck)
 	local normal = if gui.Face == rb.Enum.NormalId.Back then -pose.LookVector else pose.LookVector
 	assert(normal:Dot((src - pose.Position).Unit) >= 0.38, panel.Name .. " edge-on")
 	assert((src - pose.Position).Magnitude <= gui.MaxDistance, panel.Name .. " too far")
-	local visible, why = ray(src, pose.Position, pose)
+	local visible, why = ray(src, pose.Position, panel)
 	assert(visible, panel.Name .. " hidden at " .. x .. ", " .. z .. " by " .. why)
 end
--- Ground Crew uses a 12-stud, line-of-sight prompt on each cargo crate.
-for _, stop in { { -43, -43 }, { -865, -202 } } do
-	local x, z = stop[1], stop[2]
-	local found = false
-	for _, w in walls do
-		if w.name == "Crate" and w.cf.X == site.x + x and w.cf.Z == site.z + z then
-			local src = eye(x, z + 6)
-			assert((src - V(0, 2, 0) - w.cf.Position).Magnitude <= 12, "out of Ground Crew range")
-			assert(ray(src, w.cf.Position, w.cf))
-			found = true
-		end
-	end
-	assert(found, "missing Ground Crew crate")
+-- Approach on foot while each prompt is active. Only the actual prompt
+-- parent is exempt from the ray, even if another part shares its pose.
+local function approach(step, stop)
+	local key = keys[step]
+	local src = eye(stop[1], stop[2])
+	local player = { position = src - V(0, 2, 0) }
+	visit(player, step)
+	local parent = key.Parent
+	assert(parent.Name == "CargoCrate4x4" and labels[step].Adornee == parent, "wrong Ground Crew attachment")
+	assert(math.abs(key.position.X - src.X) < 0.1 and math.abs(key.position.Z - src.Z + 6) < 0.1, "wrong crate")
+	local target = parent.CFrame.Position
+	assert((player.position - target).Magnitude <= key.MaxActivationDistance, "out of Ground Crew range")
+	local visible, why = ray(src, target, parent)
+	assert(visible, key.action .. " hidden by " .. why)
+	return player
 end
+local logReader = approach(1, route[2])
+keys[1].trigger(logReader, keys[1])
+logReader.position = nil
+local relief = approach(2, route[#route])
+assert(payout == 0, "paid before recovery")
+keys[2].trigger(relief, keys[2])
+visit(relief, 3)
+-- A delayed prompt from the returning crew member cannot pay a second time.
+logReader = { position = keys[2].position }
+local stale = table.clone(keys[2])
+stale.Enabled = true
+stale.trigger(logReader, stale)
+visit(logReader, 3)
+assert(grants == 1 and payout == 8, "reward mismatch")
+print("PASS Ground Crew prompt sightlines, late pickup, shared signs, recorder at H3 and one payout on return")
+
 assert(face(banner, rb.Enum.NormalId.Back).Text:find("180"), "shelter name missing")
 assert(face(fork, rb.Enum.NormalId.Back).Text:find("180"), "taxiway unmarked")
 checkRead(-256, -130, fork, rb.Enum.NormalId.Back)

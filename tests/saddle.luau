@@ -55,6 +55,7 @@ for _, site in scenes do
 			or site.name == "Twin Tanks"
 			or site.name == "Freight junction"
 			or site.name == "Wattz freight road"
+			or site.name:find("crossbuck")
 		then
 			local sink = if mode == "upright" or mode == "building" then 0 elseif key == "Bus" then 0.49 else 0.22
 			table.insert(
@@ -307,3 +308,112 @@ for _, prop in props do
 end
 assert(count == 2, "missing radiator tower")
 print("PASS Twin Tanks skyline, both approaches from 100 to 440 studs")
+
+-- Seat the actual shipped span groups in reverse tile order. Cab follows
+-- terrain, so measure both the iron at tire height and the colliding bed.
+local network = game:GetService("Workspace").Boneyard["Rail network"]
+for _, piece in network:GetDescendants() do
+	if piece:IsA("BasePart") then
+		piece.Position = piece.CFrame.Position
+	end
+end
+local fit = module(folder.RailBed)(network, {
+	sample = function(x, z)
+		return V(x, gridHeight(V(x, 0, z)), z)
+	end,
+}, cfg.roads)
+local main = module(folder.Mainline)
+local function crossing(id)
+	local roadLink = cfg.roads[id]
+	local from, to = V(roadLink.ax, 0, roadLink.az), V(roadLink.bx, 0, roadLink.bz)
+	local direction = (to - from).Unit
+	local right = direction:Cross(rb.Vector3.yAxis)
+	local low, high = 0, 1
+	for _ = 1, 22 do
+		local p = from:Lerp(to, (low + high) / 2)
+		if p.Z < main(p.X) - 10.5 then
+			low = (low + high) / 2
+		else
+			high = (low + high) / 2
+		end
+	end
+	local mid = from:Lerp(to, low)
+	local x, z = math.floor(mid.X / 128), math.floor(mid.Z / 128)
+	for i = x + 1, x - 1, -1 do
+		for j = z + 1, z - 1, -1 do
+			fit(i, j)
+		end
+	end
+	local peak, minimum, bed = -math.huge, math.huge, -math.huge
+	local tracks = {}
+	for _, part in network:GetChildren() do
+		if not part:GetAttribute("TrackSpan") or math.abs(part.CFrame.X - mid.X) > 72 then
+			continue
+		end
+		if part.Name ~= "Rail" and part.Name ~= "Ballast" then
+			continue
+		end
+		for dz = -8, 8 do
+			for _, dx in { -0.5, 0, 0.5 } do
+				local point = part.CFrame * V(dx * part.Size.X, part.Size.Y / 2, dz)
+				if math.abs((point - mid):Dot(right)) > roadLink.halfWidth then
+					continue
+				end
+				local gap = point.Y - gridHeight(point)
+				if part.Name == "Rail" then
+					assert(not part.CanCollide and part.Material ~= rb.Enum.Material.Neon, "raised vehicle obstruction")
+					peak, minimum = math.max(peak, gap), math.min(minimum, gap)
+					tracks[math.round((point.Z - main(point.X)) / 21)] = true
+				else
+					bed = math.max(bed, gap)
+				end
+			end
+		end
+	end
+	assert(tracks[0] and tracks[-1] and bed > -1, "missing double track")
+	assert(
+		minimum >= 0 and peak < 0.3 and bed < 0.05,
+		"grade crossing lip " .. id .. " " .. minimum .. " " .. peak .. " " .. bed
+	)
+	print(
+		string.format(
+			"PASS road %d rail crowns %.3f to %.3f studs above asphalt, highest ballast %.3f",
+			id,
+			minimum,
+			peak,
+			bed
+		)
+	)
+	return mid, direction, right
+end
+for _, id in { 12, 37, 44 } do
+	crossing(id)
+end
+local crossingPoint, toward, across = crossing(33)
+local truck = bank.Pickup:GetAttribute("Span")
+local axle = truck.Z * 0.31
+local pitch = 0
+for _, sign in { -1, 1 } do
+	local scene = root[if sign == 1 then "North crossbuck" else "South crossbuck"]
+	local plate = scene["Track count"]
+	assert(plate.SurfaceGui.TextLabel.Text == "2 TRACKS", "missing second track warning")
+	for _, offset in { -4, 4 } do
+		for d = -65, 65 do
+			local pos = crossingPoint + toward * (sign * d) + across * offset
+			local delta = math.abs(gridHeight(pos + toward * axle) - gridHeight(pos - toward * axle))
+			pitch = math.max(pitch, delta)
+			assert(delta < axle, "pickup axle clearance")
+		end
+		for d = 135, 250, 5 do
+			local eye = driver(crossingPoint - toward * (sign * d), toward, offset)
+			local delta = eye - plate.CFrame.Position
+			assert(
+				delta.Magnitude < plate.SurfaceGui.MaxDistance and plate.CFrame.LookVector:Dot(delta.Unit) > 0.8,
+				"crossing angle"
+			)
+			local clear, why = visible(eye, plate.CFrame.Position, "Pole")
+			assert(clear, tostring(why) .. " obscures the crossing warning at " .. d)
+		end
+	end
+end
+print("PASS both crossing warnings, Route 5 maximum pickup axle height difference", pitch)

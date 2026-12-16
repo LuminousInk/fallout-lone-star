@@ -15,10 +15,15 @@ local heartbeat = signal()
 local input = signal()
 local now = 100
 local car
+local prompts, seated, recalls = {}, 0, 0
 local env = table.clone(rb)
 local modules = {
 	LastExitRun = run,
 	Recall = {
+		recover = function()
+			recalls += 1
+			return true
+		end,
 		poll = function(c)
 			car = c
 		end,
@@ -67,8 +72,12 @@ env.RaycastParams = {
 }
 env.OverlapParams = env.RaycastParams
 env.Instance = {
-	new = function()
-		return { Triggered = signal(), GetPropertyChangedSignal = signal, OnServerEvent = input }
+	new = function(kind)
+		local instance = { Triggered = signal(), GetPropertyChangedSignal = signal, OnServerEvent = input }
+		if kind == "ProximityPrompt" then
+			table.insert(prompts, instance)
+		end
+		return instance
 	end,
 }
 local cab = luau.load(fs.readFile("fresh/Cab.luau"), { environment = env })()
@@ -103,12 +112,20 @@ cab(body, {}, 1, 0)
 heartbeat.fire(0.03)
 local driver = car.seats[1]
 local function player(seat)
-	local h = { SeatPart = seat }
-	return { Character = {
-		FindFirstChildOfClass = function()
-			return h
-		end,
-	} }, h
+	local h = { SeatPart = seat, Health = 100 }
+	return {
+		Parent = services.Players,
+		Character = {
+			Parent = env.workspace,
+			GetPivot = function()
+				return F.new()
+			end,
+			FindFirstChildOfClass = function()
+				return h
+			end,
+		},
+	},
+		h
 end
 local a, ha = player(driver)
 local b, hb = player(driver)
@@ -129,6 +146,17 @@ local function drive(first, last)
 	car.speed = 0
 end
 occupant(ha)
+-- SeatPart can outlive the corresponding Occupant on a seat change.
+input.fire(b, 1, 1)
+assert(car.gas == 0 and car.turn == 0, "queued input steered another player's pickup")
+a.Parent = nil
+input.fire(a, 1, 1)
+assert(car.gas == 0, "departed driver")
+a.Parent = services.Players
+a.Character.Parent = nil
+input.fire(a, 1, 1)
+assert(car.gas == 0, "removed character")
+a.Character.Parent = env.workspace
 car.seats[2].Occupant = friend
 input.fire(passenger, 1, 1)
 assert(car.gas == 0, "passenger input")
@@ -164,4 +192,27 @@ drive(1, 2)
 now += 76
 heartbeat.fire(0.03)
 assert(not car.run and not body.RunStart, "stationary timeout")
+occupant(nil)
+hb.SeatPart = nil
+driver.Position = V(0, 0, 0)
+driver.Sit = function()
+	seated += 1
+end
+car.prompt.Enabled = true
+local board
+for _, prompt in prompts do
+	if prompt.ActionText == "Drive" then
+		board = prompt
+	end
+end
+assert(board, "drive prompt")
+b.Parent = nil
+board.Triggered.fire(b)
+car.prompt.Triggered.fire(b)
+assert(seated == 0 and recalls == 0 and car.prompt.Enabled, "detached driver boarded or recalled")
+b.Parent = services.Players
+car.prompt.Triggered.fire(b)
+board.Triggered.fire(b)
+assert(seated == 1 and recalls == 1 and not car.prompt.Enabled, "returning player cannot use pickup")
+print("PASS stale occupant, detached character and queued boarding and recall")
 print("PASS driver swap, passenger, disconnect, rejoin, shared payout and stationary expiry")

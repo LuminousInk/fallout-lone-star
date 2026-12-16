@@ -7,11 +7,22 @@ local Recall = require(script.Parent.Recall)
 local Players = game:GetService("Players")
 local Run = require(script.Parent.LastExitRun)
 local V, F = Vector3.new, CFrame.new
+local function activeCharacter(player)
+	local char = player.Character
+	if player.Parent == Players and char and char.Parent then
+		return char
+	end
+	return nil
+end
 input.OnServerEvent:Connect(function(player, gas, turn)
-	local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	local car = h and h.SeatPart and cars[h.SeatPart]
+	local char = activeCharacter(player)
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	local seat = h and h.SeatPart
+	local car = seat and cars[seat]
 	if
 		not car
+		or seat.Occupant ~= h
+		or h.Health <= 0
 		or typeof(gas) ~= "number"
 		or typeof(turn) ~= "number"
 		or not (math.abs(gas) <= 1 and math.abs(turn) <= 1)
@@ -186,7 +197,7 @@ return function(body, g, scale, yaw)
 		prompt.MaxActivationDistance = 7
 		prompt.Parent = seat
 		prompt.Triggered:Connect(function(player)
-			local char = player.Character
+			local char = activeCharacter(player)
 			local h = char and char:FindFirstChildOfClass("Humanoid")
 			if
 				h
@@ -237,7 +248,12 @@ return function(body, g, scale, yaw)
 			}
 			recovery.Triggered:Connect(function(player)
 				local car = cars[seat]
-				if car and recovery.Enabled and Recall.recover(car, player, Players:GetPlayers(), os.clock()) then
+				if
+					car
+					and recovery.Enabled
+					and activeCharacter(player)
+					and Recall.recover(car, player, Players:GetPlayers(), os.clock())
+				then
 					recovery.Enabled = false
 				end
 			end)

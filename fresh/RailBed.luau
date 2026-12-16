@@ -1,6 +1,39 @@
 -- Fit each span once, when the terrain on both sides has been written.
 local V = Vector3.new
-return function(network, ground)
+-- Outside the yard, ease the iron into the asphalt. Index the original
+-- highways by column once. District alleys and trails do not move tracks.
+local function crossings(roads)
+	local columns = {}
+	for _, road in roads or {} do
+		local start = V(road.ax, 0, road.az)
+		local delta = V(road.bx, 0, road.bz) - start
+		local width = road.halfWidth + road.shoulder + 10
+		local extent = width + 24
+		local first = math.floor((math.min(road.ax, road.bx) - extent) / 128)
+		local last = math.floor((math.max(road.ax, road.bx) + extent) / 128)
+		local segment = { start = start, delta = delta, length2 = math.max(delta:Dot(delta), 0.01), width = width }
+		for x = first, last do
+			columns[x] = columns[x] or {}
+			table.insert(columns[x], segment)
+		end
+	end
+	return function(point)
+		local candidates = columns[math.floor(point.X / 128)]
+		if not candidates or math.abs(point.X) < 512 then
+			return 0
+		end
+		local closest = 24
+		for _, road in candidates do
+			local offset = V(point.X, 0, point.Z) - road.start
+			local relative = offset - road.delta * math.clamp(offset:Dot(road.delta) / road.length2, 0, 1)
+			closest = math.min(closest, relative.Magnitude - road.width)
+		end
+		local t = 1 - math.max(closest, 0) / 24
+		return t * t * (3 - 2 * t)
+	end
+end
+return function(network, ground, roads)
+	local crossing = crossings(roads)
 	local spans, queue = {}, {}
 	for _, p in network:GetDescendants() do
 		local id = p:GetAttribute("TrackSpan")
@@ -36,7 +69,7 @@ return function(network, ground)
 		local half = old.LookVector * ((bed.Size.Z - 0.36) / 2)
 		local side = old.RightVector * 3.1
 		local function endpoint(v)
-			local top = -math.huge
+			local top, left, right = -math.huge, 0, 0
 			for i = -1, 1 do
 				local point = v + side * i
 				local x, z = math.clamp(point.X, -8191, 8191), math.clamp(point.Z, -8191, 8191)
@@ -51,18 +84,29 @@ return function(network, ground)
 					return nil
 				end
 				top = math.max(top, hit.Y)
+				if i == -1 then
+					left = hit.Y
+				elseif i == 1 then
+					right = hit.Y
+				end
 			end
-			return V(v.X, top + 0.48, v.Z)
+			-- The cab rides on terrain. Bank the pair across the existing
+			-- asphalt using the two rail samples, with the crown just proud.
+			local blend = crossing(v)
+			local raised = top + 0.48
+			local flush = (left + right) / 2 - 0.02
+			return V(v.X, raised + (flush - raised) * blend, v.Z), (right - left) / 6.2 * blend
 		end
-		local a = endpoint(old.Position - half)
+		local a, leanA = endpoint(old.Position - half)
 		if not a then
 			return
 		end
-		local b = endpoint(old.Position + half)
+		local b, leanB = endpoint(old.Position + half)
 		if not b then
 			return
 		end
-		local frame = CFrame.lookAt((a + b) / 2, b)
+		local up = Vector3.yAxis - old.RightVector * ((leanA + leanB) / 2)
+		local frame = CFrame.lookAt((a + b) / 2, b, up)
 		local length = (b - a).Magnitude
 		local ratio = length / (2 * half.Magnitude)
 		for _, part in span.parts do

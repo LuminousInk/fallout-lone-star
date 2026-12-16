@@ -191,7 +191,7 @@ local function reserved(x, z, radius)
 	end
 	return false
 end
-local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network"], ground)
+local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network"], ground, highways)
 local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
 local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, powerReserved)
 local wrecks = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
