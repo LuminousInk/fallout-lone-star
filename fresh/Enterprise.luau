@@ -502,8 +502,11 @@ return function(pacts)
 			for _, channel in channels do
 				table.insert(extra, t[channel.field])
 			end
-			if order and order ~= 0 then
-				table.insert(extra, string.format("%.0f", order))
+			if (order and order ~= 0) or s.fenceMask then
+				table.insert(extra, string.format("%.0f", order or 0))
+			end
+			if s.fenceMask then
+				table.insert(extra, s.fenceMask)
 			end
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
@@ -538,9 +541,27 @@ return function(pacts)
 				return nil
 			end
 			local town = E.new()
-			if version == "15" then
+			-- STR16 uses four bits in workshop site order. A prefix of
+			-- occupied sites already follows from the legacy fence count.
+			if version == "16" then
+				local encoded = table.remove(nums)
+				local mask = tonumber(encoded)
+				if not mask or mask < 1 or mask > 14 or tostring(mask) ~= encoded then
+					return nil
+				end
+				local count = 0
+				for bit = 0, 3 do
+					count += bit32.extract(mask, bit)
+				end
+				if count ~= state.barricades or mask == 2 ^ count - 1 then
+					return nil
+				end
+				state.fenceMask = mask
+			end
+			if version == "15" or version == "16" then
 				local order = table.remove(nums)
-				if #order > 15 or not order:match("^[1-9]%d*$") then
+				local defaultOrder = version == "16" and order == "0"
+				if #order > 15 or (not defaultOrder and not order:match("^[1-9]%d*$")) then
 					return nil
 				end
 				town.roster = tonumber(order)

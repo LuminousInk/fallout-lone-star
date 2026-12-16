@@ -16,7 +16,9 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		{ -122, 15, 0, "West" },
 		{ 15, 120, 90, "SE" },
 	}
-	local workshop, emergency, commerce
+	local workshop, emergency, commerce, picker
+	local selected = Round.nextSite(state)
+	local revision = 0
 	local function patchCost()
 		if state.hull >= 25 or state.remaining > 0 then
 			return nil
@@ -32,11 +34,15 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			-- An emergency patch can save a badly damaged checkpoint. The market
 			-- remains the only way to repair the camp above a quarter hull.
 			local patch = patchCost()
-			local gate = gates[state.barricades + 1]
+			local gate = gates[selected]
+			picker.Enabled = state.barricades < #gates - 1
+			picker.ActionText = if gate then "Next site / " .. gate[4] else "All fences built"
 			-- Publish only the next terrain sample. Preview never reserves a site
 			-- or moves the actual build away from these gate coordinates.
 			if surveyed ~= gate then
 				local point = if gate then g.required(gate[1], gate[2]) else nil
+				local bonus = if not gate then nil elseif selected == 1 or selected == 4 then "South -1" else gate[4] .. " -2"
+				workshop:SetAttribute("FenceBonus", bonus)
 				workshop:SetAttribute("FenceSite", point)
 				surveyed = gate
 			end
@@ -119,8 +125,13 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			wall:Destroy()
 		end
 		table.clear(walls)
-		for i = 1, state.barricades do
-			local gate = gates[i]
+		revision += 1
+		selected = Round.nextSite(state)
+		root:SetAttribute("fenceMask", state.fenceMask)
+		for i, gate in gates do
+			if not Round.hasFence(state, i) then
+				continue
+			end
 			walls[i] = g.put(root, "Fence", gate[1], gate[2], gate[3], 1, "solid")
 		end
 	end
@@ -190,13 +201,30 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 		station.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		station:AddTag("WorkshopActor")
 	end
-	workshop = prompt(station, "Workshop", "Build fence", function()
-		if Round.build(state) then
+	local held = setmetatable({}, { __mode = "k" })
+	workshop = prompt(station, "Workshop", "Build fence", function(player)
+		-- A partner may have moved the survey, built or restored during this hold.
+		if held[player] ~= revision then
+			return
+		end
+		held[player] = nil
+		if Round.build(state, selected) then
 			rebuild()
 			update()
 		end
 	end, 6)
 	workshop.Name = "WorkshopFence"
+	workshop.PromptButtonHoldBegan:Connect(function(player)
+		held[player] = revision
+	end)
+	picker = prompt(station, "Fence site", "Next site", function()
+		selected = Round.nextSite(state, selected)
+		revision += 1
+		update()
+	end, 6)
+	picker.KeyboardKeyCode = Enum.KeyCode.V
+	picker.GamepadKeyCode = Enum.KeyCode.ButtonR1
+	picker.UIOffset = Vector2.new(0, 86)
 	-- Separate buttons prevent two simultaneous repairs from buying a fence.
 	emergency = prompt(station, "Emergency repair", "Patch hull", function()
 		local cost = patchCost()
@@ -341,7 +369,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 				if p.distance < approach.breach then
 					enemies[bot] = nil
 					bot:Destroy()
-					local hit = Round.damage(state, p.role)
+					local hit = Round.damage(state, p.role, p.lane.name)
 					if commerce then
 						hit = commerce.breach(hit, p.lane.name)
 					end

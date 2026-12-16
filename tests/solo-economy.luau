@@ -153,7 +153,7 @@ local breachDamage = luau.load("local savedHull, wounds, api = 0, 0, {}\n" .. ha
 })()
 for i, unit in roster do
 	local breach = i <= 2
-	local hit = if breach then breachDamage(Round.damage(state, unit.role), unit.lane.name) else nil
+	local hit = if breach then breachDamage(Round.damage(state, unit.role, unit.lane.name), unit.lane.name) else nil
 	assert(Round.resolve(state, breach, unit.role, hit) == (i == #roster), "unexpected end of defense")
 end
 assert(damageByLane[roster[1].lane.name] + damageByLane[roster[2].lane.name] == 100 - state.hull, "wrong lane loss")

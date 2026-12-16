@@ -1,7 +1,7 @@
 --!strict
 local Round = {}
 local MAX_SAVED_WAVE = 99999
-export type State = { scrap: number, wave: number, barricades: number, remaining: number, hull: number }
+export type State = { scrap: number, wave: number, barricades: number, fenceMask: number?, remaining: number, hull: number }
 function Round.new(): State
 	return { scrap = 0, wave = 0, barricades = 0, remaining = 0, hull = 100 }
 end
@@ -13,12 +13,34 @@ function Round.repair(s: State, cost: number, amount: number)
 	s.hull = math.min(100, s.hull + amount)
 	return true
 end
-function Round.build(s: State)
+-- Legacy camps filled SW, East, West, SE in order. Only other layouts need a mask.
+local function layout(s: State): number
+	return s.fenceMask or (2 ^ s.barricades - 1)
+end
+function Round.hasFence(s: State, site: number): boolean
+	return bit32.btest(layout(s), 2 ^ (site - 1))
+end
+function Round.nextSite(s: State, after: number?): number?
+	for step = 0, 3 do
+		local site = ((after or 0) + step) % 4 + 1
+		if not Round.hasFence(s, site) then
+			return site
+		end
+	end
+	return nil
+end
+function Round.build(s: State, requested: number?)
+	local site = requested or Round.nextSite(s)
+	if not site or site % 1 ~= 0 or site < 1 or site > 4 or Round.hasFence(s, site) then
+		return false
+	end
 	if s.scrap < 3 or s.barricades >= 4 then
 		return false
 	end
+	local mask = layout(s) + 2 ^ (site - 1)
 	s.scrap -= 3
 	s.barricades += 1
+	s.fenceMask = if mask == 2 ^ s.barricades - 1 then nil else mask
 	return true
 end
 function Round.begin(s: State, n: number)
@@ -32,8 +54,19 @@ end
 -- Keep the same compact camp save. Role bonuses apply only while resolving a wave.
 local pressure: { [string]: number } = { Wrecker = 7, Colossus = 10, Bullhorn = 18 }
 local salvage: { [string]: number } = { Brute = 2, Wrecker = 2, Colossus = 4, Bullhorn = 8 }
-function Round.damage(s: State, role: string?)
-	return math.min(s.hull, 18 + (pressure[role or ""] or 0) - 3 * s.barricades)
+function Round.damage(s: State, role: string?, lane: string?)
+	local protection = 3 * s.barricades
+	if lane == "South" then
+		if Round.hasFence(s, 1) then
+			protection += 1
+		end
+		if Round.hasFence(s, 4) then
+			protection += 1
+		end
+	elseif (lane == "East" and Round.hasFence(s, 2)) or (lane == "West" and Round.hasFence(s, 3)) then
+		protection += 2
+	end
+	return math.min(s.hull, 18 + (pressure[role or ""] or 0) - protection)
 end
 function Round.resolve(s: State, breach: boolean, role: string?, mitigated: number?)
 	if s.remaining <= 0 then
@@ -50,6 +83,7 @@ function Round.resolve(s: State, breach: boolean, role: string?, mitigated: numb
 		s.wave = 0
 		s.hull = 100
 		s.barricades = 0
+		s.fenceMask = nil
 		return false
 	end
 	return s.remaining == 0
@@ -89,6 +123,7 @@ function Round.load(code: string): State?
 end
 function Round.restore(current: State, loaded: State)
 	current.scrap, current.wave, current.barricades = loaded.scrap, loaded.wave, loaded.barricades
+	current.fenceMask = loaded.fenceMask
 	current.hull, current.remaining = loaded.hull, loaded.remaining
 end
 return Round

@@ -151,10 +151,13 @@ assert(town.population == 3, "roster fixture count")
 town.roster = 0x321
 states[15] = codec.save(run)
 assert(states[15]:match("%-801$"), "resident order missing")
-local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41 }
+run.wave, run.barricades, run.fenceMask = 42, 2, 10
+states[16] = codec.save(run)
+assert(states[16]:match("%-801%-10$"), "fence layout missing after roster")
+local waves = { 1, 7, 26, 24, 27, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42 }
 for version, code in states do
 	assert(code:match("^STR(%d+)%-") == tostring(version), "wrong fixture version")
-	local other = if version == 6 then 15 else 6
+	local other = if version == 6 then 16 else 6
 	open("Restore", code, true, states[other])
 	assert(swap.Text:find("Wave " .. waves[other] .. "$"), "backup preview " .. version)
 	swap.Activated.fire()
@@ -168,6 +171,7 @@ for version, code in states do
 	local saved = codec.load(code)
 	assert(saved and saved.wave == waves[version], "wave preview disagrees with codec")
 	codec.restore(run, saved)
+	assert(run.fenceMask == (if version == 16 then 10 else nil), "stale fence layout " .. version)
 	assert(codec.save(run) == code, "mixed-version restore drift")
 	if version == 13 then
 		assert(e.jobStage(town, 7) == 2 and town.sinkholePlan == 0, "pending Last Fare")
@@ -189,6 +193,6 @@ assert(
 		and town.rapport ~= 0
 		and town.sold ~= 0
 		and town.roster == 0x321,
-	"STR15 lost prior fields"
+	"STR16 lost prior fields"
 )
-print("PASS STR1-STR15 latest and backup waves, interrupted siege and restored plot, shop, trust, job and roster")
+print("PASS STR1-STR16 latest and backup waves, interrupted siege and restored plot, shop, trust, job, roster and fences")

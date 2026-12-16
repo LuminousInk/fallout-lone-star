@@ -22,7 +22,7 @@ prompts.PromptShown:Connect(function(key)
 	active = key
 	marker = Instance.new("BillboardGui")
 	marker.Name = "Next barricade"
-	marker.Size = UDim2.fromOffset(126, 26)
+	marker.Size = UDim2.fromOffset(218, 26)
 	marker.AlwaysOnTop = true
 	marker.Enabled = false
 	local text = Instance.new("TextLabel")
@@ -41,6 +41,7 @@ prompts.PromptShown:Connect(function(key)
 		end
 		local point = key:GetAttribute("FenceSite")
 		if point and key.Parent then
+			text.Text = "Fence  /  All -3  /  " .. (key:GetAttribute("FenceBonus") or "") .. "  \u{25BC}"
 			marker.StudsOffsetWorldSpace = point + Vector3.new(0, 4, 0) - key.Parent.Position
 			marker.Enabled = true
 		elseif marker.Enabled or not key.Parent then

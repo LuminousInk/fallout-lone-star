@@ -29,6 +29,7 @@ local function create(kind)
 	end
 	local obj = {
 		Triggered = signal(),
+		PromptButtonHoldBegan = signal(),
 		Enabled = true,
 		MaxActivationDistance = 10,
 		OnServerEvent = signal(),
@@ -144,7 +145,11 @@ local noise = require("../strawn-world/WastelandNoise")
 local function ground(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
+local lastFence
 local function put(parent, id, x, z, yaw, scale)
+	if id == "Fence" then
+		lastFence = ground(x, z)
+	end
 	local cf = F(ground(x, z)) * rb.CFrame.Angles(0, math.rad(yaw), 0)
 	local part = bank[id]:FindFirstChildWhichIsA("BasePart")
 	local model = {
@@ -261,7 +266,7 @@ end
 local spawnX, spawnZ = src:match("spawnPoint.Position = at%(home, ([-%d]+), ([-%d]+)%)")
 local spawn = env.at(env.home, tonumber(spawnX), tonumber(spawnZ)) + V(0, 3, 0)
 env.spawnPoint = spawn
-local function reach(pos, expected)
+local function reach(pos, expected, secondary)
 	local nearby = {}
 	for _, p in prompts do
 		if p.Enabled and (p.Parent.Position - pos).Magnitude <= p.MaxActivationDistance then
@@ -269,12 +274,17 @@ local function reach(pos, expected)
 		end
 	end
 	assert(
-		#nearby == (if expected then 1 else 0) and nearby[1] == expected,
+		#nearby == (if secondary then 2 elseif expected then 1 else 0)
+			and (not expected or table.find(nearby, expected))
+			and (not secondary or table.find(nearby, secondary)),
 		"ambiguous controls " .. table.concat(nearby, ",")
 	)
 end
 local function use(player, p)
 	player.Character.Position = p.Parent.Position
+	if p.PromptButtonHoldBegan.fire then
+		p.PromptButtonHoldBegan.fire(player)
+	end
 	p.Triggered.fire(player)
 end
 local host = actor()
@@ -284,11 +294,20 @@ assert(env.hud.Text:find("west yard crates"), "no direction before the first cra
 reach(spawn, nil)
 local save, restore, ride, wave = key("Save camp"), key("Restore camp"), key("Rail dispatch"), key("Start wave")
 local fence = key("Workshop 0/4")
+local picker = key("Fence site")
+assert(picker.Enabled and picker.ActionText == "Next site / SW", "missing fence selection")
+assert(
+	picker.KeyboardKeyCode == rb.Enum.KeyCode.V
+		and picker.GamepadKeyCode == rb.Enum.KeyCode.ButtonR1
+		and picker.UIOffset.Y == 86,
+	"site controls conflict"
+)
+assert(fence.FenceBonus == "South -1", "south bonus")
 assert(fence.FenceSite == ground(-15, 120), "first surveyed site")
 assert(fence.ActionText == "SW fence / 3 scrap short", "missing initial building requirements")
 for _, p in { save, restore, ride, wave, fence } do
 	local point = p.Parent.Position
-	reach(ground(point.X, point.Z + 2) + V(0, 3, 0), p.ActionText)
+	reach(ground(point.X, point.Z + 2) + V(0, 3, 0), p.ActionText, if p == fence then picker.ActionText else nil)
 end
 host.Character.SeatPart = {}
 use(host, save)
@@ -332,6 +351,7 @@ local function campaign()
 	assert(openingMarker.Parent == fence.Parent and hint.Text == "Build fence  /  3 scrap", "missing workshop direction")
 	assert(fence.ActionText == "SW fence / 3 scrap", "incorrect ready price")
 	use(partner, fence)
+	assert(fence.FenceBonus == "East -2", "east bonus")
 	assert(fence.FenceSite == ground(122, -15), "stale survey after build")
 	assert(fence.ObjectText == "Workshop 1/4" and fence.ActionText == "East fence / 2 scrap short", "stale gate")
 	assert(root.scrap == 1 and root.barricades == 1, "shared workshop")
@@ -525,12 +545,43 @@ local function previewAt(x, z)
 		"preview mismatch"
 	)
 end
+loadCamp("STR1-12-0-0-100")
+guest.Character.Position = picker.Parent.Position + V(60, 0, 0)
+picker.Triggered.fire(guest)
+assert(picker.ActionText == "Next site / SW", "remote player moved the survey")
+for _, site in { { 122, -15, "East" }, { -122, 15, "West" }, { 15, 120, "SE" }, { -15, 120, "SW" } } do
+	use(guest, picker)
+	previewAt(site[1], site[2])
+	assert(fence.ActionText == site[3] .. " fence / 3 scrap", "stale shared build label")
+end
+assert(root.scrap == 12 and root.barricades == 0, "charged for a survey")
+host.Character.Position = fence.Parent.Position
+fence.PromptButtonHoldBegan.fire(host)
+use(guest, picker)
+fence.Triggered.fire(host)
+assert(root.scrap == 12 and root.barricades == 0, "stale hold bought a different site")
+previewAt(122, -15)
+fence.PromptButtonHoldBegan.fire(guest)
+use(host, fence)
+fence.Triggered.fire(guest)
+assert(lastFence == ground(122, -15) and root.scrap == 9 and root.barricades == 1, "guest survey ignored")
+previewAt(-15, 120)
+use(host, picker)
+previewAt(-122, 15)
+use(guest, fence)
+assert(root.scrap == 6 and root.barricades == 2 and picker.Enabled, "second shared build")
+previewAt(-15, 120)
+use(host, picker)
+previewAt(15, 120)
 loadCamp("STR1-6-49-2-90")
 previewAt(-122, 15)
 assert(fence.ActionText == "West fence / 3 scrap" and fence.ObjectText == "Workshop 2/4", "restore gate")
 use(host, fence)
 previewAt(15, 120)
 assert(fence.ActionText == "SE fence / 3 scrap" and root.scrap == 3, "last gate")
+assert(not picker.Enabled, "single remaining site still offers a choice")
+use(guest, picker)
+previewAt(15, 120)
 use(guest, fence)
 assert(marker.destroyed and not fence.FenceSite, "completed preview persisted")
 assert(not fence.Enabled and fence.ObjectText == "Workshop 4/4" and root.scrap == 0, "completed fence")
@@ -565,9 +616,9 @@ for _, party in { 1, 2, 4 } do
 			end
 		end
 		use(host, wave)
-		assert(root.wave == stage and root.hull == 14 and root.WaveDamage == 16 and shop.Enabled, "colossus breach")
+		assert(root.wave == stage and root.hull == 16 and root.WaveDamage == 14 and shop.Enabled, "colossus breach")
 		use(host, restore)
-		assert(host.code == "STR1-" .. root.scrap .. "-" .. stage .. "-4-14", "damaged checkpoint")
+		assert(host.code == "STR1-" .. root.scrap .. "-" .. stage .. "-4-16", "damaged checkpoint")
 		loadCamp(host.code)
 		use(host, shop)
 		assert(root.hull == 25 and not shop.Enabled, "colossus recovery")

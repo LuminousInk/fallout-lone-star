@@ -30,7 +30,7 @@ local function run(order, care)
 		})()
 		-- Hold two breaches constant to isolate damage, treatment and repair.
 		for i, unit in roster do
-			local hit = if i <= 2 then damage(Round.damage(s, unit.role), unit.lane.name) else nil
+			local hit = if i <= 2 then damage(Round.damage(s, unit.role, unit.lane.name), unit.lane.name) else nil
 			assert(Round.resolve(s, i <= 2, unit.role, hit) == (i == #roster), "wave resolution")
 		end
 		E.victory(t, s)
