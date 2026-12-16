@@ -7,6 +7,17 @@ env.script = { Parent = { Pacts = pacts } }
 env.require = function(mod)
 	return mod
 end
+env.workspace = {
+	CurrentCamera = { CFrame = rb.CFrame.identity },
+	GetServerTimeNow = function()
+		return 33
+	end,
+}
+env.task = {
+	spawn = function(fn, ...)
+		fn(...)
+	end,
+}
 local install = load(fs.readFile("fresh/Workforce.luau"), { environment = env })()
 local yard = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
 local stock = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
@@ -103,7 +114,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 			)
 		end
 	end
-	return model, rb.CFrame.identity, size
+	return model, rb.CFrame.new(x, h, z), size
 end
 local update = install(root, { put = put })
 local town =
@@ -116,7 +127,7 @@ assert(changes == 28, "repeated update rebuilt posts")
 local camp = root.Workforce
 local enterprise = require("../fresh/Enterprise")(pacts)
 town.shift, town.batch, town.goods, town.ammo = 3, 5, 0, 0
-town.recovery, town.eta = 0, 0
+town.recovery, town.eta, town.reactor = 0, 0, 1
 local function caption(slot)
 	return slot:FindFirstChildWhichIsA("TextLabel", true).Text
 end
@@ -138,7 +149,10 @@ for _, actor in actors do
 			assert(a.Position:FuzzyEq(b.Position, 0.001) and not joint.Part1.Anchored, "arm detached")
 		end
 	end
-	assert(n == 7 and actor.UpperTorso.Anchored and actor.LeftFoot.Anchored and actor.RightFoot.Anchored, "crew rig")
+	assert(
+		n == 14 and actor.LowerTorso.Anchored and not actor.LeftFoot.Anchored and not actor.RightFoot.Anchored,
+		"crew rig"
+	)
 end
 local services = {
 	CollectionService = {
@@ -149,7 +163,7 @@ local services = {
 			return removed
 		end,
 		GetTagged = function(_, tag)
-			assert(tag == "CampCrew")
+			assert(tag == "CampCrew", "unexpected tag")
 			return actors
 		end,
 	},
@@ -172,7 +186,7 @@ env.game = {
 		return services[key]
 	end,
 }
-env.workspace = { CurrentCamera = { CFrame = rb.CFrame.identity } }
+
 load(fs.readFile("cab/CampMotion.client.luau"), { environment = env })()
 local function frame()
 	for _ = 1, 60 do
@@ -186,11 +200,15 @@ env.workspace.CurrentCamera.CFrame = rb.CFrame.new(400, 0, 0)
 frame()
 assert(look == actors[2].Head.HeadPost.Transform, "animated distant crew")
 env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
-assert(caption(press) == "Batch 5  /  3s" and not camp:FindFirstChild("Warehouse"), "premature output")
+assert(caption(press) == "Batch 5 / 3s" and not camp:FindFirstChild("Warehouse"), "premature output")
+update(town, false, "Processing", "Need hands")
+assert(not worker.Scrapper:GetAttribute("Working") and caption(press) == "Paused 5 / 3s", "blocked shift still working")
+update(town, false, "Processing")
+assert(worker.Scrapper:GetAttribute("Working") and caption(press) == "Processing 5 / 3s", "crew failed to restart")
 local loaded = changes
 enterprise.step(town)
 update(town)
-assert(changes == loaded and camp.Press == press and caption(press) == "Batch 5  /  2s", "rebuilt on countdown")
+assert(changes == loaded and camp.Press == press and caption(press) == "Batch 5 / 2s", "rebuilt on countdown")
 enterprise.step(town)
 enterprise.step(town)
 update(town)
@@ -259,6 +277,9 @@ town.injured = 0
 update(town)
 assert(#camp:GetChildren() == 3 and count("Driver") == 1, "recovered driver missing")
 local guard = camp.Militia
+local released = camp.Workshop.Scrapper:GetAttribute("PostBasis").Position
+town.workers = 0
+update(town)
 town.workers, town.drivers = 0, 2
 update(town)
 assert(
@@ -266,3 +287,60 @@ assert(
 	"reassignment rebuilt unaffected posts"
 )
 print("Camp assignments, pact deliveries, restore and yard clearance passed")
+local arrival
+for _, slot in camp:GetChildren() do
+	if slot.Scrapper:GetAttribute("WalkFrom") == released then
+		arrival = slot.Scrapper
+	end
+end
+assert(arrival, "transfer origin lost")
+local destroyed = false
+services.PathfindingService = {
+	CreatePath = function()
+		return {
+			Status = rb.Enum.PathStatus.Success,
+			ComputeAsync = function(self, a, b)
+				assert(a == released and b == arrival:GetAttribute("PostBasis").Position, "wrong path endpoints")
+				self.route = { { Position = a }, { Position = (a + b) * 0.5 }, { Position = b } }
+			end,
+			GetWaypoints = function(self)
+				return self.route
+			end,
+			Destroy = function()
+				destroyed = true
+			end,
+		}
+	end,
+}
+local pelvis = arrival.LowerTorso
+local finish = pelvis.CFrame
+added.fire(arrival)
+updateFrame(1 / 30)
+assert(destroyed and (pelvis.CFrame.Position - finish.Position).Magnitude > 4, "worker skipped transfer")
+local hip = arrival.LeftUpperLeg.LeftUpperLegPost
+assert(math.abs(hip.Transform.UpVector.Z) > 0.03, "legs did not move")
+for _ = 1, 240 do
+	updateFrame(1 / 30)
+end
+assert(
+	pelvis.CFrame.Position:FuzzyEq(finish.Position, 0.001) and hip.Transform == rb.CFrame.identity,
+	"worker missed post"
+)
+removed.fire(arrival)
+assert(not updateFrame, "arrival callback leaked")
+services.PathfindingService.CreatePath = function()
+	return {
+		ComputeAsync = function()
+			error("no path")
+		end,
+		Destroy = function()
+			destroyed = true
+		end,
+	}
+end
+destroyed = false
+added.fire(arrival)
+updateFrame(1 / 30)
+assert(destroyed and pelvis.CFrame.Position:FuzzyEq(finish.Position, 0.001), "failed path stranded crew")
+removed.fire(arrival)
+print("PASS post transfer, walking, arrival and cleanup")

@@ -15,7 +15,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
 	local team = Workforce(root, g)
-	local display = Freight.install(root, slots)
+	local display, detour = Freight.install(root, slots, g, prompt)
 	local desk = g.put(root, "Mail", -41, 74, 0, 1.6, "upright")
 	local deskPoint = desk:GetPivot().Position
 	local distances, paths = {}, {}
@@ -132,7 +132,18 @@ return function(root, g, slots, state, prompt, update, roads)
 	-- Pending repeats are session-only. Only the paid shift belongs in a save.
 	local pending, handLimit = 0, 0
 	local fleet = -1
-	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies
+	local lastPricing, lastJobs, lastCleared, lastDay, lastAllies, lastRapport
+	local hazardHub = 0
+	local function repair(hub, when)
+		if when ~= day() or E.terms(town, hub, when).delay == 0 then
+			return
+		end
+		-- A crew on site can mark a safe lane until the next weather change.
+		-- Do not rewrite a manifest that has already left camp.
+		town.detourDay = when
+		lastPricing = nil
+		api.sync()
+	end
 	function api.sync()
 		local bonus = Pacts.effects(town.allies)
 		town.robots = bonus.robots
@@ -143,6 +154,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			lastAllies = town.allies
 			for i in Pacts.list do
 				local blocker, note = Pacts.preview(town.allies, i)
+				set("feud" .. i, Pacts.standing(town.allies, Pacts.list[i].key) == "rival")
 				set("pactBlock" .. i, blocker)
 				set("pactNote" .. i, note)
 			end
@@ -164,6 +176,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
 		set("shiftTime", math.ceil(12 / bonus.production))
 		local cost, batch, blocker = E.previewShift(town, state, bonus)
+		local stage, needed, paused = E.line(town, bonus)
+		set("shiftStage", stage)
+		set("shiftHands", needed)
+		set("shiftPause", paused)
 		set("shiftQueued", pending)
 		set("shiftLimit", if pending > 0 then 2 * handLimit else 0)
 		set("shiftCost", cost)
@@ -172,6 +188,13 @@ return function(root, g, slots, state, prompt, update, roads)
 		local _, reducedYield = E.previewShift(town, state, bonus, math.max(0, town.workers - 1))
 		set("releaseYield", reducedYield)
 		set("active", state.remaining)
+		set("hull", state.hull)
+		if lastRapport ~= town.rapport or lastCleared ~= town.cleared then
+			lastRapport = town.rapport
+			for i in Pacts.list do
+				set("trust" .. i, E.trust(town, i))
+			end
+		end
 		local today = day()
 		set("day", today)
 		set("buyout", bonus.buyout)
@@ -201,6 +224,10 @@ return function(root, g, slots, state, prompt, update, roads)
 				end
 			end
 			set("dustHub", dustHub)
+			hazardHub = if dustHub > 0 and E.terms(town, dustHub, today, bonus).delay > 0 then dustHub else 0
+			if detour then
+				detour(hazardHub, today, repair)
+			end
 		end
 		local mask = 0
 		for i = 1, 4 do
@@ -219,7 +246,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("savedHull", savedHull)
 		set("repair", repaired)
 		set("arrivals", arrivals)
-		team(town, support > 0)
+		team(town, support > 0, stage, paused)
 		display(town.truck, town.freight)
 		if fleet ~= town.engine then
 			fleet = town.engine
@@ -267,6 +294,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	function api.restored()
 		pending, handLimit = 0, 0
+		lastPricing = nil
 		resetReport()
 		clearBallot()
 		tally()
@@ -436,6 +464,13 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 			pending, handLimit = 0, 0
 			tell("Queue canceled · paid batch continues")
+		elseif action == "sendAid" or action == "callAid" then
+			local ok, msg = E.relations(town, state, index, action == "sendAid")
+			if not ok then
+				tell(msg)
+				return
+			end
+			event:FireAllClients(msg)
 		elseif action == "propose" or action == "vote" then
 			if not Pacts.list[index] then
 				return
@@ -520,6 +555,9 @@ return function(root, g, slots, state, prompt, update, roads)
 				break
 			end
 			refreshPump()
+			if detour and hazardHub > 0 then
+				detour(hazardHub, day(), repair)
+			end
 			local before = town.allies
 			tally()
 			if town.eta > 0 or town.shift > 0 or town.recovery > 0 or town.allies ~= before then
@@ -528,7 +566,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				local finished = town.shift == 1
 				local paid = E.step(town)
 				local stopped
-				if finished and pending > 0 then
+				if finished and town.shift == 0 and pending > 0 then
 					local ok, reason = E.work(town, state, "refine", handLimit)
 					pending = if ok then pending - 1 else 0
 					if not ok then

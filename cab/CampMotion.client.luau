@@ -6,6 +6,50 @@ local crew = {}
 local link
 local clock = 0
 
+-- Pathfinding is cosmetic and happens only on a recent change of post.
+-- The server has already placed the worker safely at the destination.
+local function travel(r, origin)
+	local path = game:GetService("PathfindingService"):CreatePath({
+		AgentRadius = 2,
+		AgentHeight = 6,
+		AgentCanJump = false,
+		WaypointSpacing = 3,
+	})
+	local ok = pcall(function()
+		path:ComputeAsync(origin, r.home.Position)
+	end)
+	local points = ok and path.Status == Enum.PathStatus.Success and path:GetWaypoints()
+	path:Destroy()
+	if crew[r.model] ~= r then
+		return
+	end
+	if not points or #points < 2 or (points[#points].Position - r.home.Position).Magnitude > 2 then
+		r.root.CFrame = r.home * r.rest
+		return
+	end
+	r.points, r.index, r.pos = points, 2, origin
+end
+
+local function walk(r, dt)
+	local distance = math.min(dt, 0.1) * 8
+	local target = if r.index == #r.points then r.home.Position else r.points[r.index].Position
+	local delta = target - r.pos
+	local step = math.min(distance, delta.Magnitude)
+	if step > 0 then
+		r.pos += delta.Unit * step
+		local yaw = math.atan2(delta.X, delta.Z)
+		r.root.CFrame = CFrame.new(r.pos) * turn(0, yaw, 0) * r.rest
+		r.phase += step * 1.35
+	end
+	if step >= delta.Magnitude then
+		r.index += 1
+		if r.index > #r.points then
+			r.points = nil
+			r.root.CFrame = r.home * r.rest
+		end
+	end
+end
+
 local function pose(r, dt)
 	local t = clock + r.seed
 	local sway = math.sin(t * 1.25)
@@ -34,6 +78,19 @@ local function pose(r, dt)
 		bendR += 0.28
 	end
 	local j = r.joints
+	local stride = if r.points then math.sin(r.phase) else 0
+	if r.points then
+		left, right = 0.09 - stride * 0.36, 0.09 + stride * 0.36
+		bendL, bendR, tilt, twist, scan = 0.34, 0.34, 0.04, 0, 0
+	end
+	j.UpperTorso.Transform = turn(0.018 * sway + r.work * 0.14, scan * 0.08 + stride * 0.1, 0.024 * sway)
+	j.LeftUpperLeg.Transform = turn(-stride * 0.46, 0, 0)
+	j.RightUpperLeg.Transform = turn(stride * 0.46, 0, 0)
+	local lift = if r.points then math.cos(r.phase) * 0.55 else 0
+	j.LeftLowerLeg.Transform = turn(math.max(lift, 0), 0, 0)
+	j.RightLowerLeg.Transform = turn(math.max(-lift, 0), 0, 0)
+	j.LeftFoot.Transform = turn(-math.max(lift, 0) * 0.6, 0, 0)
+	j.RightFoot.Transform = turn(-math.max(-lift, 0) * 0.6, 0, 0)
 	j.Head.Transform = turn(tilt + 0.032 * sway, 0.2 * scan, 0)
 	j.LeftUpperArm.Transform = turn(-left - 0.025 * sway, 0, 0.07)
 	j.RightUpperArm.Transform = turn(-right + 0.025 * sway, 0, -0.07)
@@ -59,12 +116,27 @@ local function update(dt)
 					count += 1
 				end
 			end
-			if count < 7 then
+			if count < 14 then
 				continue
 			end
 			r.joints = joints
 			r.role = model:GetAttribute("PostRole")
 			r.seed = model:GetAttribute("PostSeed") or 0
+			r.root, r.home = model.LowerTorso, model:GetAttribute("PostBasis")
+			local origin, start = model:GetAttribute("WalkFrom"), model:GetAttribute("WalkStart")
+			if
+				origin
+				and start
+				and workspace:GetServerTimeNow() - start < 2
+				and (camera.CFrame.Position - origin).Magnitude < 150
+			then
+				r.rest, r.phase = r.home:ToObjectSpace(r.root.CFrame), 0
+				r.root.CFrame = (r.home.Rotation + origin) * r.rest
+				task.spawn(travel, r, origin)
+			end
+		end
+		if r.points then
+			walk(r, dt)
 		end
 		if (camera.CFrame.Position - model.UpperTorso.CFrame.Position).Magnitude <= 180 then
 			pose(r, dt)

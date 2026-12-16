@@ -116,7 +116,7 @@ assert(not work("workers", 1), "overbooked the roster")
 assert(work("militia", -1) and work("workers", 1), "blocked assignment")
 assert(work("refine"))
 local duration = town.shift
-assert(duration > 0 and not work("workers", -1), "invalid shift lock")
+assert(duration > 0 and work("workers", -1) and work("workers", 1), "cannot reassign shift")
 report("watch reassigned to workshop")
 advance(duration)
 assert(work("workers", -1) and work("militia", 1), "watch cannot resume")

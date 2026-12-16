@@ -19,13 +19,13 @@ end
 do
 	local bonus = require("../fresh/Pacts").effects(0)
 	local cost, batch, blocker = E.previewShift(t, state, bonus)
-	assert(cost == 0 and batch == 0 and blocker == "Bring 2 scrap to start")
+	assert(cost == 0 and batch == 0 and blocker == "Bring 2 scrap to start", "release worker")
 	assert(doWork("workers", -1))
 	state.scrap = 10
-	assert(select(3, E.previewShift(t, state, bonus)) == "Assign a worker first")
+	assert(select(3, E.previewShift(t, state, bonus)) == "Assign a worker first", "labor blocker")
 	assert(doWork("workers", 1))
 	t.goods = 999
-	assert(select(3, E.previewShift(t, state, bonus)) == "Ship goods to free storage")
+	assert(select(3, E.previewShift(t, state, bonus)) == "Ship goods to free storage", "return worker")
 	t.goods = 0
 end
 state.scrap = 62
@@ -39,7 +39,18 @@ assert(doWork("water") and doWork("recruit") and doWork("workers", 1), "expansio
 assert(t.workers == 2 and E.free(t) == 0 and not doWork("drivers", 1), "overbooked shift")
 local cost, batch = E.previewShift(t, state, require("../fresh/Pacts").effects(t.allies))
 assert(cost == 4 and batch == 2, "wrong two-person quote")
-assert(doWork("refine") and not doWork("refine") and not doWork("workers", -1), "overlapping shifts")
+assert(doWork("refine") and not doWork("refine"), "overlapping shifts")
+assert(doWork("workers", -1))
+E.step(t)
+assert(t.shift == 12 and doWork("workers", 1), "understaffed line ran")
+local full = table.clone(t)
+full.shift, full.goods = 2, 998
+E.step(full)
+assert(full.shift == 2 and full.goods == 998 and full.ammo == 0, "packing overflow")
+full.goods -= 1
+E.step(full)
+E.step(full)
+assert(full.shift == 0 and full.goods == 999 and full.ammo == 6, "blocked goods lost")
 local working = checkpoint()
 assert(working:sub(1, 4) == "STR2", "missing crew")
 for _ = 1, 12 do
@@ -307,11 +318,11 @@ local dusty = E.terms(t, 1, E.day(state))
 local clear = E.terms(t, 1, 1)
 local _, usual = E.quote(t, distances[1], false, 1, clear)
 local _, manualTime = E.quote(t, distances[1], true, 1, dusty)
-assert(dusty.dust and dusty.delay == 20 and manualTime == usual and not clear.dust)
-assert(doWork("dispatch", 1) and t.trip == usual + 20)
+assert(dusty.dust and dusty.delay == 20 and manualTime == usual and not clear.dust, "manual storm timing")
+assert(doWork("dispatch", 1) and t.trip == usual + 20, "delayed trip")
 local promised = t.payout
 state.wave = 2
-assert(not E.terms(t, 1, E.day(state)).dust and E.terms(t, 2, E.day(state)).dust)
+assert(not E.terms(t, 1, E.day(state)).dust and E.terms(t, 2, E.day(state)).dust, "front rotation")
 codec.restore(state, assert(codec.load(checkpoint())))
 assert(t.trip == usual + 20 and t.payout == promised, "overnight contract reset")
 t.workers, t.militia = 0, 2

@@ -70,7 +70,7 @@ return function(pacts)
 		return bit32.btest(mask, bit32.lshift(1, i - 1))
 	end
 	function E.new()
-		local t = { activeJobs = 0 }
+		local t = { activeJobs = 0, rapport = 0 }
 		for _, name in fields do
 			t[name] = 0
 		end
@@ -87,6 +87,46 @@ return function(pacts)
 			t.cleared = bit32.bor(t.cleared, bit32.lshift(1, index - 1))
 			t.xp = math.min(7, t.xp + 1)
 		end
+	end
+	-- Two bits per SPECIAL district, relative to the first completed job.
+	-- Existing camps start at trust 1 with every district they already helped.
+	function E.trust(t, i)
+		if not pacts.list[i] or not marked(t.cleared, i) then
+			return 0
+		end
+		return (bit32.extract(t.rapport or 0, 2 * (i - 1), 2) + 1) % 4
+	end
+	function E.relations(t, s, i, send)
+		local crew = pacts.list[i]
+		if not crew or not marked(t.cleared, i) then
+			return false, "Clear the district first"
+		end
+		if pacts.standing(t.allies, crew.key) == "rival" then
+			return false, "Rival pact blocks aid"
+		end
+		if s.remaining > 0 then
+			return false, "Finish the siege first"
+		end
+		local trust = E.trust(t, i)
+		local reason
+		if send then
+			if trust >= 3 or t.goods < 1 then
+				return false, "Need 1 good and space for trust"
+			end
+			t.goods -= 1
+			trust += 1
+			reason = "1 good sent"
+		else
+			if trust < 2 or s.hull >= 100 then
+				return false, "Need 2 trust and hull damage"
+			end
+			local repair = math.min(12, 100 - s.hull)
+			s.hull += repair
+			trust -= 2
+			reason = "+" .. repair .. " hull"
+		end
+		t.rapport = bit32.replace(t.rapport, (trust - 1) % 4, 2 * (i - 1), 2)
+		return true, crew.name .. " / " .. reason .. " / Trust " .. trust .. "/3"
 	end
 	function E.free(t)
 		return t.population - t.workers - t.militia - t.drivers - t.injured
@@ -149,6 +189,11 @@ return function(pacts)
 				changed = changed or default[name] ~= t[name]
 				table.insert(suffix, string.format("%d", t[name]))
 			end
+			if t.rapport ~= 0 then
+				table.insert(suffix, tostring(t.activeJobs))
+				table.insert(suffix, tostring(t.rapport))
+				return "STR4" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
+			end
 			if t.activeJobs ~= 0 then
 				table.insert(suffix, tostring(t.activeJobs))
 				return "STR3" .. string.sub(core, 5) .. "-" .. table.concat(suffix, "-")
@@ -167,17 +212,23 @@ return function(pacts)
 				legacy.town = E.new()
 				return legacy
 			end
-			local version, core, suffix = code:match("^STR([23])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
+			local version, core, suffix = code:match("^STR([234])%-(%d+%-%d+%-%d+%-%d+)%-([%d%-]+)$")
 			if not core then
 				return nil
 			end
 			local state = round.load("STR1-" .. core)
 			local nums = string.split(suffix, "-")
-			if not state or #nums ~= #fields + (if version == "3" then 1 else 0) then
+			if not state or #nums ~= #fields + (tonumber(version) - 2) then
 				return nil
 			end
-			local town = { activeJobs = 0 }
-			if version == "3" then
+			local town = { activeJobs = 0, rapport = 0 }
+			if version == "4" then
+				local mask, bits = tonumber(nums[#nums - 1]), tonumber(nums[#nums])
+				if not mask or mask > 127 or not bits or bits < 1 or bits >= 16384 then
+					return nil
+				end
+				town.activeJobs, town.rapport = mask, bits
+			elseif version == "3" then
 				local mask = tonumber(nums[#nums])
 				if not mask or mask < 1 or mask > 127 then
 					return nil
@@ -191,6 +242,11 @@ return function(pacts)
 				end
 				town[k] = value
 			end
+			for i = 1, 7 do
+				if not marked(town.cleared, i) and bit32.extract(town.rapport, 2 * (i - 1), 2) ~= 0 then
+					return nil
+				end
+			end
 			if bit32.btest(town.activeJobs, town.cleared) or not healthy(town) then
 				return nil
 			end
@@ -199,6 +255,8 @@ return function(pacts)
 		end
 		local function restore(state, saved)
 			round.restore(state, saved)
+			t.detourDay = nil
+			t.rapport = saved.town.rapport or 0
 			t.activeJobs = saved.town.activeJobs
 			for _, k in fields do
 				t[k] = saved.town[k]
@@ -223,7 +281,7 @@ return function(pacts)
 		local jackpot = bonus.jackpot and day >= 3 and safety >= 3 and hub == 1 + (day - 3) % 4 and E.unlocked(t, hub)
 		-- A dust front crosses one buyer's road each day after the first win.
 		-- Escort strength only affects new quotes. Departed trucks keep their manifest.
-		local dust = day >= 2 and hub == 1 + (day - 2) % 4 and E.unlocked(t, hub)
+		local dust = day >= 2 and t.detourDay ~= day and hub == 1 + (day - 2) % 4 and E.unlocked(t, hub)
 		return {
 			dust = dust,
 			delay = if dust and safety < 2 then 20 else 0,
@@ -250,6 +308,24 @@ return function(pacts)
 		close(t)
 		return price
 	end
+	-- The paid batch and remaining time are already in all workshop saves.
+	-- Derive the crew required to finish it at today's productivity.
+	function E.line(t, bonus)
+		if t.shift == 0 then
+			return nil, 0, nil
+		end
+		bonus = bonus or pacts.effects(t.allies)
+		local hands = math.max(1, math.ceil((t.batch - t.reactor - 0.5) / bonus.production))
+		local stage = if t.shift > 6 then "Sorting" elseif t.shift > 2 then "Processing" else "Packing"
+		local blocked
+		if t.workers + bonus.robots < hands then
+			local short = hands - t.workers - bonus.robots
+			blocked = if short == 1 then "Need 1 more hand" else "Need " .. short .. " more hands"
+		elseif t.shift <= 2 and t.goods + t.batch > 999 then
+			blocked = "Ship goods to free storage"
+		end
+		return stage, hands, blocked
+	end
 	function E.step(t)
 		if t.recovery > 0 then
 			t.recovery -= 1
@@ -257,7 +333,8 @@ return function(pacts)
 				t.injured = 0
 			end
 		end
-		if t.shift > 0 then
+		local _, _, paused = E.line(t)
+		if t.shift > 0 and not paused then
 			t.shift -= 1
 			if t.shift == 0 then
 				t.goods = math.min(999, t.goods + t.batch)
@@ -358,7 +435,7 @@ return function(pacts)
 			if index ~= 1 and index ~= -1 then
 				return false
 			end
-			if state.remaining > 0 or (action == "workers" and t.shift > 0) or (action == "drivers" and t.eta > 0) then
+			if state.remaining > 0 or (action == "drivers" and t.eta > 0) then
 				return false, "Shift in progress"
 			end
 			if index == 1 and E.free(t) <= 0 then
@@ -460,7 +537,13 @@ return function(pacts)
 		local e = pacts.effects(t.allies)
 		t.xp = math.min(7, t.xp + 2)
 		t.population = math.min(t.population + e.arrivals, t.housing, t.water)
-		s.hull = math.min(100, s.hull + t.militia * 2 + e.medics * 3)
+		local aid = 0
+		for i, crew in pacts.list do
+			if E.trust(t, i) == 3 and pacts.standing(t.allies, crew.key) ~= "rival" then
+				aid += 1
+			end
+		end
+		s.hull = math.min(100, s.hull + t.militia * 2 + e.medics * 3 + aid)
 	end
 	return E
 end

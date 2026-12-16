@@ -317,6 +317,11 @@ local function releaseText(key)
 	if get(key) == 0 then
 		return "No crew"
 	elseif key == "workers" then
+		if get("shift") > 0 then
+			return if get("workers") + get("robots") == get("shiftHands")
+				then "Release · Pause line"
+				else "Release · −1 hand"
+		end
 		local reduced = event:GetAttribute("releaseYield")
 		if get("workers") + get("robots") == 1 then
 			return "Release · Stop workshop"
@@ -343,8 +348,6 @@ for _, role in { "Workers", "Militia", "Drivers" } do
 	local function locked()
 		if get("active") > 0 then
 			return "Defending"
-		elseif key == "workers" and get("shift") > 0 then
-			return "On shift"
 		elseif key == "drivers" and get("eta") > 0 then
 			return "On the road"
 		end
@@ -407,7 +410,13 @@ end, function()
 	local batch = if running then get("batch") else get("shiftYield")
 	local output = string.format("+%d goods  /  +%d ammo", outputOf(batch))
 	if running then
-		return "In production  →  " .. output
+		local stage = event:GetAttribute("shiftStage") or "Working"
+		local paused = event:GetAttribute("shiftPause")
+		if paused then
+			return stage .. " paused · " .. paused
+		end
+		local hands = get("shiftHands")
+		return stage .. " · " .. hands .. (if hands == 1 then " hand  →  " else " hands  →  ") .. output
 	end
 	return string.format("%d scrap  →  %s  ·  %ds", cost, output, get("shiftTime"))
 end, {
@@ -418,7 +427,7 @@ end, {
 		nil,
 		function()
 			if get("shift") > 0 then
-				return "Working · " .. get("shift") .. "s"
+				return (if event:GetAttribute("shiftPause") then "Paused · " else "Working · ") .. get("shift") .. "s"
 			end
 			return string.format("Refine  ·  %d/%d hands", get("shiftCost") / 2, get("workers") + get("robots"))
 		end,
@@ -708,6 +717,57 @@ for i, faction in factions do
 			end,
 		},
 	})
+end
+
+row(3, "District relief", "First job earns 1 trust. At 3, crews repair 1 hull after each win. Rival pacts suspend aid.")
+for i, faction in factions do
+	local function blocked()
+		if not flag("cleared", i) then
+			return "Clear district"
+		end
+		if event:GetAttribute("feud" .. i) then
+			return "Rival pact"
+		end
+		if get("active") > 0 then
+			return "Under siege"
+		end
+		return nil
+	end
+	local function offer()
+		return blocked()
+			or (if get("trust" .. i) >= 3 then "Full trust" elseif get("goods") < 1 then "Need 1 good" else nil)
+	end
+	local function call()
+		return blocked()
+			or (if get("trust" .. i) < 2 then "Need 2 trust" elseif get("hull") >= 100 then "Hull full" else nil)
+	end
+	row(
+		3,
+		function()
+			return (event:GetAttribute("crewName" .. i) or faction[1]) .. " / Trust " .. get("trust" .. i) .. "/3"
+		end,
+		nil,
+		{
+			{
+				function()
+					return if offer() then nil else "sendAid"
+				end,
+				i,
+				function()
+					return offer() or "1 good for +1 trust"
+				end,
+			},
+			{
+				function()
+					return if call() then nil else "callAid"
+				end,
+				i,
+				function()
+					return call() or "2 trust for +" .. math.min(12, 100 - get("hull")) .. " hull"
+				end,
+			},
+		}
+	)
 end
 
 listen(panel:GetPropertyChangedSignal("AbsoluteSize"), refresh)

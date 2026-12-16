@@ -72,7 +72,41 @@ function Freight.loadBed(body)
 	return cargo
 end
 
-function Freight.install(root, slots)
+-- Place the washed-out marker at the edge of the buyer circle, outside the
+-- unloading point. Deferred terrain gets another chance on the ledger tick.
+function Freight.detour(root, slots, g, prompt)
+	local marker, currentHub, currentDay
+	return function(hub, day, repair)
+		if marker and (hub ~= currentHub or day ~= currentDay) then
+			marker:Destroy()
+			marker = nil
+		end
+		if marker or hub == 0 then
+			return
+		end
+		local x, z, radius = Freight.zone(slots, hub)
+		for _, side in { -1, 1 } do
+			local px = x + side * (radius - 3)
+			local hit, normal, material = g.sample(px, z)
+			if not hit or normal.Y < 0.88 or material.Name == "Water" then
+				continue
+			end
+			local box = g.put(root, "Mail", px, z, side * 24, 1.6, "upright")
+			box.Name = "Dust detour"
+			currentHub, currentDay, marker = hub, day, box
+			local key = prompt(box, "Storm marker", "Mark bypass / save 20s today", function()
+				if marker == box then
+					repair(hub, day)
+				end
+			end, 14)
+			key.HoldDuration = 1.8
+			key.RequiresLineOfSight = true
+			return
+		end
+	end
+end
+
+function Freight.install(root, slots, g, prompt)
 	for index in trucks do
 		local body = pickup(root, slots, index)
 		local seat = body and body:FindFirstChild("Cab")
@@ -98,7 +132,7 @@ function Freight.install(root, slots)
 			end
 			body:SetAttribute("FreightHub", hub)
 		end
-	end
+	end, Freight.detour(root, slots, g, prompt)
 end
 
 return Freight

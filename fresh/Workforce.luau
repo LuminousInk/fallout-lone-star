@@ -56,7 +56,7 @@ local turretPost, reliefPost = { -18, 99, 0 }, { -74, 81, 85 }
 
 local function tag(model, text, height)
 	local board = Instance.new("BillboardGui")
-	board.Size = UDim2.fromOffset(114, 20)
+	board.Size = UDim2.fromOffset(144, 20)
 	board.MaxDistance = 19
 	board.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
 	local label = Instance.new("TextLabel")
@@ -72,8 +72,7 @@ local function tag(model, text, height)
 	return label
 end
 
--- Only the seven moving links are unanchored. The chest, pelvis and both
--- feet keep their sampled transforms. The runner animator never owns this tag.
+-- Keep the pelvis fixed on the server. Clients animate all fourteen links.
 local function rig(model, basis, role, seed)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local function attach(parent, child, fraction)
@@ -86,12 +85,17 @@ local function rig(model, basis, role, seed)
 		motor.Parent = b
 		b.Anchored = false
 	end
+	attach("LowerTorso", "UpperTorso", -0.45)
 	attach("UpperTorso", "Head", -0.39)
 	for _, side in { "Left", "Right" } do
+		attach("LowerTorso", side .. "UpperLeg", 0.39)
+		attach(side .. "UpperLeg", side .. "LowerLeg", 0.42)
+		attach(side .. "LowerLeg", side .. "Foot", 0.35)
 		attach("UpperTorso", side .. "UpperArm", 0.39)
 		attach(side .. "UpperArm", side .. "LowerArm", 0.41)
 		attach(side .. "LowerArm", side .. "Hand", 0.36)
 	end
+	model:SetAttribute("PostBasis", basis)
 	model:SetAttribute("PostRole", role)
 	model:SetAttribute("PostSeed", seed)
 	model:AddTag("CampCrew")
@@ -102,6 +106,8 @@ return function(root, g)
 	camp.Name = "Workforce"
 	camp.Parent = root
 	local active, labels = {}, {}
+	local offDuty = {}
+	local lastInjured, now = 0, 0
 	-- Each post owns its contents, including any separate Ground.put footing.
 	local function set(post, name, key, scale, mode, color, caption)
 		local old = active[post]
@@ -131,12 +137,28 @@ return function(root, g)
 		if caption or not mode then
 			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1)
 		end
+		if color and not caption and #offDuty > 0 then
+			local origin = table.remove(offDuty).origin
+			local actor = model
+			if (actor:GetAttribute("PostBasis").Position - origin).Magnitude > 2 then
+				actor:SetAttribute("WalkFrom", origin)
+				actor:SetAttribute("WalkStart", now)
+			end
+		end
 		slot.Parent = camp
 		active[post] = slot
 	end
 
-	return function(town, relief)
+	return function(town, relief, stage, paused)
 		local seconds = town.shift or 0
+		local working = seconds > 0 and not paused
+		-- Between the two ledger clicks remember where a released worker was.
+		-- A casualty or a departing caravan is not a free hand.
+		now = workspace:GetServerTimeNow()
+		if lastInjured ~= town.injured or (offDuty[1] and now - offDuty[1].time > 45) then
+			table.clear(offDuty)
+		end
+		lastInjured = town.injured
 		local available = math.max(0, town.population - town.injured)
 		for _, role in roles do
 			local count = math.clamp(town[role.field], 0, math.min(#role.posts, available))
@@ -145,11 +167,15 @@ return function(root, g)
 				count = 0
 			end
 			for i, post in role.posts do
+				local old = active[post]
+				if old and i > count and i > town[role.field] and town.injured == 0 then
+					table.insert(offDuty, { time = now, origin = old.Scrapper:GetAttribute("PostBasis").Position })
+				end
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
 				if role.field == "workers" and active[post] then
 					local worker = active[post].Scrapper
-					if worker:GetAttribute("Working") ~= (seconds > 0) then
-						worker:SetAttribute("Working", seconds > 0)
+					if worker:GetAttribute("Working") ~= working then
+						worker:SetAttribute("Working", working)
 					end
 				end
 			end
@@ -165,7 +191,8 @@ return function(root, g)
 			1,
 			"upright",
 			nil,
-			seconds > 0 and string.format("Batch %d  /  %ds", batch, seconds) or nil
+			seconds > 0 and string.format("%s %d / %ds", if paused then "Paused" else stage or "Batch", batch, seconds)
+				or nil
 		)
 		set(
 			output,

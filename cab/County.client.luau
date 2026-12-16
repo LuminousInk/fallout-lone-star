@@ -120,7 +120,7 @@ local function refreshCaravan()
 		local delay = ledger:GetAttribute("delay" .. hub) or 0
 		legend.Text = "DUST / "
 			.. buyers[hub]
-			.. (if delay > 0 then " / New caravan +" .. delay .. "s" else " / Escorted")
+			.. (if delay > 0 then " / New caravan +" .. delay .. "s / Fix marker" else " / Escorted")
 	else
 		legend.Text = if wild then "GOLD  Select    Final leg off road" else "GOLD  Select stop    CYAN  Your route"
 	end
