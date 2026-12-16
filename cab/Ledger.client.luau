@@ -806,6 +806,7 @@ local function releaseText(key)
 	end
 	return if get(key) == 1 then "Release · Stop caravans" else "Release · −1 driver"
 end
+local scoutRow, watchRow, watchButtons
 local roles = { "Workers", "Militia", "Drivers" }
 local function roleLock(key)
 	if get("active") > 0 then
@@ -953,7 +954,18 @@ for _, role in roles do
 				lane,
 			}
 		end
-		row(1, function()
+		scoutRow = row(1, function()
+			return string.format("Wave %d  /  %d incoming", get("nextWave"), get("nextAttackers"))
+		end, function()
+			local guide = if get("militia") == 0 and get("phantomPlan") ~= 2
+				then "Assign militia to see enemy roles and arrival times."
+				else "Times estimate the first unopposed breach and cover shows extra hull saved per breach."
+			return get("siegeBrief") .. "\n" .. guide
+		end, nil, function()
+			local brief = get("siegeBrief")
+			return get("active") == 0 and type(brief) == "string" and brief ~= ""
+		end)
+		watchRow, watchButtons = row(1, function()
 			local when = if get("active") > 0 then "This siege" else "Next siege"
 			return "Watch priority   /   " .. when .. "   /   " .. (lanes[get("watchLane") + 1] or lanes[1])
 		end, function()
@@ -1896,6 +1908,12 @@ listen(event.OnClientEvent, function(message, open, page, sponsor)
 			pages[2].CanvasPosition = Vector2.new(0, cargoRow.Position.Y.Offset)
 			if input:GetLastInputType().Name:match("^Gamepad") then
 				selection.SelectedObject = cargoButtons[cargo]
+			end
+		elseif page == 1 and sponsor == "watch" then
+			local focus = if scoutRow.Visible then scoutRow else watchRow
+			pages[1].CanvasPosition = Vector2.new(0, focus.Position.Y.Offset)
+			if input:GetLastInputType().Name:match("^Gamepad") then
+				selection.SelectedObject = watchButtons[get("watchLane") + 1] or tabs[1]
 			end
 		elseif page == 1 then
 			local focus = if needsSupply() then careRow else treatmentRow

@@ -103,6 +103,8 @@ local env = {
 		end,
 	},
 	Vector3 = rb.Vector3,
+	Vector2 = rb.Vector2,
+	Enum = rb.Enum,
 	Instance = {
 		new = function(class)
 			assert(class == "RemoteEvent", "ledger type")
@@ -152,12 +154,20 @@ local g = {
 local state = Round.new()
 state.scrap = 20
 local ledger
-ledger = Commerce(root, g, slots, state, noop, function()
+local function prompt(_, title)
+	if title == "Gate watch" then
+		return {}
+	end
+end
+ledger = Commerce(root, g, slots, state, prompt, function()
 	ledger.sync()
 end, roads)
 assert(event.Parent == services.ReplicatedStorage and event.Name == "CampLedger", "ledger registration")
 local pump = {}
-ledger.trackPump(pump)
+local Horde, Approach = require("../fresh/Horde"), require("../fresh/Approach")
+ledger.trackPump(pump, function(party, warning)
+	return Horde.briefing(Approach, Round, state, party, warning)
+end, g.put())
 local function away(n)
 	advance()
 	assert(attributes.away == n, "Wrong absent crew count")

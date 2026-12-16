@@ -411,7 +411,9 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	end
 	defense = prompt(console, "Defense", "Start wave", wave, 6)
 	if commerce then
-		commerce.trackPump(defense)
+		commerce.trackPump(defense, function(party, warning)
+			return horde.briefing(approach, Round, state, party, warning)
+		end, console)
 	end
 
 	-- One shared marker follows the crew's actual supplies. Start at the

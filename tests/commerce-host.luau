@@ -198,7 +198,13 @@ modules.Workforce = function(_, _, _, layout, registerStation)
 		transferResets += 1
 	end
 end
+local console = station(nil, nil, -13, 71)
 local function shop(target, title, action, callback, radius)
+	if title == "Gate watch" then
+		assert(target == console and radius == 6, "missing watch post")
+		console.use = callback
+		return {}
+	end
 	if title == "Camp ledger" then
 		return { Parent = target, ActionText = action }
 	end
@@ -266,9 +272,34 @@ end
 local loadCode = checkpoint.OnServerEvent.fire
 local request = event.OnServerEvent.fire
 local host = join()
+local pump, surveys = {}, 0
+do
+	local Horde = require("../fresh/Horde")
+	local Approach = require("../fresh/Approach")
+	ledger.trackPump(pump, function(party, warning)
+		surveys += 1
+		return Horde.briefing(Approach, Round, state, party, warning)
+	end, console)
+	local priorClient, opened = event.FireClient, false
+	event.FireClient = function(_, player, _, open, page, focus)
+		opened = player == host and open and page == 1 and focus == "watch"
+	end
+	console.use(host)
+	event.FireClient = priorClient
+	assert(opened, "gate watch opened wrong page")
+	assert(pump.ActionText == "Start wave 1  /  3 incoming" and attrs.nextAttackers == 3, "solo threat")
+	assert(attrs.siegeBrief:find("South ×1  /  Scrapper", 1, true), "scout missing")
+	local extra = join()
+	advance(1)
+	assert(attrs.nextAttackers == 4 and surveys == 2, "late join ignored")
+	leave(extra)
+	advance(2)
+	assert(attrs.nextAttackers == 3 and surveys == 3, "departed player or redundant forecast")
+end
 assert(not ledger.tradeGuide(), "first defense displaced")
 local legacy = "STR1-25-2-1-90"
 loadCode(host, legacy)
+assert(attrs.nextWave == 3 and attrs.siegeBrief:match("South [^\n]+cover %+1"), "restored gate not scouted")
 save.use(host)
 assert(host.code == legacy and Round.save(state) == legacy, "legacy camp did not round-trip")
 assert(ledger.tradeGuide().ActionText == "Work, trade and allies", "no first shipment after wave two")
@@ -1303,6 +1334,7 @@ ledger.bindPhantom(function(channel)
 	relay = channel
 end)
 local radio = e.new()
+radio.militia = 0
 e.clear(radio, 2)
 local deadAir = e.codec(radio, Round).save(start)
 advance(1)
@@ -1325,9 +1357,11 @@ assert(relay == 0 and attrs.safety1 == baseSafety, "relay reset")
 advance(1)
 request(other, "phantomPlan", 2)
 request(partner, "phantomPlan", 2)
+assert(attrs.siegeBrief:match("%d+s  /  cover"), "relay intelligence missing")
 assert(relay == 2 and attrs.safety1 == baseSafety and ledger.start() == 8, "siege lead")
 advance(1)
 loadCode(partner, convoyCode)
+assert(not attrs.siegeBrief:match("%d+s  /  cover"), "convoy retained scouting")
 assert(relay == 1 and attrs.safety1 == baseSafety + 1 and ledger.start() == 0, "convoy restore")
 print("PASS Phantom vote tie, immediate route repricing, warning lead and restore")
 
@@ -1480,6 +1514,7 @@ do
 	restoreWatch(e.codec(town, Round).save(Round.new()))
 	request(partner, "watchLane", 1, attrs.watchRevision)
 	assert(attrs.watchLane == 0, "unstaffed order")
+	assert(attrs.siegeBrief:find("West ×", 1, true) and not attrs.siegeBrief:find("Scrapper"), "unstaffed scouts")
 	restoreWatch(code)
 	local revision = attrs.watchRevision
 	local pivot = other.Character.GetPivot
@@ -1487,7 +1522,13 @@ do
 	request(other, "watchLane", 3, revision)
 	other.Character.GetPivot = pivot
 	assert(attrs.watchLane == 0, "remote order")
+	local deskPivot = partner.Character.GetPivot
+	partner.Character.GetPivot = console.GetPivot
 	request(partner, "watchLane", 1, revision)
+	advance(1)
+	request(partner, "militia", -1, attrs.crewRevision)
+	assert(attrs.militia == 1, "pump allowed staffing")
+	partner.Character.GetPivot = deskPivot
 	assert(attrs.watchLane == 1 and attrs.watchRevision ~= revision, "west order missing")
 	advance(1)
 	local west = attrs.watchRevision
@@ -1501,6 +1542,7 @@ do
 	assert(Round.begin(state, 2))
 	ledger.start()
 	update()
+	assert(not attrs.nextWave and not attrs.nextAttackers and not attrs.siegeBrief, "stale report during attack")
 	assert(attrs.watchLane == 2, "opening reset south order")
 	local clock = 0
 	local cues = {}

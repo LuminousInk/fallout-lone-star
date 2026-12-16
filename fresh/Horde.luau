@@ -101,4 +101,30 @@ function Horde.forecast(lane, breach, enemies, queue, elapsed)
 	end
 	return total, if total == 0 then 0 else math.max(1, math.ceil(eta)), active
 end
+-- Preview the same finite roster used by the pump, without starting a wave
+-- or mutating the checkpoint. Reserve calls and stuns may change later ETAs.
+function Horde.briefing(approach, round, state, party, warning)
+	local preview = table.clone(state)
+	if not round.begin(preview, party) then
+		return nil
+	end
+	local roster = Horde.plan(approach, preview.wave, party, preview.remaining, warning)
+	local lanes = {}
+	for _, lane in approach.lanes do
+		local count, eta = Horde.forecast(lane, approach.breach, {}, roster, 0)
+		local lead
+		for _, unit in roster do
+			if unit.lane == lane and (not lead or unit.hp > lead.hp) then
+				lead = unit
+			end
+		end
+		lanes[lane.name] = {
+			count = count,
+			eta = eta,
+			role = lead and lead.role,
+			bonus = round.cover(state, lane.name),
+		}
+	end
+	return { wave = preview.wave, total = preview.remaining, lanes = lanes }
+end
 return Horde

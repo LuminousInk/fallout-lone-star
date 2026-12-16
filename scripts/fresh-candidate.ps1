@@ -22,7 +22,7 @@ try {
         'opening-controls','fence-save','first-travel','solo-economy','solo-orders','solo-after-siege',
         'treatment','paid-treatment','supply-stock',
         'wilderness-map','salvage-choice','horde','horde-lanes',
-        'siege-hud','workforce','commerce-host','checkpoint-host','checkpoint-picker',
+        'siege-hud','siege-briefing','workforce','commerce','commerce-host','checkpoint-host','checkpoint-picker',
         'roster-save','pacts','governor','garage','return-drive','caravan','ledger-client'
     )
     $failed = @()

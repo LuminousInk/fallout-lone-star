@@ -54,8 +54,8 @@ end
 -- Keep the same compact camp save. Role bonuses apply only while resolving a wave.
 local pressure: { [string]: number } = { Wrecker = 7, Colossus = 10, Bullhorn = 18 }
 local salvage: { [string]: number } = { Brute = 2, Wrecker = 2, Colossus = 4, Bullhorn = 8 }
-function Round.damage(s: State, role: string?, lane: string?)
-	local protection = 3 * s.barricades
+function Round.cover(s: State, lane: string?): number
+	local protection = 0
 	if lane == "South" then
 		if Round.hasFence(s, 1) then
 			protection += 1
@@ -66,6 +66,10 @@ function Round.damage(s: State, role: string?, lane: string?)
 	elseif (lane == "East" and Round.hasFence(s, 2)) or (lane == "West" and Round.hasFence(s, 3)) then
 		protection += 2
 	end
+	return protection
+end
+function Round.damage(s: State, role: string?, lane: string?)
+	local protection = 3 * s.barricades + Round.cover(s, lane)
 	return math.min(s.hull, 18 + (pressure[role or ""] or 0) - protection)
 end
 function Round.resolve(s: State, breach: boolean, role: string?, mitigated: number?)

@@ -984,7 +984,28 @@ do
 end
 do
 	update({ watchLane = 0, watchRevision = 18, active = 0 })
-	find("Watch priority   /   Next siege   /   Nearest")
+	local watchRow = find("Watch priority   /   Next siege   /   Nearest").Parent
+	local wide = panel.AbsoluteSize
+	panel.AbsoluteSize = rb.Vector2.new(308, 556)
+	local brief = "West ×3  /  Brute  /  42s  /  cover +2\nSouth ×4  /  Wrecker  /  40s  /  cover +2\nEast ×1  /  Bullhorn  /  39s  /  cover +0"
+	update({ nextWave = 5, nextAttackers = 8, siegeBrief = brief, militia = 1, phantomPlan = 0 })
+	local forecast = find("Wave 5  /  8 incoming").Parent
+	local oldMode, count = mode, #actions
+	mode = "Gamepad1"
+	event.OnClientEvent.fire("", true, 1, "watch")
+	assert(services.GuiService.SelectedObject == find("Nearest") and #actions == count, "pump order on open")
+	mode = oldMode
+	local report = assert(contains(brief .. "\nTimes estimate the first unopposed breach"))
+	assert(forecast.Visible and report.Parent == forecast and report.Size.Y.Offset >= 4 * 17, "clipped forecast")
+	assert(forecast.Position.Y.Offset + forecast.Size.Y.Offset + 5 == watchRow.Position.Y.Offset, "watch order")
+	update({ militia = 0, siegeBrief = "West ×3  /  cover +2" })
+	assert(report.Text:find("Assign militia", 1, true) and not report.Text:find("Brute"), "stale scouting details")
+	update({ phantomPlan = 2, siegeBrief = brief })
+	assert(report.Text:find("hull saved per breach", 1, true), "relay report missing")
+	update({ siegeBrief = "" })
+	assert(not forecast.Visible, "empty report")
+	panel.AbsoluteSize = wide
+	update({ siegeBrief = brief, phantomPlan = 0, militia = 1 })
 	local before = #actions
 	find("Nearest").Activated.fire()
 	assert(#actions == before, "reselected current priority")
@@ -1001,6 +1022,8 @@ do
 	west.Activated.fire()
 	assert(#actions == before + 3, "sent expired watch priority")
 	update({ active = 4, watchLane = 3 })
+	assert(not forecast.Visible, "old forecast during active defense")
+	update({ siegeBrief = "" })
 	find("Watch priority   /   This siege   /   East")
 	find("Nearest").Activated.fire()
 	local reset = actions[before + 4]

@@ -129,7 +129,8 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 		end
 	end
-	local pump
+	local pump, scout, watchPoint
+	local partySize = 1
 	local proposer
 	local choice, expires, voters = 0, 0, {}
 	local last = {}
@@ -390,9 +391,48 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("votes", count)
 		set("needed", needed)
 	end
+	local lanes = { "West", "South", "East" }
+	local lastWave, lastParty, lastFences, lastWatch, lastWarning
+	local function brief()
+		if not scout then
+			return
+		end
+		if state.remaining > 0 then
+			if lastWave then
+				lastWave = nil
+				set("siegeBrief", nil)
+				set("nextWave", nil)
+				set("nextAttackers", nil)
+			end
+			return
+		end
+		local warning = if town.phantomPlan == 2 then 8 else 0
+		local staffed = town.militia > 0 or warning > 0
+		local layout = state.fenceMask or (2 ^ state.barricades - 1)
+		if lastWave == state.wave and lastParty == partySize and lastFences == layout
+			and lastWatch == staffed and lastWarning == warning then
+			return
+		end
+		local report = scout(partySize, warning)
+		lastWave, lastParty, lastFences = state.wave, partySize, layout
+		lastWatch, lastWarning = staffed, warning
+		local lines = {}
+		for _, side in lanes do
+			local lane = report.lanes[side]
+			local intel = if staffed then string.format("  /  %s  /  %ds", lane.role, lane.eta) else ""
+			table.insert(lines, string.format("%s ×%d%s  /  cover +%d", side, lane.count, intel, lane.bonus))
+		end
+		set("nextWave", report.wave)
+		set("nextAttackers", report.total)
+		set("siegeBrief", table.concat(lines, "\n"))
+		pump.ActionText = string.format("Start wave %d  /  %d incoming", report.wave, report.total)
+	end
 	local function refreshPump()
 		local away = 0
-		for _, p in Players:GetPlayers() do
+		local players = Players:GetPlayers()
+		partySize = math.clamp(#players, 1, 4)
+		brief()
+		for _, p in players do
 			local c = p.Character
 			local h = c and c:FindFirstChildOfClass("Humanoid")
 			if not h or h.Health <= 0 or (c:GetPivot().Position - deskPoint).Magnitude > 300 then
@@ -410,7 +450,6 @@ return function(root, g, slots, state, prompt, update, roads)
 		return town.militia + town.turret * 2 + support * 2 + division.escort
 	end
 	-- One shared order for the next or current defense. Keep it out of saves.
-	local lanes = { "West", "South", "East" }
 	local watchLane, watchRevision = 0, 0
 	local function orderWatch(index)
 		watchLane = index
@@ -601,6 +640,7 @@ return function(root, g, slots, state, prompt, update, roads)
 			orderWatch(0)
 		end
 		set("active", state.remaining)
+		brief()
 		set("hull", state.hull)
 		if lastRapport ~= town.rapport or lastCleared ~= town.cleared then
 			lastRapport = town.rapport
@@ -851,8 +891,15 @@ return function(root, g, slots, state, prompt, update, roads)
 			refreshDistrict(decision)
 		end
 	end
-	function api.trackPump(key)
-		pump = key
+	function api.trackPump(key, planner, console)
+		pump, scout = key, planner
+		watchPoint = console:GetPivot().Position
+		local watch = prompt(console, "Gate watch", "Scout and direct", function(player)
+			event:FireClient(player, "", true, 1, "watch")
+		end, 6)
+		watch.KeyboardKeyCode = Enum.KeyCode.B
+		watch.GamepadKeyCode = Enum.KeyCode.ButtonL1
+		watch.UIOffset = Vector2.new(0, 86)
 		refreshPump()
 	end
 
@@ -1041,6 +1088,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				or h.Sit
 				or (
 					(char:GetPivot().Position - deskPoint).Magnitude > 16
+					and not (action == "watchLane" and watchPoint and (char:GetPivot().Position - watchPoint).Magnitude <= 10)
 					and not (
 						(action == "deposit" or action == "withdraw")
 						and atLocker(char)
