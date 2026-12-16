@@ -119,7 +119,25 @@ local ok,result=pcall(function()
  for _,p in crew do
   assert((p.Character.PrimaryPart.Position-at(56,-21,3)).Magnitude<10,"outside pickup range")
  end
- return "Both players walked to governor"
+ walk(50,-44)
+ walk(50,-111)
+ walk(63,-160)
+ -- Keep both runners in front of each camera during the return.
+ local function follow(id,x,z,target)
+  shot(id,at(x,z,8),at(68,target,6))
+  local cut=os.clock()+7
+  walk(68,target)
+  if os.clock()<cut then task.wait(cut-os.clock()) end
+ end
+ follow("North",61,-151,-240)
+ follow("Crossing",68,-227,-308)
+ walk(68,-354)
+ walk(68,-402)
+ for _,p in crew do
+  local y=p.Character.PrimaryPart.Position.Y
+  assert(y>top and y<top+6,"missed pier on return")
+ end
+ return "Both players walked to governor and back to receiving pier"
  end)
  game:GetService("StudioTestService"):EndTest(tostring(result))
  ]==]

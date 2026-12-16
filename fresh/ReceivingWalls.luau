@@ -96,7 +96,8 @@ return function(parent, ground, site)
 	local function legend(board, face, text)
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
-		gui.CanvasSize = Vector2.new(900, 180)
+		local width = if board.Size.Y > 8 then 136 else 520
+		gui.CanvasSize = Vector2.new(width, width * board.Size.Y / board.Size.X)
 		gui.MaxDistance = 190
 		gui.LightInfluence = 0.55
 		gui.Parent = board
@@ -130,5 +131,23 @@ return function(parent, ground, site)
 	guide(68, -317, 23, 14, "↑   GOVERNOR   /   UNIT  6", "↑   RECEIVING   /   04")
 	guide(78, -200, 12, 6, "↑   UNIT  6", "↑   DOCK  04")
 	guide(41, -87, 12, 6, "↑   GOVERNOR", "↑   DOCK  04")
+	-- Tall dock number stays legible over the pickup from the south.
+	local foot = ground.required(site.x + 85, site.z - 287)
+	local mast = F(foot) * A(0, math.rad(-9), 0)
+	trim("Bent column", mast * F(0, 12, 0), V(1.6, 27, 1.6), rust, oxide)
+	trim("Footing", mast * F(0, 1, 0), V(4, 5, 4), rgb(104, 91, 73), Enum.Material.Concrete)
+	local badge = trim("Receiving number", mast * F(0, 21, 1.25), V(12, 10, 1), rgb(146, 53, 27), oxide)
+	legend(badge, Enum.NormalId.Back, "04")
+	local dock = trim("Freight enamel", mast * F(0, 14.5, 1.25), V(12, 3, 1), tar, iron)
+	legend(dock, Enum.NormalId.Back, "DOCK")
+	trim("Rain cap", mast * F(0, 26.25, 1.25), V(12.6, 0.5, 3.4), tar, oxide)
+	local tube = trim("Downlight", mast * F(0, 25.95, 2.58), V(7, 0.2, 0.4), ivory, Enum.Material.Neon)
+	local light = Instance.new("SurfaceLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Angle = 100
+	light.Range = 15
+	light.Brightness = 2
+	light.Color = ivory
+	light.Parent = tube
 	services.Parent = parent
 end
