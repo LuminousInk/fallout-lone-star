@@ -123,6 +123,11 @@ effects[1].finished()
 assert(effects[9].part.Parent == scene, "old finish hid new burst")
 effects[9].finished()
 assert(not effects[9].part.Parent, "burst did not clear")
+incoming.fire(V(20, 0, 0), false, false, true)
+assert(
+	effects[10].part == effects[2].part and effects[10].goal.Size.X == 18 and effects[10].goal.Size.Y < 1,
+	"gate pulse pool"
+)
 remove.fire()
 assert(not incoming.fire and #scene:GetChildren() == 1, "burst teardown")
 print("PASS two wearable tools, welds, respawn, single effect channel, distance, bounded reuse and teardown")

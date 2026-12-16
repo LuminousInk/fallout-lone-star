@@ -153,10 +153,12 @@ for i = 2, #route do
 		end
 	end
 end
-fs.writeFile(
-	"build/webb-route.json",
-	require("@lune/serde").encode("json", { walls = layout, route = route, margin = margin })
-)
+if not table.find(require("@lune/process").args, "--no-export") then
+	fs.writeFile(
+		"build/webb-route.json",
+		require("@lune/serde").encode("json", { walls = layout, route = route, margin = margin })
+	)
+end
 assert(support == 3 and tip == 3 and margin > 6, "wreck geometry")
 assert(next(blocked) == nil, "Ground Crew blocked")
 
@@ -465,6 +467,8 @@ local function visit(player, step)
 		end
 	end
 	assert(model:GetAttribute("FieldStep") == step, "wrong shared step")
+	local expected = if step == 3 then rb.Enum.Material.Neon else rb.Enum.Material.Metal
+	assert(model["Observation glass"].Material == expected, "tower out of sync with recovery")
 	local pin = routeJob(survey, player.position, site)
 	assert(pin == (if step < 3 then keys[step].position else nil), "wrong route on arrival")
 	for i, key in keys do
@@ -531,6 +535,11 @@ local function ray(source, target, skip)
 		end
 	end
 	return true, "clear"
+end
+local glass = model["Observation glass"]
+for _, approach in { eye(157, 296), eye(252, -300) } do
+	local visible, why = ray(approach, glass.CFrame * V(14, 0, 0), glass)
+	assert(visible, "Webb watch room hidden by " .. why)
 end
 -- The raised reservoir should break the skyline from either approach.
 local tank = waterStop.HeaderTank
@@ -657,3 +666,11 @@ for distance = 0, 400, 4 do
 	end
 end
 print("PASS inbound San Saba convoy clearance")
+
+-- A completed save can skip the search step entirely on district reload.
+local restored = load("fresh/Webb")(rb.Instance.new("Folder"), g, site)
+restored:SetAttribute("FieldStep", 3)
+notify()
+local lit = restored["Observation glass"]
+assert(lit.Material == rb.Enum.Material.Neon and lit.Color == glass.Color and not notify, "tower failed to restore")
+print("PASS Webb tower from both roads, live recovery and completed save")

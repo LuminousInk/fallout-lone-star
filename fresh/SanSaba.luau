@@ -347,8 +347,9 @@ return function(root, g, site)
 	local gate = F(197, lintel, -306)
 	block("Gate chamber", gate * F(0, 6, 0), 17, 13, 47, base, true)
 	block("Copings", gate * F(0, 13, 0), 19, 1.2, 49, trim, true)
+	local gallery = {}
 	for i = -2, 2 do
-		block("Gallery openings", gate * F(-8.7, 6, i * 9), 0.6, 5, 2, iron, false)
+		table.insert(gallery, block("Gallery openings", gate * F(-8.7, 6, i * 9), 0.6, 5, 2, iron, false))
 		block("Merlon", gate * F(-7, 15.5, i * 10), 3, 4, 6, stone, true)
 	end
 	cross(gate * F(0, 19, 0) * A(0, half, 0), 1.3)
@@ -603,6 +604,11 @@ return function(root, g, site)
 			wardStatus.Text = "LEAVE DRESSINGS AT WEST GATE"
 		elseif stage == 3 then
 			link:Disconnect()
+			-- The west bridge looks straight into the five lights over the arch.
+			for _, window in gallery do
+				window.Color = rgb(245, 181, 100)
+				window.Material = Enum.Material.Neon
+			end
 			clinic.Text = "WARD SUPPLIED"
 			fork.Text = "← CLINIC & ROAD    WEST BRIDGE →"
 			sash:Destroy()

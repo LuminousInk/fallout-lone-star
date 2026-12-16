@@ -180,6 +180,61 @@ print(
 	"PASS enterprise: crew limits, stock, four buyers, caravan and truck settlement, injuries, upgrades and STR1/STR2"
 )
 
+-- A remote buyer can open before the Last Exit junction is safe.
+camp(0)
+t.cleared = 0
+E.clear(t, 4)
+local firstTerms = E.terms(t, 2, 1)
+E.clear(t, 6)
+local onward = E.terms(t, 2, 1)
+assert(firstTerms.safety == 1 and onward.safety == 2 and E.terms(t, 1, 1).safety == 1, "junction credit")
+assert(
+	E.quote(t, distances[2], false, 1, onward) > E.quote(t, distances[2], false, 1, firstTerms),
+	"junction did not raise price"
+)
+for _, order in { 27, 72, 4257 } do
+	camp(order)
+	for day = 3, 10 do
+		for hub = 1, 4 do
+			local terms = E.terms(t, hub, day)
+			assert(terms.jackpot == (hub == 1 + (day - 3) % 4), "jackpot rotation")
+			assert(E.quote(t, distances[hub], true, 3, terms) <= 200, "payout cap")
+		end
+	end
+	t.drivers = 0
+	assert(not E.terms(t, 1, 3).jackpot, "low safety jackpot")
+	t.drivers = 1
+	state.wave = 2
+	t.goods = 2
+	assert(doWork("load", 1, 1, 0))
+	local price = t.payout
+	assert(price == E.quote(t, distances[1], true, 1, E.terms(t, 1, 3)), "load quote")
+	assert(Round.begin(state, 1) and E.day(state) == 3, "day rotated at siege start")
+	state.remaining = 0
+	assert(
+		E.day(state) == 4 and price > E.quote(t, distances[1], true, 1, E.terms(t, 1, 4)),
+		"expired price before sale"
+	)
+	local frozen = checkpoint()
+	codec.restore(state, codec.load(frozen))
+	assert(doWork("sell", nil, 1, 1) and t.caps == price, "truck repriced on restore")
+end
+camp(47)
+t.water, state.wave = 6, 2
+local contract = E.terms(t, 1, 3)
+assert(not contract.jackpot and contract.water == 1.5, "buyout terms")
+local expected = math.floor((8 + distances[1] / 600) * 0.65 * 1.5 * 1.35 * 0.8)
+assert(doWork("dispatch", 1, nil, nil, 2) and t.payout == expected and state.scrap == 19, "water buyout")
+assert(
+	t.water == 6 and E.quote(t, distances[1], false, 1, contract) == E.quote(t, distances[1], false, 1),
+	"water premium affected normal goods or supply"
+)
+for _, order in { 0, 2, 4, 7 } do
+	camp(order)
+	assert(not E.terms(t, 1, 3).jackpot and E.terms(t, 1, 3).water == 1, "unearned bonus")
+end
+print("PASS trade terms: Last Exit protection, jackpot rotation, sealed delivery and water buyout")
+
 -- Exercise every combination of the seven pending physical handoffs.
 for mask = 1, 127 do
 	t, state = E.new(), Round.new()

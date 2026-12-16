@@ -101,6 +101,11 @@ end
 
 -- The owner receives reliable results. A lost cosmetic burst never changes a hit.
 local burst
+function Pulse.watchImpact(target, down, powered)
+	if burst then
+		burst:FireAllClients(target.UpperTorso.Position, down, false, powered)
+	end
+end
 local function impact(target, state, now, melee, resolve)
 	burst:FireAllClients(target.UpperTorso.Position, state.hp == 0, melee)
 	if state.hp == 0 then

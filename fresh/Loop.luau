@@ -244,7 +244,7 @@ return function(root, g, slots, installCommerce, roads)
 			clock += dt
 			deploy()
 			if commerce then
-				commerce.watch(enemies, clock, defeated)
+				commerce.watch(enemies, clock, defeated, pulse.watchImpact)
 			end
 			local players, now = Players:GetPlayers(), os.clock()
 			for bot, p in enemies do

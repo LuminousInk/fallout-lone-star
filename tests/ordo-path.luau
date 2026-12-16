@@ -559,6 +559,22 @@ print("PASS elevated return lines, high point", highest)
 
 -- A second player's shipment reroutes both physical boards. The watch
 -- remains independent, even if the terminal was bypassed on an earlier trip.
+local function checkStacks(zone, online)
+	local lit, dark = 0, 0
+	for _, band in zone:GetChildren() do
+		if band.Name == "Faded stripe" then
+			if band.Material == rb.Enum.Material.Neon then
+				local pos = band.CFrame.Position
+				assert(pos.Y - sample(pos.X, pos.Z).Y > 140 and not band.CanCollide, "Low or solid stack beacon")
+				lit += 1
+			else
+				dark += 1
+			end
+		end
+	end
+	assert(lit + dark == 10 and lit == (if online then 3 else 0), "Incorrect stack power")
+end
+checkStacks(model, false)
 partner.Character.Position = sample(site.x + 56, site.z - 21) + V(0, 3, 0)
 relay.recover(partner)
 assert(root:GetAttribute("GovernorStage") == "deliver" and relay.paid() == 0, "governor recovery")
@@ -582,6 +598,7 @@ local lateCourt = watch(late)
 local arrival = late["Shift directions"].SurfaceGui.TextLabel
 local turn = late["Lease turn"].SurfaceGui.TextLabel
 checkReturn(arrival, turn, false)
+checkStacks(late, false)
 assert(arrival.Text:find("OVERRIDE"), "new watch lost its override")
 step(1.25)
 partner.Parent = nil
@@ -591,6 +608,7 @@ relay.deliver(crew[1])
 assert(root:GetAttribute("GovernorStage") == "online" and relay.paid() == 8, "lost governor handoff")
 onStage()
 checkReturn(arrival, turn, true)
+checkStacks(late, true)
 step(1.5)
 assert(crew[1].Character.Health == 100 and crew[2].Character.Health == 100, "hit after leaving for Strawn")
 crew[1].Character.Position = hand
@@ -604,4 +622,6 @@ assert(crew[1].Character.Health == 100 and crew[2].Character.Health == 100, "sta
 assert(relay.paid() == 8, "override changed crew reward")
 checkReturn(arrival, turn, true)
 assert(turn.Text:find("AT REST"), "stale late override")
-print("PASS shared shipment, reactor online, return during pulse and sign cleanup")
+checkStacks(late, true)
+checkStacks(load("fresh/Ordo.luau")(root, g, site), true)
+print("PASS shared shipment, live and restored stack power, return during pulse and sign cleanup")

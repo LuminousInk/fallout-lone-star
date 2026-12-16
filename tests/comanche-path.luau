@@ -41,8 +41,20 @@ end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
 local entries = require("../fresh/DistrictPlan")(load("fresh/ComanchesBlocks.luau"), site, cfg.roads)
-local update, removed
-rb.implementMethod("Folder", "GetAttributeChangedSignal", function(_, key)
+local update, removed, marketUpdate
+rb.implementMethod("Folder", "GetAttributeChangedSignal", function(folder, key)
+	if folder.Name == "Last Exit Market" and key == "Stage" then
+		return {
+			Connect = function(_, fn)
+				marketUpdate = fn
+				return {
+					Disconnect = function()
+						marketUpdate = nil
+					end,
+				}
+			end,
+		}
+	end
 	assert(key == "LastExitBest", "clock watches wrong attribute")
 	return {
 		Connect = function(_, fn)
@@ -78,6 +90,30 @@ for _, item in walls do
 	end
 end
 assert(homes == 60, "missing Comanche housing")
+local marketPrompts = {}
+-- Include the market stalls, stranded taxi and fencing when parking.
+local market = load("fresh/Market.luau")
+market.install(
+	root,
+	{
+		put = function(parent, id, ...)
+			if id == "Sign" then
+				return bank.Sign:Clone()
+			end
+			if id ~= "Scrapper" then
+				return put(parent, id, ...)
+			end
+		end,
+	},
+	site,
+	function(_, name, _, fire)
+		marketPrompts[name] = fire
+		return {}
+	end,
+	function(amount)
+		assert(amount == 2, "wrong relay reward")
+	end
+)
 local model = load("fresh/Comanches.luau")(root, g, site, core)
 load("fresh/DistrictKit.luau")(model, g, site, core)
 local function checkClocks(text, district)
@@ -96,25 +132,6 @@ assert(crown.Text:find("RAWLS   /   24.0 SEC", 1, true), "missing club record")
 local trial = model["Trial rules"].Paint.Lettering
 assert(trial.Text:find("BEAT RAWLS   24.0 SEC", 1, true), "initial target")
 local bridge = load("fresh/Flyover.luau").build(root, g, site)
--- Include the market stalls, stranded taxi and fencing when parking.
-local market = load("fresh/Market.luau")
-market.install(
-	root,
-	{
-		put = function(parent, id, ...)
-			if id == "Sign" then
-				return bank.Sign:Clone()
-			end
-			if id ~= "Scrapper" then
-				return put(parent, id, ...)
-			end
-		end,
-	},
-	site,
-	function()
-		return {}
-	end
-)
 local roads = {}
 local bayDecks = 0
 for _, part in root:GetDescendants() do
@@ -599,6 +616,16 @@ end
 for _, p in { junction, turn, bay } do
 	read("LAST EXIT MARKET\nFREIGHT  /  UNLOAD", p.X, p.Z)
 end
+local signal = model["Market signal"]
+marketPrompts["Stranded taxi"]()
+marketUpdate()
+assert(signal.Material ~= rb.Enum.Material.Neon, "signal lit before relay installation")
+marketPrompts["Dark sign"]()
+marketUpdate()
+assert(signal.Material == rb.Enum.Material.Neon, "market signal stayed dark")
+for _, p in { junction, turn, bay } do
+	read("LAST EXIT MARKET\nFREIGHT  /  UNLOAD\nREPAIRS OPEN", p.X, p.Z)
+end
 read("WATTZ\nFREIGHT RD", 75, -13)
 for _, z in { 0, -85, -160 } do
 	read("WATTZ\nFREIGHT RD", z * north, z)
@@ -729,6 +756,7 @@ for _, item in street do
 	end
 end
 removed()
+assert(not marketUpdate, "orphan market listener")
 assert(not update, "orphan timing listener")
 assert(next(hits) == nil, "obstructions")
 print("PASS Gate Street and tire shops to Last Exit, east and uphill housing to the mechanics")

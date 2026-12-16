@@ -470,6 +470,19 @@ see("Webb turn", 94, 58)
 see("Webb turn", 48, 30)
 see("Webb turn", 0, 0)
 see("Ward direction", 136, -306)
+local function checkGallery(scene, supplied)
+	local eye = stand(136, -306) + V(0, 5, 0)
+	local count = 0
+	for _, window in scene:GetChildren() do
+		if window.Name == "Gallery openings" then
+			count += 1
+			assert((window.Material == rb.Enum.Material.Neon) == supplied, "west gate lights out of sync")
+			sight("gallery window", eye, window.CFrame.Position - eye)
+		end
+	end
+	assert(count == 5, "missing gallery window")
+end
+checkGallery(mission, false)
 see("Gate tally", 237, -297)
 see("Gate tally", 237, -278)
 see("Mercy fork", 15, -32)
@@ -549,7 +562,9 @@ assert((sashOffset - V(0, chestSize.Y / 2, chestSize.Z / 2)).Magnitude < 0.05, "
 reachChest(deliver.button, 210, -335)
 route("clinic to delivery", courier)
 print("PASS both Mercy Run prompts in sight and in range from their aisles")
+checkGallery(mission, false)
 deliver.use(visitor)
+checkGallery(mission, true)
 assert(not collect.button.Enabled and not deliver.button.Enabled, "job offered twice")
 local returning = rb.Instance.new("Player")
 visit(gate, nil, "Three beds")
@@ -618,3 +633,11 @@ for _, p in mission:GetDescendants() do
 	end
 end
 assert(parcels == 8, "missing linen or seals")
+
+-- A restored delivery skips the collection stage entirely.
+table.clear(listeners)
+local restored = load("fresh/SanSaba.luau")(rb.Instance.new("Folder"), { required = sample, put = put }, site)
+restored:SetAttribute("FieldStep", 3)
+local restore = assert(next(listeners))
+restore()
+checkGallery(restored, true)

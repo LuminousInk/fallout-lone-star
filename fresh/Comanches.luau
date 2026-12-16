@@ -587,15 +587,38 @@ return function(root, g, site)
 			local h = if text:find("\n") then 8 else 5
 			local board = make("Directions", cf * F(0, 9, 0.55), 22, h, 0.45, color, false)
 			legend(board, text, textSize or 86, ivory)
+			return board
 		end
-		mount(frame, label, paint)
+		local front = mount(frame, label, paint)
 		if reverse then
 			mount(frame * A(0, math.pi, 0), reverse, oil)
 		end
+		return front
 	end
 	-- The shop roof hides the service mast from the north freight road.
 	marker(28, -214, math.pi - math.atan(230 / 814), "I-20 LOOP\nPIT ROW", red, "WATTZ\nFREIGHT RD")
-	marker(63, 46, -3 * math.pi / 4, "LAST EXIT MARKET\nFREIGHT  /  UNLOAD", red, nil, 60)
+	local unloading = "LAST EXIT MARKET\nFREIGHT  /  UNLOAD"
+	local board = marker(63, 46, -3 * math.pi / 4, unloading, red, nil, 60)
+	-- The market is installed before the district streams in. The freight bay
+	-- stays usable even when the repair crew has no power.
+	local market = root:FindFirstChild("Last Exit Market")
+	local marketSignal
+	if market then
+		local cap = F(-site.x, 0, -site.z) * board.CFrame * F(0, 4.25, 0)
+		make("Signal hood", cap, 22.4, 0.5, 1.4, iron, false, steel)
+		local bar = make("Market signal", cap * F(0, -0.55, 0.4), 20, 0.6, 0.3, oil, false)
+		local function power()
+			if market:GetAttribute("Stage") == "open" then
+				bar.Material = Enum.Material.Neon
+				bar.Color = rgb(140, 237, 162)
+				board.Color = rgb(34, 77, 60)
+				board.Paint.LightInfluence = 0
+				board.Paint.Lettering.Text = unloading .. "\nREPAIRS OPEN"
+			end
+		end
+		marketSignal = market:GetAttributeChangedSignal("Stage"):Connect(power)
+		power()
+	end
 	-- Follow the diner shoulder south, then pass the open third bay.
 	marker(-73, 175, quarter, "<<  PIT ROW", red)
 	marker(-69, 325, math.pi, "03  LIFT    >>\n04  CROWN  >>", red)
@@ -608,6 +631,9 @@ return function(root, g, site)
 	local scoreboard = root:GetAttributeChangedSignal("LastExitBest"):Connect(update)
 	shop:GetPropertyChangedSignal("Parent"):Once(function()
 		scoreboard:Disconnect()
+		if marketSignal then
+			marketSignal:Disconnect()
+		end
 	end)
 	return shop
 end

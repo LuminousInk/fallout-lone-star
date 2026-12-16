@@ -65,6 +65,7 @@ return function(root, g, site, entries)
 	local function girder(a, b, w, color, parent)
 		part("Truss", CFrame.lookAt((a + b) / 2, b), V(w, w, (b - a).Magnitude), color, metal, false, nil, parent)
 	end
+	local indicators = {}
 	local aimArray
 	local function array(cf)
 		-- Two heavy piers carry the steel screen above the eastern cliff.
@@ -82,7 +83,7 @@ return function(root, g, site, entries)
 		dish.Name = "Big Ear reflector"
 		dish.Parent = post
 		local function mounted(name, at, size, paint, material, solid)
-			part(name, at, size, paint, material, solid, nil, dish)
+			return part(name, at, size, paint, material, solid, nil, dish)
 		end
 		local panel = hinge * F(0, 0, 6)
 		mounted("Bearing rail", panel, V(148, 5, 8), dark, metal, true)
@@ -113,7 +114,7 @@ return function(root, g, site, entries)
 		for _, s in { -1, 1 } do
 			girder(panel * V(s * 48, -30, 9), panel * V(0, 0, 42), 1.1, chalk, dish)
 			girder(panel * V(s * 48, 30, 9), panel * V(0, 0, 42), 1.1, chalk, dish)
-			mounted("Beacon", panel * F(s * 48, 40, 9), V(2, 3, 2), red, Enum.Material.Neon)
+			table.insert(indicators, mounted("Beacon", panel * F(s * 48, 40, 9), V(3, 3, 3), dark, metal))
 		end
 		mounted("Receiver", panel * F(0, 0, 42), V(10, 6, 6), red, metal, true)
 		dish.WorldPivot = hinge
@@ -162,7 +163,6 @@ return function(root, g, site, entries)
 		end
 		return face, last
 	end
-	local indicators = {}
 	local function clerk(cf, gear)
 		for _, s in { -1, 1 } do
 			part("File pedestal", cf * F(6 * s, 1.65, 0), V(3.5, 3.3, 4), enamel, metal, true)
@@ -539,15 +539,8 @@ return function(root, g, site, entries)
 	for i = 0, 2 do
 		part("Dipole", mast * F(0, 20 + i * 6, 0), V(15 - i * 3, 0.65, 0.65), dark, metal)
 	end
-	part(
-		"Obstruction lamp",
-		mast * F(0, 40, 0),
-		V(1.85, 2, 1.85),
-		Color3.fromRGB(255, 97, 54),
-		Enum.Material.Neon,
-		false,
-		Enum.PartType.Ball
-	)
+	local lamp = part("Obstruction lamp", mast * F(0, 41, 0), V(3, 3, 3), dark, metal, false, Enum.PartType.Ball)
+	table.insert(indicators, lamp)
 
 	local function put(id, x, z, yaw, scale, mode)
 		return g.put(post, id, site.x + x, site.z + z, yaw, scale, mode)

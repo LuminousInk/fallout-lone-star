@@ -2,7 +2,21 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-rings-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-pairs-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Trade routes and the gate watch | December 15
+
+[37 headless results](docs/pairs-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+Open the desk with T. Trade shows road safety out of four. Every route to Wattz, Sinkhole and Dead Letter crosses Last Exit. Restoring its relay adds one safety point to each onward trip. Drivers, escorts and pairs of militia contribute the other points. Each load keeps its departure price through a change of day or a camp restore.
+
+| Crew choice | What changes |
+| --- | --- |
+| Rangers and Sinkhole | From day 3 a different buyer pays 50% extra each day. The rotation runs from Last Exit through Wattz, Sinkhole and Dead Letter. It requires an open buyer and safety of at least three. |
+| Wattz before Sinkhole | The buyout adds 50% to water quotes. Each drum still needs one scrap and spare water capacity. Signing Sinkhole first locks out Wattz. |
+| Hellfighters and Ordo | During a siege choose Work at the desk. Spend one refined good to power the next three watch pulses. Each saves ammo and staggers enemies within 40 studs of the target in the same lane for two seconds. The crew can fuel the watch once per siege. |
+
+Last Exit shows repair service, Wattz shows its unloading turn and Sinkhole shows freight access at the valet lane. Look for teal bands at Perdido and green beacons at Fort Phantom. Webb's tower and San Saba's west gallery light up when the respective jobs finish. Headless tests checked state and placement. Visibility in weather, balance on live routes and frame times still need a Studio session.
 
 ## Terrain streaming | December 15
 

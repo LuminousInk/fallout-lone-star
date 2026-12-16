@@ -160,7 +160,7 @@ return function(root, g, site)
 	-- A tapered lookout cab and striped signal mast dominate the north apron.
 	local tower = slab("Tower pad", -45, -220, 29, 27)
 	local function cab(name, x, y, z, w, t, d, c)
-		box(name, tower * F(x, y, z), w, t, d, c, true, if c == ash then concrete else steel)
+		return box(name, tower * F(x, y, z), w, t, d, c, true, if c == ash then concrete else steel)
 	end
 	cab("Tower core", 0, 38, 0, 17, 76, 17, ash)
 	cab("Cable chase", -9, 39, 0, 4, 78, 9, olive)
@@ -170,7 +170,7 @@ return function(root, g, site)
 	cab("Operations", 0, 72, 0, 23, 9, 22, olive)
 	cab("Gallery", 0, 77, 0, 36, 2, 33, iron)
 	cab("Control desk", 0, 80, 0, 27, 5, 23, rescue)
-	cab("Observation glass", 0, 86, 0, 28, 7, 24, Color3.fromRGB(52, 73, 76))
+	local glazing = cab("Observation glass", 0, 86, 0, 28, 7, 24, Color3.fromRGB(52, 73, 76))
 	for _, s in { -1, 1 } do
 		for j = -2, 2 do
 			cab("Glazing bar", 6.9 * j, 86, s * 12, 0.6, 8, 0.6, ash)
@@ -658,6 +658,9 @@ return function(root, g, site)
 			boards[1].Text = "RUNWAY FIRST\nW 19 WEST 820"
 			boards[2].Text = "W 19   /   PICKUP"
 		elseif step == 3 then
+			-- A warm watch room marks the return from either road. The strip stays closed.
+			glazing.Color = Color3.fromRGB(238, 177, 104)
+			glazing.Material = Enum.Material.Neon
 			arrow.SurfaceGui.TextLabel.Text = "H3  >>"
 			shelterBoard.Text = "W 19 TAPE   /   H3 EAST"
 			reliefExit.Text = "<<  H3 EAST"

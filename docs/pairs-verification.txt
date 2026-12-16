@@ -1,0 +1,300 @@
+$ lune run tests/store-slice build/lone-star-pairs-01.rbxl
+Shed foundation range 4.099282253263188 4.431192272474194
+Shed foundation range 23.818824542130237 24.265681304335466
+Shop foundation range 15.345385176237773 17.239088702510713
+PASS 64 models 708 parts 72 scene placements 19652 unchanged heights 1125 road samples, 1-4 player round logic, 9 slot keys
+PASS store-slice (exit 0)
+
+$ lune run tests/ground-fit build/lone-star-pairs-01.rbxl
+PASS 72 ground transforms on synthetic slope
+PASS rock texture preservation and shale fallback
+PASS ground-fit (exit 0)
+
+$ lune run tests/district-size build/lone-star-pairs-01.rbxl
+Mission 33 950 845 759081 129123 44
+Wattz 34 976 855 772063 219746 60
+Webb 29 1005 833 655673 148130 23
+Ordo 34 996 779 683578 114837 15
+Phantom 15 1004 786 709174 88973 38
+Sinkhole 27 1277 638 653708 91677 28
+Comanches 27 1010 824 663194 97114 21
+PASS district-size (exit 0)
+
+$ lune run tests/road-profile build/lone-star-pairs-01.rbxl
+Route 5 to freight junction, peak grade 0.09454499028223853
+Longitudinal grade on three tracks 0.31739667922246273 60 segments
+PASS road-profile (exit 0)
+
+$ lune run tests/field-passes build/lone-star-pairs-01.rbxl
+PASS Mile 47 north saddle, 348 studs, maximum grade 0.281
+PASS Trinity gravel reach, 1088 studs, maximum grade 0.106
+PASS Devil's Sinkhole west approach, 328 studs, maximum grade 0.118
+PASS Devil's Sinkhole east approach, 336 studs, maximum grade 0.127
+PASS North crater west exit, 416 studs, maximum grade 0.227
+PASS North crater east exit, 416 studs, maximum grade 0.194
+PASS Copper Breaks west winch, 100 studs, maximum grade 0.126
+PASS Copper Breaks east winch, 108 studs, maximum grade 0.138
+PASS field-passes (exit 0)
+
+$ lune run tests/relay-rim build/lone-star-pairs-01.rbxl
+PASS Mile 47 station and rails unchanged, northern rise 157.8 studs
+PASS relay-rim (exit 0)
+
+$ lune run tests/combat-rules build/lone-star-pairs-01.rbxl
+PASS 200 co-op waves, salvage, mid-wave reloads, breach and recovery at 0-4 barricades
+PASS combat-rules (exit 0)
+
+$ lune run tests/wilderness-stops build/lone-star-pairs-01.rbxl
+PASS Copper Breaks Adit 235.6 studs clear of the nearest road shoulder
+PASS Palo Pinto Ranch 25.6 studs clear of the nearest road shoulder
+PASS Starlight Diner 383.2 studs clear of the nearest road shoulder
+PASS Phantom Wash Bypass 83.7 studs clear of the nearest road shoulder
+PASS Caliche Wrecker Yard 10.1 studs clear of the nearest road shoulder
+PASS wilderness-stops (exit 0)
+
+$ lune run tests/pacts build/lone-star-pairs-01.rbxl
+Pact ordering, lockouts, save validation and bonuses passed
+PASS pacts (exit 0)
+
+$ lune run tests/enterprise build/lone-star-pairs-01.rbxl
+PASS enterprise: crew limits, stock, four buyers, caravan and truck settlement, injuries, upgrades and STR1/STR2
+PASS trade terms: Last Exit protection, jackpot rotation, sealed delivery and water buyout
+PASS all pending job combinations, validation and return to STR2 after completion
+PASS enterprise (exit 0)
+
+$ lune run tests/commerce build/lone-star-pairs-01.rbxl
+PASS coalition desk: rate rollover, simultaneous fueling, watch charges and lane isolation
+Commerce passed: pump attendance, desk validation, caravan payment, majority vote and siege reports
+PASS commerce (exit 0)
+
+$ lune run tests/commerce-host build/lone-star-pairs-01.rbxl
+PASS host transfer after loss, manual and automatic freight recovery, single payments and legacy camp
+PASS imported jobs before and after streaming, host migration, stale rewards and reconciled checkpoints
+PASS commerce-host (exit 0)
+
+$ lune run tests/workforce build/lone-star-pairs-01.rbxl
+Camp assignments, pact deliveries, restore and yard clearance passed
+PASS workforce (exit 0)
+
+$ lune run tests/ledger-client build/lone-star-pairs-01.rbxl
+Desk passed: watch, staffing, treatment, trade, buyout, voting, controller, checkpoint and teardown
+PASS ledger-client (exit 0)
+
+$ lune run tests/camp-compat build/lone-star-pairs-01.rbxl build/lone-star-rings-01.rbxl
+PASS nine ordered region keys in both builds, STR1 both directions, capped wave readable by baseline
+PASS camp-compat (exit 0)
+
+$ lune run tests/opening-controls build/lone-star-pairs-01.rbxl
+PASS shared campaign, salvage, fence, wave, both dispatches, carrier rejoin, two host changes, one 8-scrap relay and manual restore
+PASS waves 5 and 25 1 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 1 players, restart, pre-loss restore, peak attackers before breach 9 first breach seconds 38 salvage 23
+PASS waves 5 and 25 2 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 2 players, restart, pre-loss restore, peak attackers before breach 9 first breach seconds 35 salvage 23
+PASS waves 5 and 25 4 players, Colossus breach, checkpoint and workshop recovery
+PASS wave 50 4 players, restart, pre-loss restore, peak attackers before breach 9 first breach seconds 29 salvage 23
+PASS opening controls, seated guards, dispatch, late join, overrun, patch, victory and checkpoint
+PASS roadside crusher prompt, seated guard, single payout and visual reset
+PASS opening-controls (exit 0)
+
+$ lune run tests/horde build/lone-star-pairs-01.rbxl
+PASS 240 horde rosters, gate forecasts, reinforcements, completion and reload
+PASS horde (exit 0)
+
+$ lune run tests/horde-lanes build/lone-star-pairs-01.rbxl
+Horde paths 12 worst step 0.05986760097621291 foot delta 0.0756078731876415 static margin 1.2922420501708984
+PASS horde-lanes (exit 0)
+
+$ lune run tests/pulse-crew build/lone-star-pairs-01.rbxl
+PASS two player interception, one breach, blocked casts, contact, death and respawn
+PASS aim, malformed directions, teammate finish, ownership, cooldown, confirmation and cleanup
+PASS glove sweep, occlusion, stagger, range, effect cap, cooldown, shared rewards and cleanup
+PASS four simulated defenders, both tools, one shared boost and one Bullhorn payout
+PASS pulse-crew (exit 0)
+
+$ lune run tests/field-gear build/lone-star-pairs-01.rbxl
+PASS two wearable tools, welds, respawn, single effect channel, distance, bounded reuse and teardown
+PASS field-gear (exit 0)
+
+$ lune run tests/truck-freight build/lone-star-pairs-01.rbxl
+Pickup driver checks, four delivery zones, terrain slopes, kit cargo transfer and cleanup passed
+PASS truck-freight (exit 0)
+
+$ lune run tests/caravan build/lone-star-pairs-01.rbxl
+Caravan visibility, road bends, suspension, turnaround, restore and teardown passed
+PASS caravan (exit 0)
+
+$ lune run tests/wilderness-map build/lone-star-pairs-01.rbxl
+PASS wilderness layer, five selectable labels and GPS from every road midpoint
+PASS county map siege return, late join, optional resumption and concurrent completion
+PASS moving caravan, delayed commerce, late join and return
+PASS two survey clients, late governor handoff, independent siege detour and Mercy Run retained after delivery
+PASS opt-in pickup directions, passenger independence, sale and stale route removal
+PASS restored district directions through late assembly, siege interruption and completion
+PASS wilderness-map (exit 0)
+
+$ lune run tests/fresh build/lone-star-pairs-01.rbxl
+96 tiles original / fresh seconds 1.1467530999943847 0.7291663999931188
+PASS slots, seams, voxel buffers 18
+PASS fresh (exit 0)
+
+$ lune run tests/comanche-path build/lone-star-pairs-01.rbxl
+PASS two drivers, returning car, one award and four shared signs for a late observer 21.2 SEC
+Bay -312 max step 0.19211000240298048
+Bay -312 max step 0
+Bay 109 max step 0.22609329223632813
+Bay 109 max step 0.2043794483639374
+Bay 109 max step 0.10691070556640625
+PASS Last Exit freight turn, unload bay and market aisle
+PASS Gate Street and tire shops to Last Exit, east and uphill housing to the mechanics
+PASS Strawn to service, three mechanics, six gates, five scrap, Bay 03, Tin Crown and return
+PASS comanche-path (exit 0)
+
+$ lune run tests/outlet-path build/lone-star-pairs-01.rbxl
+PASS Reclamation truck turn maximum rise per stud 0.10484838485717773
+PASS West sorter approach maximum rise per stud 0.11006724834442139
+PASS Donor to packed parts maximum rise per stud 0.08827197551727295
+PASS East housing to freight market maximum rise per stud 0.1078547960487252
+PASS Company housing via the bus stop maximum rise per stud 0.09504815942396763
+PASS Reclamation row to company street maximum rise per stud 0.07988963464083215 crossing step 0.3997964859008789
+PASS Market to outlet past the buffer maximum rise per stud 0.05773043632507324
+PASS County road through gatehouse row maximum rise per stud 0.08330897805726727 crossing step 0.5873832702636719
+PASS Outlet maximum rise per stud 0.31169891357421875
+PASS Rail to crosswalk maximum rise per stud 0.08785533905029297
+PASS Through to Dock 01 maximum rise per stud 0.14054179191589355
+PASS Dock 01 maximum rise per stud 0.14608869422227144
+PASS Back Order maximum rise per stud 0.00000095367431640625
+PASS Dock 03 to truck maximum rise per stud 0.18597745895385742
+PASS Pickup to county road maximum rise per stud 0.08948135375976563
+PASS Dock 03 from picking racks maximum rise per stud 0.00000095367431640625
+PASS Outlet cross aisle maximum rise per stud 0
+PASS Radio counter maximum rise per stud 0
+PASS Repair counter maximum rise per stud 0
+PASS Stock room maximum rise per stud 0
+PASS Reclamation aisle maximum rise per stud 0
+PASS Radio clerk maximum rise per stud 0
+PASS Repair clerk maximum rise per stud 0
+PASS company bus, outlet marquee and dispatch roof visible from their approaches
+PASS inbound gate, continuous dirt alignment and dock numbers
+PASS Dock 03 status from both approaches, Repairs directions and both clerks within Talk range
+PASS dispatch roof units, passenger newsrack and apron hydrant
+PASS pickup swivel 48 minimum margin 2.5016895334004445
+PASS pickup swivel 112 minimum margin 1.95199457201349
+PASS Back Order eye-height prompt range and sightlines, Dock 03 marker retained after starter left
+PASS Back Order handoff, returning passenger, both reader faces, clerk replies, dispatch and single payment
+PASS Loaded pickup to buyer maximum rise per stud 0.08439278602600098
+PASS return from dispatch to highway turn and last shift bus from market crossing
+PASS outlet-path (exit 0)
+
+$ lune run tests/sinkhole-path build/lone-star-pairs-01.rbxl
+Sinkhole: Last Fare corridor clear, max rise 0.15633773803710938 bridge support and clearance OK
+PASS east street turn, service crossing, both registry paths, saloon stairs and valet sightlines
+PASS both upper ramps, bar, hatch and water circuit
+PASS submerged rescue ladders, climb clearance and both returns to the bridge
+PASS saloon crew and water trade, mounted taps and shaft signs
+PASS east coach stop, boulevard lanes and intake turn
+PASS Webb highway lanes and west junction pickup sightlines in both directions
+PASS freight turn clearance and incoming bay sign from junction and approach
+PASS Last Fare crate and van prompt sightlines, range and handoff
+PASS inbound paths, newsstand, three key boards and luggage receipt
+PASS Pruitt Express dispatch, two supported cases and overhead clearance
+PASS freight sign and light on handoff and direct restore
+PASS sinkhole-path (exit 0)
+
+$ lune run tests/webb-path build/lone-star-pairs-01.rbxl --no-export
+Wreck supports 3 tips 3 minimum wing margin 12.544049823933847
+Closest solid to road centerline 22.01583918377787
+PASS 312th triage, ramp seams, pickup lane and Bell Ranch shoulder
+PASS Highway 180 shelter access, ramp and three duty crew approaches
+PASS grounded Webb water stop and both Bell Ranch approach sightlines
+PASS Ground Crew prompt sightlines, late pickup, shared signs, recorder at H3 and one payout on return
+PASS Highway 180 direction boards, relief roll and flight line return
+PASS north and south identification, eastbound H3 turn and log desk directions from the taxiway
+PASS Webb Field and taxiway directions from both San Saba lanes
+PASS inbound San Saba convoy clearance
+PASS Webb tower from both roads, live recovery and completed save
+PASS webb-path (exit 0)
+
+$ lune run tests/mission-path build/lone-star-pairs-01.rbxl
+<Vector3(-3252, 17.165298, -2106)> max step 0.2588448851484877
+<Vector3(-3164, 18.325104, -1947)> max step 0.1518651579503505
+Webb pickup worst step 0.3073387145996094
+west worst step 0.08943367004394531
+cemetery worst step 0.2129650115966797
+south worst step 0.12211799621582031
+wash court worst step 0.2867596869692228
+causeway to wash court worst step 0.1364616379708643
+south to west gate worst step 0.10009002685546875
+chapter worst step 0.3203010559082031
+font worst step 0.08503341674804688
+ward worst step 0.22658634185791016
+ledger worst step 0
+refectory worst step 0.09049415588378906
+handoff worst step 0.21790790557861328
+restocked ward worst step 0.10562801361083984
+chapel bend worst step 0.27424078188319356
+road to clinic worst step 0.1090087890625
+PASS gate and order signs from Strawn, Webb, junction and return
+clinic to delivery worst step 0.27424078188319356
+PASS both Mercy Run prompts in sight and in range from their aisles
+delivery to clinic worst step 0.27424078188319356
+wash court to causeway worst step 0.1364616379708643
+PASS Mercy Run courier left, late visitor delivered, both orderlies and signs updated, one eight-scrap payment
+PASS mission-path (exit 0)
+
+$ lune run tests/phantom-path build/lone-star-pairs-01.rbxl
+Fort Phantom: two crate approaches, 17 clear segments, five walking lines each
+PASS both highways, watch ladder, shore relay, warrant office, Band 4 desks and tape archive
+PASS Dead Air signal crate visible at eye height, 6.90 studs from prompt
+PASS Dead Air radio parts visible at eye height, 6.50 studs from prompt
+PASS Dead Air handoff, shared GPS, Cole warrant, operators, Big Ear, Austin tape and one 8 scrap award
+PASS phantom-path (exit 0)
+
+$ lune run tests/ordo-path build/lone-star-pairs-01.rbxl
+PASS west well shoulder, service aisle and grounded spool
+PASS settling tanks, western machine shops, receiving road and southeast ridge trail
+PASS shift bus stop, boiler court and both exits to the Lease 17 highway
+PASS Perdido end-of-track warning, freight clearance and supported pier load
+PASS Lease 17 road approach, choir turn and yellow shift trail
+PASS dispatch sightlines, shift desk and pier hydrant
+PASS Pump Watch reconnect, respawn and simultaneous override during warning
+PASS Machine Choir ramps, through route and operator memorial
+PASS vigil approaches and watch transition
+PASS governor approach, override approach, shift bell aisle and north works
+PASS elevated return lines, high point 184.2659149169922
+PASS shared shipment, live and restored stack power, return during pulse and sign cleanup
+PASS ordo-path (exit 0)
+
+$ lune run tests/field-jobs build/lone-star-pairs-01.rbxl
+PASS Wattz disconnect, handoff, reload and single payout
+PASS SanSaba disconnect, handoff, reload and single payout
+PASS Sinkhole disconnect, handoff, reload and single payout
+PASS Phantom disconnect, handoff, reload and single payout
+PASS Webb disconnect, handoff, reload and single payout
+PASS field-jobs (exit 0)
+
+$ lune run tests/last-exit build/lone-star-pairs-01.rbxl
+Last Exit run, best, cooldown, abort and payout verified
+PASS last-exit (exit 0)
+
+$ lune run tests/governor build/lone-star-pairs-01.rbxl
+PASS shared and solo governor, checkpoint restore, one live payout and powered fixtures
+PASS governor (exit 0)
+
+$ lune run tests/market build/lone-star-pairs-01.rbxl
+PASS 17 market props, clearance from road 35.352345169253375 single relay reward and shared trades
+PASS Last Exit restored relay, open shop and active trade cooldown
+PASS market (exit 0)
+
+$ lune run tests/district-talk build/lone-star-pairs-01.rbxl
+PASS mission 2 speakers
+PASS wattz 2 speakers
+PASS webb 3 speakers
+PASS perdido 2 speakers
+PASS phantom 3 speakers
+PASS sinkhole 3 speakers
+PASS loop 3 speakers
+PASS district-talk (exit 0)
+
+$ lune run tests/pulse-controls build/lone-star-pairs-01.rbxl
+PASS desktop pointer, touch and controller hold, melee sweep, swap, feedback, focus loss, unequip and death cleanup
+PASS pulse-controls (exit 0)

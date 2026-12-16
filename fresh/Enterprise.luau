@@ -209,13 +209,31 @@ return function(pacts)
 	-- One sealed load. Water needs spare tank capacity and a scrap drum.
 	-- Ore is recovered at the mine. Neither can be manufactured by a driver.
 	local rate = { 1, 0.65, 1.4 }
-	function E.quote(t, dist, manual, cargo)
-		local bonus = pacts.effects(t.allies)
-		local safety = math.min(4, t.drivers + bonus.escort + math.floor(t.militia / 2))
-		local value = math.floor(
-			(8 + dist / 600) * rate[cargo or 1] * bonus.price * (0.70 + 0.1 * safety) * (if manual then 1.65 else 1)
-		)
-		local travel = math.ceil(dist * 2 / (45 * bonus.speed * (1 + 0.12 * t.engine)))
+	function E.day(state)
+		return state.wave + (if state.remaining > 0 then 0 else 1)
+	end
+	-- All three onward routes pass through the Last Exit junction. Clearing the
+	-- crossing protects those loads, without counting the local buyer twice.
+	function E.terms(t, hub, day, effects)
+		local bonus = effects or pacts.effects(t.allies)
+		local crossing = if hub and hub ~= 1 and E.unlocked(t, 1) then 1 else 0
+		local safety = math.min(4, crossing + t.drivers + bonus.escort + math.floor(t.militia / 2))
+		-- Use the saved day so reloading cannot reroll the buyer. The contract
+		-- stores the final quote, even if the crew survives a siege in transit.
+		local jackpot = bonus.jackpot and day >= 3 and safety >= 3 and hub == 1 + (day - 3) % 4 and E.unlocked(t, hub)
+		return {
+			safety = safety,
+			jackpot = jackpot,
+			price = bonus.price * (0.70 + 0.1 * safety) * (if jackpot then 1.5 else 1),
+			water = if bonus.buyout then 1.5 else 1,
+			speed = bonus.speed,
+		}
+	end
+	function E.quote(t, dist, manual, cargo, terms)
+		local deal = terms or E.terms(t, nil, 1)
+		local cargoRate = rate[cargo or 1] * (if cargo == 2 then deal.water else 1)
+		local value = math.floor((8 + dist / 600) * cargoRate * deal.price * (if manual then 1.65 else 1))
+		local travel = math.ceil(dist * 2 / (45 * deal.speed * (1 + 0.12 * t.engine)))
 		return value, travel
 	end
 	local function close(t)
@@ -280,7 +298,7 @@ return function(pacts)
 			if not manual and t.drivers == 0 then
 				return false, "Assign a driver first"
 			end
-			local amount, seconds = E.quote(t, distances[index], manual, cargo)
+			local amount, seconds = E.quote(t, distances[index], manual, cargo, E.terms(t, index, E.day(state)))
 			t.cargo = cargo
 			if cargo == 1 then
 				t.goods -= 1

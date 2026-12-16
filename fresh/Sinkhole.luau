@@ -599,8 +599,9 @@ return function(root, g, site)
 			-- Hang the freight blade from the open end of the valet roof.
 			local edge = F(x + w / 2 - 5, floor + height - 3, z + 8) * A(0, -pi / 3, 0)
 			local blade = part("Freight bay", edge, 20, 4.5, 0.8, ink, metal)
-			lettering(blade, Enum.NormalId.Front, "FREIGHT", aqua)
-			part("Bay light", edge * F(0, -2.3, 0), 20, 0.25, 0.85, aqua, light)
+			local freight = lettering(blade, Enum.NormalId.Front, "FREIGHT LOCKED", pink)
+			freight.Parent.LightInfluence = 0
+			local strip = part("Bay light", edge * F(0, -2.5, 0), 20, 0.5, 0.85, pink, light)
 			local marquee = lettering(sign, Enum.NormalId.Back, "SYNDICATE  /  VALET", pink)
 			local dispatch = baggageLine(floor + height + 1)
 			-- The shuttered claim window is fitted by Valet before the job starts.
@@ -623,6 +624,9 @@ return function(root, g, site)
 					marquee.Text = "←   LAST FARE   /   CHECK THE VAN"
 				elseif stage == 3 then
 					link:Disconnect()
+					freight.Text = "FREIGHT OPEN"
+					freight.TextColor3 = aqua
+					strip.Color = aqua
 					marquee.Text = "BAGS CHECKED IN   /   SALOON  →"
 					marquee.TextColor3 = aqua
 					for _, board in club:GetChildren() do

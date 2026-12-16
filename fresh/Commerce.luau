@@ -63,7 +63,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		choice, expires, voters = 0, 0, {}
 	end
 	local function day()
-		return state.wave + (if state.remaining > 0 then 0 else 1)
+		return E.day(state)
 	end
 	local function tally(leaving)
 		local n, count = 0, 0
@@ -105,13 +105,18 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 	local support, wounds, nextWatch = 0, 0, 0
+	local charges, fueled = 0, false
+	local function guards(division)
+		return town.militia + town.turret * 2 + support * 2 + division.escort
+	end
 	local stops, savedHull, repaired, arrivals = 0, 0, 0, 0
 	local function resetReport()
 		support, wounds, nextWatch = 0, 0, 0
+		charges, fueled = 0, false
 		stops, savedHull, repaired, arrivals = 0, 0, 0, 0
 	end
 	local fleet = -1
-	local lastPricing, lastJobs
+	local lastPricing, lastJobs, lastCleared, lastDay
 	function api.sync()
 		local bonus = Pacts.effects(town.allies)
 		town.robots = bonus.robots
@@ -135,18 +140,24 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("armorBonus", math.round(100 * bonus.defense) - 100)
 		set("shiftTime", math.ceil(12 / bonus.production))
 		set("active", state.remaining)
-		set("day", day())
+		local today = day()
+		set("day", today)
+		set("buyout", bonus.buyout)
+		set("overdrive", bonus.overdrive)
 		-- Stock, ETA and injuries update every second. Reprice only when a
-		-- contract, engine or crew assignment actually changes the quote.
+		-- buyer, route, contract, engine or crew assignment changes.
 		local key = town.allies * 1000 + town.drivers * 100 + town.militia * 10 + town.engine
-		if lastPricing ~= key then
-			lastPricing = key
+		if lastPricing ~= key or lastCleared ~= town.cleared or lastDay ~= today then
+			lastPricing, lastCleared, lastDay = key, town.cleared, today
 			for i = 1, 4 do
+				local terms = E.terms(town, i, today, bonus)
+				set("safety" .. i, terms.safety)
+				set("jackpot" .. i, terms.jackpot)
 				for cargo = 1, 3 do
 					local tag = cargo .. "_" .. i
-					local price, seconds = E.quote(town, distances[i], false, cargo)
+					local price, seconds = E.quote(town, distances[i], false, cargo, terms)
 					set("auto" .. tag, price)
-					set("manual" .. tag, E.quote(town, distances[i], true, cargo))
+					set("manual" .. tag, E.quote(town, distances[i], true, cargo, terms))
 					if cargo == 1 then
 						set("duration" .. i, seconds)
 					end
@@ -161,8 +172,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 		set("market", mask)
 		if state.remaining == 0 then
-			support = 0
+			support, charges, fueled = 0, 0, false
 		end
+		set("charges", charges)
+		set("fueled", fueled)
 		set("onWatch", support)
 		set("stops", stops)
 		set("savedHull", savedHull)
@@ -284,14 +297,14 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("ammo", town.ammo)
 		return true
 	end
-	function api.watch(enemies, clock, defeated)
+	function api.watch(enemies, clock, defeated, impact)
 		if clock < nextWatch then
 			return
 		end
 		nextWatch = clock + 1
 		local allies = Pacts.effects(town.allies)
-		local guards = town.militia + town.turret * 2 + support * 2 + allies.escort
-		if guards == 0 or town.ammo == 0 and support == 0 then
+		local strength = guards(allies)
+		if strength == 0 or town.ammo == 0 and support == 0 and charges == 0 then
 			return
 		end
 		local target, closest = nil, if town.turret == 1 then 220 else 156
@@ -303,13 +316,27 @@ return function(root, g, slots, state, prompt, update, roads)
 		if not target then
 			return
 		end
-		nextWatch = clock + math.max(1.2, 5.7 - 0.65 * guards)
-		if town.ammo > 0 then
+		nextWatch = clock + math.max(1.2, 5.7 - 0.65 * strength)
+		local unit = enemies[target]
+		local powered = charges > 0
+		if powered then
+			charges -= 1
+			set("charges", charges)
+			-- The siege clock is relative. Enemy cooldowns use server time.
+			local untilTime = os.clock() + 2
+			for _, enemy in enemies do
+				if enemy.lane == unit.lane and math.abs(enemy.distance - unit.distance) <= 40 then
+					enemy.stun = math.max(enemy.stun, untilTime)
+				end
+			end
+		elseif town.ammo > 0 then
 			town.ammo -= 1
 			set("ammo", town.ammo)
 		end
-		local unit = enemies[target]
-		unit.hp = math.max(0, unit.hp - 1 - town.turret - support)
+		unit.hp = math.max(0, unit.hp - 1 - town.turret - support - (if powered then 1 else 0))
+		if impact then
+			impact(target, unit.hp == 0, powered)
+		end
 		if unit.hp == 0 then
 			stops += 1
 			set("stops", stops)
@@ -377,6 +404,18 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 			voters[player] = true
 			tally()
+		elseif action == "overdrive" then
+			local bonus = Pacts.effects(town.allies)
+			if not bonus.overdrive or state.remaining == 0 or fueled then
+				return
+			end
+			if guards(bonus) == 0 or town.goods < 1 then
+				tell("Assign a watch and refine one good")
+				return
+			end
+			town.goods -= 1
+			charges, fueled = 3, true
+			event:FireAllClients("Gate overdrive  /  3 powered watch pulses")
 		else
 			local car, zone
 			if driver then

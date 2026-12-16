@@ -490,8 +490,16 @@ for lane = -6, 6, 3 do
 	local a, b = inbound + across * lane, bend + across * lane
 	approach(a.X, a.Z, b.X, b.Z)
 end
-readSign("Freight bay", 0, 0, front, "FREIGHT")
-readSign("Freight bay", -25, 61, front, "FREIGHT")
+local function checkBay(district, state)
+	local paint = district["Freight bay"].Paint
+	local strip = district["Bay light"]
+	assert(paint.TextLabel.Text == "FREIGHT " .. state and paint.LightInfluence == 0, "stale or dim freight sign")
+	assert(strip.Material == rb.Enum.Material.Neon and strip.Color == paint.TextLabel.TextColor3, "bay light mismatch")
+	return strip.Color
+end
+local locked = checkBay(model, "LOCKED")
+readSign("Freight bay", 0, 0, front, "FREIGHT LOCKED")
+readSign("Freight bay", -25, 61, front, "FREIGHT LOCKED")
 print("PASS freight turn clearance and incoming bay sign from junction and approach")
 local gate = model["Boarding gate"]
 assert(gate.CFrame.LookVector.X < -0.99 and gate.CFrame.Y - gate.Size.Y / 2 > deck + 9, "boarding gate clearance")
@@ -563,6 +571,7 @@ local function use(step, name, stop)
 end
 assert(marquee.Text:find("VALET") and claim.Text:find("LOST"), "claim opens prematurely")
 use(1, "Crate", points[1])
+assert(checkBay(model, "LOCKED") == locked, "early buyer signal")
 local waiting = lamp.Color
 assert(waiting ~= idle and not next(departures) and not tram:FindFirstChild("Crate"), "early baggage departure")
 for _, sign in signs do
@@ -570,6 +579,9 @@ for _, sign in signs do
 end
 assert(marquee.Text:find("VAN") and claim.Text:find("LOST"), "missing van direction")
 use(2, "Van", points[#points])
+local open = checkBay(model, "OPEN")
+assert(open ~= locked, "unchanged bay light")
+readSign("Freight bay", -25, 61, front, "FREIGHT OPEN")
 assert(paid == 8 and not prompts[2].key.Enabled, "luggage handoff")
 print("PASS Last Fare crate and van prompt sightlines, range and handoff")
 for _, sign in signs do
@@ -624,3 +636,8 @@ for j = 0, 100 do
 	assert(floor - sample(center.X, center.Z).Y > 10, "tram catches terrain")
 end
 print("PASS Pruitt Express dispatch, two supported cases and overhead clearance")
+local restored = load("fresh/Sinkhole.luau")(rb.Instance.new("Folder"), g, site)
+restored:SetAttribute("FieldStep", 3)
+changed()
+assert(checkBay(restored, "OPEN") == open and not changed, "saved buyer did not reopen")
+print("PASS freight sign and light on handoff and direct restore")

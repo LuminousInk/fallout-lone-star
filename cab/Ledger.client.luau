@@ -258,6 +258,23 @@ end, {
 	},
 })
 
+local function watchAssigned()
+	return get("militia") + get("turret") + get("escort") + get("onWatch") > 0
+end
+local function overdrive()
+	if get("overdrive") ~= true then
+		return nil, "Gate overdrive · Hellfighters + Ordo"
+	elseif get("active") == 0 then
+		return nil, "Gate overdrive · available during siege"
+	elseif get("fueled") == true then
+		return nil, "Gate overdrive · " .. get("charges") .. " pulses left"
+	elseif not watchAssigned() then
+		return nil, "Gate overdrive · assign a watch"
+	elseif get("goods") == 0 then
+		return nil, "Gate overdrive · refine 1 good"
+	end
+	return "overdrive", "Spend 1 good · 3 gate pulses"
+end
 row(1, function()
 	local title = if get("active") > 0 then "Watch" else "Last defense"
 	return string.format("%s  /  %d stopped  /  %d hull saved", title, get("stops"), get("savedHull"))
@@ -266,8 +283,11 @@ end, function()
 		if get("onWatch") > 0 then
 			return "Contract watch on duty"
 		end
-		if get("militia") + get("turret") + get("escort") == 0 then
+		if not watchAssigned() then
 			return "No watch assigned"
+		end
+		if get("charges") > 0 then
+			return "Gate pulses stagger nearby enemies in the same lane"
 		end
 		if get("ammo") == 0 then
 			return "Out of ammo  /  Refine scrap at the workshop"
@@ -275,7 +295,16 @@ end, function()
 		return string.format("%d militia  /  %d sentry  /  %d escort", get("militia"), get("turret"), get("escort"))
 	end
 	return string.format("+%d hull repaired  /  +%d residents", get("repair"), get("arrivals"))
-end)
+end, {
+	{
+		overdrive,
+		nil,
+		function()
+			local _, caption = overdrive()
+			return caption
+		end,
+	},
+})
 
 local products = { "Goods", "Water", "Ore" }
 local loads = { "load", "waterLoad", "oreLoad" }
@@ -301,24 +330,24 @@ row(
 		{ "cancel", nil, "Unload at Strawn" },
 	}
 )
-row(
-	2,
-	function()
-		return string.format(
-			"Shipping %s  ·  %d goods  /  %d spare water  /  %d ore",
-			products[cargo],
-			get("goods"),
-			get("water") - get("population"),
-			get("ore")
-		)
-	end,
-	"Water needs a 1-scrap drum. Mine ore at Rust-Maw or Copper Breaks.",
-	{
-		{ "selectCargo", 1, "Goods" },
-		{ "selectCargo", 2, "Water" },
-		{ "selectCargo", 3, "Ore" },
-	}
-)
+row(2, function()
+	return string.format(
+		"Shipping %s  ·  %d goods  /  %d spare water  /  %d ore",
+		products[cargo],
+		get("goods"),
+		get("water") - get("population"),
+		get("ore")
+	)
+end, function()
+	if cargo == 2 and get("buyout") == true then
+		return "Water buyout · +50% in quotes · 1 scrap per drum"
+	end
+	return "Water needs a 1-scrap drum. Mine ore at Rust-Maw or Copper Breaks."
+end, {
+	{ "selectCargo", 1, "Goods" },
+	{ "selectCargo", 2, "Water" },
+	{ "selectCargo", 3, "Ore" },
+})
 for i, name in hubs do
 	row(2, function()
 		local quote = if flag("market", i)
@@ -331,7 +360,12 @@ for i, name in hubs do
 			else "Locked"
 		return name .. "   ·   " .. quote
 	end, function()
-		return event:GetAttribute("place" .. i) or ""
+		local place = event:GetAttribute("place" .. i) or ""
+		if not flag("market", i) then
+			return place
+		end
+		local bonus = if get("jackpot" .. i) == true then " · Jackpot +50%" else ""
+		return string.format("%s  ·  Safety %d/4%s", place, get("safety" .. i), bonus)
 	end, {
 		{
 			function()
@@ -418,7 +452,16 @@ for i, faction in factions do
 		end
 		return "propose", if i == 7 and allied(4) then "Propose · Water buyout" else "Propose pact"
 	end
-	row(3, faction[1], faction[2], {
+	row(3, faction[1], function()
+		if i == 2 and allied(2) and allied(7) then
+			return "Rangers + Sinkhole · daily jackpot at safety 3/4 or higher"
+		elseif i == 7 and allied(4) and allied(7) then
+			return "Wattz buyout · +50% on all water exports"
+		elseif i == 1 and allied(1) and allied(5) then
+			return "Hellfighters + Ordo · fuel the watch once per siege"
+		end
+		return faction[2]
+	end, {
 		{
 			function()
 				return (state())

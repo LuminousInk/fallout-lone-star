@@ -474,6 +474,11 @@ local apronEye = V(site.x + 135, model:GetAttribute("DeckY") + 5, site.z + 1)
 sight(apronEye, reader.CFrame.Position, "freight reader from apron")
 local function visit(step, target, route, status, advice)
 	assert(model:GetAttribute("FieldStep") == step, "wrong crew stage")
+	local open = step == 3
+	local turn, delivery = model["Market turn"].Enamel, model["Market delivery"].Enamel
+	assert(turn.TextLabel.Text == (if open then "WATTZ BUYER  >>" else "WATTZ OUTLET  >>"), "buyer turn")
+	assert(delivery.TextLabel.Text == (if open then "PARK TO SELL" else "BUYER CLOSED"), "buyer status")
+	assert((turn.LightInfluence == 0) == open and (delivery.LightInfluence == 0) == open, "buyer sign lighting")
 	for i, control in { ticket, order } do
 		local marker, button = markers[i], control.button
 		assert(marker.Adornee == button.Parent and marker.Parent == button.Parent, "detached job marker")

@@ -33,7 +33,7 @@ return function(root, g, site)
 		return p
 	end
 	local function drum(frame, name, y, h, d, color, solid, material)
-		part(name, frame * F(0, y + h / 2, 0) * A(0, 0, pi / 2), V(h, d, d), color, solid, true, material)
+		return part(name, frame * F(0, y + h / 2, 0) * A(0, 0, pi / 2), V(h, d, d), color, solid, true, material)
 	end
 	local function at(x, y, z)
 		return V(site.x + x, y, site.z + z)
@@ -279,6 +279,8 @@ return function(root, g, site)
 		text.TextScaled = true
 		text.Parent = plate
 	end
+	-- The tallest flues mark both banks from the road, above the tank farm.
+	local beacons = {}
 	for i, v in
 		{
 			{ -174, -215, 182, 16 },
@@ -298,8 +300,10 @@ return function(root, g, site)
 		drum(foot, "Kiln", -4, 22, d + 9, iron, true)
 		drum(foot, "Firebrick", 18, h * 0.55, d + 3, if i % 2 == 0 then ash else oxide, true, Enum.Material.Brick)
 		drum(foot, "Flue", h * 0.55 + 18, h * 0.45 - 18, d, ash, true)
-		for _, y in { h - 24, h - 10 } do
-			drum(foot, "Faded stripe", y, 7, d + 0.2, oxide, false)
+		drum(foot, "Faded stripe", h - 24, 7, d + 0.2, oxide, false)
+		local upper = drum(foot, "Faded stripe", h - 10, 7, d + 0.2, oxide, false)
+		if h >= 140 then
+			table.insert(beacons, upper)
 		end
 		drum(foot, "Split lip", h, 2, d + 2, iron, true)
 		drum(foot, "Soot", h + 2, 0.1, d - 2, Color3.fromRGB(23, 21, 19), false)
@@ -648,6 +652,11 @@ return function(root, g, site)
 	-- streaming. Its destination and the watch state change independently.
 	local function directions()
 		local stage = root:GetAttribute("GovernorStage")
+		local online = stage == "online"
+		for _, band in beacons do
+			band.Color = if online then Color3.fromRGB(110, 243, 220) else oxide
+			band.Material = if online then Enum.Material.Neon else Enum.Material.Metal
+		end
 		local offline = model:GetAttribute("PumpWatchOffline")
 		local desk, junction = "GOVERNOR  >", "GOVERNOR ↑"
 		-- A teammate can finish in Strawn while the rest are still walking back.

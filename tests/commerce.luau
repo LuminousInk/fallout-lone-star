@@ -286,6 +286,91 @@ assert(attributes.repair == state.hull - before and attributes.repair > 0, "inco
 ledger.restored()
 ledger.sync()
 assert(attributes.repair == 0 and attributes.savedHull == 0, "stale report after restore")
+-- Restore a coalition through the shared codec, then use the actual desk.
+local function coalition(order, militia)
+	local t = E.new()
+	for i = 1, 8 do
+		E.clear(t, i)
+	end
+	t.allies, t.goods, t.militia = order, 2, militia
+	state.wave, state.remaining = 2, 0
+	local code = E.codec(t, Round).save(state)
+	ledger.codec.restore(state, assert(ledger.codec.load(code)))
+	ledger.restored()
+	ledger.sync()
+end
+coalition(27, 1)
+assert(
+	attributes.jackpot1 and not attributes.jackpot2 and attributes.safety1 == 3 and attributes.safety2 == 4,
+	"wrong first jackpot or route rating"
+)
+local promised = attributes.auto1_1
+send(a, "dispatch", 1)
+assert(attributes.payout == promised, "dispatch quote mismatch")
+state.wave = 3
+ledger.sync()
+assert(
+	attributes.jackpot2 and not attributes.jackpot1 and attributes.auto1_1 < promised and attributes.payout == promised,
+	"jackpot did not rotate or repriced active caravan"
+)
+advance(attributes.eta)
+assert(attributes.caps == promised, "caravan repriced after departure")
+for _, order in { 1, 5, 15, 51 } do
+	coalition(order, 1)
+	send(a, "overdrive")
+	assert(attributes.goods == 2, "spent outside siege")
+	assert(Round.begin(state, 2))
+	ledger.start()
+	ledger.sync()
+	avatar.frame = desk
+	request(a, "overdrive")
+	request(b, "overdrive")
+	local paired = order == 15 or order == 51
+	if not paired then
+		assert(attributes.goods == 2 and attributes.charges == 0, "single faction spent fuel")
+		continue
+	end
+	assert(attributes.goods == 1 and attributes.charges == 3 and attributes.ammo == 0, "duplicate fuel spend")
+	local lane = {}
+	local front = { lane = lane, distance = 89, hp = 6, stun = 0 }
+	local close = { lane = lane, distance = 124, hp = 3, stun = 0 }
+	local far = { lane = lane, distance = 149, hp = 3, stun = 0 }
+	local across = { lane = {}, distance = 102, hp = 3, stun = 0 }
+	local pack = { [bot] = front, [{}] = close, [{}] = far, [{}] = across }
+	ledger.watch({}, 1, down)
+	assert(attributes.charges == 3, "empty lane consumed charge")
+	local beforeKills = kills
+	local impactCount = 0
+	ledger.watch(pack, 3, down, function(target, dead, powered)
+		assert(target == bot and not dead and powered, "watch impact mismatch")
+		impactCount += 1
+	end)
+	assert(impactCount == 1, "duplicate watch impact")
+	assert(
+		front.hp == 4 and front.stun == now + 2 and close.stun == front.stun and far.stun == 0 and across.stun == 0,
+		"lane bounds"
+	)
+	close.stun = now + 12
+	ledger.watch(pack, 10, down)
+	assert(close.stun == now + 12 and attributes.charges == 1, "shortened existing stagger")
+	ledger.watch(pack, 20, down)
+	ledger.watch(pack, 30, down)
+	assert(
+		kills == beforeKills + 1 and attributes.stops == 1 and attributes.charges == 0 and across.hp == 3,
+		"incorrect powered watch resolution"
+	)
+	send(a, "overdrive")
+	assert(attributes.goods == 1 and attributes.charges == 0, "second batch in same siege")
+	state.remaining = 0
+	ledger.sync()
+	assert(not attributes.fueled, "carryover")
+end
+coalition(15, 0)
+assert(Round.begin(state, 1))
+ledger.start()
+send(a, "overdrive")
+assert(attributes.goods == 2 and attributes.charges == 0, "no guard assigned")
+print("PASS coalition desk: rate rollover, simultaneous fueling, watch charges and lane isolation")
 players.PlayerRemoving.fire(d)
 assert(attributes.needed == 2, "departure threshold")
 event.Destroying.fire()

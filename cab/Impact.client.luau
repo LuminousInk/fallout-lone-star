@@ -7,7 +7,7 @@ local blue = Color3.fromRGB(96, 206, 231)
 local mint = Color3.fromRGB(116, 245, 200)
 local pool = {}
 local cursor = 0
-local connection = event.OnClientEvent:Connect(function(position, down, melee)
+local connection = event.OnClientEvent:Connect(function(position, down, melee, powered)
 	local camera = workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position - position).Magnitude > 325 then
 		return
@@ -25,10 +25,10 @@ local connection = event.OnClientEvent:Connect(function(position, down, melee)
 		pool[cursor] = item
 	end
 	local part = item.part
-	local growth = if melee then Vector3.new(8, 0.5, 8) else Vector3.one * 5
+	local growth = if powered then Vector3.new(18, 0.8, 18) elseif melee then Vector3.new(8, 0.5, 8) else Vector3.one * 5
 	part.Size = growth * 0.2
 	part.CFrame = CFrame.new(position)
-	part.Color = if down then mint elseif melee then blue else amber
+	part.Color = if powered then Color3.fromRGB(255, 125, 58) elseif down then mint elseif melee then blue else amber
 	part.Transparency = 0.42
 	part.Parent = workspace
 	local effect = tween:Create(part, fade, { Size = growth, Transparency = 1 })

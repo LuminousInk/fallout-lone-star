@@ -85,6 +85,8 @@ function Pacts.effects(order)
 		escort = (p and 1 or 0) + (p and l and 1 or 0),
 		medics = e and 1 or 0,
 		buyout = c == true and l == true,
+		jackpot = p == true and l == true,
+		overdrive = s == true and i == true,
 	}
 end
 

@@ -257,6 +257,7 @@ local function relay(stage, status, expected)
 		assert(label.Text == station .. "\nRUST-MAW   SW" and label.TextSize == 48, "west fork")
 	end
 	local powered, found, markers = 0, false, 0
+	local beacons = 0
 	local receiver = model["Big Ear reflector"].Receiver
 	local pitch = receiver.CFrame.LookVector.Y
 	if stage == 3 then
@@ -279,6 +280,15 @@ local function relay(stage, status, expected)
 			if item.Text == "BAND 4 LIVE" then
 				markers += 1
 			end
+		elseif item.Name == "Beacon" or item.Name == "Obstruction lamp" then
+			beacons += 1
+			assert(
+				item.Material == (if stage == 3 then rb.Enum.Material.Neon else rb.Enum.Material.Metal),
+				"beacon material disagrees with job stage"
+			)
+			if stage == 3 then
+				assert(item.Color == signalPost.TextColor3, "skyline disagrees with Band 4")
+			end
 		elseif
 			item:IsA("BasePart")
 			and (item.Name == "Tuning scale" or item.Name == "Relay lamp")
@@ -287,6 +297,7 @@ local function relay(stage, status, expected)
 			powered += 1
 		end
 	end
+	assert(beacons == 3, "missing mast or dish light")
 	assert(recording == (stage == 3), "Big Ear archive direction")
 	assert(
 		found and powered == expected and markers == (if expected == 4 then 2 else 0),
@@ -462,6 +473,35 @@ parts.use(returning)
 trace.use(returning)
 assert(#rewards == 1 and rewards[1] == 8, "duplicate payout")
 relay(3, "BAND 4   ON AIR", 4)
+for _, approach in { { -530, 372 }, { 560, 269 } } do
+	local eye = sample(site.x + approach[1], site.z + approach[2]) + V(0, 5, 0)
+	local visible = false
+	for _, light in model:GetDescendants() do
+		if light.Name ~= "Beacon" and light.Name ~= "Obstruction lamp" then
+			continue
+		end
+		local ray = light.CFrame.Position - eye
+		local clear = true
+		for _, wall in model:GetDescendants() do
+			if wall:IsA("BasePart") and wall.CanCollide and blocks(wall, eye, ray) then
+				clear = false
+				break
+			end
+		end
+		for distance = 0, ray.Magnitude, 4 do
+			local p = eye + ray.Unit * distance
+			if sample(p.X, p.Z).Y >= p.Y then
+				clear = false
+				break
+			end
+		end
+		if clear then
+			visible = true
+			break
+		end
+	end
+	assert(visible, "no live beacon from " .. approach[1])
+end
 zone:SetAttribute("FieldStep", 1)
 relay(1, "KEEP THE DISH HOT", 0)
 print("PASS Dead Air handoff, shared GPS, Cole warrant, operators, Big Ear, Austin tape and one 8 scrap award")
