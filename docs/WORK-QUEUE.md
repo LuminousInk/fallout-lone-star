@@ -112,6 +112,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [Source ten premade NPCs and check idle deformation offline](progress/README.md). Local files in `build/npc-stock-20261216/Cast`.
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
+  - [x] Pull [30 more premade NPCs](NPC-SOURCES.md#additional-premade-cast) and check them offline in Blender.
+  - [ ] Trial a merchant and a roadside animal in isolated Studio. Check wrists, clothing, foot placement, animation transitions and streaming before replacing live actors.
   - [x] Package Andre for the Strawn workshop in Studio. [Offline textured preview](progress/20261216-0151-andre-offline.png) and [mesh checks](../tests/workshop-mesh.luau).
   - [x] [Inspect Andre and sample his original greeting](progress/20261216-0208-andre-greeting.png). The Studio workshop trial turns toward approaching players on foot. [Client tests](../tests/workshop-actor.luau) cover cooldown, turning, seated players and stream cleanup. Review the flagged shading normals in Studio.
   - [ ] Trial the pack dog in isolated Studio. Check paws, scale, turns and follow behavior. Inspect Andre at the workshop in Studio. Check hands, face, scale, clothing and prompt access before enabling the swap outside Studio.

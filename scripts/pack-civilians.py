@@ -1,11 +1,15 @@
-"""Prepare original casual clothing GLBs, preserving the source motion buffers."""
+"""Prepare original clothing GLBs, preserving the source motion buffers."""
 from pathlib import Path
 from io import BytesIO
 import json
 import struct
 from PIL import Image
 
-root = Path(__file__).resolve().parents[1] / "build/rocketbox1216"
+import sys
+
+extra = "--extra" in sys.argv
+root = Path(__file__).resolve().parents[1] / "build" / ("rocketbox-extra" if extra else "rocketbox1216")
+pattern = "*.glb" if extra else "*_casual.glb"
 output = root / "Studio"
 output.mkdir(exist_ok=True)
 
@@ -82,5 +86,5 @@ def pack(path):
         struct.pack("<I4s", len(buf), b"BIN")+buf)
 
 
-for source in root.glob("*_casual.glb"):
+for source in root.glob(pattern):
     pack(source)

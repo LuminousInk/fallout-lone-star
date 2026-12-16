@@ -1,0 +1,256 @@
+{
+  "author": "Quaternius",
+  "license": "CC0-1.0",
+  "credits": "https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+  "packs": {
+    "easy_enemies_pack": "https://quaternius.com/packs/easyenemy.html",
+    "animals_pack": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+  },
+  "local": "build/creature-scout",
+  "verification": "Git blob SHA-1 matched pinned tree. Maximum skinned vertex displacement in Blender local units at 27%, 53% and 81% of each clip against its start. Offline only.",
+  "assets": [
+    {
+      "file": "Bull.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Bull.glb",
+      "sha256": "92cb51be2846adb2b0b66cac2e0f82e4d7ea5cdd183a4db4a61fb1a28e7c3ad7",
+      "pack": "animals_pack",
+      "bones": 42,
+      "triangles": 2418,
+      "max_vertex_travel": {
+        "AnimalArmature|Walk": 0.016371,
+        "AnimalArmature|Jump_toIdle": 0.042418,
+        "AnimalArmature|Idle_HitReact_Left": 0.023252,
+        "AnimalArmature|Idle_Headlow": 0.012719,
+        "AnimalArmature|Idle_2": 0.019001,
+        "AnimalArmature|Idle": 0.019967,
+        "AnimalArmature|Gallop_Jump": 0.039918,
+        "AnimalArmature|Gallop": 0.03724,
+        "AnimalArmature|Eating": 0.034396,
+        "AnimalArmature|Death": 0.067191,
+        "AnimalArmature|Attack_Kick": 0.029433,
+        "AnimalArmature|Attack_Headbutt": 0.032013
+      }
+    },
+    {
+      "file": "Cow.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Cow.glb",
+      "sha256": "23f82a318dd3c05f94b8c4d377752a33d4dabefd244f6f4548102aee36be183e",
+      "pack": "animals_pack",
+      "bones": 42,
+      "triangles": 2450,
+      "max_vertex_travel": {
+        "AnimalArmature|Walk": 0.016371,
+        "AnimalArmature|Jump_toIdle": 0.042418,
+        "AnimalArmature|Idle_HitReact_Left": 0.021782,
+        "AnimalArmature|Idle_Headlow": 0.012642,
+        "AnimalArmature|Idle_2": 0.019001,
+        "AnimalArmature|Idle": 0.019967,
+        "AnimalArmature|Gallop_Jump": 0.039918,
+        "AnimalArmature|Gallop": 0.03724,
+        "AnimalArmature|Eating": 0.027021,
+        "AnimalArmature|Death": 0.067201,
+        "AnimalArmature|Attack_Kick": 0.029433,
+        "AnimalArmature|Attack_Headbutt": 0.032013
+      }
+    },
+    {
+      "file": "Deer.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Deer.glb",
+      "sha256": "b6558249bfb225313c35dd1b6c91d832b2031d064039bb6b3600a624a882a174",
+      "pack": "animals_pack",
+      "bones": 46,
+      "triangles": 2096,
+      "max_vertex_travel": {
+        "AnimalArmature|Walk": 0.014936,
+        "AnimalArmature|Jump_toIdle": 0.035986,
+        "AnimalArmature|Idle_HitReact_Right": 0.013846,
+        "AnimalArmature|Idle_HitReact_Left": 0.01509,
+        "AnimalArmature|Idle_Headlow": 0.009215,
+        "AnimalArmature|Idle_2": 0.003076,
+        "AnimalArmature|Idle": 0.003235,
+        "AnimalArmature|Gallop_Jump": 0.036832,
+        "AnimalArmature|Gallop": 0.033499,
+        "AnimalArmature|Eating": 0.029548,
+        "AnimalArmature|Death": 0.055695,
+        "AnimalArmature|Attack_Kick": 0.029677,
+        "AnimalArmature|Attack_Headbutt": 0.018547
+      }
+    },
+    {
+      "file": "Donkey.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Donkey.glb",
+      "sha256": "79cbb14d88a2ca416a858f72dbca81e4280d62e00245116deec28902a08d5cd3",
+      "pack": "animals_pack",
+      "bones": 50,
+      "triangles": 2000,
+      "max_vertex_travel": {
+        "AnimalArmature|Walk": 0.014575,
+        "AnimalArmature|Jump_toIdle": 0.035478,
+        "AnimalArmature|Idle_HitReact_Right": 0.01604,
+        "AnimalArmature|Idle_HitReact_Left": 0.016179,
+        "AnimalArmature|Idle_Headlow": 0.009148,
+        "AnimalArmature|Idle_2": 0.009452,
+        "AnimalArmature|Idle": 0.010067,
+        "AnimalArmature|Gallop_Jump": 0.036342,
+        "AnimalArmature|Gallop": 0.032997,
+        "AnimalArmature|Eating": 0.027685,
+        "AnimalArmature|Death": 0.053837,
+        "AnimalArmature|Attack_Kick": 0.029312,
+        "AnimalArmature|Attack_Headbutt": 0.022283
+      }
+    },
+    {
+      "file": "Horse.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Horse.glb",
+      "sha256": "fbddb2c97179eca896ec69c985cd9cc74540484510776c400df64e088e9f2414",
+      "pack": "animals_pack",
+      "bones": 50,
+      "triangles": 2182,
+      "max_vertex_travel": {
+        "AnimalArmature|Walk": 0.015751,
+        "AnimalArmature|Jump_toIdle": 0.04097,
+        "AnimalArmature|Idle_HitReact_Right": 0.016461,
+        "AnimalArmature|Idle_HitReact_Left": 0.016461,
+        "AnimalArmature|Idle_Headlow": 0.009401,
+        "AnimalArmature|Idle_2": 0.012793,
+        "AnimalArmature|Idle": 0.013632,
+        "AnimalArmature|Gallop_Jump": 0.038566,
+        "AnimalArmature|Gallop": 0.035829,
+        "AnimalArmature|Eating": 0.032731,
+        "AnimalArmature|Death": 0.063688,
+        "AnimalArmature|Attack_Kick": 0.028602,
+        "AnimalArmature|Attack_Headbutt": 0.020121
+      }
+    },
+    {
+      "file": "Husky.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Husky.glb",
+      "sha256": "b2cb13fa470367cdfa3fb90184f13ccb65f256e009bd4dbc26121f0c541d0cda",
+      "pack": "animals_pack",
+      "bones": 49,
+      "triangles": 1920,
+      "max_vertex_travel": {
+        "AnimalArmature|Walk": 0.014214,
+        "AnimalArmature|Jump_ToIdle": 0.02649,
+        "AnimalArmature|Idle_HitReact_Right": 0.012528,
+        "AnimalArmature|Idle_HitReact_Left": 0.012463,
+        "AnimalArmature|Idle_2_HeadLow": 0.00951,
+        "AnimalArmature|Idle_2": 0.00177,
+        "AnimalArmature|Idle": 0.003751,
+        "AnimalArmature|Gallop_Jump": 0.023413,
+        "AnimalArmature|Gallop": 0.026198,
+        "AnimalArmature|Eating": 0.024434,
+        "AnimalArmature|Death": 0.039704,
+        "AnimalArmature|Attack": 0.014271
+      }
+    },
+    {
+      "file": "Wolf.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Wolf.glb",
+      "sha256": "8382f3d3b97e2338d2fd26190ddcc095d34d642d0e97105bda807ec87ccfd534",
+      "pack": "animals_pack",
+      "bones": 51,
+      "triangles": 1962,
+      "max_vertex_travel": {
+        "AnimalArmature|Walk": 0.014207,
+        "AnimalArmature|Jump_ToIdle": 0.029659,
+        "AnimalArmature|Idle_HitReact_Right": 0.013335,
+        "AnimalArmature|Idle_HitReact_Left": 0.013334,
+        "AnimalArmature|Idle_2_HeadLow": 0.008625,
+        "AnimalArmature|Idle_2": 0.002079,
+        "AnimalArmature|Idle": 0.00191,
+        "AnimalArmature|Gallop_Jump": 0.02981,
+        "AnimalArmature|Gallop": 0.027445,
+        "AnimalArmature|Eating": 0.017331,
+        "AnimalArmature|Death": 0.033948,
+        "AnimalArmature|Attack": 0.015132
+      }
+    },
+    {
+      "file": "Frog.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/easy_enemies_pack/Frog.glb",
+      "sha256": "92dc96c90e7228676f8c43dc7711ba5ed5505029ebb2f6d4ad198d9e35bdbfe0",
+      "pack": "easy_enemies_pack",
+      "bones": 28,
+      "triangles": 4920,
+      "max_vertex_travel": {
+        "FrogArmature|Frog_Jump": 0.02825,
+        "FrogArmature|Frog_Idle": 0.001694,
+        "FrogArmature|Frog_Death": 0.051804,
+        "FrogArmature|Frog_Attack": 0.022587
+      }
+    },
+    {
+      "file": "Rat.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/easy_enemies_pack/Rat.glb",
+      "sha256": "68f67077981102e957059fd00aaf3799e6867c269de900bd52c9f12cec1d5f56",
+      "pack": "easy_enemies_pack",
+      "bones": 31,
+      "triangles": 4004,
+      "max_vertex_travel": {
+        "RatArmature|Rat_Walk": 0.026269,
+        "RatArmature|Rat_Run": 0.048209,
+        "RatArmature|Rat_Jump": 0.039682,
+        "RatArmature|Rat_Idle": 0.00826,
+        "RatArmature|Rat_Death": 0.071196,
+        "RatArmature|Rat_Attack": 0.021874
+      }
+    },
+    {
+      "file": "Snake.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/easy_enemies_pack/Snake.glb",
+      "sha256": "70b4af1088dec939e167b07c0a5e69992a4851beac8bd24a9da1189b65ae101c",
+      "pack": "easy_enemies_pack",
+      "bones": 15,
+      "triangles": 1618,
+      "max_vertex_travel": {
+        "SnakeArmature|Snake_Walk": 0.021152,
+        "SnakeArmature|Snake_Jump": 0.018331,
+        "SnakeArmature|Snake_Idle": 0.004745,
+        "SnakeArmature|Snake_Attack": 0.01477
+      }
+    },
+    {
+      "file": "Snake_angry.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/easy_enemies_pack/Snake_angry.glb",
+      "sha256": "41aab79b037ac1e3ee7935e73b264c3961c08cd74225ef1a60e2f1ac907e79e5",
+      "pack": "easy_enemies_pack",
+      "bones": 15,
+      "triangles": 1714,
+      "max_vertex_travel": {
+        "SnakeArmature|Snake_Walk": 0.021152,
+        "SnakeArmature|Snake_Jump": 0.018333,
+        "SnakeArmature|Snake_Idle": 0.004745,
+        "SnakeArmature|Snake_Attack": 0.01477
+      }
+    },
+    {
+      "file": "Spider.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/easy_enemies_pack/Spider.glb",
+      "sha256": "d759e35f6cf5adc7eb7e3f70135cd2a808787fc36337a523015592ba840ccd6d",
+      "pack": "easy_enemies_pack",
+      "bones": 39,
+      "triangles": 2712,
+      "max_vertex_travel": {
+        "SpiderArmature|Spider_Walk": 0.01502,
+        "SpiderArmature|Spider_Jump": 0.030906,
+        "SpiderArmature|Spider_Idle": 0.00323,
+        "SpiderArmature|Spider_Death": 0.074573,
+        "SpiderArmature|Spider_Attack": 0.012912
+      }
+    },
+    {
+      "file": "Wasp.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/easy_enemies_pack/Wasp.glb",
+      "sha256": "050fe9f39c61f62c00691303fa44f85cbd6548d385f27d95011fa9936d2b48a3",
+      "pack": "easy_enemies_pack",
+      "bones": 29,
+      "triangles": 3734,
+      "max_vertex_travel": {
+        "WaspArmature|Wasp_Flying": 0.032615,
+        "WaspArmature|Wasp_Death": 0.041117,
+        "WaspArmature|Wasp_Attack": 0.035719
+      }
+    }
+  ]
+}

@@ -24,3 +24,13 @@ To reproduce, download the seven filenames in [the Blender report](civilians.jso
 3. Run Blender as above with `scripts/bake-workshop.py`, then `python scripts/pack-workshop.py` with Pillow and zstandard. The workshop uses Andre's 6,722 triangles with ten interpolated idle poses and 29 samples of the original 2.8-second wave. Its packed data stays in ServerStorage outside Studio.
 4. Run Blender as above with `scripts/check-workshop-rig.py` to check skin weights, hand direction, scale and normals. Run `python scripts/preview-workshop.py` with NumPy and Pillow for an offline preview from the binary and texture atlas. The preview uses its own lighting and smooth normals.
 5. In isolated Studio, approach within 90 studs, approach on foot within 14 studs, check the turning greeting, face and wrists, use the workshop prompts, then back away beyond 120 studs. Verify foot contact and restoration of the original model. [Offline rendered pose](progress/20261216-0151-andre-offline.png).
+
+## Additional premade cast
+
+Run `python scripts/fetch-npcs.py` to restore the following local sources from GitHub. It checks SHA-256 and leaves existing files intact. No runtime download is required.
+
+* [13 more Rocketbox civilians](civilians-extra.json) from the same Avatar Studio revision above. Seven smart outfits and six formal outfits give merchants and faction contacts a different silhouette from the workshop crew. Run both civilian commands above with `--extra` appended to the Python command and `-- --extra` appended to the Blender command. The converted files and MIT notices are in `build/rocketbox-extra/Studio`. Each has 80 bones and 13 clips. Blender detected movement of both hands in Idle, Walk and Talk. This does not establish wrist orientation.
+* [13 Quaternius animals and creatures](creature-sources.json) in `build/creature-scout`. Blender detected deformation in 113 clips. Trial the rat around salvage and the wolf along rural routes. Check style against the human cast before committing to placement.
+* [Four stylized characters](settler-sources.json) in `build/settler-scout`. Blender imported the hazmat, enemy and soldier rigs with 17 actions each. Keep the cowboy with seven actions on hold pending confirmation of the original pack.
+
+This batch is offline only. No new NPC has been published or substituted into the live world.

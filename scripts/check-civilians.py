@@ -4,11 +4,15 @@ import hashlib
 import json
 import bpy
 
-root = Path(__file__).resolve().parents[1] / "build/rocketbox1216"
+import sys
+
+extra = "--extra" in sys.argv
+root = Path(__file__).resolve().parents[1] / "build" / ("rocketbox-extra" if extra else "rocketbox1216")
+pattern = "*.glb" if extra else "*_casual.glb"
 out = root / "Studio"
 out.mkdir(exist_ok=True)
 records = []
-for path in sorted(root.glob("*_casual.glb")):
+for path in sorted(root.glob(pattern)):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(out / path.name), disable_bone_shape=True)
     scene = bpy.context.scene
@@ -46,5 +50,5 @@ for path in sorted(root.glob("*_casual.glb")):
                         bones=len(rig.data.bones), images=len(images), handTravel=travel,
                         triangles=sum(len(o.data.loop_triangles) for o in meshes)))
     print("CHECK", records[-1], flush=True)
-assert len(records) == 7
+assert len(records) == (13 if extra else 7)
 (out / "checks.json").write_text(json.dumps(records, indent=2))

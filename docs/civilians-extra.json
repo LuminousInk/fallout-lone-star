@@ -1,0 +1,275 @@
+[
+  {
+    "file": "aisha_formal.glb",
+    "sha256": "523b302d8278f41eec63931763cd7fee98ad566bce498761d4f2cdae041897a6",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 8966
+  },
+  {
+    "file": "arjun_smart.glb",
+    "sha256": "1112221255e1da4da05b5200f314694c98e37988f00937048a5cea1327debd32",
+    "bones": 80,
+    "images": 6,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 6950
+  },
+  {
+    "file": "daniel_formal.glb",
+    "sha256": "11cd9aba59f694ddd09e32e838b61df70c408c5a8ddf69faa038efeeeebee869",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7810
+  },
+  {
+    "file": "james_formal.glb",
+    "sha256": "fd83451d515bec36c37d708bda48ef794e0bc31e47dfe5d2769837e0df29c30e",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7435
+  },
+  {
+    "file": "kenji_formal.glb",
+    "sha256": "7246b4e2c7d1579fce6b53f223d133109a98c0243fda619a983f069460ecfe53",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7448
+  },
+  {
+    "file": "leo_smart.glb",
+    "sha256": "1b2075abd34048d3f3d63427996e08b4ce27a7628170a87cc65d8530abf8f015",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7588
+  },
+  {
+    "file": "luca_smart.glb",
+    "sha256": "13593c3a1beb7fe4a40b7ac83f14897d28111da5c8b1caac474cad3119d6990a",
+    "bones": 80,
+    "images": 6,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 6740
+  },
+  {
+    "file": "marcus_formal.glb",
+    "sha256": "0c8f874406273ca34df4c246ffc609ebf35b4d424911316ecf0154f7f07135d5",
+    "bones": 80,
+    "images": 6,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7164
+  },
+  {
+    "file": "mia_smart.glb",
+    "sha256": "3abfa3aa9916171b711fcef9012ecf849e9ee93e7cfa030eb669492f8a5cf674",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 8288
+  },
+  {
+    "file": "noah_smart.glb",
+    "sha256": "e4e5770de6fea962cfc5929d6c13e9f403e9ff5f5868fff6868c3693128af696",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7312
+  },
+  {
+    "file": "olivia_smart.glb",
+    "sha256": "fbb6e8319d4a6eb04f152b6d51fc10870222490ed78ceb67d63ab2e2425097f5",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 9832
+  },
+  {
+    "file": "ryan_smart.glb",
+    "sha256": "f7eaa4c7f9f1131ada9d3f3cad968d1b573437a7336ef721b0872fcc07b3f986",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7364
+  },
+  {
+    "file": "sophia_formal.glb",
+    "sha256": "329af2fbc680355ac09488a4eedae15650ad0a6b48e71aef304129aed2e170a3",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 8270
+  }
+]
