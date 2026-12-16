@@ -7,7 +7,7 @@ local approach = require(script.Parent.Approach)
 local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
 local V = Vector3.new
-return function(root, g, slots, installCommerce, roads)
+return function(root, g, slots, installCommerce, roads, countySurvey)
 	local state = Round.new()
 	local walls = {}
 	local gates = {
@@ -110,7 +110,7 @@ return function(root, g, slots, installCommerce, roads)
 		end
 		update()
 		return true
-	end, commerce)
+	end, commerce, countySurvey)
 	local function rebuild()
 		for _, wall in walls do
 			wall:Destroy()

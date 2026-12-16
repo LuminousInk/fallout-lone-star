@@ -1,7 +1,7 @@
 -- Asphalt Comanches trade out of a stalled highway shelter under the east deck.
 local Market = { name = "Last Exit Market" }
 
-function Market.install(root, g, site, prompt, grant, trade, commerce)
+function Market.install(root, g, site, prompt, grant, trade, commerce, survey)
 	local zone = Instance.new("Folder")
 	zone.Name = Market.name
 	zone.Parent = root
@@ -70,6 +70,13 @@ function Market.install(root, g, site, prompt, grant, trade, commerce)
 		salvage.Enabled = phase == "wreck"
 		repair.Enabled = phase == "relay"
 		shop.Enabled = phase == "open"
+		if survey then
+			local target = if salvage.Enabled then salvage.Parent elseif repair.Enabled then repair.Parent else nil
+			local relay = if repair.Enabled then "Fit relay" else nil
+			survey:SetAttribute("Job_loop", if target then target.CFrame.Position else nil)
+			survey:SetAttribute("JobHint_loop", if salvage.Enabled then "Stranded taxi" else relay)
+			survey:SetAttribute("InProgress_loop", relay)
+		end
 		light.Enabled = shop.Enabled
 		label.TextColor3 = if shop.Enabled then Color3.fromRGB(175, 246, 193) else Color3.fromRGB(255, 207, 132)
 		announce(message)

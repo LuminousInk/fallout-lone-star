@@ -35,14 +35,18 @@ local function survey(data, target)
 		table.insert(nodes, n)
 		return n
 	end
-	local function link(a, b)
+	local function link(a, b, driveway)
 		if a == b then
 			return
 		end
 		local dx, dz = b.x - a.x, b.z - a.z
 		local len = math.sqrt(dx * dx + dz * dz)
 		a.links[b], b.links[a] = len, len
-		table.insert(edges, { a = a, b = b, ux = dx / len, uz = dz / len, len = len })
+		local edge = { a = a, b = b, ux = dx / len, uz = dz / len, len = len }
+		table.insert(edges, edge)
+		if driveway then
+			table.insert(driveway, edge)
+		end
 	end
 	-- A pickup cannot drive across the elevated transfer bridge. Keep the
 	-- district pin centered, but connect through traffic around its south lip.
@@ -87,23 +91,25 @@ local function survey(data, target)
 		end
 	end
 	local lane = approaches[target.hub]
+	local driveway
 	if lane then
 		for _, site in data.districts do
 			if site.key ~= lane.key then
 				continue
 			end
 			local previous
+			driveway = {}
 			for _, turn in lane.turns do
 				local n = node(site.x + turn[1], site.z + turn[2])
 				if previous then
-					link(previous, n)
+					link(previous, n, driveway)
 				elseif not next(n.links) then
 					break
 				end
 				previous = n
 			end
 			if previous then
-				link(previous, node(target.x, target.z))
+				link(previous, node(target.x, target.z), driveway)
 			end
 			break
 		end
@@ -139,7 +145,7 @@ local function survey(data, target)
 			end
 		end
 	end
-	return edges, math.sqrt(gap), hub
+	return edges, math.sqrt(gap), hub, driveway
 end
 
 -- One county graph for driver directions, travel time and the caravan marker.
@@ -225,8 +231,9 @@ function Route.next(data, p, target)
 		or cached.x ~= target.x
 		or cached.z ~= target.z
 	then
-		local edges, gap, hub = survey(data, target)
+		local edges, gap, hub, driveway = survey(data, target)
 		cached = {
+			driveway = driveway,
 			buyer = target.hub,
 			hub = hub,
 			roads = data.roads,
@@ -247,7 +254,15 @@ function Route.next(data, p, target)
 	if (p.X - home.x) ^ 2 + (p.Z - home.z) ^ 2 < 24 ^ 2 and cached.hub and cached.hub.toward then
 		return cached.hub.toward
 	end
-	local e, s, miss = nearest(cached.edges, p.X, p.Z)
+	-- At Wattz the county road runs almost parallel to the buyer lane.
+	-- Stay on the delivery bearing anywhere inside its shoulder.
+	local e, s, miss
+	if cached.driveway then
+		e, s, miss = nearest(cached.driveway, p.X, p.Z, 15 ^ 2)
+	end
+	if not e then
+		e, s, miss = nearest(cached.edges, p.X, p.Z)
+	end
 	if not e or e.a.cost == math.huge then
 		return direct
 	end

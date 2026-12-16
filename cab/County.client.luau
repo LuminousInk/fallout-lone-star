@@ -652,7 +652,9 @@ while gui.Parent do
 			local title = if arrival
 				then arrival.name
 				elseif target == delivery then (if delivery.storm then "Bypass / " else "Freight · ") .. delivery.name
-				elseif trackingJob then survey:GetAttribute("InProgress_" .. target.key) or "Field job"
+				elseif trackingJob then survey:GetAttribute("JobHint_" .. target.key)
+					or survey:GetAttribute("InProgress_" .. target.key)
+					or "Field job"
 				elseif target.key == "roundhouse" then "Boneyard"
 				elseif
 					target.key

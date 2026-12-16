@@ -39,6 +39,7 @@ local function put(parent, id, x, z, yaw, scale)
 	end
 	count += 1
 	local m = bank[id]:Clone()
+	m:FindFirstChildWhichIsA("BasePart").CFrame = rb.CFrame.new(x, height(x, z), z)
 	m.Parent = parent
 	return m
 end
@@ -112,14 +113,23 @@ for initial = 1, 3 do
 		end,
 	}
 	local loaded = rb.Instance.new("Folder")
+	local survey = rb.Instance.new("StringValue")
 	market.install(loaded, { put = put }, slots[8], prompt, function(amount)
 		paid += amount
 		apply(3)
 	end, function()
 		trades += 1
 		return initial ~= 2
-	end, commerce)
+	end, commerce, survey)
 	local wreck, relay, trader = triggers.Taxi, triggers.Sign, triggers.Scrapper
+	local function checkPin(stage)
+		local target = if stage == 1 then wreck.key.Parent elseif stage == 2 then relay.key.Parent else nil
+		local expected = if target then target.CFrame.Position else nil
+		assert(survey:GetAttribute("Job_loop") == expected, "wrong market destination")
+		assert(survey:GetAttribute("JobHint_loop") == ({ "Stranded taxi", "Fit relay" })[stage], "wrong GPS hint")
+		assert(survey:GetAttribute("InProgress_loop") == (if stage == 2 then "Fit relay" else nil), "wrong resume hint")
+	end
+	checkPin(initial)
 	local zone = loaded[market.name]
 	local label = zone:FindFirstChild("LastExit", true).TextLabel
 	local function has(text)
@@ -137,6 +147,7 @@ for initial = 1, 3 do
 	wreck.fire()
 	wreck.fire()
 	assert(starts == (if initial == 1 then 1 else 0) and paid == 0, "Restored taxi replayed")
+	checkPin(math.max(initial, 2))
 	if initial == 1 then
 		apply(3) -- A newer checkpoint arrives before the crew fits the relay.
 	end
@@ -145,6 +156,7 @@ for initial = 1, 3 do
 	wreck.fire()
 	relay.fire()
 	assert(paid == (if initial == 2 then 2 else 0) and trader.key.Enabled, "Restored relay replayed")
+	checkPin(3)
 	if initial == 2 then
 		assert(not zone:GetAttribute("LoopPlan"), "premature restored choice")
 		selectRoute(0)
@@ -162,6 +174,7 @@ for initial = 1, 3 do
 	apply(2)
 	trader.fire()
 	assert(trades == 1 and not trader.key.Enabled and not relay.key.Enabled, "Restore bypassed cooldown")
+	checkPin(3)
 	timer()
 	timer = nil
 	assert(

@@ -66,6 +66,8 @@ These are ownership assignments. During an active run, split independent files a
 - [x] 20 Workforce · Give shops local stock, restock conditions and posted buy prices. Test buying supplies before a siege versus saving for vehicle or reactor upgrades.
   - [x] [Four physical counters](../tests/market-stalls.luau) sell ammunition or medkits. Trade shows price, stock, upgrade shortfalls and Shop GPS. A delivery replenishes one unit at its destination and one medkit at Strawn. Winning a siege fills camp medicine and support. [Stock and spending tests](../tests/supply-stock.luau) cover manual and crewed sales, cancellations, concurrent last-box requests in [commerce-host](../tests/commerce-host.luau), and STR5 restore. Prior checkpoint formats remain readable. Check actual counter clearance and prompt visibility in Studio.
 - [ ] 21 Integration · Compare three solo starts with different job orders. Tune first income, travel gaps, loss recovery and the second night's pressure from those runs.
+  - [x] Simulate three starts. Water pays 6 Caps after 104 production ticks. Gate and factory pay 9 after 116. Travel and menus excluded.
+  - [x] Track the Last Exit taxi and relay in sequence and resolve the Wattz turn loop. All four buyer routes complete in tests/first-travel. Ideal driving times range from 60 to 165 seconds. Physical clearance still needs playtesting.
   - [x] [Three solo openings](../tests/solo-orders.luau) at two breaches per night. A second gate saved 12 hull by night two. Extra workshop labor saved 12 ticks on shipment two. Water paid 6 Caps after 104 ticks versus 9 after 116 for goods. Preserve these opening tradeoffs until a timed playthrough covers travel and loss recovery.
 
 ### 3 · Factions remember
