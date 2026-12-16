@@ -512,7 +512,7 @@ return function(root, g, site)
 	front.BackgroundColor3 = cream
 	-- Use the west end of the canopy. The counter, van and freight lane stay clear.
 	local headline = front.Text
-	local assignment, group
+	local assignment, group, waterBoard
 	local function waterRights()
 		local plan = club:GetAttribute("SinkholePlan")
 		if club:GetAttribute("FieldStep") ~= 3 or (plan ~= 1 and plan ~= 2) then
@@ -529,6 +529,9 @@ return function(root, g, site)
 		if plan == 0 then
 			office.Text = "PRUITT   /   WATER RIGHTS"
 			front.Text = headline
+			if waterBoard then
+				waterBoard.Text = office.Text
+			end
 			return
 		end
 		group = Instance.new("Folder")
@@ -559,6 +562,9 @@ return function(root, g, site)
 			place("Scrapper", "Attendant", -119, 89, -34, 1)
 			place("Scrapper", "Traveler", -118, 94, -124, 0.96)
 			place("Scrapper", "Arrival", -114, 93, -105, 1.02)
+		end
+		if waterBoard then
+			waterBoard.Text = office.Text
 		end
 		group.Parent = club
 	end
@@ -653,6 +659,22 @@ return function(root, g, site)
 		part("Glass", F(x, floor + 11, z), w * 0.37, 5, d * 0.59, ink, steel, true)
 		local sign = part("Route", F(x, floor + height - 1, z + d / 2), w, 5, 1, ink, steel, true)
 		if x < 0 then
+			-- Suspend the water allocation directly over the staff. The office
+			-- ledger is across the shaft and cannot be read from the van.
+			local rail = F(-119, floor + height - 9, 94)
+			for _, dx in { -7, 7 } do
+				part("Office hanger", rail * F(dx, 4.75, 0), 0.2, 6.5, 0.2, rust, metal)
+			end
+			local contractSign = part("Water allocation", rail, 18, 3, 0.5, ink, steel)
+			waterBoard = lettering(contractSign, Enum.NormalId.Back, office.Text, cream)
+			waterBoard.Parent.LightInfluence = 0
+			waterBoard.Parent.MaxDistance = 95
+			local lens = part("Office light", rail * F(0, -1.65, 0), 12, 0.3, 0.55, cream, light)
+			local pool = Instance.new("SpotLight")
+			pool.Face = Enum.NormalId.Bottom
+			pool.Range, pool.Angle, pool.Brightness = 23, 112, 3.5
+			pool.Color = rgb(255, 221, 176)
+			pool.Parent = lens
 			-- Hang the freight blade from the open end of the valet roof.
 			local edge = F(x + w / 2 - 5, floor + height - 3, z + 8) * A(0, -pi / 3, 0)
 			local blade = part("Freight bay", edge, 20, 4.5, 0.8, ink, metal)

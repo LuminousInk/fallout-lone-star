@@ -645,6 +645,11 @@ end
 print("PASS Pruitt Express dispatch, two supported cases and overhead clearance")
 local function checkDesk(district, role, news, office)
 	local desk = district["Valet water desk"]
+	local sign = district["Water allocation"]
+	assert(sign.Paint.TextLabel.Text == district["Water office"].Paint.TextLabel.Text, "stale allocation above staff")
+	assert(sign.Paint.Face == rb.Enum.NormalId.Back and not sign.CanCollide, "van approach obstructed")
+	local lens = district["Office light"]
+	assert(lens.SpotLight.Face == rb.Enum.NormalId.Bottom and math.abs(sign.CFrame.Y - lens.CFrame.Y - 1.65) < 0.01, "desk lighting")
 	waterChanged()
 	assert(
 		district["Valet water desk"] == desk and #desk:GetChildren() == 5 and desk[role],
