@@ -2,11 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-Open Mile-47-02.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+Open Mile-47-03.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
 
 ## Mile 47
+
+Seven fault segments form a broken ridge north of the office. Three clusters of fallen rock, scrub and deadwood line its base. Run lune run tests/relay-rim to compare the rail and station samples with the old terrain. Two Studio clients loaded the stop and shared one four-scrap award after the terrain change. The high view still shows a distant break in the western horizon. Check that view with the client fog and test the gap on foot before routing anyone through it.
 
 Follow the main tracks east from Strawn toward the Perdido spur. Look north for the broken windmill at (3392, 294). The line office has a suspended timetable and a lit dispatch desk. Salvage wire from the crate between the porch and the pickup for four shared scrap. The crate resets after 90 seconds. This is a streamed stop, with no additional save slot. Use scripts/mile47-qa.luau in an isolated Studio copy for the two-client claim and doorway test.
 

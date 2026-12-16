@@ -2,7 +2,8 @@
 -- All support samples fit inside tile (26, 2). No change to the save-slot catalog.
 local stop = { x = 3392, z = 294 }
 function stop.reserved(x, z, r)
-	return math.abs(x - stop.x) < 56 + r and math.abs(z - stop.z) < 33 + r
+	return (math.abs(x - stop.x) < 56 + r and math.abs(z - stop.z) < 33 + r)
+		or (x > 3200 - r and x < 3560 + r and z > 175 - r and z < 245 + r)
 end
 
 function stop.build(root, g, reward)

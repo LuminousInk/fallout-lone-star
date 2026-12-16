@@ -249,6 +249,10 @@ local function buildNear(x, z)
 		stopBuilt = true
 		tile(math.floor(mile.x / 128), math.floor(mile.z / 128))
 		mile.build(root, ground, rewardOre)
+		for cx = 25, 27 do
+			tile(cx, 1)
+		end
+		require(script.Parent.RelayTalus)(root, ground)
 	end
 	copper.visit(root, ground, tile, x, z, rewardOre)
 	for index, source in compounds do

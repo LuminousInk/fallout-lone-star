@@ -117,11 +117,43 @@ return function(slots)
 		local a, b = cut[i - 1], cut[i]
 		table.insert(
 			plan.biomes,
-			{ kind = "Trench", x = mission.x + a[1], z = mission.z + a[2], bx = mission.x + b[1], bz = mission.z + b[2], radius = 13, depth = 7 }
+			{
+				kind = "Trench",
+				x = mission.x + a[1],
+				z = mission.z + a[2],
+				bx = mission.x + b[1],
+				bz = mission.z + b[2],
+				radius = 13,
+				depth = 7,
+			}
 		)
 	end
 	-- Survey coordinates are 32-stud squares, numbered west to east and north to south.
 	-- Successive reaches overlap. The solver takes a union so joints do not form peaks.
+	-- Split caprock north of Mile 47. Leave a winding pass up the middle.
+	-- Coordinates describe fault lines in world space, independent of the tracks.
+	for _, fault in
+		{
+			{ 3038, 55, 3266, 124, 121, 86 },
+			{ 3205, 80, 3288, 108, 61, 45 },
+			{ 3309, 149, 3351, 167, 74, 42 },
+			{ 3429, 67, 3563, 119, 126, 103 },
+			{ 3466, 27, 3510, 86, 65, 53 },
+			{ 3596, 142, 3684, 88, 84, 50 },
+			{ 3139, -153, 3354, -94, 143, 112 },
+		}
+	do
+		table.insert(plan.biomes, {
+			kind = "Cuesta",
+			relay = true,
+			x = fault[1],
+			z = fault[2],
+			bx = fault[3],
+			bz = fault[4],
+			radius = fault[5],
+			depth = fault[6],
+		})
+	end
 	local function range(kind, width, relief, points)
 		for i = 3, #points, 2 do
 			table.insert(plan.biomes, {

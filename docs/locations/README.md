@@ -72,6 +72,13 @@ East of Strawn, the telegraph office marks the north shoulder of the main line. 
 
 | Trackside | Line office |
 |---|---|
+| [![Northern ridge](Mile03-Rim.jpg)](Mile03-Rim.jpg) | [![Windmill under the bluff](Mile03-Wind.jpg)](Mile03-Wind.jpg) |
+| [![Line crew](Mile03-Approach.jpg)](Mile03-Approach.jpg) | [![Caprock](Mile03-Pass.jpg)](Mile03-Pass.jpg) |
+
+Earlier station details before the ridge pass
+
+| Trackside | Line office |
+|---|---|
 | [![Mile 47 from the tracks](Mile02-Approach.jpg)](Mile02-Approach.jpg) | [![Ticket window](Mile02-Office.jpg)](Mile02-Office.jpg) |
 | [![Wind pump](Mile02-Wind.jpg)](Mile02-Wind.jpg) | [![Last orders](Mile02-Desk.jpg)](Mile02-Desk.jpg) |
 

@@ -85,7 +85,12 @@ local ok,result=pcall(function()
   assert(c.Humanoid.MoveToFinished:Wait(),"door blocked "..tostring(z))
  end
  task.wait(5)
- shot("Desk",at(-4,1,6),at(4,-6,5))
+ waitFor(function() return g.sample(3450,105) and g.sample(3230,100) end,25,"rim missing")
+ shot("Foot",at(-70,-39,7),at(-150,-152,18))
+ task.wait(7)
+ shot("Rim",at(90,109,65),at(-28,-51,24))
+ task.wait(7)
+ shot("Pass",at(-2,-72,6),at(1,-191,22))
  task.wait(7)
  assert(earned==4,"wire reward "..earned)
  return "Both players loaded the stop, shared four scrap and one entered"
