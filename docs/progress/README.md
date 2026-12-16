@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 8:02 to 8:03 AM Pacific - County routes on a small screen
+
+Studio solo on `c78f920`. The map ran inside a resizable test frame over the yard. The landscape list sat beside the map. A mouse click switched to Wilderness, then the portrait layout put the same list below the chart. Selecting Copper Breaks Adit closed both panels and showed a westward route of 1,741 studs. These are crops of the desktop test, not physical phone captures.
+
+| 720 × 320 county routes | 320 × 640 wilderness stops |
+| --- | --- |
+| ![Routes beside the county map](20261216-0802-landscape-map.jpg) | ![Stops beneath the portrait survey](20261216-0803-portrait-map.jpg) |
+
 ## December 16, 2026 - 7:49 to 7:57 AM Pacific - Interchange through the windshield
 
 Studio solo with the circuit checkpoint. The original buggy view on `86ca79b` cut off both signs. On `968f920`, the first-person view moved forward and the camp bar cleared the windshield between waves. After staging at the grid, scripted throttle took the buggy 207 studs east toward service. The camp bar returned when the driver got out.
