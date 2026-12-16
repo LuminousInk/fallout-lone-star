@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:58 PM Pacific - Webb flight line and south gate
+
+Studio builds 155413 (gate) and 155644 (transports). Three static wrecks stand clear of the road. Both aircraft use the supplied transport pack. The four sampled wheel mesh bounds now sit 0.32 studs below the terrain surface. The airfield test covers the rescue and convoy routes.
+
+![Webb checkpoint](20261216-1555-south-gate.jpg)
+![W19](20261216-1558-w19.jpg)
+![Folded transport](20261216-1558-w08.jpg)
+
 ## December 16, 2026 - 3:50 PM Pacific - Flight 27 and the grid
 
 Solo Studio 154831. Both cargo crates registered at the crash site (832, 4160). Holding the prompt at the eastern crate changed it to stripped. The corridor test loaded 114 supplied towers and 15 buckled structures and checked 378 spans.

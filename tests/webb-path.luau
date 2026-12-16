@@ -70,6 +70,12 @@ rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 		end,
 	}
 end)
+local supplied = fs.isFile("kit/WebbStock.rbxm") and not table.find(require("@lune/process").args,"--fallback")
+if supplied then
+	local storage = rb.Instance.new("Folder")
+	rb.deserializeModel(fs.readFile("kit/WebbStock.rbxm"))[1].Parent = storage
+	env.game = {GetService=function() return storage end}
+end
 local model = load("fresh/Webb")(rb.Instance.new("Folder"), g, site)
 local kit = load("fresh/DistrictKit")
 kit(model, g, site, entries)
@@ -110,7 +116,7 @@ for _, w in walls do
 	if x + sx < -1375 or x - sx > 40 or z + sz < -335 or z - sz > 80 then
 		continue
 	end
-	if x < -600 and (w.name == "Wingtip" or w.name == "Outer spar") then
+	if x < -600 and (w.name == "Wingtip" or w.name == "Outer spar" or w.part and w.part.Parent:GetAttribute("PackId") == "8634056928") then
 		margin = math.min(margin, math.abs(z + 130) - sz - 32)
 	end
 	assert(z + sz <= -162 or z - sz >= -98, w.name .. " intrudes onto runway")
@@ -170,7 +176,28 @@ if not table.find(require("@lune/process").args, "--no-export") then
 		require("@lune/serde").encode("json", { walls = layout, route = route, margin = margin })
 	)
 end
-assert(support == 3 and tip == 3 and margin > 6, "wreck geometry")
+if supplied then
+	for _,plane in {model.W19,model.W08} do
+		local seats=0
+		for _,p in plane:GetChildren() do
+			if p.Name:find("wheel") then
+				local cf=p.CFrame
+				local gap = cf.Y - extent(cf,p.Size,V(0,1,0)) - ground(cf.X,cf.Z).Y
+				assert(gap < 0 and gap > -1, "wheel gap "..gap)
+				seats+=1
+			end
+		end
+		assert(seats==2,"missing contact points")
+	end
+	local count=0
+	for _,shell in model:GetChildren() do
+		if shell:GetAttribute("PackId")=="129964071449311" then count+=1 end
+	end
+	assert(count==3 and #model.W19:GetChildren()==30 and #model.W08:GetChildren()==28,"supplied vehicles")
+	assert(margin > 6 and margin < math.huge,"aircraft clearance")
+else
+	assert(support == 3 and tip == 3 and margin > 6, "wreck geometry")
+end
 assert(next(blocked) == nil, "Ground Crew blocked")
 
 -- Include both shoulders through the turn, even for parts whose centers

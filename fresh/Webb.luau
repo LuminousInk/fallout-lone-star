@@ -544,17 +544,56 @@ return function(root, g, site)
 	local access = aid * F(-23, -delta / 2, 0) * A(0, 0, math.atan2(delta, 8))
 	box("Triage threshold", access * F(0, -0.65, 0), math.sqrt(64 + delta ^ 2) + 0.08, 1.3, 10, ash, true, concrete)
 
-	local function wreck(x, z, yaw, broken)
-		local function frame(px, pz, angle, sink)
-			local orientation = A(0, angle, 0)
-			local function bed(a, b)
-				local offset = orientation * V(a, 0, b)
-				return h(px + offset.X, pz + offset.Z)
+	local stock = game and game:GetService("ServerStorage"):FindFirstChild("WebbStock")
+	local function frame(px, pz, angle, sink)
+		local orientation = A(0, angle, 0)
+		local function bed(a, b)
+			local offset = orientation * V(a, 0, b)
+			return h(px + offset.X, pz + offset.Z)
+		end
+		local sx = (bed(20, 0) - bed(-20, 0)) / 40
+		local sz = (bed(0, 15) - bed(0, -15)) / 30
+		local center = V(site.x + px, bed(0, 0) + sink, site.z + pz)
+		return CFrame.fromMatrix(center, orientation * V(1, sx, 0).Unit, orientation * V(-sx, 1, -sz).Unit)
+	end
+	local function parked(key, x, z, yaw, sink)
+		local shell = stock[key]:Clone()
+		local transform = frame(x, z, yaw, -sink)
+		if key ~= "Wreck" then
+			-- Use both wheel meshes to fit pitch. The runway shoulder falls away
+			-- behind the main gear, so a centerline slope alone lifts the tail.
+			local wheels = {}
+			for _, panel in shell:GetChildren() do
+				if panel.Name:find("wheel") then
+					table.insert(wheels, panel)
+				end
 			end
-			local sx = (bed(20, 0) - bed(-20, 0)) / 40
-			local sz = (bed(0, 15) - bed(0, -15)) / 30
-			local center = V(site.x + px, bed(0, 0) + sink, site.z + pz)
-			return CFrame.fromMatrix(center, orientation * V(1, sx, 0).Unit, orientation * V(-sx, 1, -sz).Unit)
+			local function gap(panel)
+				local cf = transform * panel.CFrame
+				local half = (
+					cf.RightVector:Abs() * panel.Size.X
+					+ cf.UpVector:Abs() * panel.Size.Y
+					+ cf.LookVector:Abs() * panel.Size.Z
+				) * 0.5
+				return cf.Y - half.Y - h(cf.X - site.x, cf.Z - site.z) + 0.32
+			end
+			for _ = 1, 3 do
+				local a, b = wheels[1], wheels[2]
+				local u, v = gap(a), gap(b)
+				local pitch = (v - u) / (b.CFrame.Z - a.CFrame.Z)
+				transform = transform * A(pitch, 0, 0) - V(0, u - pitch * a.CFrame.Z, 0)
+			end
+		end
+		for _, panel in shell:GetChildren() do
+			panel.CFrame = transform * panel.CFrame
+		end
+		shell.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		shell.Parent = model
+	end
+	local function wreck(x, z, yaw, broken)
+		if stock then
+			parked(if broken then "W08" else "W19", x, z, yaw + pi / 2, if broken then 2.5 else 1.25)
+			return
 		end
 		local fuselage = frame(x, z, yaw, 4.4)
 		local skin = if broken then rust else olive
@@ -857,6 +896,12 @@ return function(root, g, site)
 	local function gateBase(across, along)
 		local x, z = gatePoint(across, along)
 		return F(site.x + x, h(x, z), site.z + z) * A(0, gateYaw, 0)
+	end
+	if stock then
+		for _, row in { { -36, -45, 0.08 }, { -76, 0, -0.15 }, { 76, -15, 3.04 } } do
+			local x, z = gatePoint(row[1], row[2])
+			parked("Wreck", x, z, gateYaw + row[3], 0.58)
+		end
 	end
 	local bx, bz = gatePoint(-36, 0)
 	local hut = slab("Inspection footing", bx, bz, 20, 20) * A(0, gateYaw, 0)
