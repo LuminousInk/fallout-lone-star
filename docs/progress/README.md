@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 1:42 PM Pacific - San Saba scrap sorting
+
+Solo Studio on 8820413. Five of six new props appeared by the wreck. The lamp was absent and the open bench looked suspended over the ridge. The second shot shows a manual Studio trial of the solid cabinet at the same pivot. Source 1524e7f selects that cabinet, pending a fresh automatic terrain fit.
+
+![First bench on the sand ridge](20261216-1340-saba-vice.jpg)
+![Solid cabinet trial](20261216-1342-saba-repair.jpg)
+
 ## December 16, 2026 - 1:25 PM Pacific - Radio salvage searches
 
 Solo Studio on `72ba369`, with scripted travel and prompt input. The warehouse terminal displayed three freight signals. The nearest cache awarded four scrap and its marker disappeared. At the walkup, the toolbox awarded another four scrap from third person without turning the camera. The server still checks for a clear route from the character's head. Multiplayer marker isolation and the full 45-second expiry were not checked.
