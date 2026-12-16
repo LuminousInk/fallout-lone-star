@@ -2,6 +2,18 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 5:08 AM Pacific - Last Exit by road
+
+In Studio on `d580e04`, the starter buggy covered 2,258 studs in 64 seconds. The [drive test](../../scripts/last-exit-drive-qa.luau) read the game’s route and set seat steering and throttle each frame. It used the live vehicle controls and stopped about three studs from the parking target. The first fence was absent on this drive.
+
+![Last Exit parking prompt at the market under the overpass](20261216-0508-arrival.jpg)
+
+After dismounting, the character walked to the taxi and used its relay prompt. The guide changed to the sign eight studs west. Installing the relay opened the market and awarded two scrap.
+
+![Buggy parked beneath the interchange looking toward the service station](20261216-0508-interchange.jpg)
+
+The tall test hat clips through the roof. Check a physical gamepad and touch steering separately.
+
 ## December 16, 2026 - 4:50 AM Pacific - Starter buggy
 
 Studio solo play on `f9558c3`. Two crates funded the southwest fence. The new heading cleared it, and the driver went from Z 110 to 260 with forward input, then reversed to 215. These views are after reversing.
