@@ -639,7 +639,7 @@ return function(root, g, site)
 		)
 	end
 	local notice = F(at(0, lintel, -25.3))
-	inscription(part("Chapter name", notice, V(21, 4, 0.6), oxide, false), "ORDO MACHINA", porcelain)
+	local chapter = inscription(part("Chapter name", notice, V(21, 4, 0.6), oxide, false), "ORDO MACHINA", porcelain)
 	local duty = inscription(part("Shift directions", notice * F(0, -4, 0), V(21, 4, 0.6), green, false), "", porcelain)
 	put("NewsRack", -6, -23, 8, 1, "solid")
 	-- The time office faces dispatch. Drivers from Lease 17 must turn before
@@ -651,11 +651,49 @@ return function(root, g, site)
 		return inscription(enamel, words, iron)
 	end
 	local lease = shiftBoard("Lease turn", -56, -21, -1.23, 17, 9, "")
+	-- The loading apron lies between the time office and the governor crate.
+	local assignment, shift
+	local function assign(plan)
+		if assignment == plan then
+			return
+		end
+		assignment = plan
+		if shift then
+			shift:Destroy()
+			shift = nil
+		end
+		if plan == 0 then
+			chapter.Text = "ORDO MACHINA"
+			return
+		end
+		shift = Instance.new("Folder")
+		shift.Name = "Perdido shift"
+		local function place(id, role, x, z, yaw, scale)
+			local asset = g.put(shift, id, site.x + x, site.z + z, yaw, scale, "upright")
+			asset.Name = role
+		end
+		if plan == 1 then
+			chapter.Text = "ORDO MACHINA   /   WORKS\n1 LESS SCRAP PER SHIFT"
+			place("Crate", "Feedstock", 20, -35, 12, 1)
+			place("Crate", "Sorted scrap", 25, -37, -9, 0.8)
+			place("Scrapper", "Sorter", 24, -33, -135, 0.98)
+			place("Scrapper", "Loader", 29, -36, -100, 1)
+		else
+			chapter.Text = "ORDO MACHINA   /   NO. 6\nBREACH +1   /   +2 WITH REACTOR"
+			place("Cistern", "Reserve tank", 23, -36, -12, 1)
+			place("OilBarrel", "Fuel", 30, -37, 0, 0.87)
+			place("Scrapper", "Tank operator", 28, -33, -120, 1)
+			place("Sentry", "Reserve guard", 18, -30, -25, 1)
+		end
+		shift.Parent = model
+	end
 	-- The governor can leave on the train while the chapter is still
 	-- streaming. Its destination and the watch state change independently.
 	local function directions()
 		local stage = root:GetAttribute("GovernorStage")
 		local online = stage == "online"
+		local plan = root:GetAttribute("PerdidoPlan")
+		assign(if online and (plan == 1 or plan == 2) then plan else 0)
 		for _, band in beacons do
 			band.Color = if online then Color3.fromRGB(110, 243, 220) else oxide
 			band.Material = if online then Enum.Material.Neon else Enum.Material.Metal
@@ -676,8 +714,10 @@ return function(root, g, site)
 	directions()
 	if root:GetAttribute("GovernorStage") then
 		local changed = root:GetAttributeChangedSignal("GovernorStage"):Connect(directions)
+		local allocation = root:GetAttributeChangedSignal("PerdidoPlan"):Connect(directions)
 		model.Destroying:Once(function()
 			changed:Disconnect()
+			allocation:Disconnect()
 		end)
 	end
 	shiftBoard("Watch fork", -62, -93, 0, 24, 4, "← CHOIR 09    VALVE 9 →")

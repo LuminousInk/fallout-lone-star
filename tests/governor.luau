@@ -67,7 +67,7 @@ end
 checkPower(yard)
 for _, initial in { 1, 2, 3 } do
 	local camp = rb.Instance.new("Folder")
-	local apply
+	local apply, allocate
 	local begins = 0
 	local saved = install(camp, {
 		bindJob = function(key, restore)
@@ -75,6 +75,13 @@ for _, initial in { 1, 2, 3 } do
 			apply = restore
 			if initial > 1 then
 				restore(initial)
+			end
+		end,
+		bindPerdido = function(callback)
+			assert(apply and not allocate, "allocation must bind after job")
+			allocate = callback
+			if initial ~= 2 then
+				callback(if initial == 3 then 2 else 0)
 			end
 		end,
 		beginJob = function(key)
@@ -113,7 +120,31 @@ for _, initial in { 1, 2, 3 } do
 		camp:GetAttribute("GovernorStage") == "online" and not saved.panel.Enabled and not saved.crate.Enabled,
 		"restored governor state"
 	)
-	assert(saved.panel.Parent.Governor.TextLabel.Text == "No. 6 • Reactor online", "restored governor state")
+	local label = saved.panel.Parent.Governor.TextLabel
+	assert(label.Text:find("No. 6 • Reactor online", 1, true), "restored governor state")
+	if initial == 3 then
+		assert(camp:GetAttribute("PerdidoPlan") == 2 and label.Text:find("Reserve"), "loaded allocation missing")
+	elseif initial == 2 then
+		assert(not camp:GetAttribute("PerdidoPlan") and label.Text == "No. 6 • Reactor online", "early choice")
+	else
+		assert(label.Text:find("Strawn ledger / Allies", 1, true), "decision not offered")
+	end
+	for _, plan in { 0, 1, 2, 2, 1, 0 } do
+		allocate(plan)
+		apply(2)
+		saved.recover("C")
+		saved.deliver("A")
+		assert(
+			camp:GetAttribute("PerdidoPlan") == plan and camp:GetAttribute("GovernorStage") == "online",
+			"lost allocation"
+		)
+		assert(not saved.panel.Enabled and not saved.crate.Enabled, "allocation reopened prompts")
+		local cue = ({ "Strawn ledger / Allies", "1 less scrap per shift", "+1 breach protection" })[plan + 1]
+		assert(label.Text:find(cue, 1, true), "missing allocation feedback")
+		if plan == 2 then
+			assert(label.Text:find("+2 with reactor upgrade", 1, true), "missing upgraded protection")
+		end
+	end
 	assert(saved.paid() == (if initial == 2 then 8 else 0), "Unexpected restored payout")
 	checkPower(saved.yard)
 end

@@ -674,6 +674,36 @@ find("Allies").Activated.fire()
 find("Siege warning · 8 extra seconds of forecast before the first attackers deploy")
 warning.Activated.fire()
 assert(#actions == 42, "locked Phantom decision resubmitted")
+local works, reserve = find("Feed works"), find("No. 6 reserve")
+assert(not works.Parent.Visible, "Perdido unlock before Governor")
+update({ cleared = 31, perdidoPlan = 0, perdidoVote = 0, perdidoVotes = 0 })
+find("Perdido Governor · Undecided · 0/2 votes")
+works.Activated.fire()
+update({ perdidoVote = 1, perdidoVotes = 1 })
+find("Perdido Governor · Works · 1/2 votes")
+reserve.Activated.fire()
+assert(
+	actions[43][1] == "perdidoPlan" and actions[43][2] == 1 and actions[44][1] == "perdidoPlan" and actions[44][2] == 2,
+	"Perdido options"
+)
+update({ perdidoPlan = 1, shift = 0, workers = 2, robots = 0, shiftCost = 3 })
+assert(not reserve.Parent.Visible, "Governor choice reopened")
+find("Work").Activated.fire()
+find("Refine  ·  2/2 hands")
+assert(contains("Includes Perdido discount"), "discount missing")
+find("3 batches · ≤9 scrap").Activated.fire()
+assert(actions[45][1] == "queue3" and actions[45][2] == 2, "discounted ceiling")
+update({ shiftCost = 1 })
+find("Refine  ·  1/2 hands")
+find("2 batches · ≤2 scrap").Activated.fire()
+assert(actions[46][1] == "queue2" and actions[46][2] == 1, "minimum ceiling")
+update({ perdidoPlan = 2, reactor = 0, shiftCost = 4 })
+assert(not contains("Includes Perdido discount"), "unearned discount")
+find("Allies").Activated.fire()
+find("No. 6 reserve · +1 breach protection · +2 total with reactor · Minimum 1 damage")
+find("Trade").Activated.fire()
+update({ reactor = 1 })
+find("No. 6 reserve · +2 breach protection with reactor · Minimum 1 damage")
 gui.Destroying.fire()
 gui.Parent = nil
 tick()
@@ -685,5 +715,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, Phantom, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, dressings, Back Order, Webb, Phantom, Perdido, controller, checkpoint and teardown"
 )

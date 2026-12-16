@@ -149,6 +149,13 @@ return function(root, g, slots, state, prompt, update, roads)
 				"Webb / Fleet kits 14 caps / Swaps 3 caps",
 			},
 		},
+		perdidoPlan = {
+			id = 5,
+			name = "Governor",
+			prefix = "perdido",
+			choose = E.allocatePerdido,
+			results = { "Perdido / Each shift costs 1 less scrap", "No. 6 reserve / Breach protection online" },
+		},
 		phantomPlan = {
 			id = 2,
 			name = "Dead Air",
@@ -191,6 +198,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	function api.bindDressings(apply)
 		decisions.dressings.apply, decisions.dressings.plan = apply, nil
 		refreshDistrict(decisions.dressings)
+	end
+	function api.bindPerdido(apply)
+		decisions.perdidoPlan.apply, decisions.perdidoPlan.plan = apply, nil
+		refreshDistrict(decisions.perdidoPlan)
 	end
 	function api.bindPhantom(apply)
 		decisions.phantomPlan.apply, decisions.phantomPlan.plan = apply, nil
@@ -384,7 +395,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("shiftHands", needed)
 		set("shiftPause", paused)
 		set("shiftQueued", pending)
-		set("shiftLimit", if pending > 0 then 2 * handLimit else 0)
+		set("shiftLimit", if pending > 0 then E.shiftCost(town, handLimit) else 0)
 		set("shiftCost", cost)
 		set("shiftYield", batch)
 		set("shiftBlock", blocker)
@@ -723,7 +734,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				return
 			end
 			pending = if action == "queue2" then 1 else 2
-			handLimit = (balance - state.scrap) / 2
+			handLimit = math.ceil((balance - state.scrap) / 2)
 		elseif action == "stopQueue" then
 			if pending == 0 then
 				return

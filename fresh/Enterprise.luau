@@ -82,6 +82,7 @@ return function(pacts)
 			wattzTicket = false,
 			webbPlan = 0,
 			phantomPlan = 0,
+			perdidoPlan = 0,
 			webbWaiting = 0,
 		}
 		for _, name in fields do
@@ -288,6 +289,13 @@ return function(pacts)
 		t.webbWaiting -= count
 		t.population += count
 	end
+	function E.allocatePerdido(t, plan)
+		if t.perdidoPlan ~= 0 or not marked(t.cleared, 5) or (plan ~= 1 and plan ~= 2) then
+			return false
+		end
+		t.perdidoPlan = plan
+		return true
+	end
 	function E.allocatePhantom(t, plan)
 		if t.phantomPlan ~= 0 or not marked(t.cleared, 2) or (plan ~= 1 and plan ~= 2) then
 			return false
@@ -343,6 +351,7 @@ return function(pacts)
 			or (t.injured == 0) ~= (t.recovery == 0)
 			or (t.dressingPlan ~= 0 and not marked(t.cleared, 3))
 			or (t.dressingPlan == 1 and t.recovery > 45)
+			or (t.perdidoPlan ~= 0 and not marked(t.cleared, 5))
 			or (t.phantomPlan ~= 0 and not marked(t.cleared, 2))
 			or (t.webbPlan ~= 0 and not marked(t.cleared, 1))
 			or (t.webbWaiting > 0 and t.population < math.min(t.housing, t.water))
@@ -386,7 +395,7 @@ return function(pacts)
 			-- applicable one, retaining older codes byte for byte.
 			-- 1..3 record rescue with zero, one or two waiting. 4 is fleet salvage.
 			local webb = if t.webbPlan == 1 then 1 + t.webbWaiting elseif t.webbPlan == 2 then 4 else 0
-			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb, t.phantomPlan }
+			local extra = { t.activeJobs, t.rapport, t.sold, t.plots, t.reserve, t.dressingPlan, outletCode(t), webb, t.phantomPlan, t.perdidoPlan }
 			local last = if E.locker(t) ~= 0 then 5 else 0
 			for i, value in extra do
 				if value ~= 0 then
@@ -420,15 +429,18 @@ return function(pacts)
 				return nil
 			end
 			local town = E.new()
-			if tonumber(version) > 11 or version == "1" then
+			if tonumber(version) > 12 or version == "1" then
 				return nil
 			end
-			if version == "11" then
-				local relay = tonumber(table.remove(nums))
-				if relay ~= 1 and relay ~= 2 then
+			-- STR11 onward appends one channel per decision. Empty earlier
+			-- channels are allowed only if a later decision needs the space.
+			local channels = { "phantomPlan", "perdidoPlan" }
+			for i = tonumber(version) - 10, 1, -1 do
+				local choice = tonumber(table.remove(nums))
+				if not choice or choice > 2 or (choice == 0 and i == tonumber(version) - 10) then
 					return nil
 				end
-				town.phantomPlan = relay
+				town[channels[i]] = choice
 			end
 			if tonumber(version) >= 10 then
 				local webb = tonumber(table.remove(nums))
@@ -531,6 +543,7 @@ return function(pacts)
 			t.wattzTicket = saved.town.wattzTicket or false
 			t.webbPlan = saved.town.webbPlan or 0
 			t.phantomPlan = saved.town.phantomPlan or 0
+			t.perdidoPlan = saved.town.perdidoPlan or 0
 			t.webbWaiting = saved.town.webbWaiting or 0
 			t.sold = saved.town.sold or 0
 			t.rapport = saved.town.rapport or 0
@@ -700,6 +713,9 @@ return function(pacts)
 	end
 	-- The desk quotes the same batch the server will accept. Recheck at click time
 	-- since a second player can spend scrap or reassign a hand in the meantime.
+	function E.shiftCost(t, hands)
+		return 2 * hands - (if hands > 0 and t.perdidoPlan == 1 then 1 else 0)
+	end
 	function E.previewShift(t, state, bonus, workers)
 		if t.shift > 0 then
 			return 0, t.batch, "Shift already running"
@@ -711,12 +727,14 @@ return function(pacts)
 		if hands == 0 then
 			return 0, 0, "Assign a worker first"
 		end
-		if state.scrap < 2 then
-			return 0, 0, "Bring 2 scrap to start"
+		local minimum = E.shiftCost(t, 1)
+		if state.scrap < minimum then
+			return 0, 0, "Bring " .. minimum .. " scrap to start"
 		end
-		local count = math.min(hands, math.floor(state.scrap / 2), 999 - t.goods)
+		local affordable = 1 + math.floor((state.scrap - minimum) / 2)
+		local count = math.min(hands, affordable, 999 - t.goods)
 		local batch = math.min(999 - t.goods, math.floor(count * bonus.production + 0.5) + t.reactor)
-		return 2 * count, batch, nil
+		return E.shiftCost(t, count), batch, nil
 	end
 
 	local kits = { "Engine", "Hauler", "Suspension" }
@@ -907,7 +925,7 @@ return function(pacts)
 				return false, blocker
 			end
 			-- Repeat orders carry a ceiling in hands, never a client price.
-			if index ~= nil and cost > 2 * index then
+			if index ~= nil and cost > E.shiftCost(t, index) then
 				return false, "Workshop cost rose above the order limit"
 			end
 			state.scrap -= cost
@@ -948,7 +966,8 @@ return function(pacts)
 	end
 	function E.damage(t, amount)
 		local e = pacts.effects(t.allies)
-		return math.max(1, math.ceil((amount - 2 * t.reactor - t.militia) / e.defense))
+		local reserve = if t.perdidoPlan == 2 then 1 + t.reactor else 0
+		return math.max(1, math.ceil((amount - 2 * t.reactor - t.militia) / e.defense) - reserve)
 	end
 	function E.breach(t, wounds)
 		-- A staffed infirmary absorbs the first wound. Keep the last hand

@@ -645,6 +645,10 @@ local function conversion()
 	end
 	return "munitions", "1 good  →  " .. amount .. " ammo"
 end
+local function quotedHands()
+	-- A normal quote costs 2 per hand. Perdido deducts 1 from the whole shift.
+	return math.ceil(get("shiftCost") / 2)
+end
 row(1, function()
 	return string.format("Workshop   /   %d ammo   /   %d goods", get("ammo"), get("goods"))
 end, function()
@@ -673,7 +677,8 @@ end, function()
 		end
 		return detail
 	end
-	return string.format("%d scrap  →  %s  ·  %ds", cost, output, get("shiftTime"))
+	local quote = string.format("%d scrap  →  %s  ·  %ds", cost, output, get("shiftTime"))
+	return if get("perdidoPlan") == 1 then quote .. " · Includes Perdido discount" else quote
 end, {
 	{
 		function()
@@ -684,7 +689,7 @@ end, {
 			if get("shift") > 0 then
 				return (if event:GetAttribute("shiftPause") then "Paused · " else "Working · ") .. get("shift") .. "s"
 			end
-			return string.format("Refine  ·  %d/%d hands", get("shiftCost") / 2, get("workers") + get("robots"))
+			return string.format("Refine  ·  %d/%d hands", quotedHands(), get("workers") + get("robots"))
 		end,
 	},
 	{
@@ -718,7 +723,7 @@ local function orderButton(count)
 			return (order())
 		end,
 		function()
-			return if get("shift") == 0 then get("shiftCost") / 2 else nil
+			return if get("shift") == 0 then quotedHands() else nil
 		end,
 		function()
 			local _, caption = order()
@@ -1033,7 +1038,14 @@ local function purchase(key, title, price)
 	}
 end
 row(2, "Defense", nil, { purchase("pulse", "Pulse", 24), purchase("turret", "Turret", 36) })
-row(2, "Power", nil, { purchase("reactor", "Reactor", 48) })
+local function reserveStatus()
+	return if get("reactor") == 1
+		then "No. 6 reserve · +2 breach protection with reactor · Minimum 1 damage"
+		else "No. 6 reserve · +1 breach protection · +2 total with reactor · Minimum 1 damage"
+end
+row(2, function()
+	return if get("perdidoPlan") == 2 then reserveStatus() else "Power"
+end, nil, { purchase("reactor", "Reactor", 48) })
 row(2, function()
 	return string.format("Supplies   /   %d of 9 medkits", get("medkits"))
 end, function()
@@ -1173,6 +1185,20 @@ decision({
 		"Priority freight · +8 caps each on the next 3 new goods shipments to Wattz. Hauler counts once. Existing loads excluded.",
 	},
 	status = { [2] = priorityStatus },
+})
+decision({
+	index = 5,
+	key = "perdido",
+	action = "perdidoPlan",
+	title = "Perdido Governor",
+	committed = "Allocation locked",
+	options = { "Works", "No. 6" },
+	buttons = { "Feed works", "No. 6 reserve" },
+	effects = {
+		"Feed works · Save 1 scrap per workshop shift, minimum cost 1 scrap",
+		"No. 6 reserve · +1 breach protection, +2 total with the 48-cap reactor. Minimum 1 damage.",
+	},
+	status = { [2] = reserveStatus },
 })
 for i, faction in factions do
 	local function state()

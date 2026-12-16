@@ -79,6 +79,8 @@ These are ownership assignments. During an active run, split independent files a
   - [x] After Back Order, the crew votes under Allies at Strawn. Repairing the line cuts two seconds from future shifts, with a three-second minimum. Priority freight pays 8 extra Caps on each of the next three new goods shipments to Wattz. A Hauler counts once. Cancellation keeps the order. Existing loads keep their price. The dock displays line equipment or the remaining crates. [STR9 and order tests](../tests/wattz-orders.luau), [concurrent ballots](../tests/commerce-host.luau) and [dock checks](../tests/outlet-path.luau) passed headlessly.
   - [x] Ground Crew can rescue two survivors within water and bed limits or cut kit prices to 14 Caps and refits to 3. Each waiting survivor earns one Scrap per victory. [Outcomes](../tests/webb-decision.luau) and [H3](../tests/webb-path.luau).
   - [x] Dead Air majority vote assigns Phantom to caravan traffic (+1 safety up to 4) or advance warnings (all lanes visible 8 seconds earlier relative to deployment). [Relay tests](../tests/phantom-decision.luau) and [courier or lookout](../tests/phantom-path.luau).
+  - [x] After fitting the Governor, route Perdido output to the workshop (one Scrap saved per paid shift) or No. 6 (one less hull damage per breach, two with the paid reactor, minimum damage one). [Decision](../tests/perdido-decision.luau), [handoff](../tests/governor.luau) and [refinery crews](../tests/ordo-path.luau).
+  - [ ] Verify the Governor handoff in Studio with one player at the refinery and another at Strawn. Compare signs, crew placement, queue prices and hull loss on both paths.
   - [ ] Visit Phantom after both decisions in Studio. Confirm the courier and patrol clear the route and the first siege countdown remains visible for all players.
   - [ ] Inspect Webb H3 after both choices in Studio and check returning saves with waiting crew.
   - [ ] Visit Dock 03 after both outcomes in Studio. Check the scale, operator, order count and pickup access. Compare the two choices in a timed run.
@@ -90,7 +92,7 @@ These are ownership assignments. During an active run, split independent files a
 | Wattz | Repair the production line or take three priority orders | Operator and line controls or a shrinking queue at Dock 03 |
 | Webb | Use the W19 recorder to find two crew or salvage parts | H3 investigation and evacuees or mechanic and service van |
 | Phantom | Relay caravan calls or warn the camp | Freight courier or tower lookout with radio patrol |
-| Perdido | Feed the works or divert output to No. 6 | Shift activity or reactor capacity |
+| Perdido | Feed the works or divert output to No. 6 | Scrap sorters and cheaper shifts or guarded fuel reserve and hull protection |
 | Interchange | Open a trade lane or keep the circuit running | Freight traffic or race crews |
 | Sinkhole | Honor a water contract or open the cistern | Sale margin or new arrivals |
 

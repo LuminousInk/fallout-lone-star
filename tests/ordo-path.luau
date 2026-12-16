@@ -16,7 +16,11 @@ local function sample(x, z)
 	return V(x, noise.SampleColumn(x, z, cfg.seed, cfg.craters, {}, {}, cfg.biomes).height, z)
 end
 local walls = {}
-local function put(_, key, x, z, yaw, scale, mode)
+local ground = require("./helpers/job-ground")(bank, sample)
+local function put(parent, key, x, z, yaw, scale, mode)
+	if parent and parent.Name == "Perdido shift" then
+		return ground.put(parent, key, x, z, yaw, scale, mode)
+	end
 	local item = { name = key, size = bank[key]:GetAttribute("Span") * scale }
 	function item:PivotTo(cf)
 		self.cf = cf * F(0, self.size.Y / 2, 0)
@@ -31,16 +35,24 @@ local function put(_, key, x, z, yaw, scale, mode)
 end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
-local onOverride, onStage
+local onOverride, onStage, onPlan
 local relay = require("./helpers/governor-relay")(root)
 rb.implementMethod("Folder", "GetAttributeChangedSignal", function(_, key)
-	assert(key == "GovernorStage", "unexpected depot signal")
+	assert(key == "GovernorStage" or key == "PerdidoPlan", "unexpected depot signal")
 	return {
 		Connect = function(_, fn)
-			onStage = fn
+			if key == "GovernorStage" then
+				onStage = fn
+			else
+				onPlan = fn
+			end
 			return {
 				Disconnect = function()
-					onStage = nil
+					if key == "GovernorStage" then
+						onStage = nil
+					else
+						onPlan = nil
+					end
 				end,
 			}
 		end,
@@ -592,7 +604,7 @@ assert(words.Text:find("AT REST") and duty.Text:find("VIGIL"), "watch reset by s
 for _, teardown in cleanup do
 	teardown()
 end
-assert(not onStage and disconnects == 1, "stale refinery listener or repeated disconnect")
+assert(not onStage and not onPlan and disconnects == 1, "stale refinery listener or repeated disconnect")
 local late = load("fresh/Ordo.luau")(root, g, site)
 local lateCourt = watch(late)
 local arrival = late["Shift directions"].SurfaceGui.TextLabel
@@ -600,6 +612,9 @@ local turn = late["Lease turn"].SurfaceGui.TextLabel
 checkReturn(arrival, turn, false)
 checkStacks(late, false)
 assert(arrival.Text:find("OVERRIDE"), "new watch lost its override")
+root:SetAttribute("PerdidoPlan", 1)
+onPlan()
+assert(not late:FindFirstChild("Perdido shift"), "crew arrived before governor")
 step(1.25)
 partner.Parent = nil
 crew[2] = actor(2, hand + V(2, 0, 0))
@@ -623,5 +638,47 @@ assert(relay.paid() == 8, "override changed crew reward")
 checkReturn(arrival, turn, true)
 assert(turn.Text:find("AT REST"), "stale late override")
 checkStacks(late, true)
-checkStacks(load("fresh/Ordo.luau")(root, g, site), true)
+local function deployment(zone, role, text)
+	local shift = zone["Perdido shift"]
+	onPlan()
+	assert(
+		zone["Perdido shift"] == shift and #shift:GetChildren() == 4 and shift[role],
+		"wrong or duplicate assignment"
+	)
+	assert(zone["Chapter name"].SurfaceGui.TextLabel.Text:find(text, 1, true), "wrong deployment label")
+	for _, asset in shift:GetChildren() do
+		local pivot = asset:GetPivot().Position
+		assert(math.abs(pivot.Y - sample(pivot.X, pivot.Z).Y) < 0.01, "ungrounded " .. asset.Name)
+		for _, p in asset:GetChildren() do
+			assert(not p.CanCollide and not p.CanQuery and not p.CanTouch, "blocked route")
+			local r = p.Size.Magnitude / 2
+			assert(p.CFrame.X - site.x > 10 + r and p.CFrame.Z - site.z < -22 - r, "crate or desk approach")
+			for _, wall in walls do
+				local q = wall.cf:PointToObjectSpace(p.CFrame.Position)
+				local h = wall.size / 2
+				assert(
+					math.abs(q.X) > h.X + r or math.abs(q.Y) > h.Y + r or math.abs(q.Z) > h.Z + r,
+					asset.Name .. " intersects " .. wall.name
+				)
+			end
+		end
+	end
+	return shift
+end
+local works = deployment(late, "Sorter", "1 LESS SCRAP")
+root:SetAttribute("PerdidoPlan", 0)
+onPlan()
+assert(not works.Parent and late["Chapter name"].SurfaceGui.TextLabel.Text == "ORDO MACHINA", "stale works")
+root:SetAttribute("PerdidoPlan", 2)
+onPlan()
+local reserve = deployment(late, "Reserve tank", "+2 WITH REACTOR")
+checkReturn(arrival, turn, true)
+root:SetAttribute("GovernorStage", "deliver")
+onStage()
+assert(not reserve.Parent, "reserve before delivery")
+root:SetAttribute("GovernorStage", "online")
+local restored = load("fresh/Ordo.luau")(root, g, site)
+checkStacks(restored, true)
+deployment(restored, "Tank operator", "BREACH +1")
+print("PASS Perdido feedstock and reserve shifts, grounding, clearance, cleanup and late restore")
 print("PASS shared shipment, live and restored stack power, return during pulse and sign cleanup")

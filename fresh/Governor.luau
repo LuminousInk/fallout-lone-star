@@ -60,6 +60,21 @@ function Governor.install(root, g, slots, prompt, grant, commerce)
 	local status = marker(panel, "No. 6 • Governor missing")
 	local pickup, deliver
 	local stage = 1
+	local plan
+	local choices = {
+		[0] = "Choose output at Strawn ledger / Allies",
+		[1] = "Feed works / 1 less scrap per shift",
+		[2] = "Reserve / +1 breach protection\n+2 with reactor upgrade",
+	}
+	local function onlinePanel()
+		local title = "No. 6 • Reactor online"
+		if plan ~= nil then
+			status.Parent.Size = UDim2.fromOffset(320, if plan == 2 then 65 else 48)
+			title ..= "\n" .. choices[plan]
+		end
+		status.Text = title
+		status.TextColor3 = teal
+	end
 	local function advance(target, live)
 		if target <= stage or (target ~= 2 and target ~= 3) then
 			return
@@ -80,8 +95,7 @@ function Governor.install(root, g, slots, prompt, grant, commerce)
 			return
 		end
 		restorePower(yard)
-		status.Text = "No. 6 • Reactor online"
-		status.TextColor3 = teal
+		onlinePanel()
 		cargo.Text = "Strawn power restored"
 		cargo.TextColor3 = teal
 		if live then
@@ -107,6 +121,19 @@ function Governor.install(root, g, slots, prompt, grant, commerce)
 		commerce.bindJob("perdido", function(saved)
 			advance(saved, false)
 		end)
+		if commerce.bindPerdido then
+			commerce.bindPerdido(function(value)
+				if not choices[value] or plan == value then
+					return
+				end
+				-- A changed allocation never replays the physical handoff.
+				plan = value
+				root:SetAttribute("PerdidoPlan", plan)
+				if stage == 3 then
+					onlinePanel()
+				end
+			end)
+		end
 	end
 end
 return Governor
