@@ -2,9 +2,13 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-Open Mile-47-03.rbxl and press Play. The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is Phase-One-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
+
+## Phase 1 terrain pass
+
+Five branching creek systems, additional ridges, ten caprock formations and an eastern dune field are in the current build. The Mile 47 north saddle was too steep. Shifting the overlapping fault tips opened a 348-stud sampled path. Run `lune run tests/field-passes` and `lune run tests/relay-rim`. The shared storm cycle, glare response and scrub patterns still need live visual inspection. Studio stays closed while headless mode is active. Earlier pictures below predate this pass.
 
 ## Mile 47
 

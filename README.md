@@ -1,5 +1,7 @@
 # Fallout Lone Star
 
+[**Gemini Carbon completion brief**](docs/GEMINI-CARBON.md) · [Headless terrain survey](docs/phase-one-relief.jpg)
+
 [**Browse all locations in Roblox Studio**](docs/locations/README.md) · [Build notes and open work](fresh-notes.md)
 
 [![Copper Breaks suspension bridge](docs/locations/Ore-Channel.jpg)](docs/locations/README.md#copper-breaks)
