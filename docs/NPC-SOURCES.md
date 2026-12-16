@@ -1,6 +1,6 @@
 # Premade NPC source library
 
-Two workers have a Studio-only trial using [sampled motion](../scripts/bake-workers.py). The rest are offline import candidates. All 17 GLBs loaded in Blender 5.3. The movement figures in [the manifest](npc-sources.json) are maximum vertex displacement in source units between the first frame and roughly 35% through each listed clip. This checks motion only. Check hands, feet, textures, scale, animation ownership and playback in isolated Studio before replacing a live actor.
+Two workshop roles use [sampled motion](../scripts/bake-workers.py) on clients with editable mesh support. Their original rigs remain visible when loading fails. All 17 GLBs loaded in Blender 5.3. The movement figures in [the manifest](npc-sources.json) are maximum vertex displacement in source units between the first frame and roughly 35% through each listed clip. This checks motion only. Check hands, feet, textures, scale, animation ownership and playback in isolated Studio before replacing a live actor.
 
 * [14 civilians](https://github.com/Yametech12/ghostname-3d-assets/tree/3ba341c4346e7833da316f4f8b127d349ca89041) by Quaternius, Ultimate Animated Character Pack, CC0 1.0. GLB conversions from the Ghostname Work Dashboard. Trial Worker_Female and Worker_Male first for workshop duty. All 14 have moving Idle, Walk, PickUp and Walk_Carry clips.
 * [Service robot](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive) by Tomás Laulhé, converted and modified by Don McCurdy, CC0 1.0.
@@ -60,5 +60,7 @@ Run `py scripts/fetch-npcs.py` to restore the 18 original GLBs into `build/field
 ### Field cast motion
 
 Use Blender 5.3 in background mode with factory settings and auto-execution disabled. Run `scripts/retarget-farmer.py` with the original Worker_Male donor in `build/npc-scout-1216` and the modular farmer in `build/field-cast`. The script exports and reimports `build/farmer-motion/Farmer.glb` for offline checks.
+
+Then run `scripts/bake-farmer.py` through Blender to regenerate DriverFarmer for the first caravan post. The bake checks both boots for alternating lift and ground contact, and measures stride against the distance used by WorkerDisplay. Keep the donor and generated GLB outside the Rojo tree.
 
 Run `scripts/bake-workers.py -- --drone` through Blender to regenerate FactoryDroneData from Enemy_Flying. The client plays Idle when the line stops, Walk during sorting and processing, and Run while packing. Only synthetic workforce posts are eligible. The old sentry remains if the device cannot build the mesh.

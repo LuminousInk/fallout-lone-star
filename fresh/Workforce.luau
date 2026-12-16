@@ -4,6 +4,7 @@
 local Pacts = require(script.Parent.Pacts)
 local rgb = Color3.fromRGB
 -- Scrappers face local +Z. Guards look down the road, drivers toward the buggy.
+local leadDriver = { -32, 109, 75 }
 local roles = {
 	{
 		field = "militia",
@@ -21,7 +22,7 @@ local roles = {
 		field = "drivers",
 		name = "Driver",
 		color = rgb(75, 129, 136),
-		posts = { { -32, 109, 75 }, { -32, 116, 128 }, { -36, 112, 48 }, { -33, 121, 146 } },
+		posts = { leadDriver, { -32, 116, 128 }, { -36, 112, 48 }, { -33, 121, 146 } },
 	},
 }
 -- The visiting buyer faces east across the ledger. Keep the road side free.
@@ -124,6 +125,7 @@ return function(root, g, sites, layout, register)
 	camp.Parent = root
 	local active, labels = {}, {}
 	local offDuty = {}
+	local restoring, onRoad = false, false
 	local lastInjured, now = 0, 0
 	-- Each post owns its contents, including any separate Ground.put footing.
 	local function set(post, name, key, scale, mode, color, caption, watchIndex)
@@ -154,7 +156,12 @@ return function(root, g, sites, layout, register)
 		if caption or not mode then
 			labels[post] = tag(model, caption or name, size.Y * 0.5 + 1, if post == buyerPost then 192 else nil)
 		end
-		if color and not caption and #offDuty > 0 then
+		if post == leadDriver then
+			model:SetAttribute("WorkerSkin", "DriverFarmer")
+		end
+		-- Returning drivers already have jobs. Never use a released resident's
+		-- last position to animate their return from a caravan.
+		if color and not caption and not (name == "Driver" and onRoad) and #offDuty > 0 then
 			local origin = table.remove(offDuty).origin
 			local actor = model
 			if (actor:GetAttribute("PostBasis").Position - origin).Magnitude > 2 then
@@ -199,7 +206,7 @@ return function(root, g, sites, layout, register)
 		end
 	end
 
-	return function(town, relief, stage, paused, visitor, returningToPost, transferFrom)
+	local function update(town, relief, stage, paused, visitor, returningToPost, transferFrom)
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
 		-- Between the two ledger clicks remember where a released worker was.
@@ -241,7 +248,7 @@ return function(root, g, sites, layout, register)
 			end
 			for i, post in role.posts do
 				local old = active[post]
-				if old and not transferFrom and i > count and i > town[role.field] and town.injured == 0 then
+				if old and not restoring and not transferFrom and i > town[role.field] and town.injured == 0 then
 					table.insert(offDuty, { time = now, origin = old.Scrapper:GetAttribute("PostBasis").Position })
 				end
 				set(post, i <= count and role.name or nil, "Scrapper", 0.96, "upright", role.color)
@@ -256,6 +263,7 @@ return function(root, g, sites, layout, register)
 				end
 			end
 		end
+		restoring, onRoad = false, (town.eta or 0) > 0
 		-- The ledger calls us on each paid shift tick, including checkpoint restore.
 		-- These are display props, never new salvage or a second source of stock.
 		local goods = town.goods or 0
@@ -356,4 +364,20 @@ return function(root, g, sites, layout, register)
 		end
 		return active[recoveryPost] and active[recoveryPost].Scrapper
 	end
+	local function resetTransfers()
+		-- A checkpoint replaces assignments in place. Neither the outgoing
+		-- slots nor recent walk cues belong to the restored crew.
+		table.clear(offDuty)
+		restoring, onRoad = true, false
+		for _, role in roles do
+			for _, post in role.posts do
+				local slot = active[post]
+				if slot then
+					slot.Scrapper:SetAttribute("WalkFrom", nil)
+					slot.Scrapper:SetAttribute("WalkStart", nil)
+				end
+			end
+		end
+	end
+	return update, resetTransfers
 end

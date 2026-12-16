@@ -125,7 +125,7 @@ local function register(model, stage)
 	)
 	line[stage] = model
 end
-local update = install(root, { put = put }, sites, require("../fresh/Enterprise")(pacts).layout, register)
+local update, resetTransfers = install(root, { put = put }, sites, require("../fresh/Enterprise")(pacts).layout, register)
 local function checkLine(stage, paused)
 	for _, name in { "Sorting", "Processing", "Packing" } do
 		local station = line[name]
@@ -215,16 +215,18 @@ env.game = {
 	end,
 }
 
-local viewed = false
+local viewed, viewedDriver = false, false
 env.script.Parent.WorkerDisplay = {
 	update = function(r, distance)
 		if distance < 120 then
-			assert(
-				r.model:GetAttribute("WorkerSkin") == "WorkerMale"
-					or r.model:GetAttribute("WorkerSkin") == "WorkerFemale",
-				"missing premade worker"
-			)
-			viewed = true
+			local skin = r.model:GetAttribute("WorkerSkin")
+			if skin == "DriverFarmer" then
+				assert(r.model == actors[3], "farmer on wrong crew member")
+				viewedDriver = true
+			else
+				assert(skin == "WorkerMale" or skin == "WorkerFemale", "missing premade worker")
+				viewed = true
+			end
 		end
 	end,
 	release = function() end,
@@ -238,6 +240,12 @@ local function frame()
 end
 assert(frame() < -0.3, "worker did not raise hands")
 assert(viewed, "worker display was not updated")
+assert(viewedDriver, "lead driver display was not updated")
+for _, slot in camp:GetChildren() do
+	if slot.Name == "Driver" and slot.Scrapper ~= actors[3] then
+		assert(not slot.Scrapper:GetAttribute("WorkerSkin"), "duplicate lead driver")
+	end
+end
 local look = actors[2].Head.HeadPost.Transform
 env.workspace.CurrentCamera.CFrame = rb.CFrame.new(400, 0, 0)
 frame()
@@ -527,6 +535,15 @@ assert(
 )
 removed.fire(arrival)
 assert(not updateFrame, "arrival callback leaked")
+local oldStart = arrival:GetAttribute("WalkStart")
+added.fire(arrival)
+updateFrame(1 / 30)
+assert(not pelvis.CFrame.Position:FuzzyEq(finish.Position, 0.001), "no walk to interrupt")
+arrival:SetAttribute("WalkStart", nil)
+updateFrame(1 / 30)
+assert(pelvis.CFrame.Position:FuzzyEq(finish.Position, 0.001), "restore did not cancel active walk")
+removed.fire(arrival)
+arrival:SetAttribute("WalkStart", oldStart)
 services.PathfindingService.CreatePath = function()
 	return {
 		ComputeAsync = function()
@@ -543,3 +560,35 @@ updateFrame(1 / 30)
 assert(destroyed and pelvis.CFrame.Position:FuzzyEq(finish.Position, 0.001), "failed path stranded crew")
 removed.fire(arrival)
 print("PASS post transfer, walking, arrival and cleanup")
+town.eta = 20
+update(town)
+assert(count("Driver") == 0, "drivers remained in camp on dispatch")
+local releasedGuard = camp.Militia.Scrapper:GetAttribute("PostBasis").Position
+town.militia = 0
+update(town)
+town.eta = 0
+update(town)
+local farmers = 0
+for _, slot in camp:GetChildren() do
+	if slot.Name == "Driver" then
+		assert(not slot.Scrapper:GetAttribute("WalkFrom"), "returning driver consumed free hand")
+		if slot.Scrapper:GetAttribute("WorkerSkin") == "DriverFarmer" then
+			farmers += 1
+		end
+	end
+end
+assert(farmers == 1 and count("Driver") == 2, "wrong returning crew")
+town.workers = 1
+update(town)
+assert(camp.Workshop.Scrapper:GetAttribute("WalkFrom") == releasedGuard, "lost guard during caravan")
+town.drivers = 1
+update(town)
+resetTransfers()
+town.drivers, town.militia = 0, 1
+update(town)
+assert(not camp.Workshop.Scrapper:GetAttribute("WalkStart"), "old walk replayed on restore")
+assert(not camp.Militia.Scrapper:GetAttribute("WalkFrom"), "restored guard inherited driver position")
+town.drivers = 1
+update(town)
+assert(not camp.Driver.Scrapper:GetAttribute("WalkFrom"), "pre-restore post leaked into next assignment")
+print("PASS lead driver, caravan return and checkpoint transfer isolation")

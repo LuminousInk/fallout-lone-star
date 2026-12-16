@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:41 AM Pacific - Lead caravan driver
+
+Corrected the farmer's leg motion to plant the stance boot while the other swings. The ten baked samples measure 3.65 studs per cycle. The client advances the animation by distance walked. Blender preview only. Check the driver's arrival and departure in Studio.
+
+![Farmer at the start of a stride](20261216-0241-driver.png)
+
 ## December 16, 2026 - 2:37 AM Pacific - Farmer motion
 
 Blender renders of the imported farmer after transferring two worker animations. The exported GLB passed floor contact checks across 101 idle frames and 31 walk frames. Roblox playback remains open.

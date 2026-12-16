@@ -2,6 +2,7 @@
 Quaternius CC0 models from docs/field-cast.json and docs/npc-sources.json.
 Only the original farmer meshes are exported. Motion comes from Worker_Male.
 """
+import math
 import json
 from pathlib import Path
 import bpy
@@ -40,6 +41,30 @@ def rest(rig, bone):
     return rig.matrix_world @ rig.data.bones[bone].matrix_local
 
 
+def plant(rig, side, phase):
+    # The donor's shorter shins left the swinging foot on the floor.
+    # Solve the farmer's two leg segments in world space, with level boots
+    # and a forward knee pole. Keep donor hip, spine, arm and head motion.
+    a, b, c = [rest(rig, part + side).translation for part in ('UpperLeg', 'LowerLeg', 'Foot')]
+    t = phase * 2
+    swing = max(0, t - 1)
+    along = min(1, t) - swing * swing * (3 - 2 * swing)
+    target = c + Vector((0, .60 * (along - .5), .14 * math.sin(math.pi * swing) ** 2))
+    hip = a + Vector((0, 0, -.072 + .035 * math.sin(math.pi * t) ** 2))
+    line = target - hip
+    d = line.length
+    axis = line.normalized()
+    pole = Vector((0, -1, 0))
+    pole = (pole - axis * pole.dot(axis)).normalized()
+    u, v = (b-a).length, (c-b).length
+    assert abs(u-v) < d < u+v
+    reach = (u*u - v*v + d*d)/(2*d)
+    knee = hip + axis*reach + pole*math.sqrt(u*u - reach*reach)
+    return {'UpperLeg'+side: (b-a).rotation_difference(knee-hip),
+            'LowerLeg'+side: (c-b).rotation_difference(target-knee),
+            'Foot'+side: Quaternion()}
+
+
 def transfer(src, dst, meshes):
     scene = bpy.context.scene
     # A world-space change from rest preserves the target's local bone axes
@@ -52,6 +77,12 @@ def transfer(src, dst, meshes):
         for frame in range(round(action.frame_range[0]), round(action.frame_range[1])+1):
             scene.frame_set(frame)
             rotations = {}
+            legs = {}
+            if name == 'Walk':
+                start, end = action.frame_range
+                phase = (frame - start)/(end - start)
+                legs.update(plant(dst, '.R', phase % 1))
+                legs.update(plant(dst, '.L', (phase + .5) % 1))
             for b in dst.pose.bones:
                 key = b.name.replace("Hand.", "Fist.")
                 if key not in src.pose.bones:
@@ -59,9 +90,8 @@ def transfer(src, dst, meshes):
                 else:
                     pose = src.matrix_world @ src.pose.bones[key].matrix
                     change = pose.to_quaternion() @ rest(src, key).to_quaternion().inverted()
-                if name == 'Walk' and b.name.startswith(('UpperLeg.', 'LowerLeg.', 'Foot.')):
-                    # Narrow the stock worker's long stride to the farmer's proportions.
-                    change = Quaternion().slerp(change, .68)
+                if b.name in legs:
+                    change = legs[b.name]
                 rotations[b.name] = change
                 parent = rotations[b.parent.name] if b.parent else Quaternion()
                 local = rest(dst, b.name).to_quaternion()
@@ -123,7 +153,6 @@ for name in CLIPS:
 (OUT/'checks.json').write_text(json.dumps(stats, indent=2))
 
 # Render independent frames from the imported GLB to inspect hand orientation and feet.
-import math
 scene.render.engine='CYCLES'
 scene.cycles.samples=4
 scene.cycles.use_denoising=True

@@ -150,6 +150,7 @@ local function update()
 end
 local garage, garageKey
 local workstations = {}
+local transferResets = 0
 local returnWalks, patientModel, recoveryKey = 0, nil, nil
 modules.Workforce = function(_, _, _, _, registerStation)
 	for i, name in { "Sorting", "Processing", "Packing" } do
@@ -163,6 +164,8 @@ modules.Workforce = function(_, _, _, _, registerStation)
 		end
 		patientModel = if town.injured > 0 then patientModel or {} else nil
 		return patientModel
+	end, function()
+		transferResets += 1
 	end
 end
 local function shop(target, title, _, callback)
@@ -621,7 +624,9 @@ do
 	assert(attrs.injured == 0 and attrs.medkits == 1 and attrs.recovery == 0, "double treatment")
 	assert(attrs.workers == 1 and attrs.militia == 1 and returnWalks == 1, "extra worker or walk")
 	advance(1)
+	local beforeRestore = transferResets
 	loadCode(follower, code)
+	assert(transferResets == beforeRestore + 1, "restore kept pending crew transfers")
 	assert(attrs.injured == 1 and attrs.workers == 0 and returnWalks == 1, "restore replayed treatment")
 	page = nil
 	first.use(follower)

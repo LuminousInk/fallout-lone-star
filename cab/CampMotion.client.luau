@@ -2,8 +2,8 @@
 local tags = game:GetService("CollectionService")
 local run = game:GetService("RunService")
 local turn = CFrame.Angles
--- Trial these stylized rigs locally before replacing live workers.
-local display = if run:IsStudio() then require(script.Parent.WorkerDisplay) else nil
+-- Keep the server rig visible until its streamed cosmetic replacement is ready.
+local display = require(script.Parent.WorkerDisplay)
 local crew = {}
 local link
 local clock = 0
@@ -25,7 +25,7 @@ local function travel(r, origin)
 	if crew[r.model] ~= r then
 		return
 	end
-	if not points or #points < 2 or (points[#points].Position - r.home.Position).Magnitude > 2 then
+	if not r.model:GetAttribute("WalkStart") or not points or #points < 2 or (points[#points].Position - r.home.Position).Magnitude > 2 then
 		r.root.CFrame = r.home * r.rest
 		return
 	end
@@ -42,6 +42,7 @@ local function walk(r, dt)
 		local yaw = math.atan2(delta.X, delta.Z)
 		r.root.CFrame = CFrame.new(r.pos) * turn(0, yaw, 0) * r.rest
 		r.phase += step * 1.35
+		r.walked += step
 	end
 	if step >= delta.Magnitude then
 		r.index += 1
@@ -138,16 +139,22 @@ local function update(dt)
 				and workspace:GetServerTimeNow() - start < 2
 				and (camera.CFrame.Position - origin).Magnitude < 150
 			then
-				r.phase = 0
+				r.phase, r.walked = 0, 0
 				r.root.CFrame = (r.home.Rotation + origin) * r.rest
 				task.spawn(travel, r, origin)
 			end
 		end
 		if r.points then
-			walk(r, dt)
+			if r.model:GetAttribute("WalkStart") then
+				walk(r, dt)
+			else
+				-- Checkpoint restore cancelled the transfer mid-stride.
+				r.points = nil
+				r.root.CFrame = r.home * r.rest
+			end
 		end
 		local distance = (camera.CFrame.Position - model.UpperTorso.CFrame.Position).Magnitude
-		if display and r.role == "Workshop" then
+		if r.display or model:GetAttribute("WorkerSkin") then
 			display.update(r, distance, clock)
 		end
 		if distance <= 180 and not r.workerVisible then
@@ -163,7 +170,7 @@ local function add(model)
 end
 tags:GetInstanceAddedSignal("CampCrew"):Connect(add)
 tags:GetInstanceRemovedSignal("CampCrew"):Connect(function(model)
-	if display and crew[model] then
+	if crew[model] then
 		display.release(crew[model])
 	end
 	crew[model] = nil

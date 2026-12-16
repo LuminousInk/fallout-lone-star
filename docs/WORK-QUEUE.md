@@ -45,7 +45,7 @@ These are ownership assignments. During an active run, split independent files a
 - [ ] 16 Actors · Walk named workers to real posts. Use carrying, tool, lookout and rest motions. Stop activity on injury and clean up when a district unloads.
   - [x] A resident beside the desk shows the injured count and shared recovery timer. Open treatment there or in Work. One kit can restore one resident directly to a job between sieges. [Rules](../tests/treatment.luau), [two-player requests](../tests/commerce-host.luau) and [crowded camp placement](../tests/workforce.luau) passed offline.
   - [ ] In Studio, check the treatment prompt beside the packing station, path to all three jobs, and simultaneous treatment from both clients.
-  - [x] Link two premade workshop workers to idle, walk and pickup in Studio builds. [Offline poses](progress/README.md) show stylized proportions. Check playback on device and find more realistic replacements before rollout.
+  - [x] Link two premade workshop workers to idle, walk and pickup on clients with mesh support. [Offline poses](progress/README.md) show stylized proportions. Check playback on device and find more realistic replacements before rollout.
   - [x] Animate reassigned staff between posts and rest during a production pause. [Simulated path and cleanup test](../tests/workforce.luau). Actual pathfinding and carrying still need Studio review.
   - [x] Animate the upper body at watch, workshop and driver posts. Test shift transitions, camera distance and cleanup with [workforce](../tests/workforce.luau). Walking and whole-body activity remain open.
 - [ ] 17 Exploration · Choose a build site for housing, water or salvage storage. Preview grounded footprint, cost and access. Reject overlaps, restore supported pieces and allow recovery from a poor choice.
@@ -123,9 +123,10 @@ These are ownership assignments. During an active run, split independent files a
   - [x] [14 more people, two robots and a fox](NPC-SOURCES.md) downloaded. Blender motion checks passed. Keep existing actors until the Studio import trial.
   - [x] Download seven realistic [Rocketbox civilians](NPC-SOURCES.md#rocketbox-civilians), isolate their casual clothing and check both hands during idle, walk and talk in Blender.
   - [x] Download [18 field NPCs](NPC-SOURCES.md#field-cast) and check all 18 rigs and eight embedded idles in Blender.
+  - [x] Assign the premade farmer to the lead caravan post. Tie his stride to walking distance. Preserve available workers on caravan return and cancel obsolete transfers on checkpoint load.
   - [x] Retarget the farmer's idle and walk in Blender. [Pose previews](progress/README.md).
   - [x] Attach the downloaded flying drone to pact factory posts with idle, production and packing motion. Keep existing sentries on mesh failure.
-  - [ ] Review drone clearance and shift changes in Studio. Check the farmer's stride before assigning a post. Retarget remaining human roles and inspect the refinery walker.
+  - [ ] Review drone clearance and shift changes in Studio. Inspect the driver in motion at Strawn. Retarget remaining human roles and inspect the refinery walker.
   - [x] Pull [30 more premade NPCs](NPC-SOURCES.md#additional-premade-cast) and check them offline in Blender.
   - [x] Route all five wilderness pins to the crate when assembled and show shared Ready or Empty status. A [premade rat](NPC-SOURCES.md#cache-wildlife) forages at stocked crates and flees on approach or collection. Headless checks cover path choice, restocking and stream cleanup.
   - [x] Add four [textured freight merchants](NPC-SOURCES.md#freight-merchants) with supported posts and reactions to sales and restocking. Headless coverage includes all four footprints, streaming and mesh allocation failure.

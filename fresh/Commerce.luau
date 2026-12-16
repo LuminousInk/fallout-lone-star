@@ -16,7 +16,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
 	local stations = {}
-	local team = Workforce(root, g, sites, E.layout, function(model, stage)
+	local team, resetTransfers = Workforce(root, g, sites, E.layout, function(model, stage)
 		stations[stage] = { model = model, point = model:GetPivot().Position }
 	end)
 	local display, detour = Freight.install(root, slots, g, prompt)
@@ -578,6 +578,10 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.restored()
+		returningToPost, transferFrom = false, nil
+		if resetTransfers then
+			resetTransfers()
+		end
 		awaitingRecovery = false
 		pending, handLimit = 0, 0
 		lastPricing = nil

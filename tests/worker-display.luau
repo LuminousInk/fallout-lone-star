@@ -4,9 +4,9 @@ local rb = require("@lune/roblox")
 local F = rb.CFrame
 local clip, at, freed, removed = nil, nil, 0, 0
 local deferred, fail, builds = false, false, 0
-local thread
+local thread, playTime
 local function build(data, height)
-	assert(data == "male" or data == "female" or (data == "drone" and height == 1.8), "unrecognized model")
+	assert(data == "farmer" or data == "male" or data == "female" or (data == "drone" and height == 1.8), "unrecognized model")
 	builds += 1
 	if deferred then
 		coroutine.yield()
@@ -22,7 +22,8 @@ local function build(data, height)
 				end,
 			}
 		end,
-		frame = function(_, idx)
+		frame = function(_, idx, seconds)
+			playTime = seconds
 			assert(not fail, "simulated device failure")
 			clip = idx
 		end,
@@ -33,7 +34,7 @@ local function build(data, height)
 end
 local env = {
 	CFrame = F,
-	script = { Parent = { WorkerMesh = build, WorkerMale = "male", WorkerFemale = "female", FactoryDroneData = "drone" } },
+	script = { Parent = { WorkerMesh = build, DriverFarmer = "farmer", WorkerMale = "male", WorkerFemale = "female", FactoryDroneData = "drone" } },
 	require = function(mod)
 		return mod
 	end,
@@ -118,4 +119,23 @@ assert(
 	not r.workerVisible and freed == 3 and removed == 2 and builds == 3 and limb.LocalTransparencyModifier == 0.32,
 	"device fallback"
 )
+-- A drone failure must not block a different skin. The path can also fail
+-- after the driver's mesh loads while still waiting for waypoints.
+attrs.WorkerSkin = "DriverFarmer"
+r.drone, r.root, fail = nil, { CFrame = F.new(12, 0, 10) * rest }, false
+tick(13)
+assert(r.workerVisible and at.X == 12, "driver blocked by drone cooldown")
+r.root.CFrame = home * rest
+tick(13.1)
+assert(clip == 1 and at.Position:FuzzyEq(home.Position, 0.001), "driver stranded after path failure")
+r.points = {}
+r.root.CFrame = F.new(1, 2, 3) * rest
+r.walked = 1.825
+tick(14)
+assert(clip == 2 and at.X == 1 and math.abs(playTime - 0.625) < 0.001, "driver ignored transfer")
+tick(14.5)
+assert(math.abs(playTime - 0.625) < 0.001, "feet moving during path stall")
+attrs.WorkerSkin = nil
+tick(15)
+assert(not r.workerVisible and freed == 4 and limb.LocalTransparencyModifier == 0.32, "driver removal")
 print("PASS worker feet, idle, loading, walk, arrival, range, late completion and device fallback")
