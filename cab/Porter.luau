@@ -38,6 +38,36 @@ local function parcel()
 	end
 end
 
+-- The bench hands turn a smaller parcel between their palms. The wrist
+-- targets in porter_pose.py move in opposite directions over 1.2 seconds.
+local benchHeight = { PressStock = 3.542, BenchStock = 3.459, StoresStock = 3.605 }
+function Porter.sort(record, basis, elapsed)
+	local h = benchHeight[record.name]
+	if not h then
+		return
+	end
+	if elapsed == nil then
+		if record.sample then
+			record.sample.Parent = nil
+		end
+		return
+	end
+	if not record.sample then
+		local part = parcel()
+		if not part then
+			return
+		end
+		part.Name = "Sorting parcel"
+		part.Size = Vector3.new(0.94, 0.48, 0.62)
+		record.sample = part
+	end
+	local swing = math.sin(elapsed * math.pi / 0.6)
+	record.sample.CFrame = basis * CFrame.new(0, h, h * 0.35) * CFrame.Angles(0, -0.31 * swing, 0.31 * swing)
+	if not record.sample.Parent then
+		record.sample.Parent = workspace
+	end
+end
+
 function Porter.clear(p)
 	if p.box then
 		p.box:Destroy()

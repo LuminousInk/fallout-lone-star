@@ -2,11 +2,14 @@
 local build = require(script.Parent.WorkerMesh)
 local Porter = require(script.Parent.Porter)
 local display = {}
-local retryAt = {}
+local retryAt, misses = {}, {}
 -- Distance travelled by one 1.2 second walk cycle at workshop scale.
 local stride = { PorterStock = 3.633, PressStock = 4.519, BenchStock = 3.681, StoresStock = 4.600 }
 
 local function clear(record)
+	if record.sample then
+		record.sample:Destroy()
+	end
 	if record.porter then
 		Porter.clear(record.porter)
 	end
@@ -67,13 +70,18 @@ local function load(r, record, name)
 			end
 		end
 		part.Parent = r.model
+		misses[name] = nil
 		r.workerVisible = true
 	end)
 	record.loading = false
 	if r.display ~= record then
 		clear(record)
 	elseif not ok then
-		retryAt[name] = os.clock() + 60
+		-- Nearby rigs compete for temporary memory during stream-in. Give
+		-- completed imports time to compact before retrying a missing skin.
+		local delaySeconds = math.min(60, (misses[name] or 0.5) * 3)
+		misses[name] = delaySeconds
+		retryAt[name] = os.clock() + delaySeconds
 		display.release(r)
 	end
 end
@@ -224,6 +232,8 @@ function display.update(r, distance, clock)
 	local ok, _, frame = pcall(record.mesh.frame, record.mesh, clip, elapsed)
 	if ok and record.porter then
 		Porter.place(record.porter, record.part, frame)
+	elseif ok and record.stride then
+		Porter.sort(record, r.home, if clip == 3 then elapsed else nil)
 	elseif not ok then
 		retryAt[name] = os.clock() + 60
 		display.release(r)

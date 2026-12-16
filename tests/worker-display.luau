@@ -15,6 +15,7 @@ local stationTags = {
 	end,
 }
 local porterEnv = table.clone(rb)
+porterEnv.workspace = rb.Instance.new("Folder")
 porterEnv.game = {
 	GetService = function()
 		return stationTags
@@ -118,7 +119,7 @@ local model = {
 }
 local home = F.new(-35, 8, 84) * F.Angles(0, math.rad(-12), 0)
 local rest = F.new(0, 3, 0) * F.Angles(0, math.pi, 0)
-local r = { model = model, rest = rest, root = { CFrame = home * rest }, seed = 0 }
+local r = { model = model, home = home, rest = rest, root = { CFrame = home * rest }, seed = 0 }
 local function tick(t, d)
 	display.update(r, d or 20, t)
 end
@@ -134,8 +135,11 @@ assert(
 attrs.Working = true
 tick(2)
 assert(clip == 3, "press pickup")
+local sample = r.display.sample
+assert(sample and sample.Parent == porterEnv.workspace and not sample.CanQuery, "missing bench parcel")
+assert((sample.CFrame.Position - home.Position).Magnitude < 4, "parcel left its station")
 tick(3.3)
-assert(clip == 1, "intermittent idle")
+assert(clip == 1 and not sample.Parent, "intermittent idle")
 r.points = {}
 r.root.CFrame = F.new(32, 6, 28) * rest
 tick(4)
