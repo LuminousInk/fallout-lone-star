@@ -31,8 +31,8 @@ local function put(_, key, x, z, yaw, scale, mode)
 end
 local g = { required = sample, put = put }
 local root = rb.Instance.new("Folder")
-local onOverride, onStage, teardown
-root:SetAttribute("GovernorStage", "recover")
+local onOverride, onStage
+local relay = require("./helpers/governor-relay")(root)
 rb.implementMethod("Folder", "GetAttributeChangedSignal", function(_, key)
 	assert(key == "GovernorStage", "unexpected depot signal")
 	return {
@@ -46,10 +46,11 @@ rb.implementMethod("Folder", "GetAttributeChangedSignal", function(_, key)
 		end,
 	}
 end)
+local cleanup = {}
 rb.implementProperty("Model", "Destroying", function()
 	return {
 		Once = function(_, fn)
-			teardown = teardown or fn
+			table.insert(cleanup, fn)
 		end,
 	}
 end)
@@ -62,19 +63,64 @@ rb.implementMethod("Model", "GetAttributeChangedSignal", function(_, key)
 	}
 end)
 local model = load("fresh/Ordo.luau")(root, g, site)
--- Include the real console and both guardians in the clearance checks.
--- Disable just the events and combat loop in this geometry harness.
+-- Lune does not dispatch engine events. Keep even a queued second trigger
+-- and resume the actual watch loop at each wait, without sleeping.
+local trigger, loop, disconnects
 rb.implementProperty("ProximityPrompt", "Triggered", function()
-	return { Connect = function() end }
+	return {
+		Connect = function(_, fn)
+			trigger, disconnects = fn, 0
+			return {
+				Disconnect = function()
+					disconnects += 1
+				end,
+			}
+		end,
+	}
 end)
-env.game = { GetService = function() end }
-env.task = { spawn = function() end, wait = function() end }
+local crew = {}
+local players = {
+	GetPlayers = function()
+		return table.clone(crew)
+	end,
+}
+env.game = {
+	GetService = function(_, name)
+		assert(name == "Players", "unexpected watch lookup " .. name)
+		return players
+	end,
+}
+env.workspace = { Raycast = function() end }
+env.task = {
+	spawn = function(fn)
+		loop = coroutine.create(fn)
+	end,
+	wait = function(seconds)
+		if coroutine.running() == loop then
+			coroutine.yield(seconds)
+		end
+	end,
+}
+local function step(expected)
+	local ok, delay = coroutine.resume(loop)
+	assert(ok, delay)
+	assert(delay == expected, "unexpected watch delay " .. tostring(delay))
+	assert((coroutine.status(loop) == "dead") == (expected == nil), "watch loop lifetime")
+end
 env.RaycastParams = {
 	new = function()
 		return {}
 	end,
 }
-load("fresh/OrdoSentries.luau")(model, g, site)
+local installWatch = load("fresh/OrdoSentries.luau")
+local function watch(zone)
+	installWatch(zone, g, site)
+	local court = zone["Poseidon Energy - Pump Watch"]
+	local terminal = court["Shift terminal"]
+	terminal.Position = terminal.CFrame.Position -- Lune stores these separately.
+	return court
+end
+local court = watch(model)
 local firstTrail = #cfg.roads + 1
 local entries = require("../fresh/DistrictPlan")(load("fresh/OrdoBlocks.luau"), site, cfg.roads)
 -- The shift housing streams separately from the refinery. A returning
@@ -366,8 +412,62 @@ local needle = model["Valve 9 hand"]
 local status = model["Watch register"].SurfaceGui.TextLabel
 local initial = needle.CFrame
 assert(status.Text:find("ACTIVE"), "watch active")
-model:SetAttribute("PumpWatchOffline", true)
-onOverride()
+local function actor(id, position)
+	local body = { Parent = env.workspace, Position = position, Health = 100 }
+	function body:GetPivot()
+		return F(self.Position)
+	end
+	function body:FindFirstChildOfClass(name)
+		assert(name == "Humanoid", "unexpected watch lookup " .. name)
+		return self
+	end
+	function body:FindFirstChild(name)
+		assert(name == "HumanoidRootPart", "unexpected watch lookup " .. name)
+		return self
+	end
+	function body:TakeDamage(n)
+		self.Health -= n
+	end
+	return { UserId = id, Parent = players, Character = body }
+end
+local function shutdown(zone, watchCourt)
+	local prompt = watchCourt["Shift terminal"].ProximityPrompt
+	local light = watchCourt["Pump status"]
+	local initialColor = light.Color
+	assert(prompt.Enabled and not zone:GetAttribute("PumpWatchOffline"), "premature shutdown")
+	trigger(crew[1])
+	assert(zone:GetAttribute("PumpWatchOffline") == true, "prompt did not signal the refinery")
+	onOverride() -- Dispatch the observed attribute change to Ordo's Once listener.
+	trigger(crew[2])
+	assert(disconnects == 1 and not prompt.Enabled and light.Color ~= initialColor, "duplicate shutdown")
+	step(nil)
+	for _, name in { "Vesper 08", "Matins 11" } do
+		local bot = watchCourt[name]
+		assert(bot.Iris.Color == light.Color and bot.Pulse.Transparency == 1, "stale watch effect")
+	end
+end
+local former = actor(1, hand)
+local partner = actor(2, start)
+crew[1], crew[2] = former, partner
+trigger(partner)
+assert(console.ProximityPrompt.Enabled, "remote override")
+step(1.25)
+former.Parent = nil
+crew[1] = actor(1, hand)
+trigger(former)
+assert(console.ProximityPrompt.Enabled, "departed player used terminal")
+step(1.5)
+assert(former.Character.Health == 100 and crew[1].Character.Health == 100, "hit across reconnect")
+step(1.25)
+local prior = crew[1].Character
+crew[1].Character = actor(1, hand).Character
+step(1.5)
+assert(prior.Health == 100 and crew[1].Character.Health == 100, "hit across respawn")
+step(1.25)
+partner.Character.Position = hand + V(2, 0, 0)
+shutdown(model, court)
+assert(crew[1].Character.Health == 100 and partner.Character.Health == 100, "hit after override")
+print("PASS Pump Watch reconnect, respawn and simultaneous override during warning")
 assert(words.Text:find("AT REST") and not words.Text:find("OVERRIDE"), "stale Lease 17 directions")
 assert(timecard.Text:find("CLOCKED OUT") and not lamp.Enabled, "shift failed to close")
 print("PASS Machine Choir ramps, through route and operator memorial")
@@ -398,20 +498,39 @@ print("PASS elevated return lines, high point", highest)
 
 -- A second player's shipment reroutes both physical boards. The watch
 -- remains independent, even if the terminal was bypassed on an earlier trip.
-root:SetAttribute("GovernorStage", "deliver")
+partner.Character.Position = sample(site.x + 56, site.z - 21) + V(0, 3, 0)
+relay.recover(partner)
+assert(root:GetAttribute("GovernorStage") == "deliver" and relay.paid() == 0, "governor recovery")
 onStage()
 assert(duty.Text:find("STRAWN RAIL") and words.Text:find("RAIL TO STRAWN"), "missing return trip")
 assert(words.Text:find("AT REST") and duty.Text:find("VIGIL"), "watch reset by shipment")
-teardown()
-assert(not onStage, "stale refinery listener")
+for _, teardown in cleanup do
+	teardown()
+end
+assert(not onStage and disconnects == 1, "stale refinery listener or repeated disconnect")
 local late = load("fresh/Ordo.luau")(root, g, site)
+local lateCourt = watch(late)
 local arrival = late["Shift directions"].SurfaceGui.TextLabel
 local turn = late["Lease turn"].SurfaceGui.TextLabel
 assert(arrival.Text:find("STRAWN RAIL") and turn.Text:find("RAIL TO STRAWN"), "late arrival sent to empty crate")
 assert(arrival.Text:find("OVERRIDE"), "new watch lost its override")
-root:SetAttribute("GovernorStage", "online")
+step(1.25)
+partner.Parent = nil
+crew[2] = actor(2, hand + V(2, 0, 0))
+crew[1].Character.Position = relay.panel.Parent.CFrame.Position
+relay.deliver(crew[1])
+assert(root:GetAttribute("GovernorStage") == "online" and relay.paid() == 8, "lost governor handoff")
 onStage()
-late:SetAttribute("PumpWatchOffline", true)
-onOverride()
+step(1.5)
+assert(crew[1].Character.Health == 100 and crew[2].Character.Health == 100, "hit after leaving for Strawn")
+crew[1].Character.Position = hand
+step(1.25)
+step(0.16)
+assert(crew[1].Character.Health == 92 and lateCourt["Vesper 08"].Pulse.Transparency < 1, "missing pulse")
+crew[1].Parent = nil
+crew[1] = actor(1, hand)
+shutdown(late, lateCourt)
+assert(crew[1].Character.Health == 100 and crew[2].Character.Health == 100, "stale pulse after rejoining")
+assert(relay.paid() == 8, "override changed crew reward")
 assert(arrival.Text:find("ONLINE") and turn.Text:find("ONLINE") and turn.Text:find("AT REST"), "stale late override")
-print("PASS shared shipment, late return, reactor online and sign cleanup")
+print("PASS shared shipment, reactor online, return during pulse and sign cleanup")

@@ -557,14 +557,22 @@ return function(root, g, site)
 	end
 	portal(-145, 72, low + (high - low) * 53 / 148, -quarter, 18, "LAST EXIT  /  START")
 	portal(48, 192, exitHeight + (entry - exitHeight) * 28 / 134, quarter, deckWidth / 2 - 0.5, "FINISH")
-	-- Follow the diner shoulder south, then pass the open third bay.
-	local function marker(x, z, yaw, label, paint)
+	local function marker(x, z, yaw, label, paint, reverse)
 		local frame = F(x, ground(x, z), z) * A(0, yaw, 0)
 		make("Pit marker post", frame * F(0, 5, 0), 0.85, 12, 0.85, iron, true, steel)
-		local h = if label:find("\n") then 8 else 5
-		local board = make("Directions", frame * F(0, 9, 0.55), 22, h, 0.45, paint, false)
-		legend(board, label, 86, ivory)
+		local function mount(cf, text, color)
+			local h = if text:find("\n") then 8 else 5
+			local board = make("Directions", cf * F(0, 9, 0.55), 22, h, 0.45, color, false)
+			legend(board, text, 86, ivory)
+		end
+		mount(frame, label, paint)
+		if reverse then
+			mount(frame * A(0, math.pi, 0), reverse, oil)
+		end
 	end
+	-- The shop roof hides the service mast from the north freight road.
+	marker(28, -214, math.pi - math.atan(230 / 814), "I-20 LOOP\nPIT ROW", red, "WATTZ\nFREIGHT RD")
+	-- Follow the diner shoulder south, then pass the open third bay.
 	marker(-73, 175, quarter, "<<  PIT ROW", red)
 	marker(-69, 325, math.pi, "03  LIFT    >>\n04  CROWN  >>", red)
 	marker(-241, 339, -quarter, "<<  REJOIN", oil)

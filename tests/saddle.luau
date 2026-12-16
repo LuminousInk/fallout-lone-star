@@ -29,6 +29,8 @@ local expected = {
 	HeaderTank = 18929036939,
 	Horsehead = 15192621369,
 	Bus = 9215374244,
+	Hulk = 9213436305,
+	Shed = 10840661513,
 	Pole = 6370681139,
 	Litter = 8561543679,
 	Couch = 16703737576,
@@ -47,9 +49,18 @@ for _, site in scenes do
 		local obj = bank[key]:Clone()
 		local cf = F(sample(x, z)) * rb.CFrame.Angles(0, math.rad(angle), 0)
 		local span = obj:GetAttribute("Span") * scale
-		if site.name == "Last shift bus" or site.name == "Saddle divide" then
-			local sink = if mode == "upright" then 0 elseif key == "Bus" then 0.49 else 0.22
-			table.insert(props, { name = key, half = span * 0.5, cf = cf * F(0, span.Y / 2 - sink, 0) })
+		if
+			site.name == "Last shift bus"
+			or site.name == "Saddle divide"
+			or site.name == "Twin Tanks"
+			or site.name == "Freight junction"
+			or site.name == "Wattz freight road"
+		then
+			local sink = if mode == "upright" or mode == "building" then 0 elseif key == "Bus" then 0.49 else 0.22
+			table.insert(
+				props,
+				{ site = site.name, name = key, half = span * 0.5, cf = cf * F(0, span.Y / 2 - sink, 0) }
+			)
 		end
 		if expected[key] then
 			assert(tonumber(obj:GetAttribute("StoreId")) == expected[key], key)
@@ -126,7 +137,7 @@ local function visible(eye, target, except)
 		end
 	end
 	for _, obj in props do
-		if obj.name == except or (obj.cf.Position - target).Magnitude > 120 then
+		if obj == except or obj.name == except or (obj.cf.Position - target).Magnitude > 120 then
 			continue
 		end
 		local start = obj.cf:PointToObjectSpace(eye)
@@ -166,7 +177,7 @@ end
 -- Include the full mesh bounds near the turn and the last shift poles.
 local clearance = math.huge
 for _, prop in props do
-	if prop.name == "Pole" then
+	if prop.name == "Pole" or prop.site == "Twin Tanks" or prop.site == "Wattz freight road" then
 		for _, j in { -1, 1 } do
 			for _, k in { -1, 1 } do
 				local p = prop.cf * V(j * prop.half.X, 0, k * prop.half.Z)
@@ -180,8 +191,8 @@ for _, prop in props do
 		end
 	end
 end
-assert(clearance > 10, "pole crowds the shoulder " .. clearance)
-print("PASS phone line and fork uprights, narrowest shoulder gap", clearance)
+assert(clearance > 10, "prop crowds the shoulder " .. clearance)
+print("PASS phone line, Twin Tanks and freight approaches, narrowest shoulder gap", clearance)
 local fork = root["Saddle divide"]["Return fork"]
 local function road(i)
 	local r = cfg.roads[i]
@@ -241,3 +252,58 @@ for _, direction in { -1, 1 } do
 	end
 end
 print("PASS Saddle divide from Wattz and Starlite at 140–420 studs, last shift roof targets visible", fewest, "of 3")
+
+-- Route 5 crosses a rise at the rails. Check both lines from both
+-- lanes, including the leg from the I-20 interchange to the same fork.
+local junction = V(1850, 0, 626)
+local function approach(panel, side, id, expectedText, first, last)
+	local r = cfg.roads[id]
+	local a, b = V(r.ax, 0, r.az), V(r.bx, 0, r.bz)
+	if a ~= junction then
+		a, b = b, a
+	end
+	assert(a == junction, "freight road moved")
+	local dir = (b - a).Unit
+	local normal = panel.CFrame.LookVector * (if side == rb.Enum.NormalId.Front then 1 else -1)
+	assert(legends(panel, side) == expectedText, "wrong freight turn")
+	for distance = first, last, 10 do
+		for _, offset in { -5, 5 } do
+			local eye = driver(a + dir * distance, dir, offset)
+			local delta = eye - panel.CFrame.Position
+			assert(
+				delta.Magnitude < 460 and normal:Dot(delta.Unit) > 0.78,
+				"unreadable " .. panel.Name .. " at " .. distance
+			)
+			for _, x in { -0.34, 0, 0.34 } do
+				local ok, hit = visible(eye, panel.CFrame * V(x * panel.Size.X, -panel.Size.Y * 0.32, 0))
+				assert(ok, tostring(hit) .. " hides " .. panel.Name .. " at " .. distance)
+			end
+		end
+	end
+end
+local freight = root["Freight junction"]["Freight fork"]
+local back = root["Wattz freight road"]["County turn"]
+approach(freight, rb.Enum.NormalId.Front, 33, "←  WATTZ I-20  ↑", 165, 490)
+approach(freight, rb.Enum.NormalId.Back, 41, "SADDLE  ↑ WATTZ  →", 100, 360)
+approach(back, rb.Enum.NormalId.Front, 40, "SADDLE  → ←  I-20", 235, 560)
+print("PASS freight directions from Route 5, I-20 and Wattz across both lanes")
+
+local long = road(31)
+local count = 0
+for _, prop in props do
+	if prop.site ~= "Twin Tanks" or prop.name ~= "HeaderTank" then
+		continue
+	end
+	local roof = prop.cf * V(0, prop.half.Y - 2, 0)
+	local station = turn + long * (roof - turn):Dot(long)
+	for _, side in { -1, 1 } do
+		for dist = 100, 440, 20 do
+			local eye = driver(station + long * side * dist, long, -5 * side)
+			local ok, hit = visible(eye, roof, prop)
+			assert(ok, tostring(hit) .. " hides the radiator shop at " .. dist)
+		end
+	end
+	count += 1
+end
+assert(count == 2, "missing radiator tower")
+print("PASS Twin Tanks skyline, both approaches from 100 to 440 studs")

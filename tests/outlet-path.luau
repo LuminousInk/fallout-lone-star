@@ -490,7 +490,7 @@ order.use(second)
 second:Destroy()
 local returning = rb.Instance.new("Player")
 order.use(returning)
-visit(3, nil, "REPAIRS   >>", "AT REPAIRS", "Repairs")
+visit(3, nil, "REPAIRS   >>\n<<   HIGHWAY", "AT REPAIRS", "Repairs")
 assert(#rewards == 1 and rewards[1] == 8, "repeat Back Order reward")
 assert(
 	(crate:GetPivot().Position - V(site.x + 226, floor + 4.35, site.z + 404)).Magnitude < 0.02,
@@ -528,6 +528,24 @@ assert(text:find("OUTLET ↑") and text:find("HIGHWAY >>"), "wrong gatehouse dir
 for _, z in { 128, 182, 232 } do
 	for _, side in { -0.45, 0, 0.45 } do
 		returnView(53, z, exit.CFrame * V(exit.Size.X * side, 0, -exit.Size.Z / 2), "gatehouse directions")
+	end
+end
+-- Back from Repairs, the first left is on the shutter. The second is
+-- on the near side of the belt, before the lane continues to Dock 01.
+for _, x in { 216, 185 } do
+	local eye = V(site.x + x, floor + 5, site.z + 416)
+	for _, dx in { -8, 0, 8 } do
+		sight(eye, gate.CFrame * V(dx, -1.75, gate.Size.Z / 2 + 0.02), "highway exit from Repairs")
+	end
+end
+local outbound = model["Receiving directions"]
+local guide = outbound.Enamel.TextLabel.Text
+assert(outbound.Enamel.Face == rb.Enum.NormalId.Back and outbound.CFrame.LookVector.Z < -0.99, "reversed exit sign")
+assert(guide:find("<< HIGHWAY") and guide:find("DOCK 01 ↑"), "wrong turn from receiving")
+for _, point in { { 146, 352 }, { 53, 352 }, { 53, 300 } } do
+	for _, side in { -0.45, 0, 0.45 } do
+		local goal = outbound.CFrame * V(outbound.Size.X * side, 0, outbound.Size.Z / 2)
+		returnView(point[1], point[2], goal, "highway turn from receiving")
 	end
 end
 print("PASS return from dispatch to highway turn and last shift bus from market crossing")

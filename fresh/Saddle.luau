@@ -42,25 +42,83 @@ local function sign(model, ground)
 	ground.put(model, "Litter", 1091, -3811, 17, 0.8, "scatter")
 end
 
--- At the divide the two returning roads share a view of the old west
--- sign, but need different turns. Hang a blade between recovered poles,
--- edge-on to arrivals from Dry Jack. Keep both faces clear of the uprights.
-local function divide(model, ground)
-	local cf = F(1258, 0, -3641) * CFrame.Angles(0, math.rad(-45), 0)
+-- Reclaimed telephone poles carry the wide boards. Seat both independently
+-- and use the shorter pole for the clamps on sloping verges.
+local function highBoard(model, ground, name, x, z, yaw, scale)
+	local cf = F(x, 0, z) * CFrame.Angles(0, math.rad(yaw), 0)
 	local top = math.huge
 	for _, side in { -1, 1 } do
 		local p = cf * V(20.5 * side, 0, 0)
-		local _, base, size = ground.put(model, "Pole", p.X, p.Z, -45, 1, "upright")
+		local _, base, size = ground.put(model, "Pole", p.X, p.Z, yaw, scale, "upright")
 		top = math.min(top, base.Y + size.Y)
 	end
 	local center = cf * F(0, top - 15, 0)
-	local plate = steel(model, "Return fork", center, V(30, 13, 0.82), Color3.fromRGB(37, 69, 64))
+	local plate = steel(model, name, center, V(30, 13, 0.82), Color3.fromRGB(37, 69, 64))
 	plate.Material = Enum.Material.Metal
 	for _, dy in { -6.52, 6.52 } do
 		steel(model, "Clamp", center * F(0, dy, 0), V(42.5, 0.65, 1.2), iron)
 	end
+	return plate
+end
+
+-- The two returning roads share the west sign but need different turns.
+local function divide(model, ground)
+	local plate = highBoard(model, ground, "Return fork", 1258, -3641, -45, 1)
 	face(plate, Enum.NormalId.Front, "DRY JACK  ↗", "←  WATTZ")
 	face(plate, Enum.NormalId.Back, "↖  DRY JACK", "STARLITE  →")
+end
+
+local function vergeBoard(model, ground, name, frame, color)
+	local top = ground.required(frame.X, frame.Z).Y + 15
+	for _, dx in { -7, 7 } do
+		local p = frame * V(dx, 0, 0)
+		local base = ground.required(p.X, p.Z).Y - 1
+		steel(model, "Upright", frame * F(dx, (base + top) / 2, 0), V(0.6, top - base, 0.6), iron)
+	end
+	local center = frame * F(0, top - 4.5, 0)
+	steel(model, "Rain lip", center * F(0, 5.1, 0), V(23, 0.4, 1.35), iron)
+	return steel(model, name, center, V(22, 10, 0.88), color)
+end
+
+-- A dry radiator shop halfway down the long grade. The tank pair breaks
+-- the skyline in both directions. Nothing here adds a pin or a reward.
+local function radiator(model, g)
+	g.put(model, "HeaderTank", 1486, -2240, -16, 1.75, "building")
+	g.put(model, "HeaderTank", 1498, -2226, 26, 1.31, "building")
+	g.put(model, "Shed", 1480, -2266, -110, 1.1, "building")
+	g.put(model, "Stripped", 1514, -2263, -38, 1.05, "solid")
+	g.put(model, "Tire", 1508, -2253, 72, 0.86, "scatter")
+	g.put(model, "Drum", 1496, -2256, 42, 1.13, "solid")
+	g.put(model, "Cistern", 1480, -2224, -21, 1.06, "solid")
+	g.put(model, "Fence", 1474, -2233, 78, 1.24, "solid")
+	g.put(model, "Fence", 1473, -2243, 93, 1.15, "solid")
+	g.put(model, "Tumble", 1477, -2236, 24, 1.2, "scatter")
+	g.put(model, "Brush", 1473, -2249, 17, 3.5, "scatter")
+	g.put(model, "Litter", 1511, -2236, 64, 0.83, "scatter")
+	g.put(model, "Brush", 1522, -2241, -35, 2.1, "scatter")
+	local frame = F(1518, 0, -2220) * CFrame.Angles(0, math.rad(14.5), 0)
+	local ad = vergeBoard(model, g, "Radiator service", frame, Color3.fromRGB(119, 57, 39))
+	face(ad, Enum.NormalId.Front, "RADIATORS", "WATER  5¢")
+	face(ad, Enum.NormalId.Back, "WATER  5¢", "SOLD OUT")
+end
+
+-- Southbound drivers crest the railway just before the junction. Keep
+-- the bottom line above the crest and the whole structure west of traffic.
+local function freightSplit(model, g)
+	local plate = highBoard(model, g, "Freight fork", 1822, 525, -20, 1.34)
+	face(plate, Enum.NormalId.Front, "←  WATTZ", "I-20  ↑")
+	face(plate, Enum.NormalId.Back, "SADDLE  ↑", "WATTZ  →")
+end
+
+local function freightReturn(model, g)
+	local frame = F(1997, 0, 570) * CFrame.Angles(0, math.rad(-87), 0)
+	local blade = vergeBoard(model, g, "County turn", frame, Color3.fromRGB(47, 73, 65))
+	face(blade, Enum.NormalId.Front, "SADDLE  →", "←  I-20")
+	face(blade, Enum.NormalId.Back, "WATTZ  ↑", "FREIGHT ROAD")
+	g.put(model, "Hulk", 1972, 579, 99, 1.02, "solid")
+	g.put(model, "Brush", 1980, 585, 11, 3.15, "scatter")
+	g.put(model, "Tire", 1987, 583, 57, 0.9, "scatter")
+	g.put(model, "Snag", 1966, 566, 30, 1.4, "scatter")
 end
 
 local function lastShift(model, ground)
@@ -237,6 +295,9 @@ return {
 	scene(1084, -3817, 32, 19, sign, "Saddle Junction"),
 	scene(1258, -3641, 21, 21, divide, "Saddle divide"),
 	scene(1992, -3416, 48, 37, lastShift, "Last shift bus"),
+	scene(1495, -2250, 40, 45, radiator, "Twin Tanks"),
+	scene(1822, 525, 30, 13, freightSplit, "Freight junction"),
+	scene(1984, 576, 32, 24, freightReturn, "Wattz freight road"),
 	scene(3264, 832, 61, 59, oilRow, "Lease 17 housing"),
 	scene(3136, 832, 61, 59, lastWell, "Last well"),
 }

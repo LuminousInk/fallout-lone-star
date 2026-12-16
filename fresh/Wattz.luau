@@ -338,6 +338,10 @@ return function(root, g, site)
 	-- north face of the crossing belt for the return from the loading bays.
 	local exit = block("Gatehouse directions", F(53, datum, 258.75), 36, 6, 0.5, blue, false)
 	letter(exit, "OUTLET ↑      HIGHWAY >>", trim, Enum.NormalId.Front)
+	-- From receiving the belt hides the other face. Turn west before
+	-- crossing under it, or continue north for the pickup bays.
+	local outbound = block("Receiving directions", F(53, datum, 273.25), 36, 6, 0.5, blue, false)
+	letter(outbound, "<< HIGHWAY      DOCK 01 ↑", trim)
 	link(170, 266, 170, -370)
 	link(170, -202, 94, -202)
 	link(170, -86, 140, -86)
@@ -579,7 +583,7 @@ return function(root, g, site)
 			readout.Text = "061   /   RELEASED"
 		elseif step == 3 then
 			orderChanged:Disconnect()
-			direction.Text = "REPAIRS   >>"
+			direction.Text = "REPAIRS   >>\n<<   HIGHWAY"
 			-- FieldJobs disables the prompt before dispatch. Move the actual
 			-- consignment onto the empty end of the outlet counter.
 			shipment:PivotTo(F(site.x, 0, site.z) * shop(226, 4.35, 404))

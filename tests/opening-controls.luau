@@ -62,6 +62,7 @@ env.game = {
 }
 local function actor(userId)
 	local char = {
+		Parent = env.workspace,
 		Health = 100,
 		Died = signal(),
 		WaitForChild = function(self)
@@ -316,6 +317,15 @@ local function campaign()
 	assert(returning.message:find("host"), "returning player displaced host")
 	use(partner, back)
 	assert(partner.Character.Position == spawn + V(0, 1, 0), "wrong depot landing")
+	-- A queued click can still reference the old player after the same
+	-- user has returned, or a character that is leaving the world.
+	use(host, panel)
+	assert(panel.Enabled and root.scrap == 5, "departed host powered the depot")
+	local before = partner.Character.Parent
+	partner.Character.Parent = nil
+	use(partner, panel)
+	assert(panel.Enabled and root.scrap == 5, "removed character powered the depot")
+	partner.Character.Parent = before
 	use(partner, panel)
 	use(returning, panel)
 	assert(root.scrap == 13 and env.survey.GovernorStage == "online" and not panel.Enabled, "duplicate payout")

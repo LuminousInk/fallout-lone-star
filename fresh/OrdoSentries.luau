@@ -81,11 +81,21 @@ return function(landmark, g, site)
 	local active = true
 	local connection
 	local function stop()
+		if not active then
+			return
+		end
 		active = false
 		connection:Disconnect()
 	end
-	connection = prompt.Triggered:Connect(function(player)
+	local function currentBody(player)
 		local body = player.Character
+		if player.Parent == players and body and body.Parent then
+			return body
+		end
+		return nil
+	end
+	connection = prompt.Triggered:Connect(function(player)
+		local body = currentBody(player)
 		local hum = body and body:FindFirstChildOfClass("Humanoid")
 		if not active or not hum or hum.Health <= 0 or (body:GetPivot().Position - console.Position).Magnitude > 14 then
 			return
@@ -129,7 +139,7 @@ return function(landmark, g, site)
 				end
 				local origin = bot.hub.Position
 				for _, member in players:GetPlayers() do
-					local body = member.Character
+					local body = currentBody(member)
 					local point = eligible(body, origin)
 					if not point then
 						continue
@@ -144,6 +154,11 @@ return function(landmark, g, site)
 						return
 					end
 					bot.eye.Color = plasma
+					-- The warning belongs to this character, even if the player
+					-- has already respawned or rejoined at the same position.
+					if currentBody(member) ~= body then
+						break
+					end
 					local current, hum = eligible(body, origin)
 					if current and hum and (current - point).Magnitude < 6 then
 						local pulse = bot.trace

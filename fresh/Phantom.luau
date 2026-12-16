@@ -594,9 +594,11 @@ return function(root, g, site, entries)
 	marker(-362, -135, 14, "BAND 4")
 	local relay = marker(-250, 18, 22, "01   RELAY")
 	local westFork = fork(-137, 50, -74)
-	local checkpoint = fork(345, 117, 78)
+	-- Both the archive path and the eastbound lane need the outbound face.
+	local checkpoint = fork(389, 135, 58)
 	checkpoint[1].Text = "TEXAS RANGERS"
-	checkpoint[2].Text = "DRY JACK   SE"
+	checkpoint[2].Text = "DRY JACK   SE\nAT SADDLE  ↘ WATTZ"
+	checkpoint[2].TextSize = 48
 	local eastFork = fork(386, -15, -46)
 	local parts = marker(443, -205, -14, "01 RELAY   W")
 	-- All players see the repair, even if only one approaches the second crate.
@@ -609,7 +611,11 @@ return function(root, g, site, entries)
 			label.TextColor3 = if powered then restored else chalk
 		end
 		for _, label in eastFork do
-			label.Text = if powered then "ARCHIVE   W" elseif stage == 2 then "02 BIG EAR   N" else "01 RELAY   W"
+			label.Text = if powered
+				then "ARCHIVE   W\nDRY JACK   S"
+				elseif stage == 2 then "02 BIG EAR   N"
+				else "01 RELAY   W"
+			label.TextSize = if powered then 48 else 78
 			label.TextColor3 = if powered then restored else chalk
 		end
 		if aimArray then

@@ -2,7 +2,19 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current disposable build is `build/lone-star-wayfinding-01.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current disposable build is `build/lone-star-tanks-03.rbxl`. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Route 5 freight turn and Pump Watch | December 15
+
+[19 targeted headless checks passed](docs/freight-turn-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)
+
+**From Fort Phantom**, follow Dry Jack to the right fork at Saddle. The two water towers at the abandoned radiator shop mark the midpoint of the 2,764-stud stretch south. Cross the tracks and turn left at the tall green board for Wattz. Straight ahead takes you to the Comanches on I-20. From Wattz, follow the highway signs out of receiving. At the wrecked sedan take the right for Saddle or the left for I-20.
+
+The scripted drive followed both directions through the turn and onward to Wattz with two drivers and two distant players. It loaded all ten selected scenes once. A 12 × 28 stud pickup sweep left 16.7 studs to the tested roadside objects on the Wattz branch. An earlier pole placement left just 1.39 studs past the shoulder. Moving the board uphill and turning it toward the road raised the minimum sampled clearance to 10.14 studs. The two towers cleared the sampled view from both approaches at 100–440 studs. Check the actual crossing, nearby train cars, dust and sign legibility in Studio. The tests cover the terrain grid and selected model bounds.
+
+**Perdido.** A queued override from a disconnected player could still shut down Pump Watch. The same issue let a former host power the depot after rejoining under a new player object. Both now require a current player and character. The watch also abandons a warning when the target character changes. The refinery test drives both real callbacks, simulates a departure during each wait and submits two shutdown requests. The watch stops once, the boards change and the governor awards eight scrap once. The campaign test rejects the former host and a removed character before accepting the current partner.
+
+The first asset check read an older default place and failed on the missing hydrant. The saved results explicitly target the new disposable build with its Boneyard and Creator Store kit. This pass left terrain heights, save formats, Studio and the live beta alone.
 
 ## Return directions | December 15
 

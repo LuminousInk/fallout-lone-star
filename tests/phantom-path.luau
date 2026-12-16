@@ -234,8 +234,13 @@ local function readSign(x, z, fromX, fromZ)
 	end
 	error("no readable marker at " .. x .. ", " .. z)
 end
-assert(readSign(345, 117, 415, 199).Text == "TEXAS RANGERS", "Route 5 checkpoint")
-assert(readSign(345, 117, 282, 135).Text == "DRY JACK   SE", "Route 5 exit")
+assert(readSign(389, 135, 415, 199).Text == "TEXAS RANGERS", "Route 5 checkpoint")
+for _, approach in { { 282, 135 }, { 341, 83 }, entry[2] } do
+	assert(
+		readSign(389, 135, approach[1], approach[2]).Text == "DRY JACK   SE\nAT SADDLE  ↘ WATTZ",
+		"Route 5 exit from " .. approach[1] .. ", " .. approach[2]
+	)
+end
 -- Check the archive turn and relay return as well as the highway approaches.
 local east = { readSign(386, -15, 376, 24), readSign(386, -15, 402, -90), readSign(386, -15, 300, -18) }
 local west = {
@@ -278,7 +283,13 @@ local function relay(stage, status, expected)
 	)
 	for _, label in east do
 		assert(
-			label.Text == (if stage == 3 then "ARCHIVE   W" elseif stage == 2 then "02 BIG EAR   N" else "01 RELAY   W"),
+			label.Text
+				== (
+					if stage == 3
+						then "ARCHIVE   W\nDRY JACK   S"
+						elseif stage == 2 then "02 BIG EAR   N"
+						else "01 RELAY   W"
+				),
 			"east fork"
 		)
 	end

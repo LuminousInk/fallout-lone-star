@@ -376,13 +376,16 @@ visit(109, -84, -104, 6)
 visit(109, -104, -126, 6)
 -- Follow the real inbound county highway, then peel onto the southbound
 -- trial road and wrap a 26-stud pickup onto the ramp with a 38-stud turn.
-local road
+local road, freight
 for _, r in cfg.roads do
 	if r.bx == site.x and r.bz == site.z and r.az == 0 and r.ax == 514 then
 		road = r
+	elseif r.bx == site.x and r.bz == site.z and r.ax == 1850 and r.az == 626 then
+		freight = r
 	end
 end
 assert(road, "missing Boneyard approach")
+assert(freight, "missing north freight approach")
 local function truck(x, z, angle)
 	local cf = F(site.x + x, 0, site.z + z) * rb.CFrame.Angles(0, angle, 0)
 	for _, dx in { -6, 0, 6 } do
@@ -393,6 +396,19 @@ local function truck(x, z, angle)
 	end
 end
 local slope = (road.bx - road.ax) / (road.bz - road.az)
+local north = (freight.bx - freight.ax) / (freight.bz - freight.az)
+-- Sweep the same pickup in each direction, out to the edge of the asphalt.
+local angle = math.atan(north)
+for _, side in { -1, 1 } do
+	local offset = side * (freight.halfWidth - 6)
+	for z = freight.az - site.z, 0, 2 do
+		truck(
+			z * north + offset * math.cos(angle),
+			z - offset * math.sin(angle),
+			if side < 0 then angle else angle + math.pi
+		)
+	end
+end
 for z = -465, 0, 4 do
 	truck(z * slope, z, math.atan(slope))
 end
@@ -464,6 +480,18 @@ local function read(text, x, z)
 		end
 	end
 	error("missing direction " .. text)
+end
+-- Read the north entrance before the fuel mast takes over. Check the same
+-- marker from the service turn and after joining the road back to Wattz.
+for _, z in { -610, -440, -285 } do
+	read("I-20 LOOP\nPIT ROW", z * north, z)
+end
+for _, z in { -210, -150, -95 } do
+	visible(model["Service turn"], z * north, z)
+end
+read("WATTZ\nFREIGHT RD", 75, -13)
+for _, z in { 0, -85, -160 } do
+	read("WATTZ\nFREIGHT RD", z * north, z)
 end
 read("<<  RACE RAMP", 75, -13)
 read("<<  RACE RAMP", -95, -13)

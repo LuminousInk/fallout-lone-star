@@ -45,7 +45,10 @@ return function(root, g, slots)
 		key.Parent = p
 		key.Triggered:Connect(function(player)
 			local char = player.Character
-			local h = char and char:FindFirstChildOfClass("Humanoid")
+			if player.Parent ~= Players or not char or not char.Parent then
+				return
+			end
+			local h = char:FindFirstChildOfClass("Humanoid")
 			if
 				key.Enabled
 				and h
