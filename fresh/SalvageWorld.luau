@@ -103,9 +103,7 @@ local uprightProps = {
 	Hydrant = true,
 }
 local solid = { Flatbed = true, Trailer = true, Jeep = true, Steam = true, Passenger = true }
-for _, name in
-	{ "Bus", "Wreck", "Husk", "Hulk", "Sedan", "Van", "Oxide", "Stripped", "Boiler", "Shed", "Masonry" }
-do
+for _, name in { "Bus", "Wreck", "Husk", "Hulk", "Sedan", "Van", "Oxide", "Stripped", "Boiler", "Shed", "Masonry" } do
 	solid[name] = true
 end
 local signs = {
@@ -176,6 +174,7 @@ end
 -- A single shallow footing under the actual floor, never the loose boards
 -- outside it. A steep lot is skipped instead of reshaping the terrain.
 local floors = {
+	MartHall = { 0, 0, 164, 84 },
 	Walkup = { -4, -5, 28, 30 },
 	Warehouse = { 4, -6, 38, 46 },
 	LeanTo = { 0, 0, 13, 20 },
@@ -194,7 +193,7 @@ local function lot(ground, entry)
 			lo, hi = math.min(lo, hit.Y), math.max(hi, hit.Y)
 		end
 	end
-	if hi - lo > 3.6 then
+	if hi - lo > (if entry.name == "MartHall" then 14 else 3.6) then
 		return nil
 	end
 	local y = hi - 0.32
@@ -285,6 +284,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	folder.Parent = root
 	local cells, footprints, roadside = {}, {}, {}
 	local accepted = 0
+	local marketLot
 	local scraps = {}
 	local debris = { "Tire", "Drum", "Crate", "Litter", "StreetBarrel", "Litter", "Valve" }
 	local function scatter(name, x, z, yaw, size)
@@ -318,24 +318,18 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		return false
 	end
 	local function lookup(name)
-		return if name:match("^BrickShop") then bricks and bricks:FindFirstChild(name)
+		return if name:match("^BrickShop")
+			then bricks and bricks:FindFirstChild(name)
 			elseif name:match("^Interstate") then interstate and interstate:FindFirstChild(name)
 			elseif name:match("^Mart") then mart and mart:FindFirstChild(name)
-			elseif rooms.stock[name]
-			then furniture and furniture:FindFirstChild(name)
+			elseif rooms.stock[name] then furniture and furniture:FindFirstChild(name)
 			elseif name == "TradeCamp" then trade and trade:FindFirstChild(name)
 			elseif blocks.types[name] then buildings and buildings:FindFirstChild(name)
 			elseif campTypes[name] then camps and camps:FindFirstChild(name)
 			elseif legacy[name] then storage.Salvage:FindFirstChild(legacy[name])
 			else bank:FindFirstChild(name)
 	end
-	local function add(name, x, z, yaw, extra, bay)
-		local source = lookup(name)
-		if not source then
-			return false
-		end
-		local size = source:GetAttribute("Span") * (scale[name] or 1)
-		local radius = 0.5 * math.sqrt(size.X ^ 2 + size.Z ^ 2)
+	local function clearLot(x, z, radius, extra)
 		if extra and occupied(x, z, radius + 0.4) then
 			return false
 		end
@@ -350,11 +344,33 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 				return false
 			end
 		end
+		return true
+	end
+	local function add(name, x, z, yaw, extra, bay)
+		local source = lookup(name)
+		if not source then
+			return false
+		end
+		local size = source:GetAttribute("Span") * (scale[name] or 1)
+		local radius = 0.5 * math.sqrt(size.X ^ 2 + size.Z ^ 2)
+		if name == "MartHall" then
+			-- Cover the long frontage with overlapping discs between the rail and highway.
+			for offset = -72, 72, 24 do
+				if not clearLot(x + offset, z, 44, true) then
+					return false
+				end
+			end
+		elseif not clearLot(x, z, radius, extra) then
+			return false
+		end
 		local key = math.floor(x / 128) * 128 + math.floor(z / 128)
 		cells[key] = cells[key] or {}
 		table.insert(cells[key], { bay = bay, source = source, name = name, x = x, z = z, yaw = yaw, size = size })
 		local angle = math.rad(yaw)
 		local bounds = { x = x, z = z, w = size.X * 0.5, d = size.Z * 0.5, c = math.cos(angle), s = math.sin(angle) }
+		if name == "MartHall" then
+			marketLot = bounds
+		end
 		for i = -1, 1 do
 			for j = -1, 1 do
 				local cell = key + i * 128 + j
@@ -371,6 +387,11 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	local pending = {}
 	local function queue(name, x, z, yaw)
 		table.insert(pending, { name, x, z, yaw })
+	end
+	if mart and mart:FindFirstChild("MartHall") then
+		grocer(function(name, x, z, yaw, id)
+			return add(name, x, z, yaw, true, id)
+		end, slots)
 	end
 	routes(function(name, x, z, yaw)
 		local ok = add(name, x, z, yaw)
@@ -428,9 +449,6 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	corridors(queue, cfg.roads, rail)
 	local opposite = {}
 	if buildings then
-		grocer(function(name, x, z, yaw, id)
-			return add(name, x, z, yaw, true, id)
-		end, slots)
 		blocks.survey(cfg.roads, function(name, x, z, yaw, id)
 			return add(name, x, z, yaw, true, id)
 		end, function(name, x, z, yaw)
@@ -625,9 +643,24 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			hull.CanTouch = false
 			hull.Parent = model
 		end
-		if e.name == "Walkup" or e.name == "Warehouse" then
+		if e.name == "Walkup" or e.name == "Warehouse" or e.name == "MartHall" then
 			if e.bay then
 				model:SetAttribute("FrontageId", e.bay)
+			end
+			if e.name == "MartHall" then
+				local toe = basis * V(0, 0, 62)
+				local hit = ground.sample(toe.X, toe.Z)
+				if hit then
+					local rise = basis.Y + 1.2 - hit.Y
+					local ramp = Instance.new("Part")
+					ramp.Name = "Market entrance"
+					ramp.Anchored = true
+					ramp.CanTouch = false
+					ramp.Size = V(20, 0.6, math.sqrt(400 + rise * rise) + 0.3)
+					ramp.Material = Enum.Material.Concrete
+					ramp.CFrame = F.new(0, 1 - rise / 2, 52) * F.Angles(math.atan2(rise, 20), 0, 0) * F.new(0, -0.3, 0)
+					ramp.Parent = model
+				end
 			end
 			rooms.furnish(model, basis, lookup, register)
 		end
@@ -711,5 +744,5 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			return false
 		end
 	end
-	return visit, protect, connect
+	return visit, protect, connect, marketLot
 end

@@ -1,34 +1,18 @@
--- County Grocer. Both lots face the Wattz approach and select the four-shelf
--- warehouse interior. Leave its through aisle (local x = 0.6 to 6.4) open.
-local lots = {
-	{ -788, 592, 0 },
-	{ -816, 800, 180 },
-}
-local forecourt = {
-	-- Two outdoor display racks and the crate return.
-	{ "Shelving", -14, 38, 0 },
-	{ "Shelving", -14, 47, 0 },
-	{ "Crate", -22, 39, 9 },
-	{ "Crate", -22, 45, -16 },
-	{ "NewsRack", 11, 39, -7 },
-	{ "Bench", 21, 39, 0 },
-	{ "Lamp", 30, 46, 180 },
-	{ "Litter", 17, 49, 17 },
-	-- Leave a pedestrian gap between the two banks of parked cars.
-	{ "Husk", -18, 64, 6 },
-	{ "Husk", -6, 64, -3 },
-	{ "Oxide", 16, 64, 79 },
-	{ "Husk", 29, 62, -15 },
-	{ "Tire", 34, 70, 41 },
-}
+-- The market faces the road between the county highway and Wattz spur.
 return function(place, slots)
 	local site = slots[3]
-	for _, lot in lots do
-		local x, z, yaw = site.x + lot[1], site.z + lot[2], lot[3]
-		if place("Warehouse", x, z, yaw, "grocer") then
-			local side = if yaw == 0 then 1 else -1
-			for _, item in forecourt do
-				place(item[1], x + side * item[2], z + side * item[3], yaw + item[4])
+	for _, offset in { -788, -834, -744, -704, -880, -648, -950, -1030 } do
+		local x, z = site.x + offset, site.z + 598
+		if place("MartHall", x, z, 0, "grocer") then
+			for _, side in { -1, 1 } do
+				for i, key in { "Husk", "Oxide", "Stripped", "Husk", "Van" } do
+					place(key, x + side * (9 + i * 14), z + 61, if i == 3 then side * 17 else 180 + i * 2)
+				end
+				place("Lamp", x + side * 85, z + 54, 180)
+				place("Bin", x + side * 68, z + 47, 15)
+				place("Bench", x + side * 24, z + 46, 0)
+				place("NewsRack", x + side * 34, z + 46, -9)
+				place("Litter", x + side * 47, z + 49, 39)
 			end
 			return true
 		end

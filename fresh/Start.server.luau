@@ -226,9 +226,15 @@ task.defer(require(script.Parent.YardFinish), workspace.Boneyard)
 local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network"], ground, highways)
 local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
 local wrecks, freightReserved = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
-local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, freightReserved)
 local dressAirliner = airliner(root, ground)
-local dressSalvage, protectSalvage, connectSalvage = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved, cab)
+local dressSalvage, protectSalvage, connectSalvage, marketLot = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved, cab)
+local function oilReserved(x, z, r)
+	if marketLot and math.abs(x - marketLot.x) < marketLot.w + r and math.abs(z - marketLot.z) < marketLot.d + r then
+		return true
+	end
+	return freightReserved(x, z, r)
+end
+local oilPatch = require(script.Parent.OilPatch)(root, ground, cfg, slots, oilReserved)
 local built = {}
 local writeChunk = terrain.NewChunkWriter(cfg)
 local budget = os.clock()

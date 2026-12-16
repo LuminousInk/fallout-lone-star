@@ -224,7 +224,14 @@ local function stationPlate(parent, large, radio, terminal, basis, grocer)
 	local ochre = Color3.fromRGB(230, 167, 88)
 	local number = math.floor(math.abs(basis.X + 7 * basis.Z)) % 90 + 10
 	paint(string.format("%02d", number), 12, 7, 140, 140, ochre)
-	paint(if grocer then "SUPER DUPER MART" elseif large then "COUNTY FREIGHT" else "RELAY OFFICE", 162, 3, 620, 98, cream)
+	paint(
+		if grocer then "SUPER DUPER MART" elseif large then "COUNTY FREIGHT" else "RELAY OFFICE",
+		162,
+		3,
+		620,
+		98,
+		cream
+	)
 	paint(
 		if radio and terminal then "RADIO   /   TERMINAL" elseif radio then "RADIO" else "TERMINAL",
 		162,
@@ -236,20 +243,38 @@ local function stationPlate(parent, large, radio, terminal, basis, grocer)
 end
 
 local martLayout = {
-	{ "MartSign", 4, 14, 0, 1, 26.6 },
-	{ "MartShelf", -11, -14, 0 }, { "MartShelf", -11, -3, 0 },
-	{ "MartShelf", 18, -14, 180 }, { "MartShelf", 18, -3, 180 },
-	{ "MartCounter", -8, 10, 90 }, { "MartRack", 14, 14, 180 },
-	{ "MartBasket", -1, 9, 19 }, { "MartCrate", -3, -16, 31 },
-	{ "MartWarning", 9, 6, 22 }, { "Crates", 13, -23, 0 },
-	{ "Table", 14, 5, 0 }, { "Chair", 18, 5, 90 },
-	{ "Footlocker", -6, -24, 90 }, { "Toolbox", -11, -23, 0 },
+	{ "MartSign", 0, 36, 0, 1.95, 28 },
+	{ "MartWarning", 12, 32, 22 },
+	{ "MartRack", -21, 38, 180 },
+	{ "Table", 65, 32, 0 },
+	{ "Chair", 69, 32, 90 },
+	{ "Footlocker", -69, -34, 90 },
+	{ "Toolbox", -50, -34, 0 },
+	{ "Crates", 67, -34, 13 },
+	{ "Crates", -30, -34, -8 },
 }
-desk(martLayout, 14, 5, 0, "Terminal", 1)
+desk(martLayout, 65, 32, 0, "Terminal", 1)
+for _, side in { -1, 1 } do
+	for i = 1, 5 do
+		local x = side * (i * 14 - 2)
+		for j = 1, 4 do
+			if i == 4 and j == 3 then
+				continue
+			end
+			table.insert(martLayout, { "MartShelf", x, -34 + j * 10.2, if side == 1 then 180 else 0 })
+		end
+		table.insert(martLayout, { "MartCrate", x + 4, if i % 2 == 0 then -20 else 6, i * 31 })
+	end
+	for i = 1, 3 do
+		local x = side * (i * 16 + 3)
+		table.insert(martLayout, { "MartCounter", x, 24, 0 })
+		table.insert(martLayout, { "MartBasket", x + 5, 20, 25 * i })
+	end
+end
 function rooms.furnish(model, basis, lookup, cache)
 	local large = model.Name == "Warehouse"
 	local V, F = Vector3.new, CFrame
-	local y = if large then 2 else 2.2
+	local y = if model.Name == "MartHall" then 1 else if large then 2 else 2.2
 	if large then
 		-- The asset's fixed door is a single rectangular plank. Hinge it
 		-- inwards against the right edge without changing the brick jamb.
@@ -283,7 +308,9 @@ function rooms.furnish(model, basis, lookup, cache)
 		prop:ScaleTo(p[5] or 1)
 		for _, part in prop:GetChildren() do
 			part.CanTouch = false
-			if isMart and p[1]:match("^Mart") then continue end
+			if isMart and p[1]:match("^Mart") then
+				continue
+			end
 			part.CanCollide = part.Size.Magnitude >= 4 and p[1] ~= "Chair"
 			part.CanQuery = part.CanCollide
 			part.CastShadow = false
@@ -308,7 +335,11 @@ function rooms.furnish(model, basis, lookup, cache)
 			cache(prop)
 		end
 	end
-	if radio or terminal then
+	if isMart then
+		stationPlate(pieces, true, radio, terminal, basis, true)
+		pieces["Dispatch sign"].CFrame = CFrame.new(0, 22, 42.4) * F.Angles(0, math.pi, 0)
+		pieces["Dispatch sign"].Size = V(54, 10, 0.4)
+	elseif radio or terminal then
 		stationPlate(pieces, large, radio, terminal, basis, model:GetAttribute("FrontageId") == "grocer")
 	end
 	if large then
@@ -331,5 +362,17 @@ function rooms.furnish(model, basis, lookup, cache)
 	light.Brightness = if large then 2.2 else 1.25
 	light.Range = if large then 28 else 14
 	light.Parent = bulb
+	if isMart then
+		bulb.CFrame = F.new(0, 15, 44)
+		for _, x in { -46, 0, 46 } do
+			for _, z in { -14, 22 } do
+				local lamp = bulb:Clone()
+				lamp.CFrame = F.new(x, 22.8, z)
+				lamp.PointLight.Range = 39
+				lamp.PointLight.Brightness = 1.8
+				lamp.Parent = pieces
+			end
+		end
+	end
 end
 return rooms

@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 3:44 PM Pacific - Super Duper Mart expansion
+
+Studio build 154258, west of Wattz at (4624,246). The new 164 by 84 hall houses 38 shelf sections and six checkouts from the supplied pack. A solo character walked from the highway at Z 325 up the ramp, through the entrance and down the central aisle to Z 224. All four MoveTo checkpoints succeeded.
+
+![Market from across the highway](20261216-1544-supermarket.jpg)
+![Checkout and aisles](20261216-1544-aisles.jpg)
+
 ## December 16, 2026 - 3:38 PM Pacific - I-20 and Super Duper Mart
 
 Isolated Studio build 153648. The road survey reserved 94 shops and 25 interstate sections before terrain and collision checks. These are candidate counts. Verified storefronts near (186,569), broken highway near (934,705) and the market at (4716,240). The checkout photo is from the earlier 153328 pass.
