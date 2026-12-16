@@ -67,7 +67,9 @@ Run `scripts/bake-workers.py -- --drone` through Blender to regenerate FactoryDr
 
 ### Workshop loads
 
-Secondary workshop hands still use the Quaternius clips. The lead uses Rocketbox Construction_Male_07 with the luca_smart skeleton. The profession bake verifies the extra neutral bone has zero positive weights, maps 80 bind positions and uses [two-arm reach](../scripts/porter_pose.py) to fit the existing crate. The 8,058-triangle mesh includes 10 poses each for idle, walk, sorting and carry. The grip center is stored in WorkerDisplay, relative to the boot pivot.
+The three supporting workshop hands use Rocketbox Construction_Female_01, Wood_Male_01 and Security_Female_01. The latter uses the uniform and cap only. The three meshes total 5,529 triangles after reducing the rest meshes in Blender. To rebuild them without changing the separate district actors, add `--crew` immediately before `--vendor` in both commands below and substitute the corresponding model name. Measured strides are stored in WorkerDisplay.
+
+ The lead uses Rocketbox Construction_Male_07 with the luca_smart skeleton. The profession bake verifies the extra neutral bone has zero positive weights, maps 80 bind positions and uses [two-arm reach](../scripts/porter_pose.py) to fit the existing crate. The 8,058-triangle mesh includes 10 poses each for idle, walk, sorting and carry. The grip center is stored in WorkerDisplay, relative to the boot pivot.
 
 Rebuild the [profession](#profession-rigs) and extra civilian inputs first. Run Blender with `-b --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/bake-workshop.py -- --vendor Construction_Male_07`, then `py scripts/pack-workshop.py --vendor Construction_Male_07`. The packed module includes the MIT notices. Use [packing QA](../scripts/packing-qa.luau) in a disposable local Studio place to check both clients.
 

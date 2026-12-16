@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 9:14 AM Pacific - Four workshop posts
+
+Solo Studio on `9ff4fc4`. A local checkpoint started with six residents and 30 scrap. Three queued batches used 24 scrap for 12 goods and 36 ammo. After moving the camera away for 0.8 seconds and back, all four workers were visible within 0.25 seconds on this client. All three supporting stations showed parcels and none remained after the shift.
+
+| Press and bench | Stores | Sorting grip |
+|---|---|---|
+| ![Imani and Teodoro](20261216-0913-press.jpg) | ![Wren at stores](20261216-0913-stores.jpg) | ![Teodoro handling a parcel](20261216-0914-bench.jpg) |
+
+The first two images show the queued shift. The third shows a locally staged work pose after production ended.
+
 ## December 16, 2026 - 8:58 AM Pacific - New lead porter
 
 Local Studio on `474cb25`. The same staged carry and camera angles as the 8:52 entry, with a premade Rocketbox construction worker. The two-client packing run then recorded four deliveries on each client, with a carrying label in all 212 sampled frames per client. Both players received the same ledger totals of two goods and six ammo.
