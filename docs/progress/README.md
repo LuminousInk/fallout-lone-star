@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 11:08–11:10 AM Pacific - Freight crews
+
+Solo Studio on `78be1e3` after restoring the freight and refinery shifts. Each pair uses the same camera. The right column shows a local scale trial during play, applied in source at `1110ce6`. The avatar at the left edge of the refinery view is held in place for the camera check.
+
+| Before | Smaller crates |
+|---|---|
+| ![Perdido loader obscured](20261216-1108-perdido.jpg) | ![Perdido sorter and loader visible](20261216-1110-perdido.jpg) |
+| ![Interchange loader behind cargo](20261216-1109-dispatch.jpg) | ![Interchange crew visible across the aisle](20261216-1110-dispatch.jpg) |
+
 ## December 16, 2026 - 11:01 AM Pacific - Webb and Phantom
 
 Solo Studio on `cf59ffa`. A staged checkpoint restored the evacuees at Webb and the early warning post at Phantom. Both evacuees and the examiner loaded their detailed models on approach. The new overhead light covers the waiting area. The rest of the hangar is still dark.
