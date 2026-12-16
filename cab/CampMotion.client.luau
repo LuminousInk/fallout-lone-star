@@ -73,7 +73,7 @@ local function watchCue(ledger)
 	return directions[lane], math.clamp(math.min(age * 5, (1.15 - age) * 3), 0, 1)
 end
 
-local function pose(r, dt, lossAge, direction, call)
+local function pose(r, dt, lossAge, direction, call, recovery)
 	local t = clock + r.seed
 	local sway = math.sin(t * 1.25)
 	local scan = math.sin(t * 0.65)
@@ -102,10 +102,16 @@ local function pose(r, dt, lossAge, direction, call)
 		bendR += 0.28 + 0.49 * r.work - 0.32 * stroke
 		twist = 0.26 * r.work
 	elseif r.role == "Recovery" then
-		-- Cradle one forearm and look down, with a small breathing motion.
-		scan *= 0.25
-		tilt, twist = 0.32 + 0.035 * sway, 0.44
-		left, right, bendL, bendR = 0.23, 0.16, 1.17, 1.38
+		-- Ease out of the sling pose in the last ten seconds of treatment.
+		-- The shared countdown also covers late arrivals and a second patient.
+		local target = if recovery and recovery > 0 then math.clamp((11 - recovery) / 10, 0, 1) else 0
+		local ready = r.ready or target
+		ready += (target - ready) * (1 - math.exp(-4 * dt))
+		r.ready = ready
+		scan *= 0.25 + ready * 0.7
+		tilt, twist = 0.32 + 0.035 * sway - ready * 0.28, 0.44 * (1 - ready)
+		left, right = 0.23 - ready * 0.15, 0.16 - ready * 0.07
+		bendL, bendR = 1.17 - ready * 0.99, 1.38 - ready * (1.13 + 0.11 * sway)
 	elseif r.role == "Driver" then
 		-- Signal toward the loading lane, letting the arm settle between calls.
 		local signal = math.max(0, math.sin(t * 0.83)) ^ 4
@@ -283,7 +289,8 @@ local function update(dt)
 			identify(r, camera.CFrame.Position)
 		end
 		if distance <= 180 and not r.workerVisible then
-			pose(r, dt, lossAge, direction, call)
+			local recovery = r.role == "Recovery" and ledger and ledger:GetAttribute("recovery")
+			pose(r, dt, lossAge, direction, call, recovery)
 		elseif r.watchYaw then
 			r.root.CFrame = r.home * r.rest
 			r.watchYaw = nil
