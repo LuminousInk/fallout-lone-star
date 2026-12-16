@@ -2,6 +2,16 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:17 AM Pacific - Strawn passenger exits
+
+Studio solo on `f82e5fd`. The exit button appears below the compass while seated. Terrain rays measured the four tire bottoms from 0.002 studs below to 0.007 studs above the surface at this spot.
+
+![Driver in the buggy with X exit control beside the water tower](20261216-0617-boarding.jpg)
+
+Keyboard X released the seat and put the driver beside the buggy. The driver's hat returned and the exit button cleared. A separate [two-client drive](../../scripts/passenger-qa.luau) ended with both riders standing outside the vehicle beyond the tracks.
+
+![Driver beside the door after pressing X](20261216-0617-exit.jpg)
+
 ## December 16, 2026 - 6:01 to 6:03 AM Pacific - Back to Strawn
 
 Studio solo on `1e81a56`. The [buggy](../../scripts/last-exit-drive-qa.luau) left the southwest fence behind, reached Last Exit in 63.9 seconds and returned by the east gate in 64.2 seconds. The counter remained open 20 studs east of its old position. Steering used the route module directly. The visible map still points to Last Exit.
