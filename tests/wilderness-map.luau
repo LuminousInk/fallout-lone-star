@@ -262,7 +262,7 @@ local controls = client:sub(
 local createMap = luau.load(
 	init
 		.. controls
-		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
+		.. "return {pins=destinations,shop=navigate.Event,refresh=offerRoute,header=priority,panel=panel,governor=job,marker=caravan,escort=escort,escortRoute=escortRoute,manifest=manifest,crew=driverNames,legend=legend,freight=freight,update=refreshCaravan,flip=flip}",
 	{ environment = env }
 )
 local function choose(map, button)
@@ -298,6 +298,14 @@ ledger:SetAttribute("escortSeconds", 21)
 driver.update()
 assert(driver.escort.Visible and driver.escort.Position == rb.UDim2.fromOffset(310, 285), "escort pin")
 assert(driver.escortRoute.Text:find("100 studs in 21s / +2 Caps", 1, true) and driver.panel.Size.Y.Offset == 694, "escort terms")
+local names = "Marisol, Teodoro, Lucinda, Dalton"
+ledger:SetAttribute("crewDrivers", names)
+driver.update()
+assert(driver.crew.Visible and driver.crew.Text == "Crew / " .. names, "missing driver list")
+assert(driver.crew.Position.Y.Offset == 694 and driver.panel.Size.Y.Offset == 722, "crew overlaps escort")
+ledger:SetAttribute("crewDrivers", "")
+driver.update()
+assert(not driver.crew.Visible and driver.panel.Size.Y.Offset == 694, "empty driver list kept row")
 driver.escortRoute.Activated.fire()
 assert(not driver.panel.Visible and driver.pins.selected.name == "Escort", "escort GPS")
 ledger:SetAttribute("escortSeconds", 9)
@@ -331,9 +339,12 @@ driver.flip()
 driver.pins.selected = slots[2]
 assert(choose(driver, "governor").key == "governor", "lost crate")
 replicate("deliver")
+ledger:SetAttribute("crewDrivers", names)
 local passenger = createMap()
 passenger.flip()
 assert(passenger.marker.Visible and passenger.marker.Position == driver.marker.Position, "missing caravan on join")
+assert(passenger.crew.Visible and passenger.crew.Text == "Crew / " .. names, "late join lost drivers")
+assert(passenger.crew.Position.Y.Offset == 658 and passenger.panel.Size.Y.Offset == 686, "crew row without escort")
 assert(passenger.manifest.Visible and passenger.manifest.Text == driver.manifest.Text, "late contract")
 ledger:SetAttribute("eta", 62)
 ledger:SetAttribute("buyer1", rb.Vector3.new(672, 0, -320))
@@ -352,6 +363,7 @@ ledger:SetAttribute("caravan", nil)
 passenger.update()
 driver.flip()
 assert(not driver.marker.Visible and not passenger.marker.Visible, "stale caravan after return")
+assert(not passenger.crew.Visible and not driver.crew.Visible, "stale crew on return")
 assert(not driver.manifest.Visible and not passenger.manifest.Visible and driver.panel.Size.Y.Offset == 628, "stale contract")
 for _, key in { "eta", "trip", "payout", "freight" } do
 	ledger:SetAttribute(key, 0)

@@ -936,6 +936,45 @@ assert(find("Desk").Text:find("Desk within") and list.CanvasPosition.Y == detail
 event.OnClientEvent.fire("", true, 3, 1)
 event.OnClientEvent.fire("", true, 1)
 assert(find("WorkPage").Visible and find("Desk").Text:find("Desk within"), "field context at camp")
+-- Existing clients can still render the earlier count-only ledger. Once the
+-- roster arrives, a click must target the actual shift the player reviewed.
+do
+	update({
+		population = 6, injured = 1, recovery = 45, workers = 2, militia = 1, drivers = 1, medkits = 1,
+		shift = 6, shiftHands = 3, shiftShort = 1, eta = 0, robots = 0,
+		turret = 0, escort = 0, onWatch = 0, active = 0,
+		crewRevision = 41, crewWorkers = "Marisol, Amos", crewMilitia = "Dalton",
+		crewDrivers = "Pilar", crewPatient = "Tobias", crewFree = "Wren",
+	})
+	assert(contains("Next assignment / Wren") and contains("Marisol, Amos"), "missing free or assigned names")
+	find("Treat and assign   /   Tobias")
+	local function namedClick(button, action, index)
+		local beforeClick = #actions
+		button.Activated.fire()
+		local sent = actions[beforeClick + 1]
+		assert(#actions == beforeClick + 1 and sent[1] == action and sent[2] == index, "wrong assignment " .. action)
+		assert(sent[3] == attrs.crewRevision, "missing roster revision for " .. action)
+	end
+	namedClick(find("Release Amos · −1 hand"), "workers", -1)
+	namedClick(find("Release Dalton · Stop watch"), "militia", -1)
+	namedClick(find("Release Pilar · Stop caravans"), "drivers", -1)
+	namedClick(find("Treat Tobias · 1 kit"), "recover", nil)
+	namedClick(treat, "recoverTo", 1)
+	namedClick(free, "coverShift", 1)
+	namedClick(find("Militia · Dalton · Stop watch"), "coverShift", 2)
+	namedClick(find("Drivers · Pilar · Stop caravans"), "coverShift", 3)
+	update({ eta = 15, crewRevision = 42 })
+	assert(contains("On the road   /   Pilar"), "departed driver missing")
+	local assign = find("Assign Wren")
+	namedClick(assign, "workers", 1)
+	local sentCount = #actions
+	attrs.crewRevision = 43
+	event.AttributeChanged.fire("crewRevision")
+	assign.Activated.fire()
+	assert(#actions == sentCount, "stale assignment requested before deferred refresh")
+	update({ crewFree = "Ellis", population = 7 })
+	namedClick(find("Assign Ellis"), "workers", 1)
+end
 gui.Destroying.fire()
 gui.Parent = nil
 tick()

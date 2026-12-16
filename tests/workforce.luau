@@ -132,7 +132,14 @@ end
 local function required(x, z)
 	return rb.Vector3.new(x, terrain.SampleColumn(x, z, 2294, {}, {}, {}, {}).height, z)
 end
-local update, resetTransfers, snapshot = install(root, { put = put, required = required }, sites, require("../fresh/Enterprise")(pacts).layout, register)
+local update, resetTransfers, snapshot, publish = install(root, { put = put, required = required }, sites, require("../fresh/Enterprise")(pacts).layout, register)
+local function deskNames()
+	local values = {}
+	publish(function(key, value)
+		values[key] = value
+	end)
+	return values
+end
 local function checkLine(stage, paused)
 	for _, name in { "Sorting", "Processing", "Packing" } do
 		local station = line[name]
@@ -837,6 +844,9 @@ for name, job in originalCrew do
 end
 resume(saved)
 local restored = roster(3)
+local desk = deskNames()
+assert(desk.crewPatient == originalDriver and desk.crewDrivers == originalWorker, "desk mixed up patient and driver")
+assert(desk.crewMilitia == firstGuard and desk.crewWorkers == "" and desk.crewFree ~= "", "desk missing available hand")
 assert(restored[firstGuard] == "Militia" and restored[originalWorker] == "Driver", "restored wrong posts")
 assert(restored[originalDriver] == "Recovery", "lost the injured worker")
 party.injured, party.recovery, party.workers = 0, 0, 1
@@ -845,6 +855,7 @@ assert(roster(3)[originalDriver] == "Workshop", "treated a different resident af
 party.workers = 2
 update(party)
 local crew = roster(4)
+assert(deskNames().crewWorkers == originalDriver .. ", " .. desk.crewFree and deskNames().crewFree == "", "wrong assignment order")
 for name, job in crew do
 	if not originalCrew[name] then
 		assert(job == "Workshop", "new arrival lost free place")
@@ -857,6 +868,7 @@ party.goods = 1
 assert(enterprise.work(party, state, "dispatch", 1, { 2800, 4100, 5800, 3050 }), "dispatch failed")
 update(party)
 local payment = party.payout
+assert(deskNames().crewDrivers == originalWorker, "missing away driver")
 local trip = codes.save(state)
 resume(legacy)
 resume(trip)

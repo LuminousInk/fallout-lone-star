@@ -8,18 +8,21 @@ local leadDriver = { -32, 109, 75 }
 local roles = {
 	{
 		field = "militia",
+		ledger = "crewMilitia",
 		name = "Militia",
 		color = rgb(136, 72, 51),
 		posts = { { 20, 92, -25 }, { -53, 98, 13 }, { 21, 113, -33 }, { -75, 96, -54 } },
 	},
 	{
 		field = "workers",
+		ledger = "crewWorkers",
 		name = "Workshop",
 		color = rgb(186, 142, 71),
 		posts = { { -35, 84, -12 }, { -46, 88, 27 }, { -54, 87, 77 }, { -33, 95, 152 } },
 	},
 	{
 		field = "drivers",
+		ledger = "crewDrivers",
 		name = "Driver",
 		color = rgb(75, 129, 136),
 		posts = { leadDriver, { -32, 116, 128 }, { -36, 112, 48 }, { -33, 121, 146 } },
@@ -225,7 +228,20 @@ local function roster(active)
 		end
 		return if changed then order else 0
 	end
-	return posts, assign, reset, snapshot
+	-- Names follow post order, including drivers away on the highway.
+	-- The free list is a stack, while treatment takes the oldest injury.
+	local function publish(set)
+		for _, role in roles do
+			local assigned = {}
+			for i = 1, counts[role] do
+				assigned[i] = posts[role.posts[i]].name
+			end
+			set(role.ledger, table.concat(assigned, ", "))
+		end
+		set("crewFree", free[#free] and free[#free].name or "")
+		set("crewPatient", patients[1] and patients[1].name or "")
+	end
+	return posts, assign, reset, snapshot, publish
 end
 
 return function(root, g, sites, layout, register)
@@ -238,7 +254,7 @@ return function(root, g, sites, layout, register)
 		local floor = g.required(point[1], point[2])
 		approaches[i] = CFrame.new(floor) * CFrame.Angles(0, math.rad(point[3]), 0)
 	end
-	local residents, assign, resetRoster, snapshot = roster(active)
+	local residents, assign, resetRoster, snapshot, publish = roster(active)
 	local lineEpoch = 0
 	local now = 0
 	-- Each post owns its contents, including any separate Ground.put footing.
@@ -522,5 +538,5 @@ return function(root, g, sites, layout, register)
 			end
 		end
 	end
-	return update, resetTransfers, snapshot
+	return update, resetTransfers, snapshot, publish
 end

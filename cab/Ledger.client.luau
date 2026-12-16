@@ -104,6 +104,16 @@ local pactRows, reliefRows = {}, {}
 local fieldCrew
 local current = 1
 local notice
+local crewActions = { workers = true, militia = true, drivers = true, recover = true, recoverTo = true, coverShift = true }
+local shownRevision
+local function crewLabel(role)
+	local list = event:GetAttribute("crew" .. role)
+	return if list and list ~= "" then list else nil
+end
+local function nextHand(role)
+	local list = crewLabel(role)
+	return list and list:match("[^, ]+$")
+end
 local function refresh()
 	toast.Visible = notice ~= nil and not panel.Visible
 	toast.Text = notice or ""
@@ -125,6 +135,9 @@ local function refresh()
 	end
 	footer.Text = notice or (if fieldCrew then "Local relief only / Other services at Strawn"
 		else "Desk within 16 studs   /   E -41   N -74" .. status)
+	if current == 1 then
+		shownRevision = event:GetAttribute("crewRevision")
+	end
 	for _, update in refreshers[current] do
 		update()
 	end
@@ -261,6 +274,13 @@ local function row(pageIndex, title, detail, buttons, visible)
 							nav:Fire(index)
 							setOpen(false)
 						end
+					elseif crewActions[action] then
+						-- Attributes can arrive before the deferred row refresh.
+						if shownRevision ~= event:GetAttribute("crewRevision") then
+							refresh()
+							return
+						end
+						event:FireServer(action, index, shownRevision)
 					elseif action then
 						event:FireServer(action, index)
 						if action == "moveSite" or action == "water" or action == "housing" or action == "locker" then
@@ -419,6 +439,10 @@ row(1, function()
 	)
 end, function()
 	local detail = string.format("%d unassigned  ·  %d injured  ·  Costs in scrap", unassigned(), get("injured"))
+	local free = crewLabel("Free")
+	if free and unassigned() > 0 then
+		detail ..= "\nNext assignment / " .. free
+	end
 	if get("webbPlan") == 1 and get("webbWaiting") > 0 then
 		detail ..= "\n" .. rescueStatus()
 	end
@@ -598,7 +622,9 @@ end, function()
 		else "Medkits return one resident to the roster immediately"
 	local effect = dressingEffects[get("dressingPlan")]
 	return if effect then summary .. "\n" .. effect else summary
-end, { { "recover", nil, "Treat injury · 1 kit" } })
+end, { { "recover", nil, function()
+	return "Treat " .. (crewLabel("Patient") or "injury") .. " · 1 kit"
+end } })
 local function watchAssigned(released)
 	return get("militia") + get("turret") + get("escort") + get("onWatch") > (released or 0)
 end
@@ -666,7 +692,10 @@ for index, role in roles do
 		end,
 	}
 end
-row(1, "Treat and assign", "Use one medkit to send an injured resident straight to a job.", treatment, function()
+row(1, function()
+	local patient = crewLabel("Patient")
+	return "Treat and assign" .. (if patient then "   /   " .. patient else "")
+end, "Use one medkit to send an injured resident straight to a job.", treatment, function()
 	return get("injured") > 0
 end)
 local function militiaPatch()
@@ -689,7 +718,8 @@ for _, role in roles do
 		1,
 		function()
 			local away = if key == "drivers" and get("eta") > 0 then "   /   On the road" else ""
-			return string.format("%s    %d / 4%s", role, get(key), away)
+			local list = crewLabel(role)
+			return string.format("%s    %d / 4%s", role, get(key), away) .. (if list then "   /   " .. list else "")
 		end,
 		if key == "militia" then militiaPatch else nil,
 		{
@@ -699,7 +729,9 @@ for _, role in roles do
 				end,
 				-1,
 				function()
-					return locked() or releaseText(key)
+					local hand = nextHand(role)
+					local caption = locked() or releaseText(key)
+					return if hand then (caption:gsub("^Release", "Release " .. hand)) else caption
 				end,
 			},
 			{
@@ -713,6 +745,7 @@ for _, role in roles do
 							if get(key) >= 4
 								then "Full"
 								elseif unassigned() == 0 then "Release or recruit"
+								elseif crewLabel("Free") then "Assign " .. crewLabel("Free")
 								else "Assign  +"
 						)
 				end,
@@ -814,7 +847,12 @@ for index, key in { "free", "militia", "drivers" } do
 				return source .. " · " .. reason
 			end
 			if index == 1 then
-				return "Assign free hand"
+				local free = crewLabel("Free")
+				return if free then "Free hand · " .. free else "Assign free hand"
+			end
+			local hand = nextHand(source)
+			if hand then
+				source ..= " · " .. hand
 			end
 			return (releaseText(key):gsub("^Release", source))
 		end,

@@ -16,7 +16,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	event.Name = "CampLedger"
 	local atReliefPost = require(parent.DistrictRelief)(root, prompt, event)
 	local stations = {}
-	local team, resetTransfers, snapshotRoster = Workforce(root, g, sites, E.layout, function(model, stage)
+	local team, resetTransfers, snapshotRoster, publishRoster = Workforce(root, g, sites, E.layout, function(model, stage)
 		stations[stage] = { model = model, point = model:GetPivot().Position }
 	end)
 	local api = { codec = E.codec(town, Round, snapshotRoster) }
@@ -410,7 +410,18 @@ return function(root, g, slots, state, prompt, update, roads)
 			set("stormMarker", if x and z then Vector3.new(x, hazardHub, z) else nil)
 		end
 	end
+	local crewRevision = 0
+	local refreshCrew = true
+	local function crewChanged()
+		return refreshCrew or event:GetAttribute("population") ~= town.population
+			or event:GetAttribute("injured") ~= town.injured
+			or event:GetAttribute("workers") ~= town.workers
+			or event:GetAttribute("militia") ~= town.militia
+			or event:GetAttribute("drivers") ~= town.drivers
+			or ((event:GetAttribute("eta") or 0) > 0) ~= (town.eta > 0)
+	end
 	function api.sync()
+		local newCrew = crewChanged()
 		local bonus = Pacts.effects(town.allies)
 		town.robots = bonus.robots
 		for name, value in town do
@@ -586,6 +597,14 @@ return function(root, g, slots, state, prompt, update, roads)
 			town, support > 0, stage, paused, visitor, returningToPost, transferFrom, if patchUntil then hands else 0
 		)
 		returningToPost, transferFrom = false, nil
+		if newCrew then
+			refreshCrew = false
+			if publishRoster then
+				publishRoster(set)
+			end
+			crewRevision += 1
+			set("crewRevision", crewRevision)
+		end
 		if visitingBuyer ~= buyer then
 			visitingBuyer, orderPrompt = buyer, nil
 			if buyer and visitor then
@@ -690,6 +709,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		return true
 	end
 	function api.restored()
+		refreshCrew = true
 		returningToPost, transferFrom = false, nil
 		if resetTransfers then
 			resetTransfers()
@@ -861,7 +881,8 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 	end
 	local consign = { waterRun = 2, waterLoad = 2, oreRun = 3, oreLoad = 3 }
-	local function request(player, action, index, quotedKit, quotedCost)
+	local staffing = { workers = true, drivers = true, militia = true, recover = true, recoverTo = true, coverShift = true }
+	local function request(player, action, index, quote, quotedCost)
 		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
 			return
 		end
@@ -907,10 +928,16 @@ return function(root, g, slots, state, prompt, update, roads)
 			tell("Visit the desk at Strawn  /  E -41  N -74")
 			return
 		end
+		-- Two players may be looking at the same resident. Never spend
+		-- another kit or release the next hand from a stale Work page.
+		if staffing[action] and (quote ~= crewRevision or crewChanged()) then
+			tell("Crew changed / Review assignments")
+			return
+		end
 		-- Both the bench and the desk share one fleet. An old quote must
 		-- never turn a second installation into an unrequested paid swap.
 		if action == "engine" or action == "fitKit" then
-			if quotedKit ~= town.engine or quotedCost ~= E.kitCost(town) then
+			if quote ~= town.engine or quotedCost ~= E.kitCost(town) then
 				tell("Fleet changed / Review the new kit and price")
 				return
 			end

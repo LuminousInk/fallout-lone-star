@@ -194,6 +194,10 @@ local manifestLimit = Instance.new("UITextSizeConstraint")
 manifestLimit.MaxTextSize = 16
 manifestLimit.Parent = manifest
 manifest.Visible = false
+-- Keep all four names off the price line so they don't shrink the trip details.
+local driverNames = label(panel, 10, 658, 580, 24, "", paper, false)
+driverNames.Name = "CaravanCrew"
+driverNames.Visible = false
 local escort = rect(panel, 0, 0, 11, 11, amber, 8)
 escort.Name = "EscortPoint"
 escort.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -240,6 +244,13 @@ local function refreshManifest(ledger)
 	manifest.Visible = not not active
 	refreshEscort(ledger)
 	local height = if escortPin then 694 elseif active then 658 else 628
+	local drivers = active and ledger:GetAttribute("crewDrivers")
+	driverNames.Visible = type(drivers) == "string" and drivers ~= ""
+	if driverNames.Visible then
+		driverNames.Text = "Crew / " .. drivers
+		driverNames.Position = UDim2.fromOffset(10, height)
+		height += 28
+	end
 	if panelHeight ~= height then
 		panelHeight = height
 		panel.Size = UDim2.fromOffset(600, panelHeight)
