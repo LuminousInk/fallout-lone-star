@@ -117,13 +117,31 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	return model, rb.CFrame.new(x, h, z), size
 end
 local sites = load(fs.readFile("fresh/BuildSites.luau"), { environment = env })()
-local update = install(root, { put = put }, sites, require("../fresh/Enterprise")(pacts).layout)
+local line = {}
+local function register(model, stage)
+	assert(
+		not line[stage] and model:HasTag("WorkshopStation") and model:GetAttribute("LineStage") == stage,
+		"invalid station registration"
+	)
+	line[stage] = model
+end
+local update = install(root, { put = put }, sites, require("../fresh/Enterprise")(pacts).layout, register)
+local function checkLine(stage, paused)
+	for _, name in { "Sorting", "Processing", "Packing" } do
+		local station = line[name]
+		local running = stage == name
+		assert(station.Parent and station:GetAttribute("LineActive") == running, "wrong station active")
+		assert(station:GetAttribute("LinePaused") == (running and paused == true), "wrong pause marker")
+		assert(station:FindFirstChildWhichIsA("BillboardGui", true).Enabled == running, "wrong station label")
+	end
+end
+checkLine()
 local town =
 	{ population = 12, injured = 0, militia = 4, workers = 4, drivers = 4, housing = 12, water = 12, allies = 4527 }
 update(town)
-assert(changes == 32, "full camp count")
+assert(changes == 35, "full camp count")
 update(town)
-assert(changes == 32, "repeated update rebuilt posts")
+assert(changes == 35, "repeated update rebuilt posts")
 
 local camp = root.Workforce
 local enterprise = require("../fresh/Enterprise")(pacts)
@@ -219,15 +237,24 @@ env.workspace.CurrentCamera.CFrame = rb.CFrame.new(400, 0, 0)
 frame()
 assert(look == actors[2].Head.HeadPost.Transform, "animated distant crew")
 env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
-assert(caption(press) == "Batch 5 / 3s" and not camp:FindFirstChild("Warehouse"), "premature output")
+assert(caption(press) == "Processing 5 / 3s" and not camp:FindFirstChild("Warehouse"), "premature output")
+update(town, false, "Sorting")
+checkLine("Sorting")
+assert(caption(camp.Sorting) == "Sorting 5 / 3s", "missing sorting label")
 update(town, false, "Processing", "Need hands")
-assert(not worker.Scrapper:GetAttribute("Working") and caption(press) == "Paused 5 / 3s", "blocked shift still working")
+checkLine("Processing", true)
+assert(
+	not worker.Scrapper:GetAttribute("Working") and caption(press) == "Paused Processing 5 / 3s",
+	"blocked shift still working"
+)
 update(town, false, "Processing")
+checkLine("Processing")
 assert(worker.Scrapper:GetAttribute("Working") and caption(press) == "Processing 5 / 3s", "crew failed to restart")
 local loaded = changes
 enterprise.step(town)
-update(town)
-assert(changes == loaded and camp.Press == press and caption(press) == "Batch 5 / 2s", "rebuilt on countdown")
+update(town, false, "Packing")
+checkLine("Packing")
+assert(changes == loaded and camp.Press == press and caption(camp.Packing) == "Packing 5 / 2s", "rebuilt on countdown")
 enterprise.step(town)
 enterprise.step(town)
 update(town)
@@ -236,7 +263,7 @@ for _, actor in actors do
 	removed.fire(actor)
 end
 assert(not updateFrame, "animation callback leak")
-assert(not camp:FindFirstChild("Press") and camp.Workshop == worker, "shift failed to stop")
+assert(camp.Press == press and camp.Workshop == worker, "shift failed to stop")
 assert(caption(camp.Warehouse) == "5 goods" and town.ammo == 15, "incorrect output")
 local warehouse = camp.Warehouse
 town.goods, town.shift, town.batch = 2, 1, 3
@@ -244,19 +271,20 @@ update(town)
 assert(warehouse == camp.Warehouse and caption(warehouse) == "2 goods" and camp.Press, "running restore")
 town.goods, town.shift, town.batch = 0, 0, 0
 update(town)
-assert(not camp:FindFirstChild("Press") and not camp:FindFirstChild("Warehouse"), "idle restore")
-print("PASS shift countdown, stock, completion and restore without rebuilding workers")
+assert(camp.Press == press and not camp:FindFirstChild("Warehouse"), "idle restore")
+checkLine()
+print("PASS permanent stations, shift countdown, stock, completion and restore without rebuilding workers")
 
 town.turret = 1
 update(town, true)
-assert(#camp:GetChildren() == 30, "full camp missing both guards")
+assert(#camp:GetChildren() == 33, "full camp missing both guards")
 town.goods, town.shift, town.batch = 1, 3, 5
 local colors = {}
 for index, faction in pacts.list do
 	update(town, true, "Processing", nil, index)
 	local title = faction.name .. " buyer"
 	local buyer = camp[title]
-	assert(#camp:GetChildren() == 33 and caption(buyer) == title, "expected a single named buyer")
+	assert(#camp:GetChildren() == 35 and caption(buyer) == title, "expected a single named buyer")
 	assert(buyer.Scrapper:HasTag("CampCrew") and not buyer.Scrapper:GetAttribute("WalkFrom"), "visitor consumed worker")
 	local color = tostring(buyer.Scrapper.UpperTorso.Color)
 	assert(not colors[color], "buyer livery repeated")
@@ -267,7 +295,7 @@ for index, faction in pacts.list do
 end
 town.goods, town.shift, town.batch = 0, 0, 0
 update(town, true)
-assert(#camp:GetChildren() == 30, "buyer outstayed order")
+assert(#camp:GetChildren() == 33, "buyer outstayed order")
 print("PASS all seven buyers, livery, active camp clearance and departure")
 town.eta = 60
 update(town, true)
@@ -332,7 +360,7 @@ for _, code in { 1237, 3617, 4567, 5671, 6317, 7123 } do
 	assert(pacts.valid(code), "test coalition unavailable")
 	town.allies = code
 	update(town)
-	assert(#camp:GetChildren() == 26 + pacts.effects(code).robots, "wrong allied delivery count")
+	assert(#camp:GetChildren() == 29 + pacts.effects(code).robots, "wrong allied delivery count")
 	for i, name in posts do
 		local post = camp:FindFirstChild(name .. " watch")
 		if pacts.has(code, i) then
@@ -359,10 +387,10 @@ town.population, town.injured = 3, 1
 town.workers, town.drivers, town.militia = 1, 1, 1
 town.robots, town.allies, town.housing, town.water = 0, 0, 3, 3
 update(town)
-assert(#camp:GetChildren() == 2 and count("Driver") == 0, "injured driver still visible")
+assert(#camp:GetChildren() == 5 and count("Driver") == 0, "injured driver still visible")
 town.injured = 0
 update(town)
-assert(#camp:GetChildren() == 3 and count("Driver") == 1, "recovered driver missing")
+assert(#camp:GetChildren() == 6 and count("Driver") == 1, "recovered driver missing")
 local guard = camp.Militia
 local released = camp.Workshop.Scrapper:GetAttribute("PostBasis").Position
 town.workers = 0
@@ -376,7 +404,7 @@ assert(
 print("Camp assignments, pact deliveries, restore and yard clearance passed")
 local arrival
 for _, slot in camp:GetChildren() do
-	if slot.Scrapper:GetAttribute("WalkFrom") == released then
+	if slot:FindFirstChild("Scrapper") and slot.Scrapper:GetAttribute("WalkFrom") == released then
 		arrival = slot.Scrapper
 	end
 end

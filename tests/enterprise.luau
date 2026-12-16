@@ -42,9 +42,11 @@ assert(cost == 4 and batch == 2, "wrong two-person quote")
 assert(doWork("refine") and not doWork("refine"), "overlapping shifts")
 assert(doWork("workers", -1))
 E.step(t)
+assert(not E.assist(t, "Sorting"), "assistance replaced missing worker")
 assert(t.shift == 12 and doWork("workers", 1), "understaffed line ran")
 local full = table.clone(t)
 full.shift, full.goods = 2, 998
+assert(not E.assist(full, "Packing"), "assistance overfilled storage")
 E.step(full)
 assert(full.shift == 2 and full.goods == 998 and full.ammo == 0, "packing overflow")
 full.goods -= 1

@@ -15,7 +15,10 @@ return function(root, g, slots, state, prompt, update, roads)
 	local api = { codec = E.codec(town, Round) }
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
-	local team = Workforce(root, g, sites, E.layout)
+	local stations = {}
+	local team = Workforce(root, g, sites, E.layout, function(model, stage)
+		stations[stage] = { model = model, point = model:GetPivot().Position }
+	end)
 	local display, detour = Freight.install(root, slots, g, prompt)
 	local desk = g.put(root, "Mail", -41, 74, 0, 1.6, "upright")
 	local deskPoint = desk:GetPivot().Position
@@ -266,6 +269,14 @@ return function(root, g, slots, state, prompt, update, roads)
 		local cost, batch, blocker = E.previewShift(town, state, bonus)
 		local stage, needed, paused = E.line(town, bonus)
 		set("shiftStage", stage)
+		local assist = if not paused and stage then stations[stage] else nil
+		for _, station in stations do
+			if station.key then
+				station.key.Enabled = station == assist
+			end
+		end
+		set("shiftAssist", if assist then stage else nil)
+		set("shiftAssistPoint", if assist then assist.point else nil)
 		set("shiftHands", needed)
 		set("shiftPause", paused)
 		set("shiftQueued", pending)
@@ -656,6 +667,60 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 		update()
 	end
+	-- Timer and physical packing share one settlement path, so a repeat is
+	-- charged exactly once and assisting never advances an unrelated timer.
+	local function refreshLine(goods, ammo, finished, returning)
+		local stopped
+		if finished and town.shift == 0 and pending > 0 then
+			local ok, reason = E.work(town, state, "refine", handLimit)
+			pending = if ok then pending - 1 else 0
+			if not ok then
+				stopped = reason
+			end
+			update()
+		else
+			api.sync()
+		end
+		if returning then
+			event:FireAllClients("Residents recovered  /  Assign at desk")
+		elseif town.goods > goods then
+			event:FireAllClients(
+				string.format("Workshop  /  +%d goods  /  +%d ammo", town.goods - goods, town.ammo - ammo)
+			)
+		end
+		if stopped then
+			event:FireAllClients("Queue stopped · " .. stopped)
+		end
+	end
+
+	local actions = { Sorting = "Sort scrap", Processing = "Run press", Packing = "Pack goods" }
+	for stage, station in stations do
+		local model = station.model
+		local key = prompt(model, stage, actions[stage], function(player)
+			-- Loop.prompt checks health, seat state and proximity on the server.
+			local now = os.clock()
+			if player.Parent ~= Players or now - (last[player] or -math.huge) < 0.16 then
+				return
+			end
+			local char = player.Character
+			if not char or (char:GetPivot().Position - station.point).Magnitude > 8 then
+				return
+			end
+			local goods, ammo = town.goods, town.ammo
+			if not E.assist(town, stage) then
+				return
+			end
+			last[player] = now
+			refreshLine(goods, ammo, town.shift == 0, false)
+		end, 6)
+		-- Packing is close to the fence and repair counter. Keep its input
+		-- separate so helping cannot spend the camp's repair supplies.
+		key.KeyboardKeyCode = Enum.KeyCode.G
+		key.GamepadKeyCode = Enum.KeyCode.ButtonY
+		key.HoldDuration = 0.55
+		key.Enabled = false
+		station.key = key
+	end
 	prompt(desk, "Camp ledger", "Work, trade and allies", function(player)
 		event:FireClient(player, "", true)
 	end, 6)
@@ -693,27 +758,7 @@ return function(root, g, slots, state, prompt, update, roads)
 				local goods, ammo = town.goods, town.ammo
 				local finished = town.shift == 1
 				local paid = E.step(town)
-				local stopped
-				if finished and town.shift == 0 and pending > 0 then
-					local ok, reason = E.work(town, state, "refine", handLimit)
-					pending = if ok then pending - 1 else 0
-					if not ok then
-						stopped = reason
-					end
-					update()
-				else
-					api.sync()
-				end
-				if returning then
-					event:FireAllClients("Residents recovered  /  Assign at desk")
-				elseif town.goods > goods then
-					event:FireAllClients(
-						string.format("Workshop  /  +%d goods  /  +%d ammo", town.goods - goods, town.ammo - ammo)
-					)
-				end
-				if stopped then
-					event:FireAllClients("Queue stopped · " .. stopped)
-				end
+				refreshLine(goods, ammo, finished, returning)
 				if paid then
 					event:FireAllClients("Caravan home  /  +" .. paid .. " caps")
 				end

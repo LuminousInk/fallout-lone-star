@@ -226,7 +226,11 @@ assert(actions[6][1] == "workers" and actions[6][2] == 1, "wrong worker assignme
 find("Refine  ·  2/3 hands").Activated.fire()
 assert(actions[7][1] == "refine" and actions[7][2] == nil, "untrusted cost sent")
 update({ shift = 7, batch = 3, shiftCost = 0, shiftStage = "Sorting", shiftHands = 3 })
-find("Sorting · 3 hands  →  +3 goods  /  +2 ammo")
+local receipt = find("Sorting · 3 hands  →  +3 goods  /  +2 ammo")
+update({ shiftAssist = "Sorting" })
+assert(not receipt.Text:find("Help at"), "assist without coordinates")
+update({ shiftAssistPoint = rb.Vector3.new(-37.8, 1, 83.3) })
+find("Sorting · 3 hands  →  +3 goods  /  +2 ammo\nHelp at E -38 N -83 to speed up this stage.")
 find("Release · Pause line")
 update({ shiftPause = "Need 1 more hand" })
 find("Sorting paused · Need 1 more hand")
@@ -316,11 +320,23 @@ assert(#actions == 12 and actions[12][1] == "workers" and actions[12][2] == -1, 
 update({ shift = 0, shiftCost = 4 })
 find("3 batches · ≤12 scrap").Activated.fire()
 assert(actions[13][1] == "queue3" and actions[13][2] == 2, "wrong order ceiling")
-update({ shift = 5, shiftCost = 0, shiftQueued = 2, shiftLimit = 4 })
+update({ shift = 5, shiftCost = 0, shiftQueued = 2, shiftLimit = 4, shiftStage = "Processing" })
+assert(not receipt.Text:find("Help at"), "previous station advertised after stage transition")
+update({ shiftAssistPoint = rb.Vector3.new(13.7, 1, -20.5), shiftAssist = "Processing" })
+assert(receipt.Text:find("Help at E 14 N 21"), "processing station missing")
 find("2 queued · up to 4 scrap each on start")
 find("Cancel repeats").Activated.fire()
 assert(actions[14][1] == "stopQueue" and actions[14][2] == nil, "missing cancel")
-update({ shiftQueued = 0 })
+update({
+	shiftQueued = 0,
+	shiftStage = "Packing",
+	shiftAssist = "Packing",
+	shiftAssistPoint = rb.Vector3.new(-34, 2, 80),
+})
+assert(receipt.Text:find("Help at E %-34 N %-80"), "packing station missing")
+attrs.shiftAssist = nil
+update({ shift = 1 })
+assert(not receipt.Text:find("Help at"), "spent assistance still listed")
 find("Batch paid").Activated.fire()
 assert(#actions == 14, "already canceled")
 find("Allies").Activated.fire()
@@ -539,5 +555,5 @@ assert(
 	"desk leak"
 )
 print(
-	"Desk passed: watch, staffing, treatment, trade, stock, garage, plots, reserve, buyout, voting, controller, checkpoint and teardown"
+	"Desk passed: watch, staffing, workshop assists, treatment, trade, stock, garage, plots, reserve, buyout, voting, controller, checkpoint and teardown"
 )

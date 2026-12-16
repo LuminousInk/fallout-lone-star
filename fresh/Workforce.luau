@@ -26,7 +26,11 @@ local roles = {
 }
 -- The visiting buyer faces east across the ledger. Keep the road side free.
 local buyerPost = { -47, 74, 90 }
-local production = { -38, 83, -12 }
+local stations = {
+	{ post = { -41, 88.35, 0 }, name = "Sorting", stage = "Sorting", key = "NewsRack", scale = 0.77 },
+	{ post = { -38, 83, -12 }, name = "Press", stage = "Processing", key = "Meter", scale = 1 },
+	{ post = { -31, 77, 0 }, name = "Packing", stage = "Packing", key = "Crate", scale = 0.81 },
+}
 local output = { -34, 80, -12 }
 local robots = { { -48, 97, 135 }, { -58, 98, 214 } }
 -- Order is SPECIAL, independent of the geographical slot order.
@@ -112,7 +116,7 @@ local function rig(model, basis, role, seed)
 	model:AddTag("CampCrew")
 end
 
-return function(root, g, sites, layout)
+return function(root, g, sites, layout, register)
 	local camp = Instance.new("Folder")
 	camp.Name = "Workforce"
 	camp.Parent = root
@@ -163,6 +167,25 @@ return function(root, g, sites, layout)
 		active[post] = slot
 	end
 
+	-- Permanent fixtures. Hooks own their prompts for the same lifetime as the camp.
+	local line = {}
+	for _, station in stations do
+		local post = station.post
+		set(post, station.name, station.key, station.scale, "upright", nil, station.stage)
+		local model = active[post][station.key]
+		line[station.stage] = model
+		local board = labels[post].Parent
+		board.Enabled = false
+		board.Size = UDim2.fromOffset(208, 20)
+		model:SetAttribute("LineStage", station.stage)
+		model:SetAttribute("LineActive", false)
+		model:SetAttribute("LinePaused", false)
+		model:AddTag("WorkshopStation")
+		if register then
+			register(model, station.stage)
+		end
+	end
+
 	return function(town, relief, stage, paused, visitor)
 		local seconds = town.shift or 0
 		local working = seconds > 0 and not paused
@@ -201,16 +224,26 @@ return function(root, g, sites, layout)
 		-- These are display props, never new salvage or a second source of stock.
 		local goods = town.goods or 0
 		local batch = town.batch or 0
-		set(
-			production,
-			seconds > 0 and "Press" or nil,
-			"Meter",
-			1,
-			"upright",
-			nil,
-			seconds > 0 and string.format("%s %d / %ds", if paused then "Paused" else stage or "Batch", batch, seconds)
-				or nil
-		)
+		for _, station in stations do
+			local model = line[station.stage]
+			local label = labels[station.post]
+			local running = seconds > 0 and station.stage == (stage or "Processing")
+			local blocked = running and not not paused
+			if model:GetAttribute("LineActive") ~= running then
+				model:SetAttribute("LineActive", running)
+				label.Parent.Enabled = running
+			end
+			if model:GetAttribute("LinePaused") ~= blocked then
+				model:SetAttribute("LinePaused", blocked)
+			end
+			if running then
+				local text =
+					string.format("%s%s %d / %ds", if blocked then "Paused " else "", station.stage, batch, seconds)
+				if label.Text ~= text then
+					label.Text = text
+				end
+			end
+		end
 		set(
 			output,
 			goods > 0 and "Warehouse" or nil,

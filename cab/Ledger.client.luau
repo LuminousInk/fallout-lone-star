@@ -631,7 +631,16 @@ end, function()
 			return stage .. " paused · " .. paused
 		end
 		local hands = get("shiftHands")
-		return stage .. " · " .. hands .. (if hands == 1 then " hand  →  " else " hands  →  ") .. output
+		local detail = stage .. " · " .. hands .. (if hands == 1 then " hand  →  " else " hands  →  ") .. output
+		local point = event:GetAttribute("shiftAssistPoint")
+		if event:GetAttribute("shiftAssist") == stage and point then
+			detail ..= string.format(
+				"\nHelp at E %d N %d to speed up this stage.",
+				math.round(point.X),
+				math.round(-point.Z)
+			)
+		end
+		return detail
 	end
 	return string.format("%d scrap  →  %s  ·  %ds", cost, output, get("shiftTime"))
 end, {

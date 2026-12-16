@@ -538,6 +538,27 @@ return function(pacts)
 		end
 		return stage, hands, blocked
 	end
+	local function progress(t, remaining)
+		t.shift = remaining
+		if remaining == 0 then
+			t.goods = math.min(999, t.goods + t.batch)
+			t.ammo = math.min(999, t.ammo + 3 * t.batch)
+			t.batch = 0
+		end
+	end
+
+	-- Only the station currently holding a paid batch can advance it. Moving
+	-- to the next stage invalidates a simultaneous second interaction.
+	local afterStage = { Sorting = 6, Processing = 2, Packing = 0 }
+	function E.assist(t, station)
+		local stage, _, blocked = E.line(t)
+		if not stage or stage ~= station or blocked then
+			return false
+		end
+		progress(t, afterStage[stage])
+		return true
+	end
+
 	function E.step(t)
 		if t.recovery > 0 then
 			t.recovery -= 1
@@ -547,12 +568,7 @@ return function(pacts)
 		end
 		local _, _, paused = E.line(t)
 		if t.shift > 0 and not paused then
-			t.shift -= 1
-			if t.shift == 0 then
-				t.goods = math.min(999, t.goods + t.batch)
-				t.ammo = math.min(999, t.ammo + 3 * t.batch)
-				t.batch = 0
-			end
+			progress(t, t.shift - 1)
 		end
 		if t.eta > 0 then
 			t.eta -= 1

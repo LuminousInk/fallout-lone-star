@@ -102,6 +102,7 @@ local modules = {
 	},
 }
 local env = {
+	Enum = rb.Enum,
 	script = { Parent = modules },
 	require = function(m)
 		return assert(m, "missing module")
@@ -147,7 +148,21 @@ local function update()
 	ledger.sync()
 end
 local garage, garageKey
+local workstations = {}
+modules.Workforce = function(_, _, _, _, registerStation)
+	for i, name in { "Sorting", "Processing", "Packing" } do
+		local model = station(nil, nil, -38, 90 - i * 3)
+		registerStation(model, name)
+		workstations[name] = model
+	end
+	return noop
+end
 local function shop(target, title, _, callback)
+	if workstations[title] then
+		assert(target == workstations[title], "wrong station")
+		target.use, target.key = callback, {}
+		return target.key
+	end
 	if title == "Maintenance garage" then
 		garage, garageKey = target, {}
 		garage.use = callback
@@ -442,6 +457,64 @@ request(follower, "workers", 1)
 advance(2)
 assert(attrs.goods == 2 and not attrs.shiftPause and state.scrap == 21, "duplicate payment")
 print("PASS sorting, processing, paused packing, restored labor and single payment")
+
+local function assist(player, name)
+	local post = workstations[name]
+	assert(
+		post.key.KeyboardKeyCode == rb.Enum.KeyCode.G and post.key.GamepadKeyCode == rb.Enum.KeyCode.ButtonY,
+		"assist controls conflict"
+	)
+	local previous = player.Character.GetPivot
+	player.Character.GetPivot = post.GetPivot
+	post.use(player)
+	player.Character.GetPivot = previous
+end
+reload(stock)
+assert(not attrs.shiftAssist and not workstations.Sorting.key.Enabled, "idle station")
+request(follower, "queue2", limit)
+assert(
+	attrs.shiftAssist == "Sorting" and attrs.shiftAssistPoint == workstations.Sorting.GetPivot().Position,
+	"sort location"
+)
+workstations.Sorting.use(partner)
+assert(attrs.shift == period, "assisted from the desk")
+assist(partner, "Packing")
+assert(attrs.shift == period, "skipped processing")
+assist(partner, "Sorting")
+assert(attrs.shift == 6 and attrs.shiftAssist == "Processing" and workstations.Processing.key.Enabled, "manual sorting")
+advance(1)
+assist(follower, "Processing")
+assist(partner, "Processing")
+assert(attrs.shift == 2 and attrs.shiftAssist == "Packing" and workstations.Packing.key.Enabled, "simultaneous assist")
+request(partner, "workers", -1)
+assert(not attrs.shiftAssist and not attrs.shiftAssistPoint and not workstations.Packing.key.Enabled, "paused assist")
+advance(1)
+assist(follower, "Packing")
+assert(attrs.shift == 2 and attrs.goods == 1, "assist bypassed labor")
+request(partner, "workers", 1)
+advance(1)
+local priorAmmo = attrs.ammo
+assist(follower, "Packing")
+assist(partner, "Packing")
+assert(
+	attrs.shift == period
+		and attrs.goods == 2
+		and attrs.ammo == priorAmmo + 3
+		and attrs.shiftQueued == 0
+		and state.scrap == 19,
+	"duplicate pack or repeat"
+)
+advance(period)
+assert(not attrs.shiftAssist and attrs.goods == 3 and state.scrap == 19, "repeat settlement")
+reload(paidShift)
+assist(partner, "Sorting")
+advance(1)
+save.use(follower)
+local compressed = follower.code
+reload(compressed)
+assert(attrs.shift == 5 and attrs.shiftAssist == "Processing" and attrs.shiftQueued == 0, "restore replayed assist")
+print("PASS hands-on line, range, paused labor, racing packers, repeat charge and resume")
+
 reload(stock)
 request(follower, "queue3", limit)
 advance(period)
