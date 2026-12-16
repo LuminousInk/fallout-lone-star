@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 2:30 PM Pacific - Opposite highway shoulders
+
+Solo Studio on cb6546a. The road survey proposed 416 placements across 32 stops after reserving the main buildings and recovery bays. Scripted visits to eight short and 24 longer stretches found 287 matching model names and positions across 31 stops. The opposite shoulder at Wattz had no matches. All ten tagged short-road buildings still appeared. Two sample views follow.
+
+![Freight transfer opposite the brick frontage](20261216-1430-freight-transfer.jpg)
+![Abandoned bus near the interchange](20261216-1430-return-bus.jpg)
+
 ## December 16, 2026 - 2:26 PM Pacific - Salvage stop signs
 
 On 165903f, a solo avatar started outside each of the ten short-road buildings and walked through every doorway via MoveTo. The script repositioned the avatar between stops. On 9c405c6, all ten exterior signs matched the radios and terminals inside. The warehouse awning hid the bottom line. The freight image shows the 3.5-stud raise trialed in Studio and subsequently applied to source. Only the room test and lint were rerun after the raise.
