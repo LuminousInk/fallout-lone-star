@@ -2,6 +2,20 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 6:28 to 6:33 AM Pacific - Workshop coverage
+
+Studio solo on `e6659ac`. The tester used salvage prompts and ledger requests to begin a two-worker batch, then released one worker. The station showed the shortage while Dalton paused.
+
+![Dalton at the paused sorting rack beside the Strawn ledger](20261216-0628-vacancy.jpg)
+
+**06:29** Holding Cover shift at the rack opened Work on the vacancy. Selecting Marisol resumed the batch. It produced two goods without a second payment.
+
+![Work page offering Marisol as the free worker](20261216-0629-cover.jpg)
+
+**06:33** In a later batch the tester paused the line while Dalton carried a parcel. After the second worker returned, stock rose from five to seven goods. The front view shows the parcel centered between the arms. The crate obscures the fingers.
+
+![Porter holding a crate between the sorting rack and the press](20261216-0633-porter.jpg)
+
 ## December 16, 2026 - 6:19 AM Pacific - South approach
 
 Studio solo on `f82e5fd`. The stock buggy crossed the rails, looped through the field southeast of the gate and followed the route module back through the container gap. Scripted steering reached south parking at X −17, Z 167.

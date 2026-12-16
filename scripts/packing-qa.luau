@@ -58,9 +58,17 @@ channel.OnClientEvent:Connect(function(name, data)
 			channel:FireServer("error", "Missed " .. key.ActionText)
 			return
 		end
+		local action = key.ActionText
+		local didTrigger = false
+		local connection = key.Triggered:Connect(function() didTrigger = true end)
 		key:InputHoldBegin()
-		task.wait(key.HoldDuration + 0.22)
+		local stop = os.clock() + key.HoldDuration + 2
+		repeat task.wait(0.05) until didTrigger or not key.Enabled or os.clock() > stop
 		if key.Parent then key:InputHoldEnd() end
+		connection:Disconnect()
+		if not didTrigger and key.Enabled and key.ActionText == action then
+			channel:FireServer("error", "No trigger " .. action .. " gap " .. tostring((player.Character:GetPivot().Position-point).Magnitude))
+		end
 		return
 	end
 	repeat task.wait(0.1) until not using
@@ -194,7 +202,12 @@ local ok, result = pcall(function()
 	assert(frozen > 6 and keys.Sorting.Enabled and keys.Sorting.ActionText == "Cover shift", "Missing shift cover")
 	station(b, "Sorting", -2)
 	assist(b, "Sorting", workspace:GetServerTimeNow() + 0.45)
-	waitFor(5, function() return replies[b].cover end, "Cover prompt did not open Work")
+	waitFor(6, function()
+		if replies[b].cover then return true end
+		if os.clock() - (held.Sorting[b] or math.huge) > 3 then
+			error("Held without Work / triggered=" .. tostring(fired.Sorting))
+		end
+	end, "Cover prompt did not open Work")
 	held.Sorting, fired.Sorting = {}, nil
 	task.wait(2.25)
 	assert(get("shift") == frozen and get("goods") == 0 and scrap() == 2 and get("shiftQueued") == 1,
