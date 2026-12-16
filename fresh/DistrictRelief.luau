@@ -18,7 +18,10 @@ local roles = {
 	Attendant = 7,
 }
 
-return function(root, prompt, event)
+return function(root, prompt, event, factions)
+	-- Keep the last stretch of the walk visible before the client streams
+	-- the staff. An old post may be removed after its replacement arrives.
+	local current, districts = {}, {}
 	local keys, closed = {}, false
 	local function faction(model)
 		local index = roles[model:GetAttribute("DistrictRole")]
@@ -67,11 +70,22 @@ return function(root, prompt, event)
 		key.KeyboardKeyCode = Enum.KeyCode.K
 		key.GamepadKeyCode = Enum.KeyCode.DPadLeft
 		keys[model] = key
+		local district = factions[index].key
+		current[district], districts[model] = model, district
+		event:SetAttribute("ReliefRole_" .. district, model:GetAttribute("DistrictRole"))
+		event:SetAttribute("ReliefPoint_" .. district, model:GetPivot().Position)
 	end
 	local function remove(model)
 		local key = keys[model]
 		if key then
 			keys[model] = nil
+			local district = districts[model]
+			districts[model] = nil
+			if current[district] == model then
+				current[district] = nil
+				event:SetAttribute("ReliefPoint_" .. district, nil)
+				event:SetAttribute("ReliefRole_" .. district, nil)
+			end
 			key:Destroy()
 		end
 	end

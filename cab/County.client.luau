@@ -1122,7 +1122,11 @@ while gui.Parent do
 		-- Escort payment checks the individual rider, even in the rear seat.
 		-- Keep shared cab bearings for ordinary junctions and deliveries.
 		local p = if seat and not (escortPin and target == escortPin) then seat.CFrame.Position else char:GetPivot().Position
-		local field = if inCar and target and target.key == "loop" then nil else route.job(survey, p, target)
+		local field, reliefRole
+		if not (inCar and target and target.key == "loop") then
+			local ledger = if not inCar then storage:FindFirstChild("CampLedger") else nil
+			field, reliefRole = route.job(survey, p, target, ledger)
+		end
 		local arrival = if target and target.key == "roundhouse" and not field then route.arrival(p, inCar, target == tradeDesk)
 			else route.marketArrival(p, target, inCar)
 		if panel.Visible then
@@ -1171,6 +1175,7 @@ while gui.Parent do
 				elseif arrival
 				then arrival.name
 				elseif target == delivery then (if delivery.storm then "Bypass / " else "Freight · ") .. delivery.name
+				elseif reliefRole then "Relief / " .. reliefRole
 				elseif trackingJob then survey:GetAttribute("JobHint_" .. target.key)
 					or survey:GetAttribute("InProgress_" .. target.key)
 					or "Field job"

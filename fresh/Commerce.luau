@@ -14,7 +14,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local town = E.new()
 	local event = Instance.new("RemoteEvent")
 	event.Name = "CampLedger"
-	local atReliefPost = require(parent.DistrictRelief)(root, prompt, event)
+	local atReliefPost = require(parent.DistrictRelief)(root, prompt, event, Pacts.list)
 	local actions = { Sorting = "Sort scrap", Processing = "Run press", Packing = "Pack goods" }
 	local stations = {}
 	local team, resetTransfers, snapshotRoster, publishRoster = Workforce(root, g, sites, E.layout, function(model, stage)

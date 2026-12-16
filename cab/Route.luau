@@ -185,11 +185,19 @@ end
 
 -- Objectives can be outside streaming range even after entering a district.
 -- Use replicated coordinates for the final leg without requiring the props.
-function Route.job(markers, pos, pin)
+function Route.job(markers, pos, pin, ledger)
 	if not pin or not pin.key or (pos.X - pin.x) ^ 2 + (pos.Z - pin.z) ^ 2 >= 1050 ^ 2 then
 		return nil
 	end
-	return markers:GetAttribute("Job_" .. pin.key)
+	local job = markers:GetAttribute("Job_" .. pin.key)
+	if job or not ledger or ledger:GetAttribute("Resume_" .. pin.key) then
+		return job
+	end
+	local point = ledger:GetAttribute("ReliefPoint_" .. pin.key)
+	if point then
+		return point, ledger:GetAttribute("ReliefRole_" .. pin.key) or "District relief"
+	end
+	return nil
 end
 
 -- The county survey survives district streaming. A wave offers a detour,

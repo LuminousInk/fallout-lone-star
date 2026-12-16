@@ -85,12 +85,16 @@ local function prompt(model, title, action, callback, range)
 	model.key = key
 	return key
 end
+local factions = require("../fresh/Pacts").list
 local event = { Destroying = signal() }
+function event:SetAttribute(k,v)
+	self[k] = v
+end
 function event:FireClient(who, msg, show, page, index)
 	assert(who == player and msg == "" and show and page == 3 and index == 1, "wrong relief row")
 	opens += 1
 end
-local check = factory(root, prompt, event)
+local check = factory(root, prompt, event, factions)
 added.fire(first)
 local other = npc("Courier", 2)
 other.parent = {}
@@ -129,17 +133,24 @@ do
 		local model = npc(name, index)
 		added.fire(model)
 		assert(check(player, index), name)
+		local suffix = factions[index].key
+		assert(event["ReliefRole_" .. suffix] == name and event["ReliefPoint_" .. suffix] == model.at.Position, "post pin")
 		first.key.use(player)
 		model.parent = nil
 		assert(not check(player, index), "detached visitor")
 		removed.fire(model)
+		assert(not event["ReliefPoint_" .. suffix] and not event["ReliefRole_" .. suffix], "stale post pin")
 	end
 end
 assert(opens == 1, "stale callback")
+local old = npc("Dispatcher", 6)
+added.fire(old)
 added.fire(npc("Tire hand", 6))
+removed.fire(old)
+assert(event.ReliefRole_loop == "Tire hand", "late removal cleared the new crew")
 event.Destroying.fire()
 assert(count == 0 and not added.fire and not removed.fire and not root.Destroying.fire, "event leak")
-factory(root, prompt, event)
+factory(root, prompt, event, factions)
 root.Destroying.fire()
 assert(count == 0 and not event.Destroying.fire, "root leak")
 print("PASS district relief / 12 staff roles, range, health, stale prompts, cleanup")
