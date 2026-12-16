@@ -12,3 +12,13 @@ Preserve attribution with any shipped assets. Local source folder is `build/npc-
 ## Additional motion candidates
 
 [Quaternius Universal Animation Library](https://quaternius.itch.io/universal-animation-library), CC0 1.0, [29-clip subset and credits](https://github.com/TM-fez/postapoc3-play/blob/b89321edcb220a6ed570e015ce092b661ed8eb18/LICENSES.txt). The local file `build/npc-scout-1216/ual/anims.glb` contains animation data. Trial Fixing_Kneeling for repairs, Driving_Loop in the cab, PickUp_Table for packaging and Idle_Talking_Loop for merchants. Clip names checked only. Skeleton mapping and playback remain open.
+
+## Rocketbox civilians
+
+Seven original casual outfits from [Avatar Studio](https://github.com/memoriesrohit/avatar-studio/tree/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models), based on [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox). Retain both MIT notices with the files. Models are local only. Use the Studio subfolder to avoid simultaneous outfit layers.
+
+To reproduce, download the seven filenames in [the Blender report](civilians.json) from the pinned models directory into `build/rocketbox1216`. Verify each source SHA-256 against the report. Copy the repository LICENSE and THIRD_PARTY_NOTICES.md and the [Microsoft license](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md) into the output directory alongside the GLBs.
+
+1. Run `python scripts/pack-civilians.py` with Pillow. This keeps the source animation tracks and facial shapes, strips alternative clothes and converts WebP to PNG up to 1024 px.
+2. Run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/check-civilians.py`. This checks the converted GLBs in `build/rocketbox1216/Studio` for rig binding, readable textures, 13 clips and nonzero movement of both hand bones in Idle, Walk and Talk. Travel is measured in rig space from the first frame to the furthest of three samples.
+3. Trial Andre at the workshop first. He has the smallest mesh. Verify foot contact, wrist orientation, face shading and animation playback in isolated Studio before switching any camp actors.

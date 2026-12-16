@@ -1,0 +1,149 @@
+[
+  {
+    "file": "andre_casual.glb",
+    "sha256": "65c2dd49191505efe01546ff73dd98a0eada760059628612f1aa5e07785b2953",
+    "bones": 80,
+    "images": 6,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 6722
+  },
+  {
+    "file": "carlos_casual.glb",
+    "sha256": "bcead6bb0a809852d237194a561a4586de44eae186ba7f602ffda8b5c94dc99b",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7456
+  },
+  {
+    "file": "emma_casual.glb",
+    "sha256": "dc825893bdb47fa25fe3017ab0c923018b57003a7d734a5206366fb95036769a",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 8732
+  },
+  {
+    "file": "ethan_casual.glb",
+    "sha256": "88b282a080bc1d35d17f9b428afdd14404abda84e0f651424db4fa7e1dbb6ce5",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.04336,
+        0.08172
+      ],
+      "Walk": [
+        0.72792,
+        1.15951
+      ],
+      "Talk": [
+        0.14435,
+        0.3448
+      ]
+    },
+    "triangles": 7440
+  },
+  {
+    "file": "hannah_casual.glb",
+    "sha256": "e3e12496b3f50a45d67e36e0e20e5f3c8891249381f2905f0b3e0582af39fa69",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 8516
+  },
+  {
+    "file": "mei_casual.glb",
+    "sha256": "8f4a07abd526c5bbd06ecedeea939ef493d513deeb49861d26b59a6ab5ae4e36",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 9208
+  },
+  {
+    "file": "priya_casual.glb",
+    "sha256": "c56dc61a98d803e9cd30885f77fc05a2285494c0634642084d00b232e99fdb51",
+    "bones": 80,
+    "images": 7,
+    "handTravel": {
+      "Idle": [
+        0.02861,
+        0.03317
+      ],
+      "Walk": [
+        1.16101,
+        0.72185
+      ],
+      "Talk": [
+        0.02851,
+        0.14326
+      ]
+    },
+    "triangles": 8276
+  }
+]
