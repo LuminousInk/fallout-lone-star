@@ -6,7 +6,7 @@
 
 ## Progress since the Phase 1 source snapshot
 
-Use the current working branch for implementation. The streaming loop now holds terrain rings fixed across yields and samples local terrain coverage for fog. Two new bends take the western mainlines through lower saddles. Wider banks below Phantom resolved a local road grade warning. The headless corridor tests sampled 44 road segments and 2,219 rail spans including the spurs. No sampled water or terrain slopes above 35% remained. These are terrain tests only. Live views, collisions and driving are still open.
+Use the [active work queue](WORK-QUEUE.md) and the current working branch for implementation. The streaming loop now holds terrain rings fixed across yields and samples local terrain coverage for fog. Two new bends take the western mainlines through lower saddles. Wider banks below Phantom resolved a local road grade warning. The headless corridor tests sampled 44 road segments and 2,219 rail spans including the spurs. No sampled water or terrain slopes above 35% remained. These are terrain tests only. Live views, collisions and driving are still open.
 
 [Dry Jack Fuel & Ice](dry-jack-plan.png) is a new salvage stop and map destination at (448, −4440). Its footprint and reward binding passed headless checks. Inspect both in play. The original results below describe the earlier snapshot.
 
@@ -56,7 +56,8 @@ The [Roblox beta](https://www.roblox.com/games/97625740054613) was last confirme
 ### 2 · Wilderness destinations
 
 - [ ] Walk the full network before adding major structures. Identify long empty intervals on the map. Prioritize gaps between existing attractions.
-- [ ] Extend Copper Breaks with a cliffside mining stop and a meaningful reason to cross the bridge. Add a roadside diner or service station, a ruined ranch, a collapsed highway diversion and a salvage yard in different travel corridors.
+- [x] Headless placements include the Copper Breaks ore tram, Dry Jack, Bell Ranch, Split Crown and Last Pull.
+- [ ] Play through the bridge reward and both highway approaches. Confirm vehicle handling and multiplayer claims in QA.
 - [ ] Cluster derricks, broken pumpjacks, derailed freight, vehicles and barrels around use sites. Replace pristine freight and showroom vehicles. Keep the center of roads, sidings and attack lanes clear.
 - [ ] Give each stop a visible approach, a discovery or shared reward and a way out. Verify simultaneous claims and cooldowns. Avoid duplicated rewards or new save indices.
 

@@ -19,13 +19,22 @@ Copper.trail = trail
 local ready = false
 -- The trail is marked in both directions. Keep the inside of each turn open.
 local stops = {
-	{ 535, -522, -0.74, "COPPER BREAKS", "ORE ROAD", { "Pole", -7, 8, 11, 1 }, { "Van", -13, 23, 31, 0.93 }, {
-		"Drum",
-		-9,
-		16,
-		8,
-		1,
-	} },
+	{
+		535,
+		-522,
+		-0.74,
+		"COPPER BREAKS",
+		"ORE ROAD",
+		{ "Pole", -7, 8, 11, 1 },
+		{ "Van", -13, 23, 31, 0.93 },
+		{
+			"Drum",
+			-9,
+			16,
+			8,
+			1,
+		},
+	},
 	{ 454, -360, -0.37, "SHAFT 04", "KEEP LEFT", { "Pole", -9, 4, 26, 0.85 }, { "Talus", -6, 10, 33, 0.84 } },
 	{ 368, -107, -0.93, "COPPER BREAKS", "MILL ROAD", { "Snag", -14, -6, 46, 1.6 }, { "Rock", -21, -17, 53, 0.48 } },
 	{ 262, -44, -1.48, "MINE CAMP", "WEST RIM", { "Pole", 9, -6, 89, 1 }, { "Bin", 15, -14, 77, 0.92 } },
@@ -34,20 +43,17 @@ local marked = {}
 function Copper.paint(roads)
 	for i = 2, #trail do
 		local a, b = trail[i - 1], trail[i]
-		table.insert(
-			roads,
-			{
-				ax = X + a[1],
-				az = Z + a[2],
-				bx = X + b[1],
-				bz = Z + b[2],
-				halfWidth = 7,
-				shoulder = 4,
-				elevationA = 0,
-				elevationB = 0,
-				isDirt = true,
-			}
-		)
+		table.insert(roads, {
+			ax = X + a[1],
+			az = Z + a[2],
+			bx = X + b[1],
+			bz = Z + b[2],
+			halfWidth = 7,
+			shoulder = 4,
+			elevationA = 0,
+			elevationB = 0,
+			isDirt = true,
+		})
 	end
 end
 function Copper.reserved(x, z, r)
@@ -55,6 +61,9 @@ function Copper.reserved(x, z, r)
 		if math.abs(x - X - stop[1]) < r + 36 and math.abs(z - Z - stop[2]) < r + 36 then
 			return true
 		end
+	end
+	if math.abs(z - Z - 92) < 24 + r and (math.abs(x - X + 92) < 20 + r or math.abs(x - X - 104) < 20 + r) then
+		return true
 	end
 	return x > X - 212 - r and x < X + 119 + r and math.abs(z - Z) < 89 + r
 end
@@ -124,6 +133,7 @@ function Copper.visit(root, g, tile, x, z, reward)
 	camp.Parent = root
 	require(script.Parent.OreBridge)(camp, g, X - 70, Z, X + 70, Z)
 	require(script.Parent.OreCamp)(camp, g, X - 135, Z)
+	require(script.Parent.OreTram)(camp, g, X, Z, require(script.Parent.Signs).face)
 	local box = g.put(camp, "Crate", X - 135, Z, 16, 0.93, "solid")
 	reward(box)
 	marker(camp, g, X + 98, Z - 14, -math.pi / 2, "COPPER BREAKS", "FOOT TRAFFIC")
@@ -132,7 +142,7 @@ function Copper.visit(root, g, tile, x, z, reward)
 	for i = 1, 22 do
 		local dx = ({ -1, 1 })[i % 2 + 1] * rng:NextNumber(51, 87)
 		local dz = (if i % 4 < 2 then -1 else 1) * rng:NextNumber(47, 160)
-		if dx < 0 and math.abs(dz) < 95 then
+		if (dx < 0 and math.abs(dz) < 95) or (dz > 58 and dz < 127 and math.abs(dx) > 60) then
 			continue
 		end
 		local pos, normal = g.required(X + dx, Z + dz)

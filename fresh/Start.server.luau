@@ -35,6 +35,9 @@ local highways = table.clone(cfg.roads)
 local copper = require(script.Parent.CopperBreaks)
 copper.paint(cfg.roads)
 local mile = require(script.Parent.Mile47)
+local breaker = require(script.Parent.Breaker)
+local highway = require(script.Parent.Highway)
+local ranch = require(script.Parent.Ranch)
 local dryJack = require(script.Parent.DryJack)
 local rewardOre
 local runway = slots[4]
@@ -70,7 +73,14 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local function reserved(x, z, radius)
-	if dryJack.reserved(x, z, radius) or mile.reserved(x, z, radius) or copper.reserved(x, z, radius) then
+	if
+		breaker.reserved(x, z, radius)
+		or highway.reserved(x, z, radius)
+		or ranch.reserved(x, z, radius)
+		or dryJack.reserved(x, z, radius)
+		or mile.reserved(x, z, radius)
+		or copper.reserved(x, z, radius)
+	then
 		return true
 	end
 	for _, branch in spurs do
@@ -244,6 +254,9 @@ local function finishMotel(model, g, base, w, d, h, offset)
 	require(script.Parent.MotorCourt)(model, base, w, d, h, offset)
 	require(script.Parent.Lodging)(model, g, base, w, d, h, offset)
 end
+local breakerBuilt = false
+local highwayBuilt = false
+local ranchBuilt = false
 local dryBuilt = false
 local stopBuilt = false
 local function buildNear(x, z)
@@ -260,6 +273,28 @@ local function buildNear(x, z)
 		dryBuilt = true
 		tile(math.floor(dryJack.x / 128), math.floor(dryJack.z / 128))
 		dryJack.build(root, ground, rewardOre)
+	end
+	if not breakerBuilt and math.abs(x - breaker.x) < 700 and math.abs(z - breaker.z) < 700 then
+		breakerBuilt = true
+		tile(math.floor(breaker.x / 128), math.floor(breaker.z / 128))
+		breaker.build(root, ground, rewardOre, require(script.Parent.Signs).face)
+	end
+	if not highwayBuilt and math.abs(x - highway.x) < 700 and math.abs(z - highway.z) < 700 then
+		highwayBuilt = true
+		tile(math.floor(highway.x / 128), math.floor(highway.z / 128))
+		highway.build(root, ground, require(script.Parent.Signs).face)
+	end
+	if not ranchBuilt and math.abs(x - ranch.x) < 700 and math.abs(z - ranch.z) < 700 then
+		ranchBuilt = true
+		tile(math.floor(ranch.x / 128), math.floor(ranch.z / 128))
+		ranch.build(
+			root,
+			ground,
+			rewardOre,
+			require(script.Parent.RanchHouse),
+			require(script.Parent.WindPump),
+			require(script.Parent.Signs).face
+		)
 	end
 	copper.visit(root, ground, tile, x, z, rewardOre)
 	for index, source in compounds do
@@ -386,6 +421,8 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	roads = highways,
 	rails = rails,
 	spurs = spurs,
+	highway = { name = highway.name, x = highway.x, z = highway.z },
+	ranch = { name = ranch.name, x = ranch.x, z = ranch.z },
 	dryJack = { name = dryJack.name, x = dryJack.x, z = dryJack.z },
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })

@@ -2,7 +2,17 @@
 
 [Current Studio location gallery](docs/locations/README.md)
 
-The current headless build is Dry-Jack-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+The current headless build is Last-Pull-01.rbxl. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
+
+## Wilderness additions
+
+The Last Pull build completed 19 headless checks. No Studio drive or live multiplayer session was run. Terrain geometry and the nine save keys are unchanged.
+
+- Copper Breaks (-1430, 760). Both winch paths passed. Minimum sampled cable clearance was 15.56 studs. Run `lune run tests/ore-tram` then `py scripts/ore-profile.py` for the [section drawing](docs/ore-tram-profile.png).
+- Bell Ranch (-3264, 3264). Follow the map pin to the pen. The nearest sampled footprint was 50.5 studs off the road center. Run `lune run tests/ranch`.
+- Split Crown (1084, 3904). The old road ends on either side of the through lane. Both signs face incoming traffic. All 52 parts clear the 15-stud half corridor. Run `lune run tests/highway`.
+- Last Pull (1088, 64). Follow the north side of the Wattz spur to a dismantling line. This discovery is marked on the offline survey only. Run `lune run tests/breaker` for the aisle and rail clearance. Ranch and salvage crates each use the existing four-scrap reward with a shared 90-second cooldown.
+
 
 Earlier build reviews are available in [the project history](https://github.com/LuminousInk/fallout-lone-star/blob/7b294c19098aa77fa866c580df1f30db69b3b181/fresh-notes.md).
 
@@ -10,7 +20,7 @@ Earlier build reviews are available in [the project history](https://github.com/
 
 Select Dry Jack on the county map. The stop sits on the north side of the Phantom–Wattz highway at (448, −4440). The shared spares crate is between the two service islands and the buildings. See the [headless site plan](docs/dry-jack-plan.png). Run `lune run tests/dry-jack` and `python scripts/dry-jack-plan.py` to regenerate it. The footprints clear the highway shoulder in the survey. Test the truck approach, kiosk collision, map selection and two simultaneous claims in Studio when allowed.
 
-The western double track now curves through two lower saddles and the creek below Phantom has wider banks. Run `lune run tests/rail-corridor` and `lune run tests/road-corridor` for the terrain under the routes. These checks exclude model collisions. The next wilderness priority is the Copper Breaks approach and its cliffside structures.
+The western double track now curves through two lower saddles and the creek below Phantom has wider banks. Run `lune run tests/rail-corridor` and `lune run tests/road-corridor` for the terrain under the routes. These checks exclude model collisions. See the [active work queue](docs/WORK-QUEUE.md) for the next tasks.
 
 ## Moving terrain coverage
 

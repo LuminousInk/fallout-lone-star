@@ -1,0 +1,46 @@
+# Lone Star | Active work queue
+
+Work down the list without waiting for routine input. Start by checking Git, current files, running builds and the last evidence. Finish the next useful steps in the same session. Split broad tasks into a survey, a grounded placement or gameplay change, integration and a focused check. Record failures and work around blockers. Use the [completion brief](GEMINI-CARBON.md) for district requirements and [field guide](../fresh-notes.md) for evidence. Keep Studio and Player untouched during headless work. No online release or spending.
+
+## Terrain and travel
+
+- [x] Check six natural passes, widen the Mile 47 saddle and verify rail heights.
+- [x] Add storm timing, varied planting and terrain-aware fog. Correct missing rings during movement.
+- [x] Sample all 44 highway segments and 2,219 rail spans. Widen the Phantom creek banks and route both tracks through the western saddles. Rebake the yard.
+- [x] Add Dry Jack with an inset service yard, shared spares and map pin. Verify premade footprints.
+- [ ] Studio only, deferred. Walk and drive the network, check horizon gaps and glare in a full storm cycle, verify streaming on fast turns and isolated multiplayer clients.
+
+## Wilderness
+
+- [x] C1 Survey opposite ledges at Copper Breaks. Preserve the original bridge route.
+- [x] C2 Add the ore tram, platforms, weathered material and evidence of the last shift. Keep the existing ore reward unique.
+- [x] C3 Reserve the approaches from scatter. Verify tower grounding, suspended clearance and both foot approaches. Document coordinates and a headless view.
+- [x] R1 Survey a ranch site between Webb and the Sinkhole. Test the road shoulder, building slope and tile bounds.
+- [x] R2 Add a ruined ranch house and broken stock pen with a pump, water trough and a low-key discovery.
+- [x] R3 Integrate proximity loading, reservations and a shared reward. Verify kit bounds and a safe way through the pen.
+- [x] H1 Locate a highway gap and measure traffic width. Plan a collapsed diversion with one intact route and a visible exit.
+- [x] H2 Build the broken span over a clear through route. Check both signs, full shoulder widths and lane grades. Actual driving remains in QA.
+- [x] S1 Survey an industrial spur for a salvage yard. Keep rolling stock and quest access clear.
+- [x] S2 Use approved kit meshes for a dismantling line, sorted scrap, scaled debris clusters and one recovery opportunity.
+- [ ] S3a Measure the longest road stretches without a recognizable landmark. Choose the most isolated approach.
+- [ ] S3b Give that approach a visible clue to its destination. Reserve the footprint and test shoulder clearance.
+- [ ] S3c Vary condition and paint on recovered vehicles. Preserve original meshes and keep the aisle open.
+- [ ] S3d Exercise the shared salvage cooldown with two simultaneous claims, one stale prompt and a second claim at 90 seconds. Fix any duplicate payout.
+
+## District and gameplay passes
+
+Work through the district table in the completion brief. For each site inspect the approach, repair the largest visual or interaction gap, then run footprint and traversal checks. Defer final trim until layout approval.
+
+- [ ] D1 Boneyard hillside, sightlines and rail defense gaps
+- [ ] D2 Mission San Saba courtyard and trench approaches
+- [ ] D3 Wattz outlet, loading platforms and ruined factory approach
+- [ ] D4 Webb runway and bomber wrecks
+- [ ] D5 Perdido pipe network and inner sanctuary
+- [ ] D6 Fort Phantom silhouette and entry
+- [ ] D7 Sinkhole ravine and crossings
+- [ ] D8 Comanche interchange ramps and garage circuit
+
+- [ ] G1 Run governor handoff logic for two players, duplicate claims, late join and missing carrier. Confirm one award and persistent session state.
+- [ ] G2 Check wave scaling, respawn, repairs and loss recovery. Check saved camp codes across old and new builds with exactly nine keys.
+- [ ] G3 Test reconnects, driver changes, map destinations, helper prompts and guide fallbacks. Keep separate Kit rig experiments out of the runtime until visually checked.
+- [ ] QA later. Run the full 1/2/4 player matrix, travel and hardware profiling on isolated Studio copies once headless restrictions change. Keep private beta release separate. Leave class choice and story intro for later.

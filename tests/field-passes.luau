@@ -83,4 +83,14 @@ check("Devil's Sinkhole west approach", 392, 5580, 720, 5580, 84, 0.75)
 check("Devil's Sinkhole east approach", 2240, 5580, 1904, 5580, 100, 0.75)
 check("North crater west exit", 96, -5344, -320, -5344, 120, 0.75)
 check("North crater east exit", 96, -5344, 512, -5344, 120, 0.75)
+-- The bridge and tram use world points, while check takes cell origins.
+-- Keep both searches on the rim, within one extra cell of the approach.
+local function rim(name, bridgeX, winchX)
+	local function cellX(dx)
+		return math.floor((-1430 + dx) / 4) * 4
+	end
+	check(name, cellX(bridgeX), 760, cellX(winchX), 836, 4, 0.35)
+end
+rim("Copper Breaks west winch", -70, -92)
+rim("Copper Breaks east winch", 70, 104)
 assert(#failures == 0, "Blocked terrain routes: " .. table.concat(failures, ", "))
