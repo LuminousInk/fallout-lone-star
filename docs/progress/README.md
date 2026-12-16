@@ -2,6 +2,26 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 5:37 to 5:43 AM Pacific - Fleet comparison
+
+Studio solo on `eb6cdb5`. Each run began with a local 36-Cap checkpoint. The tester moved the avatar to the garage, bought one kit for 24 Caps and boarded the starter buggy. [Scripted driving](../../scripts/last-exit-drive-qa.luau) followed GPS from the yard to Last Exit without moving the vehicle by hand. The first attempt stayed parked with the checkpoint panel open. Times below start with menus closed.
+
+**05:37 Engine** · 2,258 studs in 56.6 seconds.
+
+![Engine kit with red fenders beside the freight sign](20261216-0537-engine.jpg)
+
+**05:40 Hauler** · 2,255 studs in 71.9 seconds. This comparison used an empty buggy. The pickup carries freight.
+
+![Hauler kit with ochre trim at the same parking stop](20261216-0540-hauler.jpg)
+
+**05:42 Suspension** · 2,255 studs in 63.9 seconds.
+
+![Suspension with turquoise wheel arches](20261216-0542-suspension.jpg)
+
+**05:43 Perdido** · The tester moved the avatar to the refinery for this separate shot. The fourth drivable vehicle sits west of the directions sign with the same suspension trim.
+
+![Refinery buggy beneath the pipe racks](20261216-0543-refinery.jpg)
+
 ## December 16, 2026 - 5:25 AM Pacific - Loaded delivery
 
 Studio solo run on `7516fea`. To stage a fresh shipment, the tester used Studio transport to unlock the market and return to Strawn. The loaded pickup drove the full route with [scripted throttle and steering](../../scripts/last-exit-drive-qa.luau). No transport or obstacle edits occurred during the drive.
