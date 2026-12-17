@@ -263,6 +263,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 	local bank = storage:FindFirstChild("RoadStock")
 	local furniture = storage:FindFirstChild("RoomStock")
 	local buildings = storage:FindFirstChild("BlockStock")
+	local fleet = storage:FindFirstChild("JeepStock")
 	local mart = storage:FindFirstChild("MartStock")
 	local bricks = storage:FindFirstChild("BrickStock")
 	local interstate = storage:FindFirstChild("InterstateStock")
@@ -536,12 +537,25 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		if #workspace:GetPartBoundsInBox(box, size * 0.84, params) > 0 then
 			return
 		end
-		if e.name == "Buggy" or e.name == "Pickup" then
+		local jeep = e.name == "Jeep" and fleet and fleet:FindFirstChild("Jeep") and cab and basis.UpVector.Y > 0.97
+		if jeep or e.name == "Buggy" or e.name == "Pickup" then
 			if cab and basis.UpVector.Y > 0.97 then
 				if e.bay then
 					deployed[e.bay] = true
 				end
-				local body = ground.put(folder, e.name, e.x, e.z, e.yaw, scale[e.name], "solid")
+				local body
+				if jeep then
+					body = fleet.Jeep:Clone()
+					body.WorldPivot = F.new()
+					body.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+					body:ScaleTo(scale.Jeep)
+					-- Source front points along +Z. Its imported chassis faces -Z.
+					e.yaw += 180
+					body:PivotTo(basis * F.Angles(0,math.pi,0))
+					body.Parent = folder
+				else
+					body = ground.put(folder, e.name, e.x, e.z, e.yaw, scale[e.name], "solid")
+				end
 				if e.bay then
 					body:SetAttribute("RecoveryDistrict", e.bay)
 				end

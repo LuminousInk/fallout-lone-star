@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:02 PM Pacific - Boneyard Jeep
+
+Solo Studio build 155958. The postwar Jeep near (-207, 125) took a driver through the E prompt. Client drive commands moved it 47.2 studs with steering before contact with a parked pickup, then 46.8 studs in reverse. The driver exited at full health. All three passenger seats were tested individually. The rear right prompt required aiming at the seat. Direct fleet attribute changes showed 51 tuned, 40 hauler and 45 suspension. No multiplayer or purchase test in this pass.
+
+![Postwar Jeep](20261216-1602-jeep.jpg)
+
 ## December 16, 2026 - 3:58 PM Pacific - Webb flight line and south gate
 
 Studio builds 155413 (gate) and 155644 (transports). Three static wrecks stand clear of the road. Both aircraft use the supplied transport pack. The four sampled wheel mesh bounds now sit 0.32 studs below the terrain surface. The airfield test covers the rescue and convoy routes.

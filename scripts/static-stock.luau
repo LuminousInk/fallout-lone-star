@@ -1,11 +1,11 @@
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local V, F = rb.Vector3.new, rb.CFrame
-return function(bank, populate, nativeOnly)
+return function(bank, populate, nativeOnly, directory)
 	local stock = rb.Instance.new("Folder")
 	stock.Name = bank
 	local function take(name, id, path, yaw, minLength)
-		local root = rb.deserializeModel(fs.readFile(".private/fallout16/" .. id .. ".rbxm"))[1]
+		local root = rb.deserializeModel(fs.readFile((directory or ".private/fallout16/") .. id .. ".rbxm"))[1]
 		local src = root
 		for _, key in path do
 			src = assert(src:FindFirstChild(key), name .. " / " .. key)
@@ -85,6 +85,7 @@ return function(bank, populate, nativeOnly)
 		model.Parent = stock
 		print(name, #model:GetChildren(), math.round(span.X), math.round(span.Y), math.round(span.Z))
 		root:Destroy()
+		return model
 	end
 
 	populate(take)

@@ -102,3 +102,4 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 | 10011663148 | `lune run scripts/mart-stock` | Sign, fixtures and six checkouts in the 164 by 84 market hall by Wattz |
 | 8581118227 and 8603984443 | `lune run scripts/skyline-stock` | Flight 27 and intact transmission towers on three corridors |
 | 129964071449311 and 8634056928 | `lune run scripts/webb-stock` | Static checkpoint vehicles and two transports at Webb |
+| 8723815280 | `lune run scripts/jeep-stock` | Four-seat postwar Jeep on gentle ground. Steep sites retain static wrecks. |
