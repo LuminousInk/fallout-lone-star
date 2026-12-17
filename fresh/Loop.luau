@@ -629,7 +629,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	end, function(zone, site, survey)
 		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey, commerce)
 	end, function(stove)
-		local function eat(amount, player)
+		local function heal(amount, player)
 			local char = player.Character
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			if not hum or hum.Health <= 0 or hum.Health >= hum.MaxHealth then
@@ -638,7 +638,19 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			hum.Health = math.min(hum.MaxHealth, hum.Health + amount)
 			return true
 		end
-		local key = prompt(stove, "Road kitchen", "Share a meal / +20 HP", salvageClaim(stove, eat, 20, 120, function(empty)
+		if stove.Name == "Stimpak" then
+			local claim = salvageClaim(stove, heal, 35, 180, function(empty)
+				for _, piece in stove:GetChildren() do
+					if piece:IsA("BasePart") then
+						piece.Transparency = if empty then 1 else piece:GetAttribute("RestTransparency")
+					end
+				end
+			end)
+			local use = prompt(stove, "Stimpak", "Use / +35 HP", claim, 7, 0.55)
+			use.RequiresLineOfSight = true
+			return
+		end
+		local key = prompt(stove, "Road kitchen", "Share a meal / +20 HP", salvageClaim(stove, heal, 20, 120, function(empty)
 			local light = stove:FindFirstChild("Embers", true)
 			if light then
 				light.Enabled = not empty

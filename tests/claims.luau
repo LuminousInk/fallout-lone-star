@@ -52,3 +52,48 @@ short.Parent = box
 collect("guest", short)
 assert(other.Parent == scene and scrap == 10 and #pending == 0, "stale prompt paid out")
 print("PASS shared salvage, 30/90-second resets, early reset, detached and moved prompts")
+
+-- Exercise the same prompt handler installed by the running wave loop.
+local loop = fs.readFile("fresh/Loop.luau")
+local handler = assert(loop:match("end, function%(stove%)(.-)end, function%(counter%)"))
+local use
+local bind = require("@lune/luau").load("return function(stove)" .. handler .. "end", {
+	environment = {
+		salvageClaim = salvage,
+		prompt = function(model, label, action, callback)
+			assert(label == "Stimpak" and action == "Use / +35 HP", "wrong prompt")
+			use = callback
+			local k = rb.Instance.new("ProximityPrompt")
+			k.Enabled = true
+			k.Parent = model:GetChildren()[1]
+			return k
+		end,
+	},
+})()
+local aid = rb.Instance.new("Model")
+aid.Name = "Stimpak"
+aid.Parent = scene
+local part = rb.Instance.new("Part")
+part:SetAttribute("RestTransparency", 0.25)
+part.Transparency = 0.25
+part.Parent = aid
+bind(aid)
+local button = part:GetChildren()[1]
+local actor = { Health = 100, MaxHealth = 100 }
+local patient = { Character = {
+	FindFirstChildOfClass = function()
+		return actor
+	end,
+} }
+use(patient, button)
+assert(button.Enabled and #pending == 0, "healthy player consumed dose")
+actor.Health = 42
+use(patient, button)
+assert(actor.Health == 77 and not button.Enabled and part.Transparency == 1, "dose not consumed")
+advance(359)
+assert(not button.Enabled, "early refill")
+advance(360)
+assert(button.Enabled and part.Transparency == 0.25, "missing refill")
+use(patient, button)
+assert(actor.Health == 100, "heal exceeded health cap")
+print("PASS Stimpak health gate, +35, depletion, three-minute refill and HP cap")

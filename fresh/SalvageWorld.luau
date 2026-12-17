@@ -500,7 +500,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 			end
 			return
 		end
-		if model.Name == "Cookfire" then
+		if model.Name == "Cookfire" or model.Name == "Stimpak" then
 			if kitchen then
 				kitchen(model)
 			end
@@ -688,6 +688,28 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		end
 		model:PivotTo(basis)
 		model.Parent = folder
+		if
+			e.name == "Stop"
+			and transit
+			and e.source == transit:FindFirstChild("Stop")
+			and transit:FindFirstChild("Stimpak")
+		then
+			-- Local seat surface rises from 1.86 to 2 studs toward the backrest.
+			local kit = transit.Stimpak:Clone()
+			kit.WorldPivot = F.new()
+			kit:ScaleTo(0.073)
+			local side = if math.floor(e.x + e.z) % 2 == 0 then 1 else -1
+			local span = kit:GetAttribute("Span") * kit:GetScale()
+			kit:PivotTo(
+				basis
+					* F.new(2.68 * side, 1.94, 2.56)
+					* F.Angles(-0.12, side * 0.1, 0)
+					* F.Angles(math.pi / 2, 0, 0)
+					* F.new(0, -span.Y / 2, -span.Z / 2)
+			)
+			kit.Parent = model
+			register(kit)
+		end
 		if e.bay == "barter" then
 			register(model)
 		end

@@ -109,3 +109,4 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 | 113154974223040 | `lune run scripts/cavalier-stock` | Helmet-free Cavalier body morph and rack display. Reads .private/fallout16/113154974223040.rbxm. |
 | 14964398708 | `lune run scripts/cavalier-stock` | Paired gauntlets only, supplied X-03 hand groups |
 | 4890871181 | `lune run scripts/monaco-stock` | Four-seat Apocalyptic Monaco near the Boneyard buggy. Reads .private/fallout16/4890871181.rbxm. |
+| 471840159 | `lune run scripts/transit-stock` | Usable Stimpaks on streamed bus shelter benches |

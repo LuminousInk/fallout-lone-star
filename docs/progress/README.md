@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:40 PM Pacific - Bus shelter medicine
+
+Solo Studio build 163909. The player used the Stimpak near X 246, Z 497 through the client prompt. Health rose, the dose disappeared and the prompt disabled. Lune checked the 35 HP grant, health cap and shared three-minute refill using a simulated clock.
+
+![Stimpak on shelter bench](20261216-1640-stimpak.jpg)
+
 ## December 16, 2026 - 4:37 PM Pacific - Apocalyptic Monaco
 
 Solo Studio build 163535. Driver and one passenger tested in sequence. The car moved 35 studs under client input before reaching crated spares. Both exits succeeded. Setting the tuning attribute raised the speed limit from 45 to 51 studs per second.
