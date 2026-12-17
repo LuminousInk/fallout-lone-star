@@ -7,6 +7,8 @@ local profiles = {
 	Brute = { hp = 4, scale = 1.46, pace = 0.88, clan = "Tank Rats" },
 	Wrecker = { hp = 3, scale = 1.34, pace = 0.97, clan = "Stampede" },
 	Colossus = { hp = 8, scale = 1.86, pace = 0.75, clan = "Tank Rats" },
+	Scrapjaw = { hp = 12, scale = 2, pace = 0.74, clan = "Boss" },
+	Mawclaw = { hp = 16, scale = 2.55, pace = 0.67, clan = "Boss" },
 	Bullhorn = { hp = 16, scale = 2.15, pace = 0.67, clan = "Boss" },
 }
 local clans = { "Brute", "Wrecker", "Runner" }
@@ -14,7 +16,7 @@ local offsets = { 0, -6, 6, 3 }
 local function before(a, b)
 	return if a.at == b.at then a.index < b.index else a.at < b.at
 end
--- Bullhorn calls the last rank in clan order. A missed threshold only delays
+-- Mawclaw calls the last rank in clan order. A missed threshold only delays
 -- the reserve until the boss reaches the gate. No extra reward slots are made.
 function Horde.call(queue, hp, clock)
 	local changed
@@ -44,9 +46,9 @@ function Horde.plan(approach, wave, party, total, warning)
 		if reserve then
 			role = clans[slot + 1]
 		elseif wave == 50 and i == 1 then
-			role = "Bullhorn"
+			role = "Mawclaw"
 		elseif wave ~= 50 and wave % 5 == 0 and i == total then
-			role = "Colossus"
+			role = if wave == 30 then "Scrapjaw" elseif wave == 40 then "Bullhorn" else "Colossus"
 		elseif wave >= 4 and slot == 2 and rank % 2 == 1 then
 			role = "Wrecker"
 		elseif wave >= 3 and slot == 0 and rank % 2 == 1 then

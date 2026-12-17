@@ -357,7 +357,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			return
 		end
 		local role = enemies[bot].role
-		if role == "Bullhorn" then
+		if role == "Mawclaw" then
 			callClan(0)
 		end
 		enemies[bot] = nil
@@ -407,7 +407,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 				if state.remaining == 0 then
 					break
 				end
-				if p.role == "Bullhorn" then
+				if p.role == "Mawclaw" then
 					callClan(p.hp)
 				end
 				if now < p.stun then

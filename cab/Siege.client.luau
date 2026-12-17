@@ -82,7 +82,7 @@ local function showFront(side, part, model, priority)
 	local hp = model:GetAttribute("Vitality") or 2
 	marker.Readout.Text = (if priority then "WATCH " else "") .. string.upper(side .. "/" .. role) .. " " .. hp
 	marker.Readout.TextColor3 = if priority then amber else paper
-	marker.Readout.BackgroundColor3 = if role == "Bullhorn" or role == "Colossus"
+	marker.Readout.BackgroundColor3 = if role == "Bullhorn" or role == "Colossus" or role == "Scrapjaw" or role == "Mawclaw"
 		then Color3.fromRGB(87, 42, 89)
 		else alarm
 	marker.Enabled = true

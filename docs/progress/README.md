@@ -2,6 +2,15 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 5:01 PM Pacific - Rivet Camp and the siege bosses
+
+Local Studio build 165712. Direct rig previews at 4:58 PM. Round 30 uses Morph, Bullhorn moves to 40, and the original Mawclaw stands in at 50 pending an uploaded armored Deathclaw. The camp view predates removal of repeated texture overlays. Luz shows the position and face adjustment tested in Studio at 5:01 PM. No live publish.
+
+![Scrapjaw](20261216-1658-scrapjaw.jpg)
+![Mawclaw](20261216-1658-mawclaw.jpg)
+![Rivet Camp on the Mission road](20261216-1659-rivet.jpg)
+![Sister Luz at San Saba](20261216-1701-luz.jpg)
+
 ## December 16, 2026 - 4:50 PM Pacific - Boneyard road crew
 
 Studio build 164908. Cal turned toward a player and answered the Talk prompt beside the Monaco. Ames stands at the west truck. Freight clerk screenshot from the 4:46 PM preview. [Character review](../models/ROAD-CREW.md)

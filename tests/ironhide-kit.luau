@@ -21,7 +21,7 @@ local plan = load("Horde").plan
 local approach = load("Approach")
 local roles = {}
 local actors, jointsByRole = {}, {}
-for _, wave in { 1, 2, 3, 4, 5, 50 } do
+for _, wave in { 1, 2, 3, 4, 5, 30, 40, 50 } do
 	for _, p in plan(approach, wave, 4, 12) do
 		if roles[p.role] then
 			continue
@@ -85,7 +85,7 @@ for _, wave in { 1, 2, 3, 4, 5, 50 } do
 	end
 end
 assert(
-	roles.Bullhorn == 8
+	roles.Bullhorn == 8 and roles.Scrapjaw == 5 and roles.Mawclaw == 5
 		and roles.Scrapper == 0
 		and roles.Brute == 3
 		and roles.Runner == 1
@@ -93,7 +93,7 @@ assert(
 		and roles.Colossus == 5,
 	"role mismatch"
 )
-print("PASS six Ironhide silhouettes, 14 linked joints each and salvaged trim")
+print("PASS eight Ironhide fallback kits, 14 linked joints each and salvaged trim")
 
 -- Run the streamed client with the real rig's joint names and attributes.
 local function signal()

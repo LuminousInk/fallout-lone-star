@@ -21,7 +21,9 @@ for party = 1, 4 do
 			local arrival = p.at + (p.distance - approach.breach) / p.speed
 			assert(arrival < 85, "wave too long")
 			first[p.lane.name] = math.min(first[p.lane.name] or math.huge, arrival)
-			if p.role == "Colossus" or p.role == "Bullhorn" then
+			if p.role == "Colossus" or p.clan == "Boss" then
+				local special = { [30] = "Scrapjaw", [40] = "Bullhorn", [50] = "Mawclaw" }
+				assert(p.role == (special[wave] or "Colossus"), "wrong milestone boss")
 				chiefs += 1
 			end
 			seen[p.role] = p.hp

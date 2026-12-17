@@ -37,7 +37,14 @@ local function rig(bot, basis, seed, scale, role)
 	pelvis.PivotOffset = rest:Inverse()
 	bot.PrimaryPart = pelvis
 	if not stock then
-		dress(bot, basis, scale, role, pickup)
+		local boss = role == "Scrapjaw" or role == "Mawclaw"
+		local bank = boss and game.ServerStorage and game.ServerStorage:FindFirstChild("BadlandsStock")
+		if role ~= "Scrapjaw" or not bank then
+			dress(bot, basis, scale, if boss then "Colossus" else role, pickup)
+		end
+		if bank then
+			require(script.Parent.WildBoss)(bot, basis, scale, role, bank)
+		end
 	end
 	bot:AddTag("FieldRunner")
 	return rest

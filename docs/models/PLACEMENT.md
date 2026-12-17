@@ -110,3 +110,4 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 | 14964398708 | `lune run scripts/cavalier-stock` | Paired gauntlets only, supplied X-03 hand groups |
 | 4890871181 | `lune run scripts/monaco-stock` | Four-seat Apocalyptic Monaco near the Boneyard buggy. Reads .private/fallout16/4890871181.rbxm. |
 | 471840159 | `lune run scripts/transit-stock` | Usable Stimpaks on streamed bus shelter benches |
+| 1199692396, 11533712815, 376735446, 2786966058 | `lune run scripts/badlands-stock` | Morph on round 30, Rivet Camp (-1984, -1088), forge (-1856, -1088), two Lead Rosary speakers at San Saba. Reads local .private/fallout16/ID.rbxm files. |

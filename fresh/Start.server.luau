@@ -113,7 +113,9 @@ for index, name in layouts do
 end
 local spurs = require(script.Parent.Spurs)(slots, mainline)
 local airliner = require(script.Parent.Airliner)
+local outpost = require(script.Parent.Outpost)
 local function reserved(x, z, radius)
+	if outpost.reserved(x, z, radius) then return true end
 	if
 		math.abs(x + 5650) < 800 + radius
 		and math.abs(z + 5140) < 730 + radius
@@ -227,6 +229,7 @@ local seatRail = require(script.Parent.RailBed)(workspace.Boneyard["Rail network
 local transmission, powerReserved = require(script.Parent.Transmission)(root, ground, cfg, slots, reserved)
 local wrecks, freightReserved = require(script.Parent.Wrecks)(root, ground, cfg, slots, powerReserved)
 local dressSalvage, protectSalvage, connectSalvage, marketLot, registerCache = require(script.Parent.SalvageWorld)(root, ground, slots, cfg, mainline, freightReserved, cab)
+local dressOutpost = outpost.connect(root, ground, registerCache)
 local dressAirliner = airliner(root, ground, registerCache)
 local function oilReserved(x, z, r)
 	if marketLot and math.abs(x - marketLot.x) < marketLot.w + r and math.abs(z - marketLot.z) < marketLot.d + r then
@@ -273,6 +276,7 @@ local function tile(x, z, distant)
 	end
 	built[key] = 2
 	dressAirliner(x, z)
+	dressOutpost(x, z)
 	dressSalvage(x, z)
 	transmission(x, z)
 	if (x ~= roadside.cx or z ~= roadside.cz) and (math.abs(x - marketX) > 1 or math.abs(z - marketZ) > 1) then
@@ -360,6 +364,7 @@ local function assemble(index)
 	local g, finish = buildSlice(ground, task.wait)
 	local landmark = require(source)(root, g, site, surveys[index])
 	kit(landmark, g, site, surveys[index], nil, finishMotel)
+	if index == 2 then outpost.sisters(landmark, g, site) end
 	if index == 4 then
 		require(script.Parent.FieldSignal)(landmark, g, site)
 	elseif index == 5 then

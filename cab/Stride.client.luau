@@ -12,6 +12,8 @@ local gaits = {
 	Brute = { stride = 0.94, lean = 0.19, roll = 0.10, pump = 0.30, brace = 0.45 },
 	Wrecker = { stride = 1.04, lean = 0.28, roll = 0.08, pump = 0.42, brace = 0.78 },
 	Colossus = { stride = 0.87, lean = 0.21, roll = 0.14, pump = 0.21, brace = 0 },
+	Scrapjaw = { stride = 0.83, lean = 0.12, roll = 0.09, pump = 0.19, brace = 0.4 },
+	Mawclaw = { stride = 0.96, lean = 0.29, roll = 0.12, pump = 0.36, brace = 0 },
 	Bullhorn = { stride = 0.92, lean = 0.09, roll = 0.11, pump = 0.25, brace = 0.9 },
 }
 local function animate(dt)

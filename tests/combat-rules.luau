@@ -6,7 +6,7 @@ local server = place:GetService("ServerScriptService").Strawn
 local round = luau.load(server.Round.Source)()
 local horde = luau.load(server.Horde.Source)()
 local approach = luau.load(server.Approach.Source)()
-local value = { Bullhorn = 8, Brute = 2, Wrecker = 2, Colossus = 4 }
+local value = { Mawclaw = 8, Scrapjaw = 6, Bullhorn = 8, Brute = 2, Wrecker = 2, Colossus = 4 }
 local waves = 0
 for n = 1, 4 do
 	local state = round.new()
