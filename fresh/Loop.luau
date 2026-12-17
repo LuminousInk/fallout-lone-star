@@ -6,6 +6,7 @@ local Round = require(script.Parent.Round)
 local approach = require(script.Parent.Approach)
 local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
+local frontier = require(script.Parent.Frontier)
 local Doctrine = require(script.Parent.Doctrine)
 local Abilities = require(script.Parent.Abilities)
 local NextStep = require(script.Parent.NextStep)
@@ -419,7 +420,13 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			local lane = p.lane
 			local x, z = approach.point(lane, p.distance, p.offset)
 			local bot, basis = g.put(nil, "Mutant", x, z, math.deg(math.atan2(-lane.x, -lane.z)), p.scale, "upright")
-			p.rest = rig(bot, basis, p.index * 2.37, p.scale, p.role)
+			local alternate, rest = frontier.enemy(p.role, p.index, basis, p.scale)
+			if alternate then
+				bot:Destroy()
+				bot, p.rest = alternate, rest
+			else
+				p.rest = rig(bot, basis, p.index * 2.37, p.scale, p.role)
+			end
 			bot:SetAttribute("Approach", lane.name)
 			bot:SetAttribute("Role", p.role)
 			bot:SetAttribute("Clan", p.clan)
@@ -689,7 +696,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 					local nx, nz = approach.point(p.lane, p.distance - 3, p.offset)
 					local y = approach.elevation(p, g.required)
 					local pos = V(x, y + 0.08 + 0.085 * math.cos(1.86 * p.distance), z)
-					bot.LowerTorso.CFrame = CFrame.lookAt(pos, pos + V(x - nx, 0, z - nz)) * p.rest
+					bot.HumanoidRootPart.CFrame = CFrame.lookAt(pos, pos + V(x - nx, 0, z - nz)) * p.rest
 				end
 			end
 			elapsed += dt

@@ -129,6 +129,7 @@ env.script = { Parent = { Pacts = require("../fresh/Pacts"), BuildSites = sites 
 env.require = function(m)
 	return m
 end
+env.script.Parent.BodyRig = load("BodyRig")
 local update = load("Workforce")(root, fake, sites, function()
 	return 0
 end)

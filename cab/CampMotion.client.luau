@@ -298,7 +298,7 @@ local function update(dt)
 			r.role = model:GetAttribute("PostRole")
 			r.faction = model:GetAttribute("WatchFaction")
 			r.seed = model:GetAttribute("PostSeed") or 0
-			r.root, r.home = model.LowerTorso, model:GetAttribute("PostBasis")
+			r.root, r.home = model.HumanoidRootPart, model:GetAttribute("PostBasis")
 			r.rest = r.home:ToObjectSpace(r.root.CFrame)
 			local origin, start = model:GetAttribute("WalkFrom"), model:GetAttribute("WalkStart")
 			if

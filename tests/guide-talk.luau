@@ -24,6 +24,7 @@ local services = {
 	CollectionService = {
 		AddTag = function(_, anchor, tag)
 			assert(tag == "DepotContact" and anchor:GetAttribute("TripoIndex") == tagged, "wrong tag")
+			assert(anchor.Parent.HumanoidRootPart.Anchored and anchor.Parent.Head.Neck.Part0 == anchor.Parent.UpperTorso)
 			tagged += 1
 		end,
 	},
@@ -43,6 +44,7 @@ env.script = { Parent = { Talk = luau.load(fs.readFile("fresh/Talk.luau"), { env
 env.require = function(m)
 	return m
 end
+env.script.Parent.BodyRig = luau.load(fs.readFile("fresh/BodyRig.luau"), { environment = env })()
 local guides = luau.load(fs.readFile("fresh/TripoActors.luau"), { environment = env })()
 rb.implementMethod("Model", "PivotTo", function(self, cf)
 	self.WorldPivot = cf

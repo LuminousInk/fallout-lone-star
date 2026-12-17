@@ -380,6 +380,13 @@ local function assemble(index)
 		require(script.Parent.OrdoSentries)(landmark, g, site)
 	end
 	finish()
+	local body = require(script.Parent.BodyRig)
+	for _, resident in landmark:GetDescendants() do
+		if resident:IsA("Model") and resident:HasTag("DistrictStaff") then
+			body.standing(resident, resident:GetPivot())
+		end
+	end
+	require(script.Parent.Frontier).contact(landmark, site, ground, require(script.Parent.Talk))
 	installJob(landmark, site, survey)
 	dispatchers(root, landmark, site.key, standing)
 	landmark:SetAttribute("District", site.key)

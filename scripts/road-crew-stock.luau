@@ -2,8 +2,12 @@
 local rb, fs = require("@lune/roblox"), require("@lune/fs")
 local ids =
 	"5864631043 3924238625 10834903291 2514912820 14404618646 86373893517742 121862830213667 10816972274 2634063761 2634090442 10835576795 2634042896 10825050950 10834664341 2634007357 2634025261 4898963707 3924234975 12973853109 5333150509 5333187845 4961530130 5561799749 2635158944 15628216582 5561590843 7450405445 14776506955 6566750082 10817318984 9443891346 6907700426 129632369472672 5708671989 10232339680 4929486819 85549144682884 5189170016"
+local frontier = require("@lune/process").args[1] == "frontier"
+if frontier then
+	ids = "10075631926 5548035445 12005693785 138706089383799 2836790988 121265943696500 73426380112690 2669276207 6482838225 2515051629 2637498203 115318395690689 2633979527 73940446093300 8294284058 4725588371 4729368098"
+end
 local bank = rb.Instance.new("Folder")
-bank.Name = "RoadCrewStock"
+bank.Name = if frontier then "FrontierStock" else "RoadCrewStock"
 local seen = {}
 local limbs = { "Head", "UpperTorso", "LowerTorso", "HumanoidRootPart" }
 for _, side in { "Left", "Right" } do
@@ -30,7 +34,7 @@ local function intake(m, id)
 			table.insert(signature, p.MeshId .. p.TextureID .. tostring(p.Color))
 		end
 	end
-	if proportions < 14 then
+	if (not frontier and proportions < 14) or (frontier and #signature == 0) then
 		return
 	end
 	local reached = { [m.HumanoidRootPart] = true }
@@ -40,6 +44,7 @@ local function intake(m, id)
 			table.insert(joints, v)
 		end
 	end
+	if frontier and #joints ~= 15 then return end
 	for _ = 1, 15 do
 		for _, j in joints do
 			if reached[j.Part0] then
@@ -100,7 +105,7 @@ local function intake(m, id)
 				p:RemoveTag(tag)
 			end
 			for attr in p:GetAttributes() do
-				p:SetAttribute(attr, nil)
+				if not string.match(string.upper(attr), "^RBX") then p:SetAttribute(attr, nil) end
 			end
 			clean(p)
 		end
@@ -115,7 +120,17 @@ local function intake(m, id)
 		rig:RemoveTag(tag)
 	end
 	for attr in rig:GetAttributes() do
-		rig:SetAttribute(attr, nil)
+		if not string.match(string.upper(attr), "^RBX") then rig:SetAttribute(attr, nil) end
+	end
+	if frontier then
+		for _, motor in rig:GetDescendants() do
+			if motor:IsA("Motor6D") then
+				motor.Parent = motor.Part1
+			end
+		end
+		local driver = rb.Instance.new("AnimationController")
+		driver.Parent = rig
+		rb.Instance.new("Animator").Parent = driver
 	end
 	rig.PrimaryPart = rig.HumanoidRootPart
 	rig.Name = id
@@ -151,4 +166,4 @@ for _, m in check:GetChildren() do
 	assert(n >= 15, m.Name)
 end
 print("verified", #check:GetChildren(), #bytes)
-fs.writeFile("kit/RoadCrewStock.rbxm", bytes)
+fs.writeFile("kit/" .. bank.Name .. ".rbxm", bytes)

@@ -42,7 +42,7 @@ for _, item in read(modules.Scenes).home do
 	end
 end
 local pacts = read(modules.Pacts)
-env.script = { Parent = { Pacts = pacts } }
+env.script = { Parent = { Pacts = pacts, BodyRig = read(modules.BodyRig) } }
 env.require = function(m)
 	return m
 end

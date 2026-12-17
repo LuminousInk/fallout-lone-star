@@ -111,29 +111,11 @@ local function tag(model, text, height, width)
 	return label
 end
 
--- Keep the pelvis fixed on the server. Clients animate all fourteen links.
+-- Keep the root fixed on the server. Clients animate all fourteen links.
+local BodyRig = require(script.Parent.BodyRig)
 local function rig(model, basis, role, seed)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local function attach(parent, child, fraction)
-		local a, b = model[parent], model[child]
-		local pivot = basis.Rotation + b.CFrame.Position + basis.UpVector * b.Size.Y * fraction
-		local motor = Instance.new("Motor6D")
-		motor.Name = child .. "Post"
-		motor.Part0, motor.Part1 = a, b
-		motor.C0, motor.C1 = a.CFrame:ToObjectSpace(pivot), b.CFrame:ToObjectSpace(pivot)
-		motor.Parent = b
-		b.Anchored = false
-	end
-	attach("LowerTorso", "UpperTorso", -0.45)
-	attach("UpperTorso", "Head", -0.39)
-	for _, side in { "Left", "Right" } do
-		attach("LowerTorso", side .. "UpperLeg", 0.39)
-		attach(side .. "UpperLeg", side .. "LowerLeg", 0.42)
-		attach(side .. "LowerLeg", side .. "Foot", 0.35)
-		attach("UpperTorso", side .. "UpperArm", 0.39)
-		attach(side .. "UpperArm", side .. "LowerArm", 0.41)
-		attach(side .. "LowerArm", side .. "Hand", 0.36)
-	end
+	BodyRig.standing(model, basis)
 	model:SetAttribute("PostBasis", basis)
 	model:SetAttribute("PostRole", role)
 	model:SetAttribute("PostSeed", seed)

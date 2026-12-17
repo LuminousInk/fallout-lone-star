@@ -87,6 +87,7 @@ return function(root, ground, slots)
 		local base = cf.Position
 		local pose = CFrame.lookAt(base, Vector3.new(site.x + tx, base.Y, site.z + tz))
 		proxy:PivotTo(pose)
+		require(script.Parent.BodyRig).standing(proxy, pose)
 		proxy.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		for _, part in proxy:GetDescendants() do
 			if part:IsA("BasePart") then

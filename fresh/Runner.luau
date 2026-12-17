@@ -1,6 +1,7 @@
--- The salvaged fifteen-piece mesh faces local +Z. Only the pelvis replicates travel.
+-- The salvaged fifteen-piece mesh faces local +Z. Only the invisible root replicates travel.
 local dress = require(script.Parent.IronhideKit)
 local pickup = game:GetService("ServerStorage").Salvage.Pickup
+local BodyRig = require(script.Parent.BodyRig)
 local function rig(bot, basis, seed, scale, role)
 	bot.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	bot:SetAttribute("Stride", seed)
@@ -13,14 +14,7 @@ local function rig(bot, basis, seed, scale, role)
 		local a, b = bot[parent], bot[child]
 		local center = basis:PointToObjectSpace(b.Position)
 		local at = basis * CFrame.new(center.X, level * (scale or 1.23), center.Z)
-		local motor = Instance.new("Motor6D")
-		motor.Name = child .. "Joint"
-		motor.C0 = a.CFrame:ToObjectSpace(at)
-		motor.C1 = b.CFrame:ToObjectSpace(at)
-		motor.Part0 = a
-		motor.Part1 = b
-		motor.Parent = b
-		b.Anchored = false
+		BodyRig.joint(a, b, at)
 	end
 	joint("LowerTorso", "UpperTorso", if stock then 2.9 else 3.7)
 	joint("UpperTorso", "Head", if stock then 4.55 else 5.1)
@@ -32,10 +26,7 @@ local function rig(bot, basis, seed, scale, role)
 		joint(side .. "UpperArm", side .. "LowerArm", if stock then 3.63 else 3.91)
 		joint(side .. "LowerArm", side .. "Hand", if stock then 2.75 else 2.98)
 	end
-	local pelvis = bot.LowerTorso
-	local rest = basis:ToObjectSpace(pelvis.CFrame)
-	pelvis.PivotOffset = rest:Inverse()
-	bot.PrimaryPart = pelvis
+	local rest = BodyRig.finish(bot, basis)
 	if not stock then
 		local boss = role == "Scrapjaw"
 		local bank = boss and game.ServerStorage and game.ServerStorage:FindFirstChild("BadlandsStock")

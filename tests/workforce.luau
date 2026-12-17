@@ -18,6 +18,7 @@ env.task = {
 		fn(...)
 	end,
 }
+env.script.Parent.BodyRig = load(fs.readFile("fresh/BodyRig.luau"), { environment = env })()
 local install = load(fs.readFile("fresh/Workforce.luau"), { environment = env })()
 local yard = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
 local stock = rb.deserializeModel(fs.readFile("kit/Salvage.rbxm"))[1]
@@ -252,7 +253,7 @@ for _, actor in actors do
 		end
 	end
 	assert(
-		n == 14 and actor.LowerTorso.Anchored and not actor.LeftFoot.Anchored and not actor.RightFoot.Anchored,
+		n == 15 and actor.HumanoidRootPart.Anchored and not actor.LowerTorso.Anchored and not actor.LeftFoot.Anchored and not actor.RightFoot.Anchored,
 		"crew rig"
 	)
 end
@@ -319,7 +320,7 @@ local function frame()
 	for _ = 1, 60 do
 		updateFrame(1 / 60)
 	end
-	return worker.Scrapper.LeftUpperArm.LeftUpperArmPost.Transform.UpVector.Z
+	return worker.Scrapper.LeftUpperArm.LeftShoulder.Transform.UpVector.Z
 end
 assert(frame() < -0.3, "worker did not raise hands")
 assert(viewed, "worker display was not updated")
@@ -348,26 +349,26 @@ local cueLedger = rb.Instance.new("Folder")
 cueLedger.Name, cueLedger.Parent = "CampLedger", services.ReplicatedStorage
 cueLedger:SetAttribute("active", 3)
 cueLedger:SetAttribute("EastWatchAt", 32.5)
-local guardHome = actors[2].LowerTorso.CFrame
+local guardHome = actors[2].HumanoidRootPart.CFrame
 frame()
-assert(actors[2].LeftUpperArm.LeftUpperArmPost.Transform.UpVector.Z < -0.9, "missing militia signal")
+assert(actors[2].LeftUpperArm.LeftShoulder.Transform.UpVector.Z < -0.9, "missing militia signal")
 patches(4)
 env.workspace.CurrentCamera.CFrame = actors[2].UpperTorso.CFrame
 frame()
-assert(not actors[2].LowerTorso:FindFirstChild("ResidentPlate"), "name covered repair status")
+assert(not actors[2].HumanoidRootPart:FindFirstChild("ResidentPlate"), "name covered repair status")
 env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
-local brace = actors[2].LeftUpperArm.LeftUpperArmPost
+local brace = actors[2].LeftUpperArm.LeftShoulder
 assert(brace.Transform.UpVector.Z < -0.5, "guard did not brace patch")
-assert(actors[2].LowerTorso.CFrame:FuzzyEq(guardHome, 0.01), "repair interrupted by lane change")
+assert(actors[2].HumanoidRootPart.CFrame:FuzzyEq(guardHome, 0.01), "repair interrupted by lane change")
 cueLedger:Destroy()
 patches(2)
 patches()
 frame()
 assert(math.abs(brace.Transform.UpVector.Z) < 0.12, "guard did not resume watch")
-local look = actors[2].Head.HeadPost.Transform
+local look = actors[2].Head.Neck.Transform
 env.workspace.CurrentCamera.CFrame = rb.CFrame.new(400, 0, 0)
 frame()
-assert(look == actors[2].Head.HeadPost.Transform, "animated distant crew")
+assert(look == actors[2].Head.Neck.Transform, "animated distant crew")
 env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
 assert(caption(press) == "Processing 5 / 3s" and not camp:FindFirstChild("Warehouse"), "premature output")
 update(town, false, "Sorting")
@@ -378,7 +379,7 @@ local function checkLead(taskName)
 	env.workspace.CurrentCamera.CFrame = lead.UpperTorso.CFrame
 	frame()
 	local captionText = lead:GetAttribute("ResidentName") .. "  /  " .. taskName
-	assert(lead.LowerTorso.ResidentPlate.TextLabel.Text == captionText, "wrong shift task " .. taskName)
+	assert(lead.HumanoidRootPart.ResidentPlate.TextLabel.Text == captionText, "wrong shift task " .. taskName)
 end
 checkLead("Sorting")
 for _, slot in camp:GetChildren() do
@@ -405,14 +406,14 @@ enterprise.step(town)
 update(town, false, "Packing")
 checkLine("Packing")
 checkLead("Packing")
-local lifted = lead.LeftUpperArm.LeftUpperArmPost.Transform
-local opposite = lead.RightUpperArm.RightUpperArmPost.Transform
+local lifted = lead.LeftUpperArm.LeftShoulder.Transform
+local opposite = lead.RightUpperArm.RightShoulder.Transform
 assert(math.abs(lifted.UpVector.Z - opposite.UpVector.Z) < 0.055, "uneven packing lift")
 replacement = rb.Instance.new("MeshPart")
 replacement.CFrame = lead.UpperTorso.CFrame
 porter = { index = 2, nextIndex = 3, box = true }
 checkLead("Carrying")
-assert(lead.LeftUpperArm.LeftUpperArmPost.Transform == lifted, "duplicate fallback motion behind porter")
+assert(lead.LeftUpperArm.LeftShoulder.Transform == lifted, "duplicate fallback motion behind porter")
 porter = { index = 3 }
 checkLead("Packing")
 replacement:Destroy()
@@ -428,7 +429,7 @@ do
 	local camera = env.workspace.CurrentCamera
 	camera.CFrame = lead.UpperTorso.CFrame
 	frame()
-	local plate = lead.LowerTorso.ResidentPlate
+	local plate = lead.HumanoidRootPart.ResidentPlate
 	assert(plate.Adornee == lead.UpperTorso and not plate.AlwaysOnTop and plate.MaxDistance == 18, "resident plate visibility")
 	assert(plate.TextLabel.Text == lead:GetAttribute("ResidentName") .. "  /  Workshop", "wrong worker label")
 	replacement = rb.Instance.new("MeshPart")
@@ -437,18 +438,18 @@ do
 	assert(plate.Adornee == replacement, "name did not follow premade worker")
 	camera.CFrame = camera.CFrame + rb.Vector3.new(26, 0, 0)
 	frame()
-	assert(not lead.LowerTorso:FindFirstChild("ResidentPlate"), "distant name retained")
+	assert(not lead.HumanoidRootPart:FindFirstChild("ResidentPlate"), "distant name retained")
 	replacement:Destroy()
 	replacement = nil
 	camera.CFrame = lead.UpperTorso.CFrame
 	frame()
-	assert(lead.LowerTorso.ResidentPlate.Adornee == lead.UpperTorso, "missing fallback name")
+	assert(lead.HumanoidRootPart.ResidentPlate.Adornee == lead.UpperTorso, "missing fallback name")
 	camera.CFrame = rb.CFrame.identity
 end
 for _, actor in actors do
 	removed.fire(actor)
 end
-assert(not lead.LowerTorso:FindFirstChild("ResidentPlate"), "streamed worker left a name")
+assert(not lead.HumanoidRootPart:FindFirstChild("ResidentPlate"), "streamed worker left a name")
 assert(not updateFrame, "animation callback leak")
 assert(camp.Press == press and camp.Workshop == worker, "shift failed to stop")
 assert(caption(camp.Warehouse) == "5 goods" and town.ammo == 15, "incorrect output")
@@ -660,8 +661,8 @@ local function checkWatch(age, active, listening, bowed)
 	ledger:SetAttribute("watchLossAt", if age then 33 - age else nil)
 	ledger:SetAttribute("active", active)
 	updateFrame(1 / 30)
-	local arm = watcher.RightUpperArm.RightUpperArmPost.Transform
-	local head = watcher.Head.HeadPost.Transform
+	local arm = watcher.RightUpperArm.RightShoulder.Transform
+	local head = watcher.Head.Neck.Transform
 	assert((arm.UpVector.Z < -0.6) == listening, "watch radio gesture")
 	assert((head.UpVector.Z > 0.3) == bowed, "watch head bow")
 end
@@ -675,7 +676,7 @@ checkWatch(9, 0, false, true)
 checkWatch(nil, 0, false, false)
 checkWatch(20, 0, false, false)
 do
-	local postRoot = watcher.LowerTorso
+	local postRoot = watcher.HumanoidRootPart
 	local home = watcher:GetAttribute("PostBasis")
 	local initial = postRoot.CFrame
 	local offset = home:ToObjectSpace(initial)
@@ -686,7 +687,7 @@ do
 		local post = postRoot.CFrame * offset:Inverse()
 		assert(post.Position:FuzzyEq(home.Position, 0.001), "watch left its post")
 		assert((-post.LookVector):Dot(expected) > 0.999, "watch faced wrong lane")
-		local arm = watcher.RightUpperArm.RightUpperArmPost.Transform
+		local arm = watcher.RightUpperArm.RightShoulder.Transform
 		assert((arm.UpVector.Z < -0.6) == listening, "wrong watch signal")
 	end
 	ledger:SetAttribute("active", 5)
@@ -738,9 +739,9 @@ assert(patient:GetAttribute("PostRole") == "Recovery" and caption(camp.Recovery)
 added.fire(patient)
 env.workspace.CurrentCamera.CFrame = patient.UpperTorso.CFrame
 updateFrame(1 / 30)
-assert(not patient.LowerTorso:FindFirstChild("ResidentPlate"), "name covered recovery status")
+assert(not patient.HumanoidRootPart:FindFirstChild("ResidentPlate"), "name covered recovery status")
 env.workspace.CurrentCamera.CFrame = rb.CFrame.identity
-assert(patient.RightLowerArm.RightLowerArmPost.Transform.UpVector.Z < -0.7, "missing recovery pose")
+assert(patient.RightLowerArm.RightElbow.Transform.UpVector.Z < -0.7, "missing recovery pose")
 removed.fire(patient)
 town.recovery = 73
 update(town)
@@ -814,12 +815,12 @@ services.PathfindingService = {
 		}
 	end,
 }
-local pelvis = arrival.LowerTorso
+local pelvis = arrival.HumanoidRootPart
 local finish = pelvis.CFrame
 added.fire(arrival)
 updateFrame(1 / 30)
 assert(destroyed and (pelvis.CFrame.Position - finish.Position).Magnitude > 4, "worker skipped transfer")
-local hip = arrival.LeftUpperLeg.LeftUpperLegPost
+local hip = arrival.LeftUpperLeg.LeftHip
 assert(math.abs(hip.Transform.UpVector.Z) > 0.03, "legs did not move")
 for _ = 1, 240 do
 	updateFrame(1 / 30)
@@ -862,7 +863,7 @@ services.PathfindingService.CreatePath = function()
 	end
 	return path
 end
-local torso = reverse.LowerTorso
+local torso = reverse.HumanoidRootPart
 local home = torso.CFrame
 added.fire(reverse)
 updateFrame(1 / 30)
@@ -883,7 +884,7 @@ for _, slot in camp:GetChildren() do
 		arrival = slot.Scrapper
 	end
 end
-pelvis = arrival.LowerTorso
+pelvis = arrival.HumanoidRootPart
 finish = pelvis.CFrame
 print("PASS interrupted reassignment and delayed navigation")
 local oldStart = arrival:GetAttribute("WalkStart")

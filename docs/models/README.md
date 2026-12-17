@@ -1,5 +1,8 @@
 # Lone Star · Creator Store model library
 
+[Requested model audit and R15 assignments](REQUEST-AUDIT.md)
+
+
 [Visual index PDF (88 pages)](LoneStar-Visual-Index.pdf) | [Local inventory](INVENTORY.txt) | [Project](../../README.md) · [In-game screenshots](../progress/) · [Asset selection](PLACEMENT.md)
 
 Roblox Creator Store search for **Fallout** · December 16, 2026. Click a preview for the original listing and creator. Roblox supplied 1,018 thumbnails. The bus and vehicle packs 106850772345040 and 111887219096262 are isolated Studio captures because both thumbnails were pending. These previews do not indicate in-game placement. Grouping uses listing titles and includes unrelated search matches. Review scripts, permissions and rights before using any model.

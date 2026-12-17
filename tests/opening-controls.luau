@@ -192,7 +192,7 @@ local function put(parent, id, x, z, yaw, scale)
 		end,
 		SetAttribute = set,
 		Destroy = noop,
-		LowerTorso = {},
+		LowerTorso = {}, HumanoidRootPart = {},
 	}
 	function model:GetAttribute() return nil end
 	function model:FindFirstChildWhichIsA()
@@ -217,6 +217,7 @@ local m = {
 	LastExitRun = skip,
 	Roadside = skip,
 	Market = skip,
+	Frontier = { enemy = function() return nil end },
 	Runner = function()
 		return F()
 	end,

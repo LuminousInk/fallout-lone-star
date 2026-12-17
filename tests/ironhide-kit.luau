@@ -16,6 +16,7 @@ local function load(name)
 	return luau.load(fs.readFile("fresh/" .. name .. ".luau"), { environment = env })()
 end
 env.script.Parent.IronhideKit = load("IronhideKit")
+env.script.Parent.BodyRig = load("BodyRig")
 local rig = load("Runner")
 local plan = load("Horde").plan
 local approach = load("Approach")
@@ -67,7 +68,7 @@ for _, wave in { 1, 2, 3, 4, 5, 30, 40, 50 } do
 				assert((obj.Part0.CFrame.Position - part.CFrame.Position).Magnitude < 1.7 * p.scale, "floating armor")
 			end
 		end
-		assert(joints == 14 and plates <= 8, "rig budget")
+		assert(joints == 15 and bot.PrimaryPart == bot.HumanoidRootPart and bot.Head.Neck.Part0 == bot.UpperTorso and plates <= 8, "rig budget")
 		roles[p.role] = plates
 		local actor = { pose = rb.CFrame.new(), bot = bot, basis = base }
 		bot:SetAttribute("Role", p.role)
@@ -93,7 +94,7 @@ assert(
 		and roles.Colossus == 5,
 	"role mismatch"
 )
-print("PASS seven Ironhide fallback kits, 14 linked joints each and salvaged trim")
+print("PASS seven Ironhide fallback kits, 15 linked joints each and salvaged trim")
 
 -- Run the streamed client with the real rig's joint names and attributes.
 local function signal()

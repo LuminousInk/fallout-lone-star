@@ -69,13 +69,15 @@ local function bind(model)
 	local joints = {}
 	local function joint(name, fraction)
 		local limb = model:FindFirstChild(name)
-		if not limb or not limb:IsA("BasePart") or not limb.Anchored then
+		if not limb or not limb:IsA("BasePart") then
 			return false
 		end
+		local motor = limb:FindFirstChildWhichIsA("Motor6D")
+		if not limb.Anchored and not motor then return false end
 		local rest = limb.CFrame
 		local origin = rest.Position + basis.UpVector * (limb.Size.Y * fraction)
 		local pivot = basis.Rotation + origin
-		joints[name] = { limb = limb, rest = rest, pivot = pivot, inverse = pivot:Inverse() }
+		joints[name] = { limb = limb, motor = motor, rest = rest, pivot = pivot, inverse = pivot:Inverse() }
 		return true
 	end
 	if not joint("UpperTorso", -0.45) or not joint("Head", -0.39) then
@@ -107,7 +109,9 @@ local function reset(actor)
 	Look.release(actor)
 	actor.greeting, actor.facing = nil, nil
 	for _, j in actor.joints do
-		if j.limb.Parent then
+		if j.motor then
+			j.motor.Transform = CFrame.identity
+		elseif j.limb.Parent and j.limb.Anchored then
 			j.limb.CFrame = j.rest
 		end
 	end
@@ -116,7 +120,11 @@ end
 
 local function move(j, parent, rotation)
 	local delta = parent * j.pivot * rotation * j.inverse
-	j.limb.CFrame = delta * j.rest
+	if j.motor then
+		j.motor.Transform = rotation
+	elseif j.limb.Anchored then
+		j.limb.CFrame = delta * j.rest
+	end
 	return delta
 end
 
@@ -231,8 +239,8 @@ local function pose(actor, model, time, dt, visitor, riding, ledger, distance)
 	local r = move(j.RightUpperArm, chest, turn(-right, 0, -spread))
 	l = move(j.LeftLowerArm, l, turn(-elbowL, 0, 0))
 	r = move(j.RightLowerArm, r, turn(-elbowR, 0, 0))
-	j.LeftHand.limb.CFrame = l * j.LeftHand.rest
-	j.RightHand.limb.CFrame = r * j.RightHand.rest
+	if j.LeftHand.limb.Anchored then j.LeftHand.limb.CFrame = l * j.LeftHand.rest end
+	if j.RightHand.limb.Anchored then j.RightHand.limb.CFrame = r * j.RightHand.rest end
 	actor.active = true
 end
 
@@ -254,6 +262,11 @@ local function step(dt)
 	for model, actor in staff do
 		-- Streamed tags may arrive before a role, limb or final world pivot.
 		-- Never animate from an unfinished origin or require a second tag.
+		if not actor.pending and actor.joints.Head and not actor.joints.Head.motor and not actor.joints.Head.limb.Anchored then
+			reset(actor)
+			actor = bind(model) or { pending = time }
+			staff[model] = actor
+		end
 		if actor.pending then
 			if time < actor.pending then
 				continue
