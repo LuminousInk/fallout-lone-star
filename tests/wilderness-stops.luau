@@ -92,8 +92,8 @@ for i, entry in expected do
 	local id, name, x, z, signature, aisleX, aisleStart, aisleEnd = table.unpack(entry)
 	site = sites[i]
 	assert(site.id == id and site.name == name and site.x == x and site.z == z and site.kind == "wilderness", id)
-	assert(not inTile(westMail.x, westMail.z), name .. " shares the West Mail tile")
-	assert(not site.reserved(westMail.x, westMail.z, 0), name .. " covers West Mail")
+	assert(not inTile(westMail.x, westMail.z), name .. " shares the West Relay tile")
+	assert(not site.reserved(westMail.x, westMail.z, 0), name .. " covers West Relay")
 
 	local calls = 0
 	local model = site.build(root, ground, function(crate, objectText, action, onCycle, cacheId, alternative)
@@ -140,7 +140,7 @@ for i, entry in expected do
 					assert(site.reserved(corner.X, corner.Z, 0), name .. " / " .. p.Name .. " crossed reservation")
 					assert(
 						not westMail.reserved(corner.X, corner.Z, 0),
-						name .. " / " .. p.Name .. " overlaps West Mail"
+						name .. " / " .. p.Name .. " overlaps West Relay"
 					)
 					leastGap = math.min(leastGap, shoulderGap(corner.X, corner.Z))
 					if corner.X < westEdge then

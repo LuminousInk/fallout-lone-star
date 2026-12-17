@@ -98,7 +98,7 @@ local function refresh()
 	header.Text = if charter then "02   CREW GROUP   /   " .. charter else "02   FIRST TO CONFIRM SETS THE CREW GROUP"
 	details.Text = groups[group] .. "   /   " .. boosts[group] .. "   ·   Starting scrap once"
 	note.Text = if fresh
-		then "Salvage rail parts at the yellow marker. Spend 3 scrap on a fence."
+		then "Salvage rail parts at the yellow marker. Spend 3 scrap on a gate."
 		else "Join the existing camp. Your trade lasts for this server."
 	enter.Text = if charter
 		then "JOIN AS " .. string.upper(trades[trade])
@@ -160,9 +160,9 @@ end
 shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
 ui("Frame", plan, 0, 0, 284, 4, gold)
-label(plan, 15, 11, 254, 27, "Fence plans", 21, paper)
+label(plan, 15, 11, 254, 27, "Junk gates & fence", 21, paper)
 local stock = label(plan, 15, 39, 254, 23, "", 14, mint)
-local names = { "Southwest", "East", "West", "Southeast" }
+local names = { "South gate", "East gate", "West gate", "SE fence" }
 local buttons = {}
 local chosen, stamp, active
 local confirm
@@ -206,7 +206,7 @@ confirm = label(plan, 14, 230, 256, 40, "", 16, paper, function()
 	end
 end)
 confirm.Modal = true
-label(plan, 14, 272, 260, 25, "Each fence also blocks 3 on other lanes.", 12, mint)
+label(plan, 14, 272, 260, 25, "Each build also blocks 3 on other lanes.", 12, mint)
 local function visibility()
 	shade.Visible = not player:GetAttribute("Trade")
 	plan.Visible = active ~= nil and not shade.Visible

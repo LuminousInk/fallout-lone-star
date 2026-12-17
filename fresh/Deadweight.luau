@@ -114,7 +114,7 @@ function site.build(parent, g, salvage)
 	local face = require(script.Parent.Signs).face
 	face(sign, Enum.NormalId.Front, "DEADWEIGHT", "PRESS / 4 SCRAP")
 	-- The head runs parallel to the road. Its end plates face approaching traffic.
-	face(head, Enum.NormalId.Left, "4 SCRAP", "WEST MAIL NW")
+	face(head, Enum.NormalId.Left, "4 SCRAP", "WEST RELAY NW")
 	face(head, Enum.NormalId.Right, "4 SCRAP", "STRAWN SE")
 	local function cylinder(name, mid, h, r, color, solid)
 		local p = panel(name, F(0, y + mid, 0) * A(0, 0, math.pi / 2), V(h, r * 2, r * 2), color, solid)

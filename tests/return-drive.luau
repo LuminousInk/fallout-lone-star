@@ -58,9 +58,58 @@ populate({
 	allies = 4527,
 	turret = 1,
 }, true)
-local gates = load("return " .. assert(modules.Loop.Source:match("local gates = (%b{})"), "missing build gates"))()
-for _, gate in gates do
-	ground.put(extras, "Fence", gate[1], gate[2], gate[3], 1, "solid")
+local storage = place:GetService("ServerStorage")
+if storage:FindFirstChild("YardStock") then
+	local players = {}
+	local services = {
+		ServerStorage = storage,
+		Players = {GetPlayers = function() return players end},
+		TweenService = {Create = function(_, part, _, goal)
+			return {Play = function() part.CFrame = goal.CFrame end}
+		end},
+	}
+	env.game = {GetService = function(_, key) return services[key] end}
+	env.task = {delay = function(_, fn) fn() end}
+	env.TweenInfo = {new = function() return {} end}
+	local kit = read(modules.YardGates)
+	local g = {required = sample}
+	kit.dress(extras, g)
+	for i, site in kit.sites do
+		local controls = {}
+		local gate = kit.build(extras, g, i, function(_, _, _, toggle)
+			table.insert(controls, toggle)
+			return {}
+		end)
+		if i == 4 then
+			ground.put(extras, "Fence", site[1], site[2], site[3], 1, "solid")
+			continue
+		end
+		assert(#controls == 2, "missing post control")
+		local function check(open)
+			local count = 0
+			for _, p in gate:GetChildren() do
+				if p:GetAttribute("Slide") then
+					local x = math.abs(gate:GetPivot():PointToObjectSpace(p.CFrame.Position).X)
+					local edge = x - p.Size.X / 2
+					assert(if open then edge >= site[5] / 2 else math.abs(edge) < 0.25, gate.Name)
+					count += 1
+				end
+			end
+			assert(count == 2)
+		end
+		check(false)
+		controls[1]()
+		check(true)
+		controls[2]()
+		check(false)
+		controls[1]()
+	end
+	print("PASS three junk gates, both controls, closed seams and open widths")
+else
+	local gates = load("return " .. assert(modules.Loop.Source:match("local gates = (%b{})"), "missing build gates"))()
+	for _, gate in gates do
+		ground.put(extras, "Fence", gate[1], gate[2], gate[3], 1, "solid")
+	end
 end
 local obstacles = {}
 local function radius(part, n)

@@ -68,8 +68,8 @@ for hub = 1, 4 do
 		paid += 1
 	end
 	local x, z, first = refresh(hub, day, repair)
-	assert(first == 1 and callbacks.Mail, "missing first marker at hub " .. hub)
-	callbacks.Mail()
+	assert(first == 1 and callbacks.StreetBarrel, "missing first marker at hub " .. hub)
+	callbacks.StreetBarrel()
 	assert(paid == 0, "survey credited without repair")
 	local ex, ez, second = refresh(hub, day, repair)
 	local finish = callbacks.Meter
@@ -95,7 +95,7 @@ for hub = 1, 4 do
 	assert(paid == 1, "no repair credit")
 	refresh(0, day, repair, hub)
 	local gap = checkTraffic(root:FindFirstChild("Returning freight", true))
-	callbacks.Mail()
+	callbacks.StreetBarrel()
 	finish()
 	assert(paid == 1, "old bypass prompt paid twice")
 	refresh(0, day + 1, repair)

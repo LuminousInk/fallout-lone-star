@@ -362,7 +362,7 @@ return function(root, g, site, entries)
 				"1810   AUSTIN         NO REPLY",
 			})
 			furnish(cf, "Bench", 18, -7, 88, 1.3, "solid")
-			furnish(cf, "Mail", -24, -19, 4, 1.2, "solid")
+			furnish(cf, "Meter", -24, -19, 4, 1.2, "solid")
 			furnish(cf, "Crate", -31, -19, -9, 1.32, "solid")
 			furnish(cf, "Drum", -36, -17, 9, 1)
 			relayStatus = plate(cf * F(32, 8, -25.7), 28, "KEEP THE DISH HOT")
@@ -395,8 +395,8 @@ return function(root, g, site, entries)
 			})
 			warrant = current
 			clerk(cf * F(0, 0, -18), false)
-			furnish(cf, "Mail", -13, -19, 5, 1.3, "solid")
-			furnish(cf, "Mail", 13, -19, -8, 1.3, "solid")
+			furnish(cf, "Meter", -13, -19, 5, 1.3, "solid")
+			furnish(cf, "Meter", 13, -19, -8, 1.3, "solid")
 			plate(cf * F(0, 16, d / 2 - 0.25), 24, "WARRANT OFFICE")
 			part("Observation band", cf * F(0, height + 4, 0), V(65, 8, 24), dark, metal, true)
 			part("Command overhang", cf * F(0, height + 9, 0), V(75, 2, 30), sand, concrete, true)
@@ -413,7 +413,7 @@ return function(root, g, site, entries)
 			local tape = part("Reel 044", cf * F(0, 6, -d / 2 + 6.6), V(21, 9, 1), enamel, metal)
 			transcript = register(tape, "BAND 4   /   AUSTIN   00:11", {
 				"Phantom, this is Austin.",
-				"We've got your mail here.",
+				"We've got your supplies here.",
 				"Is Cole still on the desk?",
 				"[ END OF TAPE ]",
 			})

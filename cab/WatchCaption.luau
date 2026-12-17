@@ -11,7 +11,7 @@ return function(model)
 	if not torso then
 		return nil
 	end
-	local height = 5 -- clear the mailboxes on the ledger approach
+	local height = 5 -- clear the relay panels on the ledger approach
 	for _, child in torso:GetChildren() do
 		if child:IsA("BillboardGui") then
 			height = math.max(height, child.StudsOffsetWorldSpace.Y)

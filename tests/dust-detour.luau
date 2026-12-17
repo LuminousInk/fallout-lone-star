@@ -21,14 +21,14 @@ local g = {
 	put = function(parent, kind, x, z, yaw, _, mode)
 		assert(not active[kind], "duplicate " .. kind)
 		local item = { x = x, z = z, yaw = yaw }
-		if kind == "Mail" then
+		if kind == "StreetBarrel" then
 			created += 1
 			function item:Destroy()
 				removed += 1
 				table.clear(active)
 			end
 		else
-			assert(parent == active.Mail and (mode == "scatter" or kind == "Meter" and mode == "upright"), "freight blocking lane or leaking")
+			assert(parent == active.StreetBarrel and (mode == "scatter" or kind == "Meter" and mode == "upright"), "freight blocking lane or leaking")
 		end
 		active[kind] = item
 		return item
@@ -36,7 +36,7 @@ local g = {
 }
 local press, finish
 local function prompt(model, _, _, callback)
-	if model == active.Mail then
+	if model == active.StreetBarrel then
 		press = callback
 	else
 		finish = callback
@@ -56,8 +56,8 @@ assert(created == 0, "spawn before terrain")
 ready = true
 local px, pz = refresh(1, 2, repair)
 local againX, againZ = refresh(1, 2, repair)
-assert(px == active.Mail.x and pz == active.Mail.z and px == againX and pz == againZ, "route marker drift")
-assert(active.Mail.x < 1665 and created == 1, "duplicate marker")
+assert(px == active.StreetBarrel.x and pz == active.StreetBarrel.z and px == againX and pz == againZ, "route marker drift")
+assert(active.StreetBarrel.x < 1665 and created == 1, "duplicate marker")
 assert(E.work(t, state, "dispatch", 1, { 2800 }), "dispatch blocked")
 local before = codec.save(state)
 local original = t.trip
@@ -78,7 +78,7 @@ assert(E.terms(t, 1, 6).delay == 20, "detour carried across days")
 codec.restore(state, assert(codec.load(before), "save rejected"))
 assert(E.terms(t, 1, 2).delay == 20, "detour leaked on restore")
 local stale = press
-assert(created == 2 and active.Mail.Name == "Freight lane open", "repair did not reopen")
+assert(created == 2 and active.StreetBarrel.Name == "Freight lane open", "repair did not reopen")
 refresh(1, 2, repair)
 stale()
 assert(removed == 2 and not active.Pickup, "old prompt cleared new marker")
@@ -107,7 +107,7 @@ for hub = 1, 4 do
 	loading = false
 	ready = false
 	refresh(0, hub + 3, repair, hub)
-	assert(not active.Mail, "early marker")
+	assert(not active.StreetBarrel, "early marker")
 	loading = true
 	ready = true
 	refresh(0, hub + 3, repair, hub)

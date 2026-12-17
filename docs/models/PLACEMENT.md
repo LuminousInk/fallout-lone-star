@@ -138,3 +138,21 @@ Visit B01 at (-11, 94) or D01-D08 on the Wattz dock. Use C or gamepad Y. Each or
 | Fat Man | Explosive | 8 | 68 | 1.85 | 18 |
 
 County Carbine is a local display name for the unnamed MeshPart in Guns fallout. The shared saved ammo field supplies Energy, Echo boosts and camp defenses. Pistol, Rifle and Explosive are personal session supplies. The basic Echo and glove stay available without buying anything. Run `lune run tests/counter` and `lune run tests/pulse-crew` to check the catalog and simulated combat.
+
+## Boneyard perimeter and loading bay
+
+Run `lune run scripts/yard-stock` before building with local Creator Store inputs.
+The kit is local only. Without it, the base game uses its original fence positions.
+Slot indices remain south, east, west and inner southeast respectively.
+
+| Listing | Use |
+| --- | --- |
+| 1425380377 | Sliding workshop gates across 36, 50 and 50 stud openings |
+| 7942654072 | Megaloader at the west loading bay |
+| 92537461377809 | Crane and forklift at the same bay |
+| 14081044642 and 14090992432 | Tool cabinets behind the loader |
+| 8027789247 | Sunset vending machine beside the cabinets |
+| 377135574 | Brush outside the three approaches |
+
+The importer strips third-party code. The XP listing 11439133878 has no placeable model.
+Airship 2054313308, machine 380541730 and crates 13206239330 are excluded pending uploaded source.

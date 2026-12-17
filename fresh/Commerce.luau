@@ -22,7 +22,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	end)
 	local api = { codec = E.codec(town, Round, snapshotRoster) }
 	local display, detour = Freight.install(root, slots, g, prompt)
-	local desk = g.put(root, "Mail", -41, 74, 0, 1.6, "upright")
+	local desk = g.put(root, "Meter", -41, 74, 0, 1.6, "upright")
 	local deskPoint = desk:GetPivot().Position
 	-- Counter outside the east maintenance pillar, clear of the lift lanes.
 	local garage = g.put(root, "Bench", -203, -55, 180, 0.87, "solid")

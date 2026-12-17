@@ -13,7 +13,7 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 	-- only way back. Retain one prior checkpoint for the server session.
 	local retry, retryWave = nil, -1
 	-- Take a separate snapshot before deployment. Do not replace the
-	-- host's mailbox code unless the crew wins or explicitly saves.
+	-- host's relay panel code unless the crew wins or explicitly saves.
 	local function capture()
 		invalidate()
 		return codes.save(state)
@@ -53,7 +53,7 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			and (char:GetPivot().Position - box:GetPivot().Position).Magnitude <= radius
 	end
 	-- Only the host sees the personal slot. A read may finish after a handoff,
-	-- a new mailbox request or a wave start. Never deliver the stale dialog.
+	-- a new relay panel request or a wave start. Never deliver the stale dialog.
 	local busy = {}
 	local function open(player, loading)
 		invalidate()
@@ -127,7 +127,7 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 				if result == "saved" then
 					text = "Camp backed up online."
 				elseif result == "conflict" then
-					text = "Online save changed. Reopen the mailbox to review it."
+					text = "Online save changed. Reopen the relay panel to review it."
 				else
 					text = "Backup unconfirmed. Keep a copy of your code."
 				end

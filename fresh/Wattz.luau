@@ -193,7 +193,7 @@ return function(root, g, site)
 	for _, item in
 		{
 			{ "Bench", 36, -21, 3, 0.84 },
-			{ "Mail", 69, -20, 10, 1 },
+			{ "Meter", 69, -20, 10, 1 },
 			{ "Crate", 77, -20, -7, 1.1 },
 			{ "Drum", 100, -20, 14, 0.96 },
 			{ "Drum", 104, -20, -6, 0.92 },
@@ -528,7 +528,7 @@ return function(root, g, site)
 	stock("Scrapper", 154, 0, 407.5, 199, 1.02)
 	stock("Scrapper", 216, 0, 407.5, 161, 1.08)
 	stock("Crate", 132, 4.35, 404, 0, 0.81)
-	stock("Mail", 147, 4.35, 404, -9, 0.59)
+	stock("Meter", 147, 4.35, 404, -9, 0.59)
 	stock("Pump", 238, 4.35, 404, 92, 1.6)
 	stock("Bench", 121, 0, 415, 90, 1.25)
 	stock("Bench", 121, 0, 426, 90, 1.13)

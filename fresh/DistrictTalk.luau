@@ -10,7 +10,7 @@ local lines = {
 	},
 	wattz = {
 		"Hollis Brandt",
-		"Pull the invoice from the mail slot at Dock 01. Dale wants both copies.",
+		"Pull the invoice from the invoice tray at Dock 01. Dale wants both copies.",
 		"Stamped shipment sits at Dock 03 marked PICKUP.",
 		"Repairs are open. Bring your own fuses.",
 	},

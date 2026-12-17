@@ -93,7 +93,7 @@ return function(model, g, base, w, d, h, siteX)
 	furnish("Bench", -w / 2 + 6, d / 2 - 10, if west then -87 else -99, 0.91)
 	furnish("Crate", x - 6, 1, if west then 8 else -14, 0.77)
 	if west then
-		furnish("Mail", x + 6, 1, 176, 0.8)
+		furnish("Meter", x + 6, 1, 176, 0.8)
 	else
 		furnish("Crate", x - 10, 2, 18, 0.67)
 	end

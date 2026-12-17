@@ -490,7 +490,7 @@ return function(root, g, site)
 	part("Collector desk", at(890, 1.8, 33), 24, 3.6, 4, wine, Enum.Material.WoodPlanks, true)
 	part("Ledger lip", at(890, 3.8, 33), 25, 0.4, 4.5, brass, steel, true)
 	cargo("Scrapper", 888, 0, 38, 180, 0.96, "upright")
-	cargo("Mail", 905, 0, 34, 178, 0.94)
+	cargo("Meter", 905, 0, 34, 178, 0.94)
 	cargo("Crate", 876, 0, 36, 7, 1.05)
 	cargo("Bench", 863, 0, 25, 98, 1.02)
 	local ledger = part("Pruitt ledger", at(890, 2.1, 30.93), 21, 3, 0.25, ink, steel)
@@ -549,7 +549,7 @@ return function(root, g, site)
 		if plan == 1 then
 			office.Text = "WATER CONTRACT   /   +4 CAPS PER SHIPMENT"
 			front.Text = "BRAZOS POST\nWATER CONTRACT\n+4 CAPS PER\nWATER SHIPMENT"
-			place("Mail", "Waybills", -113, 91, -64, 0.96)
+			place("Meter", "Waybills", -113, 91, -64, 0.96)
 			place("Crate", "Water shipment", -126, 91, 8, 1.04)
 			place("Crate", "Sealed cases", -121, 90, -7, 0.86)
 			place("Scrapper", "Shipping clerk", -116, 92, 108, 1)

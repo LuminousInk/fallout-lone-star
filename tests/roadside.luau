@@ -70,7 +70,7 @@ local function walk(hold)
 		return V(p.X, y, p.Z)
 	end
 	local start = anchors.Bench + V(0, 0, 4)
-	local finish = anchors.Mail + V(0, 0, 5)
+	local finish = anchors.Meter + V(0, 0, 5)
 	assert(start.X < finish.X, "west bench directions")
 	local previous = ground(start)
 	local length = 0
@@ -99,7 +99,7 @@ local function check(elapsed, expected, delayed)
 	road.install(root, { put = put }, prompt, function(n)
 		payout += n
 	end)
-	local bag, box, bench = triggers.Crate, triggers.Mail, triggers.Bench
+	local bag, box, bench = triggers.Crate, triggers.Meter, triggers.Bench
 	if not elapsed then
 		walk(box.key.HoldDuration)
 	end

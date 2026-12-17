@@ -41,7 +41,7 @@ prompts.PromptShown:Connect(function(key)
 		end
 		local point = key:GetAttribute("FenceSite")
 		if point and key.Parent then
-			text.Text = "Fence  /  All -3  /  " .. (key:GetAttribute("FenceBonus") or "") .. "  \u{25BC}"
+			text.Text = "Defense  /  All -3  /  " .. (key:GetAttribute("FenceBonus") or "") .. "  \u{25BC}"
 			marker.StudsOffsetWorldSpace = point + Vector3.new(0, 4, 0) - key.Parent.Position
 			marker.Enabled = true
 		elseif marker.Enabled or not key.Parent then

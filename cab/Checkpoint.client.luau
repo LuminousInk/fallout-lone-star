@@ -134,7 +134,7 @@ online.Activated:Connect(function()
 	waiting = request
 	task.delay(3, function()
 		if gui.Enabled and waiting == request then
-			label.Text = "Backup unconfirmed. Keep this code and check the mailbox later."
+			label.Text = "Backup unconfirmed. Keep this code and check the relay panel later."
 		end
 	end)
 	event:FireServer(nil, cloud.token)

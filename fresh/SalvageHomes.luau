@@ -45,11 +45,11 @@ return function(place, slots)
 		{ "Crates", -8, 10, 56 },
 	})
 
-	-- San Saba. Mail and a broken-down delivery car above the west shrine lane.
+	-- San Saba. A relay and a broken-down delivery car above the west shrine lane.
 	scene(2, -312, -368, {
 		{ "Van", 5, 0, 76 },
-		{ "Mail", -13, 10, 12 },
-		{ "Mail", -18, 11, 4 },
+		{ "Meter", -13, 10, 12 },
+		{ "Meter", -18, 11, 4 },
 		{ "Bench", 0, 16, 1 },
 		{ "Crates", -11, 0, -8 },
 		{ "Crate", -17, -5, 38 },

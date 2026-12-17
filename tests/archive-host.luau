@@ -1,4 +1,4 @@
--- Exercise both mailboxes and the shared remote against a yielding, revisioned store.
+-- Exercise both relay panels and the shared remote against a yielding, revisioned store.
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local round = require("../fresh/Round")

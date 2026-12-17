@@ -54,7 +54,7 @@ return function(place, slots)
 		{ "Litter", 5, -5, -11 },
 		{ "NewsRack", 43, 4, 14 },
 		{ "Bench", 56, 3, 3 },
-		{ "Mail", 67, 2, -4 },
+		{ "Meter", 67, 2, -4 },
 		{ "Bin", 75, 4, 21 },
 	})
 	frontage(7, -312, 122, 0, {
@@ -71,7 +71,7 @@ return function(place, slots)
 		{ "Tin", 13, 5, 49 },
 		{ "Litter", 19, -3, -26 },
 		{ "Couch", 34, 0, 28 },
-		{ "Mail", 49, 6, -15 },
+		{ "Meter", 49, 6, -15 },
 	})
 	frontage(7, 1215, -114, 90, {
 		{ "Husk", -24, 2, 91 },

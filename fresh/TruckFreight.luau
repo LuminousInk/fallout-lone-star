@@ -458,7 +458,7 @@ function Freight.detour(root, slots, g, prompt)
 			if not route then
 				continue
 			end
-			local box = g.put(root, "Mail", px, pz, side * 24, 1.6, "upright")
+			local box = g.put(root, "StreetBarrel", px, pz, side * 24, 1.6, "upright")
 			currentHub, currentDay, marker, repaired, preferred = site, day, box, open, index
 			if open then
 				box.Name = "Freight lane open"

@@ -241,7 +241,7 @@ end
 
 return {
 	stop("copper_adit", "Copper Breaks Adit", -1628, 744, -21, 24, -18, 19, "Recover drill teeth", "1 ore", copperAdit),
-	-- West Mail is across the tile edge at z = -896. Leave its shoulder open.
+	-- West Relay is across the tile edge at z = -896. Leave its shoulder open.
 	stop("palo_pinto_ranch", "Palo Pinto Ranch", -2048, -960, 20, 107, -53, -10, "Recover fence wire", "6 reserve scrap", paloPinto),
 	stop("brazos_diner", "Starlight Diner", -4352, 960, 6, 73, -20, 27, "Recover counter fittings", "up to 30s care", diner),
 	stop("phantom_diversion", "Phantom Wash Bypass", 640, -4224, 25, 85, 33, 74, "Recover gauge fittings", "6 ammo", phantomWash),

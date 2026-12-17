@@ -56,7 +56,7 @@ local contacts = {
 		83,
 		6.1,
 		"Penny",
-		"Save your camp at the mailboxes before setting out. Keep the checkpoint code.",
+		"Save your camp at the relay panels before setting out. Keep the checkpoint code.",
 	},
 }
 local function advice(root, id, line)
@@ -74,7 +74,7 @@ local function advice(root, id, line)
 	elseif id == 3 and (root:GetAttribute("barricades") or 0) >= 4 then
 		return "All four fences are up. Keep your scrap for camp repairs."
 	elseif id == 4 and (root:GetAttribute("remaining") or 0) > 0 then
-		return "The mailboxes are locked during a wave. Hold the camp to save your progress."
+		return "The relay panels are locked during a wave. Hold the camp to save your progress."
 	end
 	return line
 end

@@ -55,7 +55,7 @@ env.task = { wait = function() end }
 local dispatch = load("fresh/DistrictTalk")
 local cues = {
 	mission = { "clinic past the well", "inside the west gate", "Three beds" },
-	wattz = { "mail slot", "Dock 03 marked PICKUP", "Repairs" },
+	wattz = { "invoice tray", "Dock 03 marked PICKUP", "Repairs" },
 	webb = { "flight log", "broken bomber", "Hangar 3" },
 	phantom = { "signal crate", "listening post", "Austin" },
 	sinkhole = { "east key booth", "van west", "Bags" },

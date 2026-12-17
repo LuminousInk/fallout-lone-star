@@ -7,8 +7,9 @@ local approach = require(script.Parent.Approach)
 local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
 local V = Vector3.new
-return function(root, g, slots, installCommerce, roads, countySurvey, founders, counter)
+return function(root, g, slots, installCommerce, roads, countySurvey, founders, counter, yard)
 	local state = Round.new()
+	if yard then yard.dress(root, g) end
 	local walls = {}
 	local gates = {
 		{ -15, 120, 90, "SW" },
@@ -16,6 +17,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		{ -122, 15, 0, "West" },
 		{ 15, 120, 90, "SE" },
 	}
+	if yard then gates = yard.sites end
 	local workshop, emergency, commerce, picker
 	local selected = Round.nextSite(state)
 	local revision = 0
@@ -55,7 +57,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			workshop.ObjectText = string.format("Workshop %d/%d", state.barricades, #gates)
 			if gate then
 				local cost = if state.scrap < 3 then (3 - state.scrap) .. " scrap short" else "3 scrap"
-				workshop.ActionText = gate[4] .. " fence / " .. cost
+				workshop.ActionText = gate[4] .. (yard and " / " or " fence / ") .. cost
 			else
 				workshop.ActionText = "All fences built"
 			end
@@ -166,10 +168,12 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		return true
 	end, commerce, countySurvey)
 	local function rebuild()
-		for _, wall in walls do
-			wall:Destroy()
+		for i, wall in walls do
+			if not Round.hasFence(state, i) then
+				wall:Destroy()
+				walls[i] = nil
+			end
 		end
-		table.clear(walls)
 		revision += 1
 		selected = Round.nextSite(state)
 		root:SetAttribute("fenceMask", state.fenceMask)
@@ -177,7 +181,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			if not Round.hasFence(state, i) then
 				continue
 			end
-			walls[i] = g.put(root, "Fence", gate[1], gate[2], gate[3], 1, "solid")
+			walls[i] = walls[i] or (yard and yard.build(root, g, i, prompt)) or g.put(root, "Fence", gate[1], gate[2], gate[3], 1, "solid")
 		end
 	end
 	-- A full refinery sweep still pays twelve. The crew can take loose parts
@@ -253,7 +257,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		if not Round.build(state, site) then return "Check available scrap and site." end
 		rebuild()
 		update()
-		return gates[site][4] .. " fence built"
+		return gates[site][4] .. (yard and " built" or " fence built")
 	end
 	local held = setmetatable({}, { __mode = "k" })
 	workshop = prompt(station, "Workshop", "Build fence", function(player)
@@ -321,8 +325,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	local checkpointUI = Instance.new("RemoteEvent")
 	checkpointUI.Name = "DepotCheckpoint"
 	checkpointUI.Parent = game:GetService("ReplicatedStorage")
-	local save = g.put(root, "Mail", -22, 90, 0, 1.5, "upright")
-	local restore = g.put(root, "Mail", -16, 90, 0, 1.5, "upright")
+	local save = g.put(root, "Meter", -22, 90, 0, 1.5, "upright")
+	local restore = g.put(root, "Meter", -16, 90, 0, 1.5, "upright")
 	-- Studio sessions never read or write a player's live backup.
 	local archive
 	if game.GameId and game.GameId > 0 and not game:GetService("RunService"):IsStudio() then
@@ -536,7 +540,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			hint.Text = "Pump  /  Start wave 1"
 		elseif state.scrap >= 3 then
 			target = workshop
-			hint.Text = "Build fence  /  3 scrap"
+			hint.Text = "Build defense  /  3 scrap"
 		else
 			target = crate
 			hint.Text = if state.scrap < 2 then "Salvage two crates" else "Salvage one more crate"
@@ -573,7 +577,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			if state.wave == 0 and state.remaining == 0 then
 				local nextStep = if workshopScrap then "Salvage one crate for the first shift"
 					elseif state.barricades > 0 then "Start wave 1 at the pump"
-					elseif state.scrap >= 3 then "Build a fence at the workshop"
+					elseif state.scrap >= 3 then "Build defenses at the workshop"
 					else "Find scrap in the west yard crates"
 				label.Text = string.format("SCRAP %d  /  FENCES %d/4  /  CAMP %d%%  /  %s",
 					state.scrap, state.barricades, state.hull, nextStep)

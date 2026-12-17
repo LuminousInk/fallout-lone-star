@@ -351,7 +351,7 @@ local function refreshFreight()
 		if storm then
 			local signal = ledger:GetAttribute("stormStep") == 2
 			prefix = if signal then "SIGNAL  /  " else "BYPASS  /  "
-			delivery.quote = if signal then "Repair the signal on foot / Save 20s today" else "Mark the bypass at the mailbox on foot"
+			delivery.quote = if signal then "Repair the signal on foot / Save 20s today" else "Mark the bypass at the relay panel on foot"
 			delivery.tint = amber
 		end
 		freight.Text = prefix .. string.upper(delivery.name)
@@ -668,7 +668,7 @@ local offsets = {
 	{ 8, 3 },
 	{ 8, -12 },
 	{ 8, -14 },
-	{ -104, 3 }, -- West Mail
+	{ -104, 3 }, -- West Relay
 	{ -104, -15 }, -- Bitter Well
 }
 -- Reuse the highlighted path while the crew moves. Only redraw on a new

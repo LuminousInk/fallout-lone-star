@@ -31,7 +31,7 @@ end
 for _, row in require("../fresh/Scenes").home do
 	prop(table.unpack(row))
 end
-prop("Mail", -41, 74, 0, 1.6)
+prop("Meter", -41, 74, 0, 1.6)
 reserve("Desk", F.new(-41, 0, 74), V.new(7, 4, 4))
 for _, gate in { { -15, 120, 90 }, { 15, 120, 90 }, { 122, -15, 0 }, { -122, 15, 0 } } do
 	prop("Fence", gate[1], gate[2], gate[3], 1)

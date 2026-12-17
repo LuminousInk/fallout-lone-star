@@ -58,7 +58,7 @@ return function(slots, park, dress)
 							prop("PatchHut", 32, 95, face + 13)
 							prop("Stop", -29, 88, 90)
 							prop("Bench", -26, 75, 92)
-							prop("Mail", -45, 73, 91)
+							prop("Meter", -45, 73, 91)
 							prop("Van", -56, 49, 46)
 							prop("Locker", 9, 87, 14)
 						end

@@ -20,7 +20,7 @@ local streetFinish = {
 	Husk = rgb(151, 99, 66),
 	Sedan = rgb(123, 100, 81),
 	Van = rgb(144, 123, 96),
-	Mail = rgb(131, 112, 92),
+	Meter = rgb(131, 112, 92),
 	Bin = rgb(117, 96, 74),
 	Wreck = rgb(120, 95, 73),
 }
@@ -61,7 +61,7 @@ local legacy = {
 for _, name in
 	{
 		"Stop",
-		"Mail",
+		"Meter",
 		"NewsRack",
 		"Bin",
 		"Hydrant",
@@ -103,7 +103,7 @@ local uprightProps = {
 	StreetSignal = true,
 	Stop = true,
 	Shed = true,
-	Mail = true,
+	Meter = true,
 	Hydrant = true,
 }
 local solid = { Flatbed = true, Trailer = true, Jeep = true, Steam = true, Passenger = true }

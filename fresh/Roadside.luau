@@ -38,13 +38,13 @@ function Roadside.install(root, g, prompt, grant)
 	end
 	local bench = put("Bench", -24, 4, 7, 1, "solid")
 	local bag = put("Crate", -6, 21, 28, 0.78, "solid")
-	local box = put("Mail", 13, 7, 7, 1.3, "solid")
+	local box = put("Meter", 13, 7, 7, 1.3, "solid")
 
 	-- The common server prompt checks character health, range and Enabled before
 	-- dispatch. Recheck phase here so overlapping party triggers cannot pay twice.
 	local label = Instance.new("TextLabel")
 	local hints = {
-		wreck = "Find the key beside the mail van",
+		wreck = "Find the key beside the cargo van",
 		unlocked = "Box now 6 scrap • West bench 8\nReach box in 12s or get 3",
 		rush = "East to box in 12s for 8 • late 3",
 		late = "Time up • collect 3 at the box",
@@ -66,7 +66,7 @@ function Roadside.install(root, g, prompt, grant)
 		local hint = if phase == "unlocked" and deadline then "Key found • open the lockbox" else hints[phase]
 		label.Text = Roadside.name .. "\n" .. hint
 	end
-	bagKey = prompt(bag, "Mail van • lost dispatch", "Take lockbox key", function()
+	bagKey = prompt(bag, "Cargo van • lost dispatch", "Take lockbox key", function()
 		if phase == "wreck" then
 			show("unlocked")
 		end

@@ -135,10 +135,10 @@ function Signs.install(root, ground, slots, cfg, tile)
 	sign(home, 0, 350, 1, "I-20   ↑", "MARKET  /  OIL", "STRAWN   ↑", "SOUTH GATE")
 	sign(loop, -87, -113, -1, "←  PERDIDO", "MARKET  →", "STRAWN   ↑", "EAST GATE")
 	sign(loop, -142, -92, 1, "←  PERDIDO", "MARKET  →", "STRAWN   ↑", "SOUTH GATE")
-	sign(loop, 107, -14, 1, "PERDIDO   ↑", "MAIL STOP", "STRAWN   →", "←  MARKET")
-	sign(loop, 1085, -143, -1.22, "MAIL STOP", "PERDIDO  ↑", "MAIL STOP", "I-20  ↑")
+	sign(loop, 107, -14, 1, "PERDIDO   ↑", "RELAY STOP", "STRAWN   →", "←  MARKET")
+	sign(loop, 1085, -143, -1.22, "RELAY STOP", "PERDIDO  ↑", "RELAY STOP", "I-20  ↑")
 	-- Approach each curve from its straight. Reverse faces confirm the exit.
-	sign(loop, 1294, -172, 1, "PERDIDO   ↖", "SLOW  /  BEND", "MAIL STOP   ↑", "I-20   ↑")
+	sign(loop, 1294, -172, 1, "PERDIDO   ↖", "SLOW  /  BEND", "RELAY STOP   ↑", "I-20   ↑")
 	sign(oil, -674, 59, -1, "PERDIDO   ↑", "PIPE CROSSING", "↖   I-20", "SLOW  /  BEND")
 	sign(oil, -142, 12, 1, "PERDIDO   ↑", "REFINERY", "I-20   ↑", "TO STRAWN")
 	zone.Parent = root

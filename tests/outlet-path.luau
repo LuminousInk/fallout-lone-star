@@ -27,7 +27,7 @@ local function put(parent, key, x, z, yaw, scale, mode)
 	-- Move the actual prompt and talk meshes with their collision boxes.
 	local prop
 	local inYard = x > site.x - 310 and x < site.x - 255 and z > site.z + 102 and z < site.z + 165
-	if key == "Mail" or key == "Crate" or key == "Scrapper" or inYard then
+	if key == "Meter" or key == "Crate" or key == "Scrapper" or inYard then
 		prop = place(parent, key, x, z, yaw, scale, mode)
 		stock[prop] = item
 		if inYard then
@@ -537,8 +537,8 @@ local function reach(control, key, x)
 end
 local first = rb.Instance.new("Player")
 order.use(first)
-visit(1, ticket, "<<   DOCK 01", "HOLD", "mail slot")
-reach(ticket, "Mail", 69)
+visit(1, ticket, "<<   DOCK 01", "HOLD", "invoice tray")
+reach(ticket, "Meter", 69)
 ticket.use(first)
 visit(2, order, "<<   DOCK 03", "RELEASED", "Dock 03 marked PICKUP")
 assert(routeJob(survey, V(site.x, 0, site.z + 1200), site) == nil, "leaving player still sees a local route")

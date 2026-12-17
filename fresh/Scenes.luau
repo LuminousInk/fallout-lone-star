@@ -32,7 +32,7 @@ return {
 		{ "Crate", -182, -65, -12, 1 },
 		{ "Lamp", -184, -46, 0, 0.77, "upright" },
 		{ "Bench", -147, 30, 80, 1, "solid" },
-		{ "Mail", -138, 35, 0, 1, "upright" },
+		{ "Meter", -138, 35, 0, 1, "upright" },
 		{ "Pole", -133, 123, 15, 0.8, "upright" },
 		{ "Pole", -63, 125, 15, 0.8, "upright" },
 		{ "Stripped", -156, 164, 68, 0.9, "solid" },

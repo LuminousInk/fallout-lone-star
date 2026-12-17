@@ -153,7 +153,7 @@ return function(place, slots, infill)
 		end
 	end
 
-	-- San Saba mail road, the stranded flight line and the mine haul.
+	-- San Saba haul road, the stranded flight line and the mine haul.
 	stretch({ x = -517, z = 0 }, slots[2], {
 		{ 373, -1, tow },
 		{ 1230, 1, spill },

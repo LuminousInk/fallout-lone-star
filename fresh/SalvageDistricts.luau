@@ -342,7 +342,7 @@ return function(place, slots, infill)
 		{ "Tire", -24, 9, 8 },
 	})
 	annex(9, -197, 102, 28, {
-		{ "Mail", 19, -8, 92 },
+		{ "Meter", 19, -8, 92 },
 		{ "Bench", 25, 4, 82 },
 		{ "Bin", 23, 13, -9 },
 	})

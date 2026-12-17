@@ -200,7 +200,7 @@ return function(parent, g, x, z)
 		else
 			salvage("Bench", -8, 8, 1, 1)
 			salvage("Crate", -14, 6, 14, 0.75)
-			salvage("Mail", 14, 8, -10, 0.95)
+			salvage("Meter", 14, 8, -10, 0.95)
 		end
 		sign(roof * F(0, 1, -d - 0.7), w * 1.54, text)
 	end
