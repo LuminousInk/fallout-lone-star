@@ -4,6 +4,7 @@ local assets = game:GetService("AssetService")
 local tags = game:GetService("CollectionService")
 local codec = game:GetService("EncodingService")
 local compact = require(script.Parent.CompactRig)
+local Rthro = require(script.Parent.Rthro)
 local records = {}
 local retryAt = setmetatable({}, { __mode = "k" })
 -- The baker stores 8-bit RGB from the original color atlas for every guide.
@@ -25,7 +26,16 @@ local function build(anchor, record)
 	local mesh = assert(assets:CreateEditableMesh(), "No editable mesh budget")
 	record.mesh = mesh
 	local vertex, color = {}, {}
-	local scale = anchor:GetAttribute("Height") / 32000
+	local height = anchor:GetAttribute("Height")
+	local scale = height / 32000
+	-- Footprint of the bind pose feeds the Rthro span cap. Kit keeps the
+	-- identity fit because KitMotion poses from the raw coordinates.
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for i = 0, nv - 1 do
+		local x, z = buffer.readi16(raw, 4 + i * 9), buffer.readi16(raw, 8 + i * 9)
+		minX, maxX, minZ, maxZ = math.min(minX, x), math.max(maxX, x), math.min(minZ, z), math.max(maxZ, z)
+	end
+	local place = Rthro.shaper(if id == 3 then "identity" else "tripo", height, 32000, Rthro.extent(minX, maxX, minZ, maxZ))
 	local index = 4
 	local start = os.clock()
 	local function budget()
@@ -37,11 +47,7 @@ local function build(anchor, record)
 	end
 	for i = 0, nv - 1 do
 		vertex[i] = mesh:AddVertex(
-			Vector3.new(
-				buffer.readi16(raw, index),
-				buffer.readi16(raw, index + 2) - 16000,
-				buffer.readi16(raw, index + 4)
-			) * scale
+			place(buffer.readi16(raw, index), buffer.readi16(raw, index + 2), buffer.readi16(raw, index + 4))
 		)
 		color[i] =
 			mesh:AddColor(Color3.new(pigment(raw, index + 6), pigment(raw, index + 7), pigment(raw, index + 8)), 1)
@@ -99,7 +105,7 @@ local function build(anchor, record)
 				local y = buffer.readi16(raw, pos + 2)
 				if y > 16000 then
 					local w = math.clamp((y - 16000) / 8500, 0, 1)
-					local point = Vector3.new(buffer.readi16(raw, pos), y - 16000, buffer.readi16(raw, pos + 4)) * scale
+					local point = place(buffer.readi16(raw, pos), y, buffer.readi16(raw, pos + 4))
 					table.insert(upper, { vertex[i], point, w * w * (3 - 2 * w) })
 				end
 			end

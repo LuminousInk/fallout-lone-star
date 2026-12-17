@@ -3,6 +3,7 @@
 local assets = game:GetService("AssetService")
 local codec = game:GetService("EncodingService")
 local compact = require(script.Parent.CompactRig)
+local Rthro = require(script.Parent.Rthro)
 local frames = 10
 
 local function decode(chunks)
@@ -25,9 +26,8 @@ local function pixels(raw, offset)
 	return data
 end
 
-return function(vendor, crewClips, actorHeight)
-	local height = actorHeight or 5.5
-	local scale = height / 10000
+return function(vendor, crewClips, actorHeight, profile)
+	local height = actorHeight or Rthro.standing
 	local raw
 	if vendor then
 		local packed = decode(vendor)
@@ -55,6 +55,14 @@ return function(vendor, crewClips, actorHeight)
 		"Invalid workshop mesh"
 	)
 
+	-- Footprint of the first idle pose (spread arms count) feeds the Rthro span cap.
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for i = 0, nv - 1 do
+		local x, z = buffer.readi16(raw, clipStart + i * 6), buffer.readi16(raw, clipStart + i * 6 + 4)
+		minX, maxX, minZ, maxZ = math.min(minX, x), math.max(maxX, x), math.min(minZ, z), math.max(maxZ, z)
+	end
+	local place = Rthro.shaper(profile or "realistic", height, 10000, Rthro.extent(minX, maxX, minZ, maxZ))
+
 	local mesh, template, image
 	local vertices = table.create(nv)
 	local lastTime, lastGreeting, lastClip = 0, nil, 1
@@ -79,11 +87,7 @@ return function(vendor, crewClips, actorHeight)
 	end
 	local function position(offset)
 		-- The pack is already oriented down +Z and measured upward from the soles.
-		return Vector3.new(
-			buffer.readi16(raw, offset),
-			buffer.readi16(raw, offset + 2) - 5000,
-			buffer.readi16(raw, offset + 4)
-		) * scale
+		return place(buffer.readi16(raw, offset), buffer.readi16(raw, offset + 2), buffer.readi16(raw, offset + 4))
 	end
 	local function build()
 		mesh = assert(assets:CreateEditableMesh(), "No editable mesh budget")

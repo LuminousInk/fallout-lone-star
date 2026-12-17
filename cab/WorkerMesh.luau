@@ -2,11 +2,12 @@
 -- transform. The owner must release its visible clones before destroy().
 local assets = game:GetService("AssetService")
 local codec = game:GetService("EncodingService")
+local Rthro = require(script.Parent.Rthro)
 local frames = 10
 
-return function(encoded, actorHeight)
-	local height = actorHeight or 5.5
-	local scale = height / 10000
+return function(encoded, actorHeight, profile)
+	local height = actorHeight or Rthro.standing
+	local place = Rthro.shaper(profile or "stylized", height, 10000)
 	local raw = codec:Base64Decode(buffer.fromstring(encoded))
 	local nv, nf = buffer.readu16(raw, 0), buffer.readu16(raw, 2)
 	local colorStart = 4 + nf * 6
@@ -42,11 +43,7 @@ return function(encoded, actorHeight)
 	end
 	local function position(offset)
 		-- The pack is already oriented down +Z and measured upward from the soles.
-		return Vector3.new(
-			buffer.readi16(raw, offset),
-			buffer.readi16(raw, offset + 2) - 5000,
-			buffer.readi16(raw, offset + 4)
-		) * scale
+		return place(buffer.readi16(raw, offset), buffer.readi16(raw, offset + 2), buffer.readi16(raw, offset + 4))
 	end
 	local function build()
 		mesh = assert(assets:CreateEditableMesh(), "No editable mesh budget")

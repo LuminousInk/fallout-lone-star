@@ -88,6 +88,11 @@ env.game = {
 		return services[key]
 	end,
 }
+env.script = { Parent = { Rthro = "rthro" } }
+env.require = function(name)
+	assert(name == "rthro", "unexpected module")
+	return luau.load(fs.readFile("cab/Rthro.luau"), { environment = env })()
+end
 local build = luau.load(fs.readFile("cab/WorkerMesh.luau"), { environment = env })()
 local actor = build("demo")
 local a, b = actor:clone(), actor:clone()

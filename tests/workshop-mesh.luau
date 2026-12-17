@@ -149,7 +149,11 @@ env.game = {
 }
 env.script = { Parent = { WorkshopStock = {} } }
 env.script.Parent.CompactRig = "compact"
+env.script.Parent.Rthro = "rthro"
 env.require = function(stock)
+	if stock == "rthro" then
+		return luau.load(fs.readFile("cab/Rthro.luau"), { environment = env })()
+	end
 	if stock == "compact" then
 		return luau.load(fs.readFile("cab/CompactRig.luau"), { environment = env })()
 	end
@@ -157,7 +161,7 @@ env.require = function(stock)
 	return chunks
 end
 local build = luau.load(fs.readFile("cab/WorkshopMesh.luau"), { environment = env })()
-local actor = build()
+local actor = build(nil, nil, nil, "identity")
 local a, b = actor:clone(), actor:clone()
 assert(a ~= b and a ~= template and a.source == mesh and b.source == mesh, "shared geometry")
 assert(image.uploaded and a.TextureContent == image and b.TextureContent == image, "shared atlas")
@@ -207,11 +211,11 @@ assert(
 	"released actor"
 )
 fail = "live"
-local worker = build()
+local worker = build(nil, nil, nil, "identity")
 worker:frame(0.4, 0.6)
 worker:destroy()
 assert(mesh.dead and image.dead and template.dead, "worker cleanup outside Studio")
-local merchant = build({ "merchant" })
+local merchant = build({ "merchant" }, nil, nil, "identity")
 merchant:frame(0.2, 0.4)
 merchant:destroy()
 assert(mesh.dead and image.dead and template.dead, "merchant cleanup")

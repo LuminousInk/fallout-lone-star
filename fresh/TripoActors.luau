@@ -2,6 +2,8 @@ local talk = require(script.Parent.Talk)
 -- Five stationary guides. The baked radio proxy stays usable when the client
 -- lacks mesh permissions. Only server-validated prompts open a conversation.
 local tags = game:GetService("CollectionService")
+-- Heights are Rthro.standing (5.5) times the per-guide scale in cab/Rthro.luau;
+-- tests/rthro-fit.luau keeps both lists in step.
 local contacts = {
 	{
 		0,
@@ -10,7 +12,7 @@ local contacts = {
 		13,
 		5,
 		4,
-		6.8,
+		5.83,
 		"Archivist Vale",
 		"The governor went missing at the cracking unit. Bring it back to the depot.",
 	},
@@ -21,7 +23,7 @@ local contacts = {
 		82,
 		-19,
 		78,
-		6.2,
+		5.5,
 		"Rook",
 		"Ready for a fight? Start the wave at the pump by the tracks. Keep the lanes clear.",
 	},
@@ -32,7 +34,7 @@ local contacts = {
 		3,
 		5,
 		6,
-		6.6,
+		5.94,
 		"Warden Sable",
 		"The north rail spur ends at Receiving 04. Take the striped ramp into the works.",
 	},
@@ -43,7 +45,7 @@ local contacts = {
 		85,
 		-19,
 		78,
-		5.9,
+		5.28,
 		"Kit",
 		"Check the cargo crates for scrap. Three pieces buy a fence from the workshop robot.",
 	},
@@ -54,7 +56,7 @@ local contacts = {
 		85,
 		-34,
 		83,
-		6.1,
+		5.39,
 		"Penny",
 		"Save your camp at the relay panels before setting out. Keep the checkpoint code.",
 	},
