@@ -411,9 +411,12 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 					callClan(p.hp)
 				end
 				if now < p.stun then
+					pulse.cancelBurst(p, now)
 					continue
 				end
-				pulse.attack(bot, p, players, now)
+				if pulse.attack(bot, p, players, now) then
+					continue
+				end
 				p.distance -= dt * p.speed
 				local x, z = approach.point(p.lane, p.distance, p.offset)
 				if p.distance < approach.breach then

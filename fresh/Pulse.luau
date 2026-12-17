@@ -33,7 +33,84 @@ local function alive(player)
 	end
 	return nil, nil
 end
+-- Lock a world position once. Defenders can sidestep, break sight or interrupt.
+function Pulse.cancelBurst(state, now)
+	if state.warning then
+		state.warning:Destroy()
+		state.warning = nil
+		state.nextBurst = now + 3.8
+	end
+end
+local function barrage(bot, state, players, now)
+	local origin = bot.UpperTorso.Position
+	if not state.warning then
+		if now < (state.nextBurst or 0) or now < state.swipe then
+			return false
+		end
+		local point, nearest = nil, 76
+		for _, player in players do
+			local char = alive(player)
+			if char then
+				local delta = char.Head.Position - origin
+				local d = delta.Magnitude
+				if d <= 9 then
+					return false
+				end
+				if d < nearest and delta.Unit:Dot(-bot:GetPivot().LookVector) > 0.6 and clear(char, bot) then
+					point, nearest = char.Head.Position, d
+				end
+			end
+		end
+		if not point then
+			state.nextBurst = now + 0.2
+			return false
+		end
+		local line = Instance.new("Part")
+		line.Name = "Bullhorn warning"
+		line.Anchored = true
+		line.CanCollide = false
+		line.CanTouch = false
+		line.CanQuery = false
+		line.CastShadow = false
+		line.Material = Enum.Material.Neon
+		line.Color = Color3.fromRGB(255, 56, 18)
+		line.Transparency = 0.45
+		line.Size = Vector3.new(0.13, 0.13, nearest)
+		line.CFrame = CFrame.lookAt((origin + point) * 0.5, point)
+		line.Parent = bot
+		state.warning = line
+		state.mark = point
+		state.fireAt = now + 1.25
+		state.pulses = 0
+	end
+	if now < state.fireAt then
+		if state.pulses > 0 and now > state.fireAt - 0.1 then
+			state.warning.Transparency = 1
+		end
+		return true
+	end
+	if state.pulses == 3 then
+		Pulse.cancelBurst(state, now)
+		return false
+	end
+	state.pulses += 1
+	state.fireAt = now + 0.21
+	local line = state.warning
+	line.Transparency = 0
+	line.Color = Color3.fromRGB(255, 194, 71)
+	line.Size = Vector3.new(0.35, 0.35, line.Size.Z)
+	for _, player in players do
+		local char, h = alive(player)
+		if char and (char.Head.Position - state.mark).Magnitude <= 4 and clear(char, bot) then
+			h:TakeDamage(6)
+		end
+	end
+	return true
+end
 function Pulse.attack(bot, state, players, now)
+	if state.role == "Bullhorn" and barrage(bot, state, players, now) then
+		return true
+	end
 	if now < state.swipe then
 		return
 	end

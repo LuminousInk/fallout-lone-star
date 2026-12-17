@@ -356,3 +356,47 @@ combined()
 assert(not enemies[boss] and state.remaining == before - 1 and state.scrap == 8, "boss resolved more than once")
 assert(crew[2].sweep.result == "Down" and crew[3].channel.result == "Miss", "stale contact")
 print("PASS four simulated defenders, both tools, one shared boost and one Bullhorn payout")
+
+local unit = { role = "Bullhorn", hp = 16, swipe = 0 }
+local chief = {
+	UpperTorso = { Position = V(0, 0, 0) },
+	GetPivot = function()
+		return rb.CFrame.identity
+	end,
+}
+local target = crew[1].Character
+local group = { crew[1] }
+target.Head.Position = V(0, 0, 36)
+local hp = target.Humanoid.Health
+local original = env.Instance.new
+env.Instance.new = function(class)
+	if class == "Part" then
+		return {
+			Destroy = function(self)
+				self.Parent = nil
+			end,
+		}
+	end
+	return original(class)
+end
+blocked = true
+assert(not pulse.attack(chief, unit, group, 1), "target behind cover")
+blocked = false
+assert(pulse.attack(chief, unit, group, 2), "missing warning")
+assert(pulse.attack(chief, unit, group, 3.2) and hp == target.Humanoid.Health, "early pulse")
+target.Head.Position = V(8, 0, 36)
+assert(pulse.attack(chief, unit, group, 3.26) and hp == target.Humanoid.Health, "dodge missed")
+target.Head.Position = unit.mark
+blocked = true
+assert(pulse.attack(chief, unit, group, 3.5) and hp == target.Humanoid.Health, "cover ignored")
+blocked = false
+assert(pulse.attack(chief, unit, group, 3.75) and hp - 6 == target.Humanoid.Health, "incorrect damage")
+assert(not pulse.attack(chief, unit, group, 4) and not unit.warning, "warning leaked")
+assert(not pulse.attack(chief, unit, group, 5), "cooldown ignored")
+assert(pulse.attack(chief, unit, group, 8), "failed to restart")
+pulse.cancelBurst(unit, 8.1)
+assert(
+	not pulse.attack(chief, unit, group, 9.5) and not unit.warning and hp - 6 == target.Humanoid.Health,
+	"interrupt ignored"
+)
+print("PASS Bullhorn warning, dodge, cover, damage, cooldown and interrupt")
