@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 5:22 PM Pacific - Founding a camp
+
+Studio 172027, solo. The first confirmation sets the crew charter. Trades persist for this server only. Studio requests confirmed Guard health 125, Settlers starting scrap 2, one crate to 4, remote build rejected, east workshop fence built for 3. Input device testing and co-op sign-up remain open.
+
+![Crew register](20261216-1721-intake.jpg)
+![East fence built](20261216-1722-fence.jpg)
+
 ## December 16, 2026 - 5:01 PM Pacific - Rivet Camp and the siege bosses
 
 Local Studio build 165712. Direct rig previews at 4:58 PM. Round 30 uses Morph, Bullhorn moves to 40, and the original Mawclaw stands in at 50 pending an uploaded armored Deathclaw. The camp view predates removal of repeated texture overlays. Luz shows the position and face adjustment tested in Studio at 5:01 PM. No live publish.

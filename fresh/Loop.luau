@@ -7,7 +7,7 @@ local approach = require(script.Parent.Approach)
 local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
 local V = Vector3.new
-return function(root, g, slots, installCommerce, roads, countySurvey)
+return function(root, g, slots, installCommerce, roads, countySurvey, founders)
 	local state = Round.new()
 	local walls = {}
 	local gates = {
@@ -19,6 +19,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 	local workshop, emergency, commerce, picker
 	local selected = Round.nextSite(state)
 	local revision = 0
+	local salvageBonus
 	local function patchCost()
 		if state.hull >= 25 or state.remaining > 0 then
 			return nil
@@ -35,6 +36,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			-- remains the only way to repair the camp above a quarter hull.
 			local patch = patchCost()
 			local gate = gates[selected]
+			if founders then
+				root:SetAttribute("PlanRevision", revision)
+				root:SetAttribute("BuiltSites", state.fenceMask or 2 ^ state.barricades - 1)
+			end
 			picker.Enabled = state.barricades < #gates - 1
 			picker.ActionText = if gate then "Next site / " .. gate[4] else "All fences built"
 			-- Publish only the next terrain sample. Preview never reserves a site
@@ -207,7 +212,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			receipt.TextColor3 = Color3.fromRGB(255, 226, 166)
 			receipt.TextSize = 14
 			receipt.Parent = tag
-			local function collect(value)
+			local function collect(value, player)
+				if salvageBonus then value += salvageBonus(player) end
 				local paid = math.min(value, 999999 - state.scrap)
 				receipt.Text = if paid > 0 then "Stripped  /  +" .. paid .. " crew scrap" else "Scrap storage full"
 				grant(paid)
@@ -240,6 +246,13 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			station:AddTag("WorkshopActor")
 		end
 	end
+	local function buildSite(site, expected)
+		if expected ~= revision then return "Plans changed. Select a site again." end
+		if not Round.build(state, site) then return "Check available scrap and site." end
+		rebuild()
+		update()
+		return gates[site][4] .. " fence built"
+	end
 	local held = setmetatable({}, { __mode = "k" })
 	workshop = prompt(station, "Workshop", "Build fence", function(player)
 		-- A partner may have moved the survey, built or restored during this hold.
@@ -247,12 +260,12 @@ return function(root, g, slots, installCommerce, roads, countySurvey)
 			return
 		end
 		held[player] = nil
-		if Round.build(state, selected) then
-			rebuild()
-			update()
-		end
+		buildSite(selected, revision)
 	end, 6)
 	workshop.Name = "WorkshopFence"
+	if founders then
+		salvageBonus = founders.install(root, Players, state, grant, workshop, buildSite)
+	end
 	workshop.PromptButtonHoldBegan:Connect(function(player)
 		held[player] = revision
 	end)

@@ -85,6 +85,10 @@ streak.CanCollide, streak.CanTouch, streak.CanQuery, streak.CastShadow = false, 
 streak.Material = Enum.Material.Neon
 streak.Color = paper
 local function reading()
+	local desk = gui:FindFirstChild("CrewDesk")
+	if desk and ((desk:FindFirstChild("Intake") and desk.Intake.Visible) or (desk:FindFirstChild("Blueprint") and desk.Blueprint.Visible)) then
+		return true
+	end
 	local county = gui:FindFirstChild("CountyMap")
 	local map = county and county:FindFirstChild("SurveyPanel")
 	local checkpoints = gui:FindFirstChild("Checkpoints")

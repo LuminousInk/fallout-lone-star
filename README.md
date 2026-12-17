@@ -8,11 +8,17 @@ A Roblox co-op rebuild for 1–4 players. Start at the Boneyard in Strawn, assig
 
 [Current handoff](docs/GEMINI-CARBON.md) · [2,384 local files indexed](docs/models/INVENTORY.txt) · [Placement map](docs/models/PLACEMENT.md)
 
-Studio previews and local builds are separate from the public beta. The December 16 17:10 Pacific build passed 71 checks after the boss and placement revisions. Published save recovery, physical controls and sustained performance remain open.
+Studio previews and local builds are separate from the public beta. The December 16 17:20 Pacific build passed 71 checks plus a separate class test. [Studio intake and workshop previews](docs/progress/) cover a solo start. Published save recovery, physical controls and sustained performance remain open.
 
 [Start here for code review](docs/GEMINI-CARBON.md) · [Release checklist](docs/WORK-QUEUE.md) · [Previous runs](docs/checks/) · [Historical notes](docs/WORK-HISTORY.md)
 
 **Local scenery kit** · [See the new Studio shots](docs/progress/) and [how to build the scenery](docs/models/PLACEMENT.md). The local place includes the kit. A plain Git checkout omits those third-party model files.
+
+## Starting a camp
+
+Choose Scout (+3 speed), Guard (+25 health) or Mechanic (+1 scrap per yard or refinery crate). The first confirmation chooses the crew charter for this server. Settlers start with 2 scrap, Traders get 1 scrap and +1 speed, Soldiers get 1 scrap and +8 health, Pilgrims get +15 health and Raiders get +2 speed. Starting scrap requires an empty camp. These choices do not change saved slots.
+
+At the workshop, select a fence and confirm for 3 scrap. Every fence cuts breach damage by 3, plus 2 on its east or west lane or 1 on the shared south approach.
 
 ## Co-op beta
 
