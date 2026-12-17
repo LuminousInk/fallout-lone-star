@@ -39,16 +39,31 @@ end
 local suits=rb.Instance.new("Folder")
 suits.Name="Outfits"
 suits.Parent=bank
-for _,id in {77481310,1872850558} do
+local seen={}
+local COLORS={"Head","Torso","LeftArm","RightArm","LeftLeg","RightLeg"}
+-- R6 morph mannequins become R15 outfits: only the clothing templates and body colours are kept,
+-- so every entry dresses the single R15 StarterCharacter. Robot and creature morphs are skipped (no shirt and pants).
+for _,id in {77481310,1872850558,397190216,10354502211} do
  for _,m in source(id):GetDescendants() do
   if not m:IsA("Model") or not m:FindFirstChildOfClass("Humanoid") then continue end
   local top,pants=m:FindFirstChildOfClass("Shirt"),m:FindFirstChildOfClass("Pants")
-  if not top or not pants or suits:FindFirstChild(m.Name) then continue end
+  if not top or not pants or top.ShirtTemplate=="" or pants.PantsTemplate=="" then continue end
+  local key=top.ShirtTemplate.."|"..pants.PantsTemplate
+  if seen[key] then continue end
+  seen[key]=true
   local f=rb.Instance.new("Folder")
-  f.Name=if m.Name:match("^%s*$") then "Salvager" else m.Name
+  local name=m.Name
+  if name:match("^%s*$") then
+   name=if suits:FindFirstChild("Salvager") then "Morph "..(top.ShirtTemplate:match("%d+$") or #suits:GetChildren()) else "Salvager"
+  end
+  f.Name=name
   if suits:FindFirstChild(f.Name) then continue end
   f:SetAttribute("Shirt",top.ShirtTemplate)
   f:SetAttribute("Pants",pants.PantsTemplate)
+  local bc=m:FindFirstChildOfClass("BodyColors")
+  if bc then
+   for _,limb in COLORS do f:SetAttribute(limb.."Color",(bc::any)[limb.."Color3"]) end
+  end
   f.Parent=suits
  end
 end

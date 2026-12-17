@@ -18,7 +18,16 @@ end
 for _,clip in kit.Clips:GetChildren() do
  assert(clip:FindFirstChild("UpperTorso",true) and #clip:GetChildren()>1)
 end
-assert(#kit.Clips:GetChildren()==10 and #kit.Outfits:GetChildren()==12)
+assert(#kit.Clips:GetChildren()==10 and #kit.Outfits:GetChildren()==14)
+local shirts,tinted={}, 0
+for _,o in kit.Outfits:GetChildren() do
+ local shirt,pants=o:GetAttribute("Shirt"),o:GetAttribute("Pants")
+ assert(type(shirt)=="string" and shirt~="" and type(pants)=="string" and pants~="", o.Name)
+ assert(not shirts[shirt.."|"..pants], "duplicate outfit "..o.Name)
+ shirts[shirt.."|"..pants]=true
+ if o:GetAttribute("TorsoColor") then tinted+=1 assert(typeof(o:GetAttribute("HeadColor"))=="Color3" and typeof(o:GetAttribute("LeftLegColor"))=="Color3") end
+end
+assert(kit.Outfits:FindFirstChild("Vault 111 Morph") and tinted>=2, "morph body colours missing")
 local code=kit.ClockClient.Source
 assert(code:find("DNC_Weather") and code:find("CycleWet") and not code:find("DNC_SetTime"))
 for _,v in kit:GetDescendants() do assert(not v:IsA("LuaSourceContainer") or v==kit.ClockClient) end

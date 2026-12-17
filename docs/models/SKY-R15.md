@@ -6,7 +6,7 @@ Run `lune run scripts/sky-rigs` with the numbered Roblox files in .private/fallo
 |---|---|
 | 101208630296397 | Adapted CMETANKAILOVEMM2's clock, lighting curves, rain and weather. The server starts at 16.4 hours, advances a day every 16 minutes and rolls weather every two minutes. Removed the public time setter. Dust and radiation retain control over visibility. |
 | 15045423948 | R15 player body. Replaces account avatar appearance. |
-| 77481310 and 1872850558 | Twelve unique outfit entries assigned by user ID. No R6 body swaps or giver scripts. |
+| 77481310, 1872850558, 397190216 and 10354502211 | Fourteen unique outfit entries (Fallout Morph Set, Fallout Morphs 2, the Vault 111 morph and one kit entry) assigned by user ID. Each R6 morph mannequin keeps only its shirt, pants and body colours, which dress the R15 player body. Duplicates (same shirt and pants) are dropped. Vault 111 and 4I8 also set body colours. No R6 body swaps or giver scripts. The robot and creature morphs in 1387105350 and 1872850558 (Securitrons, Eyebot, Mr. Handy, Probe, Wings, Nightfall, Outlander) have no clothing and are not used. |
 | 18508088702 | R15 zombie walk blended into moving Scrappers. |
 | 3631707712 | Pistol and rifle hold and recoil. Two reload clips stored for future magazine mechanics. |
 | 13651935545 | Reduced R15 idle to approximately 15 samples per second. |

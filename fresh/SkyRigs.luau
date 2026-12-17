@@ -15,6 +15,14 @@ return function(players)
    item[kind.."Template"]=outfit:GetAttribute(kind)
    item.Parent=char
   end
+  if outfit:GetAttribute("TorsoColor") then
+   local colors=char:FindFirstChildOfClass("BodyColors") or Instance.new("BodyColors")
+   for _,limb in {"Head","Torso","LeftArm","RightArm","LeftLeg","RightLeg"} do
+    local c=outfit:GetAttribute(limb.."Color")
+    if c then colors[limb.."Color3"]=c end
+   end
+   colors.Parent=char
+  end
  end
  local function join(p)
   p.CharacterAdded:Connect(function(char) dress(p,char) end)
