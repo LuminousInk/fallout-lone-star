@@ -156,3 +156,11 @@ Slot indices remain south, east, west and inner southeast respectively.
 
 The importer strips third-party code. The XP listing 11439133878 has no placeable model.
 Airship 2054313308, machine 380541730 and crates 13206239330 are excluded pending uploaded source.
+
+## Shared workshop
+
+Run `lune run scripts/install-workshop` from the project root with the supplied 98083575356220.rbxm under build/supplied. Then run scripts/fresh-candidate.ps1. The generated kit/WorkshopPayload.rbxm is local only. The original installer never runs.
+
+Follow the WORKSHOP marker at the Boneyard. The first connected crew member receives the tools. Press B or use Build Camp. Pass Build to Next rotates editing rights. The next available player takes over on disconnect. The shared plot belongs to the founding player's separate CampBuild_v1 profile until server shutdown. A replacement builder edits that same save. Studio uses a temporary mock. FLS2 codes do not include workshop objects. Editing closes during waves and stays closed after defeat.
+
+Check with two players before publishing. Confirm the workshop site is clear, that only the builder can edit, and that transfer, respawn, disconnect and shutdown preserve the expected ownership. Verify persistent saves on a private test server.

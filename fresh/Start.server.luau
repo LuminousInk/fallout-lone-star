@@ -532,6 +532,7 @@ local function join(player)
 		crewSpawn(player, Players, crewRescue)
 	end
 end
+task.spawn(require(script.Parent.Workshop), root, ground, home)
 Players.PlayerAdded:Connect(join)
 for _, player in Players:GetPlayers() do
 	task.spawn(join, player)
