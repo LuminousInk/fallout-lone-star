@@ -1045,16 +1045,25 @@ end, {
 	careButton("Militia", 2),
 	careButton("Drivers", 3),
 }, needsSupply)
+local function winRepair()
+	local each = get("guardRepair")
+	return if each > 0 then string.format("\nAfter each win every guard mends +%d hull.", each) else ""
+end
+local function driversNote()
+	local bonus = get("dispatchBonus")
+	return string.format("Drivers past the first add +10%% freight pay, up to +30%%. Now +%d%%.", bonus)
+end
 local function militiaPatch()
 	local ready, seconds, gain = get("patchReady"), get("patchSeconds"), get("patchHull")
 	if get("active") > 0 and gain > 0 then
-		return string.format("Fence crew restored %d hull. Repair used for this siege.", gain)
+		return string.format("Fence crew restored %d hull. Repair used for this siege.", gain) .. winRepair()
 	elseif get("active") > 0 and seconds > 0 and ready > 0 then
-		return string.format("Repairing fences / +%d hull in %ds", ready, seconds)
+		return string.format("Repairing fences / +%d hull in %ds", ready, seconds) .. winRepair()
 	elseif ready == 0 then
-		return "Assign one guard per fence for +2 hull each, up to four fences."
+		return "Assign one guard per fence for +2 hull each, up to four fences." .. winRepair()
 	end
 	return string.format("Once per siege / +%d hull in 5s after a breach leaves 50 hull or less. +2 per staffed fence.", ready)
+		.. winRepair()
 end
 for _, role in roles do
 	local key = role:lower()
@@ -1069,7 +1078,7 @@ for _, role in roles do
 			local list = crewLabel(role)
 			return string.format("%s    %d / 4%s", role, get(key), away) .. (if list then "   /   " .. list else "")
 		end,
-		if key == "militia" then militiaPatch else nil,
+		if key == "militia" then militiaPatch elseif key == "drivers" then driversNote else nil,
 		{
 			{
 				function()

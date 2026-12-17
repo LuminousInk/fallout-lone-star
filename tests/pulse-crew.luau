@@ -97,8 +97,11 @@ local pulse = luau.load(fs.readFile("fresh/Pulse.luau"), { environment = env })(
 local enemies = {}
 local state = round.new()
 assert(round.begin(state, 2) and state.remaining == 4, "two-player first wave")
+-- Who the server would credit for each defeated mutant.
+local credit = {}
 local function defeat(bot)
 	assert(enemies[bot], "duplicate kill")
+	credit[bot] = enemies[bot].finisher
 	enemies[bot] = nil
 	round.resolve(state, false, bot.role)
 end
@@ -256,6 +259,13 @@ assert(a.channel.owner == a and a.channel.result == "Hit" and a.channel.hp == 1,
 b.Character.Head.Position = south + V(0, 0, 2)
 b.channel.OnServerEvent.fire(b, (aligned.UpperTorso.Position - b.Character.Head.Position).Unit)
 assert(not enemies[aligned] and b.channel.result == "Down" and b.channel.hp == 0, "simultaneous team finish")
+-- The last-point hit takes the credit, not the earlier one.
+assert(credit[aligned] == b, "kill credited to the finisher")
+-- A kill by the watch or a sentry (hp already zero) has no finisher.
+local sentried = mutant(south + V(30, 0, 30))
+enemies[sentried].hp = 0
+defeat(sentried)
+assert(credit[sentried] == nil, "sentry kill is not credited to a player")
 now += 1
 a.tool.Parent = nil
 request(a, V(0, 0, 1))
@@ -450,3 +460,11 @@ for _, item in require("../fresh/CounterRules").items do
 	assert(channel.result == "Miss" and enemies[target].hp == 20 - item.damage)
 end
 print("PASS eight counter tools, server damage, splash, empty reserves and blocked shots")
+do
+	-- Echo Pulse, Flux Glove and counter tools all credit their finishing hit.
+	local credited = 0
+	for _ in credit do
+		credited += 1
+	end
+	assert(credited >= 4, "tracked kills " .. credited)
+end

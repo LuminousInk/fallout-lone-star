@@ -77,6 +77,8 @@ return function(pacts)
 		{ field = "loopPlan", id = 6 },
 		{ field = "sinkholePlan", id = 7 },
 	}
+	-- Hull each posted guard mends after a cleared wave.
+	E.guardRepair = 3
 	function E.new()
 		local t = {
 			roster = 0,
@@ -1388,7 +1390,7 @@ return function(pacts)
 		t.xp = math.min(7, t.xp + 2)
 		local cistern = if t.sinkholePlan == 2 then 1 else 0
 		t.population = math.min(t.population + e.arrivals + cistern, t.housing, t.water)
-		s.hull = math.min(100, s.hull + t.militia * 2 + e.medics * 3 + victoryAid(t))
+		s.hull = math.min(100, s.hull + t.militia * E.guardRepair + e.medics * 3 + victoryAid(t))
 	end
 	return E
 end

@@ -70,21 +70,62 @@ base.hull = 5
 assert(round.damage(base, "Bullhorn") == 5, "overkill")
 round.resolve(base, true, "Bullhorn")
 assert(base.barricades == 0 and base.hull == 100 and base.scrap == 12, "defeat")
-local boss = horde.plan(approach, 50, 4, 12)
-for i, clan in { "Tank Rats", "Stampede", "Dog Boys" } do
-	local hp = 16 - i * 4
-	assert(not horde.call(boss, hp + 1, 10 + i), "early horn")
-	assert(horde.call(boss, hp, 10 + i) == clan, "wrong clan")
-	assert(not horde.call(boss, hp, 10 + i), "duplicate horn")
-	local last = -1
-	for _, unit in boss do
-		assert(unit.at >= last, "stale dispatch order")
-		if unit.index == 9 + i then
-			assert(unit.at == 10 + i, "reserve held")
+-- Bullhorn calls Tank Rats at 75% of his health, then Stampede and Dog Boys
+-- together at 40%. Each reserve comes once. All three come if he falls first.
+local function reserves(roster)
+	local held = {}
+	for _, unit in roster do
+		if unit.threshold then
+			held[unit.clan] = unit
 		end
+	end
+	return held
+end
+local function ordered(roster, clock)
+	local last = -1
+	for _, unit in roster do
+		assert(unit.at >= last, "stale dispatch order")
 		last = unit.at
 	end
+	return clock
 end
+local boss = horde.plan(approach, 50, 4, 12)
+local held = reserves(boss)
+assert(held["Tank Rats"].threshold == 12 and math.abs(held.Stampede.threshold - 6.4) < 1e-9 and math.abs(held["Dog Boys"].threshold - 6.4) < 1e-9, "75% and 40% of sixteen")
+assert(not horde.call(boss, 13, 10), "early first horn")
+local clan, called = horde.call(boss, 12, 11)
+assert(clan == "Tank Rats" and #called == 1 and called[1] == "Tank Rats", "first call releases only Tank Rats")
+assert(held["Tank Rats"].at == 11 and held["Tank Rats"].threshold == nil, "first reserve released")
+assert(not horde.call(boss, 12, 12) and not horde.call(boss, 7, 12), "no second horn between the thresholds")
+assert(held.Stampede.threshold and held["Dog Boys"].threshold, "second reserves still held")
+clan, called = horde.call(boss, 6, 13)
+assert(#called == 2 and table.concat(called, "+") == "Stampede+Dog Boys" and clan == "Dog Boys", "second call releases both")
+assert(held.Stampede.at == 13 and held["Dog Boys"].at == 13, "both released at the call time")
+assert(not horde.call(boss, 0, 14) and not horde.call(boss, 6, 15), "every reserve is released once")
+ordered(boss, 13)
+-- A single heavy hit that crosses both thresholds releases all three in one call.
+local rush = horde.plan(approach, 50, 4, 12)
+clan, called = horde.call(rush, 5, 20)
+assert(#called == 3 and table.concat(called, "+") == "Tank Rats+Stampede+Dog Boys", "one call can release everything once")
+assert(not horde.call(rush, 0, 21), "nothing left to release")
+-- A boss killed outright (health zero) still calls any unreleased reserve.
+local dead = horde.plan(approach, 50, 4, 12)
+_, called = horde.call(dead, 0, 30)
+assert(#called == 3, "death releases the remaining reserves")
+-- A boss that never reaches a threshold keeps them queued until the late fallback.
+local patient = horde.plan(approach, 50, 4, 12)
+local late = 0
+for _, unit in patient do
+	if unit.threshold then
+		assert(unit.at >= 41 and unit.at <= 43, "fallback arrival")
+		late += 1
+	end
+end
+assert(late == 3, "three planned reserves")
+-- A crew-scaled boss reports its health in base hits.
+local scaled = horde.plan(approach, 50, 4, 12)
+assert(not horde.call(scaled, 25 * 16 / 25 * 0.8 + 0.01, 5), "80% is not enough")
+assert(horde.call(scaled, 25 * 0.75 * 16 / 25, 5) == "Tank Rats", "75% of a scaled boss")
 assert(#boss == 12, "changed roster size")
 print("PASS", cases, "horde rosters, gate forecasts, reinforcements, completion and reload")
 

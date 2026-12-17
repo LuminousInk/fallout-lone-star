@@ -16,6 +16,26 @@ local function join(parts)
 	return table.concat(out, " · ")
 end
 
+-- The player with the most credited finishing hits; ties go to the earlier name.
+function WaveReport.top(kills)
+	local topName, top = nil, 0
+	for name, count in kills or {} do
+		if count > top or (count == top and topName and name < topName) then
+			topName, top = name, count
+		end
+	end
+	return topName, top
+end
+-- "Top Watch: Laredo (7 repelled)". Empty when no kill is credited, so the card
+-- never names someone for work the crew's sentries or watch did.
+function WaveReport.standout(kills, scope)
+	local name, count = WaveReport.top(kills)
+	if not name then
+		return ""
+	end
+	return string.format("Top Watch%s: %s (%d repelled)", if scope then " " .. scope else "", name, count)
+end
+
 -- input: wave, cleared, hull{before,after}, scrap{before,after}, caps{before,after},
 -- gates, hands{posts,total}, charter, pacts{names}, kills{[name]=count}, nextUpgrade
 function WaveReport.build(input)
@@ -32,12 +52,6 @@ function WaveReport.build(input)
 		if input.charter then "Charter: " .. input.charter else nil,
 		if #pacts > 0 then "Pacts: " .. table.concat(pacts, ", ") else nil,
 	})
-	local topName, top = nil, 0
-	for name, count in input.kills or {} do
-		if count > top or (count == top and topName and name < topName) then
-			topName, top = name, count
-		end
-	end
 	local wave = num(input.wave)
 	return {
 		wave = wave,
@@ -49,7 +63,7 @@ function WaveReport.build(input)
 		capsEarned = capsEarned,
 		workforceYieldText = workforce,
 		doctrineText = doctrine,
-		standoutText = if topName then string.format("Top Watch: %s (%d repelled)", topName, top) else "",
+		standoutText = WaveReport.standout(input.kills),
 		nextThreatText = input.threat or "",
 		voiceText = input.voice or "",
 		nextUpgradeText = input.nextUpgrade or "",

@@ -178,6 +178,9 @@ resolution.OnClientEvent:Connect(function(payload)
 	for _, line in payload.lines or {} do
 		table.insert(lines, tostring(line))
 	end
+	if type(payload.standout) == "string" and payload.standout ~= "" then
+		table.insert(lines, payload.standout)
+	end
 	table.insert(lines, tostring(payload.buff or ""))
 	table.insert(lines, tostring(payload.prompt or ""))
 	detail.Text = table.concat(lines, "\n\n")

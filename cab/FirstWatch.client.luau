@@ -7,6 +7,7 @@ local players = game:GetService("Players")
 local tweens = game:GetService("TweenService")
 local tags = game:GetService("CollectionService")
 local UI = require(script.Parent.AmberUI)
+local Restock = require(script.Parent.Restock)
 local player = players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local camp = workspace:WaitForChild("Strawn", 90)
@@ -111,13 +112,12 @@ local function watch(tag)
 		local started = os.clock()
 		task.spawn(function()
 			while tag:GetAttribute("Restock") == seconds and tag.Parent do
-				local left = math.ceil(seconds - (os.clock() - started))
-				if left <= 0 then
+				local text, done = Restock.text(seconds, os.clock() - started)
+				if done then
 					return
 				end
-				-- Leave the stripped receipt readable before counting down.
-				if os.clock() - started > 2 then
-					label.Text = string.format("Restocking · %ds", left)
+				if text then
+					label.Text = text
 				end
 				task.wait(1)
 			end

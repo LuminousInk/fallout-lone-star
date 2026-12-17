@@ -9,6 +9,7 @@ local prompts = game:GetService("ProximityPromptService")
 local tweens = game:GetService("TweenService")
 local storage = game:GetService("ReplicatedStorage")
 local UI = require(script.Parent.AmberUI)
+local RoleInput = require(script.Parent.RoleInput)
 local player = players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local remote = storage:WaitForChild("RoleAbility", 90)
@@ -62,9 +63,8 @@ end
 -- Touch users get the button; keyboard and gamepad users keep a clear screen.
 local function sync()
 	local key = role()
-	local show = names[key] ~= nil and onFoot() and (input.TouchEnabled or input.PreferredInput == Enum.PreferredInput.Gamepad)
-	button.Visible = show
-	button.Text = if key then string.sub(names[key], 1, 4):upper() else ""
+	button.Visible = RoleInput.showButton(key, onFoot(), input.TouchEnabled, input.PreferredInput == Enum.PreferredInput.Gamepad)
+	button.Text = if names[key] then string.sub(names[key], 1, 4):upper() else ""
 end
 
 local function cooldown()
@@ -137,22 +137,30 @@ prompts.PromptHidden:Connect(function(prompt)
 	end
 end)
 
-local function use()
-	if not names[role()] or not onFoot() or input:GetFocusedTextBox() then
-		return
+local function press(key)
+	local decision = RoleInput.decide({
+		role = role(),
+		onFoot = onFoot(),
+		typing = input:GetFocusedTextBox() ~= nil,
+		key = key,
+		watching = watching,
+	})
+	if decision == "use" then
+		remote:FireServer("Use")
 	end
-	remote:FireServer("Use")
+	return decision
 end
-button.Activated:Connect(use)
+-- The touch button has no key; it is always a deliberate press.
+button.Activated:Connect(function()
+	press("Q")
+end)
 actions:BindAction("RoleAbility", function(_, state, object)
 	if state ~= Enum.UserInputState.Begin then
 		return Enum.ContextActionResult.Pass
 	end
-	if object.KeyCode == Enum.KeyCode.ButtonL1 and watching then
-		return Enum.ContextActionResult.Pass
-	end
-	use()
-	return Enum.ContextActionResult.Sink
+	local decision = press(if object.KeyCode == Enum.KeyCode.ButtonL1 then "ButtonL1" else "Q")
+	-- Only swallow a press the ability used. Everything else stays with the game.
+	return if decision == "use" then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonL1)
 
 remote.OnClientEvent:Connect(function(message)
@@ -165,12 +173,17 @@ remote.OnClientEvent:Connect(function(message)
 	end)
 end)
 input:GetPropertyChangedSignal("PreferredInput"):Connect(sync)
-player.CharacterAdded:Connect(function(char)
+-- The character may already exist when this script starts, so hook it too.
+local function hook(char)
 	sync()
 	local h = char:WaitForChild("Humanoid", 10)
 	if h then
 		h:GetPropertyChangedSignal("SeatPart"):Connect(sync)
 	end
-end)
+end
+player.CharacterAdded:Connect(hook)
+if player.Character then
+	task.spawn(hook, player.Character)
+end
 sync()
 cooldown()

@@ -152,6 +152,12 @@ assert(lines[1] == "YARD BREACHED / WAVE 3" and #lines == 3, "breach title")
 local backward = WaveReport.build({ wave = 4, cleared = true, scrap = { before = 9, after = 2 } })
 assert(backward.scrapEarned == 0, "spent scrap is not a loss")
 assert(WaveReport.fade == 8.5, "fade time")
+-- Standout names only credited finishers; ties go to the earlier name.
+assert(WaveReport.standout({}) == "" and WaveReport.standout(nil) == "", "no credited kills, no standout")
+assert(WaveReport.standout({ Odessa = 4, Laredo = 4 }) == "Top Watch: Laredo (4 repelled)", "deterministic tie")
+assert(WaveReport.standout({ Marta = 41, Bea = 2 }, "this server") == "Top Watch this server: Marta (41 repelled)", "scoped standout")
+local topName, topCount = WaveReport.top({ A = 1 })
+assert(topName == "A" and topCount == 1, "single finisher")
 for _, line in WaveReport.lines(report) do
 	assert(#line <= 90, "dispatch line length")
 end

@@ -264,4 +264,151 @@ assert(core.takeBonus(3) == 0, "bonus expires")
 assert(core.canSwitch(0) and not core.canSwitch(4), "swap rule")
 core.leave(3)
 assert(core.canPatch(3, 7) and core.check(3, "Mechanic", true, false), "cleanup on leave")
+-- Role inputs: what the client may press, and what the server does with it.
+local RoleInput = require("../cab/RoleInput")
+local function press(role, key, over)
+	local ctx = { role = role, onFoot = true, typing = false, key = key, watching = false }
+	for k, v in over or {} do
+		ctx[k] = v
+	end
+	return RoleInput.decide(ctx)
+end
+for _, role in { "Scout", "Guard", "Mechanic" } do
+	assert(press(role, "Q") == "use" and press(role, "ButtonL1") == "use", role .. " presses")
+	assert(press(role, "Q", { onFoot = false }) == "pass", role .. " seated")
+	assert(press(role, "Q", { typing = true }) == "pass", role .. " typing")
+end
+assert(press(nil, "Q") == "pass" and press("Nobody", "Q") == "pass", "no trade leaves Q alone")
+assert(press("Guard", "ButtonL1", { watching = true }) == "pass" and press("Guard", "Q", { watching = true }) == "use", "Gate watch keeps L1")
+assert(press("Guard", "E") == "pass" and press("Guard", "ButtonB") == "pass", "other keys pass")
+assert(RoleInput.showButton("Scout", true, true, false) and RoleInput.showButton("Guard", true, false, true), "button for touch and gamepad")
+assert(not RoleInput.showButton("Scout", false, true, false) and not RoleInput.showButton(nil, true, true, true) and not RoleInput.showButton("Mechanic", true, false, false), "button hides seated, trade-less and keyboard")
+
+-- The server end of the same inputs, with the real Abilities.install.
+do
+	local serverNow = 100
+	local aenv = table.clone(rb)
+	aenv.os = { clock = function() return serverNow end }
+	aenv.workspace = { GetServerTimeNow = function() return serverNow end }
+	local delayed = {}
+	aenv.task = { delay = function(seconds, fn) table.insert(delayed, { at = serverNow + seconds, fn = fn }) end }
+	local abilityRemote
+	aenv.Instance = { new = function()
+		abilityRemote = { OnServerEvent = signal(), notes = {} }
+		function abilityRemote:FireClient(player, message) table.insert(self.notes, { player = player, message = message }) end
+		return abilityRemote
+	end }
+	aenv.game = { GetService = function() return {} end }
+	local A = luau.load(fs.readFile("fresh/Abilities.luau"), { environment = aenv })()
+	local crowd = { PlayerRemoving = signal() }
+	function crowd:GetPlayers() return self.list end
+	crowd.list = {}
+	local function body(id, role, x)
+		local hum = { Health = 100, WalkSpeed = 16, Sit = false, attrs = {} }
+		function hum:GetAttribute(key) return self.attrs[key] end
+		function hum:SetAttribute(key, value) self.attrs[key] = value end
+		local char = { pos = rb.Vector3.new(x, 0, 0), Parent = true }
+		hum.Parent = char
+		function char:FindFirstChildOfClass() return hum end
+		function char:FindFirstChild(name) return if name == "HumanoidRootPart" then {} else nil end
+		function char:GetPivot() return rb.CFrame.new(self.pos) end
+		local p = { UserId = id, Parent = crowd, Character = char, hum = hum, role = role, attrs = {} }
+		function p:SetAttribute(key, value) self.attrs[key] = value end
+		table.insert(crowd.list, p)
+		return p
+	end
+	local camp = Round.new()
+	camp.hull, camp.wave = 50, 7
+	local foes = {}
+	local function foe(x)
+		local bot = { FindFirstChild = function() return { Position = rb.Vector3.new(x, 0, 0) } end }
+		foes[bot] = { hp = 2, distance = 100 }
+		return bot
+	end
+	local near, mid, far = foe(6), foe(30), foe(80)
+	local refills, repaints = {}, 0
+	local installed = A.install({}, crowd, {
+		state = camp,
+		enemies = foes,
+		trade = function(player) return player.role end,
+		depot = rb.Vector3.new(0, 0, 0),
+		update = function() repaints += 1 end,
+		store = { refill = function(player, floor) table.insert(refills, { player, floor }) end },
+		target = function() return rb.Vector3.new(5, 0, 5) end,
+	})
+	local use = abilityRemote.OnServerEvent.fire
+	local function last() return abilityRemote.notes[#abilityRemote.notes].message end
+	-- Four Guards together: grit never exceeds 30 and never stacks across casters.
+	local guards = { body(1, "Guard", 0), body(2, "Guard", 5), body(3, "Guard", 8), body(4, "Guard", 12) }
+	local outsider = body(9, "Guard", 200)
+	for _, guard in guards do
+		use(guard, "Use")
+	end
+	for _, guard in guards do
+		assert(guard.hum.attrs.Grit == 30 and guard.attrs.AbilityReadyAt == 100 + 24, "four guards: grit 30, ready at 124")
+	end
+	assert(outsider.hum.attrs.Grit == nil, "out of range gets nothing")
+	-- Each of the four braces pushes the near mutant 3 studs back; the mid one is out of reach.
+assert(foes[near].slow == 102.5 and foes[near].distance == 112 and foes[mid].slow == nil and foes[mid].distance == 100, "slow and push inside 9 studs only")
+	use(guards[1], "Use")
+	assert(last() == "Recharging", "cooldown message")
+	use(guards[1], "Dance")
+	assert(last() == "Recharging", "unknown action ignored")
+	-- Dead and seated casters are refused without starting a cooldown.
+	local scout = body(5, "Scout", 0)
+	scout.hum.Health = 0
+	use(scout, "Use")
+	assert(last() == "Down" and scout.attrs.AbilityReadyAt == nil, "dead caster")
+	scout.hum.Health, scout.hum.Sit = 100, true
+	use(scout, "Use")
+	assert(last() == "Leave the seat first" and scout.attrs.AbilityReadyAt == nil, "seated caster")
+	scout.hum.Sit = false
+	use(scout, "Use")
+	assert(last() == "Line Flare" and scout.hum.WalkSpeed == 20, "flare speed")
+	assert(foes[near].exposed == serverNow + 6 and foes[mid].exposed == serverNow + 6 and foes[far].exposed == nil, "flare marks inside 45 studs")
+	assert(scout.attrs.FlarePoint == rb.Vector3.new(5, 0, 5) and scout.attrs.FlareUntil == serverNow + 6, "flare beacon")
+	for _, entry in delayed do
+		serverNow = math.max(serverNow, entry.at)
+		entry.fn()
+	end
+	assert(scout.hum.WalkSpeed == 16, "flare speed ends")
+	serverNow = 100
+	-- Mechanic: hull mend near the depot, two a wave, then the field patch.
+	local mechanic = body(6, "Mechanic", 3)
+	use(mechanic, "Use")
+	assert(last() == "Hot Patch" and camp.hull == 58 and repaints == 1, "first mend")
+	serverNow += 27
+	use(mechanic, "Use")
+	assert(camp.hull == 66, "second mend")
+	serverNow += 27
+	use(mechanic, "Use")
+	assert(last() == "Hull patches spent this wave" and camp.hull == 66, "third mend refused")
+	camp.wave = 8
+	serverNow += 1
+	use(mechanic, "Use")
+	assert(camp.hull == 74, "a new wave resets the cap")
+	camp.hull = 100
+	serverNow += 27
+	use(mechanic, "Use")
+	assert(last() == "Camp hull is sound", "nothing to mend")
+	-- In the field: a small ammo floor and one +2 scrap claim inside 20 seconds.
+	mechanic.Character.pos = rb.Vector3.new(500, 0, 0)
+	serverNow += 1
+	use(mechanic, "Use")
+	assert(#refills == 1 and refills[1][1] == mechanic and refills[1][2] == 2, "field refill")
+	assert(installed.takeBonus(6) == 2 and installed.takeBonus(6) == 0, "one bonus claim")
+	serverNow += 27
+	use(mechanic, "Use")
+	serverNow += 21
+	assert(installed.takeBonus(6) == 0, "bonus expired")
+	crowd.PlayerRemoving.fire(mechanic)
+	assert(installed.core.canPatch(6, 8), "removed player's counters cleared")
+	use(body(7, "Nobody", 0), "Use")
+	assert(last() == "No trade", "no trade")
+	local gone = body(8, "Guard", 0)
+	gone.Parent = nil
+	local count = #abilityRemote.notes
+	use(gone, "Use")
+	assert(#abilityRemote.notes == count, "players who left are ignored")
+end
 print("PASS charter copy truth, one founding grant, 5 doctrines, trade swaps, ability cooldowns and 4-stack caps")

@@ -15,21 +15,28 @@ local offsets = { 0, -6, 6, 3 }
 local function before(a, b)
 	return if a.at == b.at then a.index < b.index else a.at < b.at
 end
--- Bullhorn calls the last rank in clan order. A missed threshold only delays
--- the reserve until the boss reaches the gate. No extra reward slots are made.
+-- Bullhorn calls the last rank in two steps: Tank Rats at 75% of his health,
+-- then Stampede and Dog Boys together at 40%. A boss that dies first calls
+-- whatever is left. A missed threshold only delays the reserve until the boss
+-- reaches the gate. Each reserve is released once. No extra reward slots.
+Horde.reserve = { 0.75, 0.40, 0.40 }
+-- hp is in the boss's base hits, so a crew-scaled boss passes health * base / max.
+-- Returns the last clan released and every clan released by this call, in order.
 function Horde.call(queue, hp, clock)
 	local changed
+	local released = {}
 	for _, p in queue do
 		if p.threshold and hp <= p.threshold then
 			p.at = math.min(p.at, clock)
 			p.threshold = nil
 			changed = p.clan
+			table.insert(released, p.clan)
 		end
 	end
 	if changed then
 		table.sort(queue, before)
 	end
-	return changed
+	return changed, released
 end
 function Horde.plan(approach, wave, party, total, warning)
 	local roster = {}
@@ -69,7 +76,7 @@ function Horde.plan(approach, wave, party, total, warning)
 		local at = if reserve then 41 + slot else math.max(rank * 2, target - travel)
 		table.insert(roster, {
 			index = i,
-			threshold = if reserve then 12 - slot * 4 else nil,
+			threshold = if reserve then profiles.Bullhorn.hp * Horde.reserve[slot + 1] else nil,
 			clan = profile.clan,
 			lane = lane,
 			offset = offsets[math.min(rank, 3) + 1],

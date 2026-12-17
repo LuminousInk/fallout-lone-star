@@ -57,7 +57,7 @@ for militia = 0, 4 do
 	local state = Round.new()
 	state.hull = 40
 	Enterprise.victory(town, state)
-	assert(state.hull == 40 + 2 * militia, "yard crew repairs " .. militia)
+	assert(state.hull == 40 + 3 * militia and Enterprise.guardRepair == 3, "yard crew repairs " .. militia)
 end
 
 -- Commerce counter: a second purchase on the same Caps is refused.
@@ -285,6 +285,23 @@ open = false
 listener({ KeyCode = rb.Enum.KeyCode.ButtonB })
 assert(closed == 1, "closed panels ignore B")
 
+-- Crate restock readout: receipt first, then a live countdown, then done.
+local Restock = require("../cab/Restock")
+assert(Restock.text(30, 0) == nil and Restock.text(30, 2) == nil, "receipt stays readable")
+assert(Restock.text(30, 2.5) == "Restocking · 28s" and Restock.text(30, 12) == "Restocking · 18s", "countdown")
+local finalText, finished = Restock.text(30, 29.2)
+assert(finalText == "Restocking · 1s" and not finished, "last second")
+local endText, done = Restock.text(30, 30)
+assert(endText == nil and done, "restock finished")
+assert(select(2, Restock.text(30, 45)) == true, "late tick finishes")
+local firstWatch = fs.readFile("cab/FirstWatch.client.luau")
+assert(firstWatch:find("Restock.text", 1, true) and firstWatch:find("SalvageReceipt", 1, true), "client uses the restock helper")
+assert(fs.readFile("fresh/Loop.luau"):find('AddTag("SalvageReceipt")', 1, true), "server tags crate receipts")
+-- Role input source wiring: the same decision function guards every press.
+local roleSource = fs.readFile("cab/RoleKit.client.luau")
+assert(roleSource:find("RoleInput.decide", 1, true) and roleSource:find("RoleInput.showButton", 1, true), "role kit uses the tested rules")
+assert(roleSource:find('if decision == "use" then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass', 1, true), "unused presses pass through")
+assert(roleSource:find("player.Character then", 1, true), "existing character hooked")
 -- Client source rules: 48 px ability button, vehicles hide it, B closes modals.
 local roleKit = fs.readFile("cab/RoleKit.client.luau")
 assert(roleKit:find("UDim2.fromOffset(48, 48)", 1, true) and roleKit:find("SeatPart", 1, true), "role button size and seat rule")

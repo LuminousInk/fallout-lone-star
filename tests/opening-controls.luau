@@ -33,7 +33,7 @@ local function signal()
 	}
 end
 local prompts, receipts = {}, {}
-local remote
+local remote, resolutionPayload
 local remotes = {}
 local function create(kind)
 	if kind == "Attachment" or kind == "PointLight" then
@@ -83,7 +83,11 @@ local function create(kind)
 	elseif kind == "RemoteEvent" then
 		remote = obj
 		table.insert(remotes, obj)
-		obj.FireAllClients = noop
+		obj.FireAllClients = function(self, payload)
+			if self.Name == "DepotResolution" then
+				resolutionPayload = payload
+			end
+		end
 		function obj:FireClient(player, message, code, _, backup)
 			player.message, player.code, player.backup = message, code, backup
 		end
@@ -390,6 +394,8 @@ local function campaign()
 	assert(fence.ActionText == "SW fence / 1 scrap short", "missing salvage shortfall")
 	use(partner, boxes[1])
 	assert(receipt.Enabled, "missing shared receipt")
+	-- The client counts the 30 second restock down from this stamp.
+	assert(receipt.Restock == 30, "restock stamp missing while the crate is empty")
 	assert(openingMarker.Parent == fence.Parent and hint.Text == "Build defense  /  3 scrap", "missing workshop direction")
 	assert(fence.ActionText == "SW fence / 3 scrap", "incorrect ready price")
 	use(partner, fence)
@@ -507,6 +513,7 @@ local function campaign()
 	advance(30)
 	assert(root.scrap == 0 and boxes[1].Enabled and boxes[2].Enabled, "ready for next sortie")
 	assert(not receipt.Enabled, "stale receipt")
+	assert(receipt.Restock == nil, "restock stamp survived the restock")
 	assert(openingMarker.Enabled and openingMarker.Parent == boxes[3].Parent, "no solo route on restore")
 	local duration = 0
 	for i, stock in { "Pipe clamps", "Valve stems", "Pump housing" } do
@@ -851,8 +858,9 @@ for _, party in { 1, 2, 4 } do
 	use(host, shop)
 	use(host, shop)
 	assert(root.hull == 25 and root.scrap == 1 and not shop.Enabled, "workshop recovery or duplicate charge")
-	local calls = {}
-	local awarded, total, frames, most = 0, 0, 0, 0
+	local calls, banners = {}, {}
+	local awarded, total, frames, most, credited = 0, 0, 0, 0, 0
+	host.Name = "Marta"
 	onFrame = function()
 		frames += 1
 		assert(frames < 600, "stalled wave")
@@ -863,12 +871,20 @@ for _, party in { 1, 2, 4 } do
 		most = math.max(most, live)
 		if root.Horn ~= "" then
 			calls[root.Horn] = true
+			if banners[#banners] ~= root.Horn then
+				table.insert(banners, root.Horn)
+			end
 		end
 		for bot, stats in currentEnemies do
 			if bot.Role == "Bullhorn" and stats.hp > 4 then
 				stats.hp -= 4
 			else
 				local before = root.scrap
+				-- Credit the first three kills to a named finisher; the rest are sentry-style.
+				if credited < 3 then
+					stats.finisher = host
+					credited += 1
+				end
 				resolve(bot)
 				resolve(bot)
 				total += 1
@@ -877,7 +893,8 @@ for _, party in { 1, 2, 4 } do
 		end
 	end
 	use(host, wave)
-	assert(calls["Tank Rats"] and calls.Stampede and calls["Dog Boys"], "missing boss horn")
+	-- Tank Rats at 75%, then Stampede and Dog Boys together at 40%, once each.
+	assert(#banners == 2 and banners[1] == "Tank Rats" and banners[2] == "Stampede + Dog Boys", "boss horns " .. table.concat(banners, " | "))
 	-- Pacing sizes the finale; the field never holds more than the rig cap.
 	assert(total == Pacing.budget(50, party) and most <= Pacing.maxActive, "boss completion")
 	assert(root.wave == 50 and root.remaining == 0 and root.hull == 25, "boss completion")
@@ -890,6 +907,10 @@ for _, party in { 1, 2, 4 } do
 	assert(host.code == "STR1-" .. (1 + awarded) .. "-50-4-25", "boss checkpoint")
 	-- The victory code needs a held wave fifty, the host and a cooldown.
 	assert(root.ResolutionSent == true, "resolution sent once")
+	-- The victory card names only credited finishers, and only what was tracked.
+	if party == 1 then
+		assert(resolutionPayload and resolutionPayload.standout == "Top Watch this server: Marta (3 repelled)", resolutionPayload and resolutionPayload.standout)
+	end
 	local archive
 	for _, candidate in remotes do
 		if candidate.Name == "DepotResolution" then

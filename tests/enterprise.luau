@@ -119,7 +119,7 @@ t.allies = 15
 assert(E.damage(t, 27) < before, "allied defense")
 state.hull = 65
 E.victory(t, state)
-assert(state.hull == 67, "militia did not repair")
+assert(state.hull == 65 + E.guardRepair and E.guardRepair == 3, "a posted guard mends three hull after a win")
 checkpoint()
 for field, invalid in
 	{ cargo = 3, allies = 14, workers = 4, eta = 1, injured = 1, water = 5, caps = 1000000, ore = 1000 }
@@ -153,7 +153,8 @@ for _, order in { 37, 73, 7 } do
 	state.hull = 60
 	E.victory(t, state)
 	assert(t.population == (if order == 7 then 5 else 6), "growth bonus")
-	assert(state.hull == (if order == 7 then 62 else 65), "medic repair")
+	-- One guard mends 3; the medic order adds 3 more.
+	assert(state.hull == (if order == 7 then 63 else 66), "medic repair")
 	E.victory(t, state)
 	assert(t.population == 6, "capacity exceeded")
 end

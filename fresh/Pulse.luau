@@ -345,6 +345,9 @@ function Pulse.equip(player, enemies, resolve, boost, store)
 							local unit = enemies[other]
 							if unit then
 								unit.hp = math.max(0,unit.hp - math.floor(item.damage/2))
+								if unit.hp == 0 then
+									unit.finisher = player
+								end
 								impact(other,unit,now,false,resolve)
 							end
 						end
@@ -356,11 +359,18 @@ function Pulse.equip(player, enemies, resolve, boost, store)
 					state.hp = math.max(0, state.hp - 1)
 				end
 				Pulse.exposed(state, now)
+				-- Kill credit goes to the player whose hit took the last point.
+				if state.hp == 0 then
+					state.finisher = player
+				end
 				channel:FireClient(player, if state.hp == 0 then "Down" else "Hit", state.hp, if second then 2 else 1)
 				impact(target, state, now, melee, resolve)
 				if second and enemies[second] then
 					local other = enemies[second]
 					other.hp = math.max(0, other.hp - 1)
+					if other.hp == 0 then
+						other.finisher = player
+					end
 					impact(second, other, now, true, resolve)
 				end
 			end

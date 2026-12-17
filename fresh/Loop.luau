@@ -460,7 +460,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			return nil
 		end
 	)
-	local kills, stats, checkpointsUsed = {}, {}, 0
+	local kills, runKills, stats, checkpointsUsed = {}, {}, {}, 0
 	local function pactNames(order)
 		local names = {}
 		for i, faction in Pacts.list do
@@ -485,9 +485,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		root:SetAttribute("HostUserId", if host then host.UserId else nil)
 	end
 	local function callClan(hp)
-		local clan = horde.call(queue, hp, clock)
+		local clan, called = horde.call(queue, hp, clock)
 		if clan then
-			root:SetAttribute("Horn", clan)
+			-- Both clans of the second call show on one banner.
+			root:SetAttribute("Horn", table.concat(called, " + "))
 			status()
 		end
 	end
@@ -557,6 +558,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			resolution:FireAllClients({
 				title = "STRAWN HELD  /  WAVE 50",
 				summary = Resolution.summary(tally),
+				standout = WaveReport.standout(runKills, "this server"),
 				lines = Resolution.epilogue(charter and charter.group(), tally.pacts),
 				prompt = "Line's secure, ledger's square. Pull the lever if your crew wants overtime.",
 				buff = "Lone Star Watch: +15% freight and job pay, +1 gate armor",
@@ -569,12 +571,14 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			return
 		end
 		local role = enemies[bot].role
-		local killer = enemies[bot].lastActor
+		-- Only a player's last-point hit counts. Watch and sentry kills have no finisher.
+		local killer = enemies[bot].finisher
 		if role == "Bullhorn" then
 			callClan(0)
 		end
 		if killer and killer.Name then
 			kills[killer.Name] = (kills[killer.Name] or 0) + 1
+			runKills[killer.Name] = (runKills[killer.Name] or 0) + 1
 		end
 		local streak = tracker.kill()
 		if streak > 0 then
