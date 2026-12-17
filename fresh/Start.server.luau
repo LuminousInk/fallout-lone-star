@@ -424,6 +424,7 @@ end
 require(script.Parent.FieldEdges)(root, ground)
 root:SetAttribute("Arrival", "Calling the yard crew")
 require(script.Parent.TripoActors)(root, ground, slots)
+require(script.Parent.RoadCrew)(root, ground, home)
 local V = Vector3.new
 local function at(site, x, z)
 	return (ground.required(site.x + x, site.z + z))

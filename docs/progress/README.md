@@ -2,6 +2,14 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:50 PM Pacific - Boneyard road crew
+
+Studio build 164908. Cal turned toward a player and answered the Talk prompt beside the Monaco. Ames stands at the west truck. Freight clerk screenshot from the 4:46 PM preview. [Character review](../models/ROAD-CREW.md)
+
+![Cal beside the Monaco](20261216-1650-cal.jpg)
+![Deputy Ames](20261216-1650-ames.jpg)
+![Freight clerk](20261216-1646-clerk.jpg)
+
 ## December 16, 2026 - 4:40 PM Pacific - Bus shelter medicine
 
 Solo Studio build 163909. The player used the Stimpak near X 246, Z 497 through the client prompt. Health rose, the dose disappeared and the prompt disabled. Lune checked the 35 HP grant, health cap and shared three-minute refill using a simulated clock.

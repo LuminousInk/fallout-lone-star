@@ -6,9 +6,9 @@ local codec = game:GetService("EncodingService")
 local compact = require(script.Parent.CompactRig)
 local records = {}
 local retryAt = setmetatable({}, { __mode = "k" })
-local function pigment(raw, offset, srgb)
-	local value = buffer.readu8(raw, offset) / 255
-	return if srgb then value else math.sqrt(value)
+-- The baker stores 8-bit RGB from the original color atlas for every guide.
+local function pigment(raw, offset)
+	return buffer.readu8(raw, offset) / 255
 end
 local function build(anchor, record)
 	local id = anchor:GetAttribute("TripoIndex")
@@ -44,7 +44,7 @@ local function build(anchor, record)
 			) * scale
 		)
 		color[i] =
-			mesh:AddColor(Color3.new(pigment(raw, index + 6, id == 3), pigment(raw, index + 7, id == 3), pigment(raw, index + 8, id == 3)), 1)
+			mesh:AddColor(Color3.new(pigment(raw, index + 6), pigment(raw, index + 7), pigment(raw, index + 8)), 1)
 		index += 9
 		if i % 64 == 0 then
 			budget()
