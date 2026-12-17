@@ -1,8 +1,8 @@
--- Small station board during the first spawn. Late arrivals skip it entirely.
+-- Small station board during the first spawn. Keep progress visible while the crew can already walk.
 local player = game:GetService("Players").LocalPlayer
 local gui = player:WaitForChild("PlayerGui")
 local camp = workspace:WaitForChild("Strawn", 60)
-if not camp or player.Character then
+if not camp or camp:GetAttribute("Ready") then
 	return
 end
 local card = Instance.new("ScreenGui")
@@ -37,8 +37,8 @@ end
 local link = camp:GetAttributeChangedSignal("Arrival"):Connect(refresh)
 refresh()
 card.Parent = gui
-if not player.Character then
-	player.CharacterAdded:Wait()
+while not camp:GetAttribute("Ready") do
+	camp:GetAttributeChangedSignal("Ready"):Wait()
 end
 link:Disconnect()
 card:Destroy()

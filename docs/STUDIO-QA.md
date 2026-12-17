@@ -20,3 +20,7 @@ Headless rerun passed admin-flight, crew-spawn, pipboy-theme, rthro-fit, next-st
 - Failed spawn in Studio, death while flying, sustained climb and descent, and high-altitude landing. A brief Space press did not prove ascent.
 - Phone and controller layouts, phone performance, GameOver visuals and real first-time player behavior.
 - Three views of every NPC type and district, detailed material and joint checks, and full enemy stride.
+
+## Implementation checks
+
+1. [Early movement](qa/early.jpg) after a four-stud MoveTo request crossed the three-stud distance threshold before Ready at client time 0.9 s. [Register loaded](qa/early-ready.jpg). Crew-spawn and voxel-stream passed.

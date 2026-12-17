@@ -394,16 +394,56 @@ local function assemble(index)
 	landmark:SetAttribute("District", site.key)
 end
 local districts = require(script.Parent.MovingCrew)(slots, tile, task.defer, assemble, stops)
-tile(roadside.cx, roadside.cz)
 local home, oil = slots[1], slots[5]
-for _, site in { home, oil, market } do
-	for r = 0, if site == home then 4 else 1 do
-		around(site.x, site.z, r)
-		if site == home then
-			root:SetAttribute("Arrival", "Laying track   /   " .. (r + 1) .. " of 5")
-		end
-	end
+-- The pad straddles the tile west of the origin. Finish its apron first.
+around(home.x, home.z, 0)
+around(home.x, home.z, 1)
+local V = Vector3.new
+local function at(site, x, z)
+	return (ground.required(site.x + x, site.z + z))
 end
+local spawnPoint = Instance.new("SpawnLocation")
+spawnPoint.Anchored = true
+spawnPoint.Neutral = true
+spawnPoint.Size = Vector3.new(8, 1, 8)
+spawnPoint.Position = at(home, -19, 78) + V(0, 0.3, 0)
+spawnPoint.Transparency = 1
+spawnPoint.Duration = 0
+spawnPoint.Parent = root
+local crewSpawn = require(script.Parent.CrewSpawn)
+local rescueEvent = Instance.new("RemoteEvent")
+rescueEvent.Name = "CrewRescue"
+local crewRescue = require(script.Parent.CrewRescue)(Players, root, rescueEvent, require(script.Parent.RescueSite))
+rescueEvent.Parent = replicated
+local spawning = {}
+local function startCharacter(player)
+	if spawning[player] or player.Parent ~= Players then return end
+	spawning[player] = true
+	crewSpawn(player, Players, crewRescue)
+end
+Players.PlayerRemoving:Connect(function(player) spawning[player] = nil end)
+Players.PlayerAdded:Connect(startCharacter)
+for _, player in Players:GetPlayers() do
+	task.spawn(startCharacter, player)
+end
+-- One terrain writer, with players free to walk during the remaining rings.
+local completed = 9
+local function progress()
+	root:SetAttribute("Arrival", string.format("Preparing yards  /  %d of 99 tiles", completed))
+end
+progress()
+for r = 2, 4 do
+	around(home.x, home.z, r)
+	completed += 8 * r
+	progress()
+end
+for _, site in { oil, market } do
+	around(site.x, site.z, 0)
+	around(site.x, site.z, 1)
+	completed += 9
+	progress()
+end
+tile(roadside.cx, roadside.cz)
 root:SetAttribute("Arrival", "Opening the county roads")
 driveable(require(script.Parent.Flyover).build(root, ground, market))
 require(script.Parent.CrackingUnit).build(root, ground, oil)
@@ -441,18 +481,6 @@ root:SetAttribute("Arrival", "Calling the yard crew")
 require(script.Parent.GarageMap)(workspace.Boneyard.Maintenance, slots, cfg.roads)
 require(script.Parent.TripoActors)(root, ground, slots)
 require(script.Parent.RoadCrew)(root, ground, home)
-local V = Vector3.new
-local function at(site, x, z)
-	return (ground.required(site.x + x, site.z + z))
-end
-local spawnPoint = Instance.new("SpawnLocation")
-spawnPoint.Anchored = true
-spawnPoint.Neutral = true
-spawnPoint.Size = Vector3.new(8, 1, 8)
-spawnPoint.Position = at(home, -19, 78) + V(0, 0.3, 0)
-spawnPoint.Transparency = 1
-spawnPoint.Duration = 0
-spawnPoint.Parent = root
 local dispatch = require(script.Parent.RailDispatch)
 local function travel(site, to)
 	local terminal = ground.put(
@@ -516,11 +544,6 @@ root:GetAttributeChangedSignal("GovernorStage"):Connect(syncObjective)
 syncObjective()
 root:SetAttribute("Arrival", "Boarding at Strawn")
 root:SetAttribute("Ready", true)
-local crewSpawn = require(script.Parent.CrewSpawn)
-local rescueEvent = Instance.new("RemoteEvent")
-rescueEvent.Name = "CrewRescue"
-local crewRescue = require(script.Parent.CrewRescue)(Players, root, rescueEvent, require(script.Parent.RescueSite))
-rescueEvent.Parent = replicated
 local joined = {}
 Players.PlayerRemoving:Connect(function(player)
 	joined[player] = nil
@@ -531,9 +554,6 @@ local function join(player)
 	end
 	joined[player] = true
 	joinLoop(player)
-	if player.Parent == Players then
-		crewSpawn(player, Players, crewRescue)
-	end
 end
 task.spawn(require(script.Parent.Workshop), root, ground, home)
 Players.PlayerAdded:Connect(join)
