@@ -7,7 +7,7 @@ NextStep.beats = {
 	"Sign on at the Charter Board (pick billet & doctrine)",
 	"Pull 3 Scrap from yard crates (30s caches)",
 	"Hang your first gate at Workshop (3 Scrap)",
-	"Post a hand at Workforce or sound Wave 1 at the Pump",
+	"Start wave 1 at the Pump",
 	"Spend your take: Enterprise bench, Freight run, or Pact",
 }
 NextStep.gates = { "SOUTH GATE", "EAST GATE", "WEST GATE", "SE FENCE" }

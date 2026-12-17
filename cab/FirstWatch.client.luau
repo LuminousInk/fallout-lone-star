@@ -43,6 +43,7 @@ for _, row in { beat, advice } do
 	row.TextScaled = true
 end
 
+local nearbyPump
 local collapsed = false
 local BEAT_ONE = "1/5 · Sign on at the Charter Board (pick billet & doctrine)"
 local function refresh()
@@ -69,6 +70,9 @@ local function refresh()
 	beat.Visible = line ~= nil
 	beat.Text = line or ""
 	advice.Text = if type(upcoming) == "string" and upcoming ~= "" then "NEXT · " .. upcoming else ""
+	if (nearbyPump or serverBeat == 4) and camp:GetAttribute("wave") == 0 and not fighting then
+		advice.Text = "A lost watch ends the run. No retry."
+	end
 	advice.Visible = advice.Text ~= ""
 	-- One row sits at the top; two rows fill the strip.
 	advice.Position = UDim2.fromOffset(8, if beat.Visible then 26 else 2)
@@ -78,6 +82,19 @@ end
 for _, name in { "Beat", "BeatText", "NextUpgrade", "remaining", "wave" } do
 	camp:GetAttributeChangedSignal(name):Connect(refresh)
 end
+local prompts = game:GetService("ProximityPromptService")
+prompts.PromptShown:Connect(function(prompt)
+	if prompt:GetAttribute("FirstWatchPump") then
+		nearbyPump = prompt
+		refresh()
+	end
+end)
+prompts.PromptHidden:Connect(function(prompt)
+	if prompt == nearbyPump then
+		nearbyPump = nil
+		refresh()
+	end
+end)
 player:GetAttributeChangedSignal("Trade"):Connect(refresh)
 refresh()
 

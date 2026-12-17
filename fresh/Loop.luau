@@ -733,6 +733,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	-- Use the tracked hold so a full release can start the siege even if
 	-- Triggered never arrives. Both events consume the same attempt.
 	defense = prompt(console, "Defense", "Start wave", wave, 6, 0.32)
+	defense:SetAttribute("FirstWatchPump", true)
 	if commerce then
 		commerce.trackPump(defense, function(party, warning)
 			return horde.briefing(approach, paced, state, party, warning + tracker.warning())
