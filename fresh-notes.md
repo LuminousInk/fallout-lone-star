@@ -20,6 +20,17 @@
 
 The later living world build is `build/world-20261216-005348.rbxl`. See the [active board](docs/WORK-QUEUE.md) for the current order of work. See [the completion plan](docs/GEMINI-CARBON.md) and [terrain survey](docs/phase-one-relief.jpg). The Boneyard pass adds deadfall and scrub around six freight barricades. See the [build steps](README.md#build-locally) to reproduce it. The terrain survey below is a separate offline reference.
 
+## Carbon pass | December 16
+
+Headless only. No Studio playtest yet. See [the plan](docs/CARBON-0020525.md). Tests: `charter-roles`, `wave-pacing-50`, `economy-pacts-ui`.
+
+- **Charter.** The register reads `CampFounded` and `FoundingGroup`. A late joiner sees the group on file and never a starting-scrap line. Each group keeps a doctrine all session: Settlers add a hand and mend 6 hull a win, Raiders earn a scrap every third kill and 20% on field jobs, Pilgrims halve the first breach and patch the crew, Traders add 20% to sales and freight, Soldiers add a quarter to fence cover and 4 seconds of lane warning.
+- **Trades.** Scout, Guard and Mechanic each get one ability on Q, L1 or the touch button. Swap trades at the workshop between waves. Four of one trade cannot stack grit or mend past two patches a wave each.
+- **Waves.** Waves 1 to 9 keep the old count. Larger waves queue behind a 14 rig field cap. Toughness scales with crew from wave 10 and 5% a wave past 50. Scrapjaw pays 12 scrap and 35 Caps at 30. Clearing 50 opens Endless Watch with the Lone Star Watch buff. A save at wave 50 or higher counts as held.
+- **Breach.** A wipe holds the camp. The host picks Retry (last watch slate, 60 hull and 3 scrap floor) or Rebuild. If the host leaves, the server picks after 20 seconds. Codes stay locked until then.
+- **Freight.** Each driver past the first adds 10% to new freight quotes, up to 30%, added to the charter and pact margin. A lone driver quotes as before. The map pin and driving readout show cargo, buyer and the locked payout for a hand load, and say the cargo stays on the truck if the driver leaves. The Ledger shows the dispatch crew's bonus. Field job boards state the real reward and that it pays once. Every Caps shortfall reads the same.
+- **Open.** Live gate feel, touch layout, gamepad focus, ability balance and Endless pacing need Studio. Yard gates have no hull of their own, so Hot Patch mends camp hull. Settlers' yard crew repair stays the existing 2 hull a guard.
+
 ## District loading | December 16
 
 [Headless results](docs/slices-verification.txt) · [Work queue](docs/WORK-QUEUE.md#next-in-order)

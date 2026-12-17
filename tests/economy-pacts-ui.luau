@@ -73,7 +73,8 @@ for hub = 1, 6 do
 		town.caps = offer.price
 		local ok = Enterprise.buyLocal(town, hub)
 		local again, reason = Enterprise.buyLocal(town, hub)
-		assert(ok and not again and town.caps == 0 and reason:find("Need"), "double spend refused at hub " .. hub)
+		assert(ok and not again and town.caps == 0 and reason == Enterprise.shortfall(offer.price), "double spend refused at hub " .. hub)
+		assert(#reason <= 160 and not reason:find("%%d"), "shortfall copy bounds")
 		bought = (bought or 0) + 1
 	end
 end
@@ -94,6 +95,77 @@ assert(traders > base and math.abs(traders / base - 1.2) < 0.1, "traders margin 
 local pact, both = quote(nil, 4), quote("Traders", 4)
 assert(both > pact and pact > base, "price pact and charter stack")
 assert(quote("Settlers") == base and quote("Soldiers") == base, "unrelated charters leave freight alone")
+-- Dispatch crew: drivers past the first add 10% each, capped at 30%, additively.
+local crewTown = Enterprise.new()
+local expected = { [0] = 0, 0, 0.1, 0.2, 0.3, 0.3, 0.3 }
+for drivers = 0, 6 do
+	crewTown.drivers = drivers
+	assert(math.abs(Enterprise.dispatchBonus(crewTown) - expected[drivers]) < 1e-9, "dispatch bonus at " .. drivers)
+end
+local function priceFactor(drivers, group)
+	Pacts.setCharter(if group then Doctrine.effects(group) else nil)
+	local t = Enterprise.new()
+	t.drivers = drivers
+	local effects = Pacts.effects(0)
+	local terms = Enterprise.terms(t, 1, 1, effects)
+	Pacts.setCharter(nil)
+	return terms.price, terms.safety, effects.price
+end
+local p1, s1, e1 = priceFactor(1)
+local p4, s4, e4 = priceFactor(4)
+assert(math.abs(p1 - e1 * (0.70 + 0.1 * s1)) < 1e-9, "a lone driver keeps the original quote")
+assert(math.abs(p4 - (e4 + 0.3) * (0.70 + 0.1 * s4)) < 1e-9, "four drivers add 30%")
+local pt, st, et = priceFactor(4, "Traders")
+assert(math.abs(pt - (et + 0.3) * (0.70 + 0.1 * st)) < 1e-9 and math.abs(et - 1.2) < 1e-9, "charter and crew stack additively")
+assert(pt < (1.2 * 1.3) * (0.70 + 0.1 * st) + 1e-9, "never multiplicative")
+local function quoteFor(drivers)
+	local t = Enterprise.new()
+	t.drivers = drivers
+	return (Enterprise.quote(t, 2400, false, 1, Enterprise.terms(t, 1, 1, Pacts.effects(0))))
+end
+assert(quoteFor(4) > quoteFor(2) and quoteFor(2) >= quoteFor(1), "more dispatch hands pay more")
+
+-- Freight manifest text mirrors the locked contract; the contract stays on the truck.
+local Manifest = require("../cab/FreightManifest")
+local function reader(values)
+	return function(name)
+		return values[name]
+	end
+end
+assert(Manifest.line(reader({ freight = 2, cargo = 1, payout = 36, truck = 1, engine = 2 })) == "Goods x2 / Wattz / +36 Caps on delivery / Cargo stays on the truck", "hauler with no driver")
+assert(Manifest.line(reader({ freight = 2, cargo = 1, payout = 36, truck = 1, engine = 1, loadedDriver = "Bea" })) == "Goods x1 / Wattz / +36 Caps on delivery", "driven pickup")
+assert(Manifest.line(reader({ freight = 4, cargo = 2, payout = 41, truck = 2 })):find("Water x1 / Dead Letter / %+41 Caps"), "water manifest")
+assert(Manifest.line(reader({ freight = 1, cargo = 3, payout = 20, truck = 0 })) == "Ore / Last Exit / +20 Caps at Strawn", "caravan manifest")
+assert(Manifest.line(reader({ freight = 0, cargo = 0, payout = 0 })) == nil and Manifest.line(reader({ freight = 9, cargo = 1, payout = 5 })) == nil, "empty manifest")
+assert(Manifest.dispatch(1, 0, 0) == nil and Manifest.dispatch(2, 10, 0) == "Dispatch crew / 2 drivers / +10% freight", "dispatch text")
+assert(Manifest.dispatch(1, 0, 2) == "Dispatch crew / 1 driver / +0% freight / Next driver +10%" and Manifest.dispatch(4, 30, 3) == "Dispatch crew / 4 drivers / +30% freight", "dispatch cap text")
+-- A manual load survives its driver leaving: the quote is locked, and the
+-- load can be sold at its buyer or unloaded at Strawn by anyone with the truck.
+do
+	local t = Enterprise.new()
+	for hub = 1, 7 do
+		Enterprise.clear(t, hub)
+	end
+	t.goods, t.drivers = 4, 2
+	local camp = Round.new()
+	camp.wave = 2
+	local distances = { 600, 1200, 1800, 2400 }
+	local ok = Enterprise.work(t, camp, "load", 1, distances, 1, 0, 1)
+	assert(ok and t.truck == 1 and t.freight == 1 and t.cargo == 1, "loaded by hand")
+	local locked = t.payout
+	assert(locked > 0 and Manifest.line(reader({ freight = t.freight, cargo = t.cargo, payout = t.payout, truck = t.truck, engine = t.engine })), "manifest reads the lock")
+	-- The driver disconnects: no server-side field changes.
+	t.drivers = 4
+	assert(t.truck == 1 and t.payout == locked, "driver change cannot reprice a loaded truck")
+	local wrong = Enterprise.work(t, camp, "sell", nil, distances, 1, 2)
+	assert(not wrong, "wrong buyer refuses")
+	local before = t.caps
+	local sold, message = Enterprise.work(t, camp, "sell", nil, distances, 1, 1)
+	assert(sold and t.caps == before + locked and message:find(tostring(locked)) and t.truck == 0, "sold from the truck")
+	assert(Enterprise.work(t, camp, "load", 1, distances, 1, 0, 1), "reload")
+	local goods = t.goods
+	assert(Enterprise.work(t, camp, "cancel", nil, distances, 1, 0) and t.goods == goods + 1 and t.truck == 0, "unloaded at Strawn")
+end
 -- Field job payout: Raiders +20%, Lone Star Watch +15% on top.
 local raiders = Doctrine.tracker(function()
 	return "Raiders"
@@ -289,6 +361,10 @@ for _, path in {
 end
 -- The plan's voice lines are shipped verbatim.
 local loop, ledger = fs.readFile("fresh/Loop.luau"), fs.readFile("cab/Ledger.client.luau")
+local jobs = fs.readFile("fresh/FieldJobs.luau")
+assert(jobs:find("paid once", 1, true) and jobs:find("quote(8)", 1, true), "field job board states the real, one-time reward")
+assert(fs.readFile("cab/County.client.luau"):find("manifestText.line", 1, true), "map shows the freight manifest")
+assert(ledger:find("Dispatch crew / %d driver%s / +%d%% freight", 1, true), "ledger dispatch line")
 assert(loop:find("South gate's wide open. Three scrap puts iron across the throat.", 1, true), "gate voice")
 assert(loop:find("Three gates and the southeast fence holding. Save scrap for patches.", 1, true), "full gate voice")
 assert(ledger:find("Short %d Caps on the bill. Run a freight load down the spur or work a field contract.", 1, true), "shortfall voice")

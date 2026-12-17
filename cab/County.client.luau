@@ -1,5 +1,6 @@
 -- North is -Z. The server supplies the same road segments used to paint the terrain.
 local route = require(script.Parent.Route)
+local manifestText = require(script.Parent.FreightManifest)
 local players = game:GetService("Players")
 local input = game:GetService("UserInputService")
 local player = players.LocalPlayer
@@ -367,6 +368,13 @@ local function refreshFreight()
 		}
 	end
 	freight.Visible = delivery ~= nil
+	if delivery and not storm then
+		-- Cargo, buyer and the locked payout for a hand-delivered load.
+		local line = manifestText.line(function(name)
+			return ledger:GetAttribute(name)
+		end)
+		delivery.quote, delivery.tint = line, if line then amber else nil
+	end
 	if delivery then
 		local prefix = "FREIGHT  /  "
 		if storm then

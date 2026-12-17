@@ -202,7 +202,8 @@ camp(4257)
 t.drivers, t.population, t.water, t.housing, t.ore = 4, 6, 6, 6, 1
 assert(doWork("load", 3, 1, 0, 3), "load ore")
 checkpoint()
-assert(doWork("sell", nil, 1, 3) and t.caps == 71, "maximum trade stack")
+-- Four drivers add the +30% dispatch bonus to the quote (71 caps before it).
+assert(doWork("sell", nil, 1, 3) and t.caps == 85, "maximum trade stack " .. t.caps)
 print(
 	"PASS enterprise: crew limits, stock, four buyers, caravan and truck settlement, injuries, upgrades and STR1/STR2"
 )

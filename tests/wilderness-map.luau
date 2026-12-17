@@ -57,7 +57,7 @@ local function signal()
 	}
 end
 local env = table.clone(rb)
-env.script = { Parent = { Route = route } }
+env.script = { Parent = { Route = route, FreightManifest = require("../cab/FreightManifest") } }
 env.require = function(m)
 	return m
 end

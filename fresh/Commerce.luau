@@ -709,6 +709,7 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("shiftBlock", blocker)
 		local _, reducedYield = E.previewShift(town, state, bonus, math.max(0, town.workers - 1))
 		set("releaseYield", reducedYield)
+		set("dispatchBonus", math.round(100 * E.dispatchBonus(town)))
 		if town.workers < 4 then
 			local _, moreYield, hold = E.previewShift(town, state, bonus, town.workers + 1)
 			set("hireYield", if hold then nil else moreYield)

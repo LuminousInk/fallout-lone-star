@@ -97,7 +97,8 @@ return function(zone, site, prompt, grant, survey, commerce, quote)
 		label.TextSize = 14
 		label.TextColor3 = Color3.fromRGB(255, 221, 151)
 		local function pay()
-			return if step == 2 then "  +" .. (if quote then quote(8) else 8) .. " scrap" else ""
+			-- Each stop pays once; the crew's ledger closes the job after the clear.
+			return if step == 2 then "  +" .. (if quote then quote(8) else 8) .. " scrap, paid once" else ""
 		end
 		label.Text = job[1] .. "   " .. step .. "/2\n" .. spec[4] .. pay()
 		label.Parent = gui

@@ -697,6 +697,18 @@ do
 		firstShipmentAvailable
 	)
 end
+-- Same wording as FreightManifest.dispatch; the server supplies the percent.
+local function dispatchText(drivers, percent, spare)
+	-- A lone driver at the cap is plain caravan staffing. Say nothing.
+	if (drivers or 0) < 1 or ((percent or 0) == 0 and (spare or 0) == 0) then
+		return nil
+	end
+	local text = string.format("Dispatch crew / %d driver%s / +%d%% freight", drivers, if drivers == 1 then "" else "s", percent or 0)
+	if (percent or 0) < 30 and (spare or 0) > 0 then
+		text ..= " / Next driver +10%"
+	end
+	return text
+end
 row(1, function()
 	local beds, water = get("housing"), get("water")
 	return string.format(
@@ -711,6 +723,10 @@ end, function()
 	local free = crewLabel("Free")
 	if free and unassigned() > 0 then
 		detail ..= "\nNext assignment / " .. free
+	end
+	local crew = dispatchText(get("drivers"), event:GetAttribute("dispatchBonus"), unassigned())
+	if crew then
+		detail ..= "\n" .. crew
 	end
 	-- Current to next marginal benefit of posting one more hand at the workshop.
 	local more = event:GetAttribute("hireYield")

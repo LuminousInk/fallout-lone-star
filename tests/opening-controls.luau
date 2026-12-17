@@ -8,6 +8,9 @@ local env = table.clone(rb)
 local yard = rb.deserializeModel(fs.readFile("yard/Boneyard.rbxm"))[1]
 env.workspace = { Boneyard = yard }
 local seconds = 0
+env.workspace.GetServerTimeNow = function()
+	return seconds
+end
 env.os = {
 	clock = function()
 		return seconds
@@ -149,6 +152,10 @@ function root:SetAttribute(k, v)
 	if k == "GovernorStage" and stageChanged.fire then
 		stageChanged.fire()
 	end
+end
+-- Regroup lands at the depot spawn.
+function root:FindFirstChildOfClass()
+	return { Position = V(0, 0, 0) }
 end
 function root:GetAttributeChangedSignal(k)
 	assert(k == "GovernorStage", "unexpected map signal")
@@ -572,6 +579,44 @@ for _, candidate in remotes do
 	end
 end
 assert(root.RecoveryPending == nil and wave.Enabled and root.wave == 0, "rebuild from wave one")
+-- Regroup: far, unseated, inside the 15 second window, once per recovery.
+local function regroupFrom(player, x)
+	player.Character.Position = V(x, 0, 0)
+	for _, candidate in remotes do
+		if candidate.Name == "DepotRecovery" then
+			candidate.OnServerEvent.fire(player, "Regroup")
+		end
+	end
+	return player.Character.Position
+end
+local function walker()
+	return {
+		Parent = env.workspace,
+		Health = 100,
+		Position = V(0, 0, 0),
+		GetPivot = function(self)
+			return F(self.Position)
+		end,
+		FindFirstChildOfClass = function(self)
+			return self
+		end,
+		PivotTo = function(self, cf)
+			self.Position = cf.Position
+		end,
+	}
+end
+stranger.Character = walker()
+root.RegroupUntil = seconds + 15
+assert(regroupFrom(stranger, 40) == V(40, 0, 0), "near the camp stays put")
+stranger.Character.Sit = true
+assert(regroupFrom(stranger, 400) == V(400, 0, 0), "seated players stay put")
+stranger.Character.Sit = nil
+assert(regroupFrom(stranger, 400) == V(0, 4, 0), "far player regroups")
+assert(regroupFrom(stranger, 400) == V(400, 0, 0), "one regroup per recovery")
+root.RegroupUntil = seconds - 1
+local late = actor()
+late.Character = walker()
+assert(regroupFrom(late, 400) == V(400, 0, 0), "window closed")
 use(host, restore)
 assert(host.code == "STR1-0-1-0-46", "automatic checkpoint lost")
 -- Exercise actual timing, cleanup, prompts and saves. Ground clearance is

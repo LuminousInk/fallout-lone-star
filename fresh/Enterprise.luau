@@ -131,6 +131,10 @@ return function(pacts)
 	end
 	-- Called by the physical counter only. The ledger remote cannot select
 	-- a district, supply a price or purchase from another player's position.
+	-- One voice for every Caps shortfall, so the bill and the fix read the same.
+	function E.shortfall(missing)
+		return string.format("Short %d Caps on the bill. Run a freight load down the spur or work a field contract.", missing)
+	end
 	function E.buyLocal(t, hub)
 		local offer = E.counterOffer(t, hub)
 		if not offer or not E.unlocked(t, hub) then
@@ -140,7 +144,7 @@ return function(pacts)
 			return false, "Sold out / Deliver freight here"
 		end
 		if t.caps < offer.price then
-			return false, "Need " .. (offer.price - t.caps) .. " more caps"
+			return false, E.shortfall(offer.price - t.caps)
 		end
 		if t[offer.key] + offer.count > (if offer.key == "ammo" then 999 else 9) then
 			return false, "No room for " .. offer.label
@@ -860,6 +864,11 @@ return function(pacts)
 	end
 	-- All three onward routes pass through the Last Exit junction. Clearing the
 	-- crossing protects those loads, without counting the local buyer twice.
+	-- Drivers past the one a caravan needs each add 10% to new freight quotes,
+	-- capped at +30%. Added to the pact and charter margin, never multiplied.
+	function E.dispatchBonus(t)
+		return 0.10 * math.clamp(t.drivers - 1, 0, 3)
+	end
 	function E.terms(t, hub, day, effects, visit)
 		local bonus = effects or pacts.effects(t.allies)
 		local crossing = if hub and hub ~= 1 and E.unlocked(t, 1) then 1 else 0
@@ -879,7 +888,7 @@ return function(pacts)
 			delay = if dust and safety < 2 then 20 else 0,
 			safety = safety,
 			jackpot = jackpot,
-			price = bonus.price * (0.70 + 0.1 * safety) * (if jackpot then 1.5 else 1),
+			price = (bonus.price + E.dispatchBonus(t)) * (0.70 + 0.1 * safety) * (if jackpot then 1.5 else 1),
 			water = if bonus.buyout then 1.5 else 1,
 			speed = bonus.speed,
 		}
@@ -1057,7 +1066,7 @@ return function(pacts)
 			end
 			local cost = E.kitCost(t)
 			if t.caps < cost then
-				return false, "Need " .. cost .. " caps"
+				return false, E.shortfall(cost - t.caps)
 			end
 			t.caps -= cost
 			t.engine = target
@@ -1269,7 +1278,7 @@ return function(pacts)
 				elseif E.stock(t, campCounter.medkits) == 0 then
 					return false, "Sold out / Deliver freight or win a siege"
 				elseif t.caps < E.carePrice then
-					return false, "Need " .. (E.carePrice - t.caps) .. " more Caps"
+					return false, E.shortfall(E.carePrice - t.caps)
 				end
 			elseif t.medkits == 0 then
 				return false, "Need a kit and an injured settler"
