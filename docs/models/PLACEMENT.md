@@ -103,3 +103,4 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 | 8581118227 and 8603984443 | `lune run scripts/skyline-stock` | Flight 27 and intact transmission towers on three corridors |
 | 129964071449311 and 8634056928 | `lune run scripts/webb-stock` | Static checkpoint vehicles and two transports at Webb |
 | 8723815280 | `lune run scripts/jeep-stock` | Four-seat postwar Jeep on gentle ground. Steep sites retain static wrecks. |
+| 3748881717 | `lune run scripts/frame-stock` | Garage power armor stand connected to frame service |

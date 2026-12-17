@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:06 PM Pacific - Garage service stand
+
+Solo Studio build 160441. The 85-part stand from 3748881717 replaces the service jacks. The actual prompt refused an unequipped player. A separate Studio fixture invoked the frame and repair callbacks with 14 caps, 3 scrap and 50 HP. Health reached 110 after fitting and 140 after service. An unfunded retry was rejected.
+
+![Service stand](20261216-1606-frame.jpg)
+
 ## December 16, 2026 - 4:02 PM Pacific - Boneyard Jeep
 
 Solo Studio build 155958. The postwar Jeep near (-207, 125) took a driver through the E prompt. Client drive commands moved it 47.2 studs with steering before contact with a parked pickup, then 46.8 studs in reverse. The driver exited at full health. All three passenger seats were tested individually. The rear right prompt required aiming at the seat. Direct fleet attribute changes showed 51 tuned, 40 hauler and 45 suspension. No multiplayer or purchase test in this pass.

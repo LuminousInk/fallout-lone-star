@@ -193,16 +193,40 @@ return function(root, town, state, prompt, update, event)
 		local kind = item[1]
 		station.Name = "Garage " .. kind
 		local base = rail.CFrame * F(0, -5.6, 0)
-		plate(station, nil, "Mount", V(3, 0.4, 0.45), base, iron)
-		plate(station, nil, "Hanger", V(0.24, 5.6, 0.24), base * F(0, 2.8, 0), iron)
-		if i == 1 then
-			harness(station, nil, base, V(2.4, 2.1, 1.3))
-		elseif i == 2 then
-			plate(station, nil, "Light housing", V(1.5, 1, 0.6), base, brass)
-			plate(station, nil, "Lens", V(1.3, 0.68, 0.7), base, rgb(234, 202, 142), Enum.Material.Neon)
+		local stock = kind == "Service" and game.ServerStorage:FindFirstChild("FrameStock")
+		local source = stock and stock:FindFirstChild("ServiceStand")
+		if source then
+			local slab = garage["Shop slab"]
+			local y = slab.CFrame.Y + slab.Size.Y / 2
+			local pose = F(rail.Position.X - 1, y, rail.Position.Z)
+			-- The first direct part is the interaction point for Loop.prompt.
+			local pad = plate(station, nil, "Service point", V(0.4, 0.4, 0.4), pose * F(-2, 3.6, 0), iron)
+			pad.Transparency = 1
+			local stand = source:Clone()
+			stand.WorldPivot = F()
+			stand:PivotTo(pose)
+			stand.Parent = station
+			for _, post in garage:GetChildren() do
+				if post.Name == "Armor rack" and math.abs(post.Position.Z - rail.Position.Z) < 0.1 then
+					post.Transparency = 1
+					post.CanCollide = false
+					post.CanQuery = false
+					post.CastShadow = false
+				end
+			end
+			rail.CFrame = pose * F(3.7, 13.6, 0) * A(0, math.pi / 2, 0)
 		else
-			serviceStand(station, base, garage["Shop slab"])
-			fitting(station, nil, "Pump", base * F(0, -0.5, 0), 1.4)
+			plate(station, nil, "Mount", V(3, 0.4, 0.45), base, iron)
+			plate(station, nil, "Hanger", V(0.24, 5.6, 0.24), base * F(0, 2.8, 0), iron)
+			if i == 1 then
+				harness(station, nil, base, V(2.4, 2.1, 1.3))
+			elseif i == 2 then
+				plate(station, nil, "Light housing", V(1.5, 1, 0.6), base, brass)
+				plate(station, nil, "Lens", V(1.3, 0.68, 0.7), base, rgb(234, 202, 142), Enum.Material.Neon)
+			else
+				serviceStand(station, base, garage["Shop slab"])
+				fitting(station, nil, "Pump", base * F(0, -0.5, 0), 1.4)
+			end
 		end
 		illuminate(station, rail)
 		station.Parent = root
