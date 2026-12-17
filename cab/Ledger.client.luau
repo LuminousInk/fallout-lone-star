@@ -712,6 +712,17 @@ end, function()
 	if free and unassigned() > 0 then
 		detail ..= "\nNext assignment / " .. free
 	end
+	-- Current to next marginal benefit of posting one more hand at the workshop.
+	local more = event:GetAttribute("hireYield")
+	if more and unassigned() > 0 and get("shift") == 0 and get("workers") < 4 then
+		local gain = more - get("shiftYield")
+		detail ..= string.format(
+			"\nNext hand / Workforce %d → %d (%s)",
+			get("workers") + get("robots"),
+			get("workers") + get("robots") + 1,
+			if gain > 0 then string.format("+%d goods per shift", gain) else "same batch"
+		)
+	end
 	if get("webbPlan") == 1 and get("webbWaiting") > 0 then
 		detail ..= "\n" .. rescueStatus()
 	end
@@ -1003,7 +1014,10 @@ local careRow, careControls = row(1, "Buy treatment", function()
 	end
 	local balance = get("caps") - carePrice
 	if balance < 0 then
-		return patient .. " · " .. waitText .. " Need " .. -balance .. " more Caps."
+		return patient
+			.. " · "
+			.. waitText
+			.. string.format(" Short %d Caps on the bill. Run a freight load down the spur or work a field contract.", -balance)
 	end
 	local note = if get("active") > 0 then "Assign after the siege."
 		elseif get("eta") > 0 then "Drivers are away."
@@ -1932,6 +1946,11 @@ for i, faction in factions do
 			local impact = event:GetAttribute("pactImpact" .. i)
 			if impact and impact ~= "" then
 				table.insert(lines, impact)
+			end
+			-- GAIN / COMBO / COST for the next signature, from the server.
+			local card = event:GetAttribute("pactCard" .. i)
+			if type(card) == "string" and card ~= "" then
+				table.insert(lines, card)
 			end
 		end
 		return table.concat(lines, "\n")

@@ -1,4 +1,5 @@
 -- Execute the depot handlers and the dispatch installer using sampled ground and kit anchors.
+local Pacing = require("../fresh/Pacing")
 local rb = require("@lune/roblox")
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -13,16 +14,24 @@ env.os = {
 	end,
 }
 local function noop() end
+-- Several listeners may share a signal, as they do on a live server.
 local function signal()
 	return {
 		Connect = function(self, fn)
-			self.fire = fn
+			self.listeners = self.listeners or {}
+			table.insert(self.listeners, fn)
+			self.fire = function(...)
+				for _, listener in self.listeners do
+					listener(...)
+				end
+			end
 		end,
 		Once = noop,
 	}
 end
 local prompts, receipts = {}, {}
 local remote
+local remotes = {}
 local function create(kind)
 	if kind == "Attachment" or kind == "PointLight" then
 		return rb.Instance.new(kind)
@@ -65,8 +74,13 @@ local function create(kind)
 		table.insert(prompts, obj)
 	elseif kind == "BillboardGui" then
 		table.insert(receipts, obj)
+		function obj:SetAttribute(k, v)
+			self[k] = v
+		end
 	elseif kind == "RemoteEvent" then
 		remote = obj
+		table.insert(remotes, obj)
+		obj.FireAllClients = noop
 		function obj:FireClient(player, message, code, _, backup)
 			player.message, player.code, player.backup = message, code, backup
 		end
@@ -180,6 +194,14 @@ local m = {
 	Round = require("../fresh/Round"),
 	Approach = require("../fresh/Approach"),
 	Horde = require("../fresh/Horde"),
+	Doctrine = require("../fresh/Doctrine"),
+	Abilities = require("../fresh/Abilities"),
+	NextStep = require("../fresh/NextStep"),
+	Pacing = require("../fresh/Pacing"),
+	WaveReport = require("../fresh/WaveReport"),
+	Breach = require("../fresh/Breach"),
+	Resolution = require("../fresh/Resolution"),
+	Pacts = require("../fresh/Pacts"),
 	LastExitRun = skip,
 	Roadside = skip,
 	Market = skip,
@@ -224,6 +246,8 @@ local function advance(dt)
 	end
 end
 env.task = {
+	-- The breach timer only matters when a host leaves mid-recovery.
+	spawn = noop,
 	delay = function(delaySeconds, fn)
 		assert(delaySeconds == 30, "expected the crate cooldown")
 		table.insert(cooldowns, { ready = seconds + delaySeconds, finish = fn })
@@ -243,6 +267,12 @@ env.task = {
 m.SalvageClaim = load(fs.readFile("fresh/SalvageClaim.luau"))
 local spawnCrew = load(fs.readFile("fresh/CrewSpawn.luau"))
 local joinLoop, roadsideReward = load(fs.readFile("fresh/Loop.luau"))(root, env.ground, slots)
+-- Dispatch and recovery have their own remotes. Drive the checkpoint panel's.
+for _, candidate in remotes do
+	if candidate.Name == "DepotCheckpoint" then
+		remote = candidate
+	end
+end
 local hint = env.hud
 local openingMarker = hint.Parent
 assert(openingMarker.Name == "First defense" and openingMarker.Enabled and hint.Text == "Salvage two crates", "no opening direction")
@@ -529,6 +559,19 @@ assert(
 	root.wave == 0 and root.hull == 100 and root.remaining == 0 and root.Incoming == 0 and next(currentEnemies) == nil,
 	"overrun cleanup"
 )
+-- The yard waits for the host: no pump, no codes until Retry or Rebuild.
+assert(root.RecoveryPending == true and root.RecoveryWave == 2 and not wave.Enabled, "recovery hold")
+use(host, restore)
+assert(host.code == nil and host.message:find("Retry or Rebuild"), "codes leaked while breached")
+local stranger = actor()
+for _, candidate in remotes do
+	if candidate.Name == "DepotRecovery" then
+		candidate.OnServerEvent.fire(stranger, "Rebuild")
+		assert(root.RecoveryPending == true, "guest chose recovery")
+		candidate.OnServerEvent.fire(host, "Rebuild")
+	end
+end
+assert(root.RecoveryPending == nil and wave.Enabled and root.wave == 0, "rebuild from wave one")
 use(host, restore)
 assert(host.code == "STR1-0-1-0-46", "automatic checkpoint lost")
 -- Exercise actual timing, cleanup, prompts and saves. Ground clearance is
@@ -700,9 +743,11 @@ for _, party in { 1, 2, 4 } do
 			end
 		end
 		use(host, wave)
-		assert(root.wave == stage and root.hull == 16 and root.WaveDamage == 14 and shop.Enabled, "colossus breach")
+		-- Lone Star Watch adds one gate armor for the rest of the session.
+		local armor = if root.BullhornDefeated then 1 else 0
+		assert(root.wave == stage and root.hull == 16 + armor and root.WaveDamage == 14 - armor and shop.Enabled, "colossus breach")
 		use(host, restore)
-		assert(host.code == "STR1-" .. root.scrap .. "-" .. stage .. "-4-16", "damaged checkpoint")
+		assert(host.code == "STR1-" .. root.scrap .. "-" .. stage .. "-4-" .. (16 + armor), "damaged checkpoint")
 		loadCamp(host.code)
 		use(host, shop)
 		assert(root.hull == 25 and not shop.Enabled, "colossus recovery")
@@ -723,6 +768,12 @@ for _, party in { 1, 2, 4 } do
 	end
 	use(host, wave)
 	assert(root.wave == 0 and root.hull == 100 and root.barricades == 0 and root.WaveDamage == 1, "breach")
+	assert(root.RecoveryPending == true and not wave.Enabled, "breach waits for the host")
+	for _, candidate in remotes do
+		if candidate.Name == "DepotRecovery" then
+			candidate.OnServerEvent.fire(host, "Rebuild")
+		end
+	end
 	assert(wave.Enabled and root.remaining == 0 and root.Incoming == 0 and not next(currentEnemies), "leaked boss")
 	use(host, restore)
 	assert(host.code == manual and host.backup == start, "lost unsaved work between save and pump")
@@ -756,10 +807,15 @@ for _, party in { 1, 2, 4 } do
 	use(host, shop)
 	assert(root.hull == 25 and root.scrap == 1 and not shop.Enabled, "workshop recovery or duplicate charge")
 	local calls = {}
-	local awarded, total, frames = 0, 0, 0
+	local awarded, total, frames, most = 0, 0, 0, 0
 	onFrame = function()
 		frames += 1
 		assert(frames < 600, "stalled wave")
+		local live = 0
+		for _ in currentEnemies do
+			live += 1
+		end
+		most = math.max(most, live)
 		if root.Horn ~= "" then
 			calls[root.Horn] = true
 		end
@@ -777,13 +833,49 @@ for _, party in { 1, 2, 4 } do
 	end
 	use(host, wave)
 	assert(calls["Tank Rats"] and calls.Stampede and calls["Dog Boys"], "missing boss horn")
-	assert(total == 12 and root.wave == 50 and root.remaining == 0 and root.hull == 25, "boss completion")
+	-- Pacing sizes the finale; the field never holds more than the rig cap.
+	assert(total == Pacing.budget(50, party) and most <= Pacing.maxActive, "boss completion")
+	assert(root.wave == 50 and root.remaining == 0 and root.hull == 25, "boss completion")
+	assert(root.BullhornDefeated == true and root.EndlessWatch == true, "finale flags")
 	assert(
 		root.scrap == 1 + awarded and awarded > 12 and next(currentEnemies) == nil and wave.Enabled,
 		"cleanup and rewards"
 	)
 	use(host, restore)
 	assert(host.code == "STR1-" .. (1 + awarded) .. "-50-4-25", "boss checkpoint")
+	-- The victory code needs a held wave fifty, the host and a cooldown.
+	assert(root.ResolutionSent == true, "resolution sent once")
+	local archive
+	for _, candidate in remotes do
+		if candidate.Name == "DepotResolution" then
+			archive = candidate
+		end
+	end
+	local victoryCode = "STR1-" .. (1 + awarded) .. "-50-4-25"
+	host.code = nil
+	archive.OnServerEvent.fire(host, "Code")
+	assert(host.code == victoryCode and host.message == "Victory code. Copy and keep it.", "host victory code")
+	host.code = nil
+	archive.OnServerEvent.fire(host, "Code")
+	assert(host.code == nil, "victory code cooldown")
+	if party > 1 then
+		local guest = crew[#crew]
+		guest.code = nil
+		advance(10)
+		archive.OnServerEvent.fire(guest, "Code")
+		assert(guest.code == nil, "guest cannot take the victory code")
+	end
+	advance(10)
+	archive.OnServerEvent.fire(host, "Code")
+	assert(host.code == victoryCode, "code returns after the cooldown")
+	-- A restore below fifty re-arms the card and closes the code.
+	loadCamp("STR1-5-10-4-60")
+	assert(root.ResolutionSent == nil and root.wave == 10, "restore re-arms resolution")
+	host.code = nil
+	advance(10)
+	archive.OnServerEvent.fire(host, "Code")
+	assert(host.code == nil, "no victory code below wave fifty")
+	loadCamp(victoryCode)
 	print(
 		"PASS wave 50",
 		party,

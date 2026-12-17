@@ -6,6 +6,14 @@ local Round = require(script.Parent.Round)
 local approach = require(script.Parent.Approach)
 local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
+local Doctrine = require(script.Parent.Doctrine)
+local Abilities = require(script.Parent.Abilities)
+local NextStep = require(script.Parent.NextStep)
+local Pacing = require(script.Parent.Pacing)
+local WaveReport = require(script.Parent.WaveReport)
+local Breach = require(script.Parent.Breach)
+local Resolution = require(script.Parent.Resolution)
+local Pacts = require(script.Parent.Pacts)
 local V = Vector3.new
 return function(root, g, slots, installCommerce, roads, countySurvey, founders, counter, yard)
 	local state = Round.new()
@@ -21,7 +29,23 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	local workshop, emergency, commerce, picker
 	local selected = Round.nextSite(state)
 	local revision = 0
-	local salvageBonus
+	local salvageBonus, charter, roles
+	-- Founding doctrine and the Lone Star Watch buff. Neither is saved.
+	local tracker = Doctrine.tracker(function()
+		return charter and charter.group()
+	end)
+	local loneStar = false
+	local function applyCharter()
+		local group = charter and charter.group()
+		local effects = Doctrine.effects(group)
+		Pacts.setCharter({
+			hands = effects.hands,
+			price = effects.price + (if loneStar then Resolution.buff.payout else 0),
+		})
+	end
+	local function snapshot()
+		return if commerce then commerce.snapshot() else {}
+	end
 	local function patchCost()
 		if state.hull >= 25 or state.remaining > 0 then
 			return nil
@@ -30,7 +54,9 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	end
 	local surveyed, guideOpening
 	local function update()
+		applyCharter()
 		if commerce then
+			commerce.charter(charter and charter.group())
 			commerce.sync()
 		end
 		if workshop and emergency then
@@ -70,6 +96,39 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		for k, v in state do
 			root:SetAttribute(k, v)
 		end
+		local snap = snapshot()
+		root:SetAttribute("Caps", snap.caps)
+		root:SetAttribute("Hands", if snap.workers then snap.workers + snap.militia + snap.drivers else nil)
+		root:SetAttribute("Settlers", snap.population)
+		local input = {
+			scrap = state.scrap, caps = snap.caps, hull = state.hull, gates = state.barricades, wave = state.wave,
+			remaining = state.remaining, population = snap.population, workers = snap.workers, militia = snap.militia,
+			drivers = snap.drivers, injured = snap.injured, allies = snap.allies, sold = snap.sold,
+			freight = snap.freight, shift = snap.shift, nextCost = snap.kitCost, nextName = "Fleet kit",
+			won = loneStar,
+		}
+		local beat = NextStep.beat(input)
+		root:SetAttribute("Beat", beat or 0)
+		root:SetAttribute("BeatText", if beat then NextStep.beats[beat] else nil)
+		local kind, advice = NextStep.recommend(input)
+		root:SetAttribute("NextKind", kind)
+		root:SetAttribute("NextUpgrade", advice)
+		if Resolution.held(state.wave, state.remaining) then
+			loneStar = true
+		end
+		root:SetAttribute("BullhornDefeated", if loneStar then true else nil)
+		-- A restore or wipe below fifty re-arms the resolution card.
+		if root:GetAttribute("ResolutionSent") then
+			root:SetAttribute("ResolutionSent", Resolution.sent(true, state.wave))
+		end
+		-- Workshop voice for the blueprint panel.
+		root:SetAttribute(
+			"WorkshopVoice",
+			if state.barricades == 0 then "South gate's wide open. Three scrap puts iron across the throat."
+				elseif state.barricades >= #gates then "Three gates and the southeast fence holding. Save scrap for patches."
+				else nil
+		)
+		root:SetAttribute("EndlessWatch", if Resolution.endless(state.wave) then true else nil)
 		if guideOpening then
 			guideOpening()
 		end
@@ -161,9 +220,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	require(script.Parent.Governor).install(root, g, slots, prompt, reward("perdido"), commerce)
 	require(script.Parent.Roadside).install(root, g, prompt, reward("exchange"))
 	require(script.Parent.Market).install(root, g, slots[8], prompt, reward("loop"), function(cost, amount)
-		if not Round.repair(state, cost, amount) then
+		if not Round.repair(state, tracker.repair(cost), amount) then
 			return false
 		end
+		tracker.repaired()
 		update()
 		return true
 	end, commerce, countySurvey)
@@ -217,8 +277,12 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			receipt.TextColor3 = Color3.fromRGB(255, 226, 166)
 			receipt.TextSize = 14
 			receipt.Parent = tag
+			if tag.AddTag then
+				tag:AddTag("SalvageReceipt")
+			end
 			local function collect(value, player)
 				if salvageBonus then value += salvageBonus(player) end
+				if roles then value += roles.takeBonus(player.UserId) end
 				local paid = math.min(value, 999999 - state.scrap)
 				receipt.Text = if paid > 0 then "Stripped  /  +" .. paid .. " crew scrap" else "Scrap storage full"
 				grant(paid)
@@ -230,6 +294,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 				"Salvage / " .. amount .. " scrap",
 				salvageClaim(box, collect, amount, 30, function(empty)
 					tag.Enabled = empty
+					-- The client counts the restock down from this stamp.
+					tag:SetAttribute("Restock", if empty then 30 else nil)
 					if not refinery and guideOpening then
 						guideOpening()
 					end
@@ -257,7 +323,12 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		if not Round.build(state, site) then return "Check available scrap and site." end
 		rebuild()
 		update()
-		return gates[site][4] .. (yard and " built" or " fence built")
+		if state.barricades >= #gates then
+			return "Three gates and the southeast fence holding. Save scrap for patches."
+		end
+		local upcoming = gates[Round.nextSite(state) or 0]
+		return string.format("%s HUNG (%d/%d) · Next: %s (3 scrap)", string.upper(gates[site][4]), state.barricades, #gates,
+			if upcoming then string.upper(upcoming[4]) else "NONE")
 	end
 	local held = setmetatable({}, { __mode = "k" })
 	workshop = prompt(station, "Workshop", "Build fence", function(player)
@@ -270,7 +341,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	end, 6)
 	workshop.Name = "WorkshopFence"
 	if founders then
-		salvageBonus = founders.install(root, Players, state, grant, workshop, buildSite)
+		salvageBonus, charter = founders.install(root, Players, state, grant, workshop, buildSite, update)
 	end
 	workshop.PromptButtonHoldBegan:Connect(function(player)
 		held[player] = revision
@@ -306,9 +377,22 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			root:SetAttribute(lane.name .. "Active", active)
 		end
 	end
+	local squad = 1
+	local function liveCount()
+		local n = 0
+		for _ in enemies do
+			n += 1
+		end
+		return n
+	end
 	local function deploy()
-		while queue[1] and queue[1].at <= clock do
+		-- Queued attackers wait for a free rig so the field never holds more
+		-- than Pacing.maxActive models, whatever the wave budget.
+		while queue[1] and queue[1].at <= clock and liveCount() < Pacing.maxActive do
 			local p = table.remove(queue, 1)
+			p.base = p.hp
+			p.hp = Pacing.toughness(p.hp, state.wave, squad)
+			p.top = p.hp
 			local lane = p.lane
 			local x, z = approach.point(lane, p.distance, p.offset)
 			local bot, basis = g.put(nil, "Mutant", x, z, math.deg(math.atan2(-lane.x, -lane.z)), p.scale, "upright")
@@ -322,6 +406,17 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		end
 	end
 	status()
+	-- Dispatch, recovery and resolution travel on their own remotes. The
+	-- checkpoint remote keeps its original protocol.
+	local reports = Instance.new("RemoteEvent")
+	reports.Name = "DepotWaveReport"
+	reports.Parent = game:GetService("ReplicatedStorage")
+	local recovery = Instance.new("RemoteEvent")
+	recovery.Name = "DepotRecovery"
+	recovery.Parent = game:GetService("ReplicatedStorage")
+	local resolution = Instance.new("RemoteEvent")
+	resolution.Name = "DepotResolution"
+	resolution.Parent = game:GetService("ReplicatedStorage")
 	local checkpointUI = Instance.new("RemoteEvent")
 	checkpointUI.Name = "DepotCheckpoint"
 	checkpointUI.Parent = game:GetService("ReplicatedStorage")
@@ -337,7 +432,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			archive = require(script.Parent.CampArchive)(store)
 		end
 	end
-	local joinCamp, saveWave, keepRetry, captureCamp = require(script.Parent.CampCheckpoint)(
+	local breach = Breach.new(os.clock)
+	local joinCamp, saveWave, keepRetry, captureCamp, recoverCamp, campHost = require(script.Parent.CampCheckpoint)(
 		Players,
 		state,
 		checkpointUI,
@@ -356,8 +452,38 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			update()
 		end,
 		commerce and commerce.codec,
-		archive
+		archive,
+		function()
+			if breach.pending() then
+				return "Yard breached. Choose Retry or Rebuild first."
+			end
+			return nil
+		end
 	)
+	local kills, stats, checkpointsUsed = {}, {}, 0
+	local function pactNames(order)
+		local names = {}
+		for i, faction in Pacts.list do
+			if order and Pacts.has(order, i) then
+				table.insert(names, faction.name)
+			end
+		end
+		return names
+	end
+	-- Victory archive: only after wave fifty is cleared, host only, rate limited.
+	local codeLimit = Resolution.limiter(os.clock, Resolution.codeCooldown)
+	resolution.OnServerEvent:Connect(function(player, action)
+		if
+			action == "Code" and player == campHost() and Resolution.held(state.wave, state.remaining)
+			and not breach.pending() and codeLimit(player)
+		then
+			checkpointUI:FireClient(player, "Victory code. Copy and keep it.", captureCamp())
+		end
+	end)
+	local function publishHost()
+		local host = campHost()
+		root:SetAttribute("HostUserId", if host then host.UserId else nil)
+	end
 	local function callClan(hp)
 		local clan = horde.call(queue, hp, clock)
 		if clan then
@@ -365,19 +491,94 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			status()
 		end
 	end
+	local function sendReport(cleared, lost)
+		local snap = snapshot()
+		local names = pactNames(snap.allies)
+		local input = {
+			scrap = state.scrap, caps = snap.caps, hull = state.hull, gates = state.barricades, wave = state.wave,
+			remaining = 0, population = snap.population, workers = snap.workers, militia = snap.militia,
+			drivers = snap.drivers, injured = snap.injured, allies = snap.allies, sold = snap.sold,
+			freight = snap.freight, shift = snap.shift, nextCost = snap.kitCost, nextName = "Fleet kit",
+		}
+		local _, advice = NextStep.recommend(input)
+		local report = WaveReport.build({
+			wave = if cleared then state.wave else lost,
+			cleared = cleared,
+			hull = { before = stats.hull, after = if cleared then state.hull else 0 },
+			scrap = { before = stats.scrap, after = state.scrap },
+			caps = { before = stats.caps, after = snap.caps },
+			gates = if cleared then state.barricades else 0,
+			hands = { posts = (snap.workers or 0) + (snap.militia or 0) + (snap.drivers or 0), total = snap.population },
+			charter = charter and charter.group(),
+			pacts = names,
+			kills = kills,
+			threat = if cleared then Pacing.threat(state.wave) else nil,
+			voice = Pacing.voice(if cleared then state.wave else lost, cleared),
+			nextUpgrade = advice,
+		})
+		reports:FireAllClients(report)
+		return report
+	end
 	local function victory()
 		if commerce then
 			commerce.won()
 		end
+		-- Founding doctrine: Settlers mend the yard, Pilgrims patch the crew.
+		local mended, mend, patch = tracker.cleared(state.hull)
+		if mend > 0 then
+			state.hull = mended
+		end
+		if patch > 0 then
+			for _, player in Players:GetPlayers() do
+				local char = player.Character
+				local h = char and char:FindFirstChildOfClass("Humanoid")
+				if h and h.Health > 0 then
+					h.Health = math.min(h.MaxHealth, h.Health + patch)
+				end
+			end
+		end
+		if state.wave == Pacing.scrapjaw then
+			root:SetAttribute("ScrapjawDown", true)
+			grant(Resolution.scrapjaw.scrap)
+			if commerce then
+				commerce.bonus(Resolution.scrapjaw.caps)
+			end
+		end
 		saveWave()
+		update()
+		local report = sendReport(true)
+		if Resolution.held(state.wave, state.remaining) and not root:GetAttribute("ResolutionSent") then
+			root:SetAttribute("ResolutionSent", true)
+			local snap = snapshot()
+			local tally = Resolution.tally({
+				wave = state.wave, checkpoints = checkpointsUsed, gates = state.barricades, workers = snap.workers,
+				goods = snap.goods, charter = charter and charter.group(), pacts = pactNames(snap.allies),
+			})
+			resolution:FireAllClients({
+				title = "STRAWN HELD  /  WAVE 50",
+				summary = Resolution.summary(tally),
+				lines = Resolution.epilogue(charter and charter.group(), tally.pacts),
+				prompt = "Line's secure, ledger's square. Pull the lever if your crew wants overtime.",
+				buff = "Lone Star Watch: +15% freight and job pay, +1 gate armor",
+				report = report,
+			})
+		end
 	end
 	local function defeated(bot)
 		if not enemies[bot] then
 			return
 		end
 		local role = enemies[bot].role
+		local killer = enemies[bot].lastActor
 		if role == "Bullhorn" then
 			callClan(0)
+		end
+		if killer and killer.Name then
+			kills[killer.Name] = (kills[killer.Name] or 0) + 1
+		end
+		local streak = tracker.kill()
+		if streak > 0 then
+			state.scrap = math.min(999999, state.scrap + streak)
 		end
 		enemies[bot] = nil
 		bot:Destroy()
@@ -388,17 +589,26 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		update()
 	end
 	local defense
+	local paced = Pacing.wrap(Round)
+	local resolveBreach
 	local function wave()
-		if running then
+		if running or breach.pending() then
 			return
 		end
 		local party = math.min(4, #Players:GetPlayers())
 		local before = captureCamp()
-		if not Round.begin(state, party) then
+		local lost = state.wave + 1
+		if not paced.begin(state, party) then
 			return
 		end
+		squad = party
+		table.clear(kills)
+		local snap = snapshot()
+		stats.hull, stats.scrap, stats.caps = state.hull, state.scrap, snap.caps or 0
+		tracker.waveStart()
+		root:SetAttribute("ScrapjawDown", nil)
 		local damage = 0
-		local warning = if commerce then commerce.start() else 0
+		local warning = (if commerce then commerce.start() else 0) + tracker.warning()
 		root:SetAttribute("WaveDamage", 0)
 		root:SetAttribute("LastBreach", nil)
 		root:SetAttribute("LastBreachDamage", nil)
@@ -407,6 +617,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		defense.Enabled = false
 		clock = 0
 		queue = horde.plan(approach, state.wave, party, state.remaining, warning)
+		horde.rematch(queue, state.wave)
 		deploy()
 		status()
 		update()
@@ -427,7 +638,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 					break
 				end
 				if p.role == "Bullhorn" then
-					callClan(p.hp)
+					-- Reserve calls track the share of health left, not raw hits.
+					callClan(p.hp / p.top * p.base)
 				end
 				if now < p.stun then
 					pulse.cancelBurst(p, now)
@@ -436,12 +648,14 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 				if pulse.attack(bot, p, players, now) then
 					continue
 				end
-				p.distance -= dt * p.speed
+				p.distance -= dt * p.speed * (if now < (p.slow or 0) then 1 - Abilities.brace.slow else 1)
 				local x, z = approach.point(p.lane, p.distance, p.offset)
 				if p.distance < approach.breach then
 					enemies[bot] = nil
 					bot:Destroy()
-					local hit = Round.damage(state, p.role, p.lane.name)
+					local base = Round.protection(state, p.lane.name)
+					local extra = tracker.protection(base) - base + (if loneStar then Resolution.buff.armor else 0)
+					local hit = tracker.breach(Round.damage(state, p.role, p.lane.name, extra))
 					local protected = 0
 					if commerce then
 						hit, protected = commerce.breach(hit, p.lane.name)
@@ -476,19 +690,82 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		table.clear(queue)
 		status()
 		running = false
-		defense.Enabled = true
 		if state.wave == 0 then
 			keepRetry(before)
 			root:SetAttribute("Horn", "")
 			rebuild()
+			-- Hold the camp for the host's choice instead of silently restarting.
+			breach.open(lost, true)
+			root:SetAttribute("RecoveryPending", true)
+			root:SetAttribute("RecoveryWave", lost)
+			update()
+			sendReport(false, lost)
+			task.spawn(function()
+				while breach.pending() do
+					task.wait(1)
+					local auto = breach.tick()
+					if auto then
+						resolveBreach(auto)
+					end
+				end
+			end)
 		end
+		defense.Enabled = not breach.pending()
 	end
 	-- Use the tracked hold so a full release can start the siege even if
 	-- Triggered never arrives. Both events consume the same attempt.
 	defense = prompt(console, "Defense", "Start wave", wave, 6, 0.32)
+	-- Only the host picks. An absent host's seat falls to a 20 second timer.
+	resolveBreach = function(choice)
+		root:SetAttribute("RecoveryPending", nil)
+		local label = "Rebuild"
+		if choice == "retry" and recoverCamp(Breach.lift) then
+			checkpointsUsed += 1
+			label = "Retry"
+			regroup.open()
+			root:SetAttribute("RegroupUntil", workspace:GetServerTimeNow() + Breach.regroupSeconds)
+		end
+		recovery:FireAllClients(label)
+		defense.Enabled = not running
+		update()
+	end
+	local regroup = Breach.ledger()
+	recovery.OnServerEvent:Connect(function(player, action)
+		if player.Parent ~= Players then
+			return
+		end
+		if action == "Retry" or action == "Rebuild" then
+			local choice = breach.choose(string.lower(action), player == campHost())
+			if choice then
+				resolveBreach(choice)
+			end
+		elseif action == "Regroup" then
+			local char = player.Character
+			local h = char and char:FindFirstChildOfClass("Humanoid")
+			local home = root:FindFirstChildOfClass("SpawnLocation")
+			if
+				not h or h.Health <= 0 or not home
+				or (root:GetAttribute("RegroupUntil") or 0) < workspace:GetServerTimeNow()
+			then
+				return
+			end
+			local pos = char:GetPivot().Position
+			if Breach.canRegroup((pos * V(1, 0, 1)).Magnitude, h.Sit or h.SeatPart ~= nil) and regroup.claim(player) then
+				char:PivotTo(CFrame.new(home.Position + V(0, 4, 0)))
+			end
+		end
+	end)
+	-- CampCheckpoint connected first, so the crew order is already updated.
+	Players.PlayerRemoving:Connect(function(player)
+		local leaving = root:GetAttribute("HostUserId") == player.UserId
+		publishHost()
+		if leaving and breach.pending() then
+			breach.hostLeft()
+		end
+	end)
 	if commerce then
 		commerce.trackPump(defense, function(party, warning)
-			return horde.briefing(approach, Round, state, party, warning)
+			return horde.briefing(approach, paced, state, party, warning + tracker.warning())
 		end, console)
 	end
 
@@ -515,6 +792,31 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			end
 		end
 		return nil
+	end
+	if charter then
+		roles = Abilities.install(root, Players, {
+			state = state,
+			enemies = enemies,
+			trade = charter.trade,
+			depot = station:GetPivot().Position,
+			update = update,
+			store = store,
+			target = function()
+				-- Flare the front boss mid-siege, otherwise the nearest ready crate.
+				local best, top = nil, 0
+				for bot, p in enemies do
+					local part = bot:FindFirstChild("UpperTorso")
+					if part and p.hp > top then
+						best, top = part.Position, p.hp
+					end
+				end
+				if best then
+					return best
+				end
+				local crate = availableCrate()
+				return if crate then crate.Parent.Position else nil
+			end,
+		})
 	end
 	local workshopScrap = false
 	guideOpening = function()
@@ -555,6 +857,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	update()
 	return function(player)
 		joinCamp(player)
+		publishHost()
 		pulse.equip(player, enemies, defeated, commerce and commerce.boost, store)
 		local playerGui = player:WaitForChild("PlayerGui", 10)
 		if not playerGui or player.Parent ~= Players then
@@ -574,21 +877,28 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		label.TextWrapped = true
 		label.Parent = gui
 		local function refresh()
+			-- Caps and hands only appear once the ledger is running.
+			local caps = root:GetAttribute("Caps")
+			local purse = if caps
+				then string.format("  /  CAPS %d  /  HANDS %d/%d", caps, root:GetAttribute("Hands") or 0, root:GetAttribute("Settlers") or 0)
+				else ""
 			if state.wave == 0 and state.remaining == 0 then
 				local nextStep = if workshopScrap then "Salvage one crate for the first shift"
 					elseif state.barricades > 0 then "Start wave 1 at the pump"
 					elseif state.scrap >= 3 then "Build defenses at the workshop"
 					else "Find scrap in the west yard crates"
-				label.Text = string.format("SCRAP %d  /  FENCES %d/4  /  CAMP %d%%  /  %s",
-					state.scrap, state.barricades, state.hull, nextStep)
+				label.Text = string.format("SCRAP %d  /  FENCES %d/4  /  CAMP %d%%%s  /  %s",
+					state.scrap, state.barricades, state.hull, purse, nextStep)
 				return
 			end
 			label.Text = string.format(
-				"SCRAP %d    /    FENCES %d/4    /    CAMP %d%%    /    WAVE %d    /    MUTANTS %d",
+				"SCRAP %d    /    FENCES %d/4    /    CAMP %d%%%s    /    %s    /    MUTANTS %d",
 				state.scrap,
 				state.barricades,
 				state.hull,
-				state.wave,
+				purse,
+				if state.wave > Resolution.final and root:GetAttribute("EndlessWatch")
+					then Resolution.banner(state.wave) else "WAVE " .. state.wave,
 				state.remaining
 			)
 		end
@@ -621,7 +931,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			if mine and commerce then
 				commerce.mine()
 			end
-			grant(amount)
+			grant(amount + (if roles then roles.takeBonus(player.UserId) else 0))
 			if store then store.find(player) end
 		end
 		local claim = salvageClaim(box, collect, 4, 90, onCycle, keys)
@@ -647,7 +957,18 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			end
 		end
 	end, function(zone, site, survey)
-		require(script.Parent.FieldJobs)(zone, site, prompt, reward(site.key), survey, commerce)
+		local pay = reward(site.key)
+		-- Raiders and the Lone Star Watch raise the clear, never the save.
+		local function quote(amount)
+			local total = tracker.job(amount)
+			if loneStar then
+				total += math.floor(amount * Resolution.buff.payout + 0.5)
+			end
+			return total
+		end
+		require(script.Parent.FieldJobs)(zone, site, prompt, function(amount)
+			pay(quote(amount))
+		end, survey, commerce, quote)
 	end, function(stove)
 		local function heal(amount, player)
 			local char = player.Character

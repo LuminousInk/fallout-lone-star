@@ -31,7 +31,8 @@ local function find(zone, site, spec)
 	end
 	return nearest
 end
-return function(zone, site, prompt, grant, survey, commerce)
+-- quote(amount) returns the scrap a clear really pays, so the board tells the truth.
+return function(zone, site, prompt, grant, survey, commerce, quote)
 	local job = jobs[site.key]
 	if not job then
 		return
@@ -95,7 +96,10 @@ return function(zone, site, prompt, grant, survey, commerce)
 		label.Font = Enum.Font.GothamMedium
 		label.TextSize = 14
 		label.TextColor3 = Color3.fromRGB(255, 221, 151)
-		label.Text = job[1] .. "   " .. step .. "/2\n" .. spec[4] .. (if step == 2 then "  +8 scrap" else "")
+		local function pay()
+			return if step == 2 then "  +" .. (if quote then quote(8) else 8) .. " scrap" else ""
+		end
+		label.Text = job[1] .. "   " .. step .. "/2\n" .. spec[4] .. pay()
 		label.Parent = gui
 		gui.Parent = key.Parent
 		local function refresh()
@@ -103,6 +107,9 @@ return function(zone, site, prompt, grant, survey, commerce)
 			-- local direction only until the crew chooses a plan.
 			local pending = step == 2 and stage == 3 and decision == 0
 			key.Enabled = stage == step
+			if not pending then
+				label.Text = job[1] .. "   " .. step .. "/2\n" .. spec[4] .. pay()
+			end
 			gui.Enabled = key.Enabled or pending
 			if pending then
 				gui.MaxDistance = 48

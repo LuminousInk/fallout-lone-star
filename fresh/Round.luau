@@ -43,12 +43,14 @@ function Round.build(s: State, requested: number?)
 	s.fenceMask = if mask == 2 ^ s.barricades - 1 then nil else mask
 	return true
 end
-function Round.begin(s: State, n: number)
+-- The default size is the original onboarding ramp, capped at twelve. Pacing
+-- passes `size` for later waves. Saves never store it, so STR1 is unchanged.
+function Round.begin(s: State, n: number, size: number?)
 	if s.remaining > 0 or n < 1 or n > 4 then
 		return false
 	end
 	s.wave += 1
-	s.remaining = math.min(12, 2 + n + math.floor(s.wave / 2))
+	s.remaining = if size then math.clamp(math.floor(size), 1, 60) else math.min(12, 2 + n + math.floor(s.wave / 2))
 	return true
 end
 -- Keep the same compact camp save. Role bonuses apply only while resolving a wave.
@@ -68,9 +70,15 @@ function Round.cover(s: State, lane: string?): number
 	end
 	return protection
 end
-function Round.damage(s: State, role: string?, lane: string?)
-	local protection = 3 * s.barricades + Round.cover(s, lane)
-	return math.min(s.hull, 18 + (pressure[role or ""] or 0) - protection)
+-- Standing fences soak this much of a hit. Doctrine may add to it via `extra`.
+function Round.protection(s: State, lane: string?): number
+	return 3 * s.barricades + Round.cover(s, lane)
+end
+function Round.damage(s: State, role: string?, lane: string?, extra: number?)
+	local protection = Round.protection(s, lane) + (extra or 0)
+	local hit = 18 + (pressure[role or ""] or 0) - protection
+	-- Doctrine armor can blunt a breach but never erase it.
+	return math.min(s.hull, if extra and extra > 0 then math.max(1, hit) else hit)
 end
 function Round.resolve(s: State, breach: boolean, role: string?, mitigated: number?)
 	if s.remaining <= 0 then

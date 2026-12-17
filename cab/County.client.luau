@@ -227,6 +227,27 @@ local priority = label(panel, 12, 9, 272, 34, heading, paper, true)
 priority.AutoButtonColor = false
 priority.Name = "CrewReturn"
 local close = label(panel, 542, 5, 50, 44, "[X]", amber, true)
+-- Signed pacts and rivals now closed, read from the server's ledger. The
+-- strip stays empty until a pact exists and never blocks the map.
+local badges = label(panel, 290, 9, 248, 34, "", amber)
+badges.TextSize = 11
+badges.TextWrapped = true
+badges.TextXAlignment = Enum.TextXAlignment.Right
+pcall(function()
+	task.spawn(function()
+	local ledger = storage:WaitForChild("CampLedger", 60)
+	if not ledger then
+		return
+	end
+	local function draw()
+		local signed, shut = ledger:GetAttribute("pactBadges") or "", ledger:GetAttribute("pactLocked") or ""
+		badges.Text = if signed == "" then "" else "ALLIED  " .. signed .. (if shut ~= "" then "\nCLOSED  " .. shut else "")
+	end
+	ledger:GetAttributeChangedSignal("pactBadges"):Connect(draw)
+	ledger:GetAttributeChangedSignal("pactLocked"):Connect(draw)
+	draw()
+	end)
+end)
 local function xy(x, z)
 	return Vector2.new(300 + x / 32, 305 + z / 32)
 end

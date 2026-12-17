@@ -936,7 +936,8 @@ return function(pacts)
 		local hands = handsFor(t.batch, t.reactor, bonus.production)
 		local stage = if t.shift > 6 then "Sorting" elseif t.shift > 2 then "Processing" else "Packing"
 		local blocked
-		local short = math.max(0, hands - t.workers - bonus.robots)
+		-- Charter hands count as workers for shift output, never as robot actors.
+		local short = math.max(0, hands - t.workers - bonus.robots - (bonus.hands or 0))
 		if short > 0 then
 			blocked = if short == 1 then "Need 1 more hand" else "Need " .. short .. " more hands"
 		elseif t.shift <= 2 and t.goods + t.batch > 999 then
@@ -996,7 +997,7 @@ return function(pacts)
 		if t.goods >= 999 then
 			return 0, 0, "Ship goods to free storage"
 		end
-		local hands = (workers or t.workers) + bonus.robots
+		local hands = (workers or t.workers) + bonus.robots + (bonus.hands or 0)
 		if hands == 0 then
 			return 0, 0, "Assign a worker first"
 		end

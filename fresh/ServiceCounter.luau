@@ -178,6 +178,15 @@ function counter.install(root, g, state, update, commerce)
 		setCount(p, r, item.ammo, n - 1)
 		return true
 	end
+	-- Mechanic field patch. Lifts any empty-ish bin to a small floor, never past it.
+	function service.refill(p, floor)
+		local r = profile(p)
+		for kind, n in r.bins do
+			if n < floor then
+				setCount(p, r, kind, floor)
+			end
+		end
+	end
 	function service.skin(tool, item)
 		local m = bank[item.key]:Clone()
 		m.WorldPivot = CFrame.new()

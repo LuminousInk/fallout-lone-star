@@ -1,6 +1,6 @@
 -- Checkpoint authority follows join order. Reconnecting players rejoin at the back.
 local Round = require(script.Parent.Round)
-return function(players, state, checkpointUI, prompt, save, restore, refresh, codec, archive)
+return function(players, state, checkpointUI, prompt, save, restore, refresh, codec, archive, gate)
 	local codes = codec or Round
 	local maxSize = if codec then 256 else 40
 	local checkpoint = codes.save(state)
@@ -38,6 +38,12 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 	local function allowed(player)
 		if player ~= crew[1] then
 			checkpointUI:FireClient(player, "Only the host can manage checkpoints")
+			return false
+		end
+		-- A breached camp must pick Retry or Rebuild before any code leaves it.
+		local hold = if gate then gate() else nil
+		if hold then
+			checkpointUI:FireClient(player, hold)
 			return false
 		end
 		if state.remaining > 0 then
@@ -189,5 +195,33 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			table.insert(crew, player)
 		end
 	end
-	return join, snapshot, protect, capture
+	-- Breach recovery. Applies the retained pre-loss checkpoint through the same
+	-- validated restore as the depot box. `lift` may raise values (emergency floor).
+	local function recover(lift)
+		local code = retry
+		local loaded = if code then codes.load(code) else nil
+		if not loaded then
+			return false
+		end
+		if codes.canRestore and not codes.canRestore(loaded) then
+			return false
+		end
+		if lift then
+			lift(loaded)
+		end
+		invalidate()
+		codes.restore(state, loaded)
+		refresh()
+		snapshot()
+		-- The lifted camp is the new baseline; the old backup is spent.
+		retry, retryWave = nil, -1
+		for _, member in crew do
+			checkpointUI:FireClient(member, "Camp restored")
+		end
+		return true
+	end
+	local function host()
+		return crew[1]
+	end
+	return join, snapshot, protect, capture, recover, host
 end

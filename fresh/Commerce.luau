@@ -473,7 +473,11 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("nextAttackers", report.total)
 		set("siegeBrief", table.concat(lines, "\n"))
 		labelPump(event:GetAttribute("away") or 0)
-		pump.ActionText = string.format("Start wave %d  /  %d incoming", report.wave, report.total)
+		pump.ActionText = string.format(
+			if report.wave > 50 then "Start Endless Wave %d  /  %d incoming" else "Start wave %d  /  %d incoming",
+			report.wave,
+			report.total
+		)
 	end
 	local function refreshPump()
 		local away = 0
@@ -600,6 +604,11 @@ return function(root, g, slots, state, prompt, update, roads)
 			or event:GetAttribute("drivers") ~= town.drivers
 			or ((event:GetAttribute("eta") or 0) > 0) ~= (town.eta > 0)
 	end
+	local lastGroup, charterGroup
+	-- The founding group, for pact cards. Set by the loop before each sync.
+	function api.charter(group)
+		charterGroup = group
+	end
 	function api.sync()
 		local newCrew = crewChanged()
 		local bonus = Pacts.effects(town.allies)
@@ -610,9 +619,25 @@ return function(root, g, slots, state, prompt, update, roads)
 			end
 		end
 		local pricingChanged = lastAllies ~= town.allies or lastRapport ~= town.rapport
-		if lastAllies ~= town.allies then
-			lastAllies = town.allies
+		local group = charterGroup
+		if lastAllies ~= town.allies or lastGroup ~= group then
+			lastAllies, lastGroup = town.allies, group
 			for i in Pacts.list do
+				-- Confirmation card: GAIN, COMBO and COST for the next signature.
+				set("pactCard" .. i, Pacts.cardText(town.allies, i, group))
+				if i == 1 then
+					-- Signed pacts and rivals now closed, for the map header badges.
+					local signed, shut = {}, {}
+					for j, faction in Pacts.list do
+						if Pacts.has(town.allies, j) then
+							table.insert(signed, faction.name)
+						elseif Pacts.standing(town.allies, faction.key) == "rival" then
+							table.insert(shut, faction.name)
+						end
+					end
+					set("pactBadges", table.concat(signed, " · "))
+					set("pactLocked", table.concat(shut, " · "))
+				end
 				local blocker, note = Pacts.preview(town.allies, i)
 				set("feud" .. i, Pacts.standing(town.allies, Pacts.list[i].key) == "rival")
 				set("pactBlock" .. i, blocker)
@@ -684,6 +709,12 @@ return function(root, g, slots, state, prompt, update, roads)
 		set("shiftBlock", blocker)
 		local _, reducedYield = E.previewShift(town, state, bonus, math.max(0, town.workers - 1))
 		set("releaseYield", reducedYield)
+		if town.workers < 4 then
+			local _, moreYield, hold = E.previewShift(town, state, bonus, town.workers + 1)
+			set("hireYield", if hold then nil else moreYield)
+		else
+			set("hireYield", nil)
+		end
 		if state.remaining == 0 and (event:GetAttribute("active") or 0) > 0 then
 			clearWatchCues()
 			orderWatch(0)
@@ -898,6 +929,33 @@ return function(root, g, slots, state, prompt, update, roads)
 	end
 	function api.mine()
 		town.ore = math.min(999, town.ore + 1)
+	end
+	-- Read-only counters for dispatches, advisors and the resolution card.
+	function api.snapshot()
+		return {
+			caps = town.caps,
+			population = town.population,
+			workers = town.workers,
+			militia = town.militia,
+			drivers = town.drivers,
+			injured = town.injured,
+			goods = town.goods,
+			allies = town.allies,
+			sold = town.sold,
+			freight = town.freight,
+			shift = town.shift,
+			kitCost = E.kitCost(town),
+		}
+	end
+	-- Milestone payout. Clamped like every other Caps source.
+	function api.bonus(caps)
+		local room = math.max(0, 999999 - town.caps - town.payout)
+		local paid = math.min(math.max(0, math.floor(caps)), room)
+		if paid > 0 then
+			town.caps += paid
+			api.sync()
+		end
+		return paid
 	end
 	function api.recoverFind(player, id, scrap)
 		local ok, receipt = E.recoverFind(town, state, id, scrap)

@@ -6,6 +6,7 @@ local input = game:GetService("UserInputService")
 local prompts = game:GetService("ProximityPromptService")
 local camp = workspace:WaitForChild("Strawn")
 local event = game:GetService("ReplicatedStorage"):WaitForChild("CrewCharter")
+local Copy = require(script.Parent.CharterCopy)
 local ink = Color3.fromRGB(21, 23, 14)
 local slate = Color3.fromRGB(52, 52, 29)
 local paper = Color3.fromRGB(255, 231, 154)
@@ -70,10 +71,7 @@ local pane = sheet.VisualIndex
 local paneScale = Instance.new("UIScale")
 paneScale.Parent = pane
 label(sheet, 24, 512, 480, 26, "BONEYARD   /   SESSION RECORD", 15, mint)
-local trades = { "Scout", "Guard", "Mechanic" }
-local perks = { "+3 walk speed", "+25 max health", "+1 scrap / yard & refinery crates" }
-local groups = { "Settlers", "Raiders", "Pilgrims", "Traders", "Soldiers" }
-local boosts = { "2 scrap", "+2 speed", "+15 health", "+1 speed and 1 scrap", "+8 health and 1 scrap" }
+local trades, perks, groups = Copy.trades, Copy.perks, Copy.groups
 local trade, group = 3, 1
 local tradeKeys, groupKeys = {}, {}
 local header = label(sheet, 24, 265, 480, 28, "", 17, mint)
@@ -83,26 +81,25 @@ local enter
 local function refresh()
 	showModel(trades[trade])
 	local charter = camp:GetAttribute("Charter")
-	local fresh = (camp:GetAttribute("wave") or 0) == 0
-		and (camp:GetAttribute("scrap") or 0) == 0
-		and (camp:GetAttribute("barricades") or 0) == 0
+	local founded = camp:GetAttribute("CampFounded") == true or charter ~= nil
 	group = table.find(groups, charter) or group
 	for i, b in tradeKeys do
 		selectButton(b, i == trade)
 	end
+	-- Once a charter is on file the group row collapses into the header strip.
 	for i, b in groupKeys do
 		selectButton(b, i == group)
-		b.Selectable = not charter
-		b.AutoButtonColor = not charter
+		b.Visible = not founded
+		b.Selectable = not founded
+		b.AutoButtonColor = not founded
 	end
-	header.Text = if charter then "02   CREW GROUP   /   " .. charter else "02   FIRST TO CONFIRM SETS THE CREW GROUP"
-	details.Text = groups[group] .. "   /   " .. boosts[group] .. "   ·   Starting scrap once"
-	note.Text = if fresh
-		then "Salvage rail parts at the yellow marker. Spend 3 scrap on a gate."
-		else "Join the existing camp. Your trade lasts for this server."
-	enter.Text = if charter
-		then "JOIN AS " .. string.upper(trades[trade])
-		else "FOUND CAMP   /   " .. string.upper(trades[trade])
+	header.Text = Copy.header(founded, charter)
+	details.Position = UDim2.fromOffset(24, if founded then 298 else 346)
+	note.Position = UDim2.fromOffset(24, if founded then 346 else 393)
+	details.Size = UDim2.fromOffset(480, 44)
+	details.Text = Copy.details(if founded then charter else groups[group], founded)
+	note.Text = Copy.note(founded, charter)
+	enter.Text = Copy.enter(founded, trades[trade])
 end
 for i, name in trades do
 	tradeKeys[i] = label(
@@ -132,7 +129,7 @@ enter = label(sheet, 24, 446, 480, 52, "", 22, ink, function()
 end)
 enter.BackgroundColor3 = gold
 enter.Modal = true
-local plan = ui("Frame", screen, 0, 0, 284, 302, ink)
+local plan = ui("Frame", screen, 0, 0, 284, 366, ink)
 plan.Name = "Blueprint"
 plan.BackgroundTransparency = 0.12
 plan.BorderSizePixel = 1
@@ -155,7 +152,7 @@ local function resize()
 	station.Visible = not portrait and not offline
 	rule.Size = UDim2.fromOffset(width - 48, 1)
 	fit.Scale = math.clamp(math.min((size.X - 16) / width, (size.Y - 12) / height), 0.1, 1.55)
-	scale.Scale = math.clamp(math.min(size.X / 690, (size.Y - 16) / 302), 0.1, 1)
+	scale.Scale = math.clamp(math.min(size.X / 690, (size.Y - 16) / 366), 0.1, 1)
 end
 shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -186,6 +183,7 @@ local function draw()
 			b.TextColor3 = mint
 		end
 	end
+	tip.Text = camp:GetAttribute("WorkshopVoice") or "Each build also blocks 3 on other lanes."
 	confirm.Text = if not chosen
 		then "Select a site"
 		elseif scrap < 3 then (3 - scrap) .. " scrap short"
@@ -206,7 +204,22 @@ confirm = label(plan, 14, 230, 256, 40, "", 16, paper, function()
 	end
 end)
 confirm.Modal = true
-label(plan, 14, 272, 260, 25, "Each build also blocks 3 on other lanes.", 12, mint)
+local tip = label(plan, 14, 270, 260, 28, "Each build also blocks 3 on other lanes.", 11, mint)
+-- Trades swap freely between waves at the workshop. The server decides.
+label(plan, 14, 298, 260, 20, "Trade  /  swap between waves", 13, mint)
+local swap = {}
+for i, name in trades do
+	swap[i] = label(plan, 14 + (i - 1) * 86, 318, 82, 44, name, 13, paper, function()
+		if player:GetAttribute("Trade") ~= name then
+			event:FireServer("Role", name)
+		end
+	end)
+end
+local function drawTrade()
+	for i, b in swap do
+		selectButton(b, player:GetAttribute("Trade") == trades[i])
+	end
+end
 local function visibility()
 	shade.Visible = not player:GetAttribute("Trade")
 	plan.Visible = active ~= nil and not shade.Visible
@@ -245,7 +258,8 @@ event.OnClientEvent:Connect(function(message)
 	task.delay(2, draw)
 end)
 player:GetAttributeChangedSignal("Trade"):Connect(visibility)
-for _, key in { "Charter", "scrap", "barricades", "wave", "BuiltSites", "PlanRevision" } do
+player:GetAttributeChangedSignal("Trade"):Connect(drawTrade)
+for _, key in { "Charter", "CampFounded", "scrap", "barricades", "wave", "BuiltSites", "PlanRevision", "WorkshopVoice" } do
 	camp:GetAttributeChangedSignal(key):Connect(function()
 		if shade.Visible then
 			refresh()
@@ -257,4 +271,5 @@ for _, key in { "Charter", "scrap", "barricades", "wave", "BuiltSites", "PlanRev
 end
 refresh()
 draw()
+drawTrade()
 visibility()

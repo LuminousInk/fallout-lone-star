@@ -25,7 +25,7 @@ try {
         'wilderness-map','district-relief','district-staff','district-look','salvage-choice','claims','horde','horde-lanes',
         'siege-hud','siege-briefing','workforce','watch-radio','watch-caption','commerce','commerce-host','checkpoint-host','checkpoint-picker',
         'camp-archive','archive-host',
-        'roster-save','pacts','pact-impact','enterprise','market-stalls','governor','garage','fleet-trim','ordo-path','driver-swap','cab-headroom','recall','truck-freight','return-drive','caravan','ledger-client','kit-motion','guide-budget'
+        'roster-save','pacts','pact-impact','charter-roles','wave-pacing-50','economy-pacts-ui','enterprise','market-stalls','governor','garage','fleet-trim','ordo-path','driver-swap','cab-headroom','recall','truck-freight','return-drive','caravan','ledger-client','kit-motion','guide-budget'
     )
     $failed = @()
     foreach ($case in $cases) {

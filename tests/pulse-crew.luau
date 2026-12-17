@@ -118,6 +118,9 @@ local function player(boost, store)
 			TakeDamage = function(actor, n)
 				actor.Health -= n
 			end,
+			-- Iron Brace grit lives in attributes; a plain crew has none.
+			GetAttribute = function() end,
+			SetAttribute = function() end,
 		}
 		local char = {
 			Head = { Position = pos },

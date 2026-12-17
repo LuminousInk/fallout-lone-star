@@ -57,7 +57,9 @@ function Horde.plan(approach, wave, party, total, warning)
 		end
 		local profile = profiles[role]
 		local speed = pace * profile.pace
-		local distance = lane.range + rank * 5
+		-- Ranks past the fourth (waves over twelve attackers) reuse the rear
+		-- rank's lane position and offset. Their delay comes from `at`.
+		local distance = lane.range + math.min(rank, 3) * 5
 		-- Space the predicted breaches, accounting for faster runners and the
 		-- shorter southern route, rather than making every gate arrive together.
 		local travel = (distance - approach.breach) / speed
@@ -70,7 +72,7 @@ function Horde.plan(approach, wave, party, total, warning)
 			threshold = if reserve then 12 - slot * 4 else nil,
 			clan = profile.clan,
 			lane = lane,
-			offset = offsets[rank + 1],
+			offset = offsets[math.min(rank, 3) + 1],
 			distance = distance,
 			role = role,
 			hp = profile.hp,
@@ -84,6 +86,23 @@ function Horde.plan(approach, wave, party, total, warning)
 	end
 	table.sort(roster, before)
 	return roster
+end
+-- Endless Watch: every tenth wave past fifty brings Scrapjaw back in place of
+-- the mini-boss. Opt-in so the tested planner for waves 1-60 stays as it was.
+function Horde.rematch(roster, wave)
+	if wave <= 50 or wave % 10 ~= 0 then
+		return false
+	end
+	local profile = profiles.Scrapjaw
+	for _, unit in roster do
+		if unit.role == "Colossus" then
+			unit.role, unit.clan = "Scrapjaw", profile.clan
+			unit.hp, unit.scale = profile.hp, profile.scale
+			unit.speed = unit.speed / profiles.Colossus.pace * profile.pace
+			return true
+		end
+	end
+	return false
 end
 function Horde.forecast(lane, breach, enemies, queue, elapsed)
 	local total, eta, active = 0, math.huge, 0

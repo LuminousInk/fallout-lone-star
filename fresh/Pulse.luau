@@ -1,6 +1,28 @@
 -- Server-owned wave interactions. No client-supplied damage, origin or target.
 local Pulse = {}
 local interval = 0.42
+-- Iron Brace grit absorbs hits before health. Only touches the clock when a
+-- brace is actually active, so ordinary hits stay a plain TakeDamage.
+function Pulse.hurt(h, amount)
+	local grit = h:GetAttribute("Grit") or 0
+	if grit > 0 and workspace:GetServerTimeNow() < (h:GetAttribute("GritUntil") or 0) then
+		local soaked = math.min(grit, amount)
+		h:SetAttribute("Grit", grit - soaked)
+		amount -= soaked
+	end
+	if amount > 0 then
+		h:TakeDamage(amount)
+	end
+end
+-- Line Flare exposes an attacker. About one hit in seven lands one point harder.
+function Pulse.exposed(state, now)
+	if state.hp > 0 and state.exposed and now < state.exposed then
+		state.marks = (state.marks or 0) + 1
+		if state.marks % 7 == 0 then
+			state.hp -= 1
+		end
+	end
+end
 function Pulse.hit(state, now, distance, clear, actor)
 	-- Two players can legitimately hit the same mutant in the same frame.
 	if state.hp <= 0 or distance > 82 or not clear or (now < state.ready and actor == state.lastActor) then
@@ -102,7 +124,7 @@ local function barrage(bot, state, players, now)
 	for _, player in players do
 		local char, h = alive(player)
 		if char and (char.Head.Position - state.mark).Magnitude <= 4 and clear(char, bot) then
-			h:TakeDamage(6)
+			Pulse.hurt(h, 6)
 		end
 	end
 	return true
@@ -121,7 +143,7 @@ function Pulse.attack(bot, state, players, now)
 		end
 		local distance = (char.Head.Position - bot.UpperTorso.Position).Magnitude
 		if distance <= 7 and Pulse.contact(state, now, distance, clear(char, bot)) then
-			h:TakeDamage(18)
+			Pulse.hurt(h, 18)
 			return
 		end
 	end
@@ -333,6 +355,7 @@ function Pulse.equip(player, enemies, resolve, boost, store)
 				elseif state.hp > 0 and boost and boost() then
 					state.hp = math.max(0, state.hp - 1)
 				end
+				Pulse.exposed(state, now)
 				channel:FireClient(player, if state.hp == 0 then "Down" else "Hit", state.hp, if second then 2 else 1)
 				impact(target, state, now, melee, resolve)
 				if second and enemies[second] then
