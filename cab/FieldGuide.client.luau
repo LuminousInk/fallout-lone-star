@@ -94,8 +94,4 @@ camp:GetAttributeChangedSignal("remaining"):Connect(function()
  if (camp:GetAttribute("remaining") or 0)>0 then hide() end
 end)
 user:GetAttributeChangedSignal("WorkshopOpen"):Connect(hide)
-local function intro()
- if camp:GetAttribute("Beat")==nil then return end
- if not user:GetAttribute("Trade") and camp:GetAttribute("wave")==0 then show(1) end
-end
-if camp:GetAttribute("Beat")==nil then camp:GetAttributeChangedSignal("Beat"):Once(intro) else intro() end
+-- The register already presents sign-on. Keep the guide available on demand.

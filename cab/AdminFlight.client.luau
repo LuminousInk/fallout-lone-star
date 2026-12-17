@@ -56,7 +56,10 @@ hint.Font = Enum.Font.Code
 hint.TextSize = 12
 hint.TextXAlignment = Enum.TextXAlignment.Left
 hint.TextColor3 = Color3.fromRGB(190, 170, 130)
-hint.Text = "V fly  N day  [ ] speed  Space/Shift  Pad: Sel, L3"
+hint.TextScaled = true
+hint.Text = if UIS.PreferredInput == Enum.PreferredInput.Gamepad
+    then "Select fly   L3 day   LB/RB speed   A/B lift"
+    else "V fly  N day  [ ] speed  Space/Shift"
 hint.Parent = panel
 
 local function makeButton(name, text, x, y, w, h)

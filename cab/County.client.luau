@@ -637,7 +637,7 @@ local shortcut = input.InputBegan:Connect(function(key, used)
 		return
 	end
 	local code = key.KeyCode
-	if (panel.Visible and code == Enum.KeyCode.ButtonB) or (not used and code == Enum.KeyCode.M) then
+	if (panel.Visible and code == Enum.KeyCode.ButtonB) or (not used and (code == Enum.KeyCode.M or code == Enum.KeyCode.H)) then
 		flip()
 	elseif not used and code == Enum.KeyCode.DPadDown and not panel.Visible and not selection.SelectedObject then
 		-- The materials locker owns D-pad down while its withdraw prompt is shown.
