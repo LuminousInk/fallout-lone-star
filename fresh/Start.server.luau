@@ -400,6 +400,20 @@ for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 	local zone = Instance.new("Folder")
 	zone.Name = site.key
 	zone.Parent = root
+	if site == home then
+		local stock = game.ServerStorage:FindFirstChild("MonacoStock")
+		if stock then
+			local car = stock["Apocalyptic Monaco"]:Clone()
+			local pos, normal = ground.required(site.x - 41, site.z + 123)
+			local yaw = 171
+			local forward = CFrame.Angles(0, math.rad(yaw), 0).LookVector
+			car.WorldPivot = CFrame.new()
+			car.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+			car:PivotTo(CFrame.fromMatrix(pos, forward:Cross(normal).Unit, normal))
+			car.Parent = zone
+			cab(car, ground, 1, yaw)
+		end
+	end
 	for _, item in items do
 		local prop = ground.put(zone, item[1], site.x + item[2], site.z + item[3], item[4], item[5], item[6])
 		if item[1] == "Buggy" or item[1] == "Pickup" then

@@ -35,3 +35,35 @@ local check = rb.deserializeModel(data)[1]
 assert(#check:GetChildren() == 6 and #check:GetDescendants() == 12)
 fs.writeFile("kit/CavalierStock.rbxm", data)
 print("Cavalier: six panels, six surface appearances")
+
+-- Only the two hand groups. Their hidden Middle parts define grip space.
+local pack = rb.deserializeModel(fs.readFile("build/supplied/14964398708.rbxm"))[1]:FindFirstChild("X-03", true)
+local gloves = rb.Instance.new("Folder")
+gloves.Name = "GauntletStock"
+for key, side in { lhand = "Left", rhand = "Right" } do
+	local hand = pack[key]
+	local count = 0
+	for _, piece in hand:GetChildren() do
+		if piece:IsA("MeshPart") and piece.Transparency < 1 then
+			local panel = piece:Clone()
+			panel:ClearAllChildren()
+			for _, tag in panel:GetTags() do
+				panel:RemoveTag(tag)
+			end
+			for attr in panel:GetAttributes() do
+				panel:SetAttribute(attr, nil)
+			end
+			panel.CFrame = hand.Middle.CFrame:ToObjectSpace(piece.CFrame)
+			panel.Name = side .. "Hand"
+			panel.Anchored = true
+			panel.CanCollide = false
+			panel.CanTouch = false
+			panel.CanQuery = false
+			panel.Parent = gloves
+			count += 1
+		end
+	end
+	assert(count == 3)
+end
+fs.writeFile("kit/GauntletStock.rbxm", rb.serializeModel({ gloves }))
+print("Paired gauntlets: six panels")

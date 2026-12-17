@@ -107,3 +107,5 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 | 118901277308879 and 320544239 | `lune run scripts/armor-stock` | Bullhorn only. Supplied suit and local Creator Store minigun. |
 | 106738566424528 | `lune run scripts/transit-stock` | Bus shelter, four lamp variants and litter along the shift bus routes |
 | 113154974223040 | `lune run scripts/cavalier-stock` | Helmet-free Cavalier body morph and rack display. Reads .private/fallout16/113154974223040.rbxm. |
+| 14964398708 | `lune run scripts/cavalier-stock` | Paired gauntlets only, supplied X-03 hand groups |
+| 4890871181 | `lune run scripts/monaco-stock` | Four-seat Apocalyptic Monaco near the Boneyard buggy. Reads .private/fallout16/4890871181.rbxm. |

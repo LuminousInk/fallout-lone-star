@@ -886,7 +886,7 @@ return function(root, g, slots, state, prompt, update, roads)
 						zone:SetAttribute("FleetUpgrade", kit)
 					end
 					for _, vehicle in zone:GetChildren() do
-						if vehicle.Name == "Pickup" or vehicle.Name == "Buggy" or vehicle.Name == "Jeep" then
+						if vehicle.Name == "Pickup" or vehicle.Name == "Buggy" or vehicle.Name == "Jeep" or vehicle.Name == "Apocalyptic Monaco" then
 							vehicle:SetAttribute("RaceCircuit", circuit)
 							vehicle:SetAttribute("FleetUpgrade", kit)
 						end

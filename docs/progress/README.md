@@ -2,6 +2,18 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:37 PM Pacific - Apocalyptic Monaco
+
+Solo Studio build 163535. Driver and one passenger tested in sequence. The car moved 35 studs under client input before reaching crated spares. Both exits succeeded. Setting the tuning attribute raised the speed limit from 45 to 51 studs per second.
+
+![Monaco near the buggy](20261216-1637-monaco.jpg)
+
+## December 16, 2026 - 4:36 PM Pacific - Cavalier gauntlets
+
+R15 fitting attached six hand panels plus the six body panels, hid both original hands and kept the avatar head visible.
+
+![Cavalier with gauntlets](20261216-1636-gauntlets.jpg)
+
 ## December 16, 2026 - 4:33 PM Pacific - Cavalier body morph
 
 Studio build 163124. The garage morph keeps the player's own head and accessories. R15 fitting confirmed six panels, hidden underlying torso and shin, unchanged head visibility and no helmet in storage. This replaces the helmet trial below.

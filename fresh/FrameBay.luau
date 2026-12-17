@@ -233,6 +233,29 @@ local function cavalier(m, char, torso, rack)
 			mount(m, body, p, F(offset) * cf.Rotation)
 		end
 	end
+	local gloves = game.ServerStorage:FindFirstChild("GauntletStock")
+	if gloves then
+		for _, piece in gloves:GetChildren() do
+			local left = piece.Name == "LeftHand"
+			local sign = if left then -1 else 1
+			local hand = char and char:FindFirstChild(piece.Name)
+			local arm = joints[if left then "LArm" else "RArm"]
+			local body = hand or arm
+			local size = if hand then hand.Size elseif arm then V(arm.Size.X, 0.34, arm.Size.Z) else V(1, 0.34, 1)
+			local ratio = V(math.max(size.X, 0.75), size.Y / 0.33, math.max(size.Z, 0.75))
+			local panel = piece:Clone()
+			local cf = panel.CFrame
+			panel.Size *= ratio
+			local origin = if rack
+				then rack * F(sign * 1.57, -1, 0)
+				elseif hand then F()
+				else F(0, -arm.Size.Y * 0.47, 0)
+			mount(m, body, panel, origin * F(cf.Position * ratio) * cf.Rotation)
+			if hand then
+				joints[piece.Name] = hand
+			end
+		end
+	end
 	if char then
 		morph(m, char, joints)
 	end
