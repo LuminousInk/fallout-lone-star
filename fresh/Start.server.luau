@@ -4,6 +4,7 @@ local services = script.Parent.Parent
 local Players = game:GetService("Players")
 Players.CharacterAutoLoads = false
 require(script.Parent.SkyRigs)(Players)
+require(script.Parent.AdminFlight).install()
 local terrain = require(services.world.TerrainBuilder)
 local geology = require(services.world.WastelandNoise)
 local ground = require(script.Parent.Ground)
