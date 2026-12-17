@@ -119,3 +119,22 @@ The east side of the approach reuses RoadStock Workbench (694956988), Table (331
 ## Crew register
 
 Run `lune run scripts/register-stock` with the supplied `build/supplied/15948752459.rbxm`, RoadCrewStock and RoadStock. It copies visible parts only, including 43 wrist computer meshes. The local RegisterStock kit supplies ViewportFrames for Scout, Guard and Mechanic and three equipment references. The menu remains usable without the kit. Selecting a trade changes perks, not avatar appearance.
+
+## Service desks
+
+Run `lune run scripts/counter-stock` on the supplied 14964398708 and 287494442 exports under build/supplied. The generated CounterStock stays local. The desk robots use the uploaded Protectron. The requested 344676264 is not included.
+
+Visit B01 at (-11, 94) or D01-D08 on the Wattz dock. Use C or gamepad Y. Each ordinary eligible salvage claim finds the next missing damaged item. Restore it for 40% of the listed price rounded up, or buy outright. Either includes ammo. A refill costs two shared scrap. Purchases last through respawns on this server. There is no resale or player-to-player transfer.
+
+| Model | Ammo | Damage | Reach in studs | Delay in seconds | Scrap |
+|---|---|---:|---:|---:|---:|
+| BB Gun | Pistol | 1 | 50 | 0.22 | 3 |
+| 10mm Pistol | Pistol | 2 | 58 | 0.34 | 5 |
+| Revolver | Pistol | 3 | 68 | 0.55 | 6 |
+| County Carbine | Rifle | 2 | 78 | 0.25 | 9 |
+| Hunting Shotgun | Rifle | 5 | 31 | 0.81 | 8 |
+| Anti-Materiel | Rifle | 6 | 82 | 1.16 | 12 |
+| AER-9 | Energy | 3 | 81 | 0.35 | 10 |
+| Fat Man | Explosive | 8 | 68 | 1.85 | 18 |
+
+County Carbine is a local display name for the unnamed MeshPart in Guns fallout. The shared saved ammo field supplies Energy, Echo boosts and camp defenses. Pistol, Rifle and Explosive are personal session supplies. The basic Echo and glove stay available without buying anything. Run `lune run tests/counter` and `lune run tests/pulse-crew` to check the catalog and simulated combat.

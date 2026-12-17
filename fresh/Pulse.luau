@@ -151,13 +151,13 @@ local function sweep(enemies, char, axis)
 	return first, second
 end
 
-local function focus(enemies, char, aim)
+local function focus(enemies, char, aim, reach)
 	local target, distance, best = nil, 0, math.huge
 	local axis = aim or char.HumanoidRootPart.CFrame.LookVector
 	for bot, unit in enemies do
 		local delta = bot.UpperTorso.Position - char.Head.Position
 		local d = delta.Magnitude
-		if unit.hp <= 0 or d > 82 or d < 0.001 then
+		if unit.hp <= 0 or d > (reach or 82) or d < 0.001 then
 			continue
 		end
 		local facing = axis:Dot(delta.Unit)
@@ -239,7 +239,7 @@ local function makeGear(tool, melee)
 	end
 end
 
-function Pulse.equip(player, enemies, resolve, boost)
+function Pulse.equip(player, enemies, resolve, boost, store)
 	if not burst then
 		burst = Instance.new("UnreliableRemoteEvent")
 		burst.Name = "WaveImpact"
@@ -261,11 +261,11 @@ function Pulse.equip(player, enemies, resolve, boost)
 		end
 		remove()
 		issued = pack
-		local function issue(melee)
+		local function issue(melee, item)
 			local tool = Instance.new("Tool")
 			table.insert(tools, tool)
-			local cadence = if melee then 0.84 else interval
-			tool.Name = if melee then "Flux Glove" else "Echo Pulse"
+			local cadence = if item then item.interval elseif melee then 0.84 else interval
+			tool.Name = if item then item.name elseif melee then "Flux Glove" else "Echo Pulse"
 			tool.ToolTip = if melee
 				then "Hold click, RT or SWEEP. Stagger two nearby mutants."
 				else "Hold click, RT or PULSE to repeat. Double effect up close."
@@ -273,7 +273,15 @@ function Pulse.equip(player, enemies, resolve, boost)
 			tool.CanBeDropped = false
 			tool.ManualActivationOnly = true
 			tool:SetAttribute("Interval", cadence)
-			makeGear(tool, melee)
+			if item then
+				tool:SetAttribute("AmmoType", item.ammo)
+				tool:SetAttribute("Reach", item.reach)
+				tool:SetAttribute("Damage", item.damage)
+				tool.ToolTip = string.format("%s  /  %d damage  /  %d studs  /  %.2fs",item.ammo,item.damage,item.reach,item.interval)
+				store.skin(tool,item)
+			else
+				makeGear(tool, melee)
+			end
 			local channel = Instance.new("RemoteEvent")
 			channel.Name = "Echo"
 			channel.Parent = tool
@@ -289,7 +297,11 @@ function Pulse.equip(player, enemies, resolve, boost)
 					tool.Grip = CFrame.new(0.28, 0.08, 0.68) * CFrame.Angles(-0.25, 0.64, -0.16)
 					game:GetService("TweenService"):Create(tool, TweenInfo.new(0.31), { Grip = CFrame.identity }):Play()
 				else
-					target, distance = focus(enemies, char, aim)
+					if item and not store.spend(player,item) then
+						channel:FireClient(player,"Empty")
+						return
+					end
+					target, distance = focus(enemies, char, aim, item and item.reach)
 				end
 				if not target then
 					channel:FireClient(player, "Miss")
@@ -298,6 +310,23 @@ function Pulse.equip(player, enemies, resolve, boost)
 				local state = enemies[target]
 				if melee then
 					state.hp = math.max(0, state.hp - 3)
+				elseif item then
+					state.hp = math.max(0, state.hp - item.damage)
+					if item.splash then
+						local nearby = {}
+						for other, unit in enemies do
+							if other ~= target and unit.hp > 0 and (other.UpperTorso.Position-target.UpperTorso.Position).Magnitude <= item.splash and clear(char,other) then
+								table.insert(nearby,other)
+							end
+						end
+						for _,other in nearby do
+							local unit = enemies[other]
+							if unit then
+								unit.hp = math.max(0,unit.hp - math.floor(item.damage/2))
+								impact(other,unit,now,false,resolve)
+							end
+						end
+					end
 				elseif not Pulse.hit(state, now, distance, true, player) then
 					channel:FireClient(player, "Miss")
 					return
@@ -328,6 +357,9 @@ function Pulse.equip(player, enemies, resolve, boost)
 		end
 		issue(false)
 		issue(true)
+		if store then
+			store.bind(player, issue)
+		end
 	end
 	-- Character and Backpack may arrive in either order. A replacement bag
 	-- needs fresh tools even when the character itself has not changed.

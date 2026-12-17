@@ -85,6 +85,8 @@ streak.CanCollide, streak.CanTouch, streak.CanQuery, streak.CastShadow = false, 
 streak.Material = Enum.Material.Neon
 streak.Color = paper
 local function reading()
+	local market = gui:FindFirstChild("WattzCounter")
+	if market and market.Enabled then return true end
 	local desk = gui:FindFirstChild("CrewDesk")
 	if desk and ((desk:FindFirstChild("Intake") and desk.Intake.Visible) or (desk:FindFirstChild("Blueprint") and desk.Blueprint.Visible)) then
 		return true
@@ -117,7 +119,7 @@ local function unequip()
 end
 local function equip(tool)
 	local melee = tool.Name == "Flux Glove"
-	if not tool:IsA("Tool") or (not melee and tool.Name ~= "Echo Pulse") or tool == equipped then
+	if not tool:IsA("Tool") or (not melee and tool.Name ~= "Echo Pulse" and not tool:GetAttribute("AmmoType")) or tool == equipped then
 		return
 	end
 	local char = player.Character
@@ -133,7 +135,21 @@ local function equip(tool)
 	local interval = (tool:GetAttribute("Interval") or (if melee then 0.84 else 0.42)) + 0.04
 	-- Keep the labels horizontal through a glove swing.
 	reserve.Text = ""
-	if not melee then
+	local kind = tool:GetAttribute("AmmoType")
+	local reach = tool:GetAttribute("Reach") or 82
+	if kind then
+		local source = if kind=="Energy" then game:GetService("ReplicatedStorage"):FindFirstChild("CampLedger") else player
+		local key = if kind=="Energy" then "ammo" else "Ammo"..kind
+		if source then
+			local function read()
+				local n=source:GetAttribute(key) or 0
+				reserve.TextColor3=if n>0 then mint else amber
+				reserve.Text=string.upper(kind).."  /  "..n..(if kind=="Energy" then " SHARED" else "")
+			end
+			table.insert(listeners,source:GetAttributeChangedSignal(key):Connect(read))
+			read()
+		end
+	elseif not melee then
 		local storage = game:GetService("ReplicatedStorage")
 		local function watchCamp(ledger)
 			if ledger.Name ~= "CampLedger" then
@@ -190,14 +206,14 @@ local function equip(tool)
 		if held and now >= nextCast then
 			-- Project the pointer from the camera, then correct third-person parallax.
 			local ray = camera:ViewportPointToRay(point.X, point.Y)
-			local delta = project(ray, head.Position, params, if melee then 9 else 82)
+			local delta = project(ray, head.Position, params, if melee then 9 else reach)
 			if delta.Magnitude > 0.01 then
 				channel:FireServer(delta.Unit)
 				launched = now
 				if not melee then
 					local core = tool:FindFirstChild("Core")
 					origin = if core then core.Position else head.Position - Vector3.yAxis * 0.74
-					local travel = delta.Unit * math.min(82, delta.Magnitude)
+					local travel = delta.Unit * math.min(reach, delta.Magnitude)
 					local wall = workspace:Raycast(head.Position, travel, params)
 					if wall and (wall.Position - head.Position).Magnitude < travel.Magnitude then
 						travel = wall.Position - head.Position
@@ -259,6 +275,12 @@ local function equip(tool)
 	table.insert(
 		listeners,
 		channel.OnClientEvent:Connect(function(result, hp, count)
+			if result == "Empty" then
+				label.Text = "EMPTY  /  VISIT WATTZ"
+				label.TextColor3 = amber
+				expires = os.clock() + 0.8
+				return
+			end
 			if result == "Miss" then
 				return
 			end
@@ -277,7 +299,7 @@ local function equip(tool)
 	table.insert(listeners, input.TextBoxFocused:Connect(release))
 	table.insert(listeners, run.RenderStepped:Connect(update))
 	actions:BindAction(action, trigger, true, Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2)
-	actions:SetTitle(action, if melee then "SWEEP" else "PULSE")
+	actions:SetTitle(action, if melee then "SWEEP" elseif kind then "FIRE" else "PULSE")
 	actions:SetPosition(action, UDim2.new(1, -145, 1, -165))
 end
 local function detach()
@@ -290,7 +312,7 @@ end
 local function attach(character)
 	detach()
 	watch = character.ChildAdded:Connect(equip)
-	local tool = character:FindFirstChild("Echo Pulse") or character:FindFirstChild("Flux Glove")
+	local tool = character:FindFirstChild("Echo Pulse") or character:FindFirstChild("Flux Glove") or character:FindFirstChildOfClass("Tool")
 	if tool then
 		equip(tool)
 	end

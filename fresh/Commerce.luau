@@ -1052,6 +1052,14 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 		return hit, protected
 	end
+	-- The original saved reserve is the shared Energy pool.
+	function api.energy(amount)
+		if amount ~= nil then
+			town.ammo = amount
+			set("ammo", amount)
+		end
+		return town.ammo
+	end
 	function api.boost()
 		if town.pulse == 0 or town.ammo == 0 then
 			return false

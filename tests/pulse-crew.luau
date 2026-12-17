@@ -102,7 +102,7 @@ local function defeat(bot)
 	enemies[bot] = nil
 	round.resolve(state, false, bot.role)
 end
-local function player(boost)
+local function player(boost, store)
 	local p = { CharacterAdded = signal(), CharacterRemoving = signal(), ChildAdded = signal() }
 	local pack = {}
 	function p:FindFirstChildOfClass()
@@ -111,7 +111,7 @@ local function player(boost)
 	pulse.equip(p, enemies, defeat, function()
 		p.boostCalls = (p.boostCalls or 0) + 1
 		return if boost then boost() else false
-	end)
+	end, store)
 	function p:spawn(pos, facing)
 		local hum = {
 			Health = 100,
@@ -400,3 +400,50 @@ assert(
 	"interrupt ignored"
 )
 print("PASS Bullhorn warning, dodge, cover, damage, cooldown and interrupt")
+
+-- Exercise the same callbacks used when the counter issues each new tool.
+for _, item in require("../fresh/CounterRules").items do
+	table.clear(enemies)
+	blocked = false
+	now += 5
+	local issue, channel
+	local rounds = 1
+	local holder = player(nil, {
+		bind = function(_, fn) issue = fn end,
+		skin = function(_, spec) assert(spec == item) end,
+		spend = function(_, spec)
+			assert(spec == item)
+			if rounds == 0 then return false end
+			rounds -= 1
+			return true
+		end,
+	})
+	holder:spawn(V(0, 4, 0), V(0, 0, 1))
+	local new = env.Instance.new
+	env.Instance.new = function(kind)
+		local obj = new(kind)
+		if kind == "RemoteEvent" then channel = obj end
+		return obj
+	end
+	issue(false, item)
+	env.Instance.new = new
+	local tool = channel.Parent
+	assert(tool.Damage == item.damage and tool.AmmoType == item.ammo and tool.Reach == item.reach)
+	tool.Parent = holder.Character
+	local target = mutant(V(0, 4, 20))
+	local side = mutant(V(5, 4, 20))
+	enemies[target].hp, enemies[side].hp = 20, 20
+	local function shoot() channel.OnServerEvent.fire(holder, V(0, 0, 1)) end
+	shoot()
+	assert(rounds == 0 and enemies[target].hp == 20 - item.damage, item.name)
+	assert(enemies[side].hp == (if item.splash then 16 else 20))
+	now += 3
+	shoot()
+	assert(channel.result == "Empty" and enemies[target].hp == 20 - item.damage)
+	rounds = 1
+	now += 3
+	blocked = true
+	shoot()
+	assert(channel.result == "Miss" and enemies[target].hp == 20 - item.damage)
+end
+print("PASS eight counter tools, server damage, splash, empty reserves and blocked shots")

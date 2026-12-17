@@ -7,7 +7,7 @@ local approach = require(script.Parent.Approach)
 local horde = require(script.Parent.Horde)
 local rig = require(script.Parent.Runner)
 local V = Vector3.new
-return function(root, g, slots, installCommerce, roads, countySurvey, founders)
+return function(root, g, slots, installCommerce, roads, countySurvey, founders, counter)
 	local state = Round.new()
 	local walls = {}
 	local gates = {
@@ -146,6 +146,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders)
 	if installCommerce then
 		commerce = installCommerce(root, g, slots, state, prompt, update, roads)
 	end
+	local store = counter and counter.install(root, g, state, update, commerce)
 	local function reward(key)
 		return function(amount)
 			if commerce and commerce.clear(key) == false then
@@ -217,6 +218,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders)
 				local paid = math.min(value, 999999 - state.scrap)
 				receipt.Text = if paid > 0 then "Stripped  /  +" .. paid .. " crew scrap" else "Scrap storage full"
 				grant(paid)
+				if store and paid > 0 then store.find(player) end
 			end
 			local key = prompt(
 				box,
@@ -549,7 +551,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders)
 	update()
 	return function(player)
 		joinCamp(player)
-		pulse.equip(player, enemies, defeated, commerce and commerce.boost)
+		pulse.equip(player, enemies, defeated, commerce and commerce.boost, store)
 		local playerGui = player:WaitForChild("PlayerGui", 10)
 		if not playerGui or player.Parent ~= Players then
 			return
@@ -616,6 +618,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders)
 				commerce.mine()
 			end
 			grant(amount)
+			if store then store.find(player) end
 		end
 		local claim = salvageClaim(box, collect, 4, 90, onCycle, keys)
 		local primary = prompt(

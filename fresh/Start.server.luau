@@ -364,6 +364,7 @@ local function assemble(index)
 	local g, finish = buildSlice(ground, task.wait)
 	local landmark = require(source)(root, g, site, surveys[index])
 	kit(landmark, g, site, surveys[index], nil, finishMotel)
+	if index == 3 then require(script.Parent.ServiceCounter).dock(landmark, site) end
 	if index == 2 then outpost.sisters(landmark, g, site) end
 	if index == 4 then
 		require(script.Parent.FieldSignal)(landmark, g, site)
@@ -495,7 +496,7 @@ survey.Value = game:GetService("HttpService"):JSONEncode({
 	exchange = { name = roadside.name, x = roadside.x, z = roadside.z },
 })
 survey.Parent = game:GetService("ReplicatedStorage")
-local joinLoop, ore, job, kitchen, barter = require(script.Parent.Loop)(root, ground, slots, require(script.Parent.Commerce), highways, survey, require(script.Parent.Founders))
+local joinLoop, ore, job, kitchen, barter = require(script.Parent.Loop)(root, ground, slots, require(script.Parent.Commerce), highways, survey, require(script.Parent.Founders), require(script.Parent.ServiceCounter))
 rewardOre, installJob = ore, job
 connectSalvage(ore, kitchen, barter)
 local function syncObjective()

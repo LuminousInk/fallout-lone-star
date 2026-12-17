@@ -96,8 +96,8 @@ local tool = {
 	WaitForChild = function()
 		return channel
 	end,
-	GetAttribute = function()
-		return 0.42
+	GetAttribute = function(_, key)
+		return if key == "Interval" then 0.42 else nil
 	end,
 }
 local panel = { Visible = false }
@@ -223,8 +223,8 @@ assert(
 local glove = table.clone(tool)
 glove.Name = "Flux Glove"
 glove.Unequipped = event()
-glove.GetAttribute = function()
-	return 0.84
+glove.GetAttribute = function(_, key)
+	return if key == "Interval" then 0.84 else nil
 end
 assert(not changes.pulse.fire and not changes.ammo.fire, "stale ammo listeners")
 caption = "SWEEP"

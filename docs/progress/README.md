@@ -2,6 +2,13 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 5:36 PM Pacific - Wattz service counters
+
+Solo Studio preview 173203. Confirmed one Boneyard vendor and eight Wattz terminals. A Mechanic salvaged a damaged BB Gun, spent two of five crew scrap to restore it and fired once (16 to 15 Pistol). The dock image shows the four R6 limb appearances restored in Studio. The counter screenshot predates the ammo total wording change. See [service desk rules](../models/PLACEMENT.md#service-desks).
+
+![Repair counter](20261216-1735-counter.jpg)
+![Wattz loading dock](20261216-1736-dock.jpg)
+
 ## December 16, 2026 - 5:25 PM Pacific - Amber crew register
 
 Studio 172448, desktop. The default Mechanic appears next to the uploaded wrist computer, Jeep and workbench. The other two crew bodies were checked by calling the renderer directly. These are visual references only. Portrait stacking was added after this capture.
