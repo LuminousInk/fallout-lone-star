@@ -2,6 +2,10 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 7:38–7:45 PM Pacific - NPC lineup
+
+[All 14 Studio lineup photographs with model names](../models/npcs/README.md). Temporary staging in QA 1732, including the regular siege variants, both bosses and all five Tripo contacts.
+
 ## December 16, 2026 - 5:36 PM Pacific - Wattz service counters
 
 Solo Studio preview 173203. Confirmed one Boneyard vendor and eight Wattz terminals. A Mechanic salvaged a damaged BB Gun, spent two of five crew scrap to restore it and fired once (16 to 15 Pistol). The dock image shows the four R6 limb appearances restored in Studio. The counter screenshot predates the ammo total wording change. See [service desk rules](../models/PLACEMENT.md#service-desks).
