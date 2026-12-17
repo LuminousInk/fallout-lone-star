@@ -6,11 +6,11 @@ local input = game:GetService("UserInputService")
 local prompts = game:GetService("ProximityPromptService")
 local camp = workspace:WaitForChild("Strawn")
 local event = game:GetService("ReplicatedStorage"):WaitForChild("CrewCharter")
-local ink = Color3.fromRGB(24, 31, 32)
-local slate = Color3.fromRGB(48, 60, 59)
-local paper = Color3.fromRGB(242, 228, 194)
-local gold = Color3.fromRGB(244, 172, 81)
-local mint = Color3.fromRGB(151, 209, 185)
+local ink = Color3.fromRGB(21, 23, 14)
+local slate = Color3.fromRGB(52, 52, 29)
+local paper = Color3.fromRGB(255, 231, 154)
+local gold = Color3.fromRGB(246, 193, 65)
+local mint = Color3.fromRGB(225, 192, 108)
 local function ui(kind, parent, x, y, w, h, bg)
 	local v = Instance.new(kind)
 	v.BorderSizePixel = 0
@@ -28,9 +28,11 @@ local function label(parent, x, y, w, h, text, size, color, click)
 	v.Text = text
 	v.TextSize = size
 	v.TextColor3 = color
-	v.Font = if size >= 19 then Enum.Font.GothamBold else Enum.Font.GothamMedium
+	v.Font = Enum.Font.Code
 	v.TextWrapped = true
 	if click then
+		v.BorderSizePixel = 1
+		v.BorderColor3 = Color3.fromRGB(155, 128, 53)
 		v.Activated:Connect(click)
 	else
 		v.TextXAlignment = Enum.TextXAlignment.Left
@@ -48,37 +50,38 @@ screen.DisplayOrder = 35
 screen.Parent = gui
 local shade = ui("Frame", screen, 0, 0, 0, 0, ink)
 shade.Size = UDim2.fromScale(1, 1)
-shade.BackgroundTransparency = 0.23
+shade.BackgroundTransparency = 0.52
 shade.Active = true
 shade.Name = "Intake"
-local sheet = ui("Frame", shade, 0, 0, 580, 390, ink)
+local sheet = ui("Frame", shade, 0, 0, 1040, 550, ink)
 sheet.AnchorPoint = Vector2.new(0.5, 0.5)
 sheet.Position = UDim2.fromScale(0.5, 0.5)
 local fit = Instance.new("UIScale")
 fit.Parent = sheet
-ui("Frame", sheet, 0, 0, 580, 5, gold)
-label(
-	sheet,
-	24,
-	15,
-	532,
-	22,
-	"LONE STAR     /     STRAWN STATION                                    CREW REGISTER",
-	13,
-	gold
-)
-label(sheet, 24, 42, 532, 38, "Choose your trade", 30, paper)
+sheet.BackgroundTransparency = 0.13
+sheet.BorderSizePixel = 1
+sheet.BorderColor3 = gold
+label(sheet, 24, 12, 475, 43, "LONE STAR  /  CREW REGISTER", 28, gold)
+local station = label(sheet, 530, 16, 480, 34, "STRAWN STATION      //      PERSONNEL FILE", 18, mint)
+local rule = ui("Frame", sheet, 24, 60, 992, 1, gold)
+label(sheet, 24, 75, 480, 30, "01   SELECT TRADE", 21, gold)
+local showModel = require(script.Parent.RegisterView)(sheet, ui, label, ink, gold, paper)
+local pane = sheet.VisualIndex
+local paneScale = Instance.new("UIScale")
+paneScale.Parent = pane
+label(sheet, 24, 512, 480, 26, "BONEYARD   /   SESSION RECORD", 15, mint)
 local trades = { "Scout", "Guard", "Mechanic" }
-local perks = { "+3 walk speed", "+25 max health", "+1 scrap per yard or refinery crate" }
+local perks = { "+3 walk speed", "+25 max health", "+1 scrap / yard & refinery crates" }
 local groups = { "Settlers", "Raiders", "Pilgrims", "Traders", "Soldiers" }
 local boosts = { "2 scrap", "+2 speed", "+15 health", "+1 speed and 1 scrap", "+8 health and 1 scrap" }
 local trade, group = 3, 1
 local tradeKeys, groupKeys = {}, {}
-local header = label(sheet, 24, 172, 532, 24, "", 16, mint)
-local details = label(sheet, 24, 249, 532, 28, "", 15, paper)
-local note = label(sheet, 24, 278, 532, 34, "", 14, mint)
+local header = label(sheet, 24, 265, 480, 28, "", 17, mint)
+local details = label(sheet, 24, 346, 480, 32, "", 16, paper)
+local note = label(sheet, 24, 381, 480, 52, "", 18, mint)
 local enter
 local function refresh()
+	showModel(trades[trade])
 	local charter = camp:GetAttribute("Charter")
 	local fresh = (camp:GetAttribute("wave") or 0) == 0
 		and (camp:GetAttribute("scrap") or 0) == 0
@@ -92,10 +95,8 @@ local function refresh()
 		b.Selectable = not charter
 		b.AutoButtonColor = not charter
 	end
-	header.Text = if charter
-		then "Crew founded by the " .. charter
-		else "First to confirm chooses the group for everyone"
-	details.Text = groups[group] .. "   /   " .. boosts[group] .. "   ·   Scrap only at an empty start"
+	header.Text = if charter then "02   CREW GROUP   /   " .. charter else "02   FIRST TO CONFIRM SETS THE CREW GROUP"
+	details.Text = groups[group] .. "   /   " .. boosts[group] .. "   ·   Starting scrap once"
 	note.Text = if fresh
 		then "Salvage rail parts at the yellow marker. Spend 3 scrap on a fence."
 		else "Join the existing camp. Your trade lasts for this server."
@@ -106,32 +107,36 @@ end
 for i, name in trades do
 	tradeKeys[i] = label(
 		sheet,
-		24 + (i - 1) * 180,
-		89,
-		172,
-		72,
-		string.upper(name) .. "\n" .. perks[i],
-		15,
+		24,
+		111 + (i - 1) * 48,
+		480,
+		42,
+		string.format("  %-10s %s", string.upper(name), perks[i]),
+		17,
 		paper,
 		function()
 			trade = i
 			refresh()
 		end
 	)
+	tradeKeys[i].TextXAlignment = Enum.TextXAlignment.Left
 end
 for i, name in groups do
-	groupKeys[i] = label(sheet, 24 + (i - 1) * 108, 203, 100, 40, name, 15, paper, function()
+	groupKeys[i] = label(sheet, 24 + (i - 1) * 98, 298, 88, 41, name, 16, paper, function()
 		group = i
 		refresh()
 	end)
 end
-enter = label(sheet, 24, 321, 532, 48, "", 19, ink, function()
+enter = label(sheet, 24, 446, 480, 52, "", 22, ink, function()
 	event:FireServer("Join", trades[trade], groups[group])
 end)
 enter.BackgroundColor3 = gold
 enter.Modal = true
 local plan = ui("Frame", screen, 0, 0, 284, 302, ink)
 plan.Name = "Blueprint"
+plan.BackgroundTransparency = 0.12
+plan.BorderSizePixel = 1
+plan.BorderColor3 = gold
 plan.AnchorPoint = Vector2.new(0, 0.5)
 plan.Position = UDim2.fromScale(0.018, 0.5)
 plan.Visible = false
@@ -139,7 +144,17 @@ local scale = Instance.new("UIScale")
 scale.Parent = plan
 local function resize()
 	local size = shade.AbsoluteSize
-	fit.Scale = math.clamp(math.min((size.X - 16) / 580, (size.Y - 12) / 390), 0.1, 1.15)
+	local portrait = size.Y > size.X * 1.12
+	local offline = pane:GetAttribute("Offline")
+	local width = if portrait or offline then 528 else 1040
+	local height = if portrait and not offline then 896 else 550
+	sheet.Size = UDim2.fromOffset(width, height)
+	pane.Visible = not offline
+	paneScale.Scale = if portrait then 0.78 else 1
+	pane.Position = if portrait then UDim2.fromOffset(74, 546) else UDim2.fromOffset(528, 80)
+	station.Visible = not portrait and not offline
+	rule.Size = UDim2.fromOffset(width - 48, 1)
+	fit.Scale = math.clamp(math.min((size.X - 16) / width, (size.Y - 12) / height), 0.1, 1.55)
 	scale.Scale = math.clamp(math.min(size.X / 690, (size.Y - 16) / 302), 0.1, 1)
 end
 shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)

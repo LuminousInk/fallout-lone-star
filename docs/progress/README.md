@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 5:25 PM Pacific - Amber crew register
+
+Studio 172448, desktop. The default Mechanic appears next to the uploaded wrist computer, Jeep and workbench. The other two crew bodies were checked by calling the renderer directly. These are visual references only. Portrait stacking was added after this capture.
+
+![Crew register with live 3D previews](20261216-1725-register.jpg)
+
 ## December 16, 2026 - 5:22 PM Pacific - Founding a camp
 
 Studio 172027, solo. The first confirmation sets the crew charter. Trades persist for this server only. Studio requests confirmed Guard health 125, Settlers starting scrap 2, one crate to 4, remote build rejected, east workshop fence built for 3. Input device testing and co-op sign-up remain open.

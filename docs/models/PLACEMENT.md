@@ -115,3 +115,7 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 ## Rivet Forge follow-up
 
 The east side of the approach reuses RoadStock Workbench (694956988), Table (3313274813), Toolbox (1025224738) and RoomStock Terminal (77664610). Sloped sites can skip the bench or desk. The workbench is scenery. The terminal uses CountyScan and the case uses the existing salvage reward. The full local inventory is in [INVENTORY.txt](INVENTORY.txt).
+
+## Crew register
+
+Run `lune run scripts/register-stock` with the supplied `build/supplied/15948752459.rbxm`, RoadCrewStock and RoadStock. It copies visible parts only, including 43 wrist computer meshes. The local RegisterStock kit supplies ViewportFrames for Scout, Guard and Mechanic and three equipment references. The menu remains usable without the kit. Selecting a trade changes perks, not avatar appearance.

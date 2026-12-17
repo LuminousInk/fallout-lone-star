@@ -1,8 +1,13 @@
 -- One charter per server, one trade per player. No repeat grants on respawn.
 local Founders = {}
 local classes = { Scout = { 3, 0 }, Guard = { 0, 25 }, Mechanic = { 0, 0 } }
-local groups =
-	{ Settlers = { 0, 0, 2 }, Raiders = { 2, 0, 0 }, Pilgrims = { 0, 15, 0 }, Traders = { 1, 0, 1 }, Soldiers = { 0, 8, 1 } }
+local groups = {
+	Settlers = { 0, 0, 2 },
+	Raiders = { 2, 0, 0 },
+	Pilgrims = { 0, 15, 0 },
+	Traders = { 1, 0, 1 },
+	Soldiers = { 0, 8, 1 },
+}
 function Founders.new()
 	local cohort, trades = nil, {}
 	local function choose(id, trade, group)
@@ -99,7 +104,12 @@ function Founders.install(root, players, state, grant, workshop, build)
 			event:FireClient(player, build(a, b))
 		end
 	end)
-	event.Parent = game:GetService("ReplicatedStorage")
+	local shared = game:GetService("ReplicatedStorage")
+	local stock = game:GetService("ServerStorage"):FindFirstChild("RegisterStock")
+	if stock then
+		stock.Parent = shared
+	end
+	event.Parent = shared
 	return function(player)
 		local _, _, extra = stats(player.UserId)
 		return extra or 0
