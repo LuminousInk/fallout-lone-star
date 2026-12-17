@@ -52,6 +52,8 @@ buffer.writeu16(meshData, 0, 3)
 buffer.writeu16(meshData, 2, 1)
 buffer.writeu16(meshData, 33, 1)
 buffer.writeu16(meshData, 35, 2)
+buffer.writei16(meshData, 6, 26000)
+local moved = {}
 local function allocation(skin)
 	local dead = false
 	local function noop()
@@ -59,6 +61,10 @@ local function allocation(skin)
 	end
 	return {
 		AddVertex = noop,
+		SetPosition = function(_, key, point)
+			assert(key == 1)
+			table.insert(moved, point)
+		end,
 		AddColor = noop,
 		AddTriangle = noop,
 		SetFaceColors = noop,
@@ -210,6 +216,13 @@ end
 tickAt(0, 0)
 tickAt(1, 0)
 assert(live == 2 and skins == 2 and attempts == 2, "nearest pair")
+camera.CFrame = rb.CFrame.new(80, 0, 0)
+beat(0.05)
+assert(#moved == 1 and moved[1].Z ~= 0, "stationary guide did not breathe")
+camera.CFrame = rb.CFrame.new(400, 0, 0)
+beat(0.05)
+beat(0.05)
+assert(#moved == 2 and moved[2].Z == 0, "guide did not settle or kept writing at distance")
 proxy(1, true)
 proxy(3, false)
 tickAt(2, 300)

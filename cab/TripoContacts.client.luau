@@ -85,12 +85,27 @@ local function build(anchor, record)
 	skin.CFrame = anchor.CFrame
 	skin:SetAttribute("Triangles", nf)
 	skin.Parent = anchor.Parent
-	if id == 3 then
-		local attach = require(script.Parent.KitMotion)
+	do
+		local attach = if id == 3 then require(script.Parent.KitMotion) else nil
 		if records[anchor] ~= record then
 			return
 		end
-		local pose = attach(mesh, vertex, raw, scale)
+		local pose = if attach then attach(mesh, vertex, raw, scale) else nil
+		-- Blend from a planted waist to the shoulders. Never accumulate offsets.
+		local upper = {}
+		if not pose then
+			for i = 0, nv - 1 do
+				local pos = 4 + i * 9
+				local y = buffer.readi16(raw, pos + 2)
+				if y > 16000 then
+					local w = math.clamp((y - 16000) / 8500, 0, 1)
+					local point = Vector3.new(buffer.readi16(raw, pos), y - 16000, buffer.readi16(raw, pos + 4)) * scale
+					table.insert(upper, { vertex[i], point, w * w * (3 - 2 * w) })
+				end
+			end
+		end
+		local breathing = false
+		local nodStart, nearby = -math.huge, false
 		local player = game:GetService("Players").LocalPlayer
 		local elapsed, yaw = 0, 0
 		record.motion = game:GetService("RunService").Heartbeat:Connect(function(dt)
@@ -121,7 +136,25 @@ local function build(anchor, record)
 					end
 				end
 			end
-			pose(os.clock(), distance)
+			local now = os.clock()
+			if pose then
+				pose(now, distance)
+			else
+				local close = camera and (camera.CFrame.Position - anchor.Position).Magnitude < 65
+				if close or breathing then
+					if distance < 10 and not nearby then
+						nodStart = now
+					end
+					nearby = distance < (if nearby then 14 else 10)
+					local phase = now * (1.45 + id * 0.13) + id
+					local nod = math.sin(math.pi * math.min(1, (now - nodStart) / 0.85)) ^ 2
+					local delta = if close then Vector3.new(0, 110 * math.sin(phase) - 175 * nod, -330 * nod - 64 * math.sin(phase)) * scale else Vector3.zero
+					for _, v in upper do
+						mesh:SetPosition(v[1], v[2] + delta * v[3])
+					end
+					breathing = close
+				end
+			end
 			if yaw ~= target then
 				yaw += (target - yaw) * (1 - math.exp(-5 * step))
 				if math.abs(target - yaw) < 0.001 then
