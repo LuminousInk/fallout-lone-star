@@ -24,3 +24,4 @@ Headless rerun passed admin-flight, crew-spawn, pipboy-theme, rthro-fit, next-st
 ## Implementation checks
 
 1. [Early movement](qa/early.jpg) after a four-stud MoveTo request crossed the three-stud distance threshold before Ready at client time 0.9 s. [Register loaded](qa/early-ready.jpg). Crew-spawn and voxel-stream passed.
+2. [Register](qa/skip.jpg) and [Soldiers preview](qa/soldiers.jpg) showed the Q abilities and charter effects. [Skip](qa/skipped.jpg) from Soldiers gave the default two scrap. Corrected the malformed separators seen in these captures. Charter-roles passed.

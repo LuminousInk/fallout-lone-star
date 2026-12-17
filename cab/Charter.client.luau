@@ -72,7 +72,7 @@ local paneScale = Instance.new("UIScale")
 paneScale.Parent = pane
 label(sheet, 24, 512, 480, 26, "BONEYARD   /   SESSION RECORD", 15, mint)
 local trades, perks, groups = Copy.trades, Copy.perks, Copy.groups
-local trade, group = 3, 1
+local trade, group = Copy.defaultTrade, Copy.defaultGroup
 local tradeKeys, groupKeys = {}, {}
 local header = label(sheet, 24, 265, 480, 28, "", 17, mint)
 local details = label(sheet, 24, 346, 480, 32, "", 16, paper)
@@ -97,6 +97,7 @@ local function refresh()
 	details.Position = UDim2.fromOffset(24, if founded then 298 else 346)
 	note.Position = UDim2.fromOffset(24, if founded then 346 else 393)
 	details.Size = UDim2.fromOffset(480, 44)
+	details.TextScaled = true
 	details.Text = Copy.details(if founded then charter else groups[group], founded)
 	note.Text = Copy.note(founded, charter)
 	enter.Text = Copy.enter(founded, trades[trade])
@@ -124,7 +125,10 @@ for i, name in groups do
 		refresh()
 	end)
 end
-enter = label(sheet, 24, 446, 480, 52, "", 22, ink, function()
+label(sheet, 392, 446, 112, 52, "SKIP", 20, paper, function()
+	event:FireServer("Join", trades[Copy.defaultTrade], camp:GetAttribute("Charter") or groups[Copy.defaultGroup])
+end)
+enter = label(sheet, 24, 446, 356, 52, "", 20, ink, function()
 	event:FireServer("Join", trades[trade], groups[group])
 end)
 enter.BackgroundColor3 = gold

@@ -11,6 +11,10 @@ local Copy = require("../cab/CharterCopy")
 local Round = require("../fresh/Round")
 
 -- Client copy must name exactly what the server grants.
+assert(Copy.trades[Copy.defaultTrade] == "Mechanic" and Copy.groups[Copy.defaultGroup] == "Settlers")
+for i, ability in { "Line Flare", "Iron Brace", "Hot Patch" } do
+	assert(Copy.perks[i]:find("Q " .. ability, 1, true))
+end
 local order = Copy.groups
 assert(#order == 5 and table.concat(order, ",") == table.concat(Doctrine.order, ","), "group order")
 for _, group in order do

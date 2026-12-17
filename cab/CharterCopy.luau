@@ -3,7 +3,8 @@
 local Copy = {}
 Copy.groups = { "Settlers", "Raiders", "Pilgrims", "Traders", "Soldiers" }
 Copy.trades = { "Scout", "Guard", "Mechanic" }
-Copy.perks = { "+3 walk speed", "+25 max health", "+1 scrap / yard & refinery crates" }
+Copy.defaultTrade, Copy.defaultGroup = 3, 1
+Copy.perks = { "+3 speed   Q Line Flare", "+25 health   Q Iron Brace", "+1 yard/oil scrap   Q Hot Patch" }
 -- Founding scrap, once, by the first signature on an empty camp.
 Copy.grant = { Settlers = 2, Raiders = 0, Pilgrims = 0, Traders = 1, Soldiers = 1 }
 -- Flat bonus every crew member keeps for the session.
@@ -22,7 +23,7 @@ Copy.doctrine = {
 	Traders = "Better paper at every dock. +20% freight and counter margins.",
 	Soldiers = "Hardened firing lines. Gates soak heavier hits; early lane warnings.",
 }
-Copy.first = "Put a name to the ledger. First signature sets Strawn's charter and draws the yard reserve."
+Copy.first = "Skip chooses Mechanic and Settlers. Swap trades at the workshop between waves."
 Copy.rest = "Join the existing camp. Your trade lasts for this server."
 
 function Copy.header(founded, group)
