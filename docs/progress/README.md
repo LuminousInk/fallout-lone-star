@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:16 PM Pacific - Bullhorn
+
+Studio build 161509. A solo test spawned Bullhorn through the wave rig and counted 14 joints and 84 attached minigun pieces. The prop is visual only. Full wave behavior remains untested.
+
+![Bullhorn](20261216-1616-bullhorn.jpg)
+
 ## December 16, 2026 - 4:06 PM Pacific - Garage service stand
 
 Solo Studio build 160441. The 85-part stand from 3748881717 replaces the service jacks. The actual prompt refused an unequipped player. A separate Studio fixture invoked the frame and repair callbacks with 14 caps, 3 scrap and 50 HP. Health reached 110 after fitting and 140 after service. An unfunded retry was rejected.

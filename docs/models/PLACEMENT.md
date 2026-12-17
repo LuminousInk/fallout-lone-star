@@ -104,3 +104,4 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 | 129964071449311 and 8634056928 | `lune run scripts/webb-stock` | Static checkpoint vehicles and two transports at Webb |
 | 8723815280 | `lune run scripts/jeep-stock` | Four-seat postwar Jeep on gentle ground. Steep sites retain static wrecks. |
 | 3748881717 | `lune run scripts/frame-stock` | Garage power armor stand connected to frame service |
+| 118901277308879 and 320544239 | `lune run scripts/armor-stock` | Bullhorn only. Supplied suit and local Creator Store minigun. |
