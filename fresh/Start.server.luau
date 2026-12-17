@@ -437,6 +437,7 @@ for _, entry in { { home, scenes.home }, { oil, scenes.oil } } do
 end
 require(script.Parent.FieldEdges)(root, ground)
 root:SetAttribute("Arrival", "Calling the yard crew")
+require(script.Parent.GarageMap)(workspace.Boneyard.Maintenance, slots, cfg.roads)
 require(script.Parent.TripoActors)(root, ground, slots)
 require(script.Parent.RoadCrew)(root, ground, home)
 local V = Vector3.new
