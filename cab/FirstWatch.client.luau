@@ -81,6 +81,41 @@ end
 player:GetAttributeChangedSignal("Trade"):Connect(refresh)
 refresh()
 
+-- Follow the same live prompt as the yard billboard, even behind the camera.
+local origin = Instance.new("Attachment")
+origin.Position = Vector3.new(0, -1.8, 0)
+local goal = Instance.new("Attachment")
+goal.Parent = workspace.Terrain
+local path = Instance.new("Beam")
+path.Attachment0, path.Attachment1 = origin, goal
+path.Width0, path.Width1 = 0.12, 0.35
+path.FaceCamera = true
+path.Color = ColorSequence.new(UI.amber)
+path.LightEmission = 0.75
+path.Transparency = NumberSequence.new(0.18)
+path.Enabled = false
+path.Parent = goal
+local function guide()
+	local target = camp:GetAttribute("WatchTarget")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	path.Enabled = root ~= nil and target ~= nil and beat.Visible and strip.Visible
+		and player:GetAttribute("Trade") ~= nil and not camp:GetAttribute("GameOver")
+	if path.Enabled then
+		origin.Parent = root
+		goal.WorldPosition = target + Vector3.new(0, 1, 0)
+	end
+end
+player.CharacterRemoving:Connect(function() origin.Parent = nil path.Enabled = false end)
+player.CharacterAdded:Connect(function(char)
+	char:WaitForChild("HumanoidRootPart", 10)
+	guide()
+end)
+for _, key in { "WatchTarget", "Beat", "remaining", "GameOver" } do
+	camp:GetAttributeChangedSignal(key):Connect(guide)
+end
+player:GetAttributeChangedSignal("Trade"):Connect(guide)
+guide()
+
 -- Floating "+N SCRAP" when the camp's scrap rises.
 local last = camp:GetAttribute("scrap") or 0
 local pop = UI.label(gui, "", 18, UI.teal, true)

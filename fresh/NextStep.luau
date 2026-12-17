@@ -30,7 +30,7 @@ function NextStep.beat(s)
 	if num(s.gates) == 0 and num(s.wave) == 0 then
 		return if num(s.scrap) < 3 then 2 else 3
 	end
-	local started = num(s.workers) > 0 or num(s.wave) >= 1 or num(s.remaining) > 0
+	local started = num(s.wave) >= 1 or num(s.remaining) > 0
 	if not started then
 		return 4
 	end

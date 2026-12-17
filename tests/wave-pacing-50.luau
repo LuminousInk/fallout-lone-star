@@ -163,6 +163,7 @@ end
 
 -- First Watch beats and the advisor.
 assert(NextStep.beat({ wave = 0, scrap = 0, gates = 0 }) == 2 and NextStep.beat({ wave = 0, scrap = 3, gates = 0 }) == 3, "beats 2-3")
+assert(NextStep.beat({ wave = 0, gates = 1, workers = 3 }) == 4, "automatic staffing must not skip the Pump")
 assert(NextStep.beat({ wave = 0, scrap = 0, gates = 1 }) == 4, "beat 4")
 assert(NextStep.beat({ wave = 1, gates = 1 }) == 5 and NextStep.beat({ wave = 1, gates = 1, workers = 1, shift = 5 }) == nil, "beat 5 and spend")
 assert(NextStep.beat({ wave = 2, gates = 0 }) == nil and NextStep.beat({ wave = 7 }) == nil, "restored mid-game camp collapses")

@@ -822,6 +822,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			marker.Parent = target.Parent
 		end
 		marker.Enabled = target ~= nil
+		-- Replicate the position even if the target model streams out.
+		local objective = if state.wave == 0 and state.barricades > 0 then defense else target
+		root:SetAttribute("WatchTarget", if objective and state.remaining == 0 and state.wave < 2
+			then objective.Parent.Position else nil)
 		root:SetAttribute("OpeningScrap", workshopScrap)
 	end
 
