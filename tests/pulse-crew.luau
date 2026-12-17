@@ -87,6 +87,7 @@ env.game = {
 	end,
 }
 env.workspace = {
+	GetServerTimeNow = env.os.clock,
 	Raycast = function(_, eye, delta, params)
 		local char, bot = table.unpack(params.FilterDescendantsInstances)
 		assert(eye == char.Head.Position and delta == bot.UpperTorso.Position - eye, "wrong ray")

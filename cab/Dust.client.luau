@@ -157,10 +157,10 @@ while anchor.Parent do
 					baseDensity, baseHaze, baseColor = atmosphere.Density, atmosphere.Haze, atmosphere.Color
 				end
 				local dustiness = math.clamp((608 - far) / 400, 0, 1)
-				atmosphere.Density = math.min(0.82, baseDensity + 0.29 * dustiness + 0.08 * storm + rad * 0.055)
-				atmosphere.Haze = math.min(10, baseHaze + 3.5 * dustiness + 1.3 * weather + rad * 1.6)
+				atmosphere.Density = math.min(0.82, baseDensity + (lighting:GetAttribute("CycleWet") or 0) * 0.25 + 0.29 * dustiness + 0.08 * storm + rad * 0.055)
+				atmosphere.Haze = math.min(10, (lighting:GetAttribute("CycleHaze") or baseHaze) + 3.5 * dustiness + 1.3 * weather + rad * 1.6)
 				atmosphere.Color =
-					baseColor:Lerp(Color3.fromRGB(203, 159, 111), weather * 0.6):Lerp(Color3.fromRGB(151, 199, 98), rad)
+					baseColor:Lerp(lighting:GetAttribute("CycleColor") or baseColor, 0.65):Lerp(Color3.fromRGB(203, 159, 111), weather * 0.6):Lerp(Color3.fromRGB(151, 199, 98), rad)
 			end
 			lighting.FogColor = Color3.fromRGB(216, 184, 143)
 				:Lerp(Color3.fromRGB(186, 140, 94), weather)

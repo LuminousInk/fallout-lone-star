@@ -313,6 +313,7 @@ function Pulse.equip(player, enemies, resolve, boost, store)
 					return
 				end
 				ready = now + cadence
+				if not melee then tool:SetAttribute("ShotTime", workspace:GetServerTimeNow()) end
 				local target, distance, second
 				if melee then
 					target, second = sweep(enemies, char, aim or char.HumanoidRootPart.CFrame.LookVector)

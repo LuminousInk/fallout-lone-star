@@ -131,6 +131,7 @@ env.game = {
 	end,
 }
 env.workspace = { CurrentCamera = { CFrame = rb.CFrame.new() } }
+env.script.Parent.KeyPoses = function() end
 luau.load(fs.readFile("cab/Stride.client.luau"), { environment = env })()
 local function walk(rate)
 	for i = 1, rate do

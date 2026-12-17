@@ -15,6 +15,7 @@ local gaits = {
 	Scrapjaw = { stride = 0.83, lean = 0.12, roll = 0.09, pump = 0.19, brace = 0.4 },
 	Bullhorn = { stride = 0.92, lean = 0.09, roll = 0.11, pump = 0.25, brace = 0.9 },
 }
+local samplePose = require(script.Parent.KeyPoses)
 local function animate(dt)
 	local eye = workspace.CurrentCamera
 	if not eye then
@@ -52,6 +53,9 @@ local function animate(dt)
 			leg.foot.Transform = turn((0.26 * reach - 0.27 * lift) * gait.stride, 0, 0)
 			leg.arm.Transform = turn(gait.pump * reach * (1 - brace) - 0.18 - 0.28 * brace, 0, dir * 0.13)
 			leg.elbow.Transform = turn(-0.47 - 0.19 * lift - 0.31 * brace, 0, 0)
+		end
+		if r.weight>0.01 and r.gait==gaits.Scrapper then
+			samplePose("R15 Zombie Walk",r.step/(2*math.pi),j,0.6*r.weight)
 		end
 	end
 end

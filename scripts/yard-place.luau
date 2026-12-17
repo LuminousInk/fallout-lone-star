@@ -12,6 +12,8 @@ cam.CFrame = rb.CFrame.lookAt(rb.Vector3.new(78, 455, 575), focus)
 cam.Focus = rb.CFrame.new(focus)
 cam.FieldOfView = 48
 world.CurrentCamera = cam
+local bank = game:GetService("ServerStorage"):FindFirstChild("SkyRigs")
+if bank then bank.StarterCharacter.Parent = game:GetService("StarterPlayer") end
 local bytes = rb.serializePlace(game)
 local check = rb.deserializePlace(bytes):GetService("Workspace")
 assert(check.CurrentCamera and check.Boneyard.Shed_09.WestTek_TankCar_17, "Missing review camera or yard")

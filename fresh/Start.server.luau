@@ -3,6 +3,7 @@ local mainline = require(script.Parent.Mainline)
 local services = script.Parent.Parent
 local Players = game:GetService("Players")
 Players.CharacterAutoLoads = false
+require(script.Parent.SkyRigs)(Players)
 local terrain = require(services.world.TerrainBuilder)
 local geology = require(services.world.WastelandNoise)
 local ground = require(script.Parent.Ground)
