@@ -17,8 +17,8 @@ Headless rerun passed admin-flight, crew-spawn, pipboy-theme, rthro-fit, next-st
 ## Not verified
 
 - Two-client timing, live non-owner denials and server log. Simulated owner validation only.
-- Failed spawn in Studio, death while flying, sustained climb and descent, and high-altitude landing. A brief Space press did not prove ascent.
-- Phone and controller layouts, phone performance, GameOver visuals and real first-time player behavior.
+- Failed spawn in Studio, sustained climb and descent, and high-altitude landing. A brief Space press did not prove ascent.
+- Portrait phone and controller layouts, physical-device performance, GameOver visuals and real first-time player behavior.
 - Three views of every NPC type and district, detailed material and joint checks, and full enemy stride.
 
 ## Implementation checks
@@ -28,3 +28,9 @@ Headless rerun passed admin-flight, crew-spawn, pipboy-theme, rthro-fit, next-st
 3. [Corrected register and horizontal movement before Ready](qa/charter-final.jpg). Beam moved from [crate](qa/beam-crate.jpg) to [workshop](qa/beam-workshop.jpg) to [Pump](qa/beam-pump.jpg) and [hid in combat](qa/beam-off.jpg). Opening-controls and wave-pacing-50 passed.
 4. Studio iPhone 17 Pro landscape emulator showed the full warning [after one fence](qa/phone-fence.jpg) and [at the Pump](qa/phone-pump.jpg). It [cleared during the siege](qa/phone-wave.jpg). Opening-controls and next-step-warning passed. The emulator was switched on after spawn, so this run measured desktop spawn and emulated wave frames.
 5. [First Watch held](qa/phone-payoff.jpg) showed the actual zero net gain, Wave 2 unlock and desk goal. [Emulator run from join](qa/phone-metrics.jpg) measured spawn at 55.2 FPS and 25.0 ms p95, then wave 1 at 60.0 FPS and 22.8 ms p95. [The warning](qa/phone-route.jpg) remained readable. Wave-pacing-50 covered zero and positive gains, both goals and suppression after a loss or later wave.
+
+## Follow-up checks
+
+- **Pass after fixes**. The [client console](qa/console-qa.jpg) exposed a nil workshop tip and an indefinite wait for an optional service. The tip is now in scope before draw runs. The counter client exits when no counter is installed. [Workshop](qa/final-workshop.jpg) rendered and the [client console](qa/final-console.jpg) showed zero errors. One unavailable content ID remains. The [server](qa/server-log.jpg) also reported missing WorkshopPayload. CounterStock and the supplied workshop package are absent from this checkout. The separate camp lot and service counter remain unverified.
+- **Pass with layout concerns**. [Register](qa/final-register.jpg), [map](qa/final-map.jpg), [ledger](qa/final-ledger.jpg) and [guide](qa/final-guide.jpg) in iPhone 17 Pro landscape. Owner controls and checklist now draw behind the menus. The Roblox tool bar still competes with the lower row of register and guide buttons. Map labels are small.
+- **Pass**. In the disposable place a server probe killed the character [during flight](qa/airborne.jpg). The HUD changed to [grounded at death](qa/death.jpg) and remained [grounded after respawn](qa/respawn.jpg).

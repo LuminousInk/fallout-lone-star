@@ -18,7 +18,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "FirstWatch"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 10
+gui.DisplayOrder = 1 -- Keep the map and ledger above the checklist.
 gui.Parent = playerGui
 
 -- Under the main amber bar, above the siege alert. 420 x 52 at most.

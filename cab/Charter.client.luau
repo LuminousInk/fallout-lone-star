@@ -166,7 +166,7 @@ local stock = label(plan, 15, 39, 254, 23, "", 14, mint)
 local names = { "South gate", "East gate", "West gate", "SE fence" }
 local buttons = {}
 local chosen, stamp, active
-local confirm
+local confirm, tip
 local function draw()
 	local mask = camp:GetAttribute("BuiltSites") or 0
 	local scrap = camp:GetAttribute("scrap") or 0
@@ -208,7 +208,7 @@ confirm = label(plan, 14, 230, 256, 40, "", 16, paper, function()
 	end
 end)
 confirm.Modal = true
-local tip = label(plan, 14, 270, 260, 28, "Each build also blocks 3 on other lanes.", 11, mint)
+tip = label(plan, 14, 270, 260, 28, "Each build also blocks 3 on other lanes.", 11, mint)
 -- Trades swap freely between waves at the workshop. The server decides.
 label(plan, 14, 298, 260, 20, "Trade  /  swap between waves", 13, mint)
 local swap = {}

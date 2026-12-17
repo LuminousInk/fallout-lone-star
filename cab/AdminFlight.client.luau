@@ -23,7 +23,7 @@ local touchUp, touchDown = false, false
 local gui = Instance.new("ScreenGui")
 gui.Name = "AdminFlightHUD"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 50
+gui.DisplayOrder = 2 -- Keep the map, ledger and intake above owner controls on phones.
 gui.Parent = lp:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")

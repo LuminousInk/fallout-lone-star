@@ -1,5 +1,12 @@
 local player = game:GetService("Players").LocalPlayer
-local event = game:GetService("ReplicatedStorage"):WaitForChild("ServiceCounter")
+-- The counter is optional in local builds without CounterStock.
+local camp = workspace:WaitForChild("Strawn", 90)
+if not camp then return end
+while not camp:GetAttribute("Ready") do
+	camp:GetAttributeChangedSignal("Ready"):Wait()
+end
+local event = game:GetService("ReplicatedStorage"):WaitForChild("ServiceCounter", 10)
+if not event then return end
 local gui = player:WaitForChild("PlayerGui")
 local menu = Instance.new("ScreenGui")
 menu.Name = "WattzCounter"
