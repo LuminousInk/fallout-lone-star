@@ -38,7 +38,8 @@ for walls = 0, 4 do
 	assert(not round.resolve(s, true, "Wrecker") and s.hull == 75 + 3 * walls, "breach outcome")
 	s.hull = 1
 	assert(not round.resolve(s, true, "Bullhorn"), "defeat counted as win")
-	assert(s.wave == 0 and s.remaining == 0 and s.hull == 100 and s.barricades == 0, "camp reset")
-	assert(round.begin(s, 1), "restart")
+	assert(s.wave == 0 and s.remaining == 0 and s.hull == 0 and s.barricades == 0, "the yard fell with no hull")
+	assert(not round.begin(s, 1) and not round.build(s) and not round.repair(s, 1, 10), "no restart, build or repair")
+	assert(s.wave == 0 and s.hull == 0 and s.scrap >= 0, "refusals change nothing")
 end
 print("PASS", waves, "co-op waves, salvage, mid-wave reloads, breach and recovery at 0-4 barricades")

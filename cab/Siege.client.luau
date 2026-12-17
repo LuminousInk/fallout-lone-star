@@ -163,7 +163,7 @@ local function refresh()
 	local call = camp:GetAttribute("Horn") or ""
 	if previous > 0 and remaining == 0 then
 		if current == 0 then
-			flash("OVERRUN   /   Host can restore at the depot", alarm, 4)
+			flash("GAME OVER   /   The yard fell on wave " .. (camp:GetAttribute("GameOverWave") or wave) .. ". No retry.", alarm, 4)
 		elseif hull < 25 then
 			flash(string.format("CAMP %d%%   /   Workshop patch to 25%%", hull), alarm, 4)
 		elseif total > 0 then

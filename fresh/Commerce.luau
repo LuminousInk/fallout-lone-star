@@ -165,6 +165,7 @@ return function(root, g, slots, state, prompt, update, roads)
 	local transferFrom
 	local patient, visitingBuyer, orderPrompt, orderLabel
 	local request
+	local closed = false
 	local locker, deposit, withdraw
 	local function atLocker(char)
 		return locker and locker.Parent and (char:GetPivot().Position - locker:GetPivot().Position).Magnitude <= 9
@@ -449,6 +450,14 @@ return function(root, g, slots, state, prompt, update, roads)
 			return
 		end
 		local report = scout(partySize, warning)
+		-- A fallen yard starts no wave, so there is nothing to brief.
+		if not report then
+			lastWave = nil
+			set("siegeBrief", nil)
+			set("nextWave", nil)
+			set("nextAttackers", nil)
+			return
+		end
 		lastWave, lastParty, lastFences = state.wave, partySize, layout
 		lastWatch, lastWarning = staffed, warning
 		-- Keep watch orders in map order. Only the staffed report is chronological.
@@ -929,6 +938,11 @@ return function(root, g, slots, state, prompt, update, roads)
 		end
 		position()
 	end
+	-- Called once when the yard falls. The ledger answers every later request
+	-- with the game-over notice and changes nothing.
+	function api.close()
+		closed = true
+	end
 	function api.mine()
 		town.ore = math.min(999, town.ore + 1)
 	end
@@ -1208,6 +1222,11 @@ return function(root, g, slots, state, prompt, update, roads)
 	local staffing = { workers = true, drivers = true, militia = true, recover = true, recoverTo = true, buyCare = true, coverShift = true }
 	function request(player, action, index, quote, quotedCost)
 		if type(action) ~= "string" or #action > 12 or player.Parent ~= Players then
+			return
+		end
+		-- A fallen yard takes no more orders: no purchase, shift, vote or freight.
+		if closed then
+			event:FireClient(player, "Game over. This watch has fallen.")
 			return
 		end
 		local placement = action == "housing" or action == "water" or action == "locker" or action == "moveSite"

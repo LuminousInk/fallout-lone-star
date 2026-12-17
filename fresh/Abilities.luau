@@ -171,6 +171,11 @@ function Abilities.install(root, players, deps)
 		if action ~= "Use" or player.Parent ~= players then
 			return
 		end
+		-- No power works once the yard has fallen.
+		if deps.over and deps.over() then
+			event:FireClient(player, "Game over")
+			return
+		end
 		local role = deps.trade(player)
 		local char, h = alive(player)
 		local ok, reason = core.check(player.UserId, role, char ~= nil, h ~= nil and (h.Sit or h.SeatPart ~= nil))

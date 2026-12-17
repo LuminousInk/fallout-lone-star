@@ -1,6 +1,6 @@
 -- Wave 1-50 escalation, Endless Watch, boss milestones, dispatch payloads,
--- breach recovery and the wave 50 resolution. Pure rules plus the real
--- CampCheckpoint recovery path. STR1 and the nine slots stay as they were.
+-- the terminal defeat and the wave 50 resolution. Pure rules plus the real
+-- CampCheckpoint gate. STR1 and the nine slots stay as they were.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local rb = require("@lune/roblox")
@@ -9,7 +9,6 @@ local Horde = require("../fresh/Horde")
 local Approach = require("../fresh/Approach")
 local Pacing = require("../fresh/Pacing")
 local WaveReport = require("../fresh/WaveReport")
-local Breach = require("../fresh/Breach")
 local Resolution = require("../fresh/Resolution")
 local NextStep = require("../fresh/NextStep")
 
@@ -148,7 +147,7 @@ assert(report.standoutText == "Top Watch: Laredo (7 repelled)", report.standoutT
 local empty = WaveReport.build({ wave = 3 })
 assert(empty.workforceYieldText == "" and empty.doctrineText == "" and empty.standoutText == "" and empty.scrapEarned == 0, "no workforce or pacts")
 local lines = WaveReport.lines(empty)
-assert(lines[1] == "YARD BREACHED / WAVE 3" and #lines == 3, "breach title")
+assert(lines[1] == "GAME OVER / WAVE 3" and #lines == 3, "game over title")
 local backward = WaveReport.build({ wave = 4, cleared = true, scrap = { before = 9, after = 2 } })
 assert(backward.scrapEarned == 0, "spent scrap is not a loss")
 assert(WaveReport.fade == 8.5, "fade time")
@@ -179,40 +178,66 @@ assert(kind == "caps" and text == "Fleet kit: short 14 Caps.", text)
 assert(NextStep.recommend({ gates = 4, hull = 100, wave = 3 }) == "wave", "pump")
 assert(NextStep.recommend({ remaining = 4, gates = 0 }) == "defend", "mid-wave advice")
 
--- Breach flow: pending, host-only choice, Retry needs a checkpoint, idle fallback.
-local now = 0
-local flow = Breach.new(function()
-	return now
-end)
-assert(not flow.pending() and not flow.choose("retry", true), "idle")
-flow.open(7, true)
-assert(flow.pending() and flow.wave() == 7, "opened")
-assert(not flow.choose("retry", false) and flow.pending(), "guest choice ignored")
-assert(not flow.choose("nonsense", true) and flow.pending(), "forged choice")
-assert(flow.choose("retry", true) == "retry" and not flow.pending(), "host retry")
-flow.open(7, false)
-assert(not flow.choose("retry", true) and flow.choose("rebuild", true) == "rebuild", "rebuild when no checkpoint")
-flow.open(9, true)
-flow.hostLeft()
-now = 19
-assert(flow.tick() == nil and flow.pending(), "timer not yet")
-now = 20
-assert(flow.tick() == "retry" and not flow.pending(), "auto retry after the host leaves")
-flow.open(9, false)
-flow.hostLeft()
-now = 41
-assert(flow.tick() == "rebuild", "auto rebuild without a checkpoint")
-flow.open(9, true)
-flow.hostLeft()
-flow.hostBack()
-now = 100
-assert(flow.tick() == nil, "host returned")
-local lifted = Breach.lift({ hull = 10, scrap = 0 })
-assert(lifted.hull == 60 and lifted.scrap == 3, "emergency floor")
-assert(Breach.lift({ hull = 85, scrap = 40 }).hull == 85, "floor never lowers")
-assert(Breach.canRegroup(300, false) and not Breach.canRegroup(219, false) and not Breach.canRegroup(500, true), "regroup rules")
+-- Game over: one latch, no way back. A lost wave closes the session.
+local GameOver = require("../fresh/GameOver")
+local fall = GameOver.new()
+assert(not fall.over() and fall.gate() == nil and fall.wave() == 0, "a living watch")
+assert(fall.fall(7) == true and fall.over() and fall.wave() == 7, "falls once")
+assert(fall.fall(9) == false and fall.wave() == 7 and fall.over(), "the first loss stands")
+assert(fall.gate() == GameOver.message, "gate message")
+assert(GameOver.title(7) == "GAME OVER  /  WAVE 7", "title")
+for _, text in { GameOver.message, GameOver.text, GameOver.notice } do
+	assert(#text <= 160 and not text:find("%\\") and not text:find("%%d"), "terminal copy bounds: " .. text)
+end
+assert(not GameOver.notice:lower():find("retry:") and GameOver.notice:find("untouched"), "saved camps stay safe")
+-- Round: a fallen yard keeps a hull of zero and never gets another.
+do
+	local yard = Round.new()
+	yard.scrap, yard.hull = 9, 6
+	assert(Round.build(yard) and yard.barricades == 1, "a living yard builds")
+	assert(Round.begin(yard, 2), "a living yard starts a wave")
+	assert(not Round.resolve(yard, true, "Bullhorn"), "the breach is not a win")
+	assert(yard.wave == 0 and yard.hull == 0 and yard.remaining == 0 and yard.barricades == 0 and yard.scrap == 6, "loss signal: wave zero, hull zero")
+	assert(Round.save(yard) == "STR1-6-0-0-0" and Round.load(Round.save(yard)) == nil, "a fallen yard is not a loadable camp")
+	assert(not Round.begin(yard, 1) and not Round.begin(yard, 4, 12), "no wave on a fallen yard")
+	assert(not Round.build(yard) and not Round.build(yard, 2), "no fence on a fallen yard")
+	assert(not Round.repair(yard, 1, 50) and yard.hull == 0, "no repair on a fallen yard")
+	assert(not Round.resolve(yard, false, "Colossus") and yard.hull == 0 and yard.scrap == 6, "late resolutions change nothing")
+	local copy = table.clone(yard)
+	for _ = 1, 3 do
+		Round.begin(yard, 2)
+		Round.build(yard)
+		Round.repair(yard, 1, 10)
+		Round.resolve(yard, true, "Bullhorn", 50)
+	end
+	for key, value in copy do
+		assert(yard[key] == value, "fallen yard changed: " .. key)
+	end
+	-- Overkill past zero clamps, and the same hull never survives a lethal hit.
+	local overkill = Round.new()
+	overkill.remaining, overkill.hull = 3, 4
+	assert(not Round.resolve(overkill, true, "Bullhorn", 9) and overkill.hull == 0 and overkill.wave == 0, "overkill clamps at zero")
+	-- Saves from other sessions are untouched and still load.
+	local kept = assert(Round.load("STR1-9-4-2-60"), "a saved camp loads")
+	assert(Round.save(kept) == "STR1-9-4-2-60", "saved camp unchanged")
+end
+-- Nothing in the player-facing code still offers a way back.
+for _, path in { "fresh/Loop.luau", "fresh/CampCheckpoint.luau", "cab/GameOver.client.luau", "cab/Dispatch.client.luau" } do
+	local source = fs.readFile(path)
+	for _, banned in { "RecoveryPending", "DepotRecovery", "Regroup", "Rebuild", "emergency floor", "Breach.lift" } do
+		assert(not source:find(banned, 1, true), path .. " still mentions " .. banned)
+	end
+end
+-- The checkpoint box keeps no pre-loss snapshot, selector or copy.
+for _, path in { "fresh/CampCheckpoint.luau", "cab/Checkpoint.client.luau" } do
+	local source = fs.readFile(path)
+	for _, banned in { "retry", "Retry", "protect", "pre-loss", "Pre-loss", "ChooseCheckpoint", "alternate" } do
+		assert(not source:find(banned, 1, true), path .. " still carries " .. banned)
+	end
+end
+assert(not pcall(fs.readFile, "fresh/Breach.luau") and not pcall(fs.readFile, "cab/Recovery.client.luau"), "recovery files removed")
 
--- Real CampCheckpoint: breach, host retry with floor, then rebuild.
+-- Real CampCheckpoint: codes work while the yard stands, then close for good.
 local checkpointNow = 0
 local env = {
 	script = { Parent = { Round = Round } },
@@ -235,63 +260,82 @@ local function signal()
 	}
 end
 local remote = { OnServerEvent = signal(), sent = {} }
-function remote:FireClient(player, message, value)
-	table.insert(self.sent, { player = player, message = message, code = value })
+function remote:FireClient(player, message, value, _, _, cloud)
+	table.insert(self.sent, { player = player, message = message, code = value, cloud = cloud })
 end
-local players = { PlayerRemoving = signal() }
+local crewEvents = { PlayerRemoving = signal() }
 local function actor()
 	return { Character = {} }
 end
 local state = Round.new()
-local refreshes, blocked = 0, true
+local refreshes = 0
 local saveBox, restoreBox = {}, {}
 local function prompt(target, _, _, fn)
 	target.use = fn
 end
-local join, saveWave, protect, capture, recover, host = install(players, state, remote, prompt, saveBox, restoreBox, function()
+local reads, writes = 0, 0
+local online = {
+	read = function()
+		reads += 1
+		return 1, nil
+	end,
+	write = function()
+		writes += 1
+		return "saved"
+	end,
+}
+local lost = GameOver.new()
+local results = table.pack(install(crewEvents, state, remote, prompt, saveBox, restoreBox, function()
 	refreshes += 1
-end, nil, nil, function()
-	return if blocked then "Yard breached. Choose Retry or Rebuild first." else nil
-end)
+end, nil, online, lost.gate))
+assert(results.n == 4, "no recover or retry function is exported")
+local join, _, capture, host = table.unpack(results, 1, 4)
 local a, b = actor(), actor()
 join(a)
 join(b)
 assert(host() == a, "host is first to join")
-local function overrun(wave, fences, hull, scrap)
-	state.scrap, state.wave, state.barricades, state.hull, state.remaining = scrap, wave, fences, hull, 0
-	state.fenceMask = nil
-	local slate = capture()
-	assert(Round.begin(state, 2), "wave starts")
-	protect(slate)
-	-- The crew is overrun: Round resets everything except the scrap in the bank.
-	state.hull, state.remaining, state.wave, state.barricades = 0, 0, 0, 0
-	state.hull = 100
-	return slate
-end
--- Retry restores the pre-wave camp (wave, gates, hull, scrap) through the host path.
-assert(overrun(2, 2, 90, 20) == "STR1-20-2-2-90")
-local reloaded = recover(Breach.lift)
-assert(reloaded and state.wave == 2 and state.barricades == 2 and state.hull == 90 and state.scrap == 20 and refreshes >= 1, "retry restored wave, gates and hull")
-assert(not recover(Breach.lift), "backup is spent after a retry")
--- A badly hurt checkpoint is lifted to the 60 hull and 3 scrap floor.
-overrun(4, 3, 12, 0)
-assert(recover(Breach.lift) and state.hull == 60 and state.scrap == 3 and state.wave == 4 and state.barricades == 3, "emergency floor")
--- Rebuild is the plain Round reset and never touches the backup: wave zero, gates gone.
-overrun(5, 1, 80, 6)
-assert(state.wave == 0 and state.barricades == 0 and state.hull == 100, "rebuild from wave one")
--- No checkpoint, nothing to retry.
-local _, _, protectB, _, recoverB = install({ PlayerRemoving = signal() }, Round.new(), remote, function() end, {}, {}, function() end)
-assert(not recoverB(Breach.lift) and protectB, "retry without a checkpoint")
--- Codes stay locked while the yard waits: the gate message reaches the host.
-assert(host() == a and blocked, "host is still the host")
+state.scrap, state.wave, state.barricades, state.hull = 20, 2, 2, 90
+local code = Round.save(state)
 saveBox.use(a)
-local last = remote.sent[#remote.sent]
-assert(last.message == "Yard breached. Choose Retry or Rebuild first." and last.code == nil, "save blocked while breached")
+local before = remote.sent[#remote.sent]
+assert(before.code == code and before.cloud and before.cloud.mode == "save" and reads == 1, "the host can save while the yard stands")
+local token = before.cloud.token
 restoreBox.use(a)
-assert(remote.sent[#remote.sent].message:find("Retry or Rebuild") and remote.sent[#remote.sent].code == nil, "restore box blocked")
-blocked = false
+assert(remote.sent[#remote.sent].code == code, "restore box opens while the yard stands")
+-- The yard falls. Round resets the numbers; nothing may carry them out or back in.
+assert(Round.begin(state, 2))
+state.hull, state.remaining, state.wave, state.barricades = 0, 0, 0, 0
+state.hull = 100
+lost.fall(3)
+local readsAfterLoss, sentAfterLoss = reads, #remote.sent
 saveBox.use(a)
-assert(remote.sent[#remote.sent].code == Round.save(state), "codes return once the choice is made")
+local blockedSave = remote.sent[#remote.sent]
+assert(blockedSave.message == GameOver.message and blockedSave.code == nil and blockedSave.cloud == nil, "save closed")
+restoreBox.use(a)
+local blockedRestore = remote.sent[#remote.sent]
+assert(blockedRestore.message == GameOver.message and blockedRestore.code == nil, "restore box closed")
+-- A pasted code is refused, even a valid one from before the loss.
+local stateBefore = Round.save(state)
+remote.OnServerEvent.fire(a, code)
+assert(remote.sent[#remote.sent].message == GameOver.message and refreshes == 0 and Round.save(state) == stateBefore, "pasted code refused")
+-- An online-backup offer made before the loss writes nothing.
+remote.OnServerEvent.fire(a, nil, token)
+assert(writes == 0 and remote.sent[#remote.sent].message == GameOver.message, "no online backup after the loss")
+assert(reads == readsAfterLoss and #remote.sent == sentAfterLoss + 4, "the online slot is never read again")
+-- A late joiner and a new host are held to the same wall.
+local late = actor()
+join(late)
+saveBox.use(late)
+assert(remote.sent[#remote.sent].message == "Only the host can manage checkpoints" and remote.sent[#remote.sent].code == nil, "late joiner")
+crewEvents.PlayerRemoving.fire(a)
+assert(host() == b, "next player becomes host")
+saveBox.use(b)
+assert(remote.sent[#remote.sent].message == GameOver.message and remote.sent[#remote.sent].code == nil, "new host cannot save")
+restoreBox.use(b)
+remote.OnServerEvent.fire(b, code)
+assert(remote.sent[#remote.sent].message == GameOver.message and writes == 0 and refreshes == 0, "new host cannot restore")
+-- A wave start voids any earlier offer, as before.
+assert(type(capture()) == "string", "capture still voids offers")
 
 -- Wave 50 resolution, inference from any loaded save and Endless Watch.
 assert(not Resolution.held(49, 0) and not Resolution.held(50, 4) and Resolution.held(50, 0) and Resolution.held(73, 0), "held rule")
@@ -306,16 +350,9 @@ assert(Resolution.endless(50) and not Resolution.endless(49), "endless flag")
 local lines2 = Resolution.epilogue("Traders", { "Wire Law", "Gauze Sisters" })
 assert(#lines2 == 3 and lines2[1]:find("roundhouse lamps") and lines2[3]:find("Wire Law, Gauze Sisters"), "epilogue")
 assert(Resolution.epilogue(nil, nil)[3]:find("No faction paper"), "epilogue without pacts")
-local tally = Resolution.tally({ wave = 50, checkpoints = 1, gates = 9, workers = 3, goods = 120, charter = "Settlers", pacts = {} })
-assert(tally.gates == 4 and Resolution.summary(tally) == "50 waves held · 1 checkpoints used · 4/4 gates · 3 hands · 120 goods", Resolution.summary(tally))
+local tally = Resolution.tally({ wave = 50, gates = 9, workers = 3, goods = 120, charter = "Settlers", pacts = {} })
+assert(tally.gates == 4 and Resolution.summary(tally) == "50 waves held · 4/4 gates · 3 hands · 120 goods", Resolution.summary(tally))
 assert(Resolution.scrapjaw.scrap == 12 and Resolution.scrapjaw.caps == 35 and Resolution.buff.payout == 0.15 and Resolution.buff.armor == 1, "milestone constants")
--- Regroup is once per player per recovery, not once forever.
-local ledger = Breach.ledger()
-local walker, other = {}, {}
-ledger.open()
-assert(ledger.claim(walker) and not ledger.claim(walker) and ledger.claim(other), "one regroup per recovery")
-ledger.open()
-assert(ledger.claim(walker) and not ledger.claim(walker), "a new recovery grants a new regroup")
 -- The resolution card re-arms below fifty and the victory code is rate limited.
 assert(Resolution.sent(true, 49) == nil and Resolution.sent(true, 0) == nil, "restore below fifty re-arms")
 assert(Resolution.sent(true, 50) == true and Resolution.sent(true, 62) == true and Resolution.sent(nil, 50) == nil, "wave fifty and later keep the flag")
@@ -334,4 +371,4 @@ assert(not Resolution.held(49, 0) and not Resolution.held(50, 2), "code needs a 
 local huge = Round.new()
 huge.wave = 99999
 assert(Round.load(Round.save(huge)).wave == 99999, "STR1 round trip at the cap")
-print("PASS pacing 1-120 for 4 crews, 14-rig cap, bosses, Endless Watch, dispatches, recovery and resolution")
+print("PASS pacing 1-120 for 4 crews, 14-rig cap, bosses, Endless Watch, dispatches, game over and resolution")

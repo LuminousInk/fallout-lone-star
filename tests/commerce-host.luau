@@ -47,8 +47,10 @@ local event = {
 }
 local checkpoint = {
 	OnServerEvent = signal(),
-	FireClient = function(_, p, message, code, _, backup)
-		p.message, p.code, p.backup = message, code, backup
+	FireClient = function(_, p, message, code, _, reserved)
+		-- The fourth slot is reserved; no alternate checkpoint is ever offered.
+		assert(reserved == nil, "reserved checkpoint slot used")
+		p.message, p.code = message, code
 	end,
 }
 local now, timer = 0, nil
@@ -248,7 +250,7 @@ local save, restore = {}, station()
 local function prompt(target, _, _, callback)
 	target.use = callback
 end
-local register, saveWave, protect = stage("CampCheckpoint")(
+local register, saveWave = stage("CampCheckpoint")(
 	players,
 	state,
 	checkpoint,
@@ -379,14 +381,16 @@ for _, truck in { false, true } do
 	Round.begin(state, 1)
 	ledger.start()
 	Round.resolve(state, true, nil, state.hull)
-	assert(state.wave == 0, "loss not simulated")
-	protect()
+	assert(state.wave == 0 and state.hull == 0, "loss not simulated")
+	-- The fallen yard keeps no hull. The ledger's job here is freight and host
+	-- continuity, so continue as a fresh server that loaded a living camp.
+	state.hull = 100
 	save.use(host)
 	local reset = host.code
 	local nextHost = join()
 	leave(host)
 	restore.use(nextHost)
-	assert(nextHost.code == reset and nextHost.backup == auto, "missing pre-loss freight checkpoint")
+	assert(nextHost.code == reset, "next host sees the latest checkpoint")
 	loadCode(host, manual)
 	assert(state.wave == 0, "former host restored a checkpoint")
 	host = nextHost
@@ -442,7 +446,7 @@ for _, truck in { false, true } do
 		settle()
 	end
 	restore.use(host)
-	assert(not host.backup and host.code == auto, "invalid host backup")
+	assert(host.code == auto, "restore box shows the latest valid checkpoint")
 end
 advance(1)
 loadCode(host, legacy)
@@ -1795,7 +1799,9 @@ do
 	breach(Round.damage(state))
 	assert(attrs.watchLane == 0, "watch order survived loss")
 	ledger.watch({}, 9)
-	assert(state.remaining == 0 and state.hull == 100 and attrs.patchHull == 0 and patchHands == 0, "loss carried patch")
+	assert(state.remaining == 0 and state.hull == 0 and attrs.patchHull == 0 and patchHands == 0, "loss carried patch")
+	-- A fallen yard starts no wave; continue as a fresh server with a living camp.
+	state.hull = 100
 	begin()
 	breach(7)
 	while state.remaining > 0 do
@@ -1844,4 +1850,25 @@ do
 		end
 		advance(attrs.eta)
 	end
+end
+
+-- A fallen yard takes no more orders: purchases, shifts, votes and freight all
+-- answer with the game-over notice and change nothing.
+do
+	advance(1)
+	local caps, goods, population = attrs.caps, attrs.goods, attrs.population
+	local notes, prior = {}, event.FireClient
+	event.FireClient = function(_, player, message)
+		table.insert(notes, { player = player, message = message })
+	end
+	ledger.close()
+	for _, action in { "buyLocal", "workers", "refine", "dispatch", "sinkholePlan", "propose" } do
+		advance(1)
+		local count = #notes
+		request(partner, action, 1)
+		assert(#notes == count + 1 and notes[#notes].message == "Game over. This watch has fallen.", "order accepted after the fall: " .. action)
+	end
+	event.FireClient = prior
+	assert(attrs.caps == caps and attrs.goods == goods and attrs.population == population, "a closed ledger changed the camp")
+	print("PASS closed ledger after the yard falls")
 end

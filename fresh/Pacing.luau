@@ -94,12 +94,9 @@ Pacing.voices = {
 	scrapjaw = "Scrapjaw's cold scrap on the ballast. Strip the plating — Bullhorn's main column marches at fifty.",
 	bullhorn = "Fifty watches and the roundhouse lamps never went dark. Bullhorn's banner is rags; Strawn owns the main line.",
 	endless = "Line's secure, ledger's square. Pull the lever if your crew wants overtime.",
-	breach = "Perimeter buckled and the yard took fire. Roll back to the last watch slate, or clear the ash and start fresh.",
 }
-function Pacing.voice(cleared: number, held: boolean): string?
-	if not held then
-		return Pacing.voices.breach
-	elseif cleared == Pacing.scrapjaw then
+function Pacing.voice(cleared: number): string?
+	if cleared == Pacing.scrapjaw then
 		return Pacing.voices.scrapjaw
 	elseif cleared == Pacing.bullhorn then
 		return Pacing.voices.bullhorn

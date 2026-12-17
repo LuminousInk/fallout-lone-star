@@ -9,30 +9,15 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 		generation += 1
 		offer = nil
 	end
-	-- A fresh win or manual save after a loss used to erase the crew's
-	-- only way back. Retain one prior checkpoint for the server session.
-	local retry, retryWave = nil, -1
 	-- Take a separate snapshot before deployment. Do not replace the
 	-- host's relay panel code unless the crew wins or explicitly saves.
 	local function capture()
 		invalidate()
 		return codes.save(state)
 	end
-	local function protect(before)
-		local code = before or checkpoint
-		local saved = codes.load(code)
-		if saved and saved.wave > retryWave then
-			retry, retryWave = code, saved.wave
-		end
-	end
 	local function snapshot()
 		invalidate()
 		checkpoint = codes.save(state)
-		-- Saving a defeated camp at wave zero isn't a recovery. Keep the
-		-- first siege's backup until restored or a wave has been won.
-		if checkpoint == retry or (state.wave > 0 and state.wave >= retryWave) then
-			retry, retryWave = nil, -1
-		end
 	end
 	local crew = {}
 	local function allowed(player)
@@ -40,7 +25,7 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			checkpointUI:FireClient(player, "Only the host can manage checkpoints")
 			return false
 		end
-		-- A breached camp must pick Retry or Rebuild before any code leaves it.
+		-- A fallen yard closes every code: nothing is saved, restored or backed up.
 		local hold = if gate then gate() else nil
 		if hold then
 			checkpointUI:FireClient(player, hold)
@@ -66,17 +51,16 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 		local token = generation
 		local cloud
 		local message = if loading then "Paste a camp code or use the last checkpoint" else "Copy this code to keep your camp"
-		local backup = if loading and retry ~= checkpoint then retry else nil
 		if busy[player] then
 			message = "Online backup busy. You can still copy a code."
 		elseif archive then
-			-- A slow service must not lock players out of the local clipboard or
-			-- pre-loss slot. Drop late results rather than replacing edited text.
+			-- A slow service must not lock players out of the local clipboard.
+			-- Drop late results rather than replacing edited text.
 			busy[player] = token
 			task.delay(3, function()
 				if busy[player] == token and generation == token and crew[1] == player then
 					invalidate()
-					checkpointUI:FireClient(player, "Online backup delayed. Keep your code.", checkpoint, loading, backup)
+					checkpointUI:FireClient(player, "Online backup delayed. Keep your code.", checkpoint, loading)
 				end
 			end)
 			local revision, code = archive.read(player.UserId)
@@ -99,7 +83,9 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 				end
 			end
 		end
-		checkpointUI:FireClient(player, message, checkpoint, loading, backup, cloud)
+		-- The fourth slot is reserved and always nil, so the Studio QA scripts that
+		-- read the online offer as the fifth argument keep working.
+		checkpointUI:FireClient(player, message, checkpoint, loading, nil, cloud)
 	end
 	prompt(save, "Party checkpoint", "Save camp", function(player)
 		if not allowed(player) then
@@ -116,6 +102,14 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 	local last = -math.huge
 	checkpointUI.OnServerEvent:Connect(function(player, code, token)
 		if player ~= crew[1] then
+			return
+		end
+		-- A closed session accepts no restore code and writes no online backup,
+		-- even one offered before the loss.
+		local hold = if gate then gate() else nil
+		if hold then
+			invalidate()
+			checkpointUI:FireClient(player, hold)
 			return
 		end
 		if token ~= nil then
@@ -195,33 +189,8 @@ return function(players, state, checkpointUI, prompt, save, restore, refresh, co
 			table.insert(crew, player)
 		end
 	end
-	-- Breach recovery. Applies the retained pre-loss checkpoint through the same
-	-- validated restore as the depot box. `lift` may raise values (emergency floor).
-	local function recover(lift)
-		local code = retry
-		local loaded = if code then codes.load(code) else nil
-		if not loaded then
-			return false
-		end
-		if codes.canRestore and not codes.canRestore(loaded) then
-			return false
-		end
-		if lift then
-			lift(loaded)
-		end
-		invalidate()
-		codes.restore(state, loaded)
-		refresh()
-		snapshot()
-		-- The lifted camp is the new baseline; the old backup is spent.
-		retry, retryWave = nil, -1
-		for _, member in crew do
-			checkpointUI:FireClient(member, "Camp restored")
-		end
-		return true
-	end
 	local function host()
 		return crew[1]
 	end
-	return join, snapshot, protect, capture, recover, host
+	return join, snapshot, capture, host
 end

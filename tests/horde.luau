@@ -69,7 +69,11 @@ assert(base.scrap == 12 and base.hull == 87 and base.remaining == 1, "shared bon
 base.hull = 5
 assert(round.damage(base, "Bullhorn") == 5, "overkill")
 round.resolve(base, true, "Bullhorn")
-assert(base.barricades == 0 and base.hull == 100 and base.scrap == 12, "defeat")
+assert(base.barricades == 0 and base.hull == 0 and base.wave == 0 and base.remaining == 0 and base.scrap == 12, "defeat leaves no hull")
+-- Overkill past zero never leaves a negative or revived hull.
+local over = round.new()
+over.remaining, over.hull = 2, 4
+assert(not round.resolve(over, true, "Bullhorn", 9) and over.hull == 0 and over.wave == 0, "overkill clamps at zero")
 -- Bullhorn calls Tank Rats at 75% of his health, then Stampede and Dog Boys
 -- together at 40%. Each reserve comes once. All three come if he falls first.
 local function reserves(roster)

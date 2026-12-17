@@ -55,9 +55,6 @@ fontLimit.MaxTextSize = 15
 fontLimit.Parent = code
 local close = control("TextButton", 0, 113, 0.5, "Close")
 local restore = control("TextButton", 0.5, 113, 0.5, "Restore")
-local switch = control("TextButton", 0, 92, 1, "")
-switch.Name = "ChooseCheckpoint"
-switch.Visible = false
 local online = control("TextButton", 0, 106, 1, "")
 online.Name = "OnlineCheckpoint"
 online.Visible = false
@@ -81,39 +78,23 @@ local function focusPicker()
 end
 input:GetPropertyChangedSignal("PreferredInput"):Connect(focusPicker)
 local cloud, confirming, sent, waiting
-local recentCode, retryCode
-local backupSelected = false
-local function selectCode(value, retrying)
-	backupSelected = retrying
+local recentCode
+local function selectCode(value)
 	code.Text = value
-	if retryCode then
-		local other = if retrying then recentCode else retryCode
-		local wave = other:match("^STR1[0-6]%-%d+%-(%d+)%-") or other:match("^STR[1-9]%-%d+%-(%d+)%-") or "?"
-		switch.Text = (if retrying then "Select latest save" else "Select pre-loss save") .. "  /  Wave " .. wave
-	end
 end
-switch.Activated:Connect(function()
-	if not gui.Enabled or not switch.Visible or sent or not retryCode then
-		return
-	end
-	local retrying = not backupSelected
-	selectCode(if retrying then retryCode else recentCode, retrying)
-	label.Text = if retrying then "Pre-loss camp selected. Restore for the whole crew?" else "Latest camp selected"
-end)
 online.Activated:Connect(function()
 	if not gui.Enabled or not online.Visible or sent then
 		return
 	end
 	if cloud.mode == "load" then
-		if not retryCode and backupSelected then
-			selectCode(recentCode or "", false)
+		-- Toggle between the online camp and this server's last checkpoint.
+		if online.Text == "Select latest save" then
+			selectCode(recentCode or "")
 			online.Text = "Select online wave " .. cloud.wave
 			label.Text = "Latest camp selected"
 		else
-			selectCode(cloud.code, true)
-			if not retryCode then
-				online.Text = "Select latest save"
-			end
+			selectCode(cloud.code)
+			online.Text = "Select latest save"
 			label.Text = "Online camp selected. Restore for the whole crew?"
 		end
 		return
@@ -175,7 +156,8 @@ restore.Activated:Connect(function()
 	focusPicker()
 	event:FireServer(code.Text)
 end)
-event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
+-- The fourth argument is reserved by the server and always nil.
+event.OnClientEvent:Connect(function(message, value, editable, _, offer)
 	if offer and offer.mode == "handoff" then
 		dismiss()
 		banner.Text = message
@@ -195,10 +177,9 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	waiting = nil
 	handoff.Enabled = false
 	cloud, confirming, sent = offer, false, false
-	recentCode, retryCode = value, backup
-	switch.Visible = backup ~= nil
+	recentCode = value
 	-- Keep full touch targets on short screens. Scroll only when necessary.
-	local buttonY = if backup then 140 else 92
+	local buttonY = 92
 	online.Visible = false
 	if cloud then
 		if cloud.mode == "save" then
@@ -225,7 +206,7 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	-- A restore notifies the whole party, even scouts outside camp.
 	-- Release the modal and siege HUD without closing a newer save picker.
 	passive = (message == "Camp restored" or message == "Only the host can manage checkpoints")
-		and not value and not editable and not offer and not backup
+		and not value and not editable and not offer
 	if passive then
 		releaseSelection()
 		local current = revision
@@ -237,19 +218,18 @@ event.OnClientEvent:Connect(function(message, value, editable, backup, offer)
 	end
 	label.Text = message
 	code.Visible = value ~= nil or editable == true
-	selectCode(value or "", false)
+	selectCode(value or "")
 	restore.Visible = editable == true
 	restore.Active = restore.Visible
-	-- Down from an alternate save always lands on Close. Restore requires
-	-- a deliberate move to the right, even when both backups are available.
-	local above = if online.Visible then online elseif backup then switch elseif code.Visible then code else nil
+	-- Down from the online save always lands on Close. Restore requires
+	-- a deliberate move to the right, even when an online save is offered.
+	local above = if online.Visible then online elseif code.Visible then code else nil
 	close.NextSelectionUp, restore.NextSelectionUp = above, above
 	close.NextSelectionRight = if restore.Visible then restore else nil
 	restore.NextSelectionLeft = close
 	online.NextSelectionDown = close
-	switch.NextSelectionDown = if online.Visible then online else close
-	code.NextSelectionDown = if backup then switch elseif online.Visible then online else close
-	if backup or online.Visible or not value or input.TouchEnabled or input.PreferredInput == Enum.PreferredInput.Gamepad then
+	code.NextSelectionDown = if online.Visible then online else close
+	if online.Visible or not value or input.TouchEnabled or input.PreferredInput == Enum.PreferredInput.Gamepad then
 		code:ReleaseFocus()
 	else
 		code:CaptureFocus()

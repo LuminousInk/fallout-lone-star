@@ -12,6 +12,8 @@ local env = {
 			return now
 		end,
 	},
+	-- Only the online-backup read schedules a timeout.
+	task = { delay = function() end },
 }
 local install = require("@lune/luau").load(fs.readFile("fresh/CampCheckpoint.luau"), { environment = env })()
 local function signal()
@@ -23,8 +25,10 @@ local function signal()
 end
 local players = { PlayerRemoving = signal() }
 local remote = { OnServerEvent = signal() }
-function remote:FireClient(player, message, value, _, backup)
-	player.message, player.code, player.backup = message, value, backup
+function remote:FireClient(player, message, value, _, reserved)
+	-- The fourth slot is reserved. It must never carry an alternate checkpoint.
+	assert(reserved == nil, "reserved checkpoint slot used")
+	player.message, player.code = message, value
 end
 local function prompt(target, _, _, fn)
 	target.use = fn
@@ -42,7 +46,7 @@ end
 local state = round.new()
 local refreshes = 0
 local save, restore = {}, actor().Character
-local join, saveWave, protect = install(players, state, remote, prompt, save, restore, function()
+local join, saveWave = install(players, state, remote, prompt, save, restore, function()
 	refreshes += 1
 end)
 local a, b, c = actor(), actor(), actor()
@@ -95,30 +99,86 @@ state.wave = 5
 saveWave()
 state.wave = 0
 restore.use(c)
-assert(c.code == "STR1-8-5-2-90", "wave autosave did not survive defeat")
+assert(c.code == "STR1-8-5-2-90", "the last wave autosave is the checkpoint")
 print("PASS host succession, save ownership, reconnect, rate limit, life, distance and wave gates")
 
--- Multiple overruns and a second host must not evict the best pre-loss camp.
-local retry = c.code
-protect()
-save.use(c)
-state.wave = 1
-saveWave()
-state.wave = 0
-protect()
-save.use(c)
-restore.use(c)
-assert(c.backup == retry and c.code == round.save(state), "lower overrun replaced backup")
-players.PlayerRemoving.fire(c)
-restore.use(a)
-assert(a.backup == retry, "recovery lost with host")
+-- Terminal rule: regular saves and wins work until the yard falls. After that
+-- no host, old or new, can save, restore or back up, and no alternate
+-- pre-loss camp exists to offer.
+local fallen = false
+local pitHosts = { PlayerRemoving = signal() }
+local pitMail = { OnServerEvent = signal(), FireClient = remote.FireClient }
+local pit, pitDesk, pitBox = round.new(), {}, actor().Character
+local pitRestores, pitReads, pitWrites = 0, 0, 0
+local pitArchive = {
+	read = function()
+		pitReads += 1
+		return 1, nil
+	end,
+	write = function()
+		pitWrites += 1
+		return "saved"
+	end,
+}
+local enlist, win, capture = install(pitHosts, pit, pitMail, prompt, pitDesk, pitBox, function()
+	pitRestores += 1
+end, nil, pitArchive, function()
+	return if fallen then "Game over. This watch has fallen." else nil
+end)
+local first1, first2, first3 = actor(), actor(), actor()
+enlist(first1)
+enlist(first2)
+pit.scrap, pit.wave = 12, 3
+win()
+pitDesk.use(first1)
+local kept = first1.code
+assert(kept == "STR1-12-3-0-100", "a win is saved while the yard stands")
+pitBox.use(first1)
+assert(first1.code == kept, "restore box shows the last checkpoint")
 now += 1
-send(c, retry)
-assert(state.wave == 0, "old host could recover")
-send(a, retry)
-restore.use(a)
-assert(state.wave == 5 and a.code == retry and not a.backup, "retry did not retire after recovery")
-print("PASS best pre-loss checkpoint retained across repeated overruns and host succession")
+pit.scrap = 4
+pitMail.OnServerEvent.fire(first1, kept)
+assert(pitRestores == 1 and pit.scrap == 12, "a regular restore works while the yard stands")
+-- A wave offer is voided when the next wave starts, as before.
+assert(type(capture()) == "string", "capture still returns the pre-wave code")
+fallen = true
+local readsBefore = pitReads
+local function closed(member, what)
+	assert(member.message == "Game over. This watch has fallen." and member.code == nil, what)
+end
+pitDesk.use(first1)
+closed(first1, "save closed for the host")
+pitBox.use(first1)
+closed(first1, "restore box closed for the host")
+now += 1
+pitMail.OnServerEvent.fire(first1, kept)
+assert(pitRestores == 1 and pit.scrap == 12, "pasted code refused")
+closed(first1, "pasted code message")
+pitMail.OnServerEvent.fire(first1, nil, 1)
+assert(pitWrites == 0, "no online backup after the loss")
+assert(pitReads == readsBefore, "the online slot is not read after the loss")
+-- Host migration and late joins meet the same wall.
+local late = actor()
+enlist(late)
+pitDesk.use(late)
+assert(late.message == "Only the host can manage checkpoints" and late.code == nil, "late joiner")
+pitHosts.PlayerRemoving.fire(first1)
+pitDesk.use(first2)
+closed(first2, "new host cannot save")
+pitBox.use(first2)
+closed(first2, "new host cannot open the restore box")
+now += 1
+pitMail.OnServerEvent.fire(first2, kept)
+assert(pitRestores == 1 and pitWrites == 0, "new host cannot restore")
+pitHosts.PlayerRemoving.fire(first2)
+pitDesk.use(late)
+closed(late, "a late joiner who becomes host is held too")
+-- The autosave on a win is not a prompt: it neither sends nor reads anything.
+local sent = late.message
+win()
+assert(late.message == sent and pitReads == readsBefore, "win autosave is silent")
+
+print("PASS terminal rule: regular saves and wins, then closed codes for every host, late join and backup")
 
 -- An autosave with different workers must supersede the original host's
 -- manual checkpoint, even if the three assignment counts never changed.
@@ -156,34 +216,23 @@ mailbox.use(guest)
 assert(guest.code == latest, "restored roster changed on second handover")
 print("PASS STR15 resident order and latest autosave across two host handovers")
 
--- The first siege can destroy defenses and cost workers before a crew
--- has ever earned a wave autosave. Wave zero is a real checkpoint.
-local first, relief = actor(), actor()
+-- A manual save made before the first wave carries the roster and fences, and
+-- a regular restore brings them back.
+local first = actor()
 local crew = { PlayerRemoving = signal() }
 local inbox = { OnServerEvent = signal(), FireClient = remote.FireClient }
 local board, box = {}, actor().Character
 local base, residents = round.new(), enterprise.new()
 local archive = enterprise.codec(residents, round)
-local enter, _, defend = install(crew, base, inbox, prompt, board, box, function() end, archive)
+local enter = install(crew, base, inbox, prompt, board, box, function() end, archive)
 enter(first)
-enter(relief)
 base.scrap, residents.roster = 8, 801
 assert(round.build(base))
 board.use(first)
-local before = first.code
-assert(round.begin(base, 4))
-while base.remaining > 0 do
-	round.resolve(base, true, "Bullhorn")
-end
-assert(base.wave == 0 and base.barricades == 0, "expected a first-wave overrun")
-residents.roster = 0
-defend()
-board.use(first)
-local after = first.code
-crew.PlayerRemoving.fire(first)
-box.use(relief)
-assert(relief.code == after and relief.backup == before, "lost pre-siege camp at wave zero")
-inbox.OnServerEvent.fire(relief, before)
-box.use(relief)
-assert(base.barricades == 1 and residents.roster == 801 and not relief.backup, "first siege recovery failed")
-print("PASS first-wave loss, manual save, host migration and pre-siege STR15 recovery")
+local early = first.code
+assert(early:match("^STR15%-") and early:match("%-801$"), "roster missing from the pre-wave save")
+residents.roster, base.barricades, base.fenceMask = 0, 0, nil
+now += 1
+inbox.OnServerEvent.fire(first, early)
+assert(base.barricades == 1 and residents.roster == 801 and first.message == "Camp restored", "manual restore failed")
+print("PASS manual save before the first wave restores the STR15 roster and fences")

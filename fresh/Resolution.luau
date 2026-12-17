@@ -76,7 +76,6 @@ function Resolution.tally(input)
 	end
 	return {
 		waves = num(input.wave),
-		checkpoints = num(input.checkpoints),
 		gates = math.clamp(num(input.gates), 0, 4),
 		workforce = num(input.workers),
 		goods = num(input.goods),
@@ -87,9 +86,8 @@ end
 
 function Resolution.summary(tally)
 	return string.format(
-		"%d waves held · %d checkpoints used · %d/4 gates · %d hands · %d goods",
+		"%d waves held · %d/4 gates · %d hands · %d goods",
 		tally.waves,
-		tally.checkpoints,
 		tally.gates,
 		tally.workforce,
 		tally.goods

@@ -74,7 +74,7 @@ end
 function WaveReport.lines(report)
 	local title = if report.cleared
 		then string.format("WAVE %d HELD", report.wave)
-		else string.format("YARD BREACHED / WAVE %d", report.wave)
+		else string.format("GAME OVER / WAVE %d", report.wave)
 	local hull = string.format("Hull %d%% → %d%%  /  Gates %d/4", report.hullBefore, report.hullAfter, report.gatesStanding)
 	local take = join({
 		string.format("+%d scrap", report.scrapEarned),

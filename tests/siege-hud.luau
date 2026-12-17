@@ -205,7 +205,7 @@ camp.remaining = 0
 camp.hull = 100
 camp.wave = 0
 step(0.25)
-assert(bar.Text:find("OVERRUN") and bar.Text:find("restore") and not marker.Enabled, "loss")
+assert(bar.Text:find("GAME OVER") and bar.Text:find("No retry") and not bar.Text:find("restore") and not marker.Enabled, "loss")
 step(5)
 assert(coroutine.status(thread) == "dead" and not bar.Visible, "idle refresh")
 depot.Destroying.fire()

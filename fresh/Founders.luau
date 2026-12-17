@@ -35,7 +35,7 @@ function Founders.new()
 		return cohort
 	end
 end
-function Founders.install(root, players, state, grant, workshop, build, onFound)
+function Founders.install(root, players, state, grant, workshop, build, onFound, closed)
 	local choose, stats, founded = Founders.new()
 	local Doctrine = require(script.Parent.Doctrine)
 	root:SetAttribute("CampFounded", false)
@@ -81,7 +81,8 @@ function Founders.install(root, players, state, grant, workshop, build, onFound)
 	end
 	local last = setmetatable({}, { __mode = "k" })
 	event.OnServerEvent:Connect(function(player, action, a, b)
-		if player.Parent ~= players then
+		-- A fallen yard takes no new trade, swap or build.
+		if player.Parent ~= players or (closed and closed()) then
 			return
 		end
 		if action == "Join" then

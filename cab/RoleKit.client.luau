@@ -55,6 +55,11 @@ toast.TextXAlignment = Enum.TextXAlignment.Right
 local function role()
 	return player:GetAttribute("Trade")
 end
+-- The camp's terminal latch: no power, no button, no press once the yard falls.
+local function fallen()
+	local camp = workspace:FindFirstChild("Strawn")
+	return camp ~= nil and camp:GetAttribute("GameOver") == true
+end
 local function onFoot()
 	local char = player.Character
 	local h = char and char:FindFirstChildOfClass("Humanoid")
@@ -63,7 +68,13 @@ end
 -- Touch users get the button; keyboard and gamepad users keep a clear screen.
 local function sync()
 	local key = role()
-	button.Visible = RoleInput.showButton(key, onFoot(), input.TouchEnabled, input.PreferredInput == Enum.PreferredInput.Gamepad)
+	button.Visible = RoleInput.showButton(
+		key,
+		onFoot(),
+		input.TouchEnabled,
+		input.PreferredInput == Enum.PreferredInput.Gamepad,
+		fallen()
+	)
 	button.Text = if names[key] then string.sub(names[key], 1, 4):upper() else ""
 end
 
@@ -144,6 +155,7 @@ local function press(key)
 		typing = input:GetFocusedTextBox() ~= nil,
 		key = key,
 		watching = watching,
+		over = fallen(),
 	})
 	if decision == "use" then
 		remote:FireServer("Use")

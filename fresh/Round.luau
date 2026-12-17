@@ -30,6 +30,10 @@ function Round.nextSite(s: State, after: number?): number?
 	return nil
 end
 function Round.build(s: State, requested: number?)
+	-- A yard with no hull has fallen. Nothing is built on it.
+	if s.hull <= 0 then
+		return false
+	end
 	local site = requested or Round.nextSite(s)
 	if not site or site % 1 ~= 0 or site < 1 or site > 4 or Round.hasFence(s, site) then
 		return false
@@ -46,7 +50,8 @@ end
 -- The default size is the original onboarding ramp, capped at twelve. Pacing
 -- passes `size` for later waves. Saves never store it, so STR1 is unchanged.
 function Round.begin(s: State, n: number, size: number?)
-	if s.remaining > 0 or n < 1 or n > 4 then
+	-- A fallen yard (hull zero) never starts another wave.
+	if s.remaining > 0 or s.hull <= 0 or n < 1 or n > 4 then
 		return false
 	end
 	s.wave += 1
@@ -90,10 +95,12 @@ function Round.resolve(s: State, breach: boolean, role: string?, mitigated: numb
 	else
 		s.scrap = math.min(999999, s.scrap + (salvage[role or ""] or 1))
 	end
-	if s.hull == 0 then
+	if s.hull <= 0 then
+		-- The yard fell. Wave zero is the loss signal; the hull stays at zero
+		-- and nothing here ever grants a new one.
 		s.remaining = 0
 		s.wave = 0
-		s.hull = 100
+		s.hull = 0
 		s.barricades = 0
 		s.fenceMask = nil
 		return false

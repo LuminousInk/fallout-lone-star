@@ -477,7 +477,14 @@ local function overrun()
 	assert(attributes.watchLossAt == 12345 and attributes.active == 0, "loss did not reach returning crew")
 	assert(attributes.districtOutcome == "loss", "missing district loss")
 end
+-- A fallen yard starts nothing. District cues are exercised across loads, so
+-- each new defense begins from a restored, living camp.
+local function restoredCamp()
+	assert(state.hull == 0 or state.hull == 100, "unexpected hull")
+	state.hull = 100
+end
 local function nextDefense(win)
+	restoredCamp()
 	assert(Round.begin(state, 1), "defense start")
 	ledger.start()
 	assert(attributes.watchLossAt == nil and attributes.districtOutcome == nil, "stale cue on new defense")

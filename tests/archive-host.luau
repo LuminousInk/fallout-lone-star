@@ -28,8 +28,9 @@ local function signal()
 end
 local players = { PlayerRemoving = signal() }
 local remote = { OnServerEvent = signal() }
-function remote:FireClient(player, message, code, editable, backup, cloud)
-	player.message, player.code, player.editable, player.backup, player.cloud = message, code, editable, backup, cloud
+function remote:FireClient(player, message, code, editable, reserved, cloud)
+	assert(reserved == nil, "reserved checkpoint slot used")
+	player.message, player.code, player.editable, player.cloud = message, code, editable, cloud
 	player.replies += 1
 end
 local function prompt(target, _, _, fn)

@@ -122,6 +122,7 @@ local workshop = { Enabled = true, MaxActivationDistance = 6, Parent = { Positio
 local built = {}
 local api
 local found
+local fell = false
 local _, claimed = install(root, players, state, function(amount)
 	table.insert(grants, amount)
 end, workshop, function(site)
@@ -129,6 +130,8 @@ end, workshop, function(site)
 	return "built"
 end, function(group)
 	found = group
+end, function()
+	return fell
 end)
 api = claimed
 assert(attributes.CampFounded == false and attributes.FoundingGroup == nil, "fresh camp flag")
@@ -165,6 +168,23 @@ assert(two.hum.MaxHealth == 100 and two.hum.WalkSpeed == 16, "old passive remove
 seconds += 1
 fire(two, "Role", "Nonsense")
 assert(api.trade(two) == "Mechanic" and api.group() == "Settlers", "invalid swap")
+-- A fallen yard takes no new trade, swap or build, and changes nothing.
+do
+	fell = true
+	local tradeBefore, builtBefore, speedBefore = api.trade(two), #built, two.hum.WalkSpeed
+	seconds += 1
+	fire(two, "Role", "Scout")
+	local newcomer = actor(3)
+	fire(newcomer, "Join", "Scout", "Raiders")
+	two.Character.pos = rb.Vector3.new(2, 0, 0)
+	seconds += 1
+	fire(one, "Build", 1, 0)
+	assert(api.trade(two) == tradeBefore and two.hum.WalkSpeed == speedBefore, "no swap after the fall")
+	assert(api.trade(newcomer) == nil and newcomer.attrs.Trade == nil, "no new trade after the fall")
+	assert(#built == builtBefore, "no build after the fall")
+	assert(attributes.FoundingGroup == "Settlers" and #grants == 1, "the charter on file is untouched")
+	fell = false
+end
 local _, _, extra = (function()
 	local choose, stats = Founders.new()
 	choose(1, "Mechanic", "Settlers")
@@ -284,6 +304,8 @@ assert(press("Guard", "E") == "pass" and press("Guard", "ButtonB") == "pass", "o
 assert(RoleInput.showButton("Scout", true, true, false) and RoleInput.showButton("Guard", true, false, true), "button for touch and gamepad")
 assert(not RoleInput.showButton("Scout", false, true, false) and not RoleInput.showButton(nil, true, true, true) and not RoleInput.showButton("Mechanic", true, false, false), "button hides seated, trade-less and keyboard")
 
+assert(press("Guard", "Q", { over = true }) == "pass" and press("Scout", "ButtonL1", { over = true }) == "pass", "no press after the fall")
+assert(not RoleInput.showButton("Scout", true, true, true, true), "no button after the fall")
 -- The server end of the same inputs, with the real Abilities.install.
 do
 	local serverNow = 100
@@ -325,6 +347,7 @@ do
 		foes[bot] = { hp = 2, distance = 100 }
 		return bot
 	end
+	local ended = false
 	local near, mid, far = foe(6), foe(30), foe(80)
 	local refills, repaints = {}, 0
 	local installed = A.install({}, crowd, {
@@ -332,6 +355,7 @@ do
 		enemies = foes,
 		trade = function(player) return player.role end,
 		depot = rb.Vector3.new(0, 0, 0),
+		over = function() return ended end,
 		update = function() repaints += 1 end,
 		store = { refill = function(player, floor) table.insert(refills, { player, floor }) end },
 		target = function() return rb.Vector3.new(5, 0, 5) end,
@@ -401,6 +425,22 @@ assert(foes[near].slow == 102.5 and foes[near].distance == 112 and foes[mid].slo
 	use(mechanic, "Use")
 	serverNow += 21
 	assert(installed.takeBonus(6) == 0, "bonus expired")
+	-- No power works once the yard has fallen: not one effect, whatever the trade.
+	ended = true
+	local hullBefore, repaintsBefore, refillsBefore = camp.hull, repaints, #refills
+	camp.hull = 50
+	for _, caster in { guards[1], scout, mechanic } do
+		serverNow += 30
+		local count = #abilityRemote.notes
+		local gritBefore = caster.hum.attrs.Grit
+		local speedBefore = caster.hum.WalkSpeed
+		use(caster, "Use")
+		assert(#abilityRemote.notes == count + 1 and last() == "Game over", caster.role .. " power after the fall")
+		assert(caster.hum.attrs.Grit == gritBefore and caster.hum.WalkSpeed == speedBefore, "no effect after the fall")
+	end
+	assert(camp.hull == 50 and repaints == repaintsBefore and #refills == refillsBefore, "no mend or refill after the fall")
+	camp.hull = hullBefore
+	ended = false
 	crowd.PlayerRemoving.fire(mechanic)
 	assert(installed.core.canPatch(6, 8), "removed player's counters cleared")
 	use(body(7, "Nobody", 0), "Use")

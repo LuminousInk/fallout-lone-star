@@ -12,6 +12,7 @@ local WaveReport = require("../fresh/WaveReport")
 local Round = require("../fresh/Round")
 local Enterprise = require("../fresh/Enterprise")(Pacts)
 local Copy = require("../cab/CharterCopy")
+local GameOver = require("../fresh/GameOver")
 
 -- Slot order is the FLS2 wire order and stays exactly as shipped.
 local bible = luau.load(fs.readFile("src/shared/WorldBibleCatalog.luau"), { environment = table.clone(rb) })()
@@ -308,9 +309,11 @@ assert(roleKit:find("UDim2.fromOffset(48, 48)", 1, true) and roleKit:find("SeatP
 assert(roleKit:find("Enum.KeyCode.Q", 1, true) and roleKit:find("ButtonL1", 1, true) and roleKit:find("ContextActionService", 1, true), "role bindings")
 local dispatch = fs.readFile("cab/Dispatch.client.luau")
 assert(dispatch:find("closeOnB", 1, true) and dispatch:find("Tab", 1, true) and dispatch:find("fade", 1, true), "dispatch dismissal")
-local recovery = fs.readFile("cab/Recovery.client.luau")
-assert(recovery:find("Regroup", 1, true) and recovery:find("SeatPart", 1, true) and recovery:find("UI.focus", 1, true), "recovery rules")
-for _, name in { "RoleKit", "Dispatch", "Recovery", "FirstWatch" } do
+-- The terminal card has no buttons and no remote: it only reads attributes.
+local defeat = fs.readFile("cab/GameOver.client.luau")
+assert(defeat:find('GetAttribute("GameOver")', 1, true) and defeat:find("Active = true", 1, true), "terminal card reads the latch and blocks menus")
+assert(not defeat:find("TextButton", 1, true) and not defeat:find("FireServer", 1, true) and not defeat:find("UI.button", 1, true), "nothing to press on the defeat card")
+for _, name in { "RoleKit", "Dispatch", "GameOver", "FirstWatch" } do
 	local source = fs.readFile("cab/" .. name .. ".client.luau")
 	assert(not source:find("Sink") or name == "RoleKit", name .. " must not swallow driving input")
 	assert(source:find("^%-%-!nonstrict"), name .. " header")
@@ -342,6 +345,9 @@ local modals = {
 	Resolution.epilogue("Settlers", { "Wire Law" })[2],
 	Resolution.epilogue("Settlers", { "Wire Law" })[3],
 }
+for _, terminal in { GameOver.message, GameOver.text, GameOver.notice } do
+	table.insert(modals, terminal)
+end
 for _, voice in Pacing.voices do
 	table.insert(modals, voice)
 end
@@ -368,8 +374,8 @@ end
 -- Source files touched by this pass carry no mojibake.
 for _, path in {
 	"fresh/Doctrine.luau", "fresh/Abilities.luau", "fresh/NextStep.luau", "fresh/Pacing.luau", "fresh/WaveReport.luau",
-	"fresh/Breach.luau", "fresh/Resolution.luau", "fresh/Loop.luau", "fresh/Pacts.luau", "fresh/Founders.luau",
-	"cab/CharterCopy.luau", "cab/AmberUI.luau", "cab/Dispatch.client.luau", "cab/Recovery.client.luau",
+	"fresh/GameOver.luau", "fresh/Resolution.luau", "fresh/Loop.luau", "fresh/Pacts.luau", "fresh/Founders.luau",
+	"cab/CharterCopy.luau", "cab/AmberUI.luau", "cab/Dispatch.client.luau", "cab/GameOver.client.luau",
 	"cab/RoleKit.client.luau", "cab/FirstWatch.client.luau", "cab/Charter.client.luau", "cab/Ledger.client.luau",
 	"cab/County.client.luau",
 } do

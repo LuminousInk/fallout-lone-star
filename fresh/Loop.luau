@@ -11,7 +11,7 @@ local Abilities = require(script.Parent.Abilities)
 local NextStep = require(script.Parent.NextStep)
 local Pacing = require(script.Parent.Pacing)
 local WaveReport = require(script.Parent.WaveReport)
-local Breach = require(script.Parent.Breach)
+local GameOver = require(script.Parent.GameOver)
 local Resolution = require(script.Parent.Resolution)
 local Pacts = require(script.Parent.Pacts)
 local V = Vector3.new
@@ -35,6 +35,8 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		return charter and charter.group()
 	end)
 	local loneStar = false
+	-- A lost wave ends the session. Nothing below clears this latch.
+	local fall = GameOver.new()
 	local function applyCharter()
 		local group = charter and charter.group()
 		local effects = Doctrine.effects(group)
@@ -68,7 +70,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 				root:SetAttribute("PlanRevision", revision)
 				root:SetAttribute("BuiltSites", state.fenceMask or 2 ^ state.barricades - 1)
 			end
-			picker.Enabled = state.barricades < #gates - 1
+			picker.Enabled = state.barricades < #gates - 1 and not fall.over()
 			picker.ActionText = if gate then "Next site / " .. gate[4] else "All fences built"
 			-- Publish only the next terrain sample. Preview never reserves a site
 			-- or moves the actual build away from these gate coordinates.
@@ -79,7 +81,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 				workshop:SetAttribute("FenceSite", point)
 				surveyed = gate
 			end
-			workshop.Enabled = gate ~= nil
+			workshop.Enabled = gate ~= nil and not fall.over()
 			workshop.ObjectText = string.format("Workshop %d/%d", state.barricades, #gates)
 			if gate then
 				local cost = if state.scrap < 3 then (3 - state.scrap) .. " scrap short" else "3 scrap"
@@ -87,7 +89,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			else
 				workshop.ActionText = "All fences built"
 			end
-			emergency.Enabled = patch ~= nil
+			emergency.Enabled = patch ~= nil and not fall.over()
 			if patch then
 				emergency.ActionText = "Patch to 25% / " .. patch .. " scrap"
 				emergency.UIOffset = Vector2.new(0, if workshop.Enabled then -86 else 0)
@@ -107,12 +109,17 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			freight = snap.freight, shift = snap.shift, nextCost = snap.kitCost, nextName = "Fleet kit",
 			won = loneStar,
 		}
-		local beat = NextStep.beat(input)
+		local beat = if fall.over() then nil else NextStep.beat(input)
 		root:SetAttribute("Beat", beat or 0)
 		root:SetAttribute("BeatText", if beat then NextStep.beats[beat] else nil)
 		local kind, advice = NextStep.recommend(input)
-		root:SetAttribute("NextKind", kind)
-		root:SetAttribute("NextUpgrade", advice)
+		root:SetAttribute("NextKind", if fall.over() then nil else kind)
+		root:SetAttribute("NextUpgrade", if fall.over() then nil else advice)
+		-- Terminal state for every client, including players who join later.
+		root:SetAttribute("GameOver", if fall.over() then true else nil)
+		root:SetAttribute("GameOverWave", if fall.over() then fall.wave() else nil)
+		root:SetAttribute("GameOverText", if fall.over() then GameOver.text else nil)
+		root:SetAttribute("GameOverNotice", if fall.over() then GameOver.notice else nil)
 		if Resolution.held(state.wave, state.remaining) then
 			loneStar = true
 		end
@@ -133,9 +140,21 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			guideOpening()
 		end
 	end
+	-- Every prompt by the model it sits on, so a lost watch can close a whole station.
+	local byModel = {}
 	local function prompt(model, label, action, callback, radius, heldSeconds)
 		local p = model:FindFirstChildWhichIsA("BasePart")
 		local key = Instance.new("ProximityPrompt")
+		byModel[model] = byModel[model] or {}
+		table.insert(byModel[model], key)
+		-- A cooldown or refresh can never bring a prompt back after the loss.
+		if key.GetPropertyChangedSignal then
+			key:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if fall.over() and key.Enabled then
+					key.Enabled = false
+				end
+			end)
+		end
 		key.ObjectText = label
 		key.ActionText = action
 		key.RequiresLineOfSight = false
@@ -143,6 +162,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		key.MaxActivationDistance = radius or 10
 		key.Parent = p
 		local function eligible(player)
+			-- Once the yard falls no prompt of this camp does anything.
+			if fall.over() then
+				return nil
+			end
 			local char = player.Character
 			if player.Parent ~= Players or not char or not char.Parent then
 				return
@@ -341,7 +364,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	end, 6)
 	workshop.Name = "WorkshopFence"
 	if founders then
-		salvageBonus, charter = founders.install(root, Players, state, grant, workshop, buildSite, update)
+		salvageBonus, charter = founders.install(root, Players, state, grant, workshop, buildSite, update, fall.over)
 	end
 	workshop.PromptButtonHoldBegan:Connect(function(player)
 		held[player] = revision
@@ -406,14 +429,11 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		end
 	end
 	status()
-	-- Dispatch, recovery and resolution travel on their own remotes. The
-	-- checkpoint remote keeps its original protocol.
+	-- Dispatch and resolution travel on their own remotes. The checkpoint
+	-- remote keeps its original protocol.
 	local reports = Instance.new("RemoteEvent")
 	reports.Name = "DepotWaveReport"
 	reports.Parent = game:GetService("ReplicatedStorage")
-	local recovery = Instance.new("RemoteEvent")
-	recovery.Name = "DepotRecovery"
-	recovery.Parent = game:GetService("ReplicatedStorage")
 	local resolution = Instance.new("RemoteEvent")
 	resolution.Name = "DepotResolution"
 	resolution.Parent = game:GetService("ReplicatedStorage")
@@ -432,8 +452,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			archive = require(script.Parent.CampArchive)(store)
 		end
 	end
-	local breach = Breach.new(os.clock)
-	local joinCamp, saveWave, keepRetry, captureCamp, recoverCamp, campHost = require(script.Parent.CampCheckpoint)(
+	local joinCamp, saveWave, captureCamp, campHost = require(script.Parent.CampCheckpoint)(
 		Players,
 		state,
 		checkpointUI,
@@ -453,14 +472,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		end,
 		commerce and commerce.codec,
 		archive,
-		function()
-			if breach.pending() then
-				return "Yard breached. Choose Retry or Rebuild first."
-			end
-			return nil
-		end
+		-- After the yard falls no code leaves the camp and none is accepted.
+		fall.gate
 	)
-	local kills, runKills, stats, checkpointsUsed = {}, {}, {}, 0
+	local kills, runKills, stats = {}, {}, {}
 	local function pactNames(order)
 		local names = {}
 		for i, faction in Pacts.list do
@@ -475,15 +490,11 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	resolution.OnServerEvent:Connect(function(player, action)
 		if
 			action == "Code" and player == campHost() and Resolution.held(state.wave, state.remaining)
-			and not breach.pending() and codeLimit(player)
+			and not fall.over() and codeLimit(player)
 		then
 			checkpointUI:FireClient(player, "Victory code. Copy and keep it.", captureCamp())
 		end
 	end)
-	local function publishHost()
-		local host = campHost()
-		root:SetAttribute("HostUserId", if host then host.UserId else nil)
-	end
 	local function callClan(hp)
 		local clan, called = horde.call(queue, hp, clock)
 		if clan then
@@ -492,7 +503,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			status()
 		end
 	end
-	local function sendReport(cleared, lost)
+	local function sendReport()
 		local snap = snapshot()
 		local names = pactNames(snap.allies)
 		local input = {
@@ -503,18 +514,18 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		}
 		local _, advice = NextStep.recommend(input)
 		local report = WaveReport.build({
-			wave = if cleared then state.wave else lost,
-			cleared = cleared,
-			hull = { before = stats.hull, after = if cleared then state.hull else 0 },
+			wave = state.wave,
+			cleared = true,
+			hull = { before = stats.hull, after = state.hull },
 			scrap = { before = stats.scrap, after = state.scrap },
 			caps = { before = stats.caps, after = snap.caps },
-			gates = if cleared then state.barricades else 0,
+			gates = state.barricades,
 			hands = { posts = (snap.workers or 0) + (snap.militia or 0) + (snap.drivers or 0), total = snap.population },
 			charter = charter and charter.group(),
 			pacts = names,
 			kills = kills,
-			threat = if cleared then Pacing.threat(state.wave) else nil,
-			voice = Pacing.voice(if cleared then state.wave else lost, cleared),
+			threat = Pacing.threat(state.wave),
+			voice = Pacing.voice(state.wave),
 			nextUpgrade = advice,
 		})
 		reports:FireAllClients(report)
@@ -547,12 +558,12 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		end
 		saveWave()
 		update()
-		local report = sendReport(true)
+		local report = sendReport()
 		if Resolution.held(state.wave, state.remaining) and not root:GetAttribute("ResolutionSent") then
 			root:SetAttribute("ResolutionSent", true)
 			local snap = snapshot()
 			local tally = Resolution.tally({
-				wave = state.wave, checkpoints = checkpointsUsed, gates = state.barricades, workers = snap.workers,
+				wave = state.wave, gates = state.barricades, workers = snap.workers,
 				goods = snap.goods, charter = charter and charter.group(), pacts = pactNames(snap.allies),
 			})
 			resolution:FireAllClients({
@@ -594,13 +605,13 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	end
 	local defense
 	local paced = Pacing.wrap(Round)
-	local resolveBreach
 	local function wave()
-		if running or breach.pending() then
+		if running or fall.over() then
 			return
 		end
 		local party = math.min(4, #Players:GetPlayers())
-		local before = captureCamp()
+		-- Starting a wave voids any save offer made before it.
+		captureCamp()
 		local lost = state.wave + 1
 		if not paced.begin(state, party) then
 			return
@@ -695,78 +706,26 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 		status()
 		running = false
 		if state.wave == 0 then
-			keepRetry(before)
+			-- The yard fell. Game over: no retry, no restore, no rebuild.
 			root:SetAttribute("Horn", "")
 			rebuild()
-			-- Hold the camp for the host's choice instead of silently restarting.
-			breach.open(lost, true)
-			root:SetAttribute("RecoveryPending", true)
-			root:SetAttribute("RecoveryWave", lost)
-			update()
-			sendReport(false, lost)
-			task.spawn(function()
-				while breach.pending() do
-					task.wait(1)
-					local auto = breach.tick()
-					if auto then
-						resolveBreach(auto)
-					end
+			fall.fall(lost)
+			-- Every prompt in the camp closes, and the ledger takes no more orders.
+			for _, keys in byModel do
+				for _, key in keys do
+					key.Enabled = false
 				end
-			end)
+			end
+			if commerce then
+				commerce.close()
+			end
+			update()
 		end
-		defense.Enabled = not breach.pending()
+		defense.Enabled = not fall.over()
 	end
 	-- Use the tracked hold so a full release can start the siege even if
 	-- Triggered never arrives. Both events consume the same attempt.
 	defense = prompt(console, "Defense", "Start wave", wave, 6, 0.32)
-	-- Only the host picks. An absent host's seat falls to a 20 second timer.
-	resolveBreach = function(choice)
-		root:SetAttribute("RecoveryPending", nil)
-		local label = "Rebuild"
-		if choice == "retry" and recoverCamp(Breach.lift) then
-			checkpointsUsed += 1
-			label = "Retry"
-			regroup.open()
-			root:SetAttribute("RegroupUntil", workspace:GetServerTimeNow() + Breach.regroupSeconds)
-		end
-		recovery:FireAllClients(label)
-		defense.Enabled = not running
-		update()
-	end
-	local regroup = Breach.ledger()
-	recovery.OnServerEvent:Connect(function(player, action)
-		if player.Parent ~= Players then
-			return
-		end
-		if action == "Retry" or action == "Rebuild" then
-			local choice = breach.choose(string.lower(action), player == campHost())
-			if choice then
-				resolveBreach(choice)
-			end
-		elseif action == "Regroup" then
-			local char = player.Character
-			local h = char and char:FindFirstChildOfClass("Humanoid")
-			local home = root:FindFirstChildOfClass("SpawnLocation")
-			if
-				not h or h.Health <= 0 or not home
-				or (root:GetAttribute("RegroupUntil") or 0) < workspace:GetServerTimeNow()
-			then
-				return
-			end
-			local pos = char:GetPivot().Position
-			if Breach.canRegroup((pos * V(1, 0, 1)).Magnitude, h.Sit or h.SeatPart ~= nil) and regroup.claim(player) then
-				char:PivotTo(CFrame.new(home.Position + V(0, 4, 0)))
-			end
-		end
-	end)
-	-- CampCheckpoint connected first, so the crew order is already updated.
-	Players.PlayerRemoving:Connect(function(player)
-		local leaving = root:GetAttribute("HostUserId") == player.UserId
-		publishHost()
-		if leaving and breach.pending() then
-			breach.hostLeft()
-		end
-	end)
 	if commerce then
 		commerce.trackPump(defense, function(party, warning)
 			return horde.briefing(approach, paced, state, party, warning + tracker.warning())
@@ -804,6 +763,7 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			trade = charter.trade,
 			depot = station:GetPivot().Position,
 			update = update,
+			over = fall.over,
 			store = store,
 			target = function()
 				-- Flare the front boss mid-siege, otherwise the nearest ready crate.
@@ -861,7 +821,6 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 	update()
 	return function(player)
 		joinCamp(player)
-		publishHost()
 		pulse.equip(player, enemies, defeated, commerce and commerce.boost, store)
 		local playerGui = player:WaitForChild("PlayerGui", 10)
 		if not playerGui or player.Parent ~= Players then
@@ -886,6 +845,10 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			local purse = if caps
 				then string.format("  /  CAPS %d  /  HANDS %d/%d", caps, root:GetAttribute("Hands") or 0, root:GetAttribute("Settlers") or 0)
 				else ""
+			if fall.over() then
+				label.Text = GameOver.title(fall.wave())
+				return
+			end
 			if state.wave == 0 and state.remaining == 0 then
 				local nextStep = if workshopScrap then "Salvage one crate for the first shift"
 					elseif state.barricades > 0 then "Start wave 1 at the pump"

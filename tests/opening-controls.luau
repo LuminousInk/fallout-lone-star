@@ -88,8 +88,9 @@ local function create(kind)
 				resolutionPayload = payload
 			end
 		end
-		function obj:FireClient(player, message, code, _, backup)
-			player.message, player.code, player.backup = message, code, backup
+		function obj:FireClient(player, message, code, _, reserved)
+			assert(reserved == nil, "reserved checkpoint slot used")
+			player.message, player.code = message, code
 		end
 	elseif kind == "TextLabel" then
 		env.hud = obj
@@ -210,7 +211,7 @@ local m = {
 	NextStep = require("../fresh/NextStep"),
 	Pacing = require("../fresh/Pacing"),
 	WaveReport = require("../fresh/WaveReport"),
-	Breach = require("../fresh/Breach"),
+	GameOver = require("../fresh/GameOver"),
 	Resolution = require("../fresh/Resolution"),
 	Pacts = require("../fresh/Pacts"),
 	LastExitRun = skip,
@@ -566,66 +567,7 @@ assert(root.OpeningScrap and openingMarker.Enabled and hint.Text == "Scrap for f
 assert(wave.Enabled and root.remaining == 0, "wave reset")
 wave.Triggered.fire(host)
 assert(wave.Enabled and root.wave == 1 and root.remaining == 0, "duplicate pump event started another siege")
--- A second wave without interference overruns the camp. Nothing may leak
--- into the fresh first wave, even if reinforcements are still due.
-use(host, wave)
-assert(
-	root.wave == 0 and root.hull == 100 and root.remaining == 0 and root.Incoming == 0 and next(currentEnemies) == nil,
-	"overrun cleanup"
-)
--- The yard waits for the host: no pump, no codes until Retry or Rebuild.
-assert(root.RecoveryPending == true and root.RecoveryWave == 2 and not wave.Enabled, "recovery hold")
-use(host, restore)
-assert(host.code == nil and host.message:find("Retry or Rebuild"), "codes leaked while breached")
-local stranger = actor()
-for _, candidate in remotes do
-	if candidate.Name == "DepotRecovery" then
-		candidate.OnServerEvent.fire(stranger, "Rebuild")
-		assert(root.RecoveryPending == true, "guest chose recovery")
-		candidate.OnServerEvent.fire(host, "Rebuild")
-	end
-end
-assert(root.RecoveryPending == nil and wave.Enabled and root.wave == 0, "rebuild from wave one")
--- Regroup: far, unseated, inside the 15 second window, once per recovery.
-local function regroupFrom(player, x)
-	player.Character.Position = V(x, 0, 0)
-	for _, candidate in remotes do
-		if candidate.Name == "DepotRecovery" then
-			candidate.OnServerEvent.fire(player, "Regroup")
-		end
-	end
-	return player.Character.Position
-end
-local function walker()
-	return {
-		Parent = env.workspace,
-		Health = 100,
-		Position = V(0, 0, 0),
-		GetPivot = function(self)
-			return F(self.Position)
-		end,
-		FindFirstChildOfClass = function(self)
-			return self
-		end,
-		PivotTo = function(self, cf)
-			self.Position = cf.Position
-		end,
-	}
-end
-stranger.Character = walker()
-root.RegroupUntil = seconds + 15
-assert(regroupFrom(stranger, 40) == V(40, 0, 0), "near the camp stays put")
-stranger.Character.Sit = true
-assert(regroupFrom(stranger, 400) == V(400, 0, 0), "seated players stay put")
-stranger.Character.Sit = nil
-assert(regroupFrom(stranger, 400) == V(0, 4, 0), "far player regroups")
-assert(regroupFrom(stranger, 400) == V(400, 0, 0), "one regroup per recovery")
-root.RegroupUntil = seconds - 1
-local late = actor()
-late.Character = walker()
-assert(regroupFrom(late, 400) == V(400, 0, 0), "window closed")
-use(host, restore)
-assert(host.code == "STR1-0-1-0-46", "automatic checkpoint lost")
+-- Wipes end the session, so they are exercised last. See the terminal scenario below.
 -- Exercise actual timing, cleanup, prompts and saves. Ground clearance is
 -- covered by horde-lanes, so skip the noise lookup on each simulated tick.
 env.ground.required = function(x, z)
@@ -812,48 +754,10 @@ for _, party in { 1, 2, 4 } do
 	loadCamp(manual)
 	use(host, fence)
 	assert(root.barricades == 4 and root.scrap == 7, "pre-wave fence missing")
-	local peak, elapsed = 0, 0
-	onFrame = function()
-		elapsed += 0.3
-		assert(elapsed < 90 and not shop.Enabled, "stalled wave or mid-wave patch")
-		peak = math.max(peak, root.EastActive + root.SouthActive + root.WestActive)
-	end
-	use(host, wave)
-	assert(root.wave == 0 and root.hull == 100 and root.barricades == 0 and root.WaveDamage == 1, "breach")
-	assert(root.RecoveryPending == true and not wave.Enabled, "breach waits for the host")
-	for _, candidate in remotes do
-		if candidate.Name == "DepotRecovery" then
-			candidate.OnServerEvent.fire(host, "Rebuild")
-		end
-	end
-	assert(wave.Enabled and root.remaining == 0 and root.Incoming == 0 and not next(currentEnemies), "leaked boss")
+	-- A lost wave now ends the session, so the reload goes straight to the saved camp.
+	loadCamp(start)
 	use(host, restore)
-	assert(host.code == manual and host.backup == start, "lost unsaved work between save and pump")
-	-- Another player can start a fresh wave immediately after the loss.
-	-- Even if it clears before the host reaches the depot, retain the retry.
-	local starter = crew[#crew]
-	onFrame = function()
-		for bot in currentEnemies do
-			resolve(bot)
-		end
-	end
-	use(starter, wave)
-	assert(root.wave == 1 and root.remaining == 0, "fresh start after loss")
-	if party > 1 then
-		use(starter, restore)
-		assert(starter.message:find("host") and not starter.backup, "guest received recovery control")
-		local previous = host
-		leave(previous)
-		host = crew[1]
-		join(actor(previous.UserId))
-	end
-	use(host, save)
-	local recent = host.code
-	use(host, restore)
-	assert(host.code == recent and host.backup == start, "boss retry lost on fresh save or host change")
-	loadCamp(host.backup)
-	use(host, restore)
-	assert(host.code == start and not host.backup and root.barricades == 4, "stale recovery option")
+	assert(host.code == start and root.barricades == 4, "reloaded camp")
 	assert(shop.Enabled and shop.ActionText:find("6 scrap"), "missing workshop patch")
 	use(host, shop)
 	use(host, shop)
@@ -942,19 +846,8 @@ for _, party in { 1, 2, 4 } do
 	archive.OnServerEvent.fire(host, "Code")
 	assert(host.code == nil, "no victory code below wave fifty")
 	loadCamp(victoryCode)
-	print(
-		"PASS wave 50",
-		party,
-		"players, restart, pre-loss restore, peak attackers before breach",
-		peak,
-		"first breach seconds",
-		math.round(elapsed),
-		"salvage",
-		awarded
-	)
+	print("PASS wave 50", party, "players, victory, horns, credited kills, victory code and re-armed resolution", awarded)
 end
-print("PASS opening controls, seated guards, dispatch, late join, overrun, patch, victory and checkpoint")
-
 -- A seated driver cannot operate the west road press. Trigger twice on foot.
 local valve = put(root, "Valve", -1216, -551, 0, 1)
 local changes, reset = {}, nil
@@ -977,3 +870,63 @@ assert(root.scrap == beforePress + 4 and #changes == 1 and changes[1] and not pr
 reset()
 assert(#changes == 2 and changes[2] == false and press.Enabled, "no restock")
 print("PASS roadside crusher prompt, seated guard, single payout and visual reset")
+
+-- A lost wave ends the session: no retry, restore, rebuild or regroup.
+do
+	local GameOver = require("../fresh/GameOver")
+	loadCamp("STR1-3-9-0-5")
+	onFrame = nil
+	use(host, wave)
+	assert(root.wave == 0 and root.remaining == 0 and root.Incoming == 0 and next(currentEnemies) == nil, "yard fell cleanly")
+	assert(root.GameOver == true and root.GameOverWave == 10, "game over latched on wave ten")
+	assert(root.GameOverText == GameOver.text and root.GameOverNotice == GameOver.notice, "terminal copy published")
+	assert(root.Beat == 0 and root.NextUpgrade == nil, "no onboarding or advice after the loss")
+	assert(not wave.Enabled and not fence.Enabled and not picker.Enabled and not shop.Enabled, "nothing left to start or build")
+	for _, candidate in remotes do
+		assert(candidate.Name ~= "DepotRecovery", "no recovery remote")
+	end
+	assert(root.RecoveryPending == nil and root.RegroupUntil == nil and root.HostUserId == nil, "no recovery state")
+	-- Further waves are refused, even through a duplicate prompt event.
+	use(host, wave)
+	wave.Triggered.fire(host)
+	assert(root.wave == 0 and root.remaining == 0 and root.GameOver == true, "no second wave")
+	-- Every prompt in the camp is closed, including ones that restock later.
+	assert(not press.Enabled, "the press is closed")
+	local scrapAtLoss = root.scrap
+	for _, candidate in prompts do
+		-- Rides belong to the dispatch installer, not the camp loop.
+		if not tostring(candidate.ActionText):find("^Ride to") then
+			assert(not candidate.Enabled, "stray prompt " .. tostring(candidate.ActionText))
+		end
+	end
+	assert(root.scrap == scrapAtLoss, "no income after the fall")
+	-- The pump, the save box and the restore box have no live prompt left.
+	assert(not save.Enabled and not restore.Enabled and not wave.Enabled, "stray prompt at the depot")
+	for _, candidate in prompts do
+		if candidate.Parent == wave.Parent or candidate.Parent == save.Parent or candidate.Parent == restore.Parent then
+			assert(not candidate.Enabled, "stray prompt " .. tostring(candidate.ActionText))
+		end
+	end
+	-- Codes are closed for the host, a pasted code and the next host.
+	host.code = nil
+	host.Character.Position = restore.Parent.Position
+	remote.OnServerEvent.fire(host, "STR1-5-10-4-60")
+	assert(host.message == GameOver.message and root.wave == 0 and root.GameOver == true, "pasted code refused")
+	-- A player who joins afterwards sees the same terminal state.
+	local latecomer = actor()
+	join(latecomer)
+	assert(env.hud.Text == "GAME OVER  /  WAVE 10" and root.GameOver == true, "late join sees the defeat")
+	assert(not save.Enabled and not restore.Enabled and not wave.Enabled, "late join sees no live prompt")
+	remote.OnServerEvent.fire(latecomer, "STR1-5-10-4-60")
+	assert(latecomer.code == nil and root.wave == 0 and root.GameOver == true, "a late joiner cannot restore")
+	leave(host)
+	local successor = crew[1]
+	successor.code = nil
+	successor.Character.Position = restore.Parent.Position
+	remote.OnServerEvent.fire(successor, "STR1-5-10-4-60")
+	assert(successor.message == GameOver.message and root.wave == 0, "new host cannot restore")
+	-- The remaining checks below (roadside press) belong to the new host.
+	host = successor
+	print("PASS game over: terminal latch, blocked waves and builds, closed codes, late join and host change")
+end
+print("PASS opening controls, seated guards, dispatch, late join, patch, victory and checkpoint")

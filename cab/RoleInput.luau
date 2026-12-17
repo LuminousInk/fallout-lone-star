@@ -4,10 +4,10 @@
 local Input = {}
 Input.roles = { Scout = true, Guard = true, Mechanic = true }
 
--- ctx: role, onFoot, typing, key ("Q" or "ButtonL1"), watching (L1 prompt shown).
--- Returns "use" or "pass".
+-- ctx: role, onFoot, typing, key ("Q" or "ButtonL1"), watching (L1 prompt shown),
+-- over (the yard has fallen). Returns "use" or "pass".
 function Input.decide(ctx)
-	if not Input.roles[ctx.role or ""] or not ctx.onFoot or ctx.typing then
+	if ctx.over or not Input.roles[ctx.role or ""] or not ctx.onFoot or ctx.typing then
 		return "pass"
 	end
 	if ctx.key == "ButtonL1" and ctx.watching then
@@ -20,8 +20,8 @@ function Input.decide(ctx)
 end
 
 -- The touch button only shows to touch or gamepad users who can use it.
-function Input.showButton(role, onFoot, touch, gamepad)
-	return Input.roles[role or ""] == true and onFoot and (touch or gamepad)
+function Input.showButton(role, onFoot, touch, gamepad, over)
+	return not over and Input.roles[role or ""] == true and onFoot and (touch or gamepad)
 end
 
 return Input

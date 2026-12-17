@@ -26,10 +26,10 @@ local function modalOpen()
 	local desk = playerGui:FindFirstChild("CrewDesk")
 	local intake = desk and desk:FindFirstChild("Intake")
 	local checkpoints = playerGui:FindFirstChild("Checkpoints")
-	local recovery = playerGui:FindFirstChild("Recovery")
+	local over = playerGui:FindFirstChild("GameOver")
 	return (intake and intake.Visible)
 		or (checkpoints and checkpoints.Enabled)
-		or (recovery and recovery.Enabled)
+		or (over and over.Enabled)
 		or false
 end
 
