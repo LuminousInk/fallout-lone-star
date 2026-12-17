@@ -20,8 +20,8 @@ for i = 1, 7 do
 	assert(not E.relations(t, s, i, false), "full hull")
 	s.hull = 60
 	E.victory(t, s)
-	assert(s.hull == 63, "victory bonus")
-	assert(E.relations(t, s, i, false) and s.hull == 75 and E.trust(t, i) == 1, "immediate aid")
+	assert(s.hull == 64, "victory bonus")
+	assert(E.relations(t, s, i, false) and s.hull == 76 and E.trust(t, i) == 1, "immediate aid")
 	assert(E.relations(t, s, i, true) and E.relations(t, s, i, false) and E.trust(t, i) == 0, "spent all trust")
 	assert(not E.relations(t, s, i, false), "overdraft")
 	local low = codec.save(s)

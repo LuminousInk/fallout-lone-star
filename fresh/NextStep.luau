@@ -79,6 +79,10 @@ function NextStep.recommend(s)
 		end
 		return "caps", string.format("%s: short %d Caps.", s.nextName, cost - caps)
 	end
+	if num(s.wave) == 0 then
+		-- The no-retry rule is the one surprise a new crew cannot undo, so say it once, up front.
+		return "wave", "All four gates up. Start wave 1 at the Pump. A lost watch ends the run."
+	end
 	return "wave", string.format("All four gates up. Start wave %d at the Pump.", num(s.wave) + 1)
 end
 

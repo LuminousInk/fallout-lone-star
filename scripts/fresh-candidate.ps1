@@ -25,7 +25,7 @@ try {
         'wilderness-map','district-relief','district-staff','district-look','salvage-choice','claims','horde','horde-lanes',
         'siege-hud','siege-briefing','workforce','watch-radio','watch-caption','commerce','commerce-host','checkpoint-host','checkpoint-picker',
         'camp-archive','archive-host',
-        'roster-save','pacts','pact-impact','charter-roles','wave-pacing-50','economy-pacts-ui','game-over-client','enterprise','market-stalls','governor','garage','fleet-trim','ordo-path','mission-path','outlet-path','sinkhole-path','driver-swap','cab-headroom','recall','truck-freight','return-drive','caravan','ledger-client','kit-motion','guide-budget'
+        'roster-save','pacts','pact-impact','charter-roles','wave-pacing-50','economy-pacts-ui','game-over-client','enterprise','market-stalls','governor','garage','fleet-trim','ordo-path','mission-path','outlet-path','sinkhole-path','driver-swap','cab-headroom','recall','truck-freight','return-drive','caravan','ledger-client','kit-motion','guide-budget','county-drive','deadweight','maw-stream','field-jobs','relations','admin-flight','next-step-warning','rthro-fit','pipboy-theme','t3-economy-fuzz','t3-freight-factions'
     )
     $failed = @()
     foreach ($case in $cases) {

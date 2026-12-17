@@ -36,6 +36,15 @@
         "LightingStyle": "Realistic"
       }
     },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$className": "Folder",
+        "AdminFlightRules": {
+          "$path": "src/shared/AdminFlightRules.luau"
+        }
+      }
+    },
     "ServerStorage": {
       "$className": "ServerStorage",
       "$path": "kit"

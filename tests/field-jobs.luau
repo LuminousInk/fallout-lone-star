@@ -101,6 +101,8 @@ jobsEnv.Instance = {
 }
 local source =
 	assert(fs.readFile("fresh/Loop.luau"):match("local function prompt%(model,.-\n\tend\n"), "missing server prompt")
+jobsEnv.byModel = {} -- Loop.luau keeps this beside prompt()
+jobsEnv.fall = { over = function() return false end }
 local bind = luau.load(source .. "\nreturn prompt", { environment = jobsEnv })()
 local install = luau.load(fs.readFile("fresh/FieldJobs.luau"), { environment = jobsEnv })()
 local function run(i, name, saved, delayed, initialPlan)

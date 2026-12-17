@@ -5,6 +5,7 @@ return function(env, root, cfg, ground, bank)
 		return load(source, { environment = env })()
 	end
 	env.root, env.cfg, env.ground = root, cfg, ground
+	env.highways = table.clone(cfg.roads) -- defined before the stop definitions in Start.server.luau
 	env.streets = require("../../fresh/CityBlocks")(bank)
 	env.script = { Parent = setmetatable({}, {
 		__index = function(_, name)
