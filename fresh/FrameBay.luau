@@ -128,6 +128,71 @@ local function serviceStand(station, base, slab)
 	end
 end
 
+local function helmet(frame, char, rack)
+	local stock = game.ServerStorage:FindFirstChild("RescueHelmet")
+	local head = char and char:FindFirstChild("Head")
+	if not stock or not (head or rack) then
+		return
+	end
+	local scale = if head then math.clamp(head.Size.Y * 0.76, 0.68, 0.92) else 0.77
+	local pose = if rack then rack * F(0, 1.72, 0) else F(0, -0.1, 0)
+	for _, piece in stock:GetChildren() do
+		local panel = piece:Clone()
+		panel.Size *= scale
+		local cf = piece.CFrame
+		mount(frame, head, panel, pose * F(cf.Position * scale) * cf.Rotation)
+	end
+	if not head then
+		return
+	end
+	local hidden = {}
+	local function conceal(p)
+		if hidden[p] == nil then
+			hidden[p] = p.Transparency
+		end
+		p.Transparency = 1
+	end
+	local function check(p)
+		if not p then
+			return
+		end
+		if p:IsA("Decal") and p.Parent == head then
+			conceal(p)
+		elseif p:IsA("BasePart") and p.Parent and p.Parent:IsA("Accessory") then
+			local weld = p:FindFirstChild("AccessoryWeld")
+			if weld and weld:IsA("JointInstance") and weld.Part1 == head then
+				conceal(p)
+				return
+			end
+			for _, attachment in p:GetChildren() do
+				if attachment:IsA("Attachment") and head:FindFirstChild(attachment.Name) then
+					conceal(p)
+					return
+				end
+			end
+		end
+	end
+	conceal(head)
+	for _, p in char:GetDescendants() do
+		check(p)
+	end
+	local added = char.DescendantAdded:Connect(function(p)
+		if p:IsA("Attachment") or p.Name == "AccessoryWeld" then
+			check(p.Parent)
+		else
+			check(p)
+		end
+	end)
+	frame.Destroying:Once(function()
+		added:Disconnect()
+		for p, value in hidden do
+			if p.Parent then
+				p.Transparency = value
+			end
+		end
+	end)
+end
+
 local function cavalier(m, char, torso, rack)
 	local stock = game.ServerStorage:FindFirstChild("CavalierStock")
 	if not stock then
@@ -169,6 +234,7 @@ local function cavalier(m, char, torso, rack)
 			mount(m, body, p, F(offset) * cf.Rotation)
 		end
 	end
+	helmet(m, char, rack)
 	m:SetAttribute("ArmorStyle", "Cavalier")
 	return true
 end

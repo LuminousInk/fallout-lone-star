@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:29 PM Pacific - Rescue helmet
+
+Solo Studio build 162807. The garage callback fitted 22 pieces on an R15 player. Removing the frame in the test restored the original transparency of four objects and a late-arriving hat.
+
+![X-03 helmet on Cavalier armor](20261216-1629-helmet.jpg)
+
 ## December 16, 2026 - 4:26 PM Pacific - Cavalier rescue frame
 
 Solo Studio 162436, with the torso sizing adjustment applied during play. A test called the garage callbacks on an R15 player and an R6-shaped fixture. The player walked 15 studs. All six panels were welded, the duplicate charge was rejected and the frame service restored 30 HP. The adjusted source built as 162632.
