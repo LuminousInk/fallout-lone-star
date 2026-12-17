@@ -128,9 +128,57 @@ local function serviceStand(station, base, slab)
 	end
 end
 
+local function cavalier(m, char, torso, rack)
+	local stock = game.ServerStorage:FindFirstChild("CavalierStock")
+	if not stock then
+		return false
+	end
+	local joints = { Vest = torso, Back = torso }
+	if char then
+		for _, side in { "Left", "Right" } do
+			local arm = char:FindFirstChild(side .. "UpperArm") or char:FindFirstChild(side .. " Arm")
+			local leg = char:FindFirstChild(side .. "LowerLeg") or char:FindFirstChild(side .. " Leg")
+			if not arm or not leg then
+				return false
+			end
+			joints[side == "Left" and "LArm" or "RArm"] = arm
+			joints[side == "Left" and "LLeg" or "RR"] = leg
+		end
+	end
+	for _, piece in stock:GetChildren() do
+		local p = piece:Clone()
+		local cf = p.CFrame
+		if rack then
+			mount(m, nil, p, rack * cf)
+		else
+			local body = joints[p.Name]
+			local size = body.Size
+			local offset
+			if body == torso then
+				local width = size.X / 2
+				local height = size.Y / 2
+				local depth = if torso.Name == "Torso" then size.Z else size.Z * 0.85
+				p.Size *= V(width, height, depth)
+				offset = cf.Position * V(width, height, depth)
+					+ V(0, if torso.Name == "Torso" then 0 else -size.Y * 0.12, 0)
+			else
+				-- Shorten rigid R6 sleeves on segmented avatars so elbows and knees remain free.
+				p.Size *= V(size.X, size.Y / 2, size.Z)
+				offset = V(math.sign(cf.X) * 0.05 * size.X, 0, cf.Z * size.Z)
+			end
+			mount(m, body, p, F(offset) * cf.Rotation)
+		end
+	end
+	m:SetAttribute("ArmorStyle", "Cavalier")
+	return true
+end
 local function fit(char, torso)
 	local m = Instance.new("Model")
 	m.Name = "Rail rescue frame"
+	if cavalier(m, char, torso, nil) then
+		m.Parent = char
+		return
+	end
 	harness(m, torso, F(), torso.Size)
 	for _, side in { "Left", "Right" } do
 		local arm = char:FindFirstChild(side .. "UpperArm") or char:FindFirstChild(side .. " Arm")
@@ -219,7 +267,9 @@ return function(root, town, state, prompt, update, event)
 			plate(station, nil, "Mount", V(3, 0.4, 0.45), base, iron)
 			plate(station, nil, "Hanger", V(0.24, 5.6, 0.24), base * F(0, 2.8, 0), iron)
 			if i == 1 then
-				harness(station, nil, base, V(2.4, 2.1, 1.3))
+				if not cavalier(station, nil, nil, base * F(0, 0, -1.35)) then
+					harness(station, nil, base, V(2.4, 2.1, 1.3))
+				end
 			elseif i == 2 then
 				plate(station, nil, "Light housing", V(1.5, 1, 0.6), base, brass)
 				plate(station, nil, "Lens", V(1.3, 0.68, 0.7), base, rgb(234, 202, 142), Enum.Material.Neon)

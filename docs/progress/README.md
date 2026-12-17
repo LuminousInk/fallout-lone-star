@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:26 PM Pacific - Cavalier rescue frame
+
+Solo Studio 162436, with the torso sizing adjustment applied during play. A test called the garage callbacks on an R15 player and an R6-shaped fixture. The player walked 15 studs. All six panels were welded, the duplicate charge was rejected and the frame service restored 30 HP. The adjusted source built as 162632.
+
+![Fitted Cavalier](20261216-1626-cavalier.jpg)
+
 ## December 16, 2026 - 4:21 PM Pacific - Shift bus line
 
 Studio build 161937. The shelter near Wattz at X 5391, Z 190 came from the supplied street pack. The scene survey skips occupied shoulders. Individual stops and lamps depend on clearance and terrain.
