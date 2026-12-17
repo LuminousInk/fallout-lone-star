@@ -15,8 +15,52 @@ local function place(parent, src, k, cf)
 	m.Parent = parent
 	return m
 end
+-- Keep the repair stall outside the forge shell and its central walk-in.
+local function repairStall(site, g, x, z, register)
+	local storage = game:GetService("ServerStorage")
+	local road = storage:FindFirstChild("RoadStock")
+	local rooms = storage:FindFirstChild("RoomStock")
+	if not road then
+		return
+	end
+	local function seat(src, dx, dz, scale)
+		local pos = g.required(x + dx, z + dz)
+		local span = src:GetAttribute("Span") * scale
+		local left = g.required(pos.X - span.X / 2, pos.Z)
+		local right = g.required(pos.X + span.X / 2, pos.Z)
+		if math.abs(left.Y - right.Y) > 0.8 then
+			return
+		end
+		return place(site, src, scale, F(pos) * CFrame.Angles(0, 0, math.atan2(right.Y - left.Y, span.X)))
+	end
+	if road:FindFirstChild("Workbench") then
+		seat(road.Workbench, 7, 18, 0.78)
+	end
+	if not road:FindFirstChild("Table") then
+		return
+	end
+	local desk = seat(road.Table, 15, 23, 1)
+	if not desk then
+		return
+	end
+	local top = desk:GetPivot() * F(0, road.Table:GetAttribute("Span").Y, 0)
+	if rooms and rooms:FindFirstChild("Terminal") then
+		local terminal = rooms.Terminal:Clone()
+		terminal.WorldPivot = F()
+		terminal:ScaleTo(0.85)
+		require(script.Parent.BlockRooms).device(terminal)
+		terminal:PivotTo(top * F(-1.4, 0, 0) * CFrame.Angles(0, math.rad(225), 0))
+		terminal.Parent = site
+	end
+	if road:FindFirstChild("Toolbox") then
+		local case = place(site, road.Toolbox, 1, top * F(1.6, 0, 0))
+		register(case)
+	end
+end
 function outpost.connect(root, g, register)
 	local bank = stock()
+	-- CountyScan enumerates direct children of the salvage folder.
+	local salvage = root:FindFirstChild("County salvage") or root
 	local built = {}
 	return function(cx, cz)
 		if not bank or cz ~= -9 or (cx ~= -16 and cx ~= -15) or built[cx] then
@@ -58,11 +102,15 @@ function outpost.connect(root, g, register)
 				F(pos - V(0, 0.42, 0)) * CFrame.Angles(math.atan2(n.Y - s.Y, 36), 0, math.atan2(e.Y - w.Y, 36))
 			)
 		end
-		local dz = if cx == -16 then 59 else 22
-		local box = g.put(site, "Crate", x - 6, z + dz, 19, 1.1, "solid")
+		local dx, dz, drum = -6, 59, -9
+		if cx == -15 then
+			dx, dz, drum = 14, 17, 17
+			repairStall(salvage, g, x, z, register)
+		end
+		local box = g.put(salvage, "Crate", x + dx, z + dz, 19, 1.1, "solid")
 		box.Name = site.Name .. " salvage"
 		register(box)
-		g.put(site, "Drum", x - 9, z + dz - 1, 37, 0.88, "solid")
+		g.put(site, "Drum", x + drum, z + dz - 1, 37, 0.88, "solid")
 	end
 end
 function outpost.sisters(root, g, site)

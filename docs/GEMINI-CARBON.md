@@ -2,7 +2,18 @@
 
 Review the working branch `fix/terrain-and-loop`. Start at [Start.server.luau](../fresh/Start.server.luau). The December 16 17:01 build passed 71 checks. A follow-up removed the custom Mawclaw substitute. Morph is wave 30, Colossus 40 and the supplied Bullhorn rig returns at 50 until the requested armored creature is supplied. The earlier gallery is historical. Rivet Camp and Forge have salvage, San Saba has two static speakers. A full playthrough remains unverified.
 
-## Decision needed
+## December 16 placement review
+
+Gemini received a focused code export and the standalone inventory. Its ranking favored Flight 27, Rivet Camp, Rivet Forge, the Monaco and Scrapjaw. All five were already represented. It reproduced the inventory boundaries but undercounted the 2,383 numeric entries. Treat this as a shortlist. A separate audio reference file brings the total to 2,384.
+
+- [x] Use the supplied boss at 50 and retain reinforcement triggers.
+- [x] Move the Forge salvage off the centerline. Add the existing workbench, terminal and tool case with slope checks. Use the county scanner registration path.
+- [x] Move the Flight 27 assembly as one model from its exported origin. Preserve terrain samples and cargo offsets.
+- [ ] Visit (-1856, -1088) in Studio. Verify desk support, scan from the terminal, strip the case, then rescan. Re-enter the tile and check for duplicates.
+- [ ] Visit (832, 4160) and verify the fuselage sits on the slope and both cargo prompts work. Play waves 30, 40 and 50 with four clients.
+- [ ] Verify source and permissions before replacing Bullhorn with the requested uploaded creature.
+
+## Next review question
 
 Read [the inventory](models/INVENTORY.txt) and [current placements](models/PLACEMENT.md). Rank five existing models by district, exact ID, approach landmark, placement offset, gameplay purpose and overlap risk. Prefer supplied assets and existing cleaned kits. No invented replacements, new downloads, scripts from models, terrain pads, save-slot changes or publishing. Give one small placement fix with file, symbol and test. Identify gaps in your evidence.
 
@@ -20,7 +31,7 @@ Inventory rows count descendants of the first exported root per local file. Name
 
 ## What the evidence supports
 
-- **Current build** · [15 final headless checks](slices-verification.txt) passed. The second section records 15 additional checks on the preceding build. The comparison matched 10,668 parts on synthetic terrain. The 4 ms construction threshold tells the builder when to pause. It cannot establish 60 FPS.
+- **Historical slice checks** · [15 final headless checks](slices-verification.txt) passed. The second section records 15 additional checks on the preceding build. The comparison matched 10,668 parts on synthetic terrain. The 4 ms construction threshold tells the builder when to pause. It cannot establish 60 FPS.
 - **Earlier builds** · [Gameplay results](pairs-verification.txt) and [the two Gemini handoffs](WORK-QUEUE.md#gemini-checklist) document the trade, route and support changes. Recheck claims affected by later edits.
 - **Still open** · Four-client frame times, network behavior during host changes, full-speed vehicle contact, controller and touch input, and live economy balance. [Next steps](../README.md#next-in-order)
 

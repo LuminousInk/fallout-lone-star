@@ -185,6 +185,7 @@ local function device(prop)
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	prompt.Parent = biggest
 end
+rooms.device = device
 function rooms.layout(name, x, z)
 	local variants = if name == "Warehouse" then shops else flats
 	return variants[1 + math.floor(math.abs(x * 7 + z * 13)) % #variants]

@@ -25,9 +25,9 @@ local function build(root, ground, registerCache)
 		local south = ground.required(X, Z + 54)
 		local frame = F(center - V(0, 1.2, 0))
 			* A(math.atan2(north.Y - south.Y, 108), 0, math.atan2(east.Y - west.Y, 108))
-		for _, part in wreck:GetChildren() do
-			part.CFrame = frame * part.CFrame
-		end
+		-- SkylineStock exports all descendants relative to the ground origin.
+		wreck.WorldPivot = F()
+		wreck:PivotTo(frame)
 		wreck.Parent = root
 		-- The torn cargo hold leaves a short trail on the approach side.
 		for i, spot in { { 40, 18 }, { 45, 24 }, { 47, 32 }, { 52, 43 }, { 32, 15 }, { -30, 17 } } do
