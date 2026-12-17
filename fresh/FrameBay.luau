@@ -128,66 +128,65 @@ local function serviceStand(station, base, slab)
 	end
 end
 
-local function helmet(frame, char, rack)
-	local stock = game.ServerStorage:FindFirstChild("RescueHelmet")
-	local head = char and char:FindFirstChild("Head")
-	if not stock or not (head or rack) then
-		return
+-- Swap the visible body while retaining the player's head, rig and animation joints.
+local function morph(frame, char, joints)
+	local original = {}
+	local function set(obj, key, value)
+		table.insert(original, { obj, key, obj[key] })
+		obj[key] = value
 	end
-	local scale = if head then math.clamp(head.Size.Y * 0.76, 0.68, 0.92) else 0.77
-	local pose = if rack then rack * F(0, 1.72, 0) else F(0, -0.1, 0)
-	for _, piece in stock:GetChildren() do
-		local panel = piece:Clone()
-		panel.Size *= scale
-		local cf = piece.CFrame
-		mount(frame, head, panel, pose * F(cf.Position * scale) * cf.Rotation)
-	end
-	if not head then
-		return
-	end
-	local hidden = {}
-	local function conceal(p)
-		if hidden[p] == nil then
-			hidden[p] = p.Transparency
+	local covered = {}
+	for _, part in joints do
+		if not covered[part] then
+			covered[part] = true
+			set(part, "Transparency", 1)
 		end
-		p.Transparency = 1
 	end
-	local function check(p)
-		if not p then
-			return
+	-- R15 joints between the Cavalier panels form a dark undersuit.
+	for _, name in
+		{
+			"LowerTorso",
+			"LeftLowerArm",
+			"RightLowerArm",
+			"LeftUpperLeg",
+			"RightUpperLeg",
+			"LeftHand",
+			"RightHand",
+			"LeftFoot",
+			"RightFoot",
+		}
+	do
+		local part = char:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			set(part, "Color", rgb(43, 46, 48))
 		end
-		if p:IsA("Decal") and p.Parent == head then
-			conceal(p)
-		elseif p:IsA("BasePart") and p.Parent and p.Parent:IsA("Accessory") then
-			local weld = p:FindFirstChild("AccessoryWeld")
-			if weld and weld:IsA("JointInstance") and weld.Part1 == head then
-				conceal(p)
-				return
+	end
+	for _, item in char:GetChildren() do
+		if item:IsA("Shirt") then
+			set(item, "ShirtTemplate", "")
+		elseif item:IsA("Pants") then
+			set(item, "PantsTemplate", "")
+		elseif item:IsA("ShirtGraphic") then
+			set(item, "Graphic", "")
+		elseif item:IsA("Accessory") then
+			local handle = item:FindFirstChild("Handle")
+			local weld = handle and handle:FindFirstChild("AccessoryWeld")
+			if
+				weld
+				and weld:IsA("JointInstance")
+				and weld.Part1
+				and weld.Part1.Parent == char
+				and weld.Part1.Name ~= "Head"
+			then
+				set(handle, "Transparency", 1)
 			end
-			for _, attachment in p:GetChildren() do
-				if attachment:IsA("Attachment") and head:FindFirstChild(attachment.Name) then
-					conceal(p)
-					return
-				end
-			end
 		end
 	end
-	conceal(head)
-	for _, p in char:GetDescendants() do
-		check(p)
-	end
-	local added = char.DescendantAdded:Connect(function(p)
-		if p:IsA("Attachment") or p.Name == "AccessoryWeld" then
-			check(p.Parent)
-		else
-			check(p)
-		end
-	end)
 	frame.Destroying:Once(function()
-		added:Disconnect()
-		for p, value in hidden do
-			if p.Parent then
-				p.Transparency = value
+		for _, change in original do
+			local obj, key, value = table.unpack(change)
+			if obj.Parent then
+				obj[key] = value
 			end
 		end
 	end)
@@ -234,7 +233,9 @@ local function cavalier(m, char, torso, rack)
 			mount(m, body, p, F(offset) * cf.Rotation)
 		end
 	end
-	helmet(m, char, rack)
+	if char then
+		morph(m, char, joints)
+	end
 	m:SetAttribute("ArmorStyle", "Cavalier")
 	return true
 end
@@ -294,7 +295,7 @@ return function(root, town, state, prompt, update, event)
 	end)
 	for i, item in
 		{
-			{ "Frame", "Fit frame / 12 caps / +60 HP this life" },
+			{ "Frame", "Cavalier morph / 12 caps / +60 HP this life" },
 			{ "Light", "Fit or remove lamp / free" },
 			{ "Service", "Restore 30 HP / 2 caps + 3 scrap" },
 		}

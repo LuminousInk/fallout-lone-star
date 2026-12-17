@@ -35,33 +35,3 @@ local check = rb.deserializeModel(data)[1]
 assert(#check:GetChildren() == 6 and #check:GetDescendants() == 12)
 fs.writeFile("kit/CavalierStock.rbxm", data)
 print("Cavalier: six panels, six surface appearances")
-
--- The supplied X-03 has an invisible head datum and sixteen visible panels.
-local pack = rb.deserializeModel(fs.readFile("build/supplied/14964398708.rbxm"))[1]
-local helmet = pack:FindFirstChild("X-03", true).Helmet
-local shell = rb.Instance.new("Folder")
-shell.Name = "RescueHelmet"
-shell:SetAttribute("StoreId", "14964398708")
-for _, piece in helmet:GetChildren() do
-	if piece:IsA("MeshPart") and piece.Transparency < 1 then
-		local panel = piece:Clone()
-		panel:ClearAllChildren()
-		for _, tag in panel:GetTags() do
-			panel:RemoveTag(tag)
-		end
-		for key in panel:GetAttributes() do
-			panel:SetAttribute(key, nil)
-		end
-		panel.CFrame = helmet.Middle.CFrame:ToObjectSpace(piece.CFrame)
-		panel.Anchored = true
-		panel.CanCollide = false
-		panel.CanTouch = false
-		panel.CanQuery = false
-		panel.Massless = true
-		panel.Parent = shell
-	end
-end
-local bytes = rb.serializeModel({ shell })
-assert(#rb.deserializeModel(bytes)[1]:GetDescendants() == 16)
-fs.writeFile("kit/RescueHelmet.rbxm", bytes)
-print("X-03: sixteen helmet panels")

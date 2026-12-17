@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:33 PM Pacific - Cavalier body morph
+
+Studio build 163124. The garage morph keeps the player's own head and accessories. R15 fitting confirmed six panels, hidden underlying torso and shin, unchanged head visibility and no helmet in storage. This replaces the helmet trial below.
+
+![Cavalier body morph](20261216-1633-morph.jpg)
+
 ## December 16, 2026 - 4:29 PM Pacific - Rescue helmet
 
 Solo Studio build 162807. The garage callback fitted 22 pieces on an R15 player. Removing the frame in the test restored the original transparency of four objects and a late-arriving hat.
