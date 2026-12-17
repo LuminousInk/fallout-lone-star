@@ -764,7 +764,7 @@ for _, party in { 1, 2, 4 } do
 			calls[root.Horn] = true
 		end
 		for bot, stats in currentEnemies do
-			if bot.Role == "Mawclaw" and stats.hp > 4 then
+			if bot.Role == "Bullhorn" and stats.hp > 4 then
 				stats.hp -= 4
 			else
 				local before = root.scrap

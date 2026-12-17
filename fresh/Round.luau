@@ -52,8 +52,8 @@ function Round.begin(s: State, n: number)
 	return true
 end
 -- Keep the same compact camp save. Role bonuses apply only while resolving a wave.
-local pressure: { [string]: number } = { Wrecker = 7, Colossus = 10, Bullhorn = 18, Scrapjaw = 14, Mawclaw = 18 }
-local salvage: { [string]: number } = { Brute = 2, Wrecker = 2, Colossus = 4, Bullhorn = 8, Scrapjaw = 6, Mawclaw = 8 }
+local pressure: { [string]: number } = { Wrecker = 7, Colossus = 10, Bullhorn = 18, Scrapjaw = 14 }
+local salvage: { [string]: number } = { Brute = 2, Wrecker = 2, Colossus = 4, Bullhorn = 8, Scrapjaw = 6 }
 function Round.cover(s: State, lane: string?): number
 	local protection = 0
 	if lane == "South" then

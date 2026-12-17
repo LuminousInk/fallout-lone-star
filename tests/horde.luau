@@ -22,7 +22,7 @@ for party = 1, 4 do
 			assert(arrival < 85, "wave too long")
 			first[p.lane.name] = math.min(first[p.lane.name] or math.huge, arrival)
 			if p.role == "Colossus" or p.clan == "Boss" then
-				local special = { [30] = "Scrapjaw", [40] = "Bullhorn", [50] = "Mawclaw" }
+				local special = { [30] = "Scrapjaw", [50] = "Bullhorn" }
 				assert(p.role == (special[wave] or "Colossus"), "wrong milestone boss")
 				chiefs += 1
 			end

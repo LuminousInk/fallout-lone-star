@@ -320,7 +320,7 @@ state.wave = 49
 assert(round.begin(state, 4), "boss wave unavailable")
 local boss = mutant(south + axis * 6)
 local bossStats = require("../fresh/Horde").plan(approach, 50, 4, state.remaining)[1]
-assert(bossStats.role == "Mawclaw", "boss not at the front")
+assert(bossStats.role == "Bullhorn", "boss not at the front")
 boss.role = bossStats.role
 enemies[boss].hp = bossStats.hp
 local shared = 1
@@ -355,7 +355,7 @@ assert(not crew[1].boostCalls and not crew[2].boostCalls and crew[4].channel.hp 
 combined()
 assert(not enemies[boss] and state.remaining == before - 1 and state.scrap == 8, "boss resolved more than once")
 assert(crew[2].sweep.result == "Down" and crew[3].channel.result == "Miss", "stale contact")
-print("PASS four simulated defenders, both tools, one shared boost and one Mawclaw payout")
+print("PASS four simulated defenders, both tools, one shared boost and one Bullhorn payout")
 
 local unit = { role = "Bullhorn", hp = 16, swipe = 0 }
 local chief = {

@@ -1,10 +1,12 @@
 # Gemini review guide · Fallout Lone Star
 
-**Review the 1–4 player Roblox rebuild on `fix/terrain-and-loop`.** The [current gameplay snapshot](https://github.com/LuminousInk/fallout-lone-star/tree/bc635b1) is `bc635b1`, December 16, 2026. See the [66 passing checks](candidate-20261216-115802.txt) and [remaining release work](WORK-QUEUE.md). The default branch has older game files. Start with [fresh.project.json](../fresh.project.json) and [Start.server.luau](../fresh/Start.server.luau). If either is missing, report the branch or access problem before assessing the game.
+Review the working branch `fix/terrain-and-loop`. Start at [Start.server.luau](../fresh/Start.server.luau). The December 16 17:01 build passed 71 checks. A follow-up removed the custom Mawclaw substitute. Morph is wave 30, Colossus 40 and the supplied Bullhorn rig returns at 50 until the requested armored creature is supplied. The earlier gallery is historical. Rivet Camp and Forge have salvage, San Saba has two static speakers. A full playthrough remains unverified.
 
-## Review request
+## Decision needed
 
-Identify the five issues most likely to spoil a four-friend play session. Prioritize lost progress, blocked objectives, server stalls and ways to bypass the economy. For each finding cite a file and symbol, describe a reproducible failure or label the risk as unverified, then propose a fix and a test. End with an ordered checklist separating headless work, Studio checks and release blockers. Keep the review read-only.
+Read [the inventory](models/INVENTORY.txt) and [current placements](models/PLACEMENT.md). Rank five existing models by district, exact ID, approach landmark, placement offset, gameplay purpose and overlap risk. Prefer supplied assets and existing cleaned kits. No invented replacements, new downloads, scripts from models, terrain pads, save-slot changes or publishing. Give one small placement fix with file, symbol and test. Identify gaps in your evidence.
+
+Inventory rows count descendants of the first exported root per local file. Names may be generic or duplicated. Script counts are informational. The 1,020 [previews](models/) are a search subset. Neither an inventory entry nor a preview proves permission or runtime placement. Binary kits stay local.
 
 ## Where to look
 
