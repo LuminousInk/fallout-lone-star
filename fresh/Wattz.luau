@@ -120,10 +120,11 @@ return function(root, g, site)
 	end
 	-- Both working bays meet the truck apron. Sample each toe independently.
 	for _, bayX in { 53, 121 } do
-		local h = ground(bayX, 10) - 0.3
+		local run = 26
+		local h = ground(bayX, run - 16) + (if bayX == 121 then 0.23 else -0.3)
 		local rise = deck - h
-		local length = math.sqrt(26 ^ 2 + rise ^ 2)
-		local ramp = F(bayX, h + rise / 2, -3) * A(math.atan2(rise, 26), 0, 0)
+		local length = math.sqrt(run ^ 2 + rise ^ 2)
+		local ramp = F(bayX, h + rise / 2, run / 2 - 16) * A(math.atan2(rise, run), 0, 0)
 		block("Dock ramp", ramp * F(0, -0.6, 0), 15, 1.2, length + 0.25, iron, true, Enum.Material.DiamondPlate):AddTag(
 			"CountyDeck"
 		)
