@@ -169,10 +169,16 @@ do
 	end
 end
 sources.CompactRig = "compact"
+sources.Rthro = "rthro"
+-- fs.readFile yields inside a coroutine, so read the module before the client runs.
+local rthroSource = fs.readFile("cab/Rthro.luau")
 sources.KitMotion = "greet"
 env.require = function(module)
 	if module == "compact" then
 		return compactRig
+	end
+	if module == "rthro" then
+		return luau.load(rthroSource, { environment = env })()
 	end
 	if module == "greet" then
 		return function()
