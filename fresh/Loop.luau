@@ -520,7 +520,9 @@ return function(root, g, slots, installCommerce, roads, countySurvey, founders, 
 			freight = snap.freight, shift = snap.shift, nextCost = snap.kitCost, nextName = "Fleet kit",
 		}
 		local _, advice = NextStep.recommend(input)
+		local needsScrap = root:GetAttribute("OpeningScrap")
 		local report = WaveReport.build({
+			needsScrap = needsScrap,
 			wave = state.wave,
 			cleared = true,
 			hull = { before = stats.hull, after = state.hull },

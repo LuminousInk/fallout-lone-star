@@ -69,6 +69,9 @@ end)
 local pending
 local function show(report)
 	local ok, lines = pcall(function()
+		if report.firstWatch then
+			return report.firstWatch
+		end
 		local title = if report.cleared
 			then string.format("WAVE %d HELD", report.wave)
 			else string.format("YARD BREACHED / WAVE %d", report.wave)
@@ -100,6 +103,11 @@ local function show(report)
 	if not ok then
 		return
 	end
+	local first = report.firstWatch ~= nil
+	card.Position = if first then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, 0, 0.02, 126)
+	card.AnchorPoint = Vector2.new(0.5, if first then 0.5 else 0)
+	card.Size = UDim2.new(0.9, 0, 0, if first then 112 else 196)
+	body.TextScaled = first
 	body.Text = table.concat(lines, "\n")
 	current += 1
 	local mine = current

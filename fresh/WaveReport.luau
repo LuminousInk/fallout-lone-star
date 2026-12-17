@@ -53,7 +53,18 @@ function WaveReport.build(input)
 		if #pacts > 0 then "Pacts: " .. table.concat(pacts, ", ") else nil,
 	})
 	local wave = num(input.wave)
+	local payoff
+	if wave == 1 and input.cleared then
+		payoff = {
+			string.format("FIRST WATCH HELD   /   Hull %d%%", num(hull.after)),
+			string.format("Gained  +%d scrap  /  +%d Caps", earned, capsEarned),
+			"Unlocked  Wave 2 at the Pump",
+			if input.needsScrap then "Next  Salvage a crate for your first shift."
+				else "Next  Open the desk to plan a shipment.",
+		}
+	end
 	return {
+		firstWatch = payoff,
 		wave = wave,
 		cleared = input.cleared == true,
 		hullBefore = num(hull.before),

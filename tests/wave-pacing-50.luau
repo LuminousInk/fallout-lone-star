@@ -144,6 +144,12 @@ assert(report.hullBefore == 80 and report.hullAfter == 64 and report.gatesStandi
 assert(report.scrapEarned == 14 and report.capsEarned == 12, "earned deltas")
 assert(report.workforceYieldText == "Posts 4/6" and report.doctrineText == "Charter: Soldiers · Pacts: Wire Law", "workforce and doctrine")
 assert(report.standoutText == "Top Watch: Laredo (7 repelled)", report.standoutText)
+local first = WaveReport.build({ wave = 1, cleared = true, scrap = {before = 2, after = 5},
+	caps = {before = 2, after = 6}, needsScrap = true })
+assert(first.firstWatch[2]:find("+3 scrap", 1, true) and first.firstWatch[2]:find("+4 Caps", 1, true))
+assert(first.firstWatch[3]:find("Wave 2") and first.firstWatch[4]:find("Salvage"))
+assert(WaveReport.build({wave = 1, cleared = true}).firstWatch[4]:find("desk"))
+assert(not report.firstWatch and not WaveReport.build({wave = 1}).firstWatch)
 local empty = WaveReport.build({ wave = 3 })
 assert(empty.workforceYieldText == "" and empty.doctrineText == "" and empty.standoutText == "" and empty.scrapEarned == 0, "no workforce or pacts")
 local lines = WaveReport.lines(empty)
