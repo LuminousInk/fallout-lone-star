@@ -19,11 +19,30 @@ end
 local states = {}
 local MOVE_INTERVAL = 0.03 -- at most about 33 move requests per second
 
+-- Owner debug day: holds Lighting.ClockTime at noon, restores the prior value on toggle off.
+local Lighting = game:GetService("Lighting")
+local dayOn, priorClock = false, nil
+
+local function setDay(on)
+	if on == dayOn then
+		return
+	end
+	dayOn = on
+	if on then
+		priorClock = Lighting.ClockTime
+		Lighting.ClockTime = Rules.DAY_CLOCK
+	else
+		Lighting.ClockTime = priorClock or Lighting.ClockTime
+		priorClock = nil
+	end
+end
+
 local function sendStatus(pl, st)
 	remote:FireClient(pl, "Status", {
 		active = st.active,
 		landing = st.landing,
 		speed = st.speed,
+		day = dayOn,
 	})
 end
 
@@ -97,6 +116,9 @@ local function handle(pl, action, data)
 	if action == "Speed" then
 		st.speed = cleaned.speed
 		sendStatus(pl, st)
+	elseif action == "Day" then
+		setDay(not dayOn)
+		sendStatus(pl, st)
 	elseif action == "Toggle" then
 		if st.active then
 			land(pl)
@@ -162,6 +184,9 @@ function AdminFlight.install()
 	end)
 
 	Run.Heartbeat:Connect(function(dt)
+		if dayOn and Lighting.ClockTime ~= Rules.DAY_CLOCK then
+			Lighting.ClockTime = Rules.DAY_CLOCK -- another system moved the clock
+		end
 		for pl, st in states do
 			if st.active or st.landing then
 				local hum, root, char = humanoidOf(pl)

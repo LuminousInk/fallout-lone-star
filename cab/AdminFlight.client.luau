@@ -56,7 +56,7 @@ hint.Font = Enum.Font.Code
 hint.TextSize = 12
 hint.TextXAlignment = Enum.TextXAlignment.Left
 hint.TextColor3 = Color3.fromRGB(190, 170, 130)
-hint.Text = "V fly  [ ] speed  Space up  Shift down"
+hint.Text = "V fly  N day  [ ] speed  Space/Shift  Pad: Sel, L3"
 hint.Parent = panel
 
 local function makeButton(name, text, x, y, w, h)
@@ -81,10 +81,13 @@ local fastButton = makeButton("Faster", "+", 128, 48, 36, 28)
 local upButton = makeButton("Up", "UP", 172, 48, 36, 28)
 local downButton = makeButton("Down", "DN", 216, 48, 36, 28)
 
+local dayButton = makeButton("Day", "DAY", 8, 82, 74, 28)
+
 local function refresh()
 	local mode = st.landing and "SETTLING" or (st.active and "FLYING" or "GROUNDED")
-	status.Text = ("ADMIN %s  speed %d"):format(mode, st.speed)
+	status.Text = ("ADMIN %s  speed %d%s"):format(mode, st.speed, st.day and "  DAY" or "")
 	flyButton.Text = st.active and "LAND" or "FLY"
+	dayButton.Text = st.day and "NIGHT" or "DAY"
 end
 
 local function toggle()
@@ -99,6 +102,9 @@ local function changeSpeed(direction)
 end
 
 flyButton.Activated:Connect(toggle)
+dayButton.Activated:Connect(function()
+	remote:FireServer("Day", {})
+end)
 slowButton.Activated:Connect(function()
 	changeSpeed(-1)
 end)
@@ -123,23 +129,28 @@ UIS.InputBegan:Connect(function(input, processed)
 		return
 	end
 	local key = input.KeyCode
-	if key == Enum.KeyCode.V then
+	-- Gamepad: Select toggles flight and L3 toggles day. While flying, the
+	-- bumpers change speed and A / B climb and descend.
+	local flying = st.active
+	if key == Enum.KeyCode.V or key == Enum.KeyCode.ButtonSelect then
 		toggle()
-	elseif key == Enum.KeyCode.RightBracket then
+	elseif key == Enum.KeyCode.ButtonL3 or key == Enum.KeyCode.N then
+		remote:FireServer("Day", {})
+	elseif key == Enum.KeyCode.RightBracket or (flying and key == Enum.KeyCode.ButtonR1) then
 		changeSpeed(1)
-	elseif key == Enum.KeyCode.LeftBracket then
+	elseif key == Enum.KeyCode.LeftBracket or (flying and key == Enum.KeyCode.ButtonL1) then
 		changeSpeed(-1)
-	elseif key == Enum.KeyCode.Space then
+	elseif key == Enum.KeyCode.Space or (flying and key == Enum.KeyCode.ButtonA) then
 		keyUp = true
-	elseif key == Enum.KeyCode.LeftShift then
+	elseif key == Enum.KeyCode.LeftShift or (flying and key == Enum.KeyCode.ButtonB) then
 		keyDown = true
 	end
 end)
 UIS.InputEnded:Connect(function(input)
 	local key = input.KeyCode
-	if key == Enum.KeyCode.Space then
+	if key == Enum.KeyCode.Space or key == Enum.KeyCode.ButtonA then
 		keyUp = false
-	elseif key == Enum.KeyCode.LeftShift then
+	elseif key == Enum.KeyCode.LeftShift or key == Enum.KeyCode.ButtonB then
 		keyDown = false
 	end
 end)
@@ -150,6 +161,7 @@ remote.OnClientEvent:Connect(function(kind, data)
 	end
 	st.active = data.active == true
 	st.landing = data.landing == true
+	st.day = data.day == true
 	if type(data.speed) == "number" then
 		st.speed = data.speed
 	end

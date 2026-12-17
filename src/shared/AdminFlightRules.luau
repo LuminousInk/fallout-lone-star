@@ -12,7 +12,8 @@ Rules.SPEED_STEP = 10
 Rules.LANDING_DESCENT = 30 -- studs per second while settling
 Rules.LANDING_SCAN = 2000 -- studs searched below the root for ground
 Rules.LANDING_CLEARANCE = 3 -- studs above ground at touchdown
-Rules.ACTIONS = { Toggle = true, Speed = true, Move = true }
+Rules.DAY_CLOCK = 12 -- Lighting.ClockTime held while owner debug day is on
+Rules.ACTIONS = { Toggle = true, Speed = true, Move = true, Day = true }
 
 local function finite(n: any): boolean
 	return type(n) == "number" and n == n and n > -math.huge and n < math.huge
@@ -41,7 +42,7 @@ function Rules.validate(userId: any, action: any, data: any): (boolean, string?,
 	if type(action) ~= "string" or Rules.ACTIONS[action] == nil then
 		return false, "unknown-action"
 	end
-	if action == "Toggle" then
+	if action == "Toggle" or action == "Day" then
 		return true, nil, {}
 	elseif action == "Speed" then
 		if type(data) ~= "table" or not finite(data.speed) then

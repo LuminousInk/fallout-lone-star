@@ -2,8 +2,8 @@
 -- Owner-only admin flight rules. The server calls the same functions on every request.
 local Rules = require("../src/shared/AdminFlightRules")
 local OWNER = 37486049
-local ACTIONS = { "Toggle", "Speed", "Move" }
-local DATA = { Toggle = {}, Speed = { speed = 60 }, Move = { x = 1, z = 0, lift = 0 } }
+local ACTIONS = { "Toggle", "Speed", "Move", "Day" }
+local DATA = { Toggle = {}, Speed = { speed = 60 }, Move = { x = 1, z = 0, lift = 0 }, Day = {} }
 local function near(a, b) return math.abs(a - b) < 1e-6 end
 
 -- Every non-owner is denied on every action, including look-alike IDs.
