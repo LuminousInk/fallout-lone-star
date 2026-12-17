@@ -105,3 +105,4 @@ Extract the numbered files from Requested-Models.zip into build/supplied/. Run e
 | 8723815280 | `lune run scripts/jeep-stock` | Four-seat postwar Jeep on gentle ground. Steep sites retain static wrecks. |
 | 3748881717 | `lune run scripts/frame-stock` | Garage power armor stand connected to frame service |
 | 118901277308879 and 320544239 | `lune run scripts/armor-stock` | Bullhorn only. Supplied suit and local Creator Store minigun. |
+| 106738566424528 | `lune run scripts/transit-stock` | Bus shelter, four lamp variants and litter along the shift bus routes |

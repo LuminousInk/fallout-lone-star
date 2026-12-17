@@ -2,6 +2,12 @@
 
 [Studio gallery](../locations/README.md) · [Build notes](../../fresh-notes.md)
 
+## December 16, 2026 - 4:21 PM Pacific - Shift bus line
+
+Studio build 161937. The shelter near Wattz at X 5391, Z 190 came from the supplied street pack. The scene survey skips occupied shoulders. Individual stops and lamps depend on clearance and terrain.
+
+![Shelter near Wattz](20261216-1621-transit.jpg)
+
 ## December 16, 2026 - 4:16 PM Pacific - Bullhorn
 
 Studio build 161509. A solo test spawned Bullhorn through the wave rig and counted 14 joints and 84 attached minigun pieces. The prop is visual only. Full wave behavior remains untested.

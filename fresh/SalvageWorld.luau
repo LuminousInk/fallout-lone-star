@@ -25,7 +25,11 @@ local streetFinish = {
 	Wreck = rgb(120, 95, 73),
 }
 local campTypes = { PatchHut = true, Cookfire = true, ViceBench = true }
+local lamps = { Lamp = true, ShortLamp = true, BannerLamp = true, TornLamp = true }
 local scale = {
+	ShortLamp = 0.82,
+	BannerLamp = 0.89,
+	TornLamp = 0.86,
 	PatchHut = 1.12,
 	ViceBench = 0.81,
 	Cookfire = 0.85,
@@ -210,7 +214,7 @@ local function fit(ground, entry)
 		return nil
 	end
 	local axis = F.Angles(0, math.rad(entry.yaw), 0)
-	local upright = uprightProps[entry.name]
+	local upright = uprightProps[entry.name] or lamps[entry.name]
 	local low, high = center.Y, center.Y
 	local dx, dz = 0, 0
 	local offsets = {}
@@ -247,7 +251,7 @@ local function fit(ground, entry)
 			return nil
 		end
 		sink -= deepest * 0.77
-	elseif entry.name == "Lamp" then
+	elseif lamps[entry.name] then
 		local foot = cf * V(0, 0, -s.Z * 0.408)
 		local pt = ground.sample(foot.X, foot.Z)
 		if not pt then
@@ -261,6 +265,7 @@ end
 return function(root, ground, slots, cfg, rail, blocked, cab)
 	local storage = game:GetService("ServerStorage")
 	local bank = storage:FindFirstChild("RoadStock")
+	local transit = storage:FindFirstChild("TransitStock")
 	local furniture = storage:FindFirstChild("RoomStock")
 	local buildings = storage:FindFirstChild("BlockStock")
 	local fleet = storage:FindFirstChild("JeepStock")
@@ -319,6 +324,9 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 		return false
 	end
 	local function lookup(name)
+		if transit and (lamps[name] or name == "Stop" or name == "Drift") then
+			return transit:FindFirstChild(name)
+		end
 		return if name:match("^BrickShop")
 			then bricks and bricks:FindFirstChild(name)
 			elseif name:match("^Interstate") then interstate and interstate:FindFirstChild(name)
@@ -551,7 +559,7 @@ return function(root, ground, slots, cfg, rail, blocked, cab)
 					body:ScaleTo(scale.Jeep)
 					-- Source front points along +Z. Its imported chassis faces -Z.
 					e.yaw += 180
-					body:PivotTo(basis * F.Angles(0,math.pi,0))
+					body:PivotTo(basis * F.Angles(0, math.pi, 0))
 					body.Parent = folder
 				else
 					body = ground.put(folder, e.name, e.x, e.z, e.yaw, scale[e.name], "solid")

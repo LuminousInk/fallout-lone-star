@@ -75,12 +75,18 @@ local laybys = {
 		{ "Workbench", -14, 62, 83 },
 		{ "Toolbox", -21, 58, 11 },
 	},
-	{ { "Trailer", 12, 57, 69 }, { "Crates", -12, 48, 26 }, { "Crates", -20, 51, -6 }, { "Tires", 14, 38, 32 }, {
-		"Fence",
-		33,
-		57,
-		81,
-	} },
+	{
+		{ "Trailer", 12, 57, 69 },
+		{ "Crates", -12, 48, 26 },
+		{ "Crates", -20, 51, -6 },
+		{ "Tires", 14, 38, 32 },
+		{
+			"Fence",
+			33,
+			57,
+			81,
+		},
+	},
 	{
 		{ "Jeep", 20, 56, 127 },
 		{ "Jeep", -15, 44, -24 },
@@ -120,6 +126,26 @@ return function(place, slots, infill)
 			local x, z = a.x + dx * scene[1], a.z + dz * scene[1]
 			local side = scene[2]
 			local yaw = math.deg(math.atan2(-dx * side, -dz * side))
+			-- Opposite the stalled traffic, broken stretches of the old shift bus line.
+			if infill then
+				local function curb(name, along, across, angle)
+					local u, v = side * along, -side * across
+					infill(name, x + dx * u - dz * v, z + dz * u + dx * v, yaw + angle)
+				end
+				if scene[3] == queue or scene[3] == fuel or scene[3] == tireShop then
+					curb("Stop", 0, 36, -90)
+					curb("BannerLamp", -19, 32, -90)
+					curb("Drift", 16, 39, 14)
+					curb("TornLamp", 54, 32, -90)
+					curb("ShortLamp", 109, 33, -90)
+				elseif scene[3] == spill then
+					curb("Drift", -9, 35, 48)
+					curb("ShortLamp", 11, 33, -90)
+				elseif scene[3] == tow then
+					curb("TornLamp", -38, 34, -90)
+					curb("Lamp", 25, 34, -90)
+				end
+			end
 			for _, item in scene[3] do
 				local along, across = item[2] * side, item[3] * side
 				place(item[1], x + dx * along - dz * across, z + dz * along + dx * across, yaw + item[4])
